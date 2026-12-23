@@ -3,3 +3,7 @@
 **People walk, carry and work**
 
 ![People walk, carry and work](people-walk-carry-and-work-my05sx8n.webp)
+
+**Chop, reap, carry and lift, in eight steps each**
+
+![Chop, reap, carry and lift, in eight steps each](chop-reap-carry-and-lift-in-eight-steps-each-my05t5oe.webp)
