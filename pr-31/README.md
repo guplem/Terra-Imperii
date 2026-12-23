@@ -19,3 +19,7 @@
 **Autumn**
 
 ![Autumn](autumn-my05utuq.webp)
+
+**Winter**
+
+![Winter](winter-my05v0aj.webp)
