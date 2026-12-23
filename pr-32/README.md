@@ -11,3 +11,7 @@
 **A winter with no firewood: warnings, and the reasons of the mood**
 
 ![A winter with no firewood: warnings, and the reasons of the mood](a-winter-with-no-firewood-warnings-and-the-reasons-of-the-mo-my05vm1b.webp)
+
+**The needs and the family of a girl**
+
+![The needs and the family of a girl](the-needs-and-the-family-of-a-girl-my05vsma.webp)
