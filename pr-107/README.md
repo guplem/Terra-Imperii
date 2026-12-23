@@ -5,3 +5,9 @@
 | Before | After |
 | --- | --- |
 | ![A full store: the logs lie in racks, and the sacks stand in rows, before](a-full-store-the-logs-lie-in-racks-and-the-sacks-stand-in-ro-my0b9d7x-before.webp) | ![A full store: the logs lie in racks, and the sacks stand in rows, after](a-full-store-the-logs-lie-in-racks-and-the-sacks-stand-in-ro-my0b9d7x.webp) |
+
+**The bakery: each good has its own place**
+
+| Before | After |
+| --- | --- |
+| ![The bakery: each good has its own place, before](the-bakery-each-good-has-its-own-place-my0b9ldf-before.webp) | ![The bakery: each good has its own place, after](the-bakery-each-good-has-its-own-place-my0b9ldf.webp) |
