@@ -11,3 +11,7 @@
 **Their doors are closed, and the page says what opens them again**
 
 ![Their doors are closed, and the page says what opens them again](their-doors-are-closed-and-the-page-says-what-opens-them-aga-my0dogzp.webp)
+
+**Their village at night, after a present opened the doors**
+
+![Their village at night, after a present opened the doors](their-village-at-night-after-a-present-opened-the-doors-my0domfl.webp)
