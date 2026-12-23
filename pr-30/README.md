@@ -7,3 +7,7 @@
 **A goal says what to do, and the guide shows where a quarry can stand**
 
 ![A goal says what to do, and the guide shows where a quarry can stand](a-goal-says-what-to-do-and-the-guide-shows-where-a-quarry-ca-my05ttic.webp)
+
+**The panel of a camp with its workers**
+
+![The panel of a camp with its workers](the-panel-of-a-camp-with-its-workers-my05tyt4.webp)
