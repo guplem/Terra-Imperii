@@ -11,3 +11,7 @@
 **Sunset over the village**
 
 ![Sunset over the village](sunset-over-the-village-my05uiiz.webp)
+
+**Night, with lamps and windows**
+
+![Night, with lamps and windows](night-with-lamps-and-windows-my05uo6z.webp)
