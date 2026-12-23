@@ -11,3 +11,7 @@
 **The three stages of each building site**
 
 ![The three stages of each building site](the-three-stages-of-each-building-site-my05sjbn.webp)
+
+**A paved road and an earth road on uneven ground**
+
+![A paved road and an earth road on uneven ground](a-paved-road-and-an-earth-road-on-uneven-ground-my05spfs.webp)
