@@ -15,3 +15,7 @@
 **Night, with lamps and windows**
 
 ![Night, with lamps and windows](night-with-lamps-and-windows-my05uo6z.webp)
+
+**Autumn**
+
+![Autumn](autumn-my05utuq.webp)
