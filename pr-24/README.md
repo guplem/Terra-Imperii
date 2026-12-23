@@ -11,3 +11,7 @@
 **People from near**
 
 ![People from near](people-from-near-my05tbrm.webp)
+
+**A thousand people**
+
+![A thousand people](a-thousand-people-my05thia.webp)
