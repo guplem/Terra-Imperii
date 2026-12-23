@@ -7,3 +7,7 @@
 **A messenger complains, and each answer shows its result**
 
 ![A messenger complains, and each answer shows its result](a-messenger-complains-and-each-answer-shows-its-result-my0dob7n.webp)
+
+**Their doors are closed, and the page says what opens them again**
+
+![Their doors are closed, and the page says what opens them again](their-doors-are-closed-and-the-page-says-what-opens-them-aga-my0dogzp.webp)
