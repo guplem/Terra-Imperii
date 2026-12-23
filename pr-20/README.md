@@ -7,3 +7,7 @@
 **The rooms of the domus, with its pool**
 
 ![The rooms of the domus, with its pool](the-rooms-of-the-domus-with-its-pool-my05scsd.webp)
+
+**The three stages of each building site**
+
+![The three stages of each building site](the-three-stages-of-each-building-site-my05sjbn.webp)
