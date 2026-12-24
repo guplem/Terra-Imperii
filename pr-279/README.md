@@ -10,7 +10,7 @@
 
 | Before | After |
 | --- | --- |
-| ![A new game: a large square map, four facts of the land, and the choices, before](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1kdne2-before.webp) | ![A new game: a large square map, four facts of the land, and the choices, after](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1kdne2.webp) |
+| ![A new game: a large square map, four facts of the land, and the choices, before](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1tv1bt-before.webp) | ![A new game: a large square map, four facts of the land, and the choices, after](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1tv1bt.webp) |
 
 **The settings are one page, with the topics at the left**
 
