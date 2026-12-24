@@ -13,3 +13,7 @@
 **The flight: the deer run until distance hides them, and do not shrink**
 
 ![The flight: the deer run until distance hides them, and do not shrink](the-flight-the-deer-run-until-distance-hides-them-and-do-not-my1i9jlh.webp)
+
+**Stag, doe and fawn at rest (a test scene)**
+
+![Stag, doe and fawn at rest (a test scene)](stag-doe-and-fawn-at-rest-a-test-scene-my1i9qyl.webp)
