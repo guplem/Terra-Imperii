@@ -11,3 +11,7 @@
 **The eight walks on grass, from the front and the side**
 
 ![The eight walks on grass, from the front and the side](the-eight-walks-on-grass-from-the-front-and-the-side-my0zqszi.webp)
+
+**The same people on a road: brisk and upright**
+
+![The same people on a road: brisk and upright](the-same-people-on-a-road-brisk-and-upright-my0zqyq8.webp)
