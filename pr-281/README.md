@@ -2,7 +2,7 @@
 
 **The work, from the first log to the first carrier**
 
-![The work, from the first log to the first carrier](the-work-from-the-first-log-to-the-first-carrier-my1ji58z.webp)
+![The work, from the first log to the first carrier](the-work-from-the-first-log-to-the-first-carrier-my1wagt2.webp)
 
 **In the body of a person, on the bridge**
 
