@@ -2,7 +2,7 @@
 
 **The camera follows Fabia, and the button F says so**
 
-![The camera follows Fabia, and the button F says so](the-camera-follows-fabia-and-the-button-f-says-so-my256ymh.webp)
+![The camera follows Fabia, and the button F says so](the-camera-follows-fabia-and-the-button-f-says-so-my26ntfi.webp)
 
 **The player looks at a building on the way (Spanish)**
 
