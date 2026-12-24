@@ -15,3 +15,7 @@
 **The same people on a road: brisk and upright**
 
 ![The same people on a road: brisk and upright](the-same-people-on-a-road-brisk-and-upright-my0zqyq8.webp)
+
+**Stand, wait, talk, sit, run and carry**
+
+![Stand, wait, talk, sit, run and carry](stand-wait-talk-sit-run-and-carry-my0zr3w9.webp)
