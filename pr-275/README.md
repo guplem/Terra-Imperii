@@ -19,3 +19,7 @@
 **A player of Egypt sees each land in another style**
 
 ![A player of Egypt sees each land in another style](a-player-of-egypt-sees-each-land-in-another-style-my1jv4ew.webp)
+
+**A map to explore, in the style of Rome and of Egypt: the unknown land is empty paper inside the same border**
+
+![A map to explore, in the style of Rome and of Egypt: the unknown land is empty paper inside the same border](a-map-to-explore-in-the-style-of-rome-and-of-egypt-the-unkno-my1sxc39.webp)
