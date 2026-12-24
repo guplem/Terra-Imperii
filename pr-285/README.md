@@ -29,3 +29,9 @@
 | Before | After |
 | --- | --- |
 | ![Rome: dolphin, amphora, pick, cart, bucket and crane, before](rome-dolphin-amphora-pick-cart-bucket-and-crane-my1w4ymi-before.webp) | ![Rome: dolphin, amphora, pick, cart, bucket and crane, after](rome-dolphin-amphora-pick-cart-bucket-and-crane-my1w4ymi.webp) |
+
+**Aksum: bow of a lathe, olive tree and roof ropes**
+
+| Before | After |
+| --- | --- |
+| ![Aksum: bow of a lathe, olive tree and roof ropes, before](aksum-bow-of-a-lathe-olive-tree-and-roof-ropes-my1w548o-before.webp) | ![Aksum: bow of a lathe, olive tree and roof ropes, after](aksum-bow-of-a-lathe-olive-tree-and-roof-ropes-my1w548o.webp) |
