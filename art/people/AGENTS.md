@@ -14,6 +14,7 @@
 - **Long clothes:** a long step or feet close together make a leg come through them. Look at a new walk of a woman and of an old person in the clothes of each people. `clothes.close` puts a floor of cloth inside the hem, so nobody sees under the clothes of a person who sits.
 - **Combat:** `moves/combat/stance.py` holds the stance. A movement gives keys only for the parts that it changes, and the others stay as in the stance. The shield, the fall and the bow are chains: each clip goes on from the one before. `test/unit/people` measures each one: feet, hands, a blade in the body or in the shield, and a bone that turns over between two poses. An elbow that points along its arm causes that last fault.
 - **The times of an attack** are in `moves/combat/attacks.py`, `bow.py` and `steps.py` (the dodge), and in `src/Sim/Combat/AttackTimes.cs`. Change both.
+- **A curve is one shape:** draw a border, a bow, a rope or a handle with one `t.bar` along its path, never with a chain of `rod`. A fighter sees a shield from half a metre, so use enough points. Give a border the same points as its surface.
 - **Armor** is a mesh of its own (`bodies/armor.py`), because the bodies are near their limit of triangles.
 - **The library:** `clips/library.npz` holds the clips that `extract.py` took from the free library. The source files stay outside of the repository.
 - **A new animation, tool or option** also needs its name in `src/Game/People` (`Move`, `Tool`, `LeftHand`, `Load` or `Wear`). A test compares them.

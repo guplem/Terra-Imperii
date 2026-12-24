@@ -335,10 +335,9 @@ def fan(part, x, y, z, turn=0.0):
 def barrow(part, x, y, z, turn=0.0, load=True):
     """The wheelbarrow, an invention of the Han: one large wheel in the middle carries the whole load. It looks to +x."""
     with part.placed(x, y, z, turn=turn):
-        r, at = 0.42, [(math.cos(k * TAU / 10) * 0.42, math.sin(k * TAU / 10) * 0.42 + 0.42) for k in range(10)]
-        for (a, b), (c, d) in zip(at, at[1:] + at[:1]):
-            part.beam((a, 0, b), (c, 0, d), 0.07, 0.08, p.DARK_WOOD, up=(0, 1, 0), ends=False)
-        for k in range(0, 10, 2):
+        r, at = 0.42, [(math.cos(k * TAU / 15) * 0.42, math.sin(k * TAU / 15) * 0.42 + 0.42) for k in range(15)]
+        part.bar([(a, 0, b) for a, b in at], (0.07, 0.08), p.DARK_WOOD, closed=True, up=(0, 1, 0))
+        for k in range(0, 15, 3):
             part.beam((0, 0, r), (at[k][0], 0, at[k][1]), 0.045, 0.045, p.WOOD, up=(0, 1, 0), ends=False)
         part.rod((0, -0.2, r), (0, 0.2, r), 0.05, p.DARK_WOOD, sides=6)
         for side in (-1, 1):

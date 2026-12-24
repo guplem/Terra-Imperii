@@ -57,6 +57,20 @@ public static class Credits
                     "Quaternius"),
             ]),
         new(
+            "letters",
+            [
+                new(
+                    "titles",
+                    [new("Cormorant Garamond", "https://github.com/CatharsisFonts/Cormorant")],
+                    new("SIL OFL", "https://openfontlicense.org/"),
+                    "The Cormorant Project Authors"),
+                new(
+                    "texts",
+                    [new("Alegreya Sans", "https://github.com/huertatipografica/Alegreya-Sans")],
+                    new("SIL OFL", "https://openfontlicense.org/"),
+                    "The Alegreya Sans Project Authors"),
+            ]),
+        new(
             "tools",
             [
                 new("engine", [new("Godot Engine", "https://godotengine.org/")], new("MIT", "https://godotengine.org/license/")),

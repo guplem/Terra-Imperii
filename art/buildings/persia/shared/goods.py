@@ -121,8 +121,9 @@ def silver(part, x, y, z, rows=3, turn=0.0, color=p.SILVER):
 def horn(part, x, y, z, size=0.3, turn=0.0, color=p.GOLD):
     """A cup that ends in the front of an animal. It lies on its bend."""
     with part.placed(x, y, z, turn=turn, scale=size):
-        part.rod((-0.5, 0, 0.62), (0.1, 0, 0.24), 0.3, color, sides=7, radius_b=0.17, end_color=p.WINE)
-        part.rod((0.1, 0, 0.24), (0.55, 0, 0.2), 0.18, color, sides=7, radius_b=0.11)
+        # The last ring is the mouth, and its end is the wine.
+        bend = [(0.55, 0, 0.2), (0.33, 0, 0.2), (0.1, 0, 0.25), (-0.17, 0, 0.38), (-0.5, 0, 0.62)]
+        part.bar(bend, [0.11, 0.14, 0.18, 0.23, 0.3], lambda k, _: p.WINE if k == len(bend) - 1 else color, sides=7)
         part.box(0.6, 0, 0.0, 0.24, 0.2, 0.34, color, bevel=0.0)
 
 

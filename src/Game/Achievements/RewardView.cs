@@ -142,12 +142,12 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
         var width = Mathf.Clamp(GetViewport().GetVisibleRect().Size.X - (2 * SideWidth) - AroundWords, LeastWidth, Width);
         var words = Style.Column(
             3,
-            Style.Text(texts["achievements.reward"], 14, Style.SoftInk),
-            Style.Text(title, 24, Style.TerracottaDark, true),
-            Style.Paragraph(text, width, 15),
-            Style.Text(texts["achievements.where"], 13, Style.SoftInk));
+            Style.Text(texts["achievements.reward"], Style.Body, Style.SoftInk),
+            Style.Text(title, Style.Head, Style.TerracottaDark, true),
+            Style.Paragraph(text, width, Style.Body),
+            Style.Text(texts["achievements.where"], Style.Small, Style.SoftInk));
         words.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        var plate = _plate = Style.Quiet(new MarblePlate(true, 14, 7));
+        var plate = _plate = Style.Quiet(new MarblePlate(14));
         plate.AddChild(Style.Row(16, medal, words));
         AddChild(plate);
         plate.ResetSize();

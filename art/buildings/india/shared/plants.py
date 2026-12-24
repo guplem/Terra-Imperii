@@ -84,8 +84,7 @@ def zebu(part, x, y, z, turn=0.0, size=1.0, lies=False, seed=4):
         part.loft([[(u, math.cos(k * math.tau / 6) * r, h + math.sin(k * math.tau / 6) * r * 1.1) for k in range(6)] for u, r, h in ((0.98, 0.13, 1.26), (1.12, 0.14, 1.25), (1.34, 0.085, 1.1), (1.42, 0.07, 1.05))], lambda r, _: dark if r == 2 else shade, bottom=True)
         for s in (-1, 1):
             part.beam((1.05, s * 0.1, 1.3), (1.0, s * 0.3, 1.24), 0.1, 0.035, dark)
-            part.rod((1.06, s * 0.07, 1.36), (1.06, s * 0.17, 1.52), 0.032, p.BLACK, sides=5, radius_b=0.024)
-            part.rod((1.06, s * 0.17, 1.51), (1.1, s * 0.13, 1.68), 0.024, p.BLACK, sides=5, radius_b=0.008)
+            part.bar([(1.06, s * 0.07, 1.36), (1.06, s * 0.15, 1.47), (1.07, s * 0.17, 1.57), (1.1, s * 0.13, 1.68)], [0.032, 0.027, 0.02, 0.007], p.BLACK, sides=5)
             for u in (-0.58, 0.42):
                 if lies:
                     # The upper leg is under the belly, and the lower one is folded beside it.

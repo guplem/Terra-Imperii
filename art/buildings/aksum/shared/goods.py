@@ -173,10 +173,8 @@ def lathe(part, x, y, z, turn=0.0):
         with part.placed(-0.355, 0, 0.55, roll=90):
             part.lathe(0, 0, 0, profile, p.IVORY[0], sides=7, bottom=True)
         # The bow lies on the bench, and its string goes around the ivory.
-        for a, b in (((0.3, -0.5, 0.42), (0.39, -0.2, 0.44)), ((0.39, -0.2, 0.44), (0.39, 0.16, 0.44)), ((0.39, 0.16, 0.44), (0.3, 0.42, 0.42))):
-            part.beam(a, b, 0.035, 0.035, p.PALE_WOOD)
-        part.beam((0.3, -0.5, 0.42), (0.3, -0.02, 0.61), 0.014, 0.014, p.ROPE, ends=False)
-        part.beam((0.3, -0.02, 0.61), (0.3, 0.42, 0.42), 0.014, 0.014, p.ROPE, ends=False)
+        part.bar([(0.3, -0.5, 0.42), (0.37, -0.31, 0.435), (0.4, -0.04, 0.44), (0.37, 0.23, 0.435), (0.3, 0.42, 0.42)], (0.035, 0.035), p.PALE_WOOD, up=(0, 0, 1))
+        part.bar([(0.3, -0.5, 0.42), (0.3, -0.02, 0.61), (0.3, 0.42, 0.42)], (0.014, 0.014), p.ROPE, up=(1, 0, 0), ends=False)
 
 
 def rolled_leg(part, x, y, z, size=0.5):

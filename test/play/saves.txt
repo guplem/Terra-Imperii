@@ -26,7 +26,8 @@ key Space
 until speed:1 5
 key Esc
 click menu.options
-click menu.language
+click menu.letters
+click language.es
 reload
 expect menu:0
 expect speed:1

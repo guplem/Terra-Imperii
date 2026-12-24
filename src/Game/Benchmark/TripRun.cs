@@ -199,7 +199,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
         {
             return;
         }
-        var picture = SmallPicture.TakeNow(GetViewport());
+        var picture = SmallPicture.OfScreen(GetViewport());
         Input.MouseMode = Input.MouseModeEnum.Visible;
         _isLeaving = true;
         AddChild(new ResultPage(result, picture));

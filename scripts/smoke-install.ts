@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assetName, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import { assetName, gameProgram, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
 import { leaksOf } from "./lib/capture-log.ts";
 import { licensesFile } from "./lib/licenses.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
@@ -73,11 +73,36 @@ const env = {
   ...process.env,
   TERRA_RELEASE_URL: `${server.url}0.0.1`,
   TERRA_INSTALL_DIR: installed,
-  TERRA_NO_SHORTCUT: "1",
+  TERRA_SHORTCUT_DIR: work,
   TERRA_UPDATE_FEED: `${server.url}latest`,
   TERRA_UPDATE_TEST_KEY: publicKey.export({ format: "der", type: "spki" }).toString("base64"),
 };
 const version = (name: string, ...rest: string[]): string => join(installed, "versions", name, ...rest);
+
+const shortcut = join(work, windows ? "Terra Imperii.lnk" : "terra-imperii.desktop");
+// The icon must not come from the folder of a version, because an update deletes that folder later.
+const lastingIcon = join(installed, windows ? "TerraImperii.exe" : "TerraImperii.png");
+
+/** The path of the icon in the shortcut. With `change`, it puts this path there first. */
+function iconOfShortcut(change?: string): string {
+  if (!windows) return /^Icon=(.*)$/m.exec(readFileSync(shortcut, "utf8"))?.[1] ?? "";
+  const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
+  const script = [
+    `$link = (New-Object -ComObject WScript.Shell).CreateShortcut(${quoted(shortcut)})`,
+    ...(change === undefined ? [] : [`$link.IconLocation = ${quoted(`${change},0`)}`, "$link.Save()"]),
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+    "$link.IconLocation",
+  ].join("; ");
+  const answer = Bun.spawnSync(["powershell.exe", "-NoProfile", "-Command", script]);
+  return answer.stdout.toString().trim().replace(/,0$/, "");
+}
+
+function checkShortcut(when: string): void {
+  const icon = iconOfShortcut();
+  if (icon.toLowerCase() !== lastingIcon.toLowerCase() || !existsSync(icon))
+    throw new Error(`The shortcut ${when} has its icon from "${icon}", not from ${lastingIcon}.`);
+  console.log(`ok: the shortcut ${when} has its icon`);
+}
 
 // One sentence of each part: the game, the maps, Godot, a library in Godot, .NET and a library in .NET.
 function hasNotices(name: string): boolean {
@@ -140,6 +165,9 @@ try {
   }
   await until("the game is installed", () => existsSync(version("0.0.1")));
   if (!hasNotices("0.0.1")) throw new Error(`The installed game has no full ${licensesFile}.`);
+  checkShortcut("of a new install");
+  // The installer of version 0.57 and older made the shortcut like this.
+  if (windows) iconOfShortcut(version("0.0.1", gameProgram(hostPlatform)));
   latest = "0.0.2";
   await start();
   await until("the installed game starts and closes well", () => existsSync(version("0.0.1", ".healthy")));
@@ -147,6 +175,7 @@ try {
   if (!hasNotices("0.0.2")) throw new Error(`The updated game has no full ${licensesFile}.`);
   await start();
   await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
+  checkShortcut("of an old install, after the next start,");
   // The last game needs a moment to close its files.
   await Bun.sleep(3000);
 } finally {

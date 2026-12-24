@@ -12,7 +12,7 @@ internal sealed partial class SelectionPanel
     // Who lives here, the food and the wood.
     private VBoxContainer Home(Entity home)
     {
-        var beds = Style.Text("", 13, Style.SoftInk);
+        var beds = Style.Text("", Style.Small, Style.SoftInk);
         var faces = Style.Row(4);
         var before = "";
         _live.Add(() =>
@@ -40,8 +40,8 @@ internal sealed partial class SelectionPanel
         {
             food.AddChild(Supply(home, good));
         }
-        food.AddChild(Live(Style.Text("", 14, Style.SoftInk), () => World.Has<Building>(home) ? HomeWords.Food(World, Texts, home.Id) : ""));
-        var words = Style.Text("", 14);
+        food.AddChild(Live(Style.Text("", Style.Body, Style.SoftInk), () => World.Has<Building>(home) ? HomeWords.Food(World, Texts, home.Id) : ""));
+        var words = Style.Text("", Style.Body);
         _live.Add(() =>
         {
             if (World.Has<Building>(home))
@@ -58,7 +58,7 @@ internal sealed partial class SelectionPanel
 
     private HBoxContainer Supply(Entity home, Good good)
     {
-        var amount = Live(Style.Text("", 14), () => $"{(World.TryGet<Stock>(home, out var stock) ? stock.Held[good] : 0)}");
+        var amount = Live(Style.Text("", Style.Body), () => $"{(World.TryGet<Stock>(home, out var stock) ? stock.Held[good] : 0)}");
         amount.CustomMinimumSize = new(20, 0);
         return Style.Row(2, TopBar.Picture(_studio.Of(good), 24), amount);
     }

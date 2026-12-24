@@ -19,7 +19,7 @@ internal sealed partial class SideNotes : Control
     private const float LeastTop = 62;
 
     private readonly PlayState _play;
-    private readonly MarblePlate _hint = new(false, 12, 8);
+    private readonly MarblePlate _hint = new(12);
     private readonly WishPlate _wishes;
     private readonly SlotButton _open;
     private readonly Fade _openFade;
@@ -41,6 +41,7 @@ internal sealed partial class SideNotes : Control
         _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
         {
             Name = "WishOpen",
+            IsAlone = true,
             Visible = false,
             Tip = () => new(Texts["wish.open"], Texts["wish.open.help"]),
         };
@@ -131,7 +132,7 @@ internal sealed partial class SideNotes : Control
         var name = step is null ? "" : $"{step.Title}{step.At}";
         if (step is not null && name == _shownHint && _words is not null && _progress is not null)
         {
-            _words.Text = step.Words;
+            Style.Say(_words, step.Words, HintWidth);
             _progress.Share = step.Share ?? 0;
             _hint.ResetSize();
         }
@@ -145,16 +146,19 @@ internal sealed partial class SideNotes : Control
             return;
         }
         Style.Clear(_hint);
-        var skip = new SlotButton(20, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
+        var skip = new SlotButton(24, "", step.Title == "hint.title" ? _play.Hints.Skip : () => _play.HasGoals = false, sign: Sign.Close)
         {
+            IsBare = true,
             Name = step.Title == "hint.title" ? "HintSkip" : "GoalClose",
             Tip = () => new(Texts[step.Title == "hint.title" ? "hint.skip" : "wish.close"]),
         };
-        var title = Style.Text(Texts[step.Title], 16, Style.TerracottaDark, true);
+        var title = Style.Text(Texts[step.Title], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _words = Style.Paragraph(step.Words, HintWidth, 15);
+        _words = Style.Sentence(step.Words, HintWidth, Style.Body);
         _progress = new SeasonBar { Share = step.Share ?? 0, Visible = step.Share is not null };
-        _hint.AddChild(Style.Column(7, Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip), _words, _progress));
+        var head = Style.Row(8, title, new HintDots(step.Done ?? step.At, step.Count), skip);
+        head.CustomMinimumSize = new(HintWidth, 0);
+        _hint.AddChild(Style.Column(7, head, _words, _progress));
         _hint.ResetSize();
 
         // Only the words are new. The plate stays, because a plate that goes and comes back would blink.
@@ -230,8 +234,12 @@ internal sealed partial class HintDots : Control
         for (var i = 0; i < _count; i++)
         {
             var at = new Vector2((i * 12) + 6, Size.Y / 2);
-            DrawCircle(at, 4, i < _now ? Style.Good : i == _now ? Style.Terracotta : Style.MarbleShade, true, -1, true);
-            DrawArc(at, 4, 0, Mathf.Tau, 20, Style.Bronze, 1, true);
+            if (i <= _now)
+            {
+                DrawCircle(at, 4, i < _now ? Style.Good : Style.Terracotta, true, -1, true);
+                continue;
+            }
+            DrawArc(at, 3.5f, 0, Mathf.Tau, 20, Style.Accent, 1, true);
         }
     }
 }

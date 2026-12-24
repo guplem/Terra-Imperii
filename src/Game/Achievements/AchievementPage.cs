@@ -39,10 +39,10 @@ internal sealed partial class AchievementPage : HBoxContainer
 
     private static VBoxContainer Column(Texts texts, Branch branch, IReadOnlyList<AchievementLine> lines, bool isWon)
     {
-        var name = Style.Text(AchievementWords.Name(texts, branch), 21, Style.TerracottaDark, true);
+        var name = Style.Text(AchievementWords.Name(texts, branch), Style.Part, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var done = lines.Count(line => line.IsDone);
-        var count = Style.Text(isWon ? texts["achievements.complete"] : texts["achievements.count", done, lines.Count], 15, isWon ? Style.Good : Style.SoftInk);
+        var count = Style.Text(isWon ? texts["achievements.complete"] : texts["achievements.count", done, lines.Count], Style.Body, isWon ? Style.Good : Style.SoftInk);
         count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var column = Style.Column(7, Style.Row(8, name, count), new SeasonBar { Share = done / (float)lines.Count });
         column.CustomMinimumSize = new(BranchWidth, 0);
@@ -56,10 +56,10 @@ internal sealed partial class AchievementPage : HBoxContainer
     private static HBoxContainer Row(AchievementLine line)
     {
         const float words = BranchWidth - MedalSize - 10;
-        var name = Style.Text(line.Name, 15);
+        var name = Style.Text(line.Name, Style.Body);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var state = Style.Text(line.State, 13, line.IsDone ? Style.Good : Style.Ink);
-        var column = line.IsDone ? Style.Column(1, name, state) : Style.Column(1, Style.Row(8, name, state), Style.Paragraph(line.Text, words, 13, Style.SoftInk));
+        var state = Style.Text(line.State, Style.Small, line.IsDone ? Style.Good : Style.Ink);
+        var column = line.IsDone ? Style.Column(1, name, state) : Style.Column(1, Style.Row(8, name, state), Style.Sentence(line.Text, words, Style.Small, Style.SoftInk));
         if (line.State.Length > 0 && !line.IsDone)
         {
             column.AddChild(new SeasonBar { Share = line.Share });

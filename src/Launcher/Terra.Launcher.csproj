@@ -4,6 +4,11 @@
     <AssemblyName>TerraImperii</AssemblyName>
     <OutputType>WinExe</OutputType>
     <PublishAot>true</PublishAot>
+    <!-- Windows shows these for the shortcut and in the task manager. `bun run icon` makes the icon. -->
+    <ApplicationIcon>../Game/icon.ico</ApplicationIcon>
+    <Product>Terra Imperii</Product>
+    <AssemblyTitle>Terra Imperii</AssemblyTitle>
+    <Company>Terra Imperii</Company>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Updates/Terra.Updates.csproj" /></ItemGroup>
 </Project>

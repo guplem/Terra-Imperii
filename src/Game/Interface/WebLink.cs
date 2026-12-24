@@ -19,7 +19,7 @@ internal sealed partial class WebLink : LinkButton
     /// <param name="link">The name, and the web page or the file.</param>
     /// <param name="size">The size of the letters.</param>
     /// <param name="isTitle">Letters as on a stone.</param>
-    public WebLink(string key, CreditLink link, int size = 16, bool isTitle = false)
+    public WebLink(string key, CreditLink link, int size = Style.Lead, bool isTitle = false)
     {
         (Key, Text, _address, TooltipText) = (key, link.Name, link.Address, link.Tip);
         Theme = _tip ??= Tip();
@@ -28,7 +28,7 @@ internal sealed partial class WebLink : LinkButton
         AddThemeFontSizeOverride("font_size", size);
         if (isTitle)
         {
-            AddThemeFontOverride("font", Style.Title);
+            AddThemeFontOverride("font", Style.TitleOf(size));
         }
         AddThemeColorOverride("font_color", Style.TerracottaDark);
         AddThemeColorOverride("font_pressed_color", Style.BronzeDark);
@@ -55,7 +55,7 @@ internal sealed partial class WebLink : LinkButton
         var theme = new Theme();
         theme.SetStylebox("panel", "TooltipPanel", plate);
         theme.SetColor("font_color", "TooltipLabel", Style.Ink);
-        theme.SetFontSize("font_size", "TooltipLabel", 14);
+        theme.SetFontSize("font_size", "TooltipLabel", Style.Body);
         return theme;
     }
 

@@ -59,6 +59,7 @@ public sealed partial class UpdateChecker : Node
     private async Task CheckForever(string root, InstalledVersions versions, CancellationToken closing)
     {
         versions.RemoveOld(Hud.Version);
+        RepairShortcut(root);
         while (!closing.IsCancellationRequested)
         {
             await CheckOnce(root, closing);
@@ -68,6 +69,14 @@ public sealed partial class UpdateChecker : Node
                 return;
             }
             await Task.Delay(TimeSpan.FromHours(HoursBetweenChecks), closing).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private static void RepairShortcut(string root)
+    {
+        if (OperatingSystem.IsWindows() && StartShortcut.Repair(root, StartShortcut.File))
+        {
+            GD.Print("SHORTCUT repaired");
         }
     }
 

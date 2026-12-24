@@ -22,12 +22,16 @@ async function run(name: string, command: string[]): Promise<boolean> {
   return ok;
 }
 
+// Only Windows can run this file. Its own check measures it.
+const windowsOnly = process.platform === "win32" ? [] : ["/p:ExcludeByFile=**/StartShortcut.cs"];
+
 const test = (area: string): string[] => [
   dotnet,
   "test",
   `test/unit/${area}`,
   "--no-build",
   ...coverage,
+  ...windowsOnly,
   `/p:Include=[Terra.${area}]*`,
 ];
 const python = fast ? undefined : pythonWithNumpy();
@@ -35,7 +39,7 @@ const needsMusicTests = process.env["CI"] !== undefined && process.platform === 
 if (!fast && python === undefined) {
   // CI installs numpy on Linux. A silent skip there would hide a broken synthesizer.
   console.log(
-    `${needsMusicTests ? "FAIL" : "skip"} music, map and people tests: no Python with numpy (docs/setup.md)`,
+    `${needsMusicTests ? "FAIL" : "skip"} music, map, people and building tests: no Python with numpy (docs/setup.md)`,
   );
   if (needsMusicTests) process.exit(1);
 }
@@ -54,6 +58,7 @@ const first = await Promise.all([
         run("music tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/music"]),
         run("map tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/maps"]),
         run("people tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/people"]),
+        run("building tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/buildings"]),
         run("animal tests", [python, "-B", "-m", "unittest", "discover", "-s", "test/unit/animals"]),
       ]),
 ]);

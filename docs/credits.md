@@ -17,6 +17,13 @@ We changed both sources: the maps are smaller, their heights are stretched, some
 
 - **Some movements of the people** begin with clips of [Universal Animation Library 1](https://quaternius.itch.io/universal-animation-library) and [2](https://quaternius.itch.io/universal-animation-library-2) (Standard) by Quaternius. License: [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
+## Letters
+
+Both fonts come with the game, with no change. License: [SIL OFL](https://openfontlicense.org/) 1.1 (SIL Open Font License).
+
+- **Titles:** [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) by the Cormorant Project Authors.
+- **Texts:** [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) by the Alegreya Sans Project Authors.
+
 ## Technology
 
 - **Game engine:** [Godot Engine](https://godotengine.org/). License: [MIT](https://godotengine.org/license/).

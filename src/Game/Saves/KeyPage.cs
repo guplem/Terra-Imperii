@@ -12,7 +12,6 @@ namespace Terra.Game.Saves;
 internal abstract partial class MenuLayer
 {
     private const int KeyColumns = 2;
-    private const float KeyRowWidth = 400;
     private KeyGroup _keyGroup;
 
     /// <summary>The action that waits for its key.</summary>
@@ -24,25 +23,31 @@ internal abstract partial class MenuLayer
     protected void ShowKeys(KeyAction? waiting = null)
     {
         _waiting = waiting;
-        var groups = Style.Row(6, [.. Enum.GetValues<KeyGroup>().Select(group => Wide(Choice($"keys.group.{group}", () => TakeGroup(group), 16, group == _keyGroup)))]);
+        var groups = Style.Quiet(new HFlowContainer());
+        groups.AddThemeConstantOverride("h_separation", Style.Near);
+        groups.AddThemeConstantOverride("v_separation", Style.Near);
+        foreach (var group in Enum.GetValues<KeyGroup>())
+        {
+            groups.AddChild(new StoneButton($"keys.group.{group}", Texts[$"keys.group.{group}"], () => TakeGroup(group), Style.Name) { IsActive = group == _keyGroup });
+        }
         var rows = Style.Quiet(new GridContainer { Columns = KeyColumns });
-        rows.AddThemeConstantOverride("h_separation", 12);
-        rows.AddThemeConstantOverride("v_separation", 5);
+        rows.AddThemeConstantOverride("h_separation", Style.Wide);
+        rows.AddThemeConstantOverride("v_separation", 0);
+        var width = (SettingsWidth - Style.Wide) / KeyColumns;
         foreach (var action in KeyActions.All.Where(action => action.Group == _keyGroup && IsShown(action)))
         {
             var key = action == waiting ? Texts["keys.press"] : Texts.KeyOf(action);
-            rows.AddChild(new KeyRow(action, Texts[action.Words], key, action == waiting, KeyRowWidth, () => Go(() => ShowKeys(action))) { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            rows.AddChild(new KeyRow(action, Texts[action.Words], key, action == waiting, width, () => Go(() => ShowKeys(action))));
         }
-        var back = Choice("keys.all-back", BringBack);
-        back.Disabled = Keyboard.Choice.IsDefault;
-        var width = (KeyRowWidth * KeyColumns) + 12;
-        Page(
-            Texts["menu.keys"],
+        var back = Choice("keys.all-back", BringBack, Style.Name);
+        (back.Disabled, back.Why) = (Keyboard.Choice.IsDefault, Texts["keys.are-back"]);
+        SettingsPage("menu.keys",
+        [
             groups,
-            Style.Paragraph(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", Texts[waiting.Words]], width, 15, waiting is null ? Style.SoftInk : Style.TerracottaDark),
+            Style.Sentence(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", Texts[waiting.Words]], SettingsWidth, Style.Body, waiting is null ? Style.SoftInk : Style.TerracottaDark),
             rows,
-            Style.Paragraph(Texts["keys.fixed"], width, 14, Style.SoftInk),
-            Style.Row(8, Wide(back), Wide(Choice("menu.back", () => Go(ShowOptions)))));
+            Help("keys.fixed"),
+        ], back);
         if (waiting is not null)
         {
             Stay($"keys.{waiting.Name}");
@@ -52,6 +57,7 @@ internal abstract partial class MenuLayer
     // Before the buttons and the city, because Enter, Tab and Space must also be possible.
     public override void _Input(InputEvent @event)
     {
+        Notice(@event);
         if (_asked is { } asked && Visible && @event is InputEventKey { Pressed: true, Keycode: Key.Escape })
         {
             GetViewport().SetInputAsHandled();
@@ -95,7 +101,7 @@ internal abstract partial class MenuLayer
     {
         _asked = action;
         string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Where(IsShown).Select(item => Texts[item.Words]));
-        Label Line(string text, Color? color = null) => Style.Paragraph(text, ChoiceWidth, 16, color);
+        Label Line(string text, Color? color = null) => Style.Paragraph(text, PageWidth, Style.Lead, color);
         var (key, old) = (Texts.NameOf(name), Texts.KeyOf(action));
         Page(
             Texts["keys.taken", key],
@@ -103,7 +109,7 @@ internal abstract partial class MenuLayer
             Line(Texts["keys.taken.then"], Style.SoftInk),
             Line(Texts["keys.taken.line", key, Names(swap.Come)], Style.TerracottaDark),
             Line(Texts["keys.taken.line", old, Names(swap.Go)], Style.TerracottaDark),
-            Choice("keys.swap", () => TakeKey(action, name), 22, true),
+            Choice("keys.swap", () => TakeKey(action, name), Style.Part, true),
             Choice("keys.keep", () => LeaveKeys(action)));
     }
 

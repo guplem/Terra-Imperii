@@ -79,9 +79,7 @@ def withies(part, x, y, r, h, gate=None, rows=3, sticks=26, color=None, inner=e.
         part.beam((x + a * (r + 0.02), y + b * (r + 0.02), 0), (x + a * (r + 0.02), y + b * (r + 0.02), h - 0.01), 0.05, 0.05, e.STICKS, ends=False)
     for n in range(rows):
         level = z + (h - z) * (n + 0.6) / rows
-        for (a, b), (c, d) in zip(ring, ring[1:]):
-            k = r + 0.045
-            part.beam((x + a * k, y + b * k, level), (x + c * k, y + d * k, level), 0.035, 0.07, e.ROPE, ends=False)
+        part.bar([(x + a * (r + 0.045), y + b * (r + 0.045), level) for a, b in points], (0.035, 0.07), e.ROPE, closed=not gate, up=(0, 0, 1))
     if gate:
         for a, b in (points[0], points[-1]):
             part.rod((x + a * (r - 0.05), y + b * (r - 0.05), 0), (x + a * (r - 0.05), y + b * (r - 0.05), h + 0.02), 0.075, e.ACACIA, sides=6)
@@ -108,13 +106,9 @@ def ribs(part, x, y, z, r, rise, count=12, rings=3, bulge=0.45):
 
     for i in range(count):
         a = math.tau * i / count
-        marks = [at(t, a) for t in (0.0, 0.35, 0.7, 0.97)]
-        for p, q in zip(marks, marks[1:]):
-            part.beam(p, q, 0.055, 0.055, e.STICKS, ends=False)
+        part.bar([at(t, a) for t in (0.0, 0.35, 0.7, 0.97)], 0.034, e.STICKS, sides=3)
     for n in range(rings):
-        t = n * 0.32
-        for i in range(count):
-            part.beam(at(t, math.tau * i / count), at(t, math.tau * (i + 1) / count), 0.04, 0.06, e.ROPE, ends=False)
+        part.bar([at(n * 0.32, math.tau * i / count) for i in range(count)], (0.04, 0.06), e.ROPE, closed=True, up=(0, 0, 1))
 
 
 def screen(part, points, h=1.3, z=0.0, color=None):

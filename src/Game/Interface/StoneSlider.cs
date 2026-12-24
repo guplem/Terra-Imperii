@@ -2,7 +2,7 @@ using Godot;
 
 namespace Terra.Game.Interface;
 
-/// <summary>A line of bronze with a knob of clay, from 0 to 100. The arrows of the keyboard move it too.</summary>
+/// <summary>A thin line with a round knob, from 0 to 100. The arrows of the keyboard move it too.</summary>
 internal sealed partial class StoneSlider : HSlider
 {
     private const float High = 30;
@@ -49,10 +49,10 @@ internal sealed partial class StoneSlider : HSlider
     {
         var middle = Size.Y / 2;
         var at = Knob + ((Size.X - (Knob * 2)) * (float)(Value / MaxValue));
-        DrawStyleBox(Style.Box(new Color("cbb994"), Style.Bronze, 4, 1), new Rect2(0, middle - 4, Size.X, 8));
-        DrawStyleBox(Style.Box(Style.Terracotta, Style.TerracottaDark, 4, 1), new Rect2(0, middle - 4, Mathf.Max(at, 8), 8));
-        DrawCircle(new(at, middle), Knob, Style.BronzeDark, true, -1, true);
-        DrawCircle(new(at, middle), Knob - 1.5f, HasFocus() ? Style.BronzeLight : Style.Marble, true, -1, true);
-        DrawCircle(new(at, middle), 3.5f, Style.Terracotta, true, -1, true);
+        DrawStyleBox(Style.Box(Style.HollowDark, Style.HollowDark, 2, 0), new Rect2(0, middle - 2, Size.X, 4));
+        DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 2, 0), new Rect2(0, middle - 2, Mathf.Max(at, 4), 4));
+        DrawCircle(new(at, middle + 1.5f), Knob, new Color(Style.Shadow, 0.25f), true, -1, true);
+        DrawCircle(new(at, middle), Knob, HasFocus(true) ? Style.BronzeDark : Style.Terracotta, true, -1, true);
+        DrawCircle(new(at, middle), Knob - (HasFocus(true) ? 3 : 2), Style.StoneLight, true, -1, true);
     }
 }

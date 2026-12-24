@@ -27,8 +27,8 @@ internal sealed class LifeLine
     public LifeLine(LifeRow row, float width, bool isProblem, Action<LifeRow> follow, string help, PlayState play)
     {
         _row = row;
-        _text = Style.Paragraph("", width, 14);
-        Control first = isProblem ? _sign = new Glyph(Sign.News, 18, Style.Ink) : _value = Style.Text("", 14, Style.Ink);
+        _text = Style.Paragraph("", width, Style.Body);
+        Control first = isProblem ? _sign = new Glyph(Sign.News, 18, Style.Ink) : _value = Style.Text("", Style.Body, Style.Ink);
         if (_value is not null)
         {
             _value.CustomMinimumSize = new(42, 0);

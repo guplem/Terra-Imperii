@@ -114,9 +114,7 @@ def _crane(b):
     with b.placed(3.35, 0.45, 1.0):
         rim = 0.92
         for side in (-0.2, 0.2):
-            for k in range(12):
-                p, q = _spoke(k, rim), _spoke(k + 1, rim)
-                b.beam((side, *p), (side, *q), 0.08, 0.09, c.WOOD, up=(1, 0, 0), ends=False)
+            b.bar([(side, *_spoke(k, rim)) for k in range(12)], (0.08, 0.09), c.WOOD, closed=True, up=(1, 0, 0))
             for k in range(0, 12, 3):
                 b.beam((side, 0, 0), (side, *_spoke(k, rim)), 0.06, 0.06, c.WOOD, up=(1, 0, 0), ends=False)
         for k in range(12):

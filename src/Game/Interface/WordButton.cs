@@ -30,7 +30,7 @@ internal sealed partial class WordButton : PanelContainer
         MouseExited += () => Set(false, false);
     }
 
-    /// <summary>Only words, with no stone below them: there is nothing to press now. The words keep their place.</summary>
+    /// <summary>Only words, with no ground below them: there is nothing to press now. The words keep their place.</summary>
     public bool IsPlain
     {
         get => _isPlain;
@@ -72,8 +72,8 @@ internal sealed partial class WordButton : PanelContainer
 
     private void Paint()
     {
-        var fill = _isOff ? new Color(Style.MarbleShade, 0.5f) : _isDown ? Style.StoneDown : _isHovered ? Style.StoneLight : Style.Stone;
-        var box = _isPlain ? Style.Box(new Color(fill, 0), new Color(Style.Bronze, 0), 6, 2) : Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.5f) : _isHovered ? Style.Terracotta : Style.Bronze, 6, 2);
+        var fill = _isOff ? new Color(Style.MarbleShade, 0.3f) : _isDown ? Style.StoneDown : new Color(Style.StoneLight, _isHovered ? 1 : 0.45f);
+        var box = _isPlain ? Style.Box(new Color(fill, 0), new Color(Style.Bronze, 0)) : Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.3f) : _isHovered ? Style.Terracotta : Style.Line);
         box.SetContentMarginAll(5);
         box.ContentMarginLeft = box.ContentMarginRight = 11;
         AddThemeStyleboxOverride("panel", box);

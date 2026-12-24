@@ -15,13 +15,13 @@ internal sealed partial class HandPrompt : Control
 
     private readonly PlayState _play;
     private readonly DirectControl _direct;
-    private readonly MarblePlate _plate = new(false, 13, 11) { Visible = false };
-    private readonly Label _key = Style.Text("", 17, Style.Marble, true);
+    private readonly MarblePlate _plate = new(13) { Visible = false };
+    private readonly Label _key = Style.Text("", Style.Name, Style.Marble, true);
     private readonly PanelContainer _keyBox = new();
-    private readonly Label _main = Style.Text("", 18, Style.Ink, true);
-    private readonly Label _why = Style.Text("", 14, Style.SoftInk);
-    private readonly Label _tip = Style.Text("", 15, Style.TerracottaDark);
-    private readonly Label _more = Style.Text("", 13, Style.SoftInk);
+    private readonly Label _main = Style.Text("", Style.Name, Style.Ink, true);
+    private readonly Label _why = Style.Text("", Style.Body, Style.SoftInk);
+    private readonly Label _tip = Style.Text("", Style.Body, Style.TerracottaDark);
+    private readonly Label _more = Style.Text("", Style.Small, Style.SoftInk);
     private readonly WordStrip _help = new(14);
     private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
@@ -123,7 +123,7 @@ internal sealed partial class HandPrompt : Control
         foreach (var need in needs)
         {
             var color = Style.Of(need.Share <= 0 ? Level.Bad : Level.Low);
-            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], 14, Style.Ink)));
+            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], Style.Body, Style.Ink)));
         }
         _needs.Visible = needs.Count > 0;
     }

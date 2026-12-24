@@ -211,8 +211,7 @@ def _rooms(i):
     goods.jar(i, 0.3, 4.95, F + 0.62, 0.4, painted=True)
     for k in range(3):
         a = k * 0.3
-        i.rod((3.1, 5.3 + a, F), (3.45, 5.32 + a, F + 0.7), 0.06, e.HORN, sides=6, radius_b=0.045)
-        i.rod((3.45, 5.32 + a, F + 0.7), (3.7, 5.3 + a, F + 1.25), 0.045, e.HORN, sides=6, radius_b=0.01)
+        i.bar([(3.1, 5.3 + a, F), (3.34, 5.31 + a, F + 0.33), (3.54, 5.32 + a, F + 0.68), (3.68, 5.31 + a, F + 1.0), (3.74, 5.3 + a, F + 1.27)], [0.06, 0.053, 0.044, 0.028, 0.008], e.HORN)
     goods.basket(i, 2.0, 7.7, F, 0.55, fill=[e.EGG, e.WHITE], count=5)
     goods.chest(i, 3.3, 7.4, F, 0.85, turn=-90)
     for k in range(3):

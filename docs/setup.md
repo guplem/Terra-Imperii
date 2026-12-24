@@ -17,7 +17,7 @@ Only `bun run music` needs this. The finished music is in the repository, so the
 - **Python 3.10 or newer with numpy:** `python -m pip install -r art/music/requirements.txt`
 - **ffmpeg with libvorbis:** `winget install Gyan.FFmpeg` on Windows, `sudo apt-get install -y ffmpeg` on Linux.
 
-`bun run check` runs the tests of the music and of the movements of combat when it finds Python with numpy. If not, it says that it skips them.
+`bun run check` runs the tests of the music, of the movements of combat and of the shapes of the models when it finds Python with numpy. If not, it says that it skips them.
 
 ## Maps of the real Earth
 

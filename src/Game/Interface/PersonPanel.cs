@@ -39,7 +39,7 @@ internal sealed partial class SelectionPanel
             {
                 hands.AddChild(TopBar.Picture(_studio.Of(held.Tool), 24));
             }
-            hands.AddChild(Style.Text(text, 14, Style.SoftInk));
+            hands.AddChild(Style.Text(text, Style.Body, Style.SoftInk));
         });
         var skill = new SkillLine();
         _live.Add(() =>
@@ -53,7 +53,7 @@ internal sealed partial class SelectionPanel
             () => $"{PersonWords.Name(World, Texts, id)}",
             () => PersonWords.Doing(World, Texts, id),
             PersonWide,
-            Live(Style.Paragraph("", PersonWide, 14, Style.SoftInk), () => $"{PersonWords.Job(World, Texts, id)} · {Texts["years", Body.Age(citizen, World.Now)]}"),
+            Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => $"{PersonWords.Job(World, Texts, id)} · {Texts["years", Body.Age(citizen, World.Now)]}"),
             hands,
             skill);
 
@@ -79,7 +79,7 @@ internal sealed partial class SelectionPanel
 
     private Label Health(int id)
     {
-        var label = Live(Style.Text("", 14, Style.Bad), () => NeedWords.Health(World, Texts, id));
+        var label = Live(Style.Text("", Style.Body, Style.Bad), () => NeedWords.Health(World, Texts, id));
         _live.Add(() => label.Visible = label.Text.Length > 0);
         return label;
     }
@@ -102,27 +102,27 @@ internal sealed partial class SelectionPanel
             before = now;
             Style.Clear(list);
             var level = MoodWords.LevelOf(mood.Value);
-            var head = Style.Row(7, new Glyph(Style.FaceOf(level), 24, Style.Of(level)), Style.Text(Texts["mood.title", MoodWords.Name(Texts, mood.Value)], 16, Style.Ink, true));
+            var head = Style.Row(7, new Glyph(Style.FaceOf(level), 24, Style.Of(level)), Style.Text(Texts["mood.title", MoodWords.Name(Texts, mood.Value)], Style.Name, Style.Ink, true));
             list.AddChild(TipLayer.For(head, () => new(Texts["mood"], Texts["mood.help"])));
             if (isLeaving)
             {
-                var warning = Style.Row(7, new Glyph(Sign.Warning, 17, Style.Bad), Style.Text(Texts["mood.leaving"], 14, Style.Bad));
+                var warning = Style.Row(7, new Glyph(Sign.Warning, 17, Style.Bad), Style.Text(Texts["mood.leaving"], Style.Body, Style.Bad));
                 list.AddChild(TipLayer.For(warning, () => new(Texts["mood.leaving"], Texts["mood.leaving.help"])));
             }
             var reasons = MoodWords.Reasons(World, id);
             foreach (var reason in reasons.Take(MostReasons))
             {
                 var isGood = reason.Value > 0;
-                list.AddChild(Style.Row(7, new Glyph(isGood ? Sign.Up : Sign.Down, 13, isGood ? Style.Good : Style.Bad), Style.Text(Texts[reason.Key], 14)));
+                list.AddChild(Style.Row(7, new Glyph(isGood ? Sign.Up : Sign.Down, 13, isGood ? Style.Good : Style.Bad), Style.Text(Texts[reason.Key], Style.Body)));
             }
             if (reasons.Count == 0)
             {
-                list.AddChild(Style.Text(Texts["mood.none"], 14, Style.SoftInk));
+                list.AddChild(Style.Text(Texts["mood.none"], Style.Body, Style.SoftInk));
             }
             else if (reasons.Count > MostReasons)
             {
                 var rest = string.Join('\n', reasons.Skip(MostReasons).Select(reason => $"{(reason.Value > 0 ? "+" : "-")} {Texts[reason.Key]}"));
-                list.AddChild(TipLayer.For(Style.Text(Texts["notice.more", reasons.Count - MostReasons], 13, Style.SoftInk), () => new(Texts["mood"], rest)));
+                list.AddChild(TipLayer.For(Style.Text(Texts["notice.more", reasons.Count - MostReasons], Style.Small, Style.SoftInk), () => new(Texts["mood"], rest)));
             }
         });
         return list;
@@ -154,7 +154,7 @@ internal sealed partial class SelectionPanel
             }
             else
             {
-                row.AddChild(Style.Row(5, new Glyph(Sign.Bed, 20, Style.Bad), Style.Text(Texts["home.none"], 14, Style.Bad)));
+                row.AddChild(Style.Row(5, new Glyph(Sign.Bed, 20, Style.Bad), Style.Text(Texts["home.none"], Style.Body, Style.Bad)));
             }
             foreach (var (relative, number) in family.Take(MostRelatives).Select((relative, number) => (relative, number)))
             {
@@ -164,11 +164,11 @@ internal sealed partial class SelectionPanel
             }
             if (family.Count > MostRelatives)
             {
-                row.AddChild(Style.Text($"+{family.Count - MostRelatives}", 14, Style.SoftInk));
+                row.AddChild(Style.Text($"+{family.Count - MostRelatives}", Style.Body, Style.SoftInk));
             }
             else if (family.Count == 0)
             {
-                row.AddChild(Style.Text(Texts["kin.none"], 13, Style.SoftInk));
+                row.AddChild(Style.Text(Texts["kin.none"], Style.Small, Style.SoftInk));
             }
         });
         return row;

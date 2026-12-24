@@ -178,12 +178,9 @@ def _front(b):
 
 def _wheel(b, r):
     """It stands on the ground and looks to -y."""
-    count = 12
-    for i in range(count):
-        a, c = math.tau * i / count, math.tau * (i + 1) / count
-        for far, wide, tone, deep in ((r - 0.075, 0.11, p.PALE_OAK, 0.1), (r - 0.012, 0.028, p.IRON, 0.125)):
-            quad = [(math.cos(t) * k, r + math.sin(t) * k) for t, k in ((a, far - wide / 2), (a, far + wide / 2), (c, far + wide / 2), (c, far - wide / 2))]
-            paint.plate(b, quad, -deep / 2, deep / 2, tone)
+    for far, wide, tone, deep in ((r - 0.075, 0.11, p.PALE_OAK, 0.1), (r - 0.012, 0.028, p.IRON, 0.125)):
+        ring = [(math.cos(math.tau * i / 16) * far, 0, r + math.sin(math.tau * i / 16) * far) for i in range(16)]
+        b.bar(ring, (wide, deep), tone, closed=True, up=(0, 1, 0))
     for i in range(8):
         a = math.tau * i / 8
         b.beam((0, 0, r), (math.cos(a) * (r - 0.12), 0, r + math.sin(a) * (r - 0.12)), 0.05, 0.05, p.OAK, up=(0, 1, 0), ends=False)

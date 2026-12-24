@@ -67,26 +67,26 @@ internal sealed partial class ResultPage(TripResult result, byte[] picture) : Me
         }
         List<Control> parts =
         [
-            Line(Texts["trip.quality", Texts[$"quality.{result.Quality}"]], 16, Style.SoftInk),
-            Line(Texts["trip.fps", Round(result.Fps)], 20, Style.Ink),
-            Line(Texts["trip.scale"], 16, Style.TerracottaDark),
-            Line(Texts["trip.slowest1", Round(result.Slowest1)], 16, Style.SoftInk),
+            Line(Texts["trip.quality", Texts[$"quality.{result.Quality}"]], Style.Lead, Style.SoftInk),
+            Line(Texts["trip.fps", Round(result.Fps)], Style.Part, Style.Ink),
+            Line(Texts["trip.scale"], Style.Lead, Style.TerracottaDark),
+            Line(Texts["trip.slowest1", Round(result.Slowest1)], Style.Lead, Style.SoftInk),
         ];
         var shown = SaveRow.Picture(picture, new(336, 189));
         shown.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         parts.Add(shown);
-        parts.Add(Line(Texts["trip.moment", Texts[$"trip.{result.Moment.Part}"], Round(result.Moment.Fps)], 16, Style.Ink));
+        parts.Add(Line(Texts["trip.moment", Texts[$"trip.{result.Moment.Part}"], Round(result.Moment.Fps)], Style.Lead, Style.Ink));
         if (result.DisturbedBy.Count > 0)
         {
-            parts.Add(Line(Texts["trip.disturbed", string.Join(", ", result.DisturbedBy.Select(program => program.Name).Distinct().Take(3))], 14, Style.Bad));
+            parts.Add(Line(Texts["trip.disturbed", string.Join(", ", result.DisturbedBy.Select(program => program.Name).Distinct().Take(3))], Style.Body, Style.Bad));
         }
         var lower = FrameLog.LowerFor(result.Fps, result.Quality);
         if (lower is { } quality)
         {
-            parts.Add(new StoneButton("trip.try", Texts["trip.try", Texts[$"quality.{quality}"]], () => Again(quality), 22, true));
+            parts.Add(new StoneButton("trip.try", Texts["trip.try", Texts[$"quality.{quality}"]], () => Again(quality), Style.Part, true));
         }
-        parts.Add(Choice("menu.back", End, 22, lower is null));
-        parts.Add(Line(Texts[lower is null ? "trip.any-key" : "trip.esc"], 13, Style.SoftInk));
+        parts.Add(Choice("menu.back", End, Style.Part, lower is null));
+        parts.Add(Line(Texts[lower is null ? "trip.any-key" : "trip.esc"], Style.Small, Style.SoftInk));
         Page(Texts[$"pace.{result.Pace}"], [.. parts]);
     }
 }

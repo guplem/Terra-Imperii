@@ -30,7 +30,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private (int, string, KeyChoice?) _shape;
 
     public SelectionPanel(PlayState play, IconStudio studio)
-        : base(true, 11, 4)
+        : base(11)
     {
         (_play, _studio) = (play, studio);
         CustomMinimumSize = new(0, 0);
@@ -93,7 +93,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
     {
         // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
-        var words = Style.Column(3, Live(Style.Paragraph("", width, 19, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, 15), text));
+        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), Live(Style.Paragraph("", width, Style.Body), text));
         foreach (var part in more)
         {
             words.AddChild(part);
@@ -116,14 +116,14 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             if (BuildingWords.Recipe(World, Texts, World.Get<Building>(entity).Kind) is { } recipe)
             {
-                parts.Add(Style.Text(recipe, 14, Style.SoftInk));
+                parts.Add(Style.Text(recipe, Style.Body, Style.SoftInk));
             }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
-                parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], 13, Style.SoftInk), effort));
+                parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));
             }
         }
         if (kind.Thing == Thing.Building && HomeWords.IsHome(World, id))
@@ -136,7 +136,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         if (World.TryGet<Field>(entity, out var field))
         {
-            var water = Style.Text("", 14, Style.SoftInk);
+            var water = Style.Text("", Style.Body, Style.SoftInk);
             _live.Add(() => water.Text = WaterWords.OfField(World, Texts, field.Cells));
             parts.Add(water);
         }
@@ -171,7 +171,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             {
                 row.AddChild(new EmptyPlace());
             }
-            row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], 13, Style.SoftInk));
+            row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], Style.Small, Style.SoftInk));
         });
         return row;
     }
@@ -198,7 +198,7 @@ internal sealed partial class SelectionPanel : MarblePlate
                 {
                     continue;
                 }
-                row.AddChild(Style.Row(2, TopBar.Picture(_studio.Of(good), 24), Style.Text(isSite ? $"{held[good]}/{limit}" : $"{held[good]}", 14)));
+                row.AddChild(Style.Row(2, TopBar.Picture(_studio.Of(good), 24), Style.Text(isSite ? $"{held[good]}/{limit}" : $"{held[good]}", Style.Body)));
             }
         });
         return row;
@@ -212,7 +212,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             var count = items.Count(id => Kind.Of(World, id) == kind);
             var isActive = _play.Selection.Focus is not { } focus || focus == kind;
-            row.AddChild(Style.Text(NameOf(kind, count), 16, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
+            row.AddChild(Style.Text(NameOf(kind, count), Style.Name, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
         }
         var faces = Style.Quiet(new GridContainer { Columns = 7 });
         faces.AddThemeConstantOverride("h_separation", 4);
@@ -223,9 +223,9 @@ internal sealed partial class SelectionPanel : MarblePlate
         }
         if (items.Count > MostFaces)
         {
-            row.AddChild(Style.Text($"+{items.Count - MostFaces}", 14, Style.SoftInk));
+            row.AddChild(Style.Text($"+{items.Count - MostFaces}", Style.Body, Style.SoftInk));
         }
-        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], 13, Style.SoftInk));
+        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], Style.Small, Style.SoftInk));
     }
 
     private string NameOf(Kind kind, int count) => kind.Thing switch
@@ -273,7 +273,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private static PanelContainer Framed(Texture2D picture, float size)
     {
         var frame = Style.Quiet(new PanelContainer());
-        var box = Style.Box(Style.Niche, Style.Bronze, 6, 2);
+        var box = Style.Box(new Color(Style.Niche, 0.6f), Style.Line);
         box.SetContentMarginAll(4);
         frame.AddThemeStyleboxOverride("panel", box);
         frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;

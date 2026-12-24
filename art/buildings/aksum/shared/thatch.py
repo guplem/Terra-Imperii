@@ -46,9 +46,8 @@ def poles(part, x, y, z, r, rise, count=12, eave=0.4, rings=3):
         part.beam((x + math.cos(a) * k, y + math.sin(a) * k, z - eave * slope), (x - math.cos(a) * 0.05, y - math.sin(a) * 0.05, z + rise), 0.07, 0.08, p.STICKS)
     for n in range(rings):
         t = 0.05 + n * 0.3
-        for i in range(count):
-            at = [(x + math.cos(math.tau * (j + 0.5) / count) * r * (1 - t), y + math.sin(math.tau * (j + 0.5) / count) * r * (1 - t), z + rise * t + 0.06) for j in (i, i + 1)]
-            part.beam(at[0], at[1], 0.045, 0.045, p.ROPE, ends=False)
+        around = [math.tau * (i + 0.5) / count for i in range(count)]
+        part.bar([(x + math.cos(a) * r * (1 - t), y + math.sin(a) * r * (1 - t), z + rise * t + 0.06) for a in around], (0.045, 0.045), p.ROPE, closed=True, up=(0, 0, 1))
 
 
 def round_wall(part, x, y, r, h, gate, color, foot=p.GRAY, thick=0.3, points=26, foot_high=0.42, turn=-90.0, inner=p.MUD_PALE, share=1.0, posts=True, windows=(), sill=(1.2, 1.68)):

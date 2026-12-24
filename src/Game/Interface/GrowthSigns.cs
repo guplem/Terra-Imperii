@@ -9,14 +9,14 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class GrowthSigns : HBoxContainer
 {
-    private const float Big = 16;
+    private const float Big = 12;
 
     private readonly (GrowthPart Part, Glyph Sign, ColorRect Line)[] _signs;
 
     public GrowthSigns()
     {
         Style.Quiet(this);
-        AddThemeConstantOverride("separation", 4);
+        AddThemeConstantOverride("separation", 3);
         _signs = [Make(GrowthPart.Beds, Sign.Bed), Make(GrowthPart.Food, Sign.Food), Make(GrowthPart.Wood, Sign.Warmth), Make(GrowthPart.Mood, Sign.Happy)];
     }
 
@@ -41,8 +41,8 @@ internal sealed partial class GrowthSigns : HBoxContainer
     private (GrowthPart, Glyph, ColorRect) Make(GrowthPart part, Sign sign)
     {
         var glyph = new Glyph(sign, Big, Style.Bronze);
-        var line = Style.Quiet(new ColorRect { CustomMinimumSize = new(Big, 3), Color = Colors.Transparent });
-        AddChild(Style.Column(1, glyph, line));
+        var line = Style.Quiet(new ColorRect { CustomMinimumSize = new(Big, 2), Color = Colors.Transparent });
+        AddChild(Style.Column(0, glyph, line));
         return (part, glyph, line);
     }
 }

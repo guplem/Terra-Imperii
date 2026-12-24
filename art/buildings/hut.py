@@ -64,8 +64,7 @@ def _site(parts, corners):
         for x, y in corners:
             top = max(-length, min(length, x * 0.6))
             ring.append((x * 1.12 + (top - x * 1.12) * t, y * 1.15 * (1 - t), H - 0.05 + 2.1 * t))
-        for p, q in zip(ring, ring[1:] + ring[:1]):
-            three.beam(p, q, 0.05, 0.05, c.STRAW)
+        three.bar(ring, (0.05, 0.05), c.STRAW, closed=True, up=(0, 0, 1))
 
 
 def _woven(part, corners, share):

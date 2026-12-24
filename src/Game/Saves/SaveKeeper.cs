@@ -147,17 +147,17 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         _saver.Save(kind, play.Clock.Whole, Header(), () => picture.Wait(TimeSpan.FromSeconds(SecondsForPicture)) ? picture.Result : [], target);
     }
 
-    // Without a picture, the save is still good.
-    private static Task<byte[]> Photo(Func<Task<byte[]>> take)
+    // Without a picture, the save is still good. The end of the work never needs the main thread, which can wait for it.
+    private static async Task<byte[]> Photo(Func<Task<byte[]>> take)
     {
         try
         {
-            return take();
+            return await take().ConfigureAwait(false);
         }
         catch (Exception error)
         {
             GD.PushWarning($"The save has no picture: {error}");
-            return Task.FromResult(Array.Empty<byte>());
+            return [];
         }
     }
 

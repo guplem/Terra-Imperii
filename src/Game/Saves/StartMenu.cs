@@ -12,9 +12,8 @@ namespace Terra.Game.Saves;
 internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 {
     private const float TurnInSecond = 0.012f;
-    private const float TitleHeight = 130;
+    private const float HighestCredits = 580;
     private CameraView _view;
-    private Label _title = null!;
 
     public StartMenu()
         : this(null!)
@@ -26,14 +25,7 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
         base._Ready();
         var view = camera.View;
         _view = view with { Zoom = Mathf.Clamp(view.Zoom, 45, 110), Tilt = Mathf.Clamp(view.Tilt, 0.28f, 0.6f) };
-        var title = _title = Style.Text("Terra Imperii", 74, Style.Marble, true);
-        title.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopWide);
-        title.OffsetTop = 46;
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        title.AddThemeColorOverride("font_outline_color", new Color(Style.Ink, 0.75f));
-        title.AddThemeConstantOverride("outline_size", 14);
-        Root.AddChild(title);
-        var version = new WordStrip(13) { Text = Hud.NameWithVersion };
+        var version = new WordStrip(Style.Small) { Text = Hud.NameWithVersion };
         Root.AddChild(version);
         version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 14);
         Root.MoveChild(version, 0);
@@ -50,56 +42,48 @@ internal sealed partial class StartMenu(StrategyCamera camera) : MenuLayer
 
     protected override Start? Current() => null;
 
-    public override void ShowTitle(bool isShown)
-    {
-        _title.Visible = isShown;
-        LeaveTop(isShown ? TitleHeight : 0);
-    }
-
     protected override void ShowFirst()
     {
-        ShowTitle(true);
-        List<Control> parts = [];
+        List<Control> parts = [Style.Text("Terra Imperii", Style.Great, Style.TerracottaDark, true), new Ornament(true)];
         if (Session.Folder.Newest is { Header: { } header } save)
         {
-            parts.Add(Choice("menu.continue", () => Open(save.Path), 38, true));
-            var about = Style.Text($"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}", 15, Style.SoftInk);
-            about.HorizontalAlignment = HorizontalAlignment.Center;
-            parts.Add(about);
+            parts.Add(Choice("menu.continue", () => Open(save.Path), Style.Start, true));
+            parts.Add(Centered(Style.Text($"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}", Style.Body, Style.SoftInk)));
             if (Session.Folder.HidesNewer)
             {
                 // The player remembers a later moment, so the screen must say why it is not here.
-                parts.Add(Style.Paragraph(Texts["saves.skipped"], PageWidth, 15, Style.Bad));
+                parts.Add(Style.Sentence(Texts["saves.skipped"], PageWidth, Style.Body, Style.Bad));
             }
-            parts.Add(Choice("menu.new", () => Go(ShowNew), 22));
         }
         else
         {
-            parts.Add(Choice("menu.new", () => Go(ShowNew), 38, true));
+            parts.Add(Choice("menu.new", () => Go(ShowNew), Style.Start, true));
             if (Session.Folder.HidesNewer)
             {
-                parts.Add(Style.Paragraph(Texts["saves.none-good"], PageWidth, 15, Style.Bad));
+                parts.Add(Style.Sentence(Texts["saves.none-good"], PageWidth, Style.Body, Style.Bad));
             }
         }
-        parts.Add(Choice("menu.together", () => Lend(new TogetherMenu()), 22));
-        parts.Add(Choice("menu.load", () => Go(ShowLoad), 22));
-        parts.Add(Choice("menu.achievements", () => Go(() =>
-        {
-            ShowTitle(false);
-            ShowAchievements(null);
-        }), 22));
-        parts.Add(Choice("menu.options", () => Go(ShowOptions), 22));
-
-        // Side by side, so that a small screen also has room for a message and for the key of the music.
-        Control[] last = [Choice("menu.credits", () => Go(ShowCredits), 22), Choice("menu.quit", () => Closing.Quit(GetTree()), 22)];
-        foreach (var button in last)
-        {
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        }
-        parts.Add(Style.Row(10, last));
+        List<Control> items = Session.Folder.Newest is { Header: not null } ? [Item("menu.new", () => Go(ShowNew))] : [];
+        items.AddRange(
+        [
+            Item("menu.together", () => Lend(new TogetherMenu())),
+            Item("menu.load", () => Go(ShowLoad)),
+            Item("menu.achievements", () => Go(() => ShowAchievements(null))),
+            Item("menu.options", () => Go(ShowOptions)),
+            Item("menu.credits", () => Go(ShowCredits)),
+            Item("menu.quit", () => Closing.Quit(GetTree())),
+        ]);
+        parts.Add(Style.Column(0, [.. items]));
         Page("", [.. parts]);
     }
 
-    private void ShowCredits() =>
-        Page(Texts["menu.credits"], new CreditList(Texts), Choice("menu.back", () => Go(ShowFirst)));
+    private void ShowCredits()
+    {
+        var high = Mathf.Min(PageRoom.Y - TitleHeight - FooterHeight, HighestCredits);
+        var (list, footer) = (new CreditList(Texts), Footer());
+        Page(Texts["menu.credits"], new ScrollPart(list) { CustomMinimumSize = new(CreditList.Whole + 20, high) }, footer);
+
+        // "Back" stands at the left, so the nearest link above it would not be the last one.
+        footer.FindChildren("*", owned: false).OfType<StoneButton>().First().FocusNeighborTop = list.End.GetPath();
+    }
 }

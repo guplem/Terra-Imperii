@@ -21,9 +21,9 @@ internal sealed partial class StoneGuide : Node3D
 
     private readonly PlayState _play;
     private readonly LandView _land;
-    private readonly MarblePlate _plate = new(false, 10, 6) { Visible = false };
+    private readonly MarblePlate _plate = new(10) { Visible = false };
     private readonly WayArrow _arrow = new();
-    private readonly Label _words = Style.Text("", 15);
+    private readonly Label _words = Style.Text("", Style.Body);
     private readonly SlotButton _go;
     private MeshInstance3D? _ground;
 

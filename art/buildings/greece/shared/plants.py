@@ -36,9 +36,8 @@ def vine(part, points, seed=3, leaves=14, spread=0.28, foot=None):
     with part.seeded(seed):
         r = part.rng
         if foot:
-            middle = ((foot[0] + points[0][0]) / 2 + 0.08, (foot[1] + points[0][1]) / 2, points[0][2] * 0.5)
-            part.rod((*foot, 0), middle, 0.065, g.BARK, sides=5)
-            part.rod(middle, points[0], 0.055, g.BARK, sides=5)
+            stem = [[m + (n - m) * t for m, n in zip((*foot, 0), points[0])] for t in (0, 0.28, 0.55, 0.8, 1)]
+            part.bar([(a + bend, b, h) for (a, b, h), bend in zip(stem, (0, 0.07, 0.08, 0.02, 0))], [0.075, 0.065, 0.06, 0.055, 0.05], g.BARK, sides=5)
         for i in range(leaves):
             t = i / max(1, leaves - 1) * (len(points) - 1)
             n = min(int(t), len(points) - 2)

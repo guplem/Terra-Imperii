@@ -7,9 +7,11 @@ internal sealed partial class TipLayer : Control
 {
     private const float Wait = 0.22f;
     private const float Width = 290;
-    private static TipLayer? _current;
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 7));
+    // The panels have one, and each menu over them has its own.
+    private static readonly List<TipLayer> Layers = [];
+
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
@@ -18,20 +20,20 @@ internal sealed partial class TipLayer : Control
 
     public override void _Ready()
     {
-        _current = this;
+        Layers.Add(this);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_plate);
         _plate.Visible = false;
     }
 
-    public override void _ExitTree() => _current = null;
+    public override void _ExitTree() => Layers.Remove(this);
 
     /// <summary>Shows the words of a control, or nothing when there are none.</summary>
     /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
     public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
-        if (_current is not { } layer || (tip is null && layer._over != over))
+        if (Layers.Find(each => each.GetCanvasLayerNode() == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }
@@ -81,6 +83,14 @@ internal sealed partial class TipLayer : Control
         {
             plate = plate.GetParent();
         }
+        if (plate is MarblePlate { IsPage: true })
+        {
+            // A page is large, so the words stand at the left of their line, or at its right when there is no room.
+            var left = over.Position.X - size.X - 12;
+            _plate.Position = Style.Inside(new(left < 8 ? over.End.X + 12 : left, over.GetCenter().Y - (size.Y / 2)), size, Size);
+            _plate.IsOpen = true;
+            return;
+        }
         if (plate is MarblePlate around)
         {
             over = new Rect2(over.Position.X, around.GetGlobalRect().Position.Y, over.Size.X, around.Size.Y);
@@ -94,31 +104,27 @@ internal sealed partial class TipLayer : Control
     {
         Style.Clear(_plate);
         var lines = Style.Column(4);
-        var head = Style.Row(10, Style.Text(tip.Title, 17, Style.TerracottaDark, true));
+
+        // One sentence alone is no title.
+        var isAlone = tip == new Tip(tip.Title);
+        var head = Style.Row(10, isAlone ? Style.Text(tip.Title, Style.Body, Style.Ink) : Style.Text(tip.Title, Style.Name, Style.TerracottaDark, true));
         if (tip.Key.Length > 0)
         {
-            var key = Style.Quiet(new PanelContainer());
-            var box = Style.Box(Style.Ink, Style.BronzeLight, 3, 1);
-            box.SetContentMarginAll(3);
-            box.ContentMarginLeft = box.ContentMarginRight = 7;
-            key.AddThemeStyleboxOverride("panel", box);
-            key.AddChild(Style.Text(tip.Key, 13, Style.Marble));
-            key.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            head.AddChild(key);
+            head.AddChild(Style.KeyChip(tip.Key));
         }
         lines.AddChild(head);
         void Add(string text, Color color)
         {
             if (text.Length > 0)
             {
-                lines.AddChild(Style.Paragraph(text, Width, 14, color));
+                lines.AddChild(Style.Paragraph(text, Width, Style.Body, color));
             }
         }
         Add(tip.Body, Style.Ink);
         foreach (var line in tip.Conditions.Lines)
         {
-            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, line.IsTitle ? 15 : 14, line.IsTitle ? Style.TerracottaDark : Style.Ink)
-                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, 14, isMet ? Style.SoftInk : Style.Ink)));
+            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
+                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
         }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);

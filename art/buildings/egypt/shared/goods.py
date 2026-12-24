@@ -191,11 +191,10 @@ def shelf(part, x, y, z, w=1.3, h=1.3, d=0.32, rows=3, goods=None, turn=0.0):
 def hoe(part, x, y, z, turn=0.0, tilt=14.0):
     """The Egyptian hoe: a handle and a blade of wood, with a rope between them. Its head is on the ground."""
     with part.placed(x, y, z, turn=turn, tilt=-tilt):
-        part.beam((0, 0, 0.62), (0, 0, 1.4), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
+        part.beam((0, 0, 0), (0, 0, 1.4), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
         part.beam((0, 0, 0.6), (0, -0.05, 1.3), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
         part.beam((0, 0, 1.38), (0, -0.52, 0.86), 0.13, 0.05, e.PALM_WOOD, up=(0, 1, 1))
         part.beam((0, -0.02, 1.02), (0, -0.36, 1.02), 0.025, 0.025, e.LINEN, ends=False)
-        part.beam((0, 0, 0), (0, 0, 0.64), 0.05, 0.05, e.WOOD, up=(0, 1, 0))
 
 
 def scoop(part, x, y, z, turn=0.0, tilt=12.0):

@@ -155,7 +155,6 @@ def _site(m):
         for n in range(1, 6):
             (u, z), _ = section.at(n / 6.5)
             ring = [(math.cos(math.radians(k * 45 + 22.5)) * u, math.sin(math.radians(k * 45 + 22.5)) * u, z + 0.02) for k in range(SIDES)]
-            for a, c in zip(ring, ring[1:] + ring[:1]):
-                three.rod(a, c, 0.04, p.BAMBOO, sides=5)
+            three.bar(ring, 0.04, p.BAMBOO, sides=5, closed=True)
     frame.railing(three, [(-FX, FY1), (-FX, FY0), (-0.95, FY0)], 0, 0.95, step=1.4)
     clay_heap(two, 3.2, -1.8)

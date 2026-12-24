@@ -22,7 +22,8 @@ key Enter
 expect opened:credits.sounds
 click menu.back
 click menu.options
-click menu.language
+click menu.letters
+click language.es
 reload
 click menu.credits
 wait 0.3

@@ -59,27 +59,31 @@ class Skin:
         """Keeps the rows that this detail needs. The last value of a row is the last level that uses it."""
         return [row[:-1] for row in rows if row[-1] >= self.level]
 
-    def loft(self, rings, weigh, slot, color=WHITE, closed=True, start=False, end=False, crease=(), flat=False, flip=False):
-        """Skin over rings of points. `weigh(point, row)` gives the bones. `color` can be a function of (row, side)."""
+    def loft(self, rings, weigh, slot, color=WHITE, closed=True, start=False, end=False, crease=(), flat=False, flip=False, loop=False, ribs=False):
+        """Skin over rings of points. `weigh(point, row)` gives the bones. `color` can be a function of (row, side).
+
+        `loop` joins the last ring to the first one. With `ribs`, the light is smooth only from ring to ring.
+        """
         rings = [[np.asarray(p, float) for p in ring] for ring in rings]
         count = len(rings[0])
         sides = count if closed else count - 1
         quads = {}
-        for r in range(len(rings) - 1):
+        for r in range(len(rings) - (not loop)):
+            above = (r + 1) % len(rings)
             for s in range(sides):
                 e = (s + 1) % count
-                corners = [(r, s), (r, e), (r + 1, e), (r + 1, s)]
+                corners = [(r, s), (r, e), (above, e), (above, s)]
                 quads[r, s] = corners[::-1] if flip else corners
         normals = {key: self._normal([rings[r][s] for r, s in quad]) for key, quad in quads.items()}
         known = {}
 
         def vertex(r, s, face):
             band = face[0] if (r in crease or flat) else -1
-            key = (r, s, band, face if flat else None)
+            key = (r, s, band, face if flat else face[1] if ribs else None)
             if key not in known:
                 total = np.zeros(3)
-                for near_r in (r - 1, r):
-                    for near_s in (s - 1, s):
+                for near_r in ((r - 1) % len(rings) if loop else r - 1, r):
+                    for near_s in (face[1],) if ribs else (s - 1, s):
                         near = (near_r, near_s % count if closed else near_s)
                         if near in normals and (band < 0 or near_r == band) and (not flat or near == face):
                             total += normals[near]

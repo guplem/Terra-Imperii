@@ -26,6 +26,7 @@
     "models": "bun scripts/models.ts",
     "music": "bun scripts/music.ts",
     "maps": "bun scripts/maps.ts",
+    "icon": "bun scripts/icon.ts",
     "next-issue": "bun scripts/next-issue.ts",
     "pr-picture": "bun scripts/pr-picture.ts",
     "save-progress": "bun scripts/save-progress.ts",

@@ -22,9 +22,8 @@ def mulberry(part, x, y, z=0.0, size=1.0, picked=False, seed=1):
 def pine(part, x, y, z=0.0, size=1.0, seed=3):
     """An old pine of the mountain: a bent trunk and flat clouds of needles."""
     with part.placed(x, y, z, scale=size), part.seeded(seed):
-        line = [(0, 0, 0), (0.16, 0.05, 1.0), (-0.1, 0.0, 2.0), (0.22, 0.05, 3.0), (0.12, 0, 3.7)]
-        for k, (a, b) in enumerate(zip(line, line[1:])):
-            part.rod(a, b, 0.17 - k * 0.032, p.BARK, sides=6, radius_b=0.14 - k * 0.032)
+        line = [(0, 0, -0.08), (0, 0, 0.02), (0.12, 0.03, 0.5), (0.14, 0.05, 1.0), (0.02, 0.03, 1.5), (-0.08, 0, 2.0), (0.06, 0.02, 2.5), (0.2, 0.05, 3.0), (0.12, 0, 3.7)]
+        part.bar(line, [0.18, 0.18, 0.155, 0.14, 0.125, 0.11, 0.09, 0.075, 0.045], p.BARK)
         for (ox, oy, oz), (cx, cy, cz), wide in (((-0.02, 0, 1.75), (-1.05, 0.1, 2.05), 1.5), ((0.1, 0, 2.5), (1.1, -0.15, 2.7), 1.5), ((0.0, 0, 2.3), (0.15, 0.95, 2.65), 1.3), ((0.2, 0, 3.0), (-0.65, -0.3, 3.3), 1.35), ((0.12, 0, 3.6), (0.12, 0, 3.65), 1.6)):
             part.rod((ox, oy, oz), (cx, cy, cz), 0.055, p.BARK, sides=5)
             part.lump(cx, cy, cz - 0.14, (wide, wide * 0.9, 0.56), p.PINE, sides=8, rough=0.16, vary=0.06, small=True)

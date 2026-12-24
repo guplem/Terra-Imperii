@@ -69,8 +69,7 @@ def _wheel(b):
         b.box(0, y, z - 0.08, 0.1, 0.05, 0.6, p.DARK_TIMBER, bevel=0.0, bottom=True)
     b.rod((0, -0.15, z), (0, 0.15, z), 0.035, p.IRON, sides=6)
     ring = [(math.cos(k * math.tau / 12) * 0.23, math.sin(k * math.tau / 12) * 0.23) for k in range(12)]
-    for (a, c), (d, e) in zip(ring, ring[1:] + ring[:1]):
-        b.beam((a, 0, z + c), (d, 0, z + e), 0.07, 0.07, p.PALE_TIMBER, up=(0, 1, 0), ends=False)
+    b.bar([(a, 0, z + c) for a, c in ring], (0.07, 0.07), p.PALE_TIMBER, closed=True, up=(0, 1, 0))
     for k in range(0, 12, 3):
         b.beam((0, 0, z), (ring[k][0], 0, z + ring[k][1]), 0.05, 0.045, p.TIMBER, up=(0, 1, 0), ends=False)
     b.beam((0.26, 0, 1.38), (0.26, 0, z), 0.03, 0.03, p.OLD_THATCH, up=(0, 1, 0), ends=False)

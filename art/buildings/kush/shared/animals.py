@@ -32,8 +32,7 @@ def cow(part, x, y, z=0.0, turn=0.0, size=1.0, coat=None, horns=True, graze=Fals
                 part.lump(s * 0.19, 0.04, 0.02, (0.2, 0.08, 0.09), dark, sides=5, small=True)
                 part.box(s * 0.1, -0.12, 0.03, 0.03, 0.05, 0.05, e.BLACK, bevel=0.0, bottom=True)
                 if horns:
-                    part.rod((s * 0.07, 0.02, 0.1), (s * 0.3, 0.02, 0.28), 0.04, e.HORN, sides=5, radius_b=0.032)
-                    part.rod((s * 0.3, 0.02, 0.28), (s * 0.27, -0.02, 0.62), 0.032, e.HORN, sides=5, radius_b=0.01)
+                    part.bar([(s * 0.07, 0.02, 0.1), (s * 0.24, 0.02, 0.2), (s * 0.31, 0.01, 0.36), (s * 0.27, -0.02, 0.62)], [0.04, 0.035, 0.028, 0.008], e.HORN, sides=5)
         for sx in (-1, 1):
             for py in (-0.5, 0.52):
                 part.rod((sx * 0.17, py, 0.85), (sx * 0.17, py + 0.02, 0.4), 0.085, coat, sides=6, radius_b=0.05)
@@ -100,9 +99,8 @@ def elephant(part, x, y, z=0.0, turn=0.0, size=1.0, stone=None):
                 part.rod((s * 0.12, -0.72, 0.86), (s * 0.17, -1.0, 0.8), 0.045, e.PALE_STONE[2], sides=5, radius_b=0.02)
                 part.box(s * 0.19, -0.7, 1.12, 0.04, 0.06, 0.05, e.BLACK_STONE[0], bevel=0.0, bottom=True)
             part.lump(0, -0.58, 0.78, (0.48, 0.5, 0.62), stone, sides=8, rough=0.03, smooth=True)
-            trunk = [(0, -0.78, 1.0), (0, -0.9, 0.7), (0, -0.9, 0.36), (0, -1.0, 0.12)]
-            for n, (p, q) in enumerate(zip(trunk, trunk[1:])):
-                part.rod(p, q, 0.135 - n * 0.025, stone, sides=7, radius_b=0.115 - n * 0.025)
+            trunk = [(0, -0.78, 1.0), (0, -0.87, 0.78), (0, -0.91, 0.55), (0, -0.92, 0.32), (0, -1.0, 0.12)]
+            part.bar(trunk, [0.135, 0.12, 0.103, 0.086, 0.066], stone, sides=7)
 
 
 def frog(part, x, y, z=0.0, turn=0.0, size=1.0):

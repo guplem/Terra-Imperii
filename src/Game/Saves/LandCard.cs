@@ -5,18 +5,21 @@ using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
 
-/// <summary>One land of the list on the page of a new game: a small drawn map, and its name.</summary>
+/// <summary>One land of the list on the page of a new game: a small round map, and its name.</summary>
 internal sealed partial class LandCard : PanelContainer
 {
-    public const float Width = 206;
-    public const float Height = 58;
+    public const float Width = 200;
+    public const float Height = 56;
 
-    private const float Edge = 5;
-    private const float PictureSide = Height - (2 * Edge);
+    // The ground begins before the title of the page, so that the pictures stand in line with it.
+    private const int Edge = 12;
+
+    private const float PictureSide = 42;
 
     private readonly StoneButton _button;
     private readonly TextureRect _picture;
-    private readonly Panel _frame = Style.Quiet(new Panel());
+    private readonly Label _name;
+    private static Shader? _round;
     private bool _wasPressed;
 
     public LandCard()
@@ -32,7 +35,7 @@ internal sealed partial class LandCard : PanelContainer
         Place = place;
         CustomMinimumSize = new(Width, Height);
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
-        _button = new StoneButton($"menu.place.{place}", "", () => { });
+        _button = new StoneButton($"menu.place.{place}", "", () => { }, Style.Part, ButtonKind.Quiet);
         _button.FocusEntered += () => Chosen?.Invoke();
         _button.GuiInput += input =>
         {
@@ -55,7 +58,10 @@ internal sealed partial class LandCard : PanelContainer
                 _button.AcceptEvent();
             }
         };
-        AddChild(_button);
+        var ground = Style.Quiet(new MarginContainer());
+        ground.AddThemeConstantOverride("margin_left", -Edge);
+        ground.AddChild(_button);
+        AddChild(ground);
 
         _picture = Style.Quiet(new TextureRect
         {
@@ -64,22 +70,16 @@ internal sealed partial class LandCard : PanelContainer
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
             TextureFilter = TextureFilterEnum.LinearWithMipmaps,
         });
-        var plate = Style.Quiet(new PanelContainer());
-        plate.AddThemeStyleboxOverride("panel", Style.Box(Style.MarbleShade, Style.Bronze, 0, 0));
-        plate.AddChild(_picture);
-        var name = Style.Text(texts[$"place.{place}"], 18, Style.TerracottaDark, true);
-        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        var inside = Style.Quiet(new MarginContainer());
-        foreach (var side in (string[])["left", "right", "top", "bottom"])
-        {
-            inside.AddThemeConstantOverride($"margin_{side}", (int)Edge);
-        }
-        inside.AddChild(Style.Row(10, plate, name));
-        AddChild(inside);
-        var box = Style.Box(Colors.Transparent, Style.Terracotta, 6, 4);
-        box.DrawCenter = false;
-        _frame.AddThemeStyleboxOverride("panel", box);
-        AddChild(_frame);
+        _picture.Material = new ShaderMaterial { Shader = _round ??= GD.Load<Shader>("res://Saves/round.gdshader") };
+        _picture.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _name = Style.Text(texts[$"place.{place}"], Style.Part, Style.Ink, true);
+        _name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+
+        // An empty round place for a land that the player does not know.
+        var seat = Style.Quiet(new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        seat.AddThemeStyleboxOverride("panel", Style.Box(Style.Hollow, Style.Hollow, (int)PictureSide / 2, 0));
+        seat.AddChild(_picture);
+        AddChild(Style.Row(14, seat, _name));
         IsChosen = false;
     }
 
@@ -103,13 +103,17 @@ internal sealed partial class LandCard : PanelContainer
     /// <summary>The keyboard comes back only to the chosen card, so a way through the page never changes the choice.</summary>
     public bool IsChosen
     {
-        get => _frame.Visible;
-        set => (_frame.Visible, _button.FocusMode) = (value, value ? FocusModeEnum.All : FocusModeEnum.Click);
+        get => _button.IsActive;
+        set
+        {
+            (_button.IsActive, _button.FocusMode) = (value, value ? FocusModeEnum.All : FocusModeEnum.Click);
+            _name.AddThemeColorOverride("font_color", value ? Style.TerracottaDark : Style.Ink);
+        }
     }
 
     /// <summary>The part of the card that has the keyboard.</summary>
     public Control Holder => _button;
 
     /// <summary>Gives the keyboard to this card.</summary>
-    public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus);
+    public void Hold() => _button.CallDeferred(Control.MethodName.GrabFocus, !MenuLayer.IsByKey);
 }

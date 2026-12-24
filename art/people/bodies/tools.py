@@ -7,8 +7,10 @@ import math
 
 import numpy as np
 
-from kit.mesh import FIXED, Skin, ellipse, rgb
+from kit.mesh import FIXED, rgb
 from kit.shade import bake
+
+from .thing import Thing
 
 WOOD, DARK, PALE = rgb("A67548"), rgb("6B472D"), rgb("CFA268")
 IRON, EDGE = rgb("6E7074"), rgb("B4B8BA")
@@ -16,61 +18,6 @@ CLAY, STRAW, GRAIN, SACK = rgb("C4683F"), rgb("CFA44E"), rgb("E2B850"), rgb("CDB
 BLOCK, BREAD, ROPE, BARK = rgb("DCCDAE"), rgb("C98A45"), rgb("C9B27C"), rgb("7B563B")
 
 FLINT = rgb("8F887C")
-
-
-class Thing:
-    """A small mesh with one bone."""
-
-    def __init__(self, bone):
-        self.skin = Skin(0)
-        self.bone = lambda *_: {bone: 1.0}
-
-    def loft(self, rings, color, **more):
-        self.skin.loft(rings, self.bone, FIXED, color, **more)
-
-    def rod(self, a, b, r, color, sides=6, r2=None):
-        a, b = np.asarray(a, float), np.asarray(b, float)
-        way = (b - a) / np.linalg.norm(b - a)
-        side = np.cross((0, 1, 0) if abs(way[1]) < 0.9 else (1, 0, 0), way)
-        side /= np.linalg.norm(side)
-        other = np.cross(way, side)
-        turn = [math.tau * i / sides for i in range(sides)]
-        rings = [[p + (side * math.cos(t) + other * math.sin(t)) * s for t in turn] for p, s in ((a, r), (b, r2 or r))]
-        self.loft(rings, color, start=True, end=True, crease=(0, 1))
-
-    def path(self, points, r, color, sides=4):
-        for a, b in zip(points, points[1:]):
-            self.rod(a, b, r, color, sides)
-
-    def lathe(self, profile, color, sides=9, at=(0, 0, 0), **more):
-        rings = [ellipse(sides, r, r, at[0], at[1], at[2] + z) for r, z in profile]
-        self.loft(rings, color, **more)
-
-    def plate(self, outline, thick, color, edge=None):
-        """A flat piece in the plane of y and z. `edge` is the color of the first side, which is sharp."""
-        count = len(outline)
-        left = [(thick / 2 * (0.15 if i < 2 and edge else 1), y, z) for i, (y, z) in enumerate(outline)]
-        right = [(-x, y, z) for x, y, z in left]
-        area = sum(a[1] * b[2] - b[1] * a[2] for a, b in zip(left, left[1:] + left[:1]))
-        if area < 0:
-            left, right = left[::-1], right[::-1]
-        self.skin.patch(left, self.bone, FIXED, color)
-        self.skin.patch(right[::-1], self.bone, FIXED, color)
-        for i in range(count):
-            j = (i + 1) % count
-            sharp = edge if edge and (i == 0 if area >= 0 else i == count - 2) else color
-            self.skin.patch([left[j], left[i], right[i], right[j]], self.bone, FIXED, sharp)
-
-    def box(self, center, size, color, bevel=0.015):
-        x, y, z = center
-        a, b, h = (v / 2 for v in size)
-
-        def ring(w, d, height):
-            c = bevel
-            return [(x + px, y + py, z + height) for px, py in ((-w + c, -d), (w - c, -d), (w, -d + c), (w, d - c), (w - c, d), (-w + c, d), (-w, d - c), (-w, -d + c))]
-
-        c = bevel
-        self.loft([ring(a - c, b - c, -h), ring(a, b, -h + c), ring(a, b, h - c), ring(a - c, b - c, h)], color, flat=True, start=True, end=True)
 
 
 def axe():
@@ -107,15 +54,14 @@ def hoe():
 def sickle():
     t = Thing("Tool")
     t.rod((0, 0, -0.075), (0, 0, 0.065), 0.016, WOOD)
-    inner, outer = [], []
-    for i in range(8):
-        a = math.radians(-20 + 200 * i / 7)
-        wide = 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 7) * 0.9))
-        y, z = -0.125 + math.cos(a) * 0.125, 0.105 + math.sin(a) * 0.150
-        outer.append((y, z))
-        inner.append((-0.125 + math.cos(a) * (0.125 - wide), 0.105 + math.sin(a) * (0.150 - wide)))
-    for i in range(7):
-        t.plate([inner[i + 1], inner[i], outer[i], outer[i + 1]], 0.017, EDGE)
+    middle, wide = [], []
+    for i in range(14):
+        a = math.radians(-20 + 200 * i / 13)
+        # The blade is widest in its middle, and it ends in a point.
+        w = 0.004 if i == 13 else 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 13) * 0.9))
+        middle.append((0, -0.125 + math.cos(a) * (0.125 - w / 2), 0.105 + math.sin(a) * (0.150 - w / 2)))
+        wide.append((w, 0.017))
+    t.bar(middle, wide, EDGE, up=(1, 0, 0))
     return t.skin
 
 
@@ -134,8 +80,9 @@ def bucket():
 
     t.loft([ring(-0.42, 0.100), ring(-0.36, 0.108), ring(-0.17, 0.130)], lambda r, i: PALE if i % 2 else WOOD, start=True, flip=True)
     t.loft([ring(-0.172, 0.118), ring(-0.36, 0.098)], DARK, end=True, flip=True)
-    for y, r in ((-0.225, 0.132), (-0.375, 0.115)):
-        t.loft([ring(y, r), ring(y + 0.022, r + 0.002)], IRON, flip=True)
+    # Each hoop begins and ends on the wood, so no gap shows below it.
+    for y, low, high in ((-0.225, 0.1235, 0.126), (-0.375, 0.106, 0.1085)):
+        t.loft([ring(y, low), ring(y, low + 0.007), ring(y + 0.022, high + 0.007), ring(y + 0.022, high)], IRON, flip=True, crease=(1, 2))
     t.path([(0, -0.18, -0.128), (0, -0.05, -0.085), (0, 0.0, -0.035), (0, 0.0, 0.035), (0, -0.05, 0.085), (0, -0.18, 0.128)], 0.008, ROPE)
     return t.skin
 
@@ -149,9 +96,7 @@ def bread():
 def rope():
     """The rope of a well: it hangs down through the hands."""
     t = Thing("Tool")
-    for i in range(9):
-        z = -0.95 + i * 0.175
-        t.rod((0, 0, z), (0, 0, z + 0.175), 0.012, ROPE if i % 2 else rgb("B79E68"), 5)
+    t.bar([(0, 0, -0.95 + i * 0.175) for i in range(10)], 0.012, lambda i, _: ROPE if i % 2 else rgb("B79E68"), 5)
     return t.skin
 
 
@@ -228,10 +173,10 @@ def bread_basket():
 def amphora():
     """A jar with water, wine or oil."""
     t = Thing("Load")
-    t.lathe([(0.045, 0.0), (0.055, 0.02), (0.130, 0.17), (0.155, 0.30), (0.130, 0.40), (0.060, 0.455), (0.048, 0.52), (0.070, 0.545), (0.045, 0.545), (0.040, 0.50)], CLAY, 10, start=True, end=True, crease=(6, 7, 8))
-    t.lathe([(0.1565, 0.275), (0.1575, 0.325)], rgb("8F4133"), 10)
+    shape = [(0.045, 0.0), (0.055, 0.02), (0.130, 0.17), (0.150, 0.272), (0.155, 0.30), (0.148, 0.328), (0.130, 0.40), (0.060, 0.455), (0.048, 0.52), (0.070, 0.545), (0.045, 0.545), (0.040, 0.50)]
+    t.lathe(shape, lambda row, _: rgb("8F4133") if row in (3, 4) else CLAY, 10, start=True, end=True, crease=(8, 9, 10))
     for sign in (1, -1):
-        t.path([(0.050 * sign, 0, 0.515), (0.115 * sign, 0, 0.500), (0.125 * sign, 0, 0.400)], 0.012, CLAY)
+        t.path([(x * sign, 0, z) for x, z in ((0.050, 0.508), (0.084, 0.512), (0.110, 0.502), (0.126, 0.479), (0.130, 0.446), (0.126, 0.395))], 0.012, CLAY, 5)
     return t.skin
 
 

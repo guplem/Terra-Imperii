@@ -8,6 +8,8 @@ const outside = [
   "Play/mark",
   "Moments/pulse",
   "Buildings/ghost",
+  "Saves/round",
+  "Saves/behind_page",
   "Saves/unknown_land",
 ];
 // Small things that show only from very near, where the mist is too thin to see.

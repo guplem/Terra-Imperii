@@ -38,4 +38,17 @@ internal abstract partial class MenuLayer
             _fade.TweenCallback(Callable.From(() => Visible = false));
         }
     } = true;
+
+    /// <summary>
+    /// The player moves through the menu with the keys. Only then a ring shows where the keyboard is. After a click it
+    /// would be one more frame that says nothing.
+    /// </summary>
+    public static bool IsByKey { get; private set; }
+
+    private static void Notice(InputEvent @event) => IsByKey = @event switch
+    {
+        InputEventMouseButton => false,
+        InputEventKey { Pressed: true } => IsByKey || ((string[])["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]).Any(way => @event.IsActionPressed(way, true)),
+        _ => IsByKey,
+    };
 }

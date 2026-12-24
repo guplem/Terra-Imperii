@@ -25,10 +25,9 @@ def cart(b, load=True):
 
 def wheel(b, x, y, z, r):
     """A wheel with spokes that turns around y."""
-    count = 10
-    at = [(x + math.cos(k * math.tau / count) * r, y, z + math.sin(k * math.tau / count) * r) for k in range(count + 1)]
-    for p, q in zip(at, at[1:]):
-        b.beam(p, q, 0.08, 0.09, c.WOOD, up=(0, 1, 0), ends=False)
-    for k in range(0, count, 2):
+    count = 15
+    at = [(x + math.cos(k * math.tau / count) * r, y, z + math.sin(k * math.tau / count) * r) for k in range(count)]
+    b.bar(at, (0.08, 0.09), c.WOOD, closed=True, up=(0, 1, 0))
+    for k in range(0, count, 3):
         b.beam((x, y, z), at[k], 0.05, 0.05, c.PALE_WOOD, up=(0, 1, 0), ends=False)
     b.rod((x, y - 0.07, z), (x, y + 0.07, z), 0.1, c.DARK_WOOD, sides=7)

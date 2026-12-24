@@ -24,7 +24,10 @@ rm -rf "$target"
 mv "$fresh" "$target"
 install -m 755 "$work/$launcher" "$root/TerraImperii"
 if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
-  mkdir -p "$HOME/.local/share/applications"
-  printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nCategories=Game;\n' "$root/TerraImperii" > "$HOME/.local/share/applications/terra-imperii.desktop"
+  menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
+  mkdir -p "$menu"
+  # Outside the folder of the version, because an update deletes that folder later.
+  cp "$target/icon.png" "$root/TerraImperii.png"
+  printf '[Desktop Entry]\nType=Application\nName=Terra Imperii\nExec="%s"\nIcon=%s\nCategories=Game;\n' "$root/TerraImperii" "$root/TerraImperii.png" > "$menu/terra-imperii.desktop"
 fi
 echo "Terra Imperii $version is ready. Open it from your applications."

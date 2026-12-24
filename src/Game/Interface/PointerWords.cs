@@ -22,11 +22,11 @@ internal sealed partial class PointerWords : Control
     private readonly Controls _controls;
     private readonly Placer _placer;
     private readonly Func<Vector2, float> _height;
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(false, 12, 6) { Visible = false });
-    private readonly Label _title = Style.Text("", 16, Style.TerracottaDark, true);
-    private readonly Label _state = Style.Text("", 14);
-    private readonly Label _price = Style.Text("", 13, Style.SoftInk);
-    private readonly Label _help = Style.Text("", 13, Style.SoftInk);
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
+    private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
+    private readonly Label _state = Style.Text("", Style.Body);
+    private readonly Label _price = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
     private Draft? _counted;
@@ -120,12 +120,12 @@ internal sealed partial class PointerWords : Control
     {
         var isNo = answer == Answer.No;
         var plate = Style.Quiet(new PanelContainer());
-        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : Style.Bronze, 9, 1);
+        var box = Style.Box(isNo ? new Color("fbe9df") : new Color(Style.Marble, 0.94f), isNo ? Style.Bad : new Color(Style.BronzeDark, 0.55f));
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
         var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, _ => Sign.Build };
-        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], 15, isNo ? Style.Bad : Style.Ink)));
+        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 
         // A new answer replaces an old one, because the player reads only the last one.

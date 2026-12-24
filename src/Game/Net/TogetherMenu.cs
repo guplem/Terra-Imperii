@@ -103,30 +103,22 @@ internal sealed partial class TogetherMenu : MenuLayer
         Go(ShowFirst);
     }
 
-    public override void ShowTitle(bool isShown)
-    {
-        // The start menu behind this one has the title.
-        (GetParent() as MenuLayer)?.ShowTitle(isShown);
-        LeaveTop(isShown ? 130 : 0);
-    }
-
     protected override (string Title, string Begin) NewWords => ("together.new", "together.new.begin");
 
     protected override void Begin(GameChoices choices) => Host(() => Session.New(choices));
 
     protected override void ShowFirst()
     {
-        ShowTitle(true);
         _finder ??= new();
         (_games, _sinceLook) = ([], SecondsBetweenLooks);
         _rows = Style.Column(6);
         _rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, 15, Style.SoftInk));
+        _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, Style.Body, Style.SoftInk));
         _list = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new(PageWidth, RowHeight) };
         _list.AddChild(_rows);
-        var name = Field(Together.Name, PlayerNames.MostLetters);
+        var name = Style.Field(Together.Name, PlayerNames.MostLetters);
         name.TextChanged += text => Together.Name = text;
-        var address = Field(_address, 60);
+        var address = Style.Field(_address, 60);
         address.PlaceholderText = Texts["together.address"];
         address.TextChanged += text => _address = text;
         address.TextSubmitted += _ => Go();
@@ -142,10 +134,10 @@ internal sealed partial class TogetherMenu : MenuLayer
         address.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         List<Control> parts =
         [
-            Style.Row(12, Style.Text(Texts["together.name"], 16), name),
+            Style.Row(Style.Apart, Style.Text(Texts["together.name"], Style.Lead), name),
             Heading("together.found"),
             _list,
-            Style.Row(8, address, Choice("together.join", Go, 16)),
+            Style.Row(8, address, Choice("together.join", Go, Style.Name)),
             Heading("together.host"),
         ];
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -161,30 +153,15 @@ internal sealed partial class TogetherMenu : MenuLayer
             _finder = null;
             base.Go(ShowNew);
         }));
-        parts.Add(Style.Paragraph(Texts["together.help"], PageWidth, 14, Style.SoftInk));
-        parts.Add(Choice("menu.back", Return));
+        parts.Add(Style.Sentence(Texts["together.help"], PageWidth, Style.Body, Style.SoftInk));
+        parts.Add(Footer());
         Page(Texts["menu.together"], [.. parts]);
     }
 
     private static Label Heading(string key)
     {
-        var label = Style.Text(Texts[key], 19, Style.TerracottaDark, true);
-        label.HorizontalAlignment = HorizontalAlignment.Center;
+        var label = Style.Text(Texts[key], Style.Part, Style.TerracottaDark, true);
         return label;
-    }
-
-    private static LineEdit Field(string text, int most)
-    {
-        var field = new LineEdit { Text = text, MaxLength = most, CustomMinimumSize = new(0, 36) };
-        field.AddThemeFontSizeOverride("font_size", 16);
-        field.AddThemeColorOverride("font_color", Style.Ink);
-        field.AddThemeColorOverride("caret_color", Style.Ink);
-        field.AddThemeColorOverride("font_placeholder_color", new Color(Style.SoftInk, 0.75f));
-        var box = Style.Box(Style.Paper, Style.Bronze, 5, 2);
-        (box.ContentMarginLeft, box.ContentMarginRight) = (10, 10);
-        field.AddThemeStyleboxOverride("normal", box);
-        field.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
-        return field;
     }
 
     // The rows change only when a game changes. Else a click could miss its button.
@@ -205,12 +182,12 @@ internal sealed partial class TogetherMenu : MenuLayer
                 isOther ? Texts["together.row.version", game.Name, game.Version, Hud.Version]
                 : game.IsFull ? Texts["together.row.full", game.Name]
                 : Texts["together.row", game.Name, game.Players, Terra.Net.Sharing.Host.MostPlayers],
-                () => Join(game.Address), isOther ? 14 : 17, !isOther && !game.IsFull)
+                () => Join(game.Address), isOther ? Style.Body : Style.Lead, !isOther && !game.IsFull)
             { Disabled = isOther || game.IsFull });
         }
         if (games.Count == 0)
         {
-            _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, 15, Style.SoftInk));
+            _rows.AddChild(Style.Paragraph(Texts["together.searching"], PageWidth, Style.Body, Style.SoftInk));
         }
     }
 
@@ -236,7 +213,7 @@ internal sealed partial class TogetherMenu : MenuLayer
         var attempt = ++_tries;
         _finder?.Dispose();
         _finder = null;
-        _progress = Style.Text(Texts["together.joining"], 17);
+        _progress = Style.Text(Texts["together.joining"], Style.Lead);
         _progress.HorizontalAlignment = HorizontalAlignment.Center;
         Go(() => Page(Texts["menu.together"], _progress, Choice("together.cancel", Back)));
         IWire wire;

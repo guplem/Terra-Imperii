@@ -7,9 +7,10 @@ namespace Terra.Game.Interface;
 /// <summary>The colors, the letters and the boxes of the panels. The colors come from the civilization of the city.</summary>
 internal static class Style
 {
-    public static readonly Color Good = new("5d7a2c");
-    public static readonly Color Care = new("c07f16");
-    public static readonly Color Bad = new("b03a24");
+    // For a text and a small sign. A bar takes a brighter one from BarOf.
+    public static readonly Color Good = new(StateColors.Good);
+    public static readonly Color Care = new(StateColors.Care);
+    public static readonly Color Bad = new(StateColors.Bad);
 
     /// <summary>The color of another city, as on its flags.</summary>
     public static readonly Color Neighbor = new("2f6fb0");
@@ -20,7 +21,28 @@ internal static class Style
     /// </summary>
     public static readonly IReadOnlyList<Color> Lines = [new("1f56b0"), new("d0700a"), new("0f9a80"), new("a8287a")];
 
-    private static Font? _title;
+    // The sizes of the letters. The title font has small letters with thin lines, so it never goes under Name.
+    public const int Small = 15;
+    public const int Body = 16;
+    public const int Lead = 18;
+    public const int Name = 21;
+    public const int Part = 24;
+    public const int Head = 30;
+    public const int Start = 34;
+    public const int Page = 40;
+    public const int Great = 92;
+
+    // The room between things: inside of a line, between lines, between parts, and around a page.
+    public const int Tight = 4;
+    public const int Near = 8;
+    public const int Apart = 16;
+    public const int Wide = 28;
+
+    /// <summary>The corners of a plate and of a button.</summary>
+    public const int Round = 4;
+
+    /// <summary>A shadow of a brown night, never black.</summary>
+    public static readonly Color Shadow = new(0.12f, 0.07f, 0.03f);
 
     // The names are the Roman ones. Another civilization has other colors in the same places.
     public static Color Marble { get; private set; }
@@ -62,6 +84,8 @@ internal static class Style
     /// <summary>The colors of the civilization. A panel keeps them, so this comes before the first panel.</summary>
     public static void Take(Palette colors)
     {
+        // Each text without a font of its own takes this one, also in the windows of the engine.
+        ThemeDB.GetDefaultTheme().DefaultFont = GD.Load<Font>("res://Interface/Fonts/text.tres");
         Marble = new(colors.Ground);
         MarbleShade = new(colors.GroundShade);
         Bronze = new(colors.Border);
@@ -82,35 +106,43 @@ internal static class Style
         Niche = new(colors.Niche);
     }
 
-    /// <summary>Letters with small feet, as on a Roman stone. Each system has one of them.</summary>
-    public static Font Title => _title ??= new SystemFont
-    {
-        FontNames = ["Palatino Linotype", "Book Antiqua", "Palatino", "URW Palladio L", "P052", "Georgia", "serif"],
-        FontWeight = 600,
-        MultichannelSignedDistanceField = false,
-        SubpixelPositioning = TextServer.SubpixelPositioning.Auto,
-    };
+    /// <summary>The titles. It is the same file on each computer, so no text changes its width.</summary>
+    public static Font Title { get; } = GD.Load<Font>("res://Interface/Fonts/title.tres");
 
-    public static Label Text(string text, int size = 15, Color? color = null, bool isTitle = false)
+    /// <summary>The titles from <see cref="Head"/> on. Large letters look heavy with the weight of the small ones.</summary>
+    public static Font GreatTitle { get; } = GD.Load<Font>("res://Interface/Fonts/great.tres");
+
+    /// <summary>A thin line around a plate or between two parts.</summary>
+    public static Color Line => new(Bronze, 0.6f);
+
+    /// <summary>A sign that the player must see on a plate. Plain bronze is too pale for that.</summary>
+    public static Color Accent => Bronze.Lerp(BronzeDark, 0.5f);
+
+    public static Label Text(string text, int size = Body, Color? color = null, bool isTitle = false)
     {
         var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Ink);
         if (isTitle)
         {
-            label.AddThemeFontOverride("font", Title);
+            label.AddThemeFontOverride("font", TitleOf(size));
         }
         return label;
     }
 
+    public static Font TitleOf(int size) => size >= Head ? GreatTitle : Title;
+
     /// <summary>Green, amber or red.</summary>
     public static Color Of(Level level) => level switch { Level.Bad => Bad, Level.Low => Care, _ => Good };
+
+    /// <summary>The color of a bar or another large form.</summary>
+    public static Color BarOf(Level level) => new(level switch { Level.Bad => StateColors.BadBar, Level.Low => StateColors.CareBar, _ => StateColors.GoodBar });
 
     /// <summary>A face for a mood.</summary>
     public static Sign FaceOf(Level level) => level switch { Level.Bad => Sign.Sad, Level.Low => Sign.Calm, _ => Sign.Happy };
 
     /// <summary>A text that breaks into lines at a width.</summary>
-    public static Label Paragraph(string text, float width, int size = 15, Color? color = null, bool isTitle = false)
+    public static Label Paragraph(string text, float width, int size = Body, Color? color = null, bool isTitle = false)
     {
         var label = Text(text, size, color, isTitle);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -118,7 +150,65 @@ internal static class Style
         return label;
     }
 
-    public static StyleBoxFlat Box(Color fill, Color border, float radius = 5, int width = 1)
+    /// <summary>A sentence on a page. No word stands alone on its last line, because the lines get about the same length.</summary>
+    public static Label Sentence(string text, float width, int size = Body, Color? color = null)
+    {
+        var label = Paragraph(text, width, size, color);
+        label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        Say(label, text, width);
+        return label;
+    }
+
+    /// <summary>Changes the words of a <see cref="Sentence"/>.</summary>
+    /// <param name="width">The whole room.</param>
+    public static void Say(Label label, string text, float width)
+    {
+        label.Text = text;
+        var (font, size) = (label.GetThemeFont("font"), label.GetThemeFontSize("font_size"));
+        float High(float wide) => font.GetMultilineStringSize(text, HorizontalAlignment.Left, wide, size).Y;
+        var (least, most) = (width / 2, width);
+        var high = High(width);
+        if (high > High(100_000) * 1.5f)
+        {
+            // The narrowest room with the same number of lines.
+            for (var i = 0; i < 9; i++)
+            {
+                var middle = (least + most) / 2;
+                (least, most) = High(middle) > high ? (middle, most) : (least, middle);
+            }
+        }
+        label.CustomMinimumSize = new(Mathf.Min(width, Mathf.Ceil(most) + 1), label.CustomMinimumSize.Y);
+    }
+
+    /// <summary>The name of a key on a small pale plate.</summary>
+    public static PanelContainer KeyChip(string key, bool isStrong = false)
+    {
+        var box = Box(isStrong ? Terracotta : new Color(StoneLight, 0.8f), isStrong ? TerracottaDark : new Color(BronzeDark, 0.45f), 3);
+        (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (8, 8, 1, 2);
+        var chip = Quiet(new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new(30, 0) });
+        chip.AddThemeStyleboxOverride("panel", box);
+        var words = Text(key, Small, isStrong ? StoneLight : SoftInk);
+        words.HorizontalAlignment = HorizontalAlignment.Center;
+        chip.AddChild(words);
+        return chip;
+    }
+
+    /// <summary>A place to write in.</summary>
+    public static LineEdit Field(string text, int most, float width = 0)
+    {
+        var field = new LineEdit { Text = text, MaxLength = most, CustomMinimumSize = new(width, 38) };
+        field.AddThemeFontSizeOverride("font_size", Lead);
+        field.AddThemeColorOverride("font_color", Ink);
+        field.AddThemeColorOverride("caret_color", Ink);
+        field.AddThemeColorOverride("font_placeholder_color", SoftInk);
+        var box = Box(Paper, Line);
+        (box.ContentMarginLeft, box.ContentMarginRight) = (10, 10);
+        field.AddThemeStyleboxOverride("normal", box);
+        field.AddThemeStyleboxOverride("focus", Box(new Color(1, 1, 1, 0), BronzeDark, Round, 2));
+        return field;
+    }
+
+    public static StyleBoxFlat Box(Color fill, Color border, float radius = Round, int width = 1)
     {
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, AntiAliasing = true, CornerDetail = 6 };
         box.SetCornerRadiusAll((int)radius);

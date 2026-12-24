@@ -12,7 +12,8 @@ def build(m):
     _posts(b)
     _winch(b)
     roofs.gable_roof(m.roof, -1.15, -0.75, 1.15, 0.75, 2.5, 0.72, eave=0.32, side=0.32, col=0.38, row=0.42, wall=None)
-    _around(b)
+    with b.seeded(1):  # the small stones on the ground leave the places of the goods free
+        _around(b)
     m.marker("Door", 0, -2.6, 0, 180)
     m.work((0, -1.2, 0.35, 180), (2.35, -1.0, 0, 180))
     m.marker("Store", -2.35, -0.6, 0)
@@ -25,7 +26,8 @@ def build(m):
 def _site(parts):
     """First the hole and the round step, then the stone ring, then the wood."""
     one, two, three = parts
-    stages.marked(one, -1.9, -1.9, 1.9, 1.9, pile=False)
+    with one.seeded(1):
+        stages.marked(one, -1.9, -1.9, 1.9, 1.9, pile=False)
     one.lathe(0, 0, 0.02, [(1.0, 0), (0.92, 0.12), (0.7, 0.12), (0.62, 0.02)], c.EARTH[0], sides=12, smooth=False, top=False)
     one.lathe(0, 0, 0.02, [(0.66, 0), (0.1, 0.012)], c.SOOT, sides=12)
     for i in range(12):
@@ -95,8 +97,7 @@ def _bucket(b, x, y, z, full=True):
     b.lathe(x, y, z, [(0.13, 0), (0.17, 0.27)], c.WOOD[1], sides=8, top=False, smooth=False)
     b.lathe(x, y, z + 0.09, [(0.146, 0), (0.158, 0.01), (0.163, 0.05), (0.155, 0.06)], c.IRON, sides=8, top=False)
     b.lathe(x, y, z + 0.2, [(0.16, 0), (0.05, 0.005)], c.WATER if full else c.SOOT, sides=8)
-    b.beam((x - 0.17, y, z + 0.26), (x, y, z + 0.4), 0.025, 0.025, c.IRON, ends=False)
-    b.beam((x, y, z + 0.4), (x + 0.17, y, z + 0.26), 0.025, 0.025, c.IRON, ends=False)
+    b.bar([(x + a, y, z + up) for a, up in ((-0.17, 0.25), (-0.12, 0.355), (0, 0.4), (0.12, 0.355), (0.17, 0.25))], (0.025, 0.025), c.IRON, up=(0, 1, 0), ends=False)
 
 
 def _around(b):

@@ -25,25 +25,31 @@ internal sealed partial class TopBar : HFlowContainer
     private const float LeastShare = 0.9f;
     private const float WideSides = 13;
     private const float NarrowSides = 9;
+
+    // Each plate has one line in its middle, with letters and signs of the same height. A thin mark can hang below it.
+    private const float High = 48;
+    private const float SignSide = 22;
+    private const float PictureSide = 26;
+    private const float ButtonSide = 30;
     private PlayerSigns? _players;
     private readonly PlayState _play;
     private readonly Dictionary<Good, Label> _goods = [];
     private readonly Dictionary<Good, int> _before = [];
     private readonly Dictionary<Good, Control> _late = [];
-    private readonly Label _date = Style.Text("", 16, Style.Ink, true);
+    private readonly Label _date = Style.Text("", Style.Name, Style.Ink, true);
     private readonly SeasonBar _season = new();
-    private readonly Label _people = Style.Text("", 16);
+    private readonly Label _people = Style.Text("", Style.Lead);
     private readonly GrowthSigns _growth = new();
-    private readonly Label _free = Style.Text("", 16);
-    private readonly Label _idle = Style.Text("", 16);
+    private readonly Label _free = Style.Text("", Style.Lead);
+    private readonly Label _idle = Style.Text("", Style.Lead);
     private readonly List<SlotButton> _speeds = [];
-    private readonly Label _food = Style.Text("", 16);
-    private readonly Label _fuel = Style.Text("", 16);
-    private readonly Glyph _foodSign = new(Sign.Food, 22);
-    private readonly Glyph _fuelSign = new(Sign.Warmth, 22);
-    private readonly Glyph _face = new(Sign.Happy, 25);
-    private readonly Label _neighborName = Style.Text("", 16);
-    private readonly Glyph _neighborFace = new(Sign.Calm, 20);
+    private readonly Label _food = Style.Text("", Style.Lead);
+    private readonly Label _fuel = Style.Text("", Style.Lead);
+    private readonly Glyph _foodSign = new(Sign.Food, SignSide);
+    private readonly Glyph _fuelSign = new(Sign.Warmth, SignSide);
+    private readonly Glyph _face = new(Sign.Happy, SignSide);
+    private readonly Label _neighborName = Style.Text("", Style.Lead);
+    private readonly Glyph _neighborFace = new(Sign.Calm, SignSide);
     private MarblePlate? _neighborPlate;
     private SlotButton? _neighbor;
     private SlotButton? _life;
@@ -169,15 +175,15 @@ internal sealed partial class TopBar : HFlowContainer
 
     private MarblePlate GoodsPlate(IconStudio studio)
     {
-        var plate = new MarblePlate(false, 7, 1);
+        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         var row = Style.Row(9);
         // The arms get their place with the screen of combat. Until then, no city has any.
         foreach (var good in GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && Culture.PeopleOf(_play.World).Uses(good)))
         {
-            var amount = Style.Text("0", 16);
+            var amount = Style.Text("0", Style.Lead);
             amount.CustomMinimumSize = new(24, 0);
             _goods[good] = amount;
-            var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), 27), amount), () => GoodTip(good));
+            var part = TipLayer.For(Style.Row(3, Picture(studio.Of(good), PictureSide), amount), () => GoodTip(good));
             if (GoodLooks.Of(good, Culture.Of(_play.World)).IsLate)
             {
                 part.Visible = false;
@@ -197,51 +203,50 @@ internal sealed partial class TopBar : HFlowContainer
 
     private MarblePlate TimePlate()
     {
-        var plate = new MarblePlate(false, 5, 2);
+        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         _date.CustomMinimumSize = new(142, 0);
         _date.HorizontalAlignment = HorizontalAlignment.Center;
 
         // The longest season in Spanish needs air too, on both sides.
         _date.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginLeft = 5, ContentMarginRight = 5 });
-        var date = Style.Column(3, _date, _season);
-        date.Alignment = BoxContainer.AlignmentMode.Center;
-        var row = Style.Row(4, date);
-        row.AddChild(new Control { CustomMinimumSize = new(3, 0), MouseFilter = MouseFilterEnum.Ignore });
+        List<Control> speeds = [];
         void Add(Sign sign, Action press, Func<Tip> tip)
         {
-            var button = new SlotButton(31, "", press, sign: sign) { Tip = tip };
-            button.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            var button = new SlotButton(ButtonSide, "", press, sign: sign) { IsBare = true, Tip = tip };
             _speeds.Add(button);
-            row.AddChild(button);
+            speeds.Add(button);
         }
         Add(Sign.Pause, _play.TogglePause, () => new(Texts["speed.pause"], Texts["paused"], Key: Texts.KeyOf(KeyActions.Pause)));
         foreach (var (speed, sign) in GameClock.Speeds.Zip((Sign[])[Sign.Slow, Sign.Middle, Sign.Fast]))
         {
             Add(sign, () => _play.SetSpeed(speed), () => new(Texts[$"speed.{speed}"], Texts["speed.help"]));
         }
+        var strip = new SlotStrip(speeds);
+        var row = Style.Row(Style.Near, _date, strip);
         if (_play.Party is { } party)
         {
             // Nobody changes the time of a shared city, so the players have the place of its buttons.
-            _speeds.ForEach(button => button.Visible = false);
+            strip.Visible = false;
             row.AddChild(_players = new PlayerSigns(party, Texts));
         }
         plate.AddChild(row);
+        plate.AddChild(Hanging(_season, 11));
         return plate;
     }
 
     private MarblePlate PeoplePlate()
     {
-        var plate = new MarblePlate(false, 5, 3);
+        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         var row = Style.Row(12);
-        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, 22, Style.TerracottaDark), Style.Column(0, _people, _growth)), () =>
+        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, SignSide, Style.TerracottaDark), _people), () =>
         {
             var world = _play.World;
             var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && !world.Has<Leaving>(item.Entity));
             return new(Texts["top.beds", _state.People, _state.Beds], GrowthWords.Inhabitants(Texts, adults, _state.People - adults), Texts["life.open"]) { Conditions = GrowthTip() };
         }));
         Opens(row.GetChild<Control>(0), LifePage.People).Name = "People";
-        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, 22, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
-        var idle = new SlotButton(31, "", _play.NextIdle, sign: Sign.Idle)
+        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, SignSide, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
+        var idle = new SlotButton(ButtonSide, "", _play.NextIdle, sign: Sign.Idle)
         {
             Tip = () => CityWords.Idle(_play.World).Count is var count and > 0
                 ? new(Texts["idle", count], Texts["idle.help"], Key: Texts.KeyOf(KeyActions.NextIdle))
@@ -250,7 +255,18 @@ internal sealed partial class TopBar : HFlowContainer
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));
         plate.AddChild(row);
+        plate.AddChild(Hanging(_growth, 17));
         return plate;
+    }
+
+    // A thin mark in the free room below the line, so it moves nothing.
+    private static MarginContainer Hanging(Control mark, int left)
+    {
+        var place = Style.Quiet(new MarginContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd, SizeFlagsHorizontal = SizeFlags.ShrinkBegin });
+        place.AddThemeConstantOverride("margin_left", left);
+        place.AddThemeConstantOverride("margin_bottom", 3);
+        place.AddChild(mark);
+        return place;
     }
 
     private TipList GrowthTip()
@@ -266,8 +282,8 @@ internal sealed partial class TopBar : HFlowContainer
     // Three signs that tell the state of the city by their color.
     private MarblePlate HealthPlate()
     {
-        var plate = new MarblePlate(false, 7, 4);
-        _life = new SlotButton(31, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
+        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
+        _life = new SlotButton(ButtonSide, "", _play.ToggleLife, sign: Sign.Chart) { Name = "Life", Tip = () => new(Texts["life.title"], Texts["life.help"], Key: Texts.KeyOf(KeyActions.Life)) };
         _life.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(
             11,
@@ -297,8 +313,8 @@ internal sealed partial class TopBar : HFlowContainer
     // The sign is the pennant of their houses, so the player knows whom it means.
     private MarblePlate NeighborPlate()
     {
-        var plate = new MarblePlate(false, 5, 5);
-        _neighbor = new SlotButton(31, "", _play.ToggleRelation, sign: Sign.Pennant) { Name = "Neighbors", Tip = NeighborTip };
+        var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
+        _neighbor = new SlotButton(ButtonSide, "", _play.ToggleRelation, sign: Sign.Pennant) { Name = "Neighbors", Tip = NeighborTip };
         _neighbor.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         plate.AddChild(Style.Row(5, _neighbor, TipLayer.For(Style.Row(5, _neighborName, _neighborFace), NeighborTip)));
         return plate;
@@ -361,36 +377,5 @@ internal sealed partial class TopBar : HFlowContainer
         var tween = label.CreateTween();
         tween.TweenInterval(0.7);
         tween.TweenCallback(Callable.From(() => label.AddThemeColorOverride("font_color", Style.Ink)));
-    }
-}
-
-/// <summary>A thin line that fills during a season.</summary>
-internal sealed partial class SeasonBar : Control
-{
-    private float _share;
-
-    public SeasonBar()
-    {
-        CustomMinimumSize = new(120, 5);
-        MouseFilter = MouseFilterEnum.Ignore;
-    }
-
-    public float Share
-    {
-        get => _share;
-        set
-        {
-            if (Mathf.Abs(value - _share) > 0.002f)
-            {
-                _share = value;
-                QueueRedraw();
-            }
-        }
-    }
-
-    public override void _Draw()
-    {
-        DrawStyleBox(Style.Box(Style.HollowDark, Style.Bronze, 2, 1), new Rect2(Vector2.Zero, Size));
-        DrawStyleBox(Style.Box(Style.Terracotta, Style.TerracottaDark, 2, 0), new Rect2(1, 1, Mathf.Max(3, (Size.X - 2) * _share), Size.Y - 2));
     }
 }

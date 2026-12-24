@@ -9,19 +9,23 @@ namespace Terra.Game.Saves;
 /// <summary>The page of the picture settings. Each choice shows at once in the city behind it.</summary>
 internal abstract partial class MenuLayer
 {
-    private const float ChoiceWidth = 440;
-
     protected void ShowPicture()
     {
         var now = Picture.Choice;
-        Page(
-            Texts["menu.picture"],
+        SettingsPage("menu.picture",
+        [
             Group("picture.quality", Helps(now.Shown), [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now.Choose(quality), now.Shown == quality))]),
             Group("picture.screen", Help("picture.screen.help"), Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
             Group("picture.limit", Help("picture.limit.help"), [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
-            Choice("menu.benchmark", TestSpeed),
-            Help("menu.benchmark.help"),
-            Choice("menu.back", () => Go(ShowOptions)));
+            Style.Column(5, Test(), Help("menu.benchmark.help")),
+        ]);
+    }
+
+    private StoneButton Test()
+    {
+        var test = Choice("menu.benchmark", TestSpeed, Style.Name);
+        test.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        return test;
     }
 
     private void TestSpeed()
@@ -35,8 +39,7 @@ internal abstract partial class MenuLayer
         Leave(Session.ForTrip);
     }
 
-    // The clay button is the choice of this moment.
-    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Choice(key, () => Take(key, choice), 19, isNow);
+    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Pick(key, Texts[key], () => Take(key, choice), isNow);
 
     private void Take(string key, PictureChoice choice)
     {
@@ -45,10 +48,8 @@ internal abstract partial class MenuLayer
         Stay(key);
     }
 
-    private static Label Help(string key) => Style.Paragraph(Texts[key], ChoiceWidth, 14, Style.SoftInk);
-
     // All helps are in the same place and only one is visible, so the page never changes its height under the mouse.
-    private static MarginContainer Helps(Quality shown)
+    private MarginContainer Helps(Quality shown)
     {
         var place = Style.Quiet(new MarginContainer());
         foreach (var quality in Enum.GetValues<Quality>())
@@ -59,17 +60,5 @@ internal abstract partial class MenuLayer
             place.AddChild(help);
         }
         return place;
-    }
-
-    private static VBoxContainer Group(string title, Control help, params StoneButton[] choices)
-    {
-        var row = Style.Row(8);
-        foreach (var choice in choices)
-        {
-            choice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            choice.SizeFlagsStretchRatio = 1;
-            row.AddChild(choice);
-        }
-        return Style.Column(4, Style.Text(Texts[title], 17), row, help);
     }
 }

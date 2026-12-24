@@ -52,9 +52,8 @@ def gable(part, x0, y0, x1, y1, z, rise, eave=0.7, side=0.55, wall=p.LIME, thick
     ties = max(3, round((b - a) / 1.6))
     for k in range(ties):
         x = a + 0.3 + (b - a - 0.6) * k / (ties - 1)
-        ring = [(x, middle + math.cos(t) * 0.31, top + 0.05 + math.sin(t) * 0.24) for t in (math.pi * n / 4 for n in range(5))]
-        for q, r in zip(ring, ring[1:]):
-            part.beam(q, r, 0.07, 0.035, p.DARK_WOOD, ends=False)
+        ring = [(x, middle + math.cos(t) * 0.31, top + 0.05 + math.sin(t) * 0.24) for t in (math.pi * n / 5 for n in range(6))]
+        part.bar(ring, (0.035, 0.07), p.DARK_WOOD, up=(1, 0, 0))
     for wanted, m, q in zip(ends, ((x0, y1), (x1, y0)), ((x0, y0), (x1, y1))):
         if wanted and wall:
             tiles.upper(part, [front, back], m, q, z, thick, wall)

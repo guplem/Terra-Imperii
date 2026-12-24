@@ -16,12 +16,11 @@ internal static class Language
     /// <summary>Some things have another name in a city of another civilization.</summary>
     public static void Speak(Civilization civilization) => Texts = Texts.In(civilization);
 
-    /// <summary>The next language of the list.</summary>
-    public static void Turn()
+    /// <summary>The player chose another language.</summary>
+    public static void Take(string language)
     {
-        var at = Texts.Languages.ToList().IndexOf(Texts.Language);
-        Texts = Load(Texts.Languages[(at + 1) % Texts.Languages.Count]);
-        Settings.Set("game", "language", Texts.Language);
+        Texts = Load(language);
+        Settings.Set("game", "language", language);
     }
 
     private static Texts Load(string language)

@@ -56,8 +56,7 @@ def _shaduf(b):
     rise = 0.95
     head = (WX, WY, z + rise)
     tail = (x - way[0] * 1.35, y - way[1] * 1.35, z - rise * 1.35 / far)
-    b.rod(tail, (x, y, z + 0.09), 0.085, e.PALM_WOOD, sides=6, radius_b=0.075)
-    b.rod((x, y, z + 0.09), head, 0.075, e.PALM_WOOD, sides=6, radius_b=0.045)
+    b.bar([tail, (x, y, z + 0.09), head], [0.085, 0.075, 0.045], e.PALM_WOOD)
     b.lump(tail[0] - way[0] * 0.05, tail[1] - way[1] * 0.05, tail[2] - 0.4, (0.78, 0.78, 0.74), e.SILT, sides=8, rough=0.1)
     for k in range(3):
         b.rod((x - 0.05 + k * 0.05, y - 0.02, z + 0.04), (x + 0.02 + k * 0.05, y + 0.02, z + 0.04), 0.135, e.REED, sides=6)

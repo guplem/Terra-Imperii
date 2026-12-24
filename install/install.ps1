@@ -38,10 +38,12 @@ try {
     $program = Join-Path $root 'TerraImperii.exe'
     Copy-Item (Join-Path $work $launcher) $program -Force
     if (-not $env:TERRA_NO_SHORTCUT) {
-        $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'Terra Imperii.lnk'))
+        $menu = if ($env:TERRA_SHORTCUT_DIR) { $env:TERRA_SHORTCUT_DIR } else { [Environment]::GetFolderPath('Programs') }
+        $link = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'Terra Imperii.lnk'))
         $link.TargetPath = $program
         $link.WorkingDirectory = $root
-        $link.IconLocation = "$target\TerraImperiiGame.exe"
+        # The launcher stays in its place. An update deletes the folder of an old version.
+        $link.IconLocation = "$program,0"
         $link.Save()
     }
     Write-Host "Terra Imperii $version is ready. Open it from the Start menu."

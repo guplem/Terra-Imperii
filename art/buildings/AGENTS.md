@@ -14,6 +14,7 @@
 - **Places for people:** they are all `Work1` and up. First come the people who work there, then the guests or the pupils. The marker of a person who sits is at the feet: on the floor, 0.3 m before the middle of the seat. The movement `Sit` needs it so. In a pool, the marker lies under the water. `models.test.ts` holds the number of places that the rules use.
 - **Colors:** the vertex colors are sRGB numbers. In Godot, use a material with `VertexColorUseAsAlbedo` and `VertexColorIsSrgb`. The material inside the file shows no color in Godot.
 - **Flicker:** two faces that look the same way need 5 mm between them, else they flicker from far away. `kit/settle.py` moves solid pieces apart for you. It never moves a single `part.face`: draw a loose one inside `with part.solid():`. `flicker.test.ts` names each place that stays.
+- **A curve is one shape:** draw a thing that bends without a joint (a rim, a handle, a rope, a horn, a branch) with one `part.bar` along its path, never with a chain of `rod` or `beam`. The chain shows cracks and costs more. Keep separate pieces for real joints: stones, boards, tiles, beams.
 - **Limits:** `test/unit/scripts/models.test.ts` holds the triangle limits. A tiled roof is the most expensive part. Larger tiles or `join` make it cheaper.
 - **Old files:** each file holds a mark of its scripts. After a change in `kit/` or `build.py`, build all models again.
 

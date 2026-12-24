@@ -134,7 +134,7 @@ internal sealed partial class NoticePlate : PanelContainer
     public NoticePlate(Action<Notice> press)
     {
         _press = press;
-        _text = Style.Paragraph("", 0, 14);
+        _text = Style.Paragraph("", 0, Style.Body);
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddChild(Style.Row(8, _sign, _text));
     }
@@ -162,8 +162,9 @@ internal sealed partial class NoticePlate : PanelContainer
         }
         var isDanger = notice.Severity == Severity.Danger;
         var (fill, border) = isDanger ? (new Color("9e3320"), new Color("5f1a0f"))
-            : (new Color(Style.Marble, notice.Severity == Severity.Warning ? 0.96f : 0.86f), Style.Bronze);
-        var box = Style.Box(fill, border, 6, isDanger || notice.Severity == Severity.Warning ? 2 : 1);
+            : (new Color(Style.Marble, notice.Severity == Severity.Warning ? 0.97f : 0.9f), new Color(Style.BronzeDark, 0.55f));
+        var box = Style.Box(fill, border);
+        (box.ShadowColor, box.ShadowSize, box.ShadowOffset) = (new Color(Style.Shadow, 0.25f), 6, new(0, 2));
         box.SetContentMarginAll(6);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         AddThemeStyleboxOverride("panel", box);
@@ -172,7 +173,7 @@ internal sealed partial class NoticePlate : PanelContainer
         {
             Severity.Danger => (Sign.Danger, new Color("ffd9a0")),
             Severity.Warning => (Sign.Warning, Style.Care),
-            _ => (Sign.News, Style.Bronze),
+            _ => (Sign.News, Style.Accent),
         };
         Modulate = Colors.Transparent;
         _fade = CreateTween();

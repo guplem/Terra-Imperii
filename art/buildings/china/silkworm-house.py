@@ -138,8 +138,7 @@ def _thread(i):
                 i.beam((side, a, c), (side, -a, 2.0 - c), 0.04, 0.04, p.PALE_WOOD, up=(1, 0, 0))
         for a, c in ends:
             i.box(0, a, c - 0.02, 0.75, 0.05, 0.04, p.PALE_WOOD, bevel=0.0, bottom=True)
-        for (a, c), (d, e) in zip(ends, ends[1:] + ends[:1]):
-            i.beam((0, a * 1.06, 1.0 + (c - 1.0) * 1.06), (0, d * 1.06, 1.0 + (e - 1.0) * 1.06), 0.34, 0.03, p.SILK, up=(0, (a + d) / 2, (c + e) / 2 - 1.0), ends=False)
+        i.bar([(0, a * 1.06, 1.0 + (c - 1.0) * 1.06) for a, c in ends], (0.03, 0.34), p.SILK, closed=True, up=(1, 0, 0))
     goods.basket(i, 0.05, 3.0, F, 0.55, fill=p.SILK)
     goods.shelf(i, 1.85, 0.0, F, 1.5, 1.25, 0.36, 3, lambda q, x, y, z, n: q.box(x, y, z, 0.3, 0.24, 0.12, (p.SILK, p.rgb("F0DDA8"), p.BLUE_GREEN, p.RED[1])[n % 4], bevel=0.03), 0.4, turn=-90)
     goods.mat(i, 0.55, -0.4, F + 0.006, 0.9, 0.8)

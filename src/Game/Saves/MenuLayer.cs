@@ -20,8 +20,15 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected const string RobotKey = "robot";
     protected const float PageWidth = 380;
     private const float PageBorder = 12;
-    private const float ListWidth = 720;
-    private const float ListHeight = 440;
+    private const int PageMargin = 32;
+    private const float AroundPage = 12;
+    private const float BesideWidth = 620;
+
+    /// <summary>The title of a page and the room below it.</summary>
+    protected const float TitleHeight = 58;
+
+    /// <summary>The line with the way back, and the room above it.</summary>
+    protected const float FooterHeight = 58;
 
     private readonly Control _all = new();
     private readonly CenterContainer _middle = new();
@@ -46,6 +53,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _all.MouseFilter = Control.MouseFilterEnum.Stop;
         AddChild(_all);
+        AddBehind();
         _middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _all.AddChild(Style.Quiet(_middle));
         _all.Resized += Fit;
@@ -55,6 +63,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         (place.OffsetTop, place.OffsetBottom) = (-106, -66);
         place.AddChild(_message);
         _all.AddChild(place);
+        _all.AddChild(new TipLayer());
     }
 
     // The keys of the city must not work behind a menu. The key of the sound and the one that saves still do.
@@ -76,37 +85,30 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     protected Control Root => _all;
 
-    /// <summary>A large page needs the whole height of a small screen, so the title over it goes away.</summary>
-    public virtual void ShowTitle(bool isShown)
-    {
-    }
-
     /// <summary>The words of the page of a new game: its title, and the button that starts it.</summary>
     protected virtual (string Title, string Begin) NewWords => ("menu.new", "menu.begin");
 
     /// <summary>The page of a new game calls it. The menu of a shared city also opens the city to the other players.</summary>
     protected virtual void Begin(GameChoices choices) => Leave(() => Session.New(choices));
 
-    /// <summary>Keeps the plate below a title.</summary>
-    protected void LeaveTop(float height)
-    {
-        _middle.OffsetTop = height;
-        Fit();
-    }
+    /// <summary>The room for the parts of a page on this screen, without its margins.</summary>
+    protected Vector2 PageRoom => GetViewport().GetVisibleRect().Size - (Vector2.One * 2 * (AroundPage + PageMargin));
 
     // Large letters in a small window can make a page higher than the window. Then the page becomes smaller, because a
     // button outside of the screen helps nobody.
     private void Fit()
     {
-        var room = _all.Size - new Vector2(0, _middle.OffsetTop);
+        var room = _isBeside ? new(Mathf.Min(_all.Size.X, BesideWidth), _all.Size.Y) : _all.Size;
         var page = _middle.GetCombinedMinimumSize() + new Vector2(PageBorder, PageBorder);
         var scale = Mathf.Min(1, Mathf.Min(room.X / page.X, room.Y / page.Y));
         if (scale > 0)
         {
             _middle.Scale = Vector2.One * scale;
-            (_middle.OffsetRight, _middle.OffsetBottom) = (room.X * ((1 / scale) - 1), room.Y * ((1 / scale) - 1));
+            (_middle.OffsetRight, _middle.OffsetBottom) = ((room.X / scale) - _all.Size.X, (room.Y / scale) - _all.Size.Y);
         }
     }
+
+    private bool _isBeside;
 
     protected void Say(string text) => _message.Text = text;
 
@@ -143,17 +145,20 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     protected void Return() => Closed?.Invoke();
 
-    /// <summary>Shows a column of controls on a plate.</summary>
+    /// <summary>
+    /// Shows a column of controls on a plate. A page with no title is the first page of the game: it stands at the left,
+    /// and the city is clear beside it.
+    /// </summary>
     protected void Page(string title, params Control[] parts)
     {
         Style.Clear(_middle);
-        var plate = new MarblePlate(true, 22, 5);
+        var plate = new MarblePlate(PageMargin) { IsPage = true };
+        _isBeside = title.Length == 0;
+        IsShaded = !_isBeside;
         var column = Style.Column(10);
         if (title.Length > 0)
         {
-            var name = Style.Text(title, 28, Style.TerracottaDark, true);
-            name.HorizontalAlignment = HorizontalAlignment.Center;
-            column.AddChild(name);
+            column.AddChild(Style.Row(Style.Apart, Style.Text(title, Style.Page, Style.TerracottaDark, true), new Ornament()));
         }
         foreach (var part in parts)
         {
@@ -171,12 +176,32 @@ internal abstract partial class MenuLayer : CanvasLayer
         _title = title;
 
         // A keyboard starts at the first part that it can use.
-        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus);
+        column.FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(part => part is StoneSlider or StoneButton { Disabled: false })?.CallDeferred(Control.MethodName.GrabFocus, !IsByKey);
     }
+
+    /// <summary>The last line of a page: the way back at the left, and what else the page can do at the right.</summary>
+    protected Control Footer(params Control[] others)
+    {
+        var line = Style.Row(Style.Near, BackLink());
+        line.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill }));
+        foreach (var other in others)
+        {
+            line.AddChild(other);
+        }
+        line.CustomMinimumSize = new(0, FooterHeight - 10);
+        line.Alignment = BoxContainer.AlignmentMode.End;
+        return line;
+    }
+
+    /// <summary>The way back, with the key that does the same.</summary>
+    protected Control BackLink() => Style.Row(
+        6,
+        new StoneButton("menu.back", Texts["menu.back"], Back, Style.Part, ButtonKind.Quiet) { IsFlush = true, Sign = Sign.Left },
+        Style.KeyChip("Esc"));
 
     /// <summary>The page is new, and the keyboard must stay where it was.</summary>
     private void Stay(string key) =>
-        _middle.FindChildren("*", owned: false).OfType<Button>().LastOrDefault(button => RobotName(button) == key)?.CallDeferred(Control.MethodName.GrabFocus);
+        _middle.FindChildren("*", owned: false).OfType<Button>().LastOrDefault(button => RobotName(button) == key)?.CallDeferred(Control.MethodName.GrabFocus, !IsByKey);
 
     /// <summary>The name of a part of a menu for a robot, or null.</summary>
     public static string? RobotName(Node part) => part switch
@@ -195,80 +220,10 @@ internal abstract partial class MenuLayer : CanvasLayer
         return button;
     }
 
+    /// <summary>One line of a list of pages or acts.</summary>
+    protected static StoneButton Item(string key, Action press) => new(key, Texts[key], press, Style.Part, ButtonKind.Row) { CustomMinimumSize = new(0, 42) };
+
     protected static StoneButton Choice(string key, Action press, int size = 19, bool isMain = false) => new(key, Texts[key], press, size, isMain);
-
-    protected void ShowLoad()
-    {
-        var saves = Session.Folder.List();
-        var rows = Style.Column(8);
-        foreach (var save in saves)
-        {
-            rows.AddChild(new SaveRow(save, () => Open(save.Path), () => AskExport(target => Export(save.Path, target)), () => Go(() => AskDelete(save))));
-        }
-        var list = new ScrollContainer
-        {
-            CustomMinimumSize = new(ListWidth, Mathf.Min(ListHeight, saves.Count * (SaveRow.Height + 8))),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-        };
-        // The bar of the list needs its own place.
-        var inner = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        inner.AddThemeConstantOverride("margin_right", 14);
-        inner.AddChild(rows);
-        list.AddChild(inner);
-        Page(
-            Texts["menu.load"],
-            saves.Count > 0 ? list : Centered(Style.Text(Texts["saves.none"], 16, Style.SoftInk)),
-            Choice("saves.import", AskImport),
-            Choice("menu.back", () => Go(ShowFirst)));
-    }
-
-    private void AskDelete(SavedGame save)
-    {
-        List<Control> parts =
-        [
-            Centered(Style.Text(save.Header is { } header ? $"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}" : Path.GetFileName(save.Path), 17)),
-            Centered(Style.Paragraph(Texts["menu.delete.help"], PageWidth, 14, Style.SoftInk)),
-
-            // The first button has the focus, so Enter by mistake keeps the save.
-            Choice("menu.keep", () => Go(ShowLoad), 22),
-            Choice("menu.delete-now", () =>
-            {
-                var isGone = Session.Delete(save.Path);
-                Go(ShowLoad);
-                Say(isGone ? "" : Texts["saves.delete-failed"]);
-            }, 19, true),
-        ];
-        if (save.Picture.Count > 0)
-        {
-            var picture = SaveRow.Picture(save.Picture, new(320, 180));
-            picture.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-            parts.Insert(0, picture);
-        }
-        Page(Texts["menu.delete.ask"], [.. parts]);
-    }
-
-    protected void ShowOptions()
-    {
-        Page(
-            Texts["menu.options"],
-            new StoneButton("menu.language", Texts["menu.language", Texts["menu.language.name"]], () =>
-            {
-                if (Together.IsOn)
-                {
-                    // Another language needs a new scene, and the other players do not wait for it.
-                    Say(Texts["together.no-language"]);
-                    return;
-                }
-                Language.Turn();
-                var current = Current();
-                Leave(() => current, false);
-            }),
-            Choice("menu.picture", () => Go(ShowPicture)),
-            Choice("menu.sounds", () => Go(ShowSound)),
-            Choice("menu.keys", () => Go(() => ShowKeys())),
-            Choice("menu.letters", () => Go(ShowLetters)),
-            Choice("menu.back", () => Go(ShowFirst)));
-    }
 
     protected void Open(string file) => Leave(() => Session.Open(file));
 
@@ -311,68 +266,10 @@ internal abstract partial class MenuLayer : CanvasLayer
         }
     }
 
-    /// <summary>The window of the system asks for a place.</summary>
-    protected void AskExport(Action<string> chosen) =>
-        Ask(FileDialog.FileModeEnum.SaveFile, SaveFolder.Extension, file => chosen(file.EndsWith(SaveFolder.Extension, StringComparison.OrdinalIgnoreCase) ? file : file + SaveFolder.Extension));
-
-    private void AskImport() => Ask(FileDialog.FileModeEnum.OpenFile, SaveFolder.Extension, file =>
-    {
-        try
-        {
-            Session.Folder.Import(file);
-            Go(ShowLoad);
-        }
-        catch (SaveException error)
-        {
-            Say(SaveWords.Problem(Texts, error.Problem));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"The import failed: {error}");
-            Say(Texts["saves.failed"]);
-        }
-    });
-
-    private void Export(string save, string target)
-    {
-        try
-        {
-            SaveFolder.Export(save, target);
-            Say(Texts["saves.exported"]);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"The export failed: {error}");
-            Say(Texts["saves.export-failed"]);
-        }
-    }
-
-    private void Ask(FileDialog.FileModeEnum mode, string extension, Action<string> chosen, string words = "saves.file", string name = "terra-imperii")
-    {
-        var dialog = new FileDialog
-        {
-            Access = FileDialog.AccessEnum.Filesystem,
-            FileMode = mode,
-
-            // A robot cannot reach a window of the system.
-            UseNativeDialog = Arguments.Value("robot") is null,
-            Filters = [$"*{extension};{Texts[words]}"],
-            CurrentDir = OS.GetSystemDir(OS.SystemDir.Documents),
-            CurrentFile = mode == FileDialog.FileModeEnum.SaveFile ? $"{name}-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{extension}" : "",
-        };
-        dialog.FileSelected += file =>
-        {
-            dialog.QueueFree();
-            chosen(file);
-        };
-        dialog.Canceled += dialog.QueueFree;
-        AddChild(dialog);
-        dialog.PopupCentered(new(900, 600));
-    }
-
     protected static Label Centered(Label label)
     {
         label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
         return label;
     }
 

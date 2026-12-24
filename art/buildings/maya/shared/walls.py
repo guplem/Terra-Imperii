@@ -128,11 +128,9 @@ def poles(part, points, z0, z1, holes=(), every=0.2, size=0.055, ties=(0.3, 0.8)
                 part.beam((x, y, z0), (x + part.rng.uniform(-0.012, 0.012), y, z1 + 0.03), r * 1.9, r * 1.9, color or p.PALE_WOOD, ends=False, up=(0, 1, 0))
             else:
                 part.rod((x, y, z0 - 0.03), (x + part.rng.uniform(-0.012, 0.012), y, z1 + 0.03), r, color or p.PALE_WOOD, sides=sides)
-        piece = outline.cut(line, a, b)
+        tie = outline.offset(outline.cut(line, a, b) if holes else points, -size * 0.9, closed=not holes)
         for t in ties:
-            z = z0 + (z1 - z0) * t
-            for u, v in zip(outline.offset(piece, -size * 0.9), outline.offset(piece, -size * 0.9)[1:]):
-                part.beam((*u, z), (*v, z), 0.05, 0.07, p.ROPE, ends=False)
+            part.bar([(*q, z0 + (z1 - z0) * t) for q in tie], (0.05, 0.07), p.ROPE, closed=not holes, up=(0, 0, 1))
 
 
 def posts(part, places, z0, z1, r=0.09, fork=False, color=None):

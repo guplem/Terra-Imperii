@@ -13,8 +13,8 @@ def amphora(part, x, y, z, size=0.8, color=None, handles=True):
     part.face([(x + math.cos(i * math.tau / 8) * 0.1 * s, y + math.sin(i * math.tau / 8) * 0.1 * s, z + 0.97 * s) for i in range(8)], c.SOOT)
     if handles:
         for side in (-1, 1):
-            part.beam((x + side * 0.17 * s, y, z + 0.66 * s), (x + side * 0.16 * s, y, z + 0.9 * s), 0.035 * s, 0.03 * s, shade, ends=False)
-            part.beam((x + side * 0.17 * s, y, z + 0.9 * s), (x + side * 0.05 * s, y, z + 0.9 * s), 0.035 * s, 0.03 * s, shade, ends=False)
+            line = ((0.165, 0.66), (0.185, 0.82), (0.145, 0.9), (0.05, 0.9)) if s >= 0.95 else ((0.17, 0.66), (0.165, 0.9), (0.05, 0.9))
+            part.bar([(x + side * out * s, y, z + up * s) for out, up in line], (0.03 * s, 0.035 * s), lambda *_: shade, up=(0, 1, 0), ends=False)
 
 
 def pot(part, x, y, z, size=0.4, color=None, fill=None, sides=8):
@@ -133,8 +133,7 @@ def tool(part, x, y, z, kind, turn=0.0, tilt=12.0, length=1.2):
         if kind == "axe":
             part.box(0.09, 0, top - 0.16, 0.2, 0.04, 0.17, c.IRON, bevel=0.0, bottom=True)
         elif kind == "pick":
-            part.beam((-0.32, 0, top - 0.1), (0, 0, top), 0.05, 0.06, c.IRON)
-            part.beam((0, 0, top), (0.32, 0, top - 0.1), 0.05, 0.06, c.IRON)
+            part.bar([(-0.34, 0, top - 0.13), (-0.16, 0, top - 0.03), (0, 0, top), (0.16, 0, top - 0.03), (0.34, 0, top - 0.13)], [(0.02, 0.05), (0.05, 0.05), (0.06, 0.05), (0.05, 0.05), (0.02, 0.05)], c.IRON, up=(0, 1, 0))
         elif kind == "hammer":
             part.box(0, 0, top - 0.12, 0.28, 0.12, 0.13, c.IRON, bevel=0.0, bottom=True)
         elif kind in ("shovel", "hoe"):

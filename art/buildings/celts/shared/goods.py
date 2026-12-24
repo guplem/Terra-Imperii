@@ -101,8 +101,7 @@ def bucket(part, x, y, z, size=0.38, fill=p.WATER):
     for level in (0.14, 0.66):
         part.lathe(x, y, z + level * s, [(0.45 * s, 0), (0.5 * s, 0.01), (0.5 * s, 0.13 * s), (0.45 * s, 0.14 * s)], p.BRONZE, sides=9, smooth=False, top=False)
     part.lathe(x, y, z + 0.76 * s, [(0.46 * s, 0), (0.1 * s, 0.01)], fill, sides=9)
-    part.beam((x - 0.46 * s, y, z + 0.85 * s), (x, y, z + 1.3 * s), 0.025, 0.025, p.BRONZE, ends=False)
-    part.beam((x, y, z + 1.3 * s), (x + 0.46 * s, y, z + 0.85 * s), 0.025, 0.025, p.BRONZE, ends=False)
+    part.bar([(x + a * s, y, z + up * s) for a, up in ((-0.46, 0.85), (-0.33, 1.17), (0, 1.3), (0.33, 1.17), (0.46, 0.85))], (0.025, 0.025), p.BRONZE, up=(0, 1, 0), ends=False)
 
 
 def barrel(part, x, y, z, size=0.95, lying=False, turn=0.0):
@@ -177,10 +176,10 @@ def sword(part, x, y, z, long=0.95):
 def carnyx(part, x, y, z, tall=2.3, turn=0.0):
     """The war horn: a bronze tube with the head of a boar, over the heads of the people."""
     with part.placed(x, y, z, turn=turn):
-        part.rod((0, 0, 0), (0, 0, tall), 0.035, p.BRONZE, sides=6)
+        tube = [(0, 0, 0), (0, 0, tall - 0.08), (0, -0.03, tall + 0.04), (0, -0.14, tall + 0.18)]
+        part.bar(tube, [0.035, 0.036, 0.048, 0.075], p.BRONZE)
         for k in (0.35, 0.68):
             part.rod((0, 0, tall * k), (0, 0, tall * k + 0.06), 0.06, p.GOLD, sides=6)
-        part.rod((0, 0.01, tall - 0.02), (0, -0.14, tall + 0.18), 0.04, p.BRONZE, sides=6, radius_b=0.075)
         # The head: a thick neck, a long snout with a flat end, an open mouth, small ears and one crest.
         part.rod((0, -0.08, tall + 0.16), (0, -0.4, tall + 0.24), 0.1, p.BRONZE, sides=7, radius_b=0.125)
         part.rod((0, -0.36, tall + 0.27), (0, -0.66, tall + 0.26), 0.1, p.BRONZE, sides=6, radius_b=0.095, end_color=p.GOLD)

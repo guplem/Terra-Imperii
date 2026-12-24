@@ -243,15 +243,14 @@ def hung(part, a, b, z, colors, drop=0.8, wide=0.6, stripe=None):
 
 def garland(part, a, b, sag=0.25, count=9, size=0.11, colors=None):
     """Flowers on a string between two points. It hangs in a curve."""
-    colors, last = colors or p.GARLAND, None
+    colors, line = colors or p.GARLAND, []
     for k in range(count + 1):
         t = k / count
         q = tuple(m + (n - m) * t for m, n in zip(a, b))
         q = (q[0], q[1], q[2] - sag * 4 * t * (1 - t))
-        if last:
-            part.beam(last, q, 0.02, 0.02, p.STEM, ends=False)
         part.lump(q[0], q[1], q[2] - size * 0.45, (size, size, size * 0.95), colors[k % len(colors)], sides=5, rough=0.06, small=True)
-        last = q
+        line.append(q)
+    part.bar(line, 0.013, p.STEM, sides=3, ends=False)
 
 
 def rug(part, x, y, z, w, d, turn=0.0):

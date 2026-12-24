@@ -49,7 +49,7 @@ internal sealed partial class LifePanel : MarblePlate
     private ulong _looked;
 
     public LifePanel(PlayState play)
-        : base(true, 14, 9)
+        : base(14)
     {
         _play = play;
         Visible = false;
@@ -140,7 +140,7 @@ internal sealed partial class LifePanel : MarblePlate
         (_rows, _families, _births, _outlook) = (null, null, null, null);
         _marks = [];
         var page = Style.Column(8, Head(), Times());
-        page.AddChild(_beginning = Style.Paragraph("", Whole, 13, Style.SoftInk));
+        page.AddChild(_beginning = Style.Paragraph("", Whole, Style.Small, Style.SoftInk));
         page.AddChild(new PartLine());
         page.AddChild(_legend = Style.Row(6));
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
@@ -155,17 +155,17 @@ internal sealed partial class LifePanel : MarblePlate
         }
         if (sheet.RowsTitle.Length > 0)
         {
-            grid.AddChild(Wide(Style.Column(5, Style.Text(sheet.RowsTitle, 19, Style.Ink, true), _rows = Style.Column(3))));
+            grid.AddChild(Wide(Style.Column(5, Style.Text(sheet.RowsTitle, Style.Part, Style.Ink, true), _rows = Style.Column(3))));
         }
         if (sheet.Growth is not null)
         {
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], 19, Style.Ink, true), _families = Style.Column(2))));
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], 19, Style.Ink, true), _births = Style.Column(2))));
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], Style.Part, Style.Ink, true), _families = Style.Column(2))));
+            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], Style.Part, Style.Ink, true), _births = Style.Column(2))));
         }
         page.AddChild(grid);
         if (sheet.Growth is not null)
         {
-            page.AddChild(_outlook = Style.Paragraph("", Whole, 14, Style.SoftInk));
+            page.AddChild(_outlook = Style.Paragraph("", Whole, Style.Body, Style.SoftInk));
         }
         page.AddChild(_end = new PartLine());
         page.AddChild(_problems = Style.Column(3));
@@ -174,9 +174,9 @@ internal sealed partial class LifePanel : MarblePlate
 
     private HBoxContainer Head()
     {
-        var title = Style.Text(Texts["life.title"], 24, Style.TerracottaDark, true);
+        var title = Style.Text(Texts["life.title"], Style.Head, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
+        var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
         close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         return Style.Row(10, new Glyph(Sign.Chart, 30, Style.TerracottaDark), title, close);
     }
@@ -187,26 +187,26 @@ internal sealed partial class LifePanel : MarblePlate
         var row = Style.Row(6);
         foreach (var page in Enum.GetValues<LifePage>())
         {
-            row.AddChild(new StoneButton($"life.page.{page}", Texts[$"life.page.{page}"], () => _play.OpenLife(page), 15) { Name = $"Life{page}", IsActive = page == _play.LifePage, FocusMode = FocusModeEnum.None });
+            row.AddChild(new StoneButton($"life.page.{page}", Texts[$"life.page.{page}"], () => _play.OpenLife(page), Style.Name) { Name = $"Life{page}", IsActive = page == _play.LifePage, FocusMode = FocusModeEnum.None });
         }
         row.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
         foreach (var time in Enum.GetValues<LifeTime>())
         {
-            row.AddChild(new StoneButton($"life.time.{time}", Texts[$"life.time.{time}"], () => _play.LifeTime = time, 13) { Name = $"Time{time}", IsActive = time == _play.LifeTime, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            row.AddChild(new StoneButton($"life.time.{time}", Texts[$"life.time.{time}"], () => _play.LifeTime = time, Style.Name) { Name = $"Time{time}", IsActive = time == _play.LifeTime, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter });
         }
         return row;
     }
 
     private VBoxContainer Block(Chart chart, float high)
     {
-        var sentence = Style.Paragraph(chart.Sentence, Half, 14);
+        var sentence = Style.Paragraph(chart.Sentence, Half, Style.Body);
 
         // Two lines always have their place, so a longer sentence does not move the chart.
         sentence.CustomMinimumSize = new(Half, 40);
         sentence.VerticalAlignment = VerticalAlignment.Top;
         var view = new ChartView(Texts, Half, high) { Name = $"Chart{chart.Name}" };
         _charts.Add((sentence, view));
-        return Wide(Style.Column(2, Style.Text(chart.Title, 19, Style.Ink, true), sentence, view));
+        return Wide(Style.Column(2, Style.Text(chart.Title, Style.Part, Style.Ink, true), sentence, view));
     }
 
     // The words above can need more room than two charts, and then both columns share it.
@@ -229,7 +229,7 @@ internal sealed partial class LifePanel : MarblePlate
         foreach (var mark in marks)
         {
             _legend.AddChild(new MarkSign(mark));
-            _legend.AddChild(Style.Text($"{Texts[$"life.legend.{mark}"]}   ", 13, Style.SoftInk));
+            _legend.AddChild(Style.Text($"{Texts[$"life.legend.{mark}"]}   ", Style.Small, Style.SoftInk));
         }
     }
 
@@ -255,11 +255,11 @@ internal sealed partial class LifePanel : MarblePlate
         }
         if (rows.Count == 0 && into == _rows && _play.LifePage == LifePage.Work)
         {
-            into.AddChild(Style.Paragraph(Texts["life.no-workplaces"], width, 14, Style.SoftInk));
+            into.AddChild(Style.Paragraph(Texts["life.no-workplaces"], width, Style.Body, Style.SoftInk));
         }
         if (rows.Count == 0 && into == _problems && _isWell)
         {
-            into.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], 14, Style.SoftInk)));
+            into.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], Style.Body, Style.SoftInk)));
         }
     }
 }

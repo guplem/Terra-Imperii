@@ -16,19 +16,25 @@ namespace Terra.Game.Saves;
 /// </summary>
 internal abstract partial class MenuLayer
 {
-    // The map takes the room that the other parts leave.
+    // The page is wide, and it leaves the city visible around it. The map takes the room that the other parts leave.
+    private const float WidestPage = 1330;
+    private const float HighestPage = 700;
     private const float SmallestMap = 320;
-    private const float LargestMap = 500;
-    private const float BesideMap = 670;
-    private const float AboveAndBelowMap = 260;
-    private const float AboutHeight = 44;
-    private const int LandsInView = 7;
-    private const int LandGap = 6;
+    private const float LargestMap = 600;
+    private const float SmallestSide = 340;
+    private const float RoomForHelp = 540;
+    private const int LandGap = 4;
+    private const float AboutLine = 24;
 
     protected void ShowNew()
     {
-        ShowTitle(false);
-        var side = Mathf.Clamp(Mathf.Min(_all.Size.X - BesideMap, _all.Size.Y - AboveAndBelowMap), SmallestMap, LargestMap);
+        var room = PageRoom;
+        var (wide, high) = (Mathf.Min(room.X, WidestPage), Mathf.Min(room.Y, HighestPage) - TitleHeight);
+        var side = Mathf.Clamp(Mathf.Min(high, wide - LandCard.Width - SmallestSide - (2 * Style.Wide)), SmallestMap, LargestMap);
+
+        // The map and the button below the words end at one line.
+        high = side > RoomForHelp ? side : Mathf.Max(high, side);
+        var words = Mathf.Max(SmallestSide, wide - LandCard.Width - side - (2 * Style.Wide));
         var setup = Session.Setup();
         var luck = (ulong)Random.Shared.Next();
         var number = NumberField();
@@ -42,36 +48,47 @@ internal abstract partial class MenuLayer
 
         var map = new LandMap(side, Texts, Choices) { Later = () => GameChoices.Land(MapOf(number.Text)) };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
-        var about = Centered(Style.Paragraph("", side, 14));
-        about.CustomMinimumSize = new(side, AboutHeight);
-        var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", 16);
-        other.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        var ofNumber = Style.Column(6, Style.Row(12, Middle(Style.Text(Texts["menu.map"], 17)), number), Style.Paragraph(Texts["menu.new.help"], SetupRow.Width, 14, Style.SoftInk));
-        var ofPlace = Style.Paragraph(Texts["place.sources"], SetupRow.Width, 14, Style.SoftInk);
-        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts))];
+
+        var name = Style.Text("", high > RoomForHelp ? Style.Page : Style.Head, Style.Ink, true);
+        var about = Style.Sentence("", words, Style.Lead);
+        about.CustomMinimumSize = new(words, 2 * AboutLine);
+        var facts = new LandFacts(Texts, words);
+        var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
+        var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
+        var help = Style.Sentence("", words, Style.Small, Style.SoftInk);
+        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
-        var behind = Style.Column(8, [.. Rows(SetupPart.More), ofNumber, ofPlace]);
-        behind.Visible = false;
+        // A button for more is there only when a part of the game has a choice for it.
+        var behind = Style.Quiet(new MarginContainer { Visible = false });
+        behind.AddThemeConstantOverride("margin_top", Style.Near);
+        behind.AddChild(Style.Column(Style.Near, [.. Rows(SetupPart.More)]));
         StoneButton more = null!;
-        more = Choice("setup.more", () => (behind.Visible, more.Text) = (!behind.Visible, Texts[behind.Visible ? "setup.more" : "setup.less"]), 16);
+        ScrollPart choices = null!;
+        more = new("setup.more", Texts["setup.more"], () =>
+        {
+            behind.Visible = !behind.Visible;
+            (more.Text, more.Sign) = (Texts[behind.Visible ? "setup.less" : "setup.more"], behind.Visible ? Sign.Less : Sign.More);
+            if (behind.Visible)
+            {
+                choices.MoveTo(more);
+            }
+        }, Style.Name, ButtonKind.Quiet)
+        { IsFlush = true, Sign = Sign.More, Visible = Rows(SetupPart.More).Length > 0 };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
-        var (begin, back) = (new StoneButton("menu.begin", Texts[NewWords.Begin], Start, 26, true), Choice("menu.back", () => Go(ShowFirst)));
-        (begin.CustomMinimumSize, back.CustomMinimumSize) = (new(320, 0), new(160, 0));
+        var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
 
         MapStyle? hand = null;
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
-            about.Text = Texts[$"place.{setup[GameSetup.Place]}.help"];
-            (ofNumber.Visible, ofPlace.Visible) = (isNew, !isNew);
+            name.Text = Texts[$"place.{setup[GameSetup.Place]}"];
+            Style.Say(about, Texts[$"place.{setup[GameSetup.Place]}.help"], words);
+            Style.Say(help, Texts[isNew ? "menu.new.help" : "place.sources"], words);
+            ofNumber.Visible = isNew;
 
-            // It keeps its room, so the page never moves under the mouse.
-            (other.Modulate, other.Disabled) = (isNew ? Colors.White : Colors.Transparent, !isNew);
-            other.FocusMode = isNew ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
-            other.MouseDefaultCursorShape = isNew ? Control.CursorShape.PointingHand : Control.CursorShape.Arrow;
             var people = KindOf(setup[GameSetup.People]);
             (map.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
             if (hand != map.Hand)
@@ -86,6 +103,7 @@ internal abstract partial class MenuLayer
             {
                 cards[0].Picture = isKnown ? card : null;
             }
+            facts.Show(map.Facts, isKnown);
             map.Refresh();
             foreach (var row in rows)
             {
@@ -115,17 +133,17 @@ internal abstract partial class MenuLayer
             };
         }
 
-        var lands = new ScrollContainer
-        {
-            CustomMinimumSize = new(LandCard.Width + (cards.Count > LandsInView ? 12 : 0), ((LandCard.Height + LandGap) * Math.Min(cards.Count, LandsInView)) - LandGap),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            FollowFocus = true,
-        };
-        lands.AddChild(Style.Column(LandGap, [.. cards]));
-        var last = Style.Row(12, back, begin);
-        last.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        Page(Texts[NewWords.Title], Style.Row(20, lands, Style.Column(8, map, about, other), Style.Column(8, [.. Rows(SetupPart.City), more, behind])), last);
-        var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? more;
+        var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
+        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
+        var parts = Style.Row(
+            Style.Wide,
+            Style.Column(Style.Near, lands, BackLink()),
+            map,
+            Style.Column(Style.Near, name, about, facts, ofNumber, choices, begin));
+        parts.CustomMinimumSize = new(0, high);
+        map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        Page(Texts[NewWords.Title], parts);
+        var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
         cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();
 
@@ -138,19 +156,9 @@ internal abstract partial class MenuLayer
 
     private static LineEdit NumberField()
     {
-        var number = new LineEdit
-        {
-            Text = $"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}",
-            MaxLength = 9,
-            Alignment = HorizontalAlignment.Center,
-            CustomMinimumSize = new(150, 0),
-        };
+        var number = Style.Field($"{(Session.Folder.Newest is null ? Session.FirstMap : Other())}", 9, 110);
+        number.Alignment = HorizontalAlignment.Center;
         number.SetMeta(RobotKey, "setup.number");
-        number.AddThemeFontSizeOverride("font_size", 20);
-        number.AddThemeColorOverride("font_color", Style.Ink);
-        number.AddThemeColorOverride("caret_color", Style.Ink);
-        number.AddThemeStyleboxOverride("normal", Style.Box(Style.Paper, Style.Bronze, 5, 2));
-        number.AddThemeStyleboxOverride("focus", Style.Box(new Color(1, 1, 1, 0), Style.Terracotta, 5, 2));
         number.TextChanged += text =>
         {
             var digits = string.Concat(text.Where(char.IsAsciiDigit));

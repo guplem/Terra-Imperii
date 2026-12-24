@@ -32,7 +32,6 @@ click menu.options
 click menu.sounds
 click sounds.Music
 expect loud:50
-click menu.back
 click menu.letters
 click letters.VeryLarge
 expect letters:VeryLarge

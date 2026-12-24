@@ -6,7 +6,7 @@ namespace Terra.Game.Interface;
 /// <summary>A name with a thin bar below it, for a skill or the progress of a work.</summary>
 internal sealed partial class SkillLine : VBoxContainer
 {
-    private readonly Label _name = Style.Text("", 13, Style.SoftInk);
+    private readonly Label _name = Style.Text("", Style.Small, Style.SoftInk);
     private readonly SeasonBar _bar = new();
 
     public SkillLine()
@@ -48,7 +48,7 @@ internal sealed partial class PartLine : Control
     public override void _Draw() =>
         DrawPolyline(
             _isUpright ? [new(Size.X / 2, 0), new(Size.X / 2, Size.Y)] : [new(0, Size.Y / 2), new(Size.X, Size.Y / 2)],
-            new Color(Style.Bronze, 0.6f), 1.2f, true);
+            Style.Line, 1.2f, true);
 }
 
 /// <summary>An open job.</summary>
@@ -62,7 +62,7 @@ internal sealed partial class EmptyPlace : Control
 
     public override void _Draw()
     {
-        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.6f), new Color(Style.Bronze, 0.5f), 5, 1), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
+        DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), new Color(Style.Bronze, 0.3f)), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
         DrawCircle(new(19, 15), 4.5f, new Color(Style.SoftInk, 0.25f), true, -1, true);
         DrawArc(new(19, 32), 8.5f, Mathf.Pi, Mathf.Tau, 16, new Color(Style.SoftInk, 0.25f), 3, true);
     }
@@ -75,7 +75,7 @@ internal sealed partial class NeedLine : Control
     private const float High = 18;
     private readonly Glyph _sign;
     private float _share;
-    private Color _color = Style.Good;
+    private Color _color;
 
     public NeedLine()
         : this(Sign.Food)
@@ -91,21 +91,20 @@ internal sealed partial class NeedLine : Control
 
     public void Set(float share, Level level)
     {
-        var color = Style.Of(level);
+        var color = Style.BarOf(level);
         if (Mathf.Abs(share - _share) < 0.004f && color == _color)
         {
             return;
         }
         (_share, _color) = (share, color);
-        _sign.Color = level == Level.Good ? Style.SoftInk : color;
+        _sign.Color = level == Level.Good ? Style.SoftInk : Style.Of(level);
         QueueRedraw();
     }
 
     public override void _Draw()
     {
-        var bar = new Rect2(High + 6, 5, Size.X - High - 6, 9);
-        DrawStyleBox(Style.Box(Style.Hollow, Style.Bronze, 4, 1), bar);
-        var full = bar.Grow(-1);
-        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(full.Position, Mathf.Max(5, full.Size.X * _share), full.Size.Y));
+        var bar = new Rect2(High + 6, 6, Size.X - High - 6, 7);
+        DrawStyleBox(Style.Box(Style.Hollow, Style.Hollow, 3, 0), bar);
+        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(bar.Position, Mathf.Max(5, bar.Size.X * _share), bar.Size.Y));
     }
 }

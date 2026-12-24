@@ -21,22 +21,22 @@ internal sealed partial class SaveRow : HBoxContainer
     {
         var texts = Language.Texts;
         AddThemeConstantOverride("separation", 8);
-        var row = new StoneButton("menu.save-row", "", open) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var row = new StoneButton("menu.save-row", "", open, Style.Lead, ButtonKind.Row) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         AddChild(row);
         var title = save.Header is { } header ? SaveWords.When(header) : Path.GetFileName(save.Path);
-        var words = Style.Column(3, Style.Text(title, 19, Style.Ink, true));
+        var words = Style.Column(3, Style.Text(title, Style.Part, Style.Ink, true));
         if (save.Header is { } about && save.Problem is null)
         {
-            words.AddChild(Style.Text(SaveWords.About(texts, about), 15));
+            words.AddChild(Style.Text(SaveWords.About(texts, about), Style.Body));
         }
         if (save.Problem is { } problem)
         {
-            words.AddChild(Style.Paragraph(SaveWords.Problem(texts, problem), 300, 14, Style.Bad));
+            words.AddChild(Style.Paragraph(SaveWords.Problem(texts, problem), 300, Style.Body, Style.Bad));
         }
         else
         {
             string[] more = [save.Header is { } game ? SaveWords.Game(texts, game) : "", save.Kind == SaveKind.Auto ? texts["saves.auto"] : ""];
-            words.AddChild(Style.Text(string.Join(" · ", more.Where(part => part.Length > 0)), 14, Style.SoftInk));
+            words.AddChild(Style.Text(string.Join(" · ", more.Where(part => part.Length > 0)), Style.Body, Style.SoftInk));
         }
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var inside = Style.Row(14, Picture(save.Picture, new(PictureWidth, Height - 12)), words);
@@ -45,10 +45,10 @@ internal sealed partial class SaveRow : HBoxContainer
         row.AddChild(inside);
         if (save.Problem is null)
         {
-            var send = new StoneButton("menu.export-row", texts["menu.export"], export, 15) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            var send = new StoneButton("menu.export-row", texts["menu.export"], export, Style.Name, ButtonKind.Quiet) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
             AddChild(send);
         }
-        AddChild(new StoneButton("menu.delete-row", texts["menu.delete"], delete, 15) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+        AddChild(new StoneButton("menu.delete-row", texts["menu.delete"], delete, Style.Name, ButtonKind.Quiet) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
     }
 
     /// <summary>The small picture of a save, or an empty plate.</summary>

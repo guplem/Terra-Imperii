@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsPackable>false</IsPackable><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
+  <!-- The test of the shortcut uses this program as the launcher, so it has the name of the launcher. -->
+  <PropertyGroup><Product>Terra Imperii</Product></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
     <PackageReference Include="xunit.v3" Version="3.*" />

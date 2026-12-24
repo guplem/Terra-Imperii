@@ -78,8 +78,7 @@ def _dolphin(r, x, y, z):
     """The sign of the house: a dolphin that jumps over a wave."""
     # The nose, the brow, the thick back and the thin tail. Each point has its height and its width.
     body = [(-0.6, 0.06, 0.02), (-0.47, 0.11, 0.045), (-0.39, 0.17, 0.105), (-0.2, 0.25, 0.135), (0.04, 0.26, 0.125), (0.27, 0.17, 0.08), (0.43, 0.05, 0.035)]
-    for p, q in zip(body, body[1:]):
-        r.rod((x + p[0], y, z + p[1]), (x + q[0], y, z + q[1]), p[2], c.YELLOW, sides=8, radius_b=q[2])
+    r.bar([(x + a, y, z + up) for a, up, _ in body], [size for *_, size in body], c.YELLOW, sides=8)
     fins = [
         [(-0.14, 0.36), (0.08, 0.35), (0.06, 0.5)],  # on the back
         [(-0.2, 0.16), (-0.05, 0.17), (-0.1, -0.03)],  # under the breast
@@ -335,21 +334,18 @@ def _site(m):
         for a, e in (((0, -Y + 0.3), (0, Y - 0.3)), ((-X + 0.3, 0), (X - 0.3, 0))):
             part.beam((*a, 0.2 + high / 2), (*e, 0.2 + high / 2), 0.2, high, c.BRICK)
     # Wood carries the dome and the vault until the lime is hard. It stands on a ring and on a long beam.
-    ring = [(X / 2 + math.cos(k * math.pi / 5) * 1.85, -Y / 2 + math.sin(k * math.pi / 5) * 1.85, H + 0.06) for k in range(11)]
-    for p, q in zip(ring, ring[1:]):
-        three.beam(p, q, 0.16, 0.14, c.WOOD)
+    ring = [(X / 2 + math.cos(k * math.pi / 5) * 1.85, -Y / 2 + math.sin(k * math.pi / 5) * 1.85, H + 0.06) for k in range(10)]
+    three.bar(ring, (0.16, 0.14), c.WOOD, closed=True, up=(0, 0, 1))
     three.beam((-X + 0.1, 0.12, H + 0.06), (0, 0.12, H + 0.06), 0.34, 0.12, c.WOOD)
     for k in range(5):
         a = k * math.pi / 5
         dx, dy = math.cos(a), math.sin(a)
         rib = [(X / 2 + dx * 1.85 * math.cos(t), -Y / 2 + dy * 1.85 * math.cos(t), H + 0.1 + 1.95 * math.sin(t)) for t in (math.pi * n / 8 for n in range(9))]
-        for p, q in zip(rib, rib[1:]):
-            three.beam(p, q, 0.1, 0.12, c.PALE_WOOD)
+        three.bar(rib, (0.12, 0.1), c.PALE_WOOD, up=(-dy, dx, 0))
     for n in range(4):
         x = -X + 0.35 + n * (X - 0.7) / 3
         rib = [(x, Y / 2 - math.cos(t) * 2.0, H + 0.1 + 1.7 * math.sin(t)) for t in (math.pi * k / 8 for k in range(9))]
-        for p, q in zip(rib, rib[1:]):
-            three.beam(p, q, 0.1, 0.12, c.PALE_WOOD)
+        three.bar(rib, (0.12, 0.1), c.PALE_WOOD, up=(1, 0, 0))
     for t in (0.2, 0.5, 0.8):
         a = math.pi * t
         three.beam((-X + 0.1, Y / 2 - math.cos(a) * 2.0, H + 0.2 + 1.7 * math.sin(a)), (-0.1, Y / 2 - math.cos(a) * 2.0, H + 0.2 + 1.7 * math.sin(a)), 0.1, 0.08, c.WOOD)

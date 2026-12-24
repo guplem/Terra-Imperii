@@ -126,7 +126,7 @@ def fence(part, points, z=0.0, h=0.7, every=0.16):
             t = i / count
             px, py = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
             part.rod((px, py, z), (px, py, z + h * part.rng.uniform(0.88, 1.08)), 0.032, p.PALE_WOOD, sides=5)
-        part.beam((*a, z + h * 0.6), (*b, z + h * 0.6), 0.09, 0.05, p.ROPE, ends=False)
+    part.bar([(*q, z + h * 0.6) for q in points], (0.09, 0.05), p.ROPE, up=(0, 0, 1))
 
 
 def hive(part, x, y, z, turn=0.0, long=0.62):

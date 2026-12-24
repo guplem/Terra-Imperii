@@ -96,9 +96,8 @@ def egg(part, x, y, z, size=0.2, band=p.RED):
 def tusk(part, x, y, z, size=1.0, turn=0.0):
     """Ivory from the south. It lies on its bend."""
     with part.placed(x, y, z, turn=turn):
-        points = [(-0.5 * size, 0.16 * size, 0.06 * size), (-0.15 * size, 0.0, 0.055 * size), (0.2 * size, 0.0, 0.045 * size), (0.52 * size, 0.18 * size, 0.03 * size)]
-        for k, (a, b) in enumerate(zip(points, points[1:])):
-            part.rod(a, b, (0.06 - k * 0.014) * size, p.IVORY, sides=6, radius_b=(0.047 - k * 0.014) * size)
+        line = [(-0.5, 0.16, 0.06), (-0.33, 0.06, 0.057), (-0.12, 0.005, 0.052), (0.12, 0.0, 0.045), (0.34, 0.06, 0.036), (0.55, 0.2, 0.012)]
+        part.bar([(a * size, b * size, r * size) for a, b, r in line], [r * size for *_, r in line], p.IVORY)
 
 
 def ingots(part, x, y, z, rows=2, color=p.SILVER, turn=0.0):

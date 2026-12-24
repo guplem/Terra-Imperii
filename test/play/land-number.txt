@@ -1,12 +1,10 @@
 # options: --menu=1 --size=1280x720 --quality=low
-# "Another land" gives another number. The player types a number behind "More", and gets exactly that land.
+# "Another land" gives another number. The player types a number, and gets exactly that land.
 click menu.new
 wait 1
 expect number:12
 click menu.other-map
 expect other-number:12
-click setup.more
-wait 0.5
 click setup.number
 key Ctrl+A
 key 4

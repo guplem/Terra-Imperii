@@ -122,9 +122,7 @@ class Roof:
         for i in range(0, len(low), every):
             part.rod(low[i], high[i], 0.045, color or p.WOOD, sides=5)
         for n in range(battens):
-            ring = self._at((n + 0.6) / battens * 0.85, 0.0, drop + 0.07, cell)
-            for a, b in zip(ring, ring[1:] + ring[:1]):
-                part.beam(a, b, 0.05, 0.045, p.PALE_WOOD, ends=False)
+            part.bar(self._at((n + 0.6) / battens * 0.85, 0.0, drop + 0.07, cell), (0.05, 0.045), p.PALE_WOOD, closed=True, up=(0, 0, 1))
         if not self.circle:
             long = self.x - (self.y - self.tip) * self.end
             part.rod((self.cx - long - 0.1, self.cy, self.high + drop), (self.cx + long + 0.1, self.cy, self.high + drop), 0.07, p.WOOD, sides=6)
