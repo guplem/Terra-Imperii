@@ -11,3 +11,7 @@
 **The same from above**
 
 ![The same from above](the-same-from-above-my0wjr7r.webp)
+
+**A pile was already there: the new logs take other ground**
+
+![A pile was already there: the new logs take other ground](a-pile-was-already-there-the-new-logs-take-other-ground-my0wjwug.webp)
