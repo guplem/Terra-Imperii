@@ -15,3 +15,7 @@
 **All lands: the old picture, the map of Rome and the map of Egypt, with the small pictures of the cards. A bright way over the river is a ford**
 
 ![All lands: the old picture, the map of Rome and the map of Egypt, with the small pictures of the cards. A bright way over the river is a ford](all-lands-the-old-picture-the-map-of-rome-and-the-map-of-egy-my1jup7o.webp)
+
+**A player of Egypt sees each land in another style**
+
+![A player of Egypt sees each land in another style](a-player-of-egypt-sees-each-land-in-another-style-my1jv4ew.webp)
