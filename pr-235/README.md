@@ -7,3 +7,7 @@
 **The same city from the normal height**
 
 ![The same city from the normal height](the-same-city-from-the-normal-height-my0zqm73.webp)
+
+**The eight walks on grass, from the front and the side**
+
+![The eight walks on grass, from the front and the side](the-eight-walks-on-grass-from-the-front-and-the-side-my0zqszi.webp)
