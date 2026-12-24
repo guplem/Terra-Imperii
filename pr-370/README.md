@@ -7,3 +7,7 @@
 **The same menu two seconds later. The photos look as before**
 
 ![The same menu two seconds later. The photos look as before](the-same-menu-two-seconds-later-the-photos-look-as-before-my1ximvt.webp)
+
+**The first group of people**
+
+![The first group of people](the-first-group-of-people-my1xitoe.webp)
