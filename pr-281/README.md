@@ -7,3 +7,7 @@
 **In the body of a person, on the bridge**
 
 ![In the body of a person, on the bridge](in-the-body-of-a-person-on-the-bridge-my1jiaw7.webp)
+
+**The plan at the pointer, and the tool in the menu (Spanish)**
+
+![The plan at the pointer, and the tool in the menu (Spanish)](the-plan-at-the-pointer-and-the-tool-in-the-menu-spanish-my1jigg6.webp)
