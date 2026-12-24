@@ -27,3 +27,7 @@
 **The question before a save goes away: the dangerous answer never looks like the way ahead**
 
 ![The question before a save goes away: the dangerous answer never looks like the way ahead](the-question-before-a-save-goes-away-the-dangerous-answer-ne-my1keeoz.webp)
+
+**A map to explore: the page tells nothing that the paper hides**
+
+![A map to explore: the page tells nothing that the paper hides](a-map-to-explore-the-page-tells-nothing-that-the-paper-hides-my1tv9qh.webp)
