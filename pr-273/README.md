@@ -11,3 +11,7 @@
 | Before | After |
 | --- | --- |
 | ![A person crosses, before](a-person-crosses-my1haxib-before.webp) | ![A person crosses, after](a-person-crosses-my1haxib.webp) |
+
+**Ten pictures in a row, with a log**
+
+![Ten pictures in a row, with a log](ten-pictures-in-a-row-with-a-log-my1hb45q.webp)
