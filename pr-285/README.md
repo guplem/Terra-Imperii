@@ -17,3 +17,9 @@
 | Before | After |
 | --- | --- |
 | ![Both shields from near, before](both-shields-from-near-my1w4lcm-before.webp) | ![Both shields from near, after](both-shields-from-near-my1w4lcm.webp) |
+
+**The bow, the bucket, the amphora and the sickle**
+
+| Before | After |
+| --- | --- |
+| ![The bow, the bucket, the amphora and the sickle, before](the-bow-the-bucket-the-amphora-and-the-sickle-my1w4skn-before.webp) | ![The bow, the bucket, the amphora and the sickle, after](the-bow-the-bucket-the-amphora-and-the-sickle-my1w4skn.webp) |
