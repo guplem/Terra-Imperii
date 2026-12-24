@@ -9,3 +9,7 @@
 **The flock leaves through the gate**
 
 ![The flock leaves through the gate](the-flock-leaves-through-the-gate-my1vzbpq.webp)
+
+**After the shears: a ewe, a ram and a lamb with little wool**
+
+![After the shears: a ewe, a ram and a lamb with little wool](after-the-shears-a-ewe-a-ram-and-a-lamb-with-little-wool-my1vzjqp.webp)
