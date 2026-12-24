@@ -10,7 +10,7 @@
 
 **The first group of people**
 
-![The first group of people](the-first-group-of-people-my1xitoe.webp)
+![The first group of people](the-first-group-of-people-my23d9hb.webp)
 
 **Both pages of the menu with the finished photos, also the new bridge**
 
