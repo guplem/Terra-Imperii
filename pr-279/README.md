@@ -17,3 +17,9 @@
 | Before | After |
 | --- | --- |
 | ![The settings are one page, with the topics at the left, before](the-settings-are-one-page-with-the-topics-at-the-left-my1ke20t-before.webp) | ![The settings are one page, with the topics at the left, after](the-settings-are-one-page-with-the-topics-at-the-left-my1ke20t.webp) |
+
+**The keys of the settings**
+
+| Before | After |
+| --- | --- |
+| ![The keys of the settings, before](the-keys-of-the-settings-my1ke8e9-before.webp) | ![The keys of the settings, after](the-keys-of-the-settings-my1ke8e9.webp) |
