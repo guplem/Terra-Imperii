@@ -23,3 +23,7 @@
 | Before | After |
 | --- | --- |
 | ![The keys of the settings, before](the-keys-of-the-settings-my1ke8e9-before.webp) | ![The keys of the settings, after](the-keys-of-the-settings-my1ke8e9.webp) |
+
+**The question before a save goes away: the dangerous answer never looks like the way ahead**
+
+![The question before a save goes away: the dangerous answer never looks like the way ahead](the-question-before-a-save-goes-away-the-dangerous-answer-ne-my1keeoz.webp)
