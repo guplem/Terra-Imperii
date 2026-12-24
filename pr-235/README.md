@@ -19,3 +19,9 @@
 **Stand, wait, talk, sit, run and carry**
 
 ![Stand, wait, talk, sit, run and carry](stand-wait-talk-sit-run-and-carry-my0zr3w9.webp)
+
+**The clothes are closed when people sit and eat**
+
+| Before | After |
+| --- | --- |
+| ![The clothes are closed when people sit and eat, before](the-clothes-are-closed-when-people-sit-and-eat-my0zr90r-before.webp) | ![The clothes are closed when people sit and eat, after](the-clothes-are-closed-when-people-sit-and-eat-my0zr90r.webp) |
