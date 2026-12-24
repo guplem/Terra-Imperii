@@ -23,3 +23,9 @@
 | Before | After |
 | --- | --- |
 | ![The bow, the bucket, the amphora and the sickle, before](the-bow-the-bucket-the-amphora-and-the-sickle-my1w4skn-before.webp) | ![The bow, the bucket, the amphora and the sickle, after](the-bow-the-bucket-the-amphora-and-the-sickle-my1w4skn.webp) |
+
+**Rome: dolphin, amphora, pick, cart, bucket and crane**
+
+| Before | After |
+| --- | --- |
+| ![Rome: dolphin, amphora, pick, cart, bucket and crane, before](rome-dolphin-amphora-pick-cart-bucket-and-crane-my1w4ymi-before.webp) | ![Rome: dolphin, amphora, pick, cart, bucket and crane, after](rome-dolphin-amphora-pick-cart-bucket-and-crane-my1w4ymi.webp) |
