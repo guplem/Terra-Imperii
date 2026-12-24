@@ -3,3 +3,7 @@
 **All lands: the old picture, the map of Rome and the map of Egypt, with the small pictures of the cards**
 
 ![All lands: the old picture, the map of Rome and the map of Egypt, with the small pictures of the cards](all-lands-the-old-picture-the-map-of-rome-and-the-map-of-egy-my1hmixa.webp)
+
+**The page of a new game: Latium with both cities. A dot shows the true place of each city**
+
+![The page of a new game: Latium with both cities. A dot shows the true place of each city](the-page-of-a-new-game-latium-with-both-cities-a-dot-shows-t-my1hmppc.webp)
