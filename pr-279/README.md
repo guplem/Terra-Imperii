@@ -5,3 +5,9 @@
 | Before | After |
 | --- | --- |
 | ![The start menu stands beside the city, and the city stays clear, before](the-start-menu-stands-beside-the-city-and-the-city-stays-cle-my1kdgk5-before.webp) | ![The start menu stands beside the city, and the city stays clear, after](the-start-menu-stands-beside-the-city-and-the-city-stays-cle-my1kdgk5.webp) |
+
+**A new game: a large square map, four facts of the land, and the choices**
+
+| Before | After |
+| --- | --- |
+| ![A new game: a large square map, four facts of the land, and the choices, before](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1kdne2-before.webp) | ![A new game: a large square map, four facts of the land, and the choices, after](a-new-game-a-large-square-map-four-facts-of-the-land-and-the-my1kdne2.webp) |
