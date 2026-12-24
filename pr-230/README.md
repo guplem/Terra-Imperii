@@ -15,3 +15,7 @@
 **A pile was already there: the new logs take other ground**
 
 ![A pile was already there: the new logs take other ground](a-pile-was-already-there-the-new-logs-take-other-ground-my0wjwug.webp)
+
+**A cut forest comes back**
+
+![A cut forest comes back](a-cut-forest-comes-back-my0wk1j0.webp)
