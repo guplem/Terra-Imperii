@@ -7,3 +7,7 @@
 **The trunk opens and its logs roll to their pile, from the eyes**
 
 ![The trunk opens and its logs roll to their pile, from the eyes](the-trunk-opens-and-its-logs-roll-to-their-pile-from-the-eye-my0wjkue.webp)
+
+**The same from above**
+
+![The same from above](the-same-from-above-my0wjr7r.webp)
