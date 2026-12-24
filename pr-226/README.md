@@ -9,3 +9,7 @@
 | Before | After |
 | --- | --- |
 | ![Two people who talk, near: the hands and the faces, before](two-people-who-talk-near-the-hands-and-the-faces-my0t5fle-before.webp) | ![Two people who talk, near: the hands and the faces, after](two-people-who-talk-near-the-hands-and-the-faces-my0t5fle.webp) |
+
+**The faces of each people: Rome, Egypt, Greece and Carthage**
+
+![The faces of each people: Rome, Egypt, Greece and Carthage](the-faces-of-each-people-rome-egypt-greece-and-carthage-my0t5lag.webp)
