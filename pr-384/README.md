@@ -6,4 +6,4 @@
 
 **The player looks at a building on the way (Spanish)**
 
-![The player looks at a building on the way (Spanish)](the-player-looks-at-a-building-on-the-way-spanish-my25743t.webp)
+![The player looks at a building on the way (Spanish)](the-player-looks-at-a-building-on-the-way-spanish-my26o03s.webp)
