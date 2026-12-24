@@ -6,7 +6,7 @@
 
 **The page of a new game: Latium with both cities. A dot shows the true place of each city**
 
-![The page of a new game: Latium with both cities. A dot shows the true place of each city](the-page-of-a-new-game-latium-with-both-cities-a-dot-shows-t-my1hmppc.webp)
+![The page of a new game: Latium with both cities. A dot shows the true place of each city](the-page-of-a-new-game-latium-with-both-cities-a-dot-shows-t-my1juyuc.webp)
 
 **A player of Egypt sees the same land in another style**
 
