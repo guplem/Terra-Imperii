@@ -1,0 +1,7 @@
+# Pull request 441
+
+**The bar in one row at 1280x720. Before, each good stood alone and the bar needed two rows**
+
+| Before | After |
+| --- | --- |
+| ![The bar in one row at 1280x720. Before, each good stood alone and the bar needed two rows, before](the-bar-in-one-row-at-1280x720-before-each-good-stood-alone--my35fybj-before.webp) | ![The bar in one row at 1280x720. Before, each good stood alone and the bar needed two rows, after](the-bar-in-one-row-at-1280x720-before-each-good-stood-alone--my35fybj.webp) |
