@@ -13,3 +13,7 @@
 **A click on the signs opens the list of the news**
 
 ![A click on the signs opens the list of the news](a-click-on-the-signs-opens-the-list-of-the-news-my3lk0hj.webp)
+
+**Spanish on a small screen with very large letters**
+
+![Spanish on a small screen with very large letters](spanish-on-a-small-screen-with-very-large-letters-my3lk5gt.webp)
