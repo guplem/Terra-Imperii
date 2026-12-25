@@ -7,3 +7,7 @@
 **A hold of the right button lists all actions of the store**
 
 ![A hold of the right button lists all actions of the store](a-hold-of-the-right-button-lists-all-actions-of-the-store-my38fr3i.webp)
+
+**A site: this person brings two logs**
+
+![A site: this person brings two logs](a-site-this-person-brings-two-logs-my38fxey.webp)
