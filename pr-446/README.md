@@ -2,7 +2,7 @@
 
 **Spring, summer, autumn and winter. A bush before the harvest, after it, and in the next summer. Then the work, the words before the click, and the mood page.**
 
-![Spring, summer, autumn and winter. A bush before the harvest, after it, and in the next summer. Then the work, the words before the click, and the mood page.](spring-summer-autumn-and-winter-a-bush-before-the-harvest-af-my3kqhwm.webp)
+![Spring, summer, autumn and winter. A bush before the harvest, after it, and in the next summer. Then the work, the words before the click, and the mood page.](spring-summer-autumn-and-winter-a-bush-before-the-harvest-af-my3krb7a.webp)
 
 **How hands hold a bundle of straw and a basket of stones**
 
