@@ -180,7 +180,6 @@ internal sealed partial class PlayInterface : CanvasLayer
         var page = ((MarblePlate[])[_relation, _deals, _life, _knowledge]).FirstOrDefault(page => page.IsOpen);
         _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
-        _commands.Room = width - (page is not null ? pageEnd : _selection.IsOpen ? _selection.Position.X + _selection.Size.X : 0);
         _commands.Refresh();
         _notes.Refresh(pageEnd);
         _wasPageOpen = _play.IsPageOpen;

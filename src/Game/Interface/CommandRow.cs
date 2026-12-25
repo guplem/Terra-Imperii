@@ -8,6 +8,9 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class CommandRow : HBoxContainer
 {
+    /// <summary>The room of the row in a panel. Each panel of a selection has this width.</summary>
+    public const float Room = 414;
+
     public CommandRow()
     {
         AddThemeConstantOverride("separation", 0);
@@ -30,17 +33,19 @@ internal sealed partial class CommandRow : HBoxContainer
     }
 }
 
-/// <summary>One command: its sign, one verb and its key. It is gold while it is on.</summary>
-internal sealed partial class CommandButton : Control
+/// <summary>A button that shows its key. A robot game finds it by this.</summary>
+internal interface IKeyButton
 {
-    /// <summary>With this width, a short verb and a long one stand in the same rhythm.</summary>
-    public const float Wide = 66;
+    public string KeyName { get; }
+}
 
+/// <summary>One command: its sign, one verb and its key. It is gold while it is on.</summary>
+internal sealed partial class CommandButton : Control, IKeyButton
+{
     private const float High = 50;
     private const float SignSize = 24;
     private const float KeyMost = 24;
     private readonly string _verb;
-    private readonly string _key;
     private readonly Color _ink;
     private readonly Action _press;
     private bool _isHovered;
@@ -50,11 +55,12 @@ internal sealed partial class CommandButton : Control
     /// <param name="verb">One word, with at most nine letters.</param>
     /// <param name="key">The key on the keyboard.</param>
     /// <param name="press">What a click does.</param>
+    /// <param name="wide">With this width, short verbs stand in the same rhythm. A long verb takes more.</param>
     /// <param name="isLoss">It destroys something, so it is red.</param>
-    public CommandButton(Sign sign, string verb, string key, Action press, bool isLoss = false)
+    public CommandButton(Sign sign, string verb, string key, Action press, float wide, bool isLoss = false)
     {
-        (_verb, _key, _press, _ink) = (verb, key, press, isLoss ? Style.Bad : Style.Ink);
-        var wide = Mathf.Max(Wide, WideOf(verb));
+        (_verb, KeyName, _press, _ink) = (verb, key, press, isLoss ? Style.Bad : Style.Ink);
+        wide = Mathf.Max(wide, WideOf(verb));
         CustomMinimumSize = new(wide, High);
         AccessibilityName = verb;
         MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -64,14 +70,37 @@ internal sealed partial class CommandButton : Control
     }
 
     public CommandButton()
-        : this(Sign.None, "", "", () => { })
+        : this(Sign.None, "", "", () => { }, 0)
     {
     }
 
     public Func<Tip>? Tip { get; init; }
 
-    /// <summary>The words of its key, for a robot game.</summary>
-    public string KeyName => _key;
+    /// <summary>Its key, or nothing while the menu of buildings has the letters.</summary>
+    public string KeyName
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>It can do nothing now. It keeps its place, it is pale, and its tip says why.</summary>
+    public bool IsOff
+    {
+        get;
+        set
+        {
+            field = value;
+            Modulate = value ? new Color(1, 1, 1, 0.4f) : Colors.White;
+            MouseDefaultCursorShape = value ? CursorShape.Arrow : CursorShape.PointingHand;
+        }
+    }
 
     /// <summary>The mode of this command is on, or the thing has its mark.</summary>
     public bool IsActive
@@ -107,6 +136,11 @@ internal sealed partial class CommandButton : Control
         {
             return;
         }
+        if (IsOff)
+        {
+            AcceptEvent();
+            return;
+        }
         var isClick = _isDown && !click.Pressed && _isHovered;
         _isDown = click.Pressed;
         QueueRedraw();
@@ -119,7 +153,7 @@ internal sealed partial class CommandButton : Control
 
     public override void _Draw()
     {
-        if (_isDown || IsActive || _isHovered)
+        if (_isDown || IsActive || (_isHovered && !IsOff))
         {
             var fill = _isDown ? Style.StoneDown : IsActive ? Style.StoneActive : Style.StoneLight;
             DrawStyleBox(Style.Box(fill, Style.Terracotta), new Rect2(Vector2.Zero, Size).Grow(-1));
@@ -129,11 +163,11 @@ internal sealed partial class CommandButton : Control
 
         // A long name of a key gets smaller letters, so it never lies on the sign.
         var size = Style.Mark;
-        while (size > 7 && Style.WideOf(_key, size) > KeyMost)
+        while (size > 7 && Style.WideOf(KeyName, size) > KeyMost)
         {
             size--;
         }
-        DrawString(font, new(0, 13), _key, HorizontalAlignment.Right, Size.X - 5, size, Style.SoftInk);
+        DrawString(font, new(0, 13), KeyName, HorizontalAlignment.Right, Size.X - 5, size, Style.SoftInk);
     }
 
     private void Hover(bool on)

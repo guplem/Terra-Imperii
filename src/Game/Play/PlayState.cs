@@ -81,6 +81,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The menu of the play lies over the city, so the city says nothing about its pause.</summary>
     public bool IsMenuOpen { get; set; }
 
+    /// <summary>The menu of buildings is open, so the letters choose a building and no command.</summary>
+    public bool HasMenu => Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
+
     /// <summary>Esc with nothing to go back from.</summary>
     public event Action? MenuAsked;
 

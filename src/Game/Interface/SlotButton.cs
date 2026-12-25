@@ -37,7 +37,7 @@ internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
 /// A square button with a picture and the letter of its key. It is quiet: a soft ground and a fine line. Only the button
 /// whose mode is on has a strong color.
 /// </summary>
-internal sealed partial class SlotButton : Control
+internal sealed partial class SlotButton : Control, IKeyButton
 {
     private readonly Texture2D? _picture;
     private string _key;

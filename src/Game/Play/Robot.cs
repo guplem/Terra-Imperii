@@ -255,7 +255,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         if (text.StartsWith("button:", StringComparison.Ordinal))
         {
             var key = text[7..];
-            return GetParent().FindChildren("*", owned: false).OfType<SlotButton>().FirstOrDefault(button => button.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
+            return GetParent().FindChildren("*", owned: false).OfType<Control>().FirstOrDefault(button => button is IKeyButton its && its.KeyName == key && button.IsVisibleInTree())?.GetGlobalRect().GetCenter()
                 ?? throw new InvalidOperationException($"No button has the key {key}.");
         }
         if (text.StartsWith("part:", StringComparison.Ordinal))
