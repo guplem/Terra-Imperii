@@ -18,12 +18,17 @@ internal sealed class Ledger
     private readonly Dictionary<int, int> _claims = [];
     private readonly Dictionary<int, int> _toolsOut = [];
 
-    public Ledger(World world)
+    /// <param name="world">The world.</param>
+    /// <param name="ordered">These people get a new order, so what they promised before does not count.</param>
+    public Ledger(World world, IReadOnlyCollection<int>? ordered = null)
     {
         _world = world;
         foreach (var (person, errand) in world.All<Errand>())
         {
-            Add(errand, world.Get<Hands>(person));
+            if (ordered?.Contains(person.Id) != true)
+            {
+                Add(errand, world.Get<Hands>(person));
+            }
         }
         foreach (var (person, hands) in world.All<Hands>())
         {

@@ -52,10 +52,13 @@ public sealed class HireSystem(Ways ways) : ISystem
         Entity[] others = [.. Workers(world, workplace).Where(worker => !newcomers.Contains(worker.Id))];
         return
         [
-            .. others.Where(worker => !world.Get<Job>(worker).ByOrder && !world.Has<Controlled>(worker))
+            .. others.Where(worker => !Stays(world, worker))
                 .Take(Math.Max(0, others.Length + newcomers.Count - world.Get<Building>(workplace).Kind.Jobs)),
         ];
     }
+
+    /// <summary>Nobody takes the job from this worker.</summary>
+    public static bool Stays(World world, Entity worker) => world.Get<Job>(worker).ByOrder || world.Has<Controlled>(worker);
 
     private void Hire(World world, int city)
     {

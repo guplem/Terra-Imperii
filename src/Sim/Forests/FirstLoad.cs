@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -15,9 +16,12 @@ namespace Terra.Sim.Forests;
 /// A tree by order must serve for something, so the same person carries the first load of it: home when it lacks wood, else
 /// to the nearest site or store. The screen asks the same rule before the click.
 /// </summary>
-public sealed class FirstLoad(World world, Ways ways)
+/// <param name="world">The world.</param>
+/// <param name="ways">The ways.</param>
+/// <param name="ordered">The people of an order that is not given yet. It ends their errands of now.</param>
+public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? ordered = null)
 {
-    private readonly Ledger _ledger = new(world);
+    private readonly Ledger _ledger = new(world, ordered);
 
     /// <summary>The errand that cuts a tree and then brings the first load. The good of the errand says so.</summary>
     public static Errand Cut(int tree) => new(ErrandKind.Chop, tree, 0, Good.Wood);
@@ -59,7 +63,13 @@ public sealed class FirstLoad(World world, Ways ways)
             rule ??= new(world, ways);
             if (rule.Of(person, pile, Cell.Of(world.Get<Position>(pile)), rule._ledger.Available(pile, Good.Wood)) is { } load)
             {
+                // It is still the order of the player, and the panel of the person says so.
+                var isOrder = Sent.Is(world, person);
                 world.Set(person, load);
+                if (isOrder)
+                {
+                    world.Set(person, new Sent(load.Kind, load.To));
+                }
             }
             else
             {

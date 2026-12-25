@@ -29,9 +29,10 @@ public sealed partial class SmartClick
         return null;
     }
 
-    private Dictionary<Good, int> Missing(Entity site)
+    // The click ends the errands of these people, so their goods are not on the way any more.
+    private Dictionary<Good, int> Missing(Entity site, IReadOnlyCollection<int> ordered)
     {
-        var coming = world.All<Errand>().Select(item => item.Component)
+        var coming = world.All<Errand>().Where(item => !ordered.Contains(item.Entity.Id)).Select(item => item.Component)
             .Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id)
             .ToLookup(errand => errand.Good, errand => errand.Amount);
         return GoodKinds.All.ToDictionary(good => good, good => Storage.Room(world, site, good) - coming[good].Sum());
@@ -96,7 +97,7 @@ public sealed partial class SmartClick
         {
             return Response.No("order.no-store");
         }
-        var left = Held(pile, good);
+        var left = Math.Min(Held(pile, good), Storage.Room(world, into, good));
         List<Order> orders = [];
         foreach (var id in people)
         {

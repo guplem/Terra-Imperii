@@ -137,7 +137,7 @@ public static class Sights
     }
 
     /// <summary>The thing is there, but the city knows nothing about it. So nobody can go to it by order.</summary>
-    internal static bool IsHidden(World world, int city, int thing) =>
+    public static bool IsHidden(World world, int city, int thing) =>
         world.Has<Position>(new(thing)) && Of(world, city, new Entity(thing)) == View.Unknown;
 
     internal static bool IsUnknown(World world, int city, Cell cell) =>

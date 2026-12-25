@@ -67,7 +67,7 @@ public sealed class WordsComeTrueTests
         var people = People(1);
         Click(people, _town.Tree(24, 26));
         Assert.Equal(site.Id, HaulOf(people[0]).To);
-        Assert.Contains("to a building site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
+        Assert.Contains("to the nearest site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
         Assert.Equal(site.Id, HaulOf(people[0]).To);
     }
 

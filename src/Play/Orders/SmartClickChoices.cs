@@ -133,7 +133,7 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.NotOurs);
         }
-        var room = Missing(to)[portion.Good];
+        var room = Missing(to, adults)[portion.Good];
         if (room <= 0)
         {
             return Response.No(Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");

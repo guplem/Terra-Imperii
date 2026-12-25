@@ -2,7 +2,9 @@ using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
@@ -12,6 +14,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -30,11 +33,14 @@ public sealed partial class SmartClick(World world)
 
     private readonly Ways _ways = new();
 
+    // The world of the screen has only what the player knows, so its borders do too.
+    private readonly Territory _borders = new();
+
     // The carts of this answer.
     private readonly HashSet<int> _taken = [];
 
     /// <summary>The words for the answers of this click.</summary>
-    public DeedWords Words(Texts texts) => new(world, texts, _ways);
+    public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders);
 
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));
@@ -140,13 +146,14 @@ public sealed partial class SmartClick(World world)
     private static Response TakeDown(List<int> people, int building) =>
         new(Answer.Build, "order.demolish", [.. people.Take(Construction.MostBuilders).Select(id => new Send(id, new(ErrandKind.Demolish, building)))]);
 
-    // The nearest person takes this tree. The others take the trees around it, one each.
+    // The nearest person takes this tree. The others take the trees around it, one each. The fog and the water hide some.
     private Response Chop(List<int> people, int tree)
     {
         var at = PlaceOf(tree);
         var trees = world.All<Tree>().Select(item => item.Entity.Id)
             .Where(id => Apart(PlaceOf(id), at) < Grove)
             .OrderBy(id => id == tree ? -1 : Apart(PlaceOf(id), at)).ThenBy(id => id)
+            .Where(id => id == tree || (!Sights.IsHidden(world, Ownership.FirstCity, id) && _ways.CanReach(world, Door(new(tree)), Door(new(id)))))
             .Take(people.Count).ToArray();
         return new(Answer.Chop, "order.chop", [.. people.Select((id, i) => new Send(id, FirstLoad.Cut(trees[i % trees.Length])))]);
     }
@@ -159,7 +166,7 @@ public sealed partial class SmartClick(World world)
             return first;
         }
         List<Order> orders = [];
-        var missing = Missing(site);
+        var missing = Missing(site, people);
         var builders = 0;
         foreach (var id in people)
         {
@@ -206,7 +213,7 @@ public sealed partial class SmartClick(World world)
     {
         var jobs = world.Get<Building>(workplace).Kind.Jobs;
         var already = HireSystem.Workers(world, workplace);
-        var fixedWorkers = already.Count(worker => world.Get<Job>(worker).ByOrder && !people.Contains(worker.Id));
+        var fixedWorkers = already.Count(worker => HireSystem.Stays(world, worker) && !people.Contains(worker.Id));
         if (jobs - fixedWorkers <= 0)
         {
             return Response.No(Refusal.NoJobs);

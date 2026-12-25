@@ -1,6 +1,9 @@
+using Terra.Play.Diplomacy;
 using Terra.Play.Selections;
 using Terra.Play.Words;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -61,7 +64,7 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
 /// Says in words what an answer to a click will do. The words come from the orders and the rules, so they cannot promise
 /// another thing.
 /// </summary>
-public sealed class DeedWords(World world, Texts texts, Ways ways)
+public sealed class DeedWords(World world, Texts texts, Ways ways, Territory borders)
 {
     private delegate (string Title, string Result) Row(DeedWords words, Response response, int target);
 
@@ -180,7 +183,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         var title = trees.Length > 1 ? texts["deed.chop.many", trees.Length] : texts[$"deed.chop.{world.Get<Tree>(new(trees[0])).Kind}"];
 
         // The rules ask the same rule when the tree lies there.
-        var rule = new FirstLoad(world, ways);
+        var rule = new FirstLoad(world, ways, [.. sends.Select(send => send.Person)]);
         var left = trees.ToDictionary(tree => tree, tree => Timber.Logs(world.Get<Tree>(new(tree))));
         List<(int Person, Errand Load)> loads = [];
         foreach (var send in sends)
@@ -194,14 +197,20 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         }
         if (loads.Count == 0)
         {
-            return (title, texts["deed.chop.stay"]);
+            return (title, Sentences(texts["deed.chop.stay"], Foreign(trees)));
         }
         var logs = texts[$"units.{Good.Wood}", loads.Sum(item => item.Load.Amount)];
         string[] places = [.. loads.Select(item => Into(item.Person, item.Load.To)).Distinct()];
         return (title, Sentences(
             places is [var place] ? texts["deed.chop.bring", loads.Count, logs, place] : texts["deed.chop.apart", loads.Count, logs],
-            left.Values.Sum() > 0 ? texts["deed.chop.rest"] : ""));
+            left.Values.Sum() > 0 ? texts["deed.chop.rest"] : "",
+            Foreign(trees)));
     }
+
+    private string Foreign(int[] trees) =>
+        trees.Select(tree => borders.At(world, Cell.Of(world.Get<Position>(new(tree))))).FirstOrDefault(city => city is not (null or Ownership.FirstCity)) is { } host
+            ? texts["deed.chop.foreign", RelationWords.Name(world, host)]
+            : "";
 
     // "Home", "to the store" or "to a building site".
     private string Into(int person, int place, string site = "deed.to-site") =>
@@ -215,9 +224,24 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         Errand[] hauls = [.. errands.Where(errand => errand.Kind == ErrandKind.Haul)];
         var builders = errands.Length - hauls.Length;
         return hauls.Length == 0 ? texts["deed.build.build", builders]
-            : builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)]
-            : texts["deed.build.both", builders, hauls.Length];
+            : Sentences(builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)] : texts["deed.build.both", builders, hauls.Length], TooMuch(response));
     }
+
+    // Nobody divides a load in the hands before the way. What finds no room lies beside the place.
+    private string TooMuch(Response response)
+    {
+        foreach (var group in response.Orders.OfType<Send>().Where(send => send.Errand is { Kind: ErrandKind.Haul, By: 0 }).GroupBy(send => (send.Errand.To, send.Errand.Good)))
+        {
+            var room = Storage.Room(world, new(group.Key.To), group.Key.Good);
+            if (group.Sum(Brings) > room)
+            {
+                return texts["deed.carry.room", texts[$"units.{group.Key.Good}", room]];
+            }
+        }
+        return "";
+    }
+
+    private int Brings(Send send) => HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(send.Errand.Good) : send.Errand.Amount;
 
     private string Work(Response response, int workplace)
     {
@@ -242,6 +266,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         var left = from == 0 || !world.Has<Pile>(new(from)) ? 0 : Storage.Held(world, new(from), good) - sends.Where(send => !HasIt(send)).Sum(send => send.Errand.Amount);
         return (texts["deed.carry", Units(response), Into(sends[0].Person, sends[0].Errand.To, "deed.to-this-site")], Sentences(
             sends.Any(send => send.Errand.By != 0) ? texts["deed.carry.cart"] : "",
+            TooMuch(response),
             left > 0 ? texts["deed.carry.left", texts[$"units.{good}", left]] : texts["deed.then", sends.Length]));
     }
 
@@ -250,7 +275,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
 
     private string Units(Response response) => string.Join(texts["and"], response.Orders.OfType<Send>().Where(send => send.Errand.Kind == ErrandKind.Haul)
         .GroupBy(send => send.Errand.Good)
-        .Select(group => texts[$"units.{group.Key}", group.Sum(send => HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(group.Key) : send.Errand.Amount)]));
+        .Select(group => texts[$"units.{group.Key}", group.Sum(Brings)]));
 
     private static string Sentences(params string[] parts) => string.Join(". ", parts.Where(part => part.Length > 0));
 }
