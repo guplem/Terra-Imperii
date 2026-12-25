@@ -88,4 +88,14 @@ public sealed class FirstLoadTests
     }
 
     private const int Pantryful = Terra.Sim.Homes.Pantry.WinterLogs;
+
+    [Fact]
+    public void The_first_load_is_still_the_order_of_the_player()
+    {
+        _town.Building(BuildingType.Store, 30, 24);
+        var me = _town.Person(20, 20);
+        _town.Order(new Send(me.Id, FirstLoad.Cut(_town.Tree(24, 20).Id)));
+        _town.Until(() => _town.World.TryGet<Errand>(me, out var errand) && errand.Kind == ErrandKind.Haul, Long);
+        Assert.True(Sent.Is(_town.World, me));
+    }
 }
