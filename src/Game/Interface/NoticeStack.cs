@@ -201,7 +201,7 @@ internal sealed partial class NoticePlate : PanelContainer
         var isNew = _notice is null;
         _notice = notice;
         var isDanger = notice.Severity == Severity.Danger;
-        _text.Text = _isLine && !isDanger && notice.Short.Length > 0 ? notice.Short : notice.Text;
+        _text.Text = _isLine && !isDanger && notice.Line.Length > 0 ? notice.Line : notice.Text;
         AccessibilityName = notice.Text;
         if (!isNew)
         {

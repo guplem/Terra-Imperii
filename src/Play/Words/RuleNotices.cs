@@ -117,14 +117,14 @@ internal static class RuleNotices
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key)
         {
-            Short = Short(world, texts, notice, name),
+            Line = LineOf(world, texts, notice, name),
             IsNews = notice.Until > 0,
             Count = notice.Count,
         };
     }
 
     // At most five words. Good news has none, because it is only a sign.
-    private static string Short(World world, Texts texts, RuleNotice notice, string neighbor)
+    private static string LineOf(World world, Texts texts, RuleNotice notice, string neighbor)
     {
         var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
         return !texts.Has(key) ? ""

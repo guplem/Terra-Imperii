@@ -82,9 +82,9 @@ public sealed class NoticeBoardTests
         }
         foreach (var notice in CityWords.AllNotices(World, texts).Where(notice => notice.Key.Length > 0))
         {
-            Assert.False(string.IsNullOrEmpty(notice.Short), $"{language}: {notice.Key} has no short line");
-            Assert.DoesNotContain('{', notice.Short!);
-            Assert.True(notice.Short!.Split(' ').Length <= MostWords, $"{language}: \"{notice.Short}\" is long");
+            Assert.False(string.IsNullOrEmpty(notice.Line), $"{language}: {notice.Key} has no short line");
+            Assert.DoesNotContain('{', notice.Line!);
+            Assert.True(notice.Line!.Split(' ').Length <= MostWords, $"{language}: \"{notice.Line}\" is long");
         }
     }
 }

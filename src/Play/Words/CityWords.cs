@@ -26,7 +26,7 @@ public sealed record Notice(
     string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "")
 {
     /// <summary>At most five words for the line on the screen. The text is in its tip.</summary>
-    public string Short { get; init; } = "";
+    public string Line { get; init; } = "";
 
     /// <summary>It happened, and it needs nothing from the player.</summary>
     public bool IsNews { get; init; }
@@ -110,10 +110,10 @@ public static class CityWords
             .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes") { IsNews = true });
         if (GrowthWords.Speaker(world) is { } speaker)
         {
-            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller") { Short = texts["short.traveller"] });
+            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller") { Line = texts["short.traveller"] });
         }
         return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
-            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits") { Short = texts["short.MessengerWaits", 1] })
+            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits") { Line = texts["short.MessengerWaits", 1] })
             : coming;
     }
 
@@ -141,7 +141,7 @@ public static class CityWords
                 notices.Add(new(
                     texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help)
                 {
-                    Short = texts["short.site-waits", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]],
+                    Line = texts["short.site-waits", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]],
                 });
             }
         }
@@ -149,14 +149,14 @@ public static class CityWords
         {
             if (EffortWords.LacksPeople(world, entity))
             {
-                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id) { Short = texts["short.no-workers", BuildingWords.Name(world, texts, building)] });
+                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id) { Line = texts["short.no-workers", BuildingWords.Name(world, texts, building)] });
             }
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
                 foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
-                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id) { Short = texts["short.store-full", texts[$"good.{good}"]] });
+                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id) { Line = texts["short.store-full", texts[$"good.{good}"]] });
                 }
             }
         }
