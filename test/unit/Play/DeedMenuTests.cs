@@ -158,4 +158,16 @@ public sealed class DeedMenuTests
         _menu.Follow(8);
         Assert.False(_menu.IsOpen);
     }
+
+    [Fact]
+    public void Without_goods_there_are_no_more_goods()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Stored).Select(good => (good, 5))]);
+        Open(store);
+        Choose("take");
+        _town.World.Set(store, new Stock(Amounts.Empty));
+        Assert.Null(Choose("more"));
+        Assert.True(Row("more").IsOff);
+        Assert.Equal(SmartClick.MostChoices, _menu.Rows.Count);
+    }
 }
