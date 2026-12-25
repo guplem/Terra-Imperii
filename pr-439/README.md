@@ -9,3 +9,7 @@
 **Spanish with the largest letters**
 
 ![Spanish with the largest letters](spanish-with-the-largest-letters-my3719c7.webp)
+
+**A town of 100 people on a large land: two rivers, stone far away, a neighbor at the top**
+
+![A town of 100 people on a large land: two rivers, stone far away, a neighbor at the top](a-town-of-100-people-on-a-large-land-two-rivers-stone-far-aw-my371eti.webp)
