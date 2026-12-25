@@ -13,3 +13,7 @@
 **A town of 100 people on a large land: two rivers, stone far away, a neighbor at the top**
 
 ![A town of 100 people on a large land: two rivers, stone far away, a neighbor at the top](a-town-of-100-people-on-a-large-land-two-rivers-stone-far-aw-my371eti.webp)
+
+**The corner of a large land: no edge to see**
+
+![The corner of a large land: no edge to see](the-corner-of-a-large-land-no-edge-to-see-my371kil.webp)
