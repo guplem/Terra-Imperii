@@ -151,4 +151,40 @@ public sealed class WordsComeTrueTests
         Assert.Contains("the land of Veii", Ask(People(1), _town.Tree(36, 36)).Result, StringComparison.Ordinal);
         Assert.DoesNotContain("the land of", Ask(People(1, 10, 10), _town.Tree(5, 5)).Result, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_carrier_for_a_site_says_that_a_cart_comes_too()
+    {
+        _town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 60), (Good.Stone, 60));
+        _town.Run(1);
+        var site = _town.Site(BuildingType.Store, 50, 28);
+        var deed = Ask(People(1, 10, 28), site);
+        Assert.Contains(deed.Orders, order => order is Send { Errand.By: not 0 });
+        Assert.Contains("With a cart", deed.Result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Another_farm_is_not_the_old_farm()
+    {
+        var (old, next) = (_town.Building(BuildingType.Mill, 10, 10), _town.Building(BuildingType.Mill, 30, 30));
+        var people = People(1);
+        _town.World.Set(new(people[0]), new Job(old.Id, true));
+        Assert.Contains("Leaves the work in another building of this kind", Ask(people, next).Result, StringComparison.Ordinal);
+        _town.World.Set(new(people[0]), new Job(_town.Building(BuildingType.WoodCamp, 40, 10).Id, true));
+        Assert.Contains("Leaves the old work: Wood camp", Ask(people, next).Result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_site_is_no_building_yet_and_a_full_order_for_it_is_enough()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 24, 0, (Good.Wood, 40));
+        var site = _town.Site(BuildingType.WoodCamp, 24, 30);
+        var cost = _town.World.Get<Building>(site).Kind.Cost[Good.Wood];
+        var people = People(1);
+        var click = new SmartClick(_town.World);
+        var wait = click.All(people, site.Id, _town.World.Get<Position>(site)).Single(choice => choice.Key == SmartClick.WaitKey);
+        Assert.Equal("Go to this site", click.Words(English).Of(wait.Response!, site.Id).Title);
+        _town.World.Set(new(People(1, 34, 34)[0]), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Wood, cost));
+        Assert.Equal("order.no-need", click.Bring(people, new(store.Id, Good.Wood, 1), site.Id).Text);
+    }
 }
