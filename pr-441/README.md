@@ -13,3 +13,7 @@
 **A test with 40 goods at 1280x720: the bar has the same signs, and three pinned goods**
 
 ![A test with 40 goods at 1280x720: the bar has the same signs, and three pinned goods](a-test-with-40-goods-at-1280x720-the-bar-has-the-same-signs--my35g9mm.webp)
+
+**The same test in Spanish with very large letters**
+
+![The same test in Spanish with very large letters](the-same-test-in-spanish-with-very-large-letters-my35gec9.webp)
