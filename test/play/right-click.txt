@@ -1,4 +1,4 @@
-# options: --scene=village --citizens=30 --size=1280x720 --quality=low --letters=VeryLarge
+# options: --scene=village --citizens=30 --size=1280x720 --quality=low
 # The words beside the pointer say what a right click will do. Then the click does it. People walk, so the time stands still
 # while the robot aims.
 wait 1
@@ -7,7 +7,7 @@ click free-hands
 expect selected:1
 
 # Bare ground has only two feet, and a new target needs a moment.
-move 422,200
+move 633,300
 wait 0.4
 expect feet
 
@@ -74,7 +74,7 @@ expect selected:1
 # A click beside the list only closes it.
 press Store
 let-go
-click 690,235
+click 1035,352
 expect deeds:0
 expect selected:1
 
@@ -97,7 +97,7 @@ click part:Deed2
 expect deeds:2
 click part:Deedplace
 expect mode:Bringing
-move 690,235
+move 1035,352
 wait 0.4
 expect tells:Bring_2_logs_to...
 look newest-site
@@ -114,7 +114,7 @@ until holds:Wood:0 90
 key Space
 
 # A site: who builds and who carries.
-move 690,235
+move 1035,352
 move newest-site
 wait 0.4
 expect tells:Build:_Hut
@@ -135,38 +135,3 @@ move ground:0,20
 move tree
 wait 0.4
 expect tells:Then_2_people_bring
-
-# Near the left, the right and the lower edge, the words and the list stay whole.
-key Esc
-expect mode:Normal
-look Store
-look ground:0,-40
-move Store
-wait 0.4
-expect tells:Go_to_the_store
-expect whole
-press Store
-expect whole
-let-go
-key Esc
-expect deeds:0
-look ground:-20,20
-move Store
-wait 0.4
-expect tells:Go_to_the_store
-expect whole
-press Store
-expect whole
-let-go
-key Esc
-expect deeds:0
-look ground:-26,-24
-move Store
-wait 0.4
-expect tells:Go_to_the_store
-expect whole
-press Store
-expect whole
-let-go
-key Esc
-expect deeds:0

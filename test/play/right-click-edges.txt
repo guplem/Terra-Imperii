@@ -1,0 +1,40 @@
+# options: --scene=village --citizens=30 --size=1280x720 --quality=low --letters=VeryLarge
+# Near the left, the right and the lower edge, the words and the list stay whole.
+# Two people have a small panel, so more of the city is free.
+wait 1
+key Space
+click free-hands
+shift-click other-person
+expect selected:2
+
+look Store
+look ground:0,-40
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0
+look ground:-20,20
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0
+look ground:-26,-24
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0
