@@ -3,3 +3,7 @@
 **From the page of a new game to the city, in true time**
 
 ![From the page of a new game to the city, in true time](from-the-page-of-a-new-game-to-the-city-in-true-time-my2f10nc.webp)
+
+**The way back to the start menu, in true time**
+
+![The way back to the start menu, in true time](the-way-back-to-the-start-menu-in-true-time-my2f165n.webp)
