@@ -9,3 +9,7 @@
 **Eight cases in English: a worker, a child, a carrier, somebody cold, a builder with no material, a visitor at home, bread for home, and the story**
 
 ![Eight cases in English: a worker, a child, a carrier, somebody cold, a builder with no material, a visitor at home, bread for home, and the story](eight-cases-in-english-a-worker-a-child-a-carrier-somebody-c-my31a9mx.webp)
+
+**The same in Spanish with very large letters**
+
+![The same in Spanish with very large letters](the-same-in-spanish-with-very-large-letters-my31aeu6.webp)
