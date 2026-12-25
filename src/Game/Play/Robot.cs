@@ -272,7 +272,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             Thing.Tree => 1.5f,
             _ when text == "wheels" => 0.7f,
             _ when text == "grave" => 0.5f,
-            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" ? 0 : 1.2f,
+            _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" or "Road" ? 0 : 1.2f,
         };
         var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));

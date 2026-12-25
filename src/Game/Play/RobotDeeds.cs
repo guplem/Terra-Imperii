@@ -43,11 +43,18 @@ internal sealed partial class Robot
         "silent" => play.Foreseen is null,
         "deeds" => play.Deeds.Rows.Count == number,
         "whole" => Part("Deeds") is { } list && GetViewport().GetVisibleRect().Encloses(list.GetGlobalRect()),
-        "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]),
+        "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
         "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Enum.Parse<BuildingType>(parts[1]),
         _ => null,
     };
+
+    // A failed game then tells what the person did.
+    private static bool Says(Errand errand)
+    {
+        GD.Print($"ROBOT   {errand}");
+        return true;
+    }
 
     private bool Tells(string words)
     {

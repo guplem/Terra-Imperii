@@ -198,9 +198,9 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
     }
 
     // "Home", "to the store" or "to a building site".
-    private string Into(int person, int place) =>
+    private string Into(int person, int place, string site = "deed.to-site") =>
         world.TryGet<Resident>(new(person), out var resident) && resident.Home == place ? texts["deed.home"]
-        : world.Has<Site>(new(place)) ? texts["deed.to-site"]
+        : world.Has<Site>(new(place)) ? texts[site]
         : To(world.Get<Building>(new(place)));
 
     private string Build(Response response)
@@ -234,7 +234,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         var from = sends.Select(send => send.Errand.From).FirstOrDefault(place => place != 0);
         var good = sends[0].Errand.Good;
         var left = from == 0 || !world.Has<Pile>(new(from)) ? 0 : Storage.Held(world, new(from), good) - sends.Where(send => !HasIt(send)).Sum(send => send.Errand.Amount);
-        return (texts["deed.carry", Units(response), Into(sends[0].Person, sends[0].Errand.To)], Sentences(
+        return (texts["deed.carry", Units(response), Into(sends[0].Person, sends[0].Errand.To, "deed.to-this-site")], Sentences(
             sends.Any(send => send.Errand.By != 0) ? texts["deed.carry.cart"] : "",
             left > 0 ? texts["deed.carry.left", texts[$"units.{good}", left]] : texts["deed.then", sends.Length]));
     }

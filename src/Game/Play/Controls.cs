@@ -55,6 +55,13 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             _hasMouse = true;
             _mouse = mouse.Position;
         }
+        if (_isChoosing && @event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right })
+        {
+            // The press began over the world, so the list does not hear its end.
+            (_isChoosing, _rightFrom) = (false, null);
+            play.ChooseDeed(RowAt(_mouse));
+            GetViewport().SetInputAsHandled();
+        }
         if (@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } && !IsWorldAtMouse())
         {
             // The player let go over a panel. A box still counts.
@@ -85,10 +92,6 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 break;
             case { ButtonIndex: MouseButton.Right, Pressed: true }:
                 (_rightFrom, _held) = (click.Position, 0);
-                break;
-            case { ButtonIndex: MouseButton.Right } when _isChoosing:
-                (_isChoosing, _rightFrom) = (false, null);
-                play.ChooseDeed(RowAt(click.Position));
                 break;
             case { ButtonIndex: MouseButton.Right } when _rightFrom is { } from:
                 _rightFrom = null;

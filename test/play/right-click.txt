@@ -25,7 +25,7 @@ key Space
 until errand:Chop 5
 speed 12
 until errand:Haul 200
-until holds:Wood:2 60
+until holds:Wood:2 20
 until holds:Wood:0 60
 speed 1
 key Space
@@ -45,7 +45,15 @@ move WoodCamp
 wait 0.4
 expect tells:Already_works_here
 
-# A road, a building with no work, and a store.
+# A road and a house of the neighbor: a walk and a short wait.
+look Road:2
+move Road:2
+wait 0.4
+expect tells:Go_to_the_road
+look theirs:Hut
+move theirs:Hut
+wait 0.4
+expect tells:Go_to_the_hut
 look Store
 move Store
 wait 0.4
@@ -66,33 +74,58 @@ key Esc
 expect deeds:0
 expect selected:1
 
-# Take two loaves and bring them to another place. The end of the press chooses the first row.
+# A click beside the list only closes it.
+press Store
+let-go
+click ground:-4,14
+expect deeds:0
+expect selected:1
+
+# Take two stones and bring them to a site. The end of the press chooses the first row.
+key Space
+key B
+key Q
+look place:Hut:2,20
+click place:Hut:2,20
+until site:Hut 5
+key Space
+expect mode:Normal
+look Store
+click free-hands
+expect selected:1
 press Store
 let-go part:Deedtake
-expect part:DeedBread
-click part:DeedBread
+shot goods.png
+click part:DeedStone
 click part:Deed2
 expect deeds:2
 shot place.png
 click part:Deedplace
 expect mode:Bringing
-look Hut
-move ground:0,26
+move ground:-4,14
 wait 0.4
-expect tells:Bring_2_loaves_to...
-key Esc
+expect tells:Bring_2_stones_to...
+look Hut:3
+move Hut:3
+wait 0.4
+expect tells:Bring_2_stones_to_this_site
+click Hut:3
 expect mode:Normal
+expect answer:order.carry
+key Space
+until errand:Haul 5
+until holds:Stone:2 90
+until holds:Stone:0 90
+key Space
 
-# A click beside the list only closes it.
-look Store
-press Store
-let-go
-click ground:0,20
-expect deeds:0
-expect selected:1
+# A site: who builds and who carries.
+move ground:-4,14
+move Hut:3
+wait 0.4
+expect tells:Build:_Hut
+shot site.png
 
 # A group: how many do what.
-key Esc
 key Esc
 expect selected:0
 look tree
