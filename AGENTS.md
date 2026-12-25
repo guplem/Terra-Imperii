@@ -67,6 +67,7 @@ One person makes the game of their dreams, with agents that do the work. No game
 | `test/rivals/`         | Whole games that the computer plays against itself, and the strength of each version.  |
 | `docs/architecture.md` | How the parts of `src` work together, and each place of a new good or building.        |
 | `docs/look.md`         | The style, with pictures to compare. Read it before a change that a player sees.       |
+| `docs/interface.md`    | The language of the panels: ten parts, and no others. Read it before a panel.          |
 | `docs/civilizations/`  | Facts and sources for thirteen civilizations. Read one before you make a thing for it. |
 | `docs/speed.md`        | How to make the game faster, with measurements.                                        |
 | `docs/setup.md`        | How to prepare a computer or a cloud machine.                                          |

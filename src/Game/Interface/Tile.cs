@@ -1,0 +1,137 @@
+using Godot;
+
+namespace Terra.Game.Interface;
+
+/// <summary>What an empty tile waits for.</summary>
+internal enum EmptyTile
+{
+    /// <summary>A hand with nothing in it.</summary>
+    Thing,
+
+    /// <summary>An open job or a free bed.</summary>
+    Person,
+}
+
+/// <summary>
+/// A person, a place or a thing in the hands. The line around it says that a click leads there. An empty one is pale, and
+/// it shows a free job, a free bed or an empty hand.
+/// </summary>
+internal sealed partial class Tile : Control
+{
+    /// <summary>The size in a panel.</summary>
+    public const float Side = 44;
+
+    private const float FlagSize = 19;
+    private const float Inset = 3;
+    private readonly Texture2D? _picture;
+    private readonly EmptyTile _empty;
+    private readonly Action? _press;
+    private Panel? _flag;
+    private bool _isHovered;
+    private bool _isDown;
+
+    /// <param name="picture">Its face or its building.</param>
+    /// <param name="press">It leads to the thing. Null for a thing in the hands, which has no place of its own.</param>
+    /// <param name="side">The width and the height.</param>
+    public Tile(Texture2D? picture, Action? press = null, float side = Side)
+    {
+        (_picture, _press) = (picture, press);
+        CustomMinimumSize = new(side, side);
+        (SizeFlagsHorizontal, SizeFlagsVertical) = (SizeFlags.ShrinkBegin, SizeFlags.ShrinkBegin);
+        FocusMode = FocusModeEnum.None;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        if (press is not null)
+        {
+            MouseDefaultCursorShape = CursorShape.PointingHand;
+        }
+        MouseEntered += () => Hover(true);
+        MouseExited += () => Hover(false);
+    }
+
+    public Tile(EmptyTile empty, float side = Side)
+        : this(null, null, side) => _empty = empty;
+
+    public Tile()
+        : this(null)
+    {
+    }
+
+    public Func<Tip>? Tip { get; init; }
+
+    /// <summary>
+    /// A small sign on the corner: a <see cref="Sign.Pennant"/> for a choice of the player, a <see cref="Sign.Lock"/> for
+    /// "always", and <see cref="Sign.None"/> when the city decides.
+    /// </summary>
+    public Sign Flag
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            _flag?.QueueFree();
+            _flag = null;
+            if (value == Sign.None)
+            {
+                return;
+            }
+            const float inner = FlagSize - 6;
+            _flag = Style.Quiet(new Panel { Size = Vector2.One * FlagSize, Position = CustomMinimumSize - (Vector2.One * (FlagSize - 2)) });
+            _flag.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, FlagSize / 2));
+            _flag.AddChild(new Glyph(value, inner, Style.TerracottaDark) { Size = Vector2.One * inner, Position = Vector2.One * 3 });
+            AddChild(_flag);
+        }
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (_press is null || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+        {
+            return;
+        }
+        var isClick = _isDown && !click.Pressed && _isHovered;
+        _isDown = click.Pressed;
+        QueueRedraw();
+        AcceptEvent();
+        if (isClick)
+        {
+            _press();
+        }
+    }
+
+    public override void _Draw()
+    {
+        var at = new Rect2(Vector2.Zero, Size).Grow(-1);
+        if (_picture is null)
+        {
+            DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), new Color(Style.Bronze, 0.3f)), at);
+            if (_empty == EmptyTile.Person)
+            {
+                // The shoulders and the head of nobody.
+                var (part, ink) = (Size.X / 38, new Color(Style.SoftInk, 0.25f));
+                DrawCircle(new Vector2(19, 15) * part, 4.5f * part, ink, true, -1, true);
+                DrawArc(new Vector2(19, 32) * part, 8.5f * part, Mathf.Pi, Mathf.Tau, 16, ink, 3 * part, true);
+            }
+            return;
+        }
+        var canPress = _press is not null;
+        var fill = _isDown ? Style.StoneDown : canPress ? new Color(Style.StoneLight, _isHovered ? 1 : 0.45f) : new Color(Style.Niche, 0.6f);
+        DrawStyleBox(Style.Box(fill, canPress && _isHovered ? Style.Terracotta : Style.Line), at);
+        var shift = _isDown ? 1.5f : 0;
+        DrawTextureRect(_picture, new Rect2(Inset, Inset + shift, Size.X - (2 * Inset), Size.Y - (2 * Inset)), false);
+    }
+
+    private void Hover(bool on)
+    {
+        _isHovered = on;
+        _isDown &= on;
+        QueueRedraw();
+        if (Tip is not null)
+        {
+            TipLayer.Show(on ? Tip : null, this);
+        }
+    }
+}

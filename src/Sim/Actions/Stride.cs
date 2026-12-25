@@ -14,7 +14,7 @@ namespace Terra.Sim.Actions;
 /// The steps of a body that the player leads by hand: straight to a place, with no search for a way. Walls, deep water
 /// and steep ground stop it. The screen uses the same methods, so that the body obeys before the rules answer.
 /// </summary>
-public static class Stride
+public static partial class Stride
 {
     /// <summary>The body stays this far from a wall, in millimetres.</summary>
     public const int Girth = 250;
@@ -59,11 +59,12 @@ public static class Stride
     internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees, bool swims, Position? goal = null)
     {
         var land = Placement(world);
-        to = BeforeRock(world, from, to);
+        to = BeforeWalls(world, ways, from, BeforeRock(world, from, to));
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
         var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z), swims));
         var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at), swims)));
+        place = OffWalls(world, ways, from, place, swims);
         return seesTrees ? AroundTrees(world, ways, from, place, goal ?? to, swims) : place;
     }
 
@@ -72,9 +73,16 @@ public static class Stride
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Role != Role.Stone || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
+            if (building.Role != Role.Stone || !building.Holds(from) || IsOnlyPlanned(world, entity))
             {
                 continue;
+            }
+            if (building.Slant != null)
+            {
+                var walls = building.Walls;
+                var ((_, before), (aside, ahead)) = (walls.Into(from), walls.Into(to));
+                var least = Math.Min(before, Rock - walls.HalfDeep);
+                return ahead >= least ? to : walls.Out(aside, least);
             }
             var (left, top) = (building.Column * Land.CellSize, building.Row * Land.CellSize);
             var (right, bottom) = (left + (building.Columns * Land.CellSize), top + (building.Rows * Land.CellSize));
@@ -109,7 +117,7 @@ public static class Stride
                 // Who wants to stand in the trunk comes as near as possible. Everybody else goes around it, if no wall is there.
                 var next = Apart(goal, trunk) < wide ? to : Beside(trunk, from, goal, Apart(from, to));
                 var round = OnRing(trunk, next, least);
-                return round is not null && IsFree(world, ways, from, round, swims) ? round : from;
+                return round is not null && IsFree(world, ways, from, round, swims) && BeforeWalls(world, ways, from, round) == round ? round : from;
             }
         }
         return to;
@@ -152,12 +160,12 @@ public static class Stride
     {
         for (var i = 0; i < 4; i++)
         {
-            if (ways.Cost(world, Cell.Of(new(at.X + (i % 2 == 0 ? -Girth : Girth), at.Z + (i < 2 ? -Girth : Girth)))) <= 0)
+            if (!ways.HasGround(world, Cell.Of(new(at.X + (i % 2 == 0 ? -Girth : Girth), at.Z + (i < 2 ? -Girth : Girth)))))
             {
                 return false;
             }
         }
-        return true;
+        return HasRoomAtWalls(world, ways, at);
     }
 
     private static IEnumerable<(Entity Entity, int Size)> Trunks(World world) =>
@@ -199,7 +207,7 @@ public static class Stride
     private static bool IsFree(World world, Ways ways, Position from, Position to, bool swims)
     {
         var cell = Cell.Of(to);
-        if (!ways.IsOpen(world, Cell.Of(from), cell, swims))
+        if (!ways.IsOpenToWalls(world, Cell.Of(from), cell, swims))
         {
             return false;
         }
@@ -207,7 +215,7 @@ public static class Stride
         {
             var (x, z) = (i % 2 == 0 ? -Girth : Girth, i < 2 ? -Girth : Girth);
             var corner = Cell.Of(new(to.X + x, to.Z + z));
-            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpen(world, cell, corner, swims))
+            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpenToWalls(world, cell, corner, swims))
             {
                 return false;
             }

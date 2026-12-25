@@ -161,7 +161,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             return Refusal.WrongPlace;
         }
-        var building = Culture.Plan(world, new(order.Type, order.Builders), order.Column, order.Row, order.Turn, city);
+        var building = Culture.Plan(world, new(order.Type, order.Builders), order.Column, order.Row, order.Turn, city) with { Slant = order.Slant };
         var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
@@ -191,7 +191,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             return Refusal.WrongPlace;
         }
-        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
+        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city) with { Slant = order.Slant };
         var refusal = Farms.Check(world, building, order.Field, city);
         if (refusal == Refusal.None)
         {

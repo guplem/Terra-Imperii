@@ -1,7 +1,8 @@
 # The panels
 
-Read `docs/look.md` first. The thinking and the texts of a panel are in `src/Play`.
+Read `docs/look.md` and `docs/interface.md` first. The thinking and the texts of a panel are in `src/Play`.
 
+- **Each new panel uses the ten parts of `docs/interface.md`, and no others:** `StateLine`, `Meter`, `Tile`, `Steps`, `CommandRow` and the rest. Never draw a new form for an amount, a choice or a link.
 - **Never choose a color, a font or a box here.** Take them from `Style.cs`.
 - **The look is a museum** (`docs/product.md`): one calm sheet, one fine line, much room, and choices without boxes. Never put a frame in a frame. Separate two parts with room, or with one `PartLine`.
 - **`MarblePlate` is the ground of each panel.** `MenuLayer.Page` (in `Saves`) makes a page of a menu, with its title and one `Ornament`. Its last part is `Footer`, with the way back. Only a page has the fine line inside. `ScrollPart` holds a part that can be longer than its room.

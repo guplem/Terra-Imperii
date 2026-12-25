@@ -6,11 +6,12 @@ using Terra.Sim.Work;
 
 namespace Terra.Game.Interface;
 
-/// <summary>Three small buttons for a kind of work: less, normal or more. The one of now has the color of a chosen button.</summary>
-internal sealed partial class EffortPicker : HBoxContainer
+/// <summary>A kind of work: less, normal or more.</summary>
+internal sealed partial class EffortPicker : MarginContainer
 {
     private readonly PlayState _play;
     private readonly BuildingType _type;
+    private readonly Steps _steps = new();
     private Effort? _shown;
 
     public EffortPicker(PlayState play, BuildingType type)
@@ -18,7 +19,7 @@ internal sealed partial class EffortPicker : HBoxContainer
         (_play, _type) = (play, type);
         Style.Quiet(this);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        AddThemeConstantOverride("separation", 0);
+        AddChild(_steps);
         Refresh();
     }
 
@@ -27,9 +28,6 @@ internal sealed partial class EffortPicker : HBoxContainer
     {
     }
 
-    // One soft ground for the three.
-    public override void _Draw() => DrawStyleBox(Style.Box(new Color(Style.StoneLight, 0.45f), Style.Line), new Rect2(Vector2.Zero, Size));
-
     public void Refresh()
     {
         if (_play is null || _play.EffortOf(_type) is var now && now == _shown)
@@ -37,14 +35,14 @@ internal sealed partial class EffortPicker : HBoxContainer
             return;
         }
         _shown = _play.EffortOf(_type);
-        Style.Clear(this);
-        foreach (var effort in EffortWords.All)
-        {
-            var tab = new PageTab(_play.Texts[$"effort.{effort}"], effort == _shown, () => _play.Choose(_type, effort), Style.Small) { Name = $"Effort{_type}{effort}" };
-            AddChild(TipLayer.For(tab, () => new(
-                $"{_play.Texts[$"building.{_type}"]}: {_play.Texts[$"effort.{effort}"]}",
-                $"{EffortWords.Help(_play.Texts, _type, effort)} {_play.Texts["effort.everywhere"]}",
-                Key: "")));
-        }
+        _steps.Set([.. EffortWords.All.Select(StepOf)], EffortWords.All.TakeWhile(effort => effort != _shown).Count());
+    }
+
+    private Step StepOf(Effort effort)
+    {
+        var texts = _play.Texts;
+        return new(texts[$"effort.{effort}"], () => _play.Choose(_type, effort), $"Effort{_type}{effort}", () => new(
+            $"{texts[$"building.{_type}"]}: {texts[$"effort.{effort}"]}",
+            $"{EffortWords.Help(texts, _type, effort)} {texts["effort.everywhere"]}"));
     }
 }

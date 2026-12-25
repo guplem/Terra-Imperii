@@ -3,10 +3,12 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -181,6 +183,20 @@ public sealed class StoreWorkTests
         }
         var (one, four) = (With(1), With(4));
         Assert.True(four >= one * 2, $"{one} with one, {four} with four.");
+    }
+
+    [Fact]
+    public void A_cutter_with_a_log_goes_on_to_the_own_cold_home_after_a_pause()
+    {
+        var (town, _, cutter) = CampWithLogs(0, 0);
+        town.WaitUntil(2 * Calendar.TicksPerDay);
+        var home = town.Building(BuildingType.Hut, 40, 40);
+        town.World.Set(home, new Household(1, false, 0, false, false));
+        town.World.Set(cutter, new Resident(home.Id));
+        town.World.Remove<Errand>(cutter);
+        town.World.Remove<Doing>(cutter);
+        town.World.Set(cutter, new Hands(Good.Wood, 1, Good.None));
+        town.Until(() => town.World.TryGet<Errand>(cutter, out var errand) && errand.To == home.Id, 5);
     }
 
     [Fact]

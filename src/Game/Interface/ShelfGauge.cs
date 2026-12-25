@@ -9,7 +9,7 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class ShelfGauge : Control
 {
-    private const float BarHigh = 7;
+    private const float BarHigh = MeterBar.High;
     private const float SmallMark = 5;
     private const float LargeMark = 11;
     private const float Closed = 21;
@@ -65,7 +65,7 @@ internal sealed partial class ShelfGauge : Control
     {
         var top = Top;
         float At(int number) => X(number);
-        DrawStyleBox(Style.Box(Style.HollowDark, Style.HollowDark, 3, 0), new Rect2(0, top, Mathf.Max(At(_row.Most), 1), BarHigh));
+        MeterBar.Fill(this, new(0, top, Mathf.Max(At(_row.Most), 1), BarHigh), Style.HollowDark);
         if (_row.Most < _row.Room)
         {
             // This part of the shelf stays empty.
@@ -73,17 +73,17 @@ internal sealed partial class ShelfGauge : Control
         }
         if (_row.Held > 0)
         {
-            DrawStyleBox(Style.Box(Style.Terracotta, Style.Terracotta, 3, 0), new Rect2(0, top, Mathf.Max(3, At(Math.Min(_row.Held, _row.Room))), BarHigh));
+            MeterBar.Fill(this, new(0, top, Mathf.Max(3, At(Math.Min(_row.Held, _row.Room))), BarHigh), Style.Terracotta);
         }
         var ink = _row.IsOwn ? Style.TerracottaDark : Style.SoftInk;
         var size = _isOpen ? LargeMark : SmallMark;
         if (_row.HasLeast && (_isOpen || _row.IsOwn || (_row.Least > 0 && _row.Least < _row.Most)))
         {
-            Triangle(new(At(_row.Least), top + BarHigh + 1), size, 1, ink);
+            MeterBar.Mark(this, new(At(_row.Least), top + BarHigh + 1), size, 1, ink);
         }
         if (_isOpen || _row.Most < _row.Room)
         {
-            Triangle(new(At(_row.Most), top - 1), size, -1, ink);
+            MeterBar.Mark(this, new(At(_row.Most), top - 1), size, -1, ink);
         }
     }
 
@@ -91,15 +91,6 @@ internal sealed partial class ShelfGauge : Control
 
     // A mark at an end keeps half of its width on the bar.
     private float X(int number) => _row.Room == 0 ? 0 : Size.X * number / _row.Room;
-
-    private void Triangle(Vector2 tip, float size, float side, Color ink)
-    {
-        var half = size * 0.62f;
-        var x = Mathf.Clamp(tip.X, half, Size.X - half);
-        Vector2[] corners = [new(x, tip.Y), new(x + half, tip.Y + (size * side)), new(x - half, tip.Y + (size * side))];
-        DrawColoredPolygon(corners, ink);
-        DrawPolyline([.. corners, corners[0]], ink, 1, true);
-    }
 
     private ShelfMark Mark(bool isMost) => new((share, isEnd) =>
     {

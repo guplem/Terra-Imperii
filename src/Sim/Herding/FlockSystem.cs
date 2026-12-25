@@ -131,7 +131,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
 
     private Position GoHome(World world, Building home, Position at) =>
         at == home.Middle ? at
-        : home.Covers(Cell.Of(at)) || Cell.Of(at) == home.Entrance ? Step(at, home.Middle, Pace)
+        : home.Holds(at) || Cell.Of(at) == home.Entrance || Doorway.IsAt(home, at) ? Step(at, home.Middle, Pace)
         : Walk(world, at, home.Entrance, Pace);
 
     private static Entity? Shepherd(World world, Entity fold)

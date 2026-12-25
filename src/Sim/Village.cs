@@ -111,7 +111,12 @@ public static class Village
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
     internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)
     {
-        var place = Near(world, Culture.Plan(world, type, at.C, at.R, turn, city), city);
+        return Put(world, Leaning.Of(world, Near(world, Culture.Plan(world, type, at.C, at.R, turn, city), city), city), city);
+    }
+
+    /// <summary>A ready building exactly here.</summary>
+    internal static Entity Put(World world, Building place, int city)
+    {
         Clear(world, place);
         return Construction.Found(world, place, true, city);
     }

@@ -171,7 +171,7 @@ public static class TownEar
             {
                 var at = world.Get<Position>(person);
                 var isGuest = Reach.Near(at, building.Middle, MarketReach) && IsAwake(world, person)
-                    && !houses.Any(house => house != building && house.Covers(Cell.Of(at)));
+                    && !houses.Any(house => house != building && house.Holds(at));
                 people += isGuest ? 1 : 0;
             }
             if (people > 1)

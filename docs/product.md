@@ -98,6 +98,7 @@ A job has a target. The target is a place or another entity. [P]
 - With Shift, a person gets several orders, one after another, and the player sees them. [P] (#341)
 - The key F follows a person or a thing until the player moves the camera or presses F again. [P] The zoom and the turn do not end it. [A] (#309)
 - A building can stand at any angle. A tap on the key R turns it in fixed steps, and a hold turns it freely. [P] The step is 45 degrees. [A] (#324, #332)
+- The first village and the computer cities turn their houses a little off the grid, at most 9 degrees, and only where it closes no more ground. [A] (#324)
 - The player can change each key, the loudness of each kind of sound, and the size of the letters. [P]
 - Esc, the arrows, 1 to 9 and the mouse stay as they are. A key that has another use can swap with it. [A]
 

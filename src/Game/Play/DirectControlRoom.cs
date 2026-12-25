@@ -20,7 +20,7 @@ internal sealed partial class DirectControl
         Vector2 To(BuildingView view) => new Vector2(view.Position.X, view.Position.Z) - feet;
         var (id, well) = play.City.Views.Where(item => item.Value is { IsReady: true, Building.Role: Role.Water })
             .OrderBy(item => To(item.Value).LengthSquared()).FirstOrDefault(item => To(item.Value).Length() < NearWell);
-        var isUp = well?.Building.Covers(new(Mathf.FloorToInt(feet.X / 2), Mathf.FloorToInt(feet.Y / 2))) == true;
+        var isUp = well?.Holds(feet) == true;
         if (isUp && !_isAtWell)
         {
             _camera.Face(To(well!));
@@ -51,10 +51,9 @@ internal sealed partial class DirectControl
     // walls, so the camera stays behind the body.
     private int? HouseAt(float x, float z)
     {
-        var cell = new Cell(Mathf.FloorToInt(x / 2), Mathf.FloorToInt(z / 2));
         foreach (var (id, view) in play.City.Views)
         {
-            if (view.IsReady && view.Building.Covers(cell))
+            if (view.IsReady && view.Holds(new(x, z)))
             {
                 var place = view.Transform.AffineInverse() * new Vector3(x, view.Position.Y, z);
                 return view.Building.Role != Role.Water && view.Model.Room.HasPoint(new(place.X, place.Z)) && place.Z < view.Model.Places["Door"].Origin.Z ? id : null;

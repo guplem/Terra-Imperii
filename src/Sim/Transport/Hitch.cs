@@ -32,7 +32,7 @@ public static class Hitch
     public static Position Behind(World world, Ways roads, Position wheels, Position leader, int pole)
     {
         var goal = Follow(wheels, leader, pole);
-        if (roads.IsOpen(world, Cell.Of(wheels), Cell.Of(goal)))
+        if (roads.IsOpenToWalls(world, Cell.Of(wheels), Cell.Of(goal), false) && !roads.IsBehindWall(world, wheels, goal))
         {
             return goal;
         }

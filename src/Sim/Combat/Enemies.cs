@@ -73,7 +73,7 @@ public static class Targets
         for (var way = step; way < length + step; way += step)
         {
             var cell = Cell.Of(way < length ? aim.Ahead(from, way) : to);
-            if (!ways.IsOpen(world, last, cell))
+            if (!ways.IsOpenToWalls(world, last, cell, false) || ways.IsBehindWall(world, from, way < length ? aim.Ahead(from, way) : to))
             {
                 return false;
             }

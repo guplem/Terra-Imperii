@@ -73,8 +73,8 @@ public static class Fells
 
     /// <summary>The place is in the building or in its yard.</summary>
     internal static bool IsNear(Building building, Cell cell) =>
-        cell.C >= building.Column - Yard && cell.C < building.Column + building.Columns + Yard
-        && cell.R >= building.Row - Yard && cell.R < building.Row + building.Rows + Yard;
+        building.Bounds is var box && cell.C >= box.Column - Yard && cell.C < box.Column + box.Columns + Yard
+        && cell.R >= box.Row - Yard && cell.R < box.Row + box.Rows + Yard;
 
     /// <summary>A new building takes its ground, and people take the young trees out of its yard. A road or a square has no yard.</summary>
     internal static void Clear(World world, Building building) =>

@@ -360,7 +360,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 Choose(type, EffortWords.After(EffortOf(type)));
                 break;
             case Command.BuildAnother:
-                Hold(Culture.DesignOf(world, world.Get<Building>(new(selected[0]))));
+                var model = world.Get<Building>(new(selected[0]));
+                Hold(Culture.DesignOf(world, model));
+                Turned?.Invoke(model.Degrees);
                 break;
             default:
                 Finish(command, selected);

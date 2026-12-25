@@ -324,7 +324,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void The_workplaces_of_a_good_come_before_the_building_that_costs_it()
     {
-        var builders = (Civilization)202;
+        var builders = (Civilization)212;
         PeopleKinds.Add(builders, new(
             new()
             {

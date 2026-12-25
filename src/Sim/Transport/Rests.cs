@@ -20,7 +20,8 @@ public static class Rests
             return true;
         }
         var wheels = Cell.Of(world.Get<Position>(entity));
-        return wheels.C >= home.Column - 2 && wheels.R >= home.Row - 2 && wheels.C <= home.Column + home.Columns + 1 && wheels.R <= home.Row + home.Rows + 1
+        var box = home.Bounds;
+        return wheels.C >= box.Column - 2 && wheels.R >= box.Row - 2 && wheels.C <= box.Column + box.Columns + 1 && wheels.R <= box.Row + box.Rows + 1
             && Apart(wheels, home.Entrance) > 1;
     }
 
@@ -52,9 +53,10 @@ public static class Rests
             }
         }
         (Cell Cell, int Cost)? best = null;
-        for (var r = home.Row - 1; r <= home.Row + home.Rows; r++)
+        var box = home.Bounds;
+        for (var r = box.Row - 1; r <= box.Row + box.Rows; r++)
         {
-            for (var c = home.Column - 1; c <= home.Column + home.Columns; c++)
+            for (var c = box.Column - 1; c <= box.Column + box.Columns; c++)
             {
                 var cell = new Cell(c, r);
                 var cost = CostMap.Straight(cell, home.Entrance);

@@ -78,7 +78,7 @@ internal sealed class HomePeople(GameClock clock, CityView city)
         var id = FamilyWords.HomeOf(world, person.Id);
         var isHere = id != 0 && (deed != Deed.Wait || (world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Warm))
             && (deed != Deed.Sleep || act?.Target == id);
-        return isHere && city.Views.TryGetValue(id, out var view) && view.IsReady && view.Building.Covers(new Cell((int)(at.X / 2), (int)(at.Y / 2)))
+        return isHere && city.Views.TryGetValue(id, out var view) && view.IsReady && view.Holds(at)
             ? view
             : null;
     }

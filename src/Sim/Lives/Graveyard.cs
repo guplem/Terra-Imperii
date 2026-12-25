@@ -137,7 +137,7 @@ internal sealed class Graveyard
     private bool IsQuiet(Cell first)
     {
         var (wide, deep) = (InARow * Step, Rows * Step);
-        return _buildings.All(building =>
+        return _buildings.Select(building => building.Bounds).All(building =>
             first.C - Quiet > building.Column + building.Columns || building.Column > first.C + wide + Quiet
             || first.R - Quiet > building.Row + building.Rows || building.Row > first.R + deep + Quiet);
     }

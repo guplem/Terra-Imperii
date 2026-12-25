@@ -22,6 +22,10 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
+        if (@event is InputEventKey { Pressed: false } up && Keyboard.Choice.At(Keyboard.NameOf(up), KeyTime.Placing) == KeyActions.Rotate)
+        {
+            placer.LetGo();
+        }
         if (@event is InputEventKey { Pressed: true, Echo: false } key && Use(key))
         {
             GetViewport().SetInputAsHandled();
@@ -76,7 +80,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             var held = Keyboard.Choice.At(name, KeyTime.Placing);
             if (held == KeyActions.Rotate)
             {
-                placer.Rotate(1);
+                placer.Press(isBack ? -1 : 1);
                 return true;
             }
             if (held == KeyActions.GoToStone)

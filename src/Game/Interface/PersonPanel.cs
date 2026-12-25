@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Play.Fights;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -139,9 +140,9 @@ internal sealed partial class SelectionPanel
         var row = Style.Row(Style.Near);
         foreach (var (first, sign) in NeedWords.Bars(World, id).Zip((Sign[])[Sign.Food, Sign.Water, Sign.Sleep, Sign.Warmth]))
         {
-            var bar = new NeedLine(sign);
+            var bar = Meter.Of(sign);
             NeedBar Now() => NeedWords.Bars(World, id).FirstOrDefault(need => need.Name == first.Name) ?? first;
-            _mind.Add(() => bar.Set(Now().Share, Now().Level));
+            _mind.Add(() => bar.Set(MeterState.Of(Now().Share, Now().Level)));
             row.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
         }
         return row;

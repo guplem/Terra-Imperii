@@ -70,6 +70,10 @@ window.spanish = {
     "Algunos lugares son ricos en piedra. El cercano es pequeño, y los mejores quedan a una larga caminata. Duran muchos años, pero no para siempre, y tu vecino también los mira.",
   "zones.alt":
     "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",
+  "angles.title": "Cada casa mira a donde quieras",
+  "angles.text":
+    "Gira un edificio al ángulo que quieras. Sigue un camino o la curva de un río, o ponlo pared con pared con su vecino. La aldea crece como tú decidas.",
+  "angles.alt": "Una aldea con la luz de la tarde. Cada casa mira a otro lado y la gente camina entre ellas.",
   "canal.title": "Lleva el río hasta tu campo",
   "canal.text":
     "Cada tierra tiene su propia lluvia, y algunos años son secos. Arrastra una línea desde el río hasta tu campo, y tu gente cava el canal. La tierra seca se vuelve verde a su lado.",

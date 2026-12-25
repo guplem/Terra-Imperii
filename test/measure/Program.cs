@@ -30,6 +30,7 @@ if (Option("costs", 0) is var games and > 0)
     Costs.Print(games, Option("first", 1), Option("years", 3), args.Contains("--all"));
     return;
 }
+GrownCity.Slanted = Option("slanted", 0);
 int[] sizes = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal)).Select(word => int.Parse(word, CultureInfo.InvariantCulture))];
 foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {

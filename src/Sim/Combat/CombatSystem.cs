@@ -192,10 +192,10 @@ public sealed class CombatSystem(Ways ways) : ISystem
         const int look = Land.CellSize / 4;
         for (var way = 0; way <= most; way += look)
         {
-            var cell = Cell.Of(aim.Ahead(from, way));
+            var at = aim.Ahead(from, way);
             foreach (var (building, place) in world.All<Building>())
             {
-                if (!place.Kind.Open && place.Covers(cell) && !world.Has<Site>(building))
+                if (!place.Kind.Open && place.Holds(at) && !world.Has<Site>(building))
                 {
                     return way - 1;
                 }

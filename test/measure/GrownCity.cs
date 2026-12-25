@@ -35,6 +35,11 @@ internal static class GrownCity
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
+    /// <summary>With 3, each third building stands at its own angle. With 0, all look straight to one side.</summary>
+    public static int Slanted { get; set; }
+
+    private static int _found;
+
     /// <param name="people">The people of the city.</param>
     /// <param name="vision">What each city sees, or null for all.</param>
     /// <param name="neighbors">How many cities the computer leads.</param>
@@ -90,7 +95,7 @@ internal static class GrownCity
         {
             return;
         }
-        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn));
+        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn, Slant: home.Slant));
         var door = home.Entrance;
         OrderSystem.Give(world, new PlaceRoad(new(Enumerable.Range(0, 8).Select(i => new Cell(door.C + i, door.R)))));
     }
@@ -165,10 +170,10 @@ internal static class GrownCity
         var place = Find(world, middle, type, city) ?? throw new InvalidOperationException($"The map has no place for a {type}.");
         if (type != BuildingType.Farm)
         {
-            return Own(world, Village.Put(world, type, new(place.Column, place.Row), place.Turn), city);
+            return Own(world, Village.Put(world, place, city), city);
         }
         var field = Farms.Suggest(world, place, FieldCells);
-        var farm = Own(world, Village.Put(world, type, new(place.Column, place.Row), place.Turn), city);
+        var farm = Own(world, Village.Put(world, place, city), city);
         Farms.AddField(world, farm, field);
         return farm;
     }
@@ -198,16 +203,18 @@ internal static class GrownCity
                 if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, city) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
-                    return place;
+                    var slanted = Slanted > 0 && _found++ % Slanted == 0 ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
+                    if (slanted == place || (others.All(other => HasLane(slanted, other)) && Placement.Check(world, slanted, city) == Refusal.None))
+                    {
+                        return slanted;
+                    }
                 }
             }
         }
         return null;
     }
 
-    private static bool HasLane(Building place, Building other) =>
-        place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
-        || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+    private static bool HasLane(Building place, Building other) => place.Bounds.HasLane(other.Bounds);
 
     private static void Fill(World world, Entity entity, BuildingType type)
     {
