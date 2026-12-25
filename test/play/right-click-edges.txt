@@ -47,5 +47,5 @@ let-go
 press Store
 let-go
 expect deeds:3
-key Period
+key .
 expect deeds:0
