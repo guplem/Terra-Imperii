@@ -120,7 +120,7 @@ A job has a target. The target is a place or another entity. [P]
 - Free people visit the market, the temple, the well and friends, and children play near home. After the work, each adult goes out once, except in winter. Then the family sits at its fire. The player can also send them with a right click. In winter, a visitor turns back in time to be home at bedtime. An order also counts at night, but only as long as the person is warm enough for the way back. [A]
 - Work comes first. A visitor on the way turns around for it. Who is already at a stall or prays ends that first, for at most 18 seconds. [A]
 - The joy comes from the visit and not from the building. It lasts three and a half days, so it carries a person over the winter day. A market or a temple that is far from home helps less, and the mood says so. [A]
-- The stalls show the bread, grain, flour, tools and water that the city has. It is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
+- The stalls show the bread, grain, flour, tools and water that the city has. Before coins it is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
 - New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
 - Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
@@ -203,7 +203,7 @@ A job has a target. The target is a place or another entity. [P]
 - Hunger and cold can cost the player a city. [P]
 - People work in the stores as carriers. They fetch goods from the places that make them, first what a store lacks most. [P] A small village has one carrier, and free people carry too. [A] (#329)
 - Everything has a limit: homes, stores, the places that make goods, and what a person carries. Each store has a least and a most of each good, and the player can change both. [P] (#323) The city proposes numbers that work, so a player who never opens them has a good city. The winter wood of the homes always goes first. [A]
-- Below its least, people bring a good. Above its most, a place takes none, and a store gives the rest to another one. A least never holds goods back: homes, sites and workshops can always take from a store. Only another store cannot. A trade that the player accepted always finds room, also over the most. [A]
+- Below its least, people bring a good. Above its most, a place takes none, and a store gives the rest to another one. A least never holds goods back: homes, sites and workshops can always take from a store. Only another store cannot, and with coins the sale to families stops at the least too. A trade that the player accepted always finds room, also over the most. [A]
 - The goal of the city is the sum of its stores. The stores with the numbers of the city share what the player did not ask for elsewhere. Loose goods go first to the store with too little, and only a number of the player moves goods from store to store. When the player fixed all stores, only these numbers count. [A]
 - Each good in a store or a workshop is one bar with two marks. A click opens it, and the player moves the marks. One button gives the numbers back to the city, and one gives them to all stores. The numbers of a home and a site cannot change. [A]
 - Some stores are for special goods, and have more room for them. [P] (#347)
@@ -250,16 +250,20 @@ A job has a target. The target is a place or another entity. [P]
 The person wants to explore this part. [P] The coins come with #408, #353, #354 and #355, and reach the player only when #357 turns them on.
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
-- The player has a budget and taxes, and the taxes pay for the work. The player sets the taxes, and they can make people less happy. [P] The tax is a percent of the savings, each evening. [A] (#354)
-- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time, always for two people, so that two places are easy to compare. One site can go first, and only a hungry or cold home comes before it. An empty chest never stops a site: all earn less. [A] (#408)
-- People buy in shops, and never in a public store. Public stores feed the sites and the shops. What lies in a home is private. [P] The city has one chest: no coins move between a store and a shop, and a shop has no purse of its own. [A]
-- A home with no shop near gets plain food and winter wood from the city for nothing, but no comforts. A small stall is the answer. [A] (#353)
-- New coins come only when the city has more families than ever before, never for a building. [A]
+- All buildings belong to the city, and nobody owns a business. Its one chest pays the people who gather, carry and build, and the coins of each sale go back to it. Carriers do not pay for what they carry, for now. [P]
+- The player chooses the prices and the pay. [P] The page of the chest has five controls at most: the price of food, of firewood and of comforts, the pay of a day, and the tax. Prices and pay have three steps, 20% apart. The coins are small, so that each step is a whole number: a loaf costs 4 and a full day pays 40. [A] (#354)
+- The tax is optional and starts at none. [P] Its steps are none, 2%, 5% and 10% of the savings each evening. Comforts take its place, so coins stay off until comforts exist. [A] (#354, #357)
+- High prices and low pay cost joy and new families. [P] This works through the mood. The good mood from money has a limit. [A]
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time, always for two people, so that two places are easy to compare. One site can go first, and only a hungry or cold home comes before it. An empty chest never stops a site: all earn less, daily work comes first, and each site keeps one builder. [A] (#408, #353)
+- A market is a store that sells, and there can also be stores for wood or for building goods. [P] Each store has one switch, "Sells to families", and needs one seller. The market always sells food, and only the market gives joy. Workshops do not sell, but the tavern will. The least of each good is for sites, tools and the winter, and only the rest is for sale. [A] (#353)
+- What lies in a home is private. [P]
+- A home with no store that sells near gets plain food and winter wood from the city for nothing, but no comforts. [A] (#353)
+- The city has 400 coins for each family. When a new family leaves fewer, the city makes the difference. It never makes coins for a building. [A]
 - A city must not work only because its buildings stand. The player manages it, calmly and step by step. [P]
-- The city begins with a common store. Coins come when the first market has a seller and bread, and only together with taxes and something nice to buy. [A]
-- The person thought of pay for each log. We chose pay for time, so that slow people do not get poor. The screen says about what one unit costs. [A]
-- People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. An empty purse kills nobody. [A]
-- Nobody owns a business: all belong to the player. Carriers do not pay for what they carry, for now. [P]
+- The city begins with a common store. Pay begins when the first market has a seller and bread, and the sale one day later, with a small feast. The player gets coins only together with the page of the chest and the first comforts. [A]
+- The person thought of pay for each log. We chose pay by the day, so that slow people do not get poor. The screen says what one unit cost yesterday. Carriers get the same pay, shown apart. "First: gather, carry or build" pays a quarter more and brings people there. [A]
+- People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. Nobody starves or freezes because of coins. [A]
+- A person can have a dream, such as a warm cloak. A bar shows the savings for it, and the story of the life says when the person bought it. [A] (#357)
 - When a family splits, a part of its money goes with the person who leaves. [P] This happens at the wedding. [A]
 - Later there are places to eat outside of the home. [P] (#363)
 
