@@ -14,6 +14,11 @@ public static class CarrierWords
     public static string Of(World world, Texts texts, Entity store) => !Storage.IsStore(world, store) || world.IsForeign(store.Id) ? ""
         : string.Join('\n', HireSystem.Workers(world, store).Select(carrier => texts["carrier.line", PersonWords.Name(world, texts, carrier.Id), Now(world, texts, carrier)]));
 
+    /// <summary>The people of a workplace. The city wants fewer carriers in a store than the player can give it, and the words say so.</summary>
+    public static string Count(World world, Texts texts, Entity workplace, int workers, int jobs) =>
+        Storage.IsStore(world, workplace) && StoreWork.Wanted(world, workplace) is var wanted && wanted < jobs
+            ? texts["carrier.count", workers, wanted, jobs] : texts["workers", workers, jobs];
+
     private static string Now(World world, Texts texts, Entity carrier) =>
         world.TryGet<Errand>(carrier, out var errand) && errand is { Kind: ErrandKind.Haul, To: not 0 } && errand.Good != Good.Tool && world.Has<Building>(new(errand.To))
             ? texts["carrier.brings", texts[$"units.{errand.Good}", Math.Max(errand.Amount, Carriers.Holds(world, carrier, errand.Good))], PersonWords.Where(world, texts, carrier.Id, errand.To)]

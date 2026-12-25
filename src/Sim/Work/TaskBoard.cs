@@ -23,6 +23,9 @@ internal sealed partial class TaskBoard
     private const int OwnPlace = 400;
     private const int CarriersBuild = 700;
 
+    /// <summary>The first work of a carrier is to fill the own store. Only a hungry or a cold home is louder.</summary>
+    private const int OwnFetch = 900;
+
     /// <summary>A carrier also serves the mill and the homes. So the way from the store counts much less than for a miller.</summary>
     private const int CarriersRange = 4;
     private const int OldestPile = 400;
@@ -141,7 +144,8 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
-                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isCarrier ? CarriersRange : 1);
+                    score += isCarrier && offer.To.Id == own ? -OwnFetch
+                        : offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isCarrier ? CarriersRange : 1);
                 }
                 if (score < bestScore && _ways.CanReach(_world, here, offer.Start))
                 {

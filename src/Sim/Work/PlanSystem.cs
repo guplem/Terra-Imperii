@@ -262,7 +262,7 @@ internal sealed class Planner
     {
         var place = good == Goods.Good.Tool && hands.ToolHome != 0 ? hands.ToolHome : job?.Workplace ?? 0;
         var into = _world.TryGet<Building>(new(place), out var building)
-            && (good == Goods.Good.Tool || building.Kind.Gathers == good)
+            && (good == Goods.Good.Tool || (building.Kind.Gathers == good && (home is null || building.Role != Role.Wood)))
             && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(place)

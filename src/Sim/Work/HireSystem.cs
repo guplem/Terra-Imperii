@@ -112,9 +112,9 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
     // nobody whom the player locked or leads now.
-    private static void Move(World world, Openings openings)
+    private static void Move(World world, Openings openings, bool withStores = true)
     {
-        if (openings.Best(true, true, true) is not { } best)
+        if (openings.Best(true, withStores, true) is not { } best)
         {
             return;
         }
@@ -126,6 +126,12 @@ public sealed class HireSystem(Ways ways) : ISystem
                 Give(world, Nearest(world, movers, best), best);
                 return;
             }
+        }
+        if (best.IsStore)
+        {
+            // Nobody can leave for the store, and another place still can get somebody.
+            Move(world, openings, false);
+            return;
         }
         if (!openings.IsUrgent(best))
         {

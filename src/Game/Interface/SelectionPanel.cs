@@ -229,7 +229,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             {
                 row.AddChild(new EmptyPlace());
             }
-            row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], Style.Small, Style.SoftInk));
+            row.AddChild(Style.Text(CarrierWords.Count(World, Texts, building, workers.Count, jobs), Style.Small, Style.SoftInk));
         });
         return row;
     }
