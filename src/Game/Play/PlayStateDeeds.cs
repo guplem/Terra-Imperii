@@ -135,6 +135,11 @@ internal sealed partial class PlayState
     private Foreseen? Tell(Aim aim)
     {
         var words = SmartClick.Words(texts);
+        if (Selection.Active(world) is [var only] && only == aim.Target)
+        {
+            // Nobody goes to where they are.
+            return null;
+        }
         if (aim.Target == 0 && Mode != Mode.Bringing && Sights.Of(world, Ownership.FirstCity, PlaceOf(aim)) == View.Unknown)
         {
             return new(words.IntoTheUnknown(), 0);

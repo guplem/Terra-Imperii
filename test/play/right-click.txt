@@ -17,7 +17,6 @@ move tree
 wait 0.4
 expect tells:Cut_this
 expect tells:Then_brings_2_logs
-shot tree.png
 right tree
 expect answer:order.chop
 expect silent
@@ -35,7 +34,6 @@ look WoodCamp
 move WoodCamp
 wait 0.4
 expect tells:Wood_camp:_work_here_from_now_on
-shot work.png
 right WoodCamp
 key Space
 until job:WoodCamp 5
@@ -65,7 +63,6 @@ press Store
 expect deeds:3
 expect whole
 expect silent
-shot list.png
 let-go
 expect deeds:3
 click part:Deedput
@@ -95,16 +92,13 @@ click free-hands
 expect selected:1
 press Store
 let-go part:Deedtake
-shot goods.png
 click part:DeedWood
 click part:Deed2
 expect deeds:2
-shot place.png
 click part:Deedplace
 expect mode:Bringing
 move 690,235
 wait 0.4
-shot bring.png
 expect tells:Bring_2_logs_to...
 look newest-site
 move newest-site
@@ -124,7 +118,6 @@ move 690,235
 move newest-site
 wait 0.4
 expect tells:Build:_Hut
-shot site.png
 
 # A group: how many do what.
 key Esc
@@ -135,7 +128,6 @@ shift-click other-person
 move tree
 wait 0.4
 expect tells:Then_2_people_bring
-shot group.png
 
 # "Give work" says the same words.
 key R

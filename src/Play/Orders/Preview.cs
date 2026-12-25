@@ -42,7 +42,8 @@ public sealed class Preview<T>
     /// <param name="ask">The rules. It is the same function as for the click.</param>
     public T? Look(Question? question, double now, Func<T?> ask)
     {
-        if (question is not { } next || _question is not { } before || !next.IsSameThing(before))
+        // Bare ground is one large thing, so after a click there another cell is new.
+        if (question is not { } next || _question is not { } before || !next.IsSameThing(before) || (_isUsed && next.Target == 0 && next.Cell != before.Cell))
         {
             (_question, _since, _isUsed, Shown) = (question, now, false, null);
             return null;

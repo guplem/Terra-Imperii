@@ -47,5 +47,13 @@ public sealed class PreviewTests
         Assert.Null(Look(12));
         Look(13, 8);
         Assert.NotNull(Look(13.5, 8));
+
+        // Another place on bare ground is enough.
+        Look(14, 0);
+        Assert.NotNull(Look(14.5, 0));
+        _preview.Use();
+        Assert.Null(Look(15, 0));
+        Assert.Null(Look(15.1, 0, 2));
+        Assert.NotNull(Look(15.4, 0, 2));
     }
 }
