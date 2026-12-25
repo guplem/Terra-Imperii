@@ -107,8 +107,9 @@ internal sealed partial class MeterBar : Control
     {
         var top = (Size.Y - High) / 2;
         Fill(this, new(0, top, Size.X, High), Style.HollowDark);
-        if (_state.Share > 0)
+        if (_state.Share > 0 || _state.Need is not null)
         {
+            // A need at its end keeps a small red part, so the player sees the danger.
             Fill(this, new(0, top, Mathf.Max(3, Size.X * _state.Share), High), _state.Need is { } level ? Style.BarOf(level) : Style.Terracotta);
         }
         if (_state.Least > 0)
