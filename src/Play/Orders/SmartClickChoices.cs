@@ -22,7 +22,7 @@ public sealed record Choice(string Key, Response? Response);
 /// <param name="From">A store, a workplace or a pile.</param>
 /// <param name="Good">The good.</param>
 /// <param name="Each">The most units for each person.</param>
-public sealed record Wish(int From, Good Good, int Each);
+public sealed record Portion(int From, Good Good, int Each);
 
 /// <summary>All actions of one place, for the list of a long right click.</summary>
 public sealed partial class SmartClick
@@ -109,18 +109,18 @@ public sealed partial class SmartClick
             : null;
 
     /// <summary>The people share what the player wants, and each one brings a part of it to this place.</summary>
-    public Response Bring(IReadOnlyList<int> selected, Wish wish, int into)
+    public Response Bring(IReadOnlyList<int> selected, Portion portion, int into)
     {
-        var (from, to) = (new Entity(wish.From), new Entity(into));
+        var (from, to) = (new Entity(portion.From), new Entity(into));
         if (Adults(selected) is not { Length: > 0 } adults)
         {
             return Response.No(Refusal.TooYoung);
         }
-        if (Offers(wish.From).FirstOrDefault(item => item.Good == wish.Good).Amount is not (> 0 and var left))
+        if (Offers(portion.From).FirstOrDefault(item => item.Good == portion.Good).Amount is not (> 0 and var left))
         {
             return Response.No(Refusal.NothingThere);
         }
-        if (into == wish.From || !world.Has<Stock>(to))
+        if (into == portion.From || !world.Has<Stock>(to))
         {
             return Response.No("order.bring-where");
         }
@@ -128,18 +128,18 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.NotOurs);
         }
-        var room = Missing(to)[wish.Good];
+        var room = Missing(to)[portion.Good];
         if (room <= 0)
         {
-            return Response.No(Storage.Limit(world, to, wish.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
+            return Response.No(Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
         }
         List<Order> orders = [];
         foreach (var id in adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to))))
         {
-            var amount = Math.Min(Math.Min(wish.Each, Load(id, wish.Good)), Math.Min(left, room));
+            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(left, room));
             if (amount > 0)
             {
-                orders.Add(new Send(id, new(ErrandKind.Haul, into, wish.From, wish.Good, amount)));
+                orders.Add(new Send(id, new(ErrandKind.Haul, into, portion.From, portion.Good, amount)));
                 (left, room) = (left - amount, room - amount);
             }
         }

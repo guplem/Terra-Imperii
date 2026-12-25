@@ -41,6 +41,18 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
 {
     public bool IsRefused => Sign == Answer.No;
 
+    /// <summary>The things of the world that the orders touch, for the marks on the ground.</summary>
+    public IReadOnlyList<int> Touched =>
+    [
+        .. Orders.SelectMany(order => order switch
+        {
+            Send send => (int[])[send.Errand.To, send.Errand.From],
+            AssignJob job => [job.Workplace],
+            GoOut visit => [visit.Building],
+            _ => [],
+        }).Where(id => id != 0).Distinct(),
+    ];
+
     /// <summary>Two rows that say the same are equal, so the screen draws them again only after a change.</summary>
     public bool Says(Foretold? other) => other is not null && (Sign, Title, Result, IsQuiet) == (other.Sign, other.Title, other.Result, other.IsQuiet);
 }
@@ -85,6 +97,14 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         "order.no-way", "order.no-store", "order.site-waits", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
         "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need",
     ];
+
+    /// <summary>A walk to a place that nobody saw yet. The pointer must not tell what is there.</summary>
+    public Foretold IntoTheUnknown() => new(Answer.Go, texts["deed.go"], "", Lasts.Go, [], true);
+
+    /// <summary>The row for goods that look for a place.</summary>
+    public Foretold Of(Portion portion, Response? response, int target) => response is { Answer: not Answer.No }
+        ? Of(response, target)
+        : new(Answer.Carry, texts["deed.bring-to", texts[$"units.{portion.Good}", portion.Each]], target == 0 || response is null ? "" : texts[response.Text], Lasts.Once, []);
 
     /// <summary>The row for an answer to a click on this target.</summary>
     /// <param name="response">The answer.</param>

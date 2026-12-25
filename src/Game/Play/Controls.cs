@@ -17,9 +17,16 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     private const float LeastDrag = 7;
     private const float EdgeOfScreen = 3;
 
+    /// <summary>Who holds the right button for this time, in seconds, sees all actions of the place.</summary>
+    private const double Hold = 0.25;
+
     private Vector2 _mouse;
     private Vector2? _leftFrom;
     private Vector2? _rightFrom;
+    private double _held;
+
+    // The list opened below this press, so its end can already choose a row.
+    private bool _isChoosing;
     private bool _isOverWorld;
     private bool _hasMouse;
 
@@ -29,6 +36,9 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         : null;
 
     public Aim Aim { get; private set; }
+
+    /// <summary>The row of the open list at a place of the screen, or -1.</summary>
+    public Func<Vector2, int> RowAt { get; set; } = _ => -1;
 
     /// <summary>The place of the pointer on the screen.</summary>
     public Vector2 Mouse => _mouse;
@@ -59,6 +69,12 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             return;
         }
         Look();
+        if (play.Deeds.IsOpen && click.Pressed && click.ButtonIndex is MouseButton.Left or MouseButton.Right)
+        {
+            // A click beside the list only closes it.
+            play.Deeds.Close();
+            return;
+        }
         switch (click)
         {
             case { ButtonIndex: MouseButton.Left, Pressed: true }:
@@ -68,10 +84,18 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 Release(click.ShiftPressed);
                 break;
             case { ButtonIndex: MouseButton.Right, Pressed: true }:
-                _rightFrom = click.Position;
+                (_rightFrom, _held) = (click.Position, 0);
                 break;
-            case { ButtonIndex: MouseButton.Right } when _rightFrom?.DistanceTo(click.Position) < LeastDrag * 2:
-                Order();
+            case { ButtonIndex: MouseButton.Right } when _isChoosing:
+                (_isChoosing, _rightFrom) = (false, null);
+                play.ChooseDeed(RowAt(click.Position));
+                break;
+            case { ButtonIndex: MouseButton.Right } when _rightFrom is { } from:
+                _rightFrom = null;
+                if (from.DistanceTo(click.Position) < LeastDrag * 2)
+                {
+                    Order();
+                }
                 break;
             case { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true, CtrlPressed: true } when play.Mode == Mode.Placing:
                 placer.Rotate(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
@@ -85,11 +109,16 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         if (play.Mode == Mode.Leading)
         {
             marks.Hover = play.City.Hovered = 0;
+            marks.Touched = [];
+            play.Foresee(null, delta);
             return;
         }
         _isOverWorld = _hasMouse && IsWorldAtMouse();
         Look();
-        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork or Mode.Attacking;
+        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork or Mode.Attacking or Mode.Bringing && !play.Deeds.IsOpen;
+        play.Foresee(_isOverWorld && Box is null && !Passage.IsBusy ? Aim : null, delta);
+        marks.Touched = play.Foreseen?.Deed.Touched ?? [];
+        Wait(delta);
         marks.Hover = isAiming && !IsRoad(Aim.Target) ? Aim.Target : 0;
         play.City.Hovered = marks.Hover;
         if (_isOverWorld)
@@ -99,7 +128,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         Push((float)delta);
         Input.SetDefaultCursorShape(play.Mode switch
         {
-            Mode.GivingWork or Mode.Attacking => Input.CursorShape.PointingHand,
+            Mode.GivingWork or Mode.Attacking or Mode.Bringing => Input.CursorShape.PointingHand,
             Mode.Placing => Input.CursorShape.Cross,
             _ => Input.CursorShape.Arrow,
         });
@@ -108,6 +137,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     /// <summary>Stops the box or the drag of this moment. It is true when there was one.</summary>
     public bool Cancel()
     {
+        if (play.Deeds.IsOpen)
+        {
+            play.Deeds.Back();
+            return true;
+        }
         var had = placer.IsDragging || Box is not null;
         _leftFrom = null;
         placer.End();
@@ -143,8 +177,8 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             case Mode.Placing:
                 Build(isShift);
                 break;
-            case Mode.GivingWork or Mode.Attacking:
-                GiveWork();
+            case Mode.GivingWork or Mode.Attacking or Mode.Bringing:
+                play.Order(Aim);
                 break;
             default:
                 if (box is { } area)
@@ -187,19 +221,21 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             }
             return;
         }
-        GiveWork();
+        play.Order(Aim);
     }
 
-    // The same answer for a right click and for the button "Give work".
-    private void GiveWork()
+    // A long press opens the list of all actions. A hand that moves wants something else.
+    private void Wait(double delta)
     {
-        var isAttack = play.Mode == Mode.Attacking;
-        play.SetMode(play.Mode is Mode.GivingWork or Mode.Attacking ? Mode.Normal : play.Mode);
-        var ground = new Position((int)(Aim.Ground.X * 1000), (int)(Aim.Ground.Z * 1000));
-        var active = play.Selection.Active(play.World);
-        if ((isAttack ? play.SmartClick.Attack(active, Aim.Target, ground) : play.SmartClick.At(active, Aim.Target, ground)) is { } response)
+        if (_rightFrom is not { } from || _isChoosing || play.Mode is not (Mode.Normal or Mode.Menu))
         {
-            play.Answer(response, Ground);
+            return;
+        }
+        _held += delta;
+        if (_held >= Hold && from.DistanceTo(_mouse) < LeastDrag * 2)
+        {
+            _isChoosing = play.OpenDeeds(Aim);
+            _held = _isChoosing ? 0 : double.NegativeInfinity;
         }
     }
 

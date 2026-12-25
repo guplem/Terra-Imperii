@@ -17,6 +17,9 @@ internal enum Mode
     /// <summary>The next click says whom to attack, or which place to take.</summary>
     Attacking,
 
+    /// <summary>The next click says where people bring what the player chose in the list.</summary>
+    Bringing,
+
     /// <summary>The menu chooses the new type of the selected buildings.</summary>
     Replacing,
 

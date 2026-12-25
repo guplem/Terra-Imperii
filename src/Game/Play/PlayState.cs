@@ -100,6 +100,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void SetMode(Mode mode)
     {
         Mode = mode;
+        Deeds.Close();
 
         // Only the menu takes the letters away from the camera.
         camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
@@ -154,6 +155,10 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void AfterTick()
     {
         Selection.DropGone(world);
+        if (Mode == Mode.Bringing && !HasOrders)
+        {
+            SetMode(Mode.Normal);
+        }
         var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, Mode.Attacking => Command.Attack, _ => (Command?)null };
         if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
         {

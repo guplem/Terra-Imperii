@@ -63,7 +63,7 @@ public sealed class DeedMenuTests
         Choose("take");
         Choose("Bread");
         Choose("1");
-        Assert.Equal(new Wish(store.Id, Good.Bread, 1), Choose("place")!.Wish);
+        Assert.Equal(new Portion(store.Id, Good.Bread, 1), Choose("place")!.Portion);
         Open(store);
         _menu.Back();
         Assert.False(_menu.IsOpen);

@@ -219,6 +219,10 @@ internal sealed partial class Glyph : Control
                 Line(2.8f, new(17, 16), new(20.5f, 19.5f));
                 Line(2.8f, new(7, 16), new(3.5f, 19.5f));
                 break;
+            case Sign.Feet:
+                Foot(7, 13);
+                Foot(16.5f, 7);
+                break;
             case Sign.Breath:
                 Line(2.2f, new(2, 8), new(15, 8), new(18.5f, 6.5f), new(18.5f, 3.5f), new(15.5f, 3));
                 Line(2.2f, new(4, 13), new(22, 13));

@@ -1,0 +1,59 @@
+using Godot;
+using Terra.Game.Play;
+using Terra.Play.Orders;
+using Terra.Play.Words;
+
+namespace Terra.Game.Interface;
+
+/// <summary>What a right click does, in two lines: the deed, and what follows from it. Over bare ground, only two feet.</summary>
+internal sealed partial class DeedLines : VBoxContainer
+{
+    private const float MostWide = 300;
+
+    private readonly Glyph _sign = new(Sign.Feet, 19);
+    private readonly Label _title = Style.Text("", Style.Lead, Style.Ink);
+    private readonly Label _result = Style.Text("", Style.Body, Style.SoftInk);
+    private readonly Label _more = Style.Text("", Style.Small, Style.TerracottaDark);
+    private (string, string, Answer, bool, string)? _shown;
+
+    public DeedLines()
+    {
+        Style.Quiet(this);
+        AddThemeConstantOverride("separation", 1);
+        _title.AutowrapMode = _result.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        AddChild(Style.Row(7, _sign, _title));
+        AddChild(_result);
+        AddChild(_more);
+    }
+
+    public static Sign SignOf(Answer answer) => answer switch
+    {
+        Answer.No => Sign.Warning,
+        Answer.Go => Sign.Center,
+        Answer.Carry => Sign.PutDown,
+        Answer.Fight => Sign.Attack,
+        Answer.Guard => Sign.Hold,
+        _ => Sign.Build,
+    };
+
+    /// <summary>Shows a row. It makes nothing new when the words are the same.</summary>
+    public void Show(Texts texts, Foreseen seen, bool teaches)
+    {
+        var deed = seen.Deed;
+        var more = seen.More == 0 ? "" : texts["deed.more", seen.More] + (teaches ? $" · {texts["deed.hold"]}" : "");
+        var now = (deed.Title, deed.Result, deed.Sign, deed.IsQuiet, more);
+        if (_shown == now)
+        {
+            return;
+        }
+        _shown = now;
+        (_sign.Sign, _sign.Color) = (deed.Sign == Answer.Go ? Sign.Feet : SignOf(deed.Sign), deed.IsRefused ? Style.Bad : Style.Accent);
+        _title.Visible = !deed.IsQuiet;
+        Style.Say(_title, deed.Title, MostWide);
+        _title.AddThemeColorOverride("font_color", deed.IsRefused ? Style.Bad : Style.Ink);
+        _result.Visible = deed.Result.Length > 0 && !deed.IsQuiet;
+        Style.Say(_result, deed.Result, MostWide);
+        (_more.Text, _more.Visible) = (more, more.Length > 0);
+        ResetSize();
+    }
+}

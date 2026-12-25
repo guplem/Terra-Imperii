@@ -13,7 +13,7 @@ namespace Terra.Play.Orders;
 public sealed record MenuRow(string Key, Answer Sign, string Title, string Result, bool IsOff = false);
 
 /// <summary>What the player chose: an answer to do now, or goods that still need a place.</summary>
-public sealed record Chosen(Response? Response, Wish? Wish);
+public sealed record Chosen(Response? Response, Portion? Portion);
 
 /// <summary>
 /// The list of a long right click. "Take something" opens the next steps in the same list: the good, the amount and the
@@ -93,9 +93,9 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         var key = Rows[number].Key;
         if (_each > 0)
         {
-            var wish = new Wish(_target, _good, _each);
+            var portion = new Portion(_target, _good, _each);
             Close();
-            return key == Place ? new(null, wish) : new(_responses[key], null);
+            return key == Place ? new(null, portion) : new(_responses[key], null);
         }
         if (_good != Good.None)
         {
@@ -160,10 +160,10 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
 
     private List<MenuRow> Places()
     {
-        var wish = new Wish(_target, _good, _each);
+        var portion = new Portion(_target, _good, _each);
         return
         [
-            click.Home(_selected) is { } home ? Of(Home, click.Bring(_selected, wish, home.Id)) : new(Home, Answer.No, texts["deed.row.home"], texts["deed.no-home"], true),
+            click.Home(_selected) is { } home ? Of(Home, click.Bring(_selected, portion, home.Id)) : new(Home, Answer.No, texts["deed.row.home"], texts["deed.no-home"], true),
             new(Place, Answer.Carry, texts["deed.row.place"], texts["deed.row.place.then"]),
         ];
     }

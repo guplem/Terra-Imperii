@@ -31,6 +31,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly CommandCard _commands;
     private readonly SideNotes _notes;
     private readonly PointerWords _words;
+    private readonly DeedList _deeds;
     private readonly HandPrompt _hand;
     private readonly RelationPage _relation;
     private readonly DealPage _deals;
@@ -54,6 +55,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play, _studio);
         _words = new PointerWords(play, _studio, controls, placer, height);
+        _deeds = new DeedList(play, controls);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
         _deals = new DealPage(play, _studio);
@@ -75,7 +77,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _studio.ProcessMode = ProcessModeEnum.Always;
         AddChild(_studio);
         yield return part;
-        foreach (var panel in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge])
+        foreach (var panel in (Control[])[_bars, _top, _notes, _selection, _commands, _words, _hand, _relation, _deals, _life, _knowledge, _deeds])
         {
             AddChild(panel);
             yield return part;

@@ -62,6 +62,9 @@ internal enum Sign
     Woods,
     Rock,
 
+    /// <summary>Two feet: people only go there.</summary>
+    Feet,
+
     // Of a fight.
     Attack,
     Hold,

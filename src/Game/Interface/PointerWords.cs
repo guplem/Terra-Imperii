@@ -28,6 +28,8 @@ internal sealed partial class PointerWords : Control
     private readonly Label _state = Style.Text("", Style.Body);
     private readonly Label _ground = Style.Text("", Style.Body);
     private readonly Label _left = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly DeedLines _deed = new();
+    private readonly VBoxContainer _plan;
     private readonly GoodTable _price;
     private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
@@ -43,7 +45,8 @@ internal sealed partial class PointerWords : Control
         _price = new(studio, MostWide);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plate.AddChild(Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help));
+        _plan = Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help);
+        _plate.AddChild(Style.Column(0, _plan, _deed));
         AddChild(_plate);
         play.Answered += Rise;
     }
@@ -83,12 +86,23 @@ internal sealed partial class PointerWords : Control
     private bool Fill()
     {
         (_ground.Text, _left.Text) = ("", "");
+        _deed.Visible = _play.Foreseen is { } seen && (!seen.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu);
+        _plan.Visible = !_deed.Visible;
+        if (_deed.Visible)
+        {
+            _deed.Show(Texts, _play.Foreseen!, _play.TeachesHold);
+            return true;
+        }
         switch (_play.Mode)
         {
             case Mode.GivingWork:
                 (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
                 _price.Set([]);
                 _state.AddThemeColorOverride("font_color", Style.Ink);
+                break;
+            case Mode.Bringing when _play.Portion is { } portion:
+                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["deed.bring-to", Texts[$"units.{portion.Good}", portion.Each]], "", "", Texts["deed.bring-to.help"]);
+                _price.Set([]);
                 break;
             case Mode.Attacking:
                 (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
@@ -102,7 +116,7 @@ internal sealed partial class PointerWords : Control
                 return false;
         }
         _price.Visible = _play.Mode == Mode.Placing;
-        foreach (var line in (Label[])[_wait, _ground, _left])
+        foreach (var line in (Label[])[_state, _wait, _ground, _left])
         {
             line.Visible = line.Text.Length > 0;
         }
@@ -146,8 +160,7 @@ internal sealed partial class PointerWords : Control
         box.SetContentMarginAll(4);
         box.ContentMarginLeft = box.ContentMarginRight = 10;
         plate.AddThemeStyleboxOverride("panel", box);
-        var sign = answer switch { Answer.No => Sign.Warning, Answer.Go => Sign.Center, Answer.Carry => Sign.PutDown, Answer.Fight => Sign.Attack, Answer.Guard => Sign.Hold, _ => Sign.Build };
-        plate.AddChild(Style.Row(6, new Glyph(sign, 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
+        plate.AddChild(Style.Row(6, new Glyph(DeedLines.SignOf(answer), 17, isNo ? Style.Bad : Style.Good), Style.Text(Texts[text], Style.Body, isNo ? Style.Bad : Style.Ink)));
         AddChild(plate);
 
         // A new answer replaces an old one, because the player reads only the last one.

@@ -57,6 +57,9 @@ internal sealed partial class Marks : Node3D
     /// <summary>The thing below the pointer.</summary>
     public int Hover { get; set; }
 
+    /// <summary>What a right click would touch, such as the other trees of a group.</summary>
+    public IReadOnlyList<int> Touched { get; set; } = [];
+
     public override void _Process(double delta)
     {
         // Rings on the ground belong to the view from above.
@@ -105,7 +108,7 @@ internal sealed partial class Marks : Node3D
                 Ring(place.Origin, 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
             }
         }
-        foreach (var id in _play.Selection.Items.Append(Hover).Where(id => id != 0).Distinct())
+        foreach (var id in _play.Selection.Items.Append(Hover).Concat(Touched).Where(id => id != 0).Distinct())
         {
             var kind = Kind.Of(world, id);
             if (kind.Thing is Thing.Tree or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal })
@@ -121,7 +124,7 @@ internal sealed partial class Marks : Node3D
     private void Outlines(HashSet<int> active)
     {
         var doomed = Terra.Play.Build.Waiting.Demolitions(_play.Clock.Waiting);
-        var wanted = _play.Selection.Items.Append(Hover).Concat(doomed).Where(id => _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id)).ToHashSet();
+        var wanted = _play.Selection.Items.Append(Hover).Concat(Touched).Concat(doomed).Where(id => _play.City.Views.ContainsKey(id) || _play.City.Bridges.ContainsKey(id)).ToHashSet();
         foreach (var gone in _outlines.Keys.Where(id => !wanted.Contains(id)).ToList())
         {
             _outlines[gone].QueueFree();

@@ -26,6 +26,13 @@ internal sealed partial class Glyph
         Fill(new(x, top), new(x + (half * 0.92f), middle - (half * 0.4f)), new(x - (half * 0.92f), middle - (half * 0.4f)));
     }
 
+    // The print of a shoe: the front, and the heel below it.
+    private void Foot(float x, float y)
+    {
+        Fill([.. Enumerable.Range(0, 14).Select(i => new Vector2(x, y) + (Vector2.FromAngle(Mathf.Tau * i / 14) * new Vector2(3.3f, 5.2f)))]);
+        DrawCircle(new(x, y + 8), 2.6f, _color, true, -1, true);
+    }
+
     private void Moon()
     {
         List<Vector2> edge = [];
