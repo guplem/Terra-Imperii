@@ -43,6 +43,20 @@ public sealed class HireSystem(Ways ways) : ISystem
     public static IReadOnlyList<Entity> Workers(World world, Entity workplace) =>
         [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
 
+    /// <summary>
+    /// The workers who lose their place when the player gives a job here to these people. Who has the job by an order
+    /// stays, and also a person whom the player leads. The screen shows them before the click.
+    /// </summary>
+    public static IReadOnlyList<Entity> Leavers(World world, Entity workplace, IReadOnlyCollection<int> newcomers)
+    {
+        Entity[] others = [.. Workers(world, workplace).Where(worker => !newcomers.Contains(worker.Id))];
+        return
+        [
+            .. others.Where(worker => !world.Get<Job>(worker).ByOrder && !world.Has<Controlled>(worker))
+                .Take(Math.Max(0, others.Length + newcomers.Count - world.Get<Building>(workplace).Kind.Jobs)),
+        ];
+    }
+
     private void Hire(World world, int city)
     {
         var adults = 0;

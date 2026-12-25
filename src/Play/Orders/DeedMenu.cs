@@ -1,0 +1,172 @@
+using Terra.Play.Words;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+
+namespace Terra.Play.Orders;
+
+/// <summary>One row of the list.</summary>
+/// <param name="Key">The same action has the same key at each look.</param>
+/// <param name="Sign">The sign of the action.</param>
+/// <param name="Title">The deed.</param>
+/// <param name="Result">The consequence, or the reason why it is not possible.</param>
+/// <param name="IsOff">The player can read it, but not choose it.</param>
+public sealed record MenuRow(string Key, Answer Sign, string Title, string Result, bool IsOff = false);
+
+/// <summary>What the player chose: an answer to do now, or goods that still need a place.</summary>
+public sealed record Chosen(Response? Response, Wish? Wish);
+
+/// <summary>
+/// The list of a long right click. "Take something" opens the next steps in the same list: the good, the amount and the
+/// place. The game goes on while it is open, so a row that is no longer possible turns grey and stays where it is.
+/// </summary>
+public sealed class DeedMenu(Texts texts, SmartClick click)
+{
+    private const string Place = "place";
+    private const string Home = "home";
+    private const string More = "more";
+
+    private int[] _selected = [];
+    private int _target;
+    private Position _ground = new(0, 0);
+    private Good _good;
+    private int _each;
+    private int _page;
+    private Dictionary<string, Response?> _responses = [];
+
+    public bool IsOpen { get; private set; }
+
+    public IReadOnlyList<MenuRow> Rows { get; private set; } = [];
+
+    /// <summary>Opens the list. It is false when there is nothing to choose: then a quick click does the same.</summary>
+    public bool Open(IReadOnlyList<int> selected, int target, Position ground)
+    {
+        (_selected, _target, _ground, _good, _each, _page) = ([.. selected], target, ground, Good.None, 0, 0);
+        Rows = Now();
+        IsOpen = Rows.Count > 1;
+        return IsOpen;
+    }
+
+    public void Close() => (IsOpen, Rows) = (false, []);
+
+    /// <summary>One step back: from the amounts to the goods, and from the first list to the city.</summary>
+    public void Back()
+    {
+        if (_each > 0)
+        {
+            _each = 0;
+        }
+        else if (_good != Good.None)
+        {
+            _good = Good.None;
+        }
+        else if (_page > 0)
+        {
+            _page = 0;
+        }
+        else
+        {
+            Close();
+            return;
+        }
+        Rows = Now();
+    }
+
+    /// <summary>Asks the rules again. Each row keeps its place.</summary>
+    public void Refresh()
+    {
+        if (!IsOpen)
+        {
+            return;
+        }
+        var now = Now().ToDictionary(row => row.Key);
+        Rows = [.. Rows.Select(row => now.GetValueOrDefault(row.Key) ?? row with { IsOff = true, Result = texts["deed.row.gone"] })];
+    }
+
+    /// <summary>The player chose a row. It is null when the list shows its next step or the row is not possible.</summary>
+    public Chosen? Choose(int number)
+    {
+        Refresh();
+        if (number < 0 || number >= Rows.Count || Rows[number].IsOff)
+        {
+            return null;
+        }
+        var key = Rows[number].Key;
+        if (_each > 0)
+        {
+            var wish = new Wish(_target, _good, _each);
+            Close();
+            return key == Place ? new(null, wish) : new(_responses[key], null);
+        }
+        if (_good != Good.None)
+        {
+            _each = int.Parse(key, System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else if (_page > 0)
+        {
+            (_good, _page) = key == More ? (Good.None, _page + 1) : (Enum.Parse<Good>(key), _page);
+        }
+        else if (key == SmartClick.TakeKey)
+        {
+            _page = 1;
+        }
+        else
+        {
+            var response = _responses[key];
+            Close();
+            return new(response, null);
+        }
+        Rows = Now();
+        return null;
+    }
+
+    private List<MenuRow> Now()
+    {
+        _responses = [];
+        return _each > 0 ? Places() : _good != Good.None ? Amounts() : _page > 0 ? Goods() : Actions();
+    }
+
+    private List<MenuRow> Actions() => [.. click.All(_selected, _target, _ground).Select(choice => Of(choice.Key, choice.Response))];
+
+    private MenuRow Of(string key, Response? response)
+    {
+        _responses[key] = response;
+        if (response is null)
+        {
+            return new(key, Answer.Carry, texts["deed.row.take"], texts["deed.row.take.then"]);
+        }
+        var told = click.Words(texts).Of(response, _target, _selected.Length);
+        return told.IsRefused
+            ? new(key, Answer.No, key == SmartClick.First ? told.Title : texts[$"deed.row.{key}"], key == SmartClick.First ? "" : told.Title, true)
+            : new(key, told.Sign, told.Title, told.Result);
+    }
+
+    // More goods than rows go on the next page, and after the last page comes the first one.
+    private List<MenuRow> Goods()
+    {
+        var all = click.Offers(_target);
+        if (all.Count <= SmartClick.MostChoices)
+        {
+            return [.. all.Select(Of)];
+        }
+        const int each = SmartClick.MostChoices - 1;
+        var page = (_page - 1) % ((all.Count + each - 1) / each);
+        return [.. all.Skip(page * each).Take(each).Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
+
+        MenuRow Of((Good Good, int Amount) item) => new($"{item.Good}", Answer.Carry, Upper(texts[$"good.{item.Good}"]), texts["deed.good.there", texts[$"units.{item.Good}", item.Amount]]);
+    }
+
+    private List<MenuRow> Amounts() =>
+        [.. click.Amounts(_selected, _target, _good).Select(amount => new MenuRow($"{amount}", Answer.Carry, texts[$"units.{_good}", amount], _selected.Length > 1 ? texts["deed.each"] : ""))];
+
+    private List<MenuRow> Places()
+    {
+        var wish = new Wish(_target, _good, _each);
+        return
+        [
+            click.Home(_selected) is { } home ? Of(Home, click.Bring(_selected, wish, home.Id)) : new(Home, Answer.No, texts["deed.row.home"], texts["deed.no-home"], true),
+            new(Place, Answer.Carry, texts["deed.row.place"], texts["deed.row.place.then"]),
+        ];
+    }
+
+    private static string Upper(string name) => name[..1].ToUpperInvariant() + name[1..];
+}

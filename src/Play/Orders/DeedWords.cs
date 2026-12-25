@@ -1,0 +1,230 @@
+using Terra.Play.Selections;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
+using Terra.Sim.Core;
+using Terra.Sim.Forests;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Orders;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+using Terra.Sim.Work;
+
+namespace Terra.Play.Orders;
+
+/// <summary>For how long an order counts.</summary>
+public enum Lasts : byte
+{
+    Once,
+
+    /// <summary>Until the player changes it.</summary>
+    FromNowOn,
+
+    /// <summary>A walk, and then a short wait.</summary>
+    Go,
+}
+
+/// <summary>
+/// One action before it happens: what it is, and what follows from it. The pointer, the list of a long click and later the
+/// direct control show the same row, so it knows nothing about a mouse.
+/// </summary>
+/// <param name="Sign">The sign of the action, or No.</param>
+/// <param name="Title">The deed.</param>
+/// <param name="Result">The consequence. It is empty when a refusal says all.</param>
+/// <param name="Lasts">For how long it counts.</param>
+/// <param name="Orders">What the rules get. A refusal has none.</param>
+/// <param name="IsQuiet">A walk over bare ground, which needs no words.</param>
+public sealed record Foretold(Answer Sign, string Title, string Result, Lasts Lasts, IReadOnlyList<Order> Orders, bool IsQuiet = false)
+{
+    public bool IsRefused => Sign == Answer.No;
+
+    /// <summary>Two rows that say the same are equal, so the screen draws them again only after a change.</summary>
+    public bool Says(Foretold? other) => other is not null && (Sign, Title, Result, IsQuiet) == (other.Sign, other.Title, other.Result, other.IsQuiet);
+}
+
+/// <summary>
+/// Says in words what an answer to a click will do. The words come from the orders and the rules, so they cannot promise
+/// another thing.
+/// </summary>
+public sealed class DeedWords(World world, Texts texts, Ways ways)
+{
+    private delegate (string Title, string Result) Row(DeedWords words, Response response, int target);
+
+    // Each answer that sends somebody has its words here. A test names an `order.*` key that is in no list.
+    private static readonly Dictionary<string, (Lasts Lasts, Row Row)> Rows = new()
+    {
+        ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Say("deed.go.then", response))),
+        ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
+        ["order.clear"] = (Lasts.Once, (words, _, _) => (words.Say("deed.clear"), words.Say("deed.clear.then"))),
+        ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response))),
+        ["order.enough-builders"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("order.enough-builders"))),
+        ["order.on-the-way"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("deed.build.wait"))),
+        ["order.demolish"] = (Lasts.Once, (words, _, target) => (words.Named("deed.demolish", target), words.Say("deed.demolish.then"))),
+        ["order.work"] = (Lasts.FromNowOn, (words, response, target) => (words.Named("deed.work", target), words.Work(response, target))),
+        ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => (words.Named("deed.work", target), words.Work(response, target))),
+        ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
+        ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
+        ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
+        ["order.out.Browse"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Browse.then", response))),
+        ["order.out.Pray"] = (Lasts.Once, (words, response, target) => (words.Walk(target), words.Say("deed.out.Pray.then", response))),
+        ["order.attack"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.attack"), words.Say("deed.attack.then", response))),
+        ["order.attack-in-peace"] = (Lasts.FromNowOn, (words, _, target) => (words.About("deed.attack.person", target), words.Say("order.attack-in-peace"))),
+        ["order.advance"] = (Lasts.FromNowOn, (words, response, _) => (words.Say("deed.advance"), words.Say("deed.advance.then", response))),
+        ["order.escort"] = (Lasts.FromNowOn, (words, response, target) => (words.About("deed.escort", target), words.Say("deed.advance.then", response))),
+    };
+
+    /// <summary>The answers that have words here.</summary>
+    public static IEnumerable<string> Known => Rows.Keys;
+
+    /// <summary>The answers that send nobody. Their words are the reason itself, before the click and after it.</summary>
+    public static readonly IReadOnlyList<string> Refusals =
+    [
+        "order.no-way", "order.no-store", "order.site-waits", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
+        "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need",
+    ];
+
+    /// <summary>The row for an answer to a click on this target.</summary>
+    /// <param name="response">The answer.</param>
+    /// <param name="target">The thing below the pointer, or 0.</param>
+    /// <param name="selected">The people who asked. Some of them can have no part in it.</param>
+    public Foretold Of(Response response, int target, int selected = 0)
+    {
+        if (response.Answer == Answer.No)
+        {
+            return new(Answer.No, texts[response.Text], "", Lasts.Once, []);
+        }
+        target = Kind.Owner(world, target);
+        var (lasts, row) = Rows[response.Text];
+        var (title, result) = row(this, response, target);
+        var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
+        return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, target == 0 && response.Text == "order.go" && !EndsDuty(response));
+    }
+
+    // The old load and the old weapons, which the rules take away without a question.
+    private string Before(Response response)
+    {
+        var duty = EndsDuty(response) ? texts["deed.ends-duty"] : "";
+        if (response.Orders is not [Send { Errand: var errand, Person: var person }] || world.Get<Hands>(new(person)) is not { Load: not Good.None } hands
+            || (errand.Kind == ErrandKind.Haul && (hands.Load == errand.Good || (errand.From == 0 && errand.By == 0))))
+        {
+            return duty;
+        }
+        return Sentences(duty, texts["deed.put-down", texts[$"units.{hands.Load}", hands.Amount]]);
+    }
+
+    private bool EndsDuty(Response response) => Doers(response).Any(order => order is not StartDuty && PersonOf(order) is var person && world.Has<Duty>(new(person)));
+
+    private static IEnumerable<Order> Doers(Response response) => response.Orders.DistinctBy(PersonOf);
+
+    private static int PersonOf(Order order) => order switch
+    {
+        Send send => send.Person,
+        Perform perform => perform.Person,
+        AssignJob assign => assign.Person,
+        GoOut visit => visit.Person,
+        StartDuty duty => duty.Person,
+        _ => 0,
+    };
+
+    private string Say(string key) => texts[key];
+
+    private string Say(string key, Response response) => texts[key, response.Orders.Count];
+
+    private string About(string key, int person) => texts[key, PersonWords.Name(world, texts, person)];
+
+    private string Named(string key, int building) => texts[key, BuildingWords.Name(world, texts, world.Get<Building>(new(building)))];
+
+    private string Walk(int target)
+    {
+        var kind = Kind.Of(world, target);
+        return kind.IsPerson ? About("deed.go.person", target)
+            : world.TryGet<Building>(new(target), out var building) ? texts["deed.go.to", To(building)]
+            : texts["deed.go"];
+    }
+
+    private string To(Building building) => texts.In(building.Builders)[$"to.{building.Type}"];
+
+    private (string Title, string Result) Chop(Response response)
+    {
+        Send[] sends = [.. response.Orders.Cast<Send>()];
+        int[] trees = [.. sends.Select(send => send.Errand.To).Distinct()];
+        var title = trees.Length > 1 ? texts["deed.chop.many", trees.Length] : texts[$"deed.chop.{world.Get<Tree>(new(trees[0])).Kind}"];
+
+        // The rules ask the same rule when the tree lies there.
+        var rule = new FirstLoad(world, ways);
+        var left = trees.ToDictionary(tree => tree, tree => Timber.Logs(world.Get<Tree>(new(tree))));
+        List<(int Person, Errand Load)> loads = [];
+        foreach (var send in sends)
+        {
+            var tree = send.Errand.To;
+            if (rule.Of(new(send.Person), new(tree), Cell.Of(world.Get<Position>(new(tree))), left[tree]) is { } load)
+            {
+                left[tree] -= load.Amount;
+                loads.Add((send.Person, load));
+            }
+        }
+        if (loads.Count == 0)
+        {
+            return (title, texts["deed.chop.stay"]);
+        }
+        var logs = texts[$"units.{Good.Wood}", loads.Sum(item => item.Load.Amount)];
+        string[] places = [.. loads.Select(item => Into(item.Person, item.Load.To)).Distinct()];
+        return (title, Sentences(
+            places is [var place] ? texts["deed.chop.bring", loads.Count, logs, place] : texts["deed.chop.apart", loads.Count, logs],
+            left.Values.Sum() > 0 ? texts["deed.chop.rest"] : ""));
+    }
+
+    // "Home", "to the store" or "to a building site".
+    private string Into(int person, int place) =>
+        world.TryGet<Resident>(new(person), out var resident) && resident.Home == place ? texts["deed.home"]
+        : world.Has<Site>(new(place)) ? texts["deed.to-site"]
+        : To(world.Get<Building>(new(place)));
+
+    private string Build(Response response)
+    {
+        Errand[] errands = [.. response.Orders.Cast<Send>().Select(send => send.Errand)];
+        Errand[] hauls = [.. errands.Where(errand => errand.Kind == ErrandKind.Haul)];
+        var builders = errands.Length - hauls.Length;
+        return hauls.Length == 0 ? texts["deed.build.build", builders]
+            : builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)]
+            : texts["deed.build.both", builders, hauls.Length];
+    }
+
+    private string Work(Response response, int workplace)
+    {
+        int[] people = [.. response.Orders.Cast<AssignJob>().Select(order => order.Person)];
+        Job?[] jobs = [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job : null)];
+        if (jobs.All(job => job?.Workplace == workplace))
+        {
+            return Sentences(texts["deed.work.already", people.Length], jobs.All(job => job!.ByOrder) ? "" : texts["deed.work.stays"]);
+        }
+        Building[] left = [.. jobs.Where(job => job is not null && job.Workplace != workplace && world.Has<Building>(new(job.Workplace))).Select(job => world.Get<Building>(new(job!.Workplace)))];
+        var leavers = HireSystem.Leavers(world, new(workplace), people);
+        return left.Length + leavers.Count == 0 ? texts["deed.work.stays"] : Sentences(
+            left.Length > 0 ? texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])] : "",
+            leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : "");
+    }
+
+    private (string Title, string Result) Carry(Response response)
+    {
+        Send[] sends = [.. response.Orders.Cast<Send>()];
+        var from = sends.Select(send => send.Errand.From).FirstOrDefault(place => place != 0);
+        var good = sends[0].Errand.Good;
+        var left = from == 0 || !world.Has<Pile>(new(from)) ? 0 : Storage.Held(world, new(from), good) - sends.Where(send => !HasIt(send)).Sum(send => send.Errand.Amount);
+        return (texts["deed.carry", Units(response), Into(sends[0].Person, sends[0].Errand.To)], Sentences(
+            sends.Any(send => send.Errand.By != 0) ? texts["deed.carry.cart"] : "",
+            left > 0 ? texts["deed.carry.left", texts[$"units.{good}", left]] : texts["deed.then", sends.Length]));
+    }
+
+    // Who already holds the good goes straight to the place with this load, and fetches no more.
+    private bool HasIt(Send send) => send.Errand is { By: 0, From: not 0 } && world.Get<Hands>(new(send.Person)).Holds(send.Errand.Good) > 0;
+
+    private string Units(Response response) => string.Join(texts["and"], response.Orders.OfType<Send>().Where(send => send.Errand.Kind == ErrandKind.Haul)
+        .GroupBy(send => send.Errand.Good)
+        .Select(group => texts[$"units.{group.Key}", group.Sum(send => HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(group.Key) : send.Errand.Amount)]));
+
+    private static string Sentences(params string[] parts) => string.Join(". ", parts.Where(part => part.Length > 0));
+}

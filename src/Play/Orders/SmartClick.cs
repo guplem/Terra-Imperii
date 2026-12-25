@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -21,7 +22,7 @@ namespace Terra.Play.Orders;
 /// Finds the sensible order for a right click: go there, cut this tree, work here, build this or carry that. When
 /// several people get the order, they share the work.
 /// </summary>
-public sealed class SmartClick(World world)
+public sealed partial class SmartClick(World world)
 {
     // Woodcutters who come together take other trees up to this distance.
     private const int Grove = 14_000;
@@ -31,15 +32,20 @@ public sealed class SmartClick(World world)
     // The carts of this answer.
     private readonly HashSet<int> _taken = [];
 
+    /// <summary>The words for the answers of this click.</summary>
+    public DeedWords Words(Texts texts) => new(world, texts, _ways);
+
     /// <summary>What the click would do. It is null when no person is selected.</summary>
-    public Response? At(IReadOnlyList<int> selected, int target, Position ground)
+    public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));
+
+    // The people who can come, with the nearest adult first, and the thing that they come to.
+    private Party? Who(IReadOnlyList<int> selected, int target, Position ground)
     {
         var people = selected.Where(id => Kind.Of(world, id) is { IsPerson: true, IsForeign: false }).ToArray();
         if (people.Length == 0)
         {
             return null;
         }
-        var adults = people.Where(id => Kind.Of(world, id).Thing == Thing.Adult).ToList();
         target = Kind.Owner(world, target);
         var kind = Kind.Of(world, target);
         var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.IsOpen(kind.Type))
@@ -48,25 +54,32 @@ public sealed class SmartClick(World world)
         if (kind.Thing is not (Thing.Adult or Thing.Child or Thing.Stone))
         {
             people = [.. people.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), place))];
-            adults = [.. adults.Where(people.Contains)];
-            if (people.Length == 0)
-            {
-                return Response.No("order.no-way");
-            }
         }
-        if (FightClick.At(world, adults, target, place) is { } fight)
+        List<int> adults = [.. people.Where(id => Kind.Of(world, id).Thing == Thing.Adult).OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
+        return new(people, adults, target, kind, place, ground);
+    }
+
+    private Response? At(Party? who)
+    {
+        if (who is null)
+        {
+            return null;
+        }
+        var (people, adults, target, kind, place, ground) = who;
+        if (people.Length == 0)
+        {
+            return Response.No("order.no-way");
+        }
+        if (FightClick.At(world, [.. people.Where(adults.Contains)], target, place) is { } fight)
         {
             return fight;
         }
         _taken.Clear();
-        adults = [.. adults.OrderBy(id => Apart(PlaceOf(id), place.Center)).ThenBy(id => id)];
-        var isWork = kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
-            || kind is { Thing: Thing.Building, HasJobs: true };
-        if (isWork && kind.IsForeign)
+        if (IsWork(kind) && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);
         }
-        if (isWork && adults.Count == 0)
+        if (IsWork(kind) && adults.Count == 0)
         {
             return Response.No(Refusal.TooYoung);
         }
@@ -78,13 +91,16 @@ public sealed class SmartClick(World world)
             Thing.Pile => Tidy(adults, new(target)),
             Thing.Grave => new(Answer.Go, "order.mourn", [.. adults.Take(Graves.Places).Select(id => new Send(id, new(ErrandKind.Mourn, target)))]),
             Thing.Cart => Pull(adults, new(target)),
-            Thing.Building when isWork => Employ(adults, new(target)),
+            Thing.Building when IsWork(kind) => Employ(adults, new(target)),
             Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
             Thing.Building when Amuse(people, new(target)) is { } visit => visit,
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
         };
     }
+
+    private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
+        || kind is { Thing: Thing.Building, HasJobs: true };
 
     /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
     public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
@@ -178,102 +194,6 @@ public sealed class SmartClick(World world)
             [.. people.Select(id => new Perform(id, Act.WalkTo(site)))]);
     }
 
-    private Errand? Fetch(int person, Entity site, Dictionary<Good, int> missing)
-    {
-        foreach (var good in missing.Where(item => item.Value > 0).Select(item => item.Key).Order())
-        {
-            if (Source(good, site) is not { } source)
-            {
-                continue;
-            }
-            var errand = Carry(person, site, source, good, Math.Min(missing[good], Held(source, good)));
-            missing[good] -= errand.Amount;
-            return errand;
-        }
-        return null;
-    }
-
-    private Dictionary<Good, int> Missing(Entity site)
-    {
-        var coming = world.All<Errand>().Select(item => item.Component)
-            .Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id)
-            .ToLookup(errand => errand.Good, errand => errand.Amount);
-        return GoodKinds.All.ToDictionary(good => good, good => Storage.Room(world, site, good) - coming[good].Sum());
-    }
-
-    // The nearest place with the good that lets carriers take it.
-    private Entity? Source(Good good, Entity to)
-    {
-        var piles = world.Ours<Pile>().Where(item => item.Component.Good == good).Select(item => item.Entity);
-        var stocks = world.Ours<Stock>().Where(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good))
-            .Select(item => item.Entity);
-        var carts = world.Ours<Carrier>().Where(item => item.Component.Leader == 0 && item.Component.Holds(good) > 0 && IsFree(item.Entity)).Select(item => item.Entity);
-        return Nearest(piles.Concat(stocks).Concat(carts), to);
-    }
-
-    // The one who already leads the cart keeps it. A full cart goes to a store, and an empty one goes home.
-    private Response Pull(List<int> people, Entity cart)
-    {
-        var carrier = world.Get<Carrier>(cart);
-        if (carrier.Leader != 0 && !people.Contains(carrier.Leader))
-        {
-            return Response.No("order.cart-led");
-        }
-        var person = carrier.Leader != 0 ? carrier.Leader : people[0];
-        if (carrier.Load != Good.None)
-        {
-            if (carrier.Leader == 0)
-            {
-                return Tidy(people, cart);
-            }
-            return StoreFor(carrier.Load, cart) is { } store
-                ? new(Answer.Carry, "order.carry", [new Send(person, new(ErrandKind.Haul, store.Id, 0, carrier.Load, carrier.Amount, cart.Id))])
-                : Response.No("order.no-store");
-        }
-        return Rests.IsHome(world, cart, carrier) || !world.Has<Building>(new(carrier.Home))
-            ? Go([person], carrier.Poles, Cell.Of(carrier.Poles))
-            : new(Answer.Carry, "order.cart-home", [new Send(person, new(ErrandKind.Park, carrier.Home, By: cart.Id))]);
-    }
-
-    private Entity? StoreFor(Good good, Entity from) => Nearest(
-        world.Ours<Stock>().Select(item => item.Entity).Where(place => Storage.IsStore(world, place) && Storage.Room(world, place, good) > 0),
-        from);
-
-    /// <summary>By hand, or with a cart when this saves much time.</summary>
-    private Errand Carry(int person, Entity into, Entity from, Good good, int most)
-    {
-        var haul = new Errand(ErrandKind.Haul, into.Id, from.Id, good, Math.Min(most, Lift(person, good)));
-        if (Haulage.ByCart(world, _ways, new(person), haul, most, cart => IsFree(cart) && !_taken.Contains(cart.Id)) is not { } byCart)
-        {
-            return haul;
-        }
-        _taken.Add(byCart.By);
-        return byCart;
-    }
-
-    private bool IsFree(Entity cart) => world.All<Errand>().All(item => item.Component.By != cart.Id && item.Component.From != cart.Id);
-
-    private Response Tidy(List<int> people, Entity pile)
-    {
-        var good = world.TryGet<Pile>(pile, out var known) ? known.Good : world.Get<Carrier>(pile).Load;
-        if (StoreFor(good, pile) is not { } into)
-        {
-            return Response.No("order.no-store");
-        }
-        var left = Held(pile, good);
-        List<Order> orders = [];
-        foreach (var id in people)
-        {
-            var errand = Carry(id, into, pile, good, left);
-            if (left > 0 && errand.Amount > 0)
-            {
-                orders.Add(new Send(id, errand));
-                left -= errand.Amount;
-            }
-        }
-        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Response.No(Refusal.HandsFull);
-    }
-
     private Response Employ(List<int> people, Entity workplace)
     {
         var jobs = world.Get<Building>(workplace).Kind.Jobs;
@@ -303,22 +223,6 @@ public sealed class SmartClick(World world)
             : visitors.Length == 0
             ? Response.No("order.out-full")
             : new(Answer.Go, $"order.out.{pastime.Deed}", [.. visitors.Select(id => new GoOut(id, building.Id))]);
-    }
-
-    // A person with goods in the hands brings them in. The others only go there.
-    private Response Deliver(int[] people, Entity store)
-    {
-        List<Order> orders = [];
-        foreach (var id in people)
-        {
-            var hands = world.Get<Hands>(new(id));
-            if (hands.Load != Good.None && Storage.Room(world, store, hands.Load) > 0)
-            {
-                orders.Add(new Send(id, new(ErrandKind.Haul, store.Id, 0, hands.Load, hands.Amount)));
-            }
-        }
-        var door = Reach.Goal(world, store);
-        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Go(people, door.Center, door);
     }
 
     // Each person gets an own cell, in rings around the goal. Nobody goes into the water or into a wall.
@@ -357,23 +261,6 @@ public sealed class SmartClick(World world)
         return new(Answer.Go, "order.go", orders);
     }
 
-    private Entity? Nearest(IEnumerable<Entity> places, Entity to)
-    {
-        var goal = Reach.Goal(world, to);
-        return places.Where(place => _ways.CanReach(world, Reach.Goal(world, place), goal))
-            .OrderBy(place => Apart(Reach.Goal(world, place).Center, goal.Center)).ThenBy(place => place.Id)
-            .Select(place => (Entity?)place).FirstOrDefault();
-    }
-
-    private int Held(Entity place, Good good) =>
-        Storage.Held(world, place, good);
-
-    private int Lift(int person, Good good)
-    {
-        var body = Body.MostWeight(world.Get<Citizen>(new(person)), world.Now);
-        return world.Get<Hands>(new(person)).Room(good, body);
-    }
-
     private Position PlaceOf(int id) => world.Get<Position>(new(id));
 
     private static long Apart(Position a, Position b)
@@ -382,4 +269,6 @@ public sealed class SmartClick(World world)
         long dz = a.Z - b.Z;
         return (long)Math.Sqrt((dx * dx) + (dz * dz));
     }
+
+    private sealed record Party(int[] People, List<int> Adults, int Target, Kind Kind, Cell Place, Position Ground);
 }

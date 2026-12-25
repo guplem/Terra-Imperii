@@ -229,8 +229,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
         if (others.Length >= building.Kind.Jobs)
         {
-            var leaver = others.FirstOrDefault(worker => !world.Get<Job>(worker).ByOrder && !world.Has<Controlled>(worker));
-            if (leaver == default)
+            if (HireSystem.Leavers(world, workplace, [person.Id]) is not [var leaver, ..])
             {
                 return Refusal.NoJobs;
             }
