@@ -11,13 +11,12 @@ namespace Terra.Sim.Work;
 
 /// <summary>
 /// Free adults take the open jobs near them, first where the city needs them most (<see cref="Openings"/>). When nobody
-/// is free, somebody leaves the least useful job for a more useful one. One adult in four stays free: these people carry
-/// and build.
+/// is free, somebody leaves the least useful job for a more useful one. One adult in four helps: these people carry and
+/// build. In a city, up to half of them are the carriers of the stores (<see cref="StoreWork"/>).
 /// </summary>
 public sealed class HireSystem(Ways ways) : ISystem
 {
     private const int Interval = 10;
-    private const int FreeShare = 4;
 
     private readonly Woods _woods = new(ways);
 
@@ -73,10 +72,11 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     private void Hire(World world, int city)
     {
-        var adults = 0;
+        var (people, adults) = (0, 0);
         List<Entity> free = [];
         foreach (var (person, citizen) in Ownership.All<Citizen>(world, city))
         {
+            people++;
             if (!Body.IsAdult(citizen, world.Now) || world.Has<Families.Leaving>(person))
             {
                 continue;
@@ -93,25 +93,28 @@ public sealed class HireSystem(Ways ways) : ISystem
             world.Remove<Job>(person);
             place.Workers.Remove(person);
         }
-        var open = free.Count - ((adults + FreeShare - 1) / FreeShare);
-        if (open <= 0)
-        {
-            Move(world, openings);
-            return;
-        }
-        for (; open > 0 && openings.Best() is { } best; open--)
+        var hasHired = false;
+        while (openings.Best(false, CanLose(1), CanLose(0)) is { } best)
         {
             var person = Nearest(world, free, best);
             free.Remove(person);
             Give(world, person, best);
+            hasHired = true;
         }
+        if (!hasHired)
+        {
+            Move(world, openings);
+        }
+
+        // A carrier is still a helper.
+        bool CanLose(int carriers) => free.Count > StoreWork.LeastFree(people, adults, openings.Carriers + carriers);
     }
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
     // nobody whom the player locked or leads now.
     private static void Move(World world, Openings openings)
     {
-        if (openings.Best() is not { } best)
+        if (openings.Best(true, true, true) is not { } best)
         {
             return;
         }

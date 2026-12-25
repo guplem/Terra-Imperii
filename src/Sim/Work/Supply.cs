@@ -54,7 +54,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone => Urgency.None,
+        Role.Stone or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -182,9 +182,7 @@ public static class Supply
             : SupplyLevel.Fine;
     }
 
-    /// <summary>The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.</summary>
-    internal static bool HasWinterLogs(World world, int city) => HasWinterLogs(world, city, Spare(world, city, Good.Wood), Coming(world, city));
-
+    // The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.
     private static bool HasWinterLogs(World world, int city, int spare, int coming) =>
         Clock.SeasonOf(world.Now) == Season.Spring || Pantry.MissingFuel(world, city) + Pantry.Wood(world, city) <= spare + coming;
 

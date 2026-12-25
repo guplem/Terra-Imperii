@@ -246,9 +246,7 @@ public static class CostEstimates
             return best;
         }
 
-        // The logs come from the trees, so the row of a wood camp names no good.
-        private static bool Makes(Building building, Good good) =>
-            building.Kind.Recipe?.Out == good || building.Kind.Gathers == good || (good == Good.Wood && building.Role == Role.Wood);
+        private static bool Makes(Building building, Good good) => building.Kind.Recipe?.Out == good || building.Kind.Gathers == good;
 
         // The home in the middle stands for all of them. A search for each one would take too long at the pointer.
         private int HomeWay(Cell entrance)

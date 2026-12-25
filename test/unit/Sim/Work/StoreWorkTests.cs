@@ -1,0 +1,172 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Work;
+
+// The carriers of a store, and the stack of a wood camp where the logs wait for them.
+public sealed class StoreWorkTests
+{
+    private static (SmallTown Town, Entity Camp, Entity Cutter) CampWithLogs(int stacked, int onGround)
+    {
+        var town = new SmallTown();
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 3), (Good.Wood, stacked));
+        town.Tree(20, 32);
+        if (onGround > 0)
+        {
+            Piles.Drop(town.World, SmallTown.At(30, 28), Good.Wood, onGround);
+        }
+        var cutter = town.Person(24, 26);
+        town.World.Set(cutter, new Job(camp.Id, true));
+        return (town, camp, cutter);
+    }
+
+    private static int Carriers(SmallTown town, Entity store) => HireSystem.Workers(town.World, store).Count;
+
+    private static (SmallTown Town, Entity Store) StoreFor(int people)
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 20, 20);
+        for (var i = 0; i < people; i++)
+        {
+            town.Person(4 + (i % 25 * 2), 40 + (i / 25 * 2));
+        }
+        town.Run(20);
+        return (town, store);
+    }
+
+    [Fact]
+    public void The_cutters_bring_the_logs_of_a_tree_to_the_stack_of_the_camp_with_the_axe_in_the_belt()
+    {
+        var (town, camp, cutter) = CampWithLogs(0, 0);
+        town.Until(() => town.World.Get<Hands>(cutter) is { Load: Good.Wood, HasTool: true }, 3_000);
+        town.Until(() => town.World.All<Pile>().Count == 0 && town.Stored(camp, Good.Wood) == town.Total(Good.Wood), 3_000);
+        Assert.InRange(town.Stored(camp, Good.Wood), 2, 8);
+    }
+
+    [Fact]
+    public void A_full_stack_stops_the_axes()
+    {
+        var (town, camp, _) = CampWithLogs(30, 0);
+        town.Run(1_500);
+        Assert.Equal((30, 1), (town.Stored(camp, Good.Wood), town.World.All<Tree>().Count));
+
+        // One tree more than the stack can take would lie in the forest.
+        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 20))));
+        town.Until(() => town.World.All<Tree>().Count == 0, 3_000);
+    }
+
+    [Fact]
+    public void The_player_can_set_the_most_of_the_stack()
+    {
+        var (town, camp, _) = CampWithLogs(6, 0);
+        town.Order(new FixShelf(camp.Id, Good.Wood, 0, 6));
+        town.Run(1_500);
+        Assert.Single(town.World.All<Tree>());
+    }
+
+    [Theory]
+    [InlineData(14, 0)]
+    [InlineData(15, 1)]
+    [InlineData(29, 1)]
+    [InlineData(40, 4)]
+    public void The_store_gets_carriers_when_the_city_grows(int people, int carriers)
+    {
+        var (town, store) = StoreFor(people);
+        Assert.Equal(carriers, Carriers(town, store));
+    }
+
+    [Fact]
+    public void One_adult_in_four_stays_free_in_a_village_and_carriers_count_as_helpers_in_a_city()
+    {
+        static (int Free, int Carriers) With(int people)
+        {
+            var (town, store) = StoreFor(people);
+            for (var i = 0; i < 5; i++)
+            {
+                town.Farm(4 + (i * 12), 4, 9);
+                town.Building(BuildingType.TrainingGround, 4 + (i * 12), 28);
+            }
+            town.Run(400);
+            return (people - town.World.All<Job>().Count, Carriers(town, store));
+        }
+        Assert.Equal((5, 1), With(20));
+        Assert.Equal((6, 4), With(40));
+    }
+
+    [Fact]
+    public void The_store_gets_its_first_carrier_from_a_place_with_several_people()
+    {
+        var town = new SmallTown();
+        var well = town.Building(BuildingType.TrainingGround, 4, 4);
+        for (var i = 0; i < 16; i++)
+        {
+            var person = town.Person(4 + (i * 2), 40);
+            if (i < 12)
+            {
+                town.World.Set(person, new Job(well.Id, false));
+            }
+        }
+        var store = town.Building(BuildingType.Store, 20, 20);
+        town.Run(60);
+        Assert.Equal(1, Carriers(town, store));
+    }
+
+    [Fact]
+    public void A_carrier_fetches_from_the_far_stack_and_leaves_the_near_wall_to_others()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 8, 8);
+        var camp = town.Building(BuildingType.WoodCamp, 50, 50, 0, (Good.Wood, 10));
+        town.World.Set(town.Site(BuildingType.Hut, 20, 8), new Stock(Amounts.Of((Good.Wood, 8))));
+        var carrier = town.Person(16, 16);
+        town.World.Set(carrier, new Job(store.Id, true));
+        town.Until(() => town.World.Has<Errand>(carrier), 20);
+        var errand = town.World.Get<Errand>(carrier);
+        Assert.Equal((ErrandKind.Haul, camp.Id, store.Id), (errand.Kind, errand.From, errand.To));
+
+        // Another person there builds.
+        var helper = town.Person(16, 17);
+        town.Until(() => town.World.Has<Errand>(helper), 20);
+        Assert.Equal(ErrandKind.Build, town.World.Get<Errand>(helper).Kind);
+    }
+
+    [Fact]
+    public void Four_carriers_bring_clearly_more_stone_from_a_far_quarry_than_one()
+    {
+        static int With(int carriers)
+        {
+            var town = new SmallTown();
+            var store = town.Building(BuildingType.Store, 4, 4);
+            var quarry = town.Building(BuildingType.Quarry, 54, 54, 0, (Good.Stone, 12));
+            for (var i = 0; i < carriers; i++)
+            {
+                town.World.Set(town.Person(12 + i, 12), new Job(store.Id, true));
+            }
+            for (var i = 0; i < 8; i++)
+            {
+                town.Run(300);
+                town.World.Set(quarry, new Stock(Amounts.Of((Good.Stone, 12))));
+            }
+            return town.Stored(store, Good.Stone);
+        }
+        var (one, four) = (With(1), With(4));
+        Assert.True(four >= one * 2, $"{one} with one, {four} with four.");
+    }
+
+    [Fact]
+    public void Nobody_brings_a_new_pile_from_the_forest_past_the_stack()
+    {
+        var (town, camp, _) = CampWithLogs(4, 4);
+        town.Building(BuildingType.Store, 44, 44);
+        var helper = town.Person(32, 30);
+        town.Until(() => town.World.Has<Errand>(helper), 20);
+        Assert.Equal(camp.Id, town.World.Get<Errand>(helper).From);
+    }
+}

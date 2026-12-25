@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -10,6 +11,16 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
+    // The cutters bring these logs to the stack of their camp, and the carriers find them there.
+    private bool GoesToCamp(Position logs)
+    {
+        _camps ??= [.. Ownership.All<Building>(_world, _city)
+            .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(_world, item.Entity) && _ledger.Room(item.Entity, Good.Wood) > 0
+                && _world.All<Job>().Any(job => job.Component.Workplace == item.Entity.Id))
+            .Select(item => item.Component.Middle)];
+        return _camps.Exists(camp => OwnWork.IsForCamp(logs, camp));
+    }
+
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
     {

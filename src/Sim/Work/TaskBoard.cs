@@ -21,6 +21,7 @@ internal sealed partial class TaskBoard
     private const int NeedFirst = 1_000;
     private const int BuildFirst = 900;
     private const int OwnPlace = 400;
+    private const int CarriersBuild = 1_500;
     private const int OldestPile = 400;
     private const int OldestSite = 2_000;
 
@@ -52,6 +53,7 @@ internal sealed partial class TaskBoard
     private readonly bool _hasFirst;
     private readonly int _city;
     private readonly Dictionary<Good, int> _shares = [];
+    private List<Position>? _camps;
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger)
@@ -63,7 +65,10 @@ internal sealed partial class TaskBoard
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
         {
             _sources[(int)content.Good].Add(pile);
-            extras.Add((pile, content.Good));
+            if (content.Good != Good.Wood || Late(world, pile) > 0 || !GoesToCamp(world.Get<Position>(pile)))
+            {
+                extras.Add((pile, content.Good));
+            }
         }
         foreach (var (cart, content) in Ownership.All<Carrier>(world, city))
         {
@@ -113,6 +118,7 @@ internal sealed partial class TaskBoard
         var own = job?.Workplace ?? 0;
         var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
         var home = _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
+        var isCarrier = home != null && Storage.IsStore(_world, new(own));
         while (true)
         {
             Offer? best = null;
@@ -125,6 +131,11 @@ internal sealed partial class TaskBoard
                     continue;
                 }
                 var score = Apart(here, offer.Start) + offer.Base;
+                if (isCarrier && offer.Kind != ErrandKind.Haul)
+                {
+                    // The others build. A carrier helps them when nothing waits.
+                    score += CarriersBuild;
+                }
                 if (home != null)
                 {
                     score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start);

@@ -155,7 +155,13 @@ public static class BuildingKinds
         // Hut
         new(3, 3, Amounts.Of((Good.Wood, 8)), 60_000, 1_500) { Role = Role.Home, Stage = 1, Home = new(5, 0) },
         // Store
-        new(5, 6, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 2_500) { Role = Role.Store, Stage = 2, ShelfLimit = 80 },
+        new(5, 6, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 2_500)
+        {
+            Role = Role.Store,
+            Stage = 2,
+            Jobs = 4, // The city gives only some of them: see StoreWork.
+            ShelfLimit = 80,
+        },
         // WoodCamp
         new(5, 4, Amounts.Of((Good.Wood, 4)), 30_000, 3_000)
         {
@@ -164,6 +170,8 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Woodcutting,
             NeedsTool = true,
+            Gathers = Good.Wood,
+            OutputLimit = 30,
         },
         // Quarry
         new(6, 5, Amounts.Of((Good.Wood, 6)), 50_000, 6_000)

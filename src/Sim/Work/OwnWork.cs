@@ -18,8 +18,7 @@ namespace Terra.Sim.Work;
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
 internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders)
 {
-    /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
-    private const int MostLogs = 4;
+    /// <summary>The logs so near to a camp go to its stack first, in millimetres.</summary>
     private const int LogsNear = 60_000;
 
     private readonly Dictionary<int, int> _logs = [];
@@ -32,6 +31,10 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), building.Entrance))
         {
             return null;
+        }
+        if (building.Role == Role.Wood && FindLogs(person, workplace) is { } logs)
+        {
+            return logs;
         }
         if (building.Role is Role.Wood or Role.Stone && HasPlenty(Ownership.Of(world, workplace), building.Type))
         {
@@ -68,8 +71,9 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             _logs[camp.Id] = logs = LogsOnTheGround(building.Middle, Ownership.Of(world, camp));
         }
-        if (logs >= MostLogs && Ownership.Of(world, camp) is var city && (HasPlaceForLogs(city, building.Entrance) || Supply.HasWinterLogs(world, city)))
+        if (logs >= ledger.Room(camp, Good.Wood))
         {
+            // The next tree has no room in the stack. The cutters help to carry.
             return null;
         }
         var here = Cell.Of(world.Get<Position>(person));
@@ -99,18 +103,40 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
 
-    // With full shelves, and no home or site that takes a log, nobody can carry one. Then the camp still cuts what the
-    // homes miss.
-    private bool HasPlaceForLogs(int city, Cell camp) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
-        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity))
-        && ways.CanReach(world, camp, Reach.Goal(world, item.Entity)));
+    // A tree that lies is not done: its logs go to the stack, where the carriers find them. The nearest pile goes first.
+    private Errand? FindLogs(Entity person, Entity camp)
+    {
+        var (room, city) = (ledger.Room(camp, Good.Wood), Ownership.Of(world, camp));
+        var hands = world.Get<Hands>(person);
+        if (room <= 0 || hands.Load != Good.None)
+        {
+            return null;
+        }
+        var (at, middle) = (world.Get<Position>(person), world.Get<Building>(camp).Middle);
+        var (best, pile, waiting) = (long.MaxValue, default(Entity), 0);
+        foreach (var (entity, content) in Ownership.All<Pile>(world, city))
+        {
+            var place = world.Get<Position>(entity);
+            var apart = Math.Abs((long)place.X - at.X) + Math.Abs((long)place.Z - at.Z);
+            if (content.Good == Good.Wood && apart < best && IsForCamp(place, middle) && ledger.Available(entity, Good.Wood) is > 0 and var logs
+                && ways.CanReach(world, Cell.Of(at), Cell.Of(place)))
+            {
+                (best, pile, waiting) = (apart, entity, logs);
+            }
+        }
+        var lift = hands.Room(Good.Wood, Body.MostWeight(world.Get<Citizen>(person), world.Now));
+        return pile == default || lift <= 0 ? null : Promise(new(ErrandKind.Haul, camp.Id, pile.Id, Good.Wood, Math.Min(Math.Min(lift, waiting), room)));
+    }
+
+    /// <summary>The cutters of this camp bring logs from this place to their stack.</summary>
+    internal static bool IsForCamp(Position logs, Position camp) => Reach.Near(logs, camp, LogsNear);
 
     private int LogsOnTheGround(Position camp, int city)
     {
         var logs = 0;
         foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
         {
-            if (pile.Good == Good.Wood && Reach.Near(world.Get<Position>(entity), camp, LogsNear))
+            if (pile.Good == Good.Wood && IsForCamp(world.Get<Position>(entity), camp))
             {
                 logs += ledger.Available(entity, Good.Wood);
             }
