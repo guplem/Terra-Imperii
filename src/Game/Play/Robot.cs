@@ -26,7 +26,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Plays the game with real mouse and key events, for a test or a picture: `--robot=script.txt`. Each line is one
-/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `view family 9 40 50`, `shot name.png` or `until ready:WoodCamp 200`.
+/// step, such as `click person`, `drag 300,200 900,700`, `key Ctrl+1`, `wait 2`, `tell`, `view family 9 40 50`, `glide family 6 60 50 5`, `shot name.png` or `until ready:WoodCamp 200`.
 /// A step that fails closes the game with an error.
 /// </summary>
 internal sealed partial class Robot(string file, PlayState play, LandView land, Pointer pointer, DirectControl direct, Func<int, Vector3?> shown) : Node
@@ -180,7 +180,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words) && !await DoDeeds(words))
+                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words) && !await DoDeeds(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }
@@ -211,6 +211,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
+            // So many people look at the goods of a market now.
+            "guests" => At(nameof(Deed.Browse)).Count() >= number,
             "parent" => Parents().Any(),
             "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
@@ -219,7 +221,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
 
             // So many people of one family are at home now.
-            "together" => Together().Max(home => home.Count) >= number,
+            "together" => Together().Any(home => home.Count >= number),
             // So many people with a load are on a bridge now.
             "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,
             "born" => CityLog.Of(world).Born >= number,

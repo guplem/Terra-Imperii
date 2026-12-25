@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { outputs, showcase } from "../../../scripts/lib/showcase-list.ts";
+import { outputs } from "../../../scripts/lib/showcase-item.ts";
+import { showcase } from "../../../scripts/lib/showcase-list.ts";
 import { readChecksums } from "../../../scripts/lib/site-media.ts";
 
 const site = join(import.meta.dirname, "..", "..", "..", "site");
@@ -60,4 +61,12 @@ test("one command makes every picture and video that the page and the README sho
   expect(made.filter((file) => file.endsWith(".mp4")).sort()).toEqual(
     videos.map((path) => path.slice(6)).sort(),
   );
+});
+
+// page.js loads the picture of an element with data-picture from a file that has the language in its name.
+test("each picture that follows the language has a file for both languages", () => {
+  const followed = [...page.matchAll(/data-picture="([^"]+)"/g)].map((match) => match[1] ?? "");
+  expect(followed.length).toBeGreaterThan(0);
+  const files = followed.flatMap((name) => ["en", "es"].map((language) => `media/${name}-${language}.webp`));
+  expect(files.filter((file) => !existsSync(join(site, file)))).toEqual([]);
 });

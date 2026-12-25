@@ -19,7 +19,7 @@ We changed both sources: the maps are smaller, their heights are stretched, some
 
 ## Letters
 
-Both fonts come with the game, with no change. License: [SIL OFL](https://openfontlicense.org/) 1.1 (SIL Open Font License).
+Both fonts come with the game, with no change. The web page has a smaller file of each one, with only the letters of Europe. License: [SIL OFL](https://openfontlicense.org/) 1.1 (SIL Open Font License).
 
 - **Titles:** [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) by the Cormorant Project Authors.
 - **Texts:** [Alegreya Sans](https://github.com/huertatipografica/Alegreya-Sans) by the Alegreya Sans Project Authors.

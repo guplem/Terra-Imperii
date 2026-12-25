@@ -18,7 +18,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Terra Imperii: a calm Roman city of real people</title>
@@ -41,6 +41,8 @@
     <link rel="icon" href="media/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="media/phone.png" />
     <link rel="preload" as="image" href="media/hero.webp" type="image/webp" />
+    <link rel="preload" as="font" href="letters/cormorant-garamond.woff" type="font/woff" crossorigin />
+    <link rel="preload" as="font" href="letters/alegreya-sans.woff" type="font/woff" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -65,6 +67,7 @@
       <div class="plate welcome">
         <img class="mark" src="media/mark.png" alt="" width="256" height="256" />
         <h1>Terra Imperii</h1>
+        <div class="ornament"></div>
         <p class="promise" data-t="promise">Build a calm Roman city where every citizen is a real person.</p>
         <p class="actions">
           <a class="button" href="#install" data-t="install">Install for free</a>
@@ -152,7 +155,7 @@
             loading="lazy"
             decoding="async"
             data-alt="person.alt"
-            alt="The game with one citizen selected. The panel shows the name, the age, the work, what the hands hold and the mood."
+            alt="A woman sows a field beside a river. The panel shows her name, age, work and mood, and small pictures of her family."
           />
           <div>
             <h3 data-t="person.title">Everybody is somebody</h3>
@@ -171,7 +174,7 @@
             loading="lazy"
             decoding="async"
             data-alt="grave.alt"
-            alt="Rows of graves on the grass outside the town. The panel of one shows the name, the age and the story of the life."
+            alt="A person stands at a grave on the grass outside the town, between other graves. The panel shows the name, the age and the story of the life."
           />
           <div>
             <h3 data-t="grave.title">Nobody is forgotten</h3>
@@ -190,13 +193,13 @@
             loading="lazy"
             decoding="async"
             data-alt="body.alt"
-            alt="A person with a log on the shoulder walks between two huts, along a street of stone to the store"
+            alt="A person walks over a wooden bridge with a rail, to the huts below the trees on the other bank"
           />
           <div>
             <h3 data-t="body.title">Live as one of them</h3>
             <p data-t="body.text">
-              Choose anyone, come down from the sky and see the town through their eyes. Walk your own
-              streets, carry a log to the store and pass your neighbors.
+              Choose anyone, come down from the sky and see the world through their eyes. Walk your own
+              streets, carry a log to the store or cross the bridge that your neighbors built.
             </p>
           </div>
         </article>
@@ -228,7 +231,7 @@
             loading="lazy"
             decoding="async"
             data-alt="family.alt"
-            alt="A hut with an open roof on a winter night. A family sleeps around the fire, and snow lies outside."
+            alt="A hut with an open roof on a winter night. Two people sleep in one bed, two others sit near the fire, and snow lies outside."
           />
           <div>
             <h3 data-t="family.title">A family around the fire</h3>
@@ -240,6 +243,7 @@
         </article>
         <article class="feature">
           <img
+            data-loop="media/market.mp4"
             src="media/market.webp"
             width="1280"
             height="720"
@@ -259,20 +263,20 @@
         </article>
         <article class="feature">
           <img
-            data-loop="media/carry.mp4"
-            src="media/carry.webp"
+            data-loop="media/bridge.mp4"
+            src="media/bridge.webp"
             width="1280"
             height="720"
             loading="lazy"
             decoding="async"
-            data-alt="carry.alt"
-            alt="People carry logs and stones to a building site and build the walls"
+            data-alt="bridge.alt"
+            alt="A man stands at the end of a half built wooden bridge, puts a long log upright in the river and hits it in"
           />
           <div>
-            <h3 data-t="carry.title">Every stone has a carrier</h3>
-            <p data-t="carry.text">
-              Nothing appears by magic. If a wall needs ten stones, someone brings ten stones, in the arms or
-              with a cart, and then someone builds the wall.
+            <h3 data-t="bridge.title">Every log has a carrier</h3>
+            <p data-t="bridge.text">
+              Nothing appears by magic. Someone brings each log and each stone, in the arms or with a cart.
+              For a bridge, your people stand the logs up in the river and hit them in, one after the other.
             </p>
           </div>
         </article>
@@ -285,7 +289,7 @@
             loading="lazy"
             decoding="async"
             data-alt="day.alt"
-            alt="The same village from sunrise to night. The shadows turn, and the lamps light up."
+            alt="The same town from sunrise to night. The shadows turn, and the lamps light up."
           />
           <div>
             <h3 data-t="day.title">Days, nights and seasons</h3>
@@ -304,7 +308,7 @@
             loading="lazy"
             decoding="async"
             data-alt="land.alt"
-            alt="Deer eat at the edge of a wood beside the river"
+            alt="Deer and rabbits eat on the grass at the edge of a wood, near the river"
           />
           <div>
             <h3 data-t="land.title">A living land</h3>
@@ -323,13 +327,13 @@
             loading="lazy"
             decoding="async"
             data-alt="places.alt"
-            alt="The page of a new game. At the left are six lands: a new one, Latium, Alexandria, Athens, Carthage and Naples. A large map of Athens shows with flags where you and your three neighbors start. At the right you choose how many neighbors you have, and each one has its flag there."
+            alt="The page of a new game. At the left are six lands: a new one, Latium, Alexandria, Athens, Carthage and Naples. A drawn map of Athens shows with flags where you and your three neighbors start. At the right you choose how many neighbors you have, and each one has its flag there."
           />
           <div>
             <h3 data-t="places.title">Begin on the real Earth</h3>
             <p data-t="places.text">
               Found your city beside the Tiber, below the Acropolis or Vesuvius, on the Gulf of Tunis or where
-              the Nile meets the sea. Or take a new land that nobody knows yet. With all in sight, the map
+              the Nile meets the sea. Or take a new land that nobody knows yet. With all in sight, a drawn map
               shows where everybody starts, and you choose how many towns live beside you.
             </p>
           </div>
@@ -380,7 +384,7 @@
             loading="lazy"
             decoding="async"
             data-alt="canal.alt"
-            alt="A canal with blue water goes from a wide river to a ploughed field. The ground near the water is green, and the ground behind the huts is dry and pale."
+            alt="A canal goes from the river to a ploughed field and a small village at the sea. The ground beside the water is green, and the ground behind it is dry and pale."
           />
           <div>
             <h3 data-t="canal.title">Lead the river to your field</h3>
@@ -398,7 +402,7 @@
             loading="lazy"
             decoding="async"
             data-alt="explore.alt"
-            alt="A small town on green land. Around it, the map is still empty paper with soft edges."
+            alt="A town with a river on green land. Around it, the map is still empty paper with soft edges."
           />
           <div>
             <h3 data-t="explore.title">Draw your own map</h3>
@@ -419,7 +423,7 @@
             loading="lazy"
             decoding="async"
             data-alt="visitor.alt"
-            alt="A woman in blue comes to the store and waits at its door. A page opens with her words and three answers: welcome them, give a log, or send them away."
+            alt="A woman in blue waits at the door of the store. A page shows her words and three answers: welcome them, give a log, or send them away."
           />
           <div>
             <h3 data-t="visitor.title">Somebody is at the door</h3>
@@ -431,7 +435,6 @@
         </article>
         <article class="feature">
           <img
-            data-picture="defend"
             src="media/defend.webp"
             width="1280"
             height="720"
@@ -450,13 +453,14 @@
         </article>
         <article class="feature">
           <img
+            data-loop="media/flock.mp4"
             src="media/flock.webp"
-            width="1400"
-            height="788"
+            width="1280"
+            height="720"
             loading="lazy"
             decoding="async"
             data-alt="flock.alt"
-            alt="A shepherd leads twelve white sheep over the grass beside the town."
+            alt="A shepherd watches the white sheep on the grass beside a house. Behind them stands a field of ripe grain."
           />
           <div>
             <h3 data-t="flock.title">From the sheep to the cloak</h3>
@@ -475,7 +479,7 @@
             loading="lazy"
             decoding="async"
             data-alt="wish.alt"
-            alt="A town beside a river. A plate says that a woman would like a market near home, with a bar for the progress and two buttons: show me, and other wishes."
+            alt="A town beside a river. A plate says that a woman and four homes would like a market near home, with two buttons: show me, and other wishes."
           />
           <div>
             <h3 data-t="wish.title">There is always a next wish</h3>

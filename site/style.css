@@ -1,17 +1,39 @@
-/* The look of the panels of the game: marble, bronze and a band of terracotta. The colors come from Style.cs. */
+/* The museum look of the game: calm sheets, fine lines and much room. The colors come from Rome.cs, and a test compares them. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-weight: 600;
+  font-display: swap;
+  src: url("letters/cormorant-garamond.woff") format("woff");
+}
+
+@font-face {
+  font-family: "Alegreya Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("letters/alegreya-sans.woff") format("woff");
+}
+
 :root {
   --marble: #f4eddf;
   --marble-shade: #e2d6c0;
+  --paper: #fffaf0;
+  --stone: #fff6e2;
+  --active: #efc987;
   --bronze: #a9773a;
   --bronze-light: #e0b468;
   --bronze-dark: #6b4520;
   --terracotta: #b4512f;
   --terracotta-dark: #8a3a20;
   --ink: #3b271a;
-  --soft-ink: #654d3a;
-  --title: "Palatino Linotype", "Book Antiqua", Palatino, "URW Palladio L", P052, Georgia, serif;
-  --text: "Open Sans", "Noto Sans", "Segoe UI", system-ui, sans-serif;
-  --side: clamp(1.1rem, 5vw, 5rem);
+  --soft-ink: #6e5642;
+  --night: #2a1d14;
+  --line: rgb(169 119 58 / 0.6);
+  --sheet: linear-gradient(var(--paper), var(--marble) 40%, #ece2cf);
+  --lift: 0 12px 28px rgb(31 18 8 / 0.3);
+  --title: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+  --text: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  /* On a wide screen the page stays in the middle, because a long line is hard to read. */
+  --side: max(clamp(1.1rem, 5vw, 5rem), (100% - 92rem) / 2);
   color-scheme: light;
 }
 
@@ -28,7 +50,9 @@ body {
   margin: 0;
   background: var(--marble);
   color: var(--ink);
-  font: 1.0625rem/1.6 var(--text);
+  font: 500 1.1875rem/1.55 var(--text);
+  font-synthesis: none;
+  font-variant-numeric: lining-nums;
 }
 
 h1,
@@ -38,16 +62,17 @@ h3 {
   color: var(--terracotta-dark);
   font-family: var(--title);
   font-weight: 600;
-  line-height: 1.15;
+  letter-spacing: -0.005em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
 h2 {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.9rem);
+  font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.4rem);
 }
 
 h3 {
-  font-size: 1.35rem;
+  font-size: 1.65rem;
 }
 
 p,
@@ -55,6 +80,10 @@ ol,
 ul,
 figure {
   margin: 0;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 img,
@@ -66,11 +95,12 @@ video {
 
 a {
   color: var(--terracotta-dark);
+  text-decoration-color: var(--line);
   text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--bronze-dark);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--marble);
 }
@@ -90,7 +120,7 @@ a {
 
 .small {
   color: var(--soft-ink);
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
 }
 
 .lead {
@@ -98,49 +128,83 @@ a {
   margin-top: 0.6rem;
 }
 
-/* A plate has a bronze line inside its edge, as in the game. */
+/* A page of the game: one sheet with one fine line inside. */
 .plate {
   position: relative;
-  padding: calc(1.7rem + 20px) 1.8rem 1.6rem;
-  border: 1px solid var(--bronze-dark);
-  border-radius: 6px;
-  background: linear-gradient(var(--marble) 35%, #ebe1cf);
-  box-shadow: 0 3px 14px rgb(31 18 8 / 0.4);
+  padding: 2.4rem 2.4rem 2.1rem;
+  border-radius: 4px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
 }
 
 .plate::before {
   position: absolute;
-  inset: 4px;
-  border: 1.5px solid var(--bronze);
-  border-radius: 3px;
+  inset: 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
   content: "";
   pointer-events: none;
 }
 
-.plate::after {
-  position: absolute;
-  inset: 5px 5px auto;
-  height: 22px;
-  border-bottom: 1px solid var(--bronze-dark);
-  background: var(--terracotta) url("media/meander.svg") center / 24px 20px repeat-x;
-  content: "";
+/* The old pattern of Rome. The page has it once, below the name of the game, as the start menu. */
+.ornament {
+  height: 18px;
+  margin-top: 0.8rem;
+  background: url("media/meander.svg") left / 18px 18px round no-repeat;
 }
 
 .button {
   display: inline-block;
-  padding: 0.7rem 1.4rem;
-  border: 1px solid var(--bronze-dark);
-  border-radius: 5px;
-  background: var(--terracotta);
-  box-shadow: inset 0 0 0 1.5px var(--bronze-light);
-  color: #fff;
+  padding: 0.65rem 1.5rem 0.7rem;
+  border: 1px solid var(--terracotta-dark);
+  border-radius: 4px;
+  background: linear-gradient(transparent, rgb(138 58 32 / 0.3)) var(--terracotta);
+  box-shadow:
+    inset 0 1px rgb(255 224 189 / 0.55),
+    0 4px 9px rgb(31 18 8 / 0.24);
+  color: var(--paper);
   cursor: pointer;
-  font: 600 1.0625rem/1.3 var(--title);
+  font: 600 1.375rem/1.2 var(--title);
   text-decoration: none;
+  transition:
+    background-color 0.12s,
+    box-shadow 0.12s;
 }
 
 .button:hover {
+  background-color: #a5492a;
+  box-shadow:
+    inset 0 1px rgb(255 224 189 / 0.55),
+    0 4px 12px rgb(31 18 8 / 0.36);
+}
+
+.button:active {
   background: var(--terracotta-dark);
+  box-shadow: none;
+}
+
+/* A choice that is not the main one: a pale ground and a fine line. */
+.languages button,
+.still,
+.feature button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--marble);
+  color: var(--ink);
+  cursor: pointer;
+  font: 500 1.0625rem/1.3 var(--text);
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.languages button:hover,
+.still:hover,
+.feature button:hover {
+  border-color: var(--terracotta);
+  background: var(--stone);
 }
 
 .hero {
@@ -163,7 +227,7 @@ a {
 }
 
 .welcome {
-  width: min(33rem, 100%);
+  width: min(34rem, 100%);
 }
 
 .mark {
@@ -172,12 +236,13 @@ a {
 }
 
 .welcome h1 {
-  font-size: clamp(2.5rem, 1.6rem + 4vw, 4.2rem);
+  font-size: clamp(2.9rem, 1.8rem + 4.4vw, 4.8rem);
+  line-height: 1;
 }
 
 .promise {
-  margin: 0.7rem 0 1.4rem;
-  font-size: 1.25rem;
+  margin: 1rem 0 1.5rem;
+  font-size: 1.375rem;
   line-height: 1.45;
 }
 
@@ -190,7 +255,7 @@ a {
 }
 
 .actions .button {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .quiet {
@@ -203,43 +268,36 @@ a {
   top: 1rem;
   right: var(--side);
   display: flex;
-  border: 1px solid var(--bronze-dark);
-  border-radius: 5px;
+  padding: 3px;
+  border-radius: 6px;
   background: var(--marble);
+  box-shadow: 0 2px 8px rgb(31 18 8 / 0.3);
+  gap: 2px;
 }
 
-.languages button,
-.still {
-  min-height: 44px;
-  padding: 0.4rem 0.9rem;
-  border: 0;
-  border-radius: 4px;
-  background: var(--marble);
-  color: var(--ink);
-  cursor: pointer;
-  font: 0.9375rem/1.3 var(--text);
+.languages button {
+  border-color: transparent;
 }
 
 .languages button[aria-pressed="true"] {
-  background: var(--terracotta-dark);
-  color: #fff;
+  border-color: var(--terracotta);
+  background: var(--active);
 }
 
 .still {
   position: absolute;
   right: var(--side);
   bottom: clamp(1.2rem, 6vh, 4.5rem);
-  border: 1px solid var(--bronze-dark);
 }
 
 section {
   padding: clamp(3.5rem, 9vw, 7rem) var(--side);
 }
 
-/* The trailer has the dark of a night in the game around it. */
+/* The dark of a room with a film. */
 .trailer {
-  background: #1d2438;
-  color: #e9e2d4;
+  background: var(--night);
+  color: var(--marble);
 }
 
 .trailer h2 {
@@ -247,9 +305,9 @@ section {
 }
 
 .trailer video {
-  width: min(100%, 72rem, 125vh);
-  margin-top: 2rem;
-  border: 1px solid var(--bronze);
+  width: min(100%, 150vh);
+  margin: 2rem auto 0;
+  border-radius: 4px;
   background: #000;
 }
 
@@ -276,33 +334,25 @@ section {
 }
 
 .feature h3 {
-  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.1rem);
+  font-size: clamp(1.8rem, 1.4rem + 1.3vw, 2.5rem);
 }
 
 .feature p {
   max-width: 34rem;
   margin-top: 0.8rem;
-  font-size: 1.125rem;
+  font-size: 1.25rem;
 }
 
 .feature button {
-  min-height: 44px;
-  padding: 0.4rem 0.9rem;
-  border: 1px solid var(--bronze-dark);
-  border-radius: 4px;
-  margin-top: 1rem;
-  background: var(--marble);
-  color: var(--ink);
-  cursor: pointer;
-  font: 0.9375rem/1.3 var(--text);
+  margin-top: 1.1rem;
 }
 
 .feature img,
 .feature video,
 .pictures img {
   width: 100%;
-  border: 1px solid var(--bronze-dark);
   border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(31 18 8 / 0.2);
 }
 
 .different {
@@ -320,7 +370,7 @@ section {
 
 .different li {
   padding-top: 1rem;
-  border-top: 2px solid var(--bronze);
+  border-top: 1px solid var(--line);
 }
 
 .different p {
@@ -335,12 +385,12 @@ section {
 .soon {
   display: inline-block;
   padding: 0.15rem 0.55rem;
-  border: 1px solid var(--bronze-dark);
+  border: 1px solid var(--line);
   border-radius: 4px;
   margin-left: 0.4rem;
   background: var(--marble);
   color: var(--bronze-dark);
-  font: 600 0.8125rem/1.4 var(--text);
+  font: 500 0.9375rem/1.4 var(--text);
   vertical-align: 0.2em;
   white-space: nowrap;
 }
@@ -368,7 +418,7 @@ figcaption {
 }
 
 .install {
-  background: var(--terracotta-dark);
+  background: var(--marble-shade);
 }
 
 .install:focus {
@@ -398,19 +448,22 @@ ol,
   padding-left: 1.3rem;
 }
 
-kbd {
+/* A key, or the name of a button in Windows. */
+kbd,
+.notes strong {
   padding: 0.05em 0.4em;
-  border: 1px solid var(--bronze);
-  border-radius: 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--stone);
   font: inherit;
-  font-weight: 600;
+  white-space: nowrap;
 }
 
 pre {
   margin: 0 0 1rem;
   padding: 0.9rem 1rem;
   border-radius: 4px;
-  background: var(--ink);
+  background: var(--night);
   color: var(--marble);
   font:
     0.9375rem/1.6 "Cascadia Mono",
@@ -427,19 +480,14 @@ pre {
 
 .said {
   margin-top: 0.6rem;
-  font-weight: 600;
+  color: var(--terracotta-dark);
 }
 
 .notes {
   display: grid;
   margin-top: 3rem;
-  color: #fbeee2;
   gap: 2.5rem clamp(2rem, 6vw, 5rem);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-}
-
-.notes h3 {
-  color: #fff;
 }
 
 .notes p {
@@ -467,7 +515,7 @@ footer p + p {
 
 .free {
   color: var(--terracotta-dark);
-  font: 600 1.6rem/1.3 var(--title);
+  font: 600 1.9rem/1.2 var(--title);
 }
 
 @media (max-width: 52rem) {
@@ -499,5 +547,10 @@ footer p + p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .button,
+  button {
+    transition: none;
   }
 }

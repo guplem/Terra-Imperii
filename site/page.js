@@ -104,10 +104,19 @@ const wanted = [remembered(), ...navigator.languages.map((name) => name.slice(0,
 speak(wanted.find((name) => name in texts) ?? "en");
 
 // The background moves after the page is ready. It stays still for a person who wants less motion or less data.
+// An upright phone gets a smaller film with only the part that it shows.
+const upright = matchMedia("(max-aspect-ratio: 2/3)");
+const background = () => (upright.matches ? "media/hero-phone.mp4" : "media/hero.mp4");
 function move() {
-  if (!living.src) living.src = "media/hero.mp4";
+  if (!living.src) living.src = background();
   living.play().catch(nameStill);
 }
+upright.addEventListener("change", () => {
+  if (!living.src) return;
+  const isMoving = !living.paused;
+  living.src = background();
+  if (isMoving) move();
+});
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 still.hidden = false;
 still.addEventListener("click", () => (living.paused ? move() : living.pause()));

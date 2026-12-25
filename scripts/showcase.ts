@@ -8,11 +8,19 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outputs, showcase, type Item } from "./lib/showcase-list.ts";
+import { outputs, type Item } from "./lib/showcase-item.ts";
+import { showcase } from "./lib/showcase-list.ts";
 import { change, contrast, ffmpeg, look, secondsOf } from "./lib/showcase-look.ts";
 import { drawSheet, type Made } from "./lib/showcase-sheet.ts";
 import { publish } from "./lib/showcase-publish.ts";
-import { gameWords, loopWords, pictureWords, shareWords, trailerWords } from "./lib/showcase-steps.ts";
+import {
+  gameWords,
+  loopWords,
+  pictureWords,
+  shareWords,
+  trailerWords,
+  type FilmedScene,
+} from "./lib/showcase-steps.ts";
 import { checksum, downloadMedia, readChecksums, writeChecksums } from "./lib/site-media.ts";
 import { outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
@@ -23,7 +31,7 @@ const project = join(root, "src", "Game");
 const results = join(root, "captures", "showcase");
 const mostSeconds = 1800;
 const leastContrast = 8;
-const posterOfTrailer = 41.5; // seconds: the town at dusk
+const posterOfTrailer = 46; // seconds: the town at dusk
 // Two runs of the same game are almost equal. A new mist changes about 9 of 100 points, so the limit is far below that.
 const leastChange = 0.02;
 
@@ -86,6 +94,19 @@ function film(item: Item, language?: string): string {
   return movie;
 }
 
+/** The games of the short scenes in the trailer. They have the size of the trip. */
+function filmScenes(item: Item): FilmedScene[] {
+  return (item.scenes ?? []).map(({ at, seconds, options, steps }, i) => {
+    const file = film({
+      ...item,
+      ...{ name: `${item.name}-${i}`, kind: "loop" },
+      options: ["--size=1920x1080", ...options],
+      steps,
+    });
+    return { file, length: secondsOf(file), at, seconds };
+  });
+}
+
 function make(item: Item): void {
   for (const language of item.languages ?? [undefined]) {
     const id = language === undefined ? item.name : `${item.name}-${language}`;
@@ -95,7 +116,11 @@ function make(item: Item): void {
     if (item.video === undefined) ffmpeg(pictureWords(item, movie, length - 0.2, first));
     else {
       const isLoop = item.kind === "loop";
-      ffmpeg(isLoop ? loopWords(item, movie, length, video) : trailerWords(item, movie, video));
+      const scenes = filmScenes(item);
+      ffmpeg(isLoop ? loopWords(item, movie, length, video) : trailerWords(item, movie, video, scenes));
+      if (item.isWide === true)
+        ffmpeg(loopWords(item, movie, length, join(results, `${id}-phone.mp4`), true));
+      for (const { file } of scenes) rmSync(file);
       // A loop begins with this picture, so nothing jumps when it starts. The trailer begins dark.
       const at = isLoop ? length - item.video.seconds - 1 / 30 : 3 + posterOfTrailer;
       ffmpeg(pictureWords(item, movie, at, first));
