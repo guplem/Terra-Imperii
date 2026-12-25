@@ -180,7 +180,7 @@ internal sealed partial class NoticePlate : PanelContainer
         _around = (picture?.CustomMinimumSize.X ?? SignSize) + ArrowSize + (2 * (Side + Gap));
 
         // A plate that says all has no tip.
-        MouseEntered += () => TipLayer.Show(_text.Text == _notice?.Text ? null : () => new(_notice?.Text ?? ""), this);
+        MouseEntered += () => TipLayer.Show(_text.Text == _notice?.Text ? null : () => new(_text.Text, _notice?.Text ?? ""), this);
         MouseExited += () => TipLayer.Show(null, this);
     }
 
