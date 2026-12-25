@@ -946,6 +946,7 @@ enum Terra.Sim.Notices.NoticeKind
   Forgotten
   Freezing
   GiftCame
+  GoodsWait
   HomesFull
   KnowledgeFades
   Learned
@@ -1276,6 +1277,8 @@ enum Terra.Sim.Work.ErrandKind
   Sow
   Train
   Warm
+record Terra.Sim.Work.Full
+  Since Number
 record Terra.Sim.Work.Job
   ByOrder Number
   IsFixed Number

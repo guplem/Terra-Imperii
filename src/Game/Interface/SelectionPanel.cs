@@ -168,6 +168,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
+                parts.Add(Until(Style.Paragraph("", Wide, Style.Small), () => CarrierWords.Of(World, Texts, entity)));
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
                 parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));

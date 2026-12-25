@@ -504,6 +504,8 @@
   "water.little": "This field is dry, so the plants grow very slowly. Lead a canal here",
   "water.dry-year": "It rains little this year, so the plants grow more slowly. A canal helps",
   "workers": "Workers: {0} of {1}",
+  "carrier.line": "{0}: {1}",
+  "carrier.brings": "{0} {1}",
   "progress": "Construction",
   "pile": "On the ground. Somebody will bring it to a store.",
   "cart.HandCart": "Hand cart",

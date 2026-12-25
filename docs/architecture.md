@@ -57,6 +57,12 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
 
+## Pick-up points and carriers
+
+A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
+
+`StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and builds last. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).

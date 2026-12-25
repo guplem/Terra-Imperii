@@ -90,8 +90,8 @@ public sealed class StoreWorkTests
             var (town, store) = StoreFor(people);
             for (var i = 0; i < 5; i++)
             {
-                town.Farm(4 + (i * 12), 4, 9);
-                town.Building(BuildingType.TrainingGround, 4 + (i * 12), 28);
+                town.Building(BuildingType.TrainingGround, 2 + (i * 12), 4);
+                town.Building(BuildingType.TrainingGround, 2 + (i * 12), 28);
             }
             town.Run(400);
             return (people - town.World.All<Job>().Count, Carriers(town, store));

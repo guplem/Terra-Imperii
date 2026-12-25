@@ -53,7 +53,7 @@ internal sealed partial class TaskBoard
     private readonly bool _hasFirst;
     private readonly int _city;
     private readonly Dictionary<Good, int> _shares = [];
-    private List<Position>? _camps;
+    private List<(Position Middle, int Room)>? _camps;
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger)
@@ -65,7 +65,7 @@ internal sealed partial class TaskBoard
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
         {
             _sources[(int)content.Good].Add(pile);
-            if (content.Good != Good.Wood || Late(world, pile) > 0 || !GoesToCamp(world.Get<Position>(pile)))
+            if (content.Good != Good.Wood || Late(world, pile) > 0 || !GoesToCamp(world.Get<Position>(pile), content.Amount))
             {
                 extras.Add((pile, content.Good));
             }

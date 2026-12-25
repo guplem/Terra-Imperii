@@ -504,6 +504,8 @@
   "water.little": "Este campo está seco y las plantas crecen muy despacio. Trae un canal hasta aquí",
   "water.dry-year": "Este año llueve poco y las plantas crecen más despacio. Un canal ayuda",
   "workers": "Trabajadores: {0} de {1}",
+  "carrier.line": "{0}: {1}",
+  "carrier.brings": "{0} {1}",
   "progress": "Obra",
   "pile": "En el suelo. Alguien lo llevará a un almacén.",
   "cart.HandCart": "Carro de mano",
