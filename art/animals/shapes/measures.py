@@ -60,6 +60,7 @@ class Measures:
     muzzle: float = 1.0
     tail: float = 1.0  # its length
     hops: bool = False  # a rabbit moves both back legs together, and its back feet lie flat on the ground
+    pet: bool = False  # a dog or a cat: it sits, and it has the movements of `moves/pet.py`
     cut: tuple = (0.500, 0.440)  # where the front and the back legs leave the shell of the trunk
     knee: tuple = (0.645, 0.415)  # the skin of the knee bends between these heights
     breast: float = 0.495  # the lowest point of the breast, which lies on the ground when the animal rests

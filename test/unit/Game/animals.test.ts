@@ -24,11 +24,21 @@ const acts = [
     .matchAll(/^\s*([A-Z]\w*)/gm),
 ].map((match) => match[1]!);
 
-test.each(files)("%s has a movement for each act of the game", (name) => {
+// A wild animal does not need the movements of a pet, and a dog does not wash itself.
+const WILD = acts.slice(0, acts.indexOf("Trot"));
+const WAYS = ["Walk", "Trot", "Gallop", "LieDown", "Rest", "StandUp"];
+const DOG = ["Stand", ...WAYS, "SitDown", "Sit", "GetUp", "Greet", "Bark"];
+const CAT = [...DOG.filter((act) => act !== "Bark"), "Wash", "Creep", "Jump"];
+
+function actsOf(name: string): string[] {
+  return name === "cat.glb" ? CAT : name.endsWith("dog.glb") ? DOG : WILD;
+}
+
+test.each(files)("%s has a movement for each thing that it does", (name) => {
   const file = readGltf(name);
   const facts = file.nodes.find((node) => node.extras?.clips !== undefined)!.extras!;
-  expect(file.animations.map((clip) => clip.name).sort()).toEqual([...acts].sort());
-  expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual([...acts].sort());
+  expect(file.animations.map((clip) => clip.name).sort()).toEqual(actsOf(name).sort());
+  expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(actsOf(name).sort());
 });
 
 test.each(files)("%s is not heavier than a person", (name) => {

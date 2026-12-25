@@ -73,11 +73,17 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);
 
-    /// <summary>The canals changed. The ground gets holes for them.</summary>
-    internal void Dig(ChannelShape shape, HashSet<Cell> bridges) => _ditches.Show(shape, bridges);
+    /// <summary>How deep the water around a foot is, also in a canal, as the player sees it now.</summary>
+    internal float WadeAt(float x, float z) => _ditches.WaterAt(x, z) is { } water ? Mathf.Max(water - FloorAt(x, z), 0) : DepthAt(x, z);
+
+    /// <summary>The canals changed. The ground gets holes for them, and no grass grows where people dig.</summary>
+    internal void Dig(CanalFloor floor, HashSet<Cell> sites) => _ditches.Show(floor, sites);
 
     /// <summary>How wet the ground looks.</summary>
     internal WetGround Wet { get; private set; } = null!;
+
+    /// <summary>The shapes of the small plants and stones. They are there after the first frame.</summary>
+    internal SmallPlants Small { get; private set; } = null!;
 
     /// <summary>How much the trees in front of a camera hide, for a camera at a place that looks along a way.</summary>
     public float TreesInFront(Vector2 eye, Vector2 way)
@@ -102,6 +108,13 @@ public sealed partial class LandView : Node3D
     public void ClearPlants(params Vector2[] outline)
     {
         _cover?.Clear(outline);
+        _outcrops?.Clear(outline);
+    }
+
+    /// <summary>The same for a canal. The ground beside it stays green.</summary>
+    internal void ClearForWater(Vector2[] outline)
+    {
+        _cover?.ClearForWater(outline);
         _outcrops?.Clear(outline);
     }
 
@@ -173,6 +186,15 @@ public sealed partial class LandView : Node3D
         return material;
     }
 
+    /// <summary>A material that shows the same ground as the land: wet or dry, in a wood, or worn by feet.</summary>
+    internal ShaderMaterial PaintAsGround(string shader)
+    {
+        var material = Paint(shader);
+        Wet.Paint(material);
+        _cover?.Paint(material);
+        return material;
+    }
+
     /// <summary>
     /// Makes the ground, the water and the plants, in small steps. The land must be in the scene. The plants need the
     /// buildings, so <see cref="Plant"/> ends the work.
@@ -218,13 +240,14 @@ public sealed partial class LandView : Node3D
         yield return new(part, terrain);
         var made = terrain.Result;
         AddChild(made.Ground);
-        _ditches.Begin(made.Pieces, ground, dug);
+        _ditches.Begin(made.Pieces, ground, dug, grass);
         yield return new(part, wet);
         AddChild(Wet = wet.Result);
         yield return new(part, waters);
         AddChild(waters.Result);
         yield return new(part, Task.WhenAll(country, shapes));
-        _cover = new GroundCover(_relief, _kinds, _trees, country.Result, [ground, dug, grass, water], Watch, shapes.Result, _textures.FlowWays);
+        Small = new(Watch, shapes.Result);
+        _cover = new GroundCover(_relief, _kinds, _trees, country.Result, [ground, dug, grass, water], Watch, Small.Shapes, _textures.FlowWays);
         AddChild(_cover);
         yield return new(part, woods);
         var forest = Forest = woods.Result;

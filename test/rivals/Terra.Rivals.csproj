@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Each core plays its own game, so a memory cleaning beside the game only takes a core away from another one. -->
   <PropertyGroup><OutputType>Exe</OutputType><RootNamespace>Terra.Rivals</RootNamespace><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection></PropertyGroup>
+  <!-- The robot that plays like a person with a good plan. The measure of the rules uses the same one. -->
+  <ItemGroup><Compile Include="../measure/Player.cs;../measure/GrownCity.cs" LinkBase="Robot" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/Sim/Terra.Sim.csproj" /></ItemGroup>
 </Project>

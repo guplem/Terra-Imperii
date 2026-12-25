@@ -38,6 +38,9 @@ public sealed partial class SmartClick(World world)
     /// <summary>What the click would do. It is null when no person is selected.</summary>
     public Response? At(IReadOnlyList<int> selected, int target, Position ground) => At(Who(selected, target, ground));
 
+    // What an order means. A dog is in the way of a click on the ground, but nobody works on it.
+    internal static int Under(World world, int target) => Kind.Owner(world, Math.Max(0, target));
+
     // The people who can come, with the nearest adult first, and the thing that they come to.
     private Party? Who(IReadOnlyList<int> selected, int target, Position ground)
     {
@@ -46,7 +49,7 @@ public sealed partial class SmartClick(World world)
         {
             return null;
         }
-        target = Kind.Owner(world, target);
+        target = Under(world, target);
         var kind = Kind.Of(world, target);
         var place = kind.Thing is Thing.None || (kind.Thing == Thing.Building && BuildingKinds.IsOpen(kind.Type))
             ? Cell.Of(ground)
@@ -106,7 +109,7 @@ public sealed partial class SmartClick(World world)
     public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)
     {
         int[] adults = [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];
-        target = Kind.Owner(world, target);
+        target = Under(world, target);
         var kind = Kind.Of(world, target);
         var place = kind.IsBuilt && !world.Get<Building>(new(target)).Kind.Open ? Reach.Goal(world, new(target)) : Cell.Of(ground);
         if (!kind.IsPerson && adults.Length > 0)

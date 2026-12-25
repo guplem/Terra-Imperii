@@ -19,6 +19,7 @@ public sealed partial class Crowd
     private const float Sway = 0.3f;
     private Joint _rest;
     private float _aim;
+    private float _kneels;
     private float _shoulder;
     private (Vector3 Place, Spin Turn) _own;
 
@@ -83,7 +84,11 @@ public sealed partial class Crowd
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         var (steady, all) = (person.OnShoulder ? Steady(person.Joints[Bones.Load], _shoulder) : new(Vector3.Zero, Spin.Identity), turn * hang.Turn);
         var place = Vector3.Transform(hang.Place - new Vector3(0, EyeHeight, 0), turn) + Vector3.Transform(steady.Place, all);
-        return (eye + (place * person.Scale), all * steady.Turn);
+        var before = (Place: eye + (place * person.Scale), Turn: all * steady.Turn);
+
+        // On one knee beside a pet, the hand must lie on the animal, so the body is where it is in life.
+        _kneels = Math.Clamp(_kneels + ((person.View.Move is Move.Stroke or Move.StrokeLow ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
+        return (Vector3.Lerp(before.Place, person.Place, _kneels), Spin.Slerp(before.Turn, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), _kneels));
     }
 
     // Near the eyes, a long log would swing through the picture with each step. A part of the swing stays, for the life.

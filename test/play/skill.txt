@@ -1,0 +1,21 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# The player chooses how well the neighbor plans, and its character behind "More". The next page remembers both.
+click menu.new
+wait 1
+click menu.setup.skill.next
+expect option:skill=Hard
+click setup.more
+wait 0.5
+click menu.setup.trait.next
+expect option:trait=Patient
+click menu.begin
+reload
+expect menu:0
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect option:skill=Hard
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

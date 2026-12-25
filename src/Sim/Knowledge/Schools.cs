@@ -66,7 +66,7 @@ public static class Schools
     public static bool MayTake(World world, Entity school, Good good)
     {
         var city = Ownership.Of(world, school);
-        return !IsShort(world, good) && (good == Good.Wood
+        return !IsShort(world, good, city) && (good == Good.Wood
             ? Clock.SeasonOf(world.Now) == Season.Spring
                 || Pantry.Wood(world, city) >= (Ownership.All<Household>(world, city).Count * Pantry.LogsPerWinterDay) + SpareLogs
             : Pantry.FoodDays(world, LargestFamily, city) >= EnoughFood);
@@ -79,14 +79,20 @@ public static class Schools
     /// The people need this good themselves: bread is first for the hungry, and logs for the cold. Then the lessons stop,
     /// and the school gives back what it has.
     /// </summary>
-    public static bool IsShort(World world, Good good)
+    public static bool IsShort(World world, Good good, int city)
     {
         var isFood = Needs.FoodIn(good) > 0;
+        // The warnings are only for the player. Another city looks at its own stores, with the same limits.
+        if (city != Ownership.FirstCity)
+        {
+            return isFood ? Pantry.FoodDays(world, 0, city) < NoticeSystem.LittleFood
+                : good == Good.Wood && Clock.SeasonOf(world.Now) != Season.Spring && Pantry.MissingFuel(world, city) > 0;
+        }
         var warning = isFood ? NoticeKind.LittleFood : NoticeKind.LittleFuel;
         return (isFood || good == Good.Wood) && world.All<Notice>().Any(item => item.Component.Kind == warning);
     }
 
-    private static bool IsShort(World world, Entity school) => ForALesson(world, school).Any(good => IsShort(world, good));
+    private static bool IsShort(World world, Entity school) => ForALesson(world, school).Any(good => IsShort(world, good, Ownership.Of(world, school)));
 
     private static IEnumerable<Good> ForALesson(World world, Entity school) =>
         world.Get<Building>(school).Kind.Recipe is { } lesson ? GoodKinds.All.Where(good => lesson.In[good] > 0) : [];

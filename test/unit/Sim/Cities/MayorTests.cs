@@ -44,9 +44,9 @@ public sealed class MayorTests
     [Fact]
     public void A_mayor_leads_the_first_city_only_when_somebody_asks_for_it()
     {
-        var usual = Play(null, 500);
+        var usual = Play(null, Mayors.Now.Interval);
         Assert.Equal((0, 1), (Camps(usual, Ownership.FirstCity), Camps(usual, Ownership.Cities(usual)[1])));
-        var led = Play(city => city == Ownership.FirstCity ? Mayors.Now : null, 500);
+        var led = Play(city => city == Ownership.FirstCity ? Mayors.Now : null, Mayors.Now.Interval);
         Assert.Equal((1, 0), (Camps(led, Ownership.FirstCity), Camps(led, Ownership.Cities(led)[1])));
     }
 
@@ -70,7 +70,7 @@ public sealed class MayorTests
         town.Farm(50, 30, 40).For(town, city);
         town.Building(BuildingType.Store, 24, 30);
         var world = town.World.Copy(GameRules.Systems());
-        for (var i = 0; i < 900; i++)
+        for (var i = 0; i < 2_000; i++)
         {
             world.Tick();
         }
@@ -100,7 +100,7 @@ public sealed class MayorTests
         Assert.Equal((Refusal.None, Refusal.GoodsInTheWay), (Canals.Check(town.World, way, city, asKnown: true), Canals.Check(town.World, way, city)));
 
         var world = town.World.Copy(GameRules.Systems());
-        for (var i = 0; i < 900; i++)
+        for (var i = 0; i < 2_000; i++)
         {
             world.Tick();
         }
@@ -113,6 +113,8 @@ public sealed class MayorTests
     [InlineData("mayor-3", 20, 2)]
     [InlineData("mayor-4", 20, 2)]
     [InlineData("mayor-3", 60, 1)]
+    [InlineData("mayor-5-very-hard", 20, 2)]
+    [InlineData("mayor-5-very-hard", 60, 1)]
     public void A_mayor_begins_another_farm_when_the_soil_of_the_first_one_feeds_too_few(string name, int fertility, int farms)
     {
         var town = new SmallTown(80);
@@ -169,12 +171,14 @@ public sealed class MayorTests
     }
 
     // Without canals, each dry field feeds nearly nobody. The city must not cover the land with them.
-    [Fact]
-    public void A_mayor_stops_at_two_times_the_usual_farms()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_mayor_stops_at_two_times_the_usual_farms(bool plans)
     {
         var town = new SmallTown(80, (c, _) => c < 4 ? Ground.River : Ground.Grass, climate: new(20, 10, 20, 20, 0, 1));
-        var city = Village(town, 17);
-        Assert.Equal(2, Farms(After(town, 4_000, new Mayor("no canals") { SoilPerPerson = 130 }), city));
+        var city = Village(town, 15);
+        Assert.Equal(2, Farms(After(town, 4_000, new Mayor("no canals") { SoilPerPerson = 130, Plans = plans ? Mayors.Skills[^1].Plans : null }), city));
     }
 
     private static int Village(SmallTown town, int people)
@@ -210,7 +214,8 @@ public sealed class MayorTests
     [InlineData("mayor-2", true)]
     [InlineData("mayor-3", true)]
     [InlineData("mayor-4", true)]
-    public void Only_the_new_rows_dig_canals(string name, bool digs) =>
+    [InlineData("mayor-5-easy", true)]
+    public void Only_the_first_row_digs_no_canals(string name, bool digs) =>
         Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]

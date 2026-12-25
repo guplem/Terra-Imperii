@@ -22,3 +22,20 @@ _RABBIT = {
 }  # fmt: skip
 RABBIT = Measures(height=0.30, length=0.84, head=1.32, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
 KIT = Measures(height=0.20, head=1.55, length=0.82, ear=0.82, hops=True, cut=(0.36, 0.36), knee=(0.62, 0.40), grain=0.8, apart=0.022, moved=_RABBIT)
+
+# The dogs and the cat stand on their toes, with short bones over them and a long tail.
+_HOUND = {
+    "Hips": (0, 0.340, 0.870), "Loin": (0, 0.160, 0.885), "Spine": (0, 0.000, 0.880), "Chest": (0, -0.150, 0.855),
+    "Neck": (0, -0.385, 0.830), "NeckTop": (0, -0.500, 0.985), "Head": (0, -0.590, 1.130), "Jaw": (0, -0.640, 1.050),
+    "Tail": (0, 0.500, 0.870), "Tail2": (0, 0.600, 0.780), "Tail3": (0, 0.670, 0.670), "Tail4": (0, 0.725, 0.555),
+    "Ear": (0.058, -0.585, 1.135), "FShoulder": (0.060, -0.320, 0.900), "FUpper": (0.100, -0.420, 0.680), "FLower": (0.092, -0.235, 0.520),
+    "FCannon": (0.085, -0.262, 0.215), "FToe": (0.085, -0.285, 0.060), "HUpper": (0.080, 0.340, 0.790), "HLower": (0.108, 0.205, 0.505),
+    "HCannon": (0.088, 0.475, 0.270), "HToe": (0.088, 0.430, 0.060),
+}  # fmt: skip
+_PET = {"pet": True, "apart": 0.030, "cut": (0.44, 0.44), "knee": (0.62, 0.40), "breast": 0.46, "chin": True}
+WATCHDOG = Measures(height=0.66, length=0.97, legs=0.94, head=1.22, bone=1.25, width=1.20, depth=1.05, neck=0.92, neck_thick=1.25, **_PET, moved=_HOUND | {"Ear": (0.062, -0.590, 1.160)})
+# The tail lies in a ring over the back.
+SLENDERDOG = Measures(height=0.66, length=0.94, legs=1.08, head=1.12, bone=0.86, width=0.84, neck=1.10, neck_thick=0.86, haunch=0.95, **_PET, moved=_HOUND | {"Tail": (0, 0.495, 0.890), "Tail2": (0, 0.605, 0.955), "Tail3": (0, 0.625, 1.070), "Tail4": (0, 0.530, 1.135)})
+HOUSEDOG = Measures(height=0.31, length=0.98, legs=0.80, head=1.42, bone=1.30, width=1.22, neck=0.86, neck_thick=1.22, **_PET, moved=_HOUND | {"Ear": (0.062, -0.590, 1.155), "Tail": (0, 0.490, 0.900), "Tail2": (0, 0.585, 0.990), "Tail3": (0, 0.590, 1.110), "Tail4": (0, 0.500, 1.170)})
+# The head of a cat is low and near the shoulders.
+CAT = Measures(height=0.30, length=1.12, legs=0.94, head=1.34, bone=1.16, width=1.08, neck=0.78, neck_thick=1.10, **_PET, moved=_HOUND | {"NeckTop": (0, -0.530, 0.930), "Head": (0, -0.640, 1.035), "Jaw": (0, -0.690, 0.955), "Ear": (0.068, -0.650, 1.048), "Tail2": (0, 0.630, 0.850), "Tail3": (0, 0.765, 0.800), "Tail4": (0, 0.905, 0.760)})

@@ -43,12 +43,15 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 | Music                 | `Music` in the definition: its name in `src/Game/Audio/MusicLibrary.cs`                                                                                                                                                                                                           | Yes                                                        |
 | Horn                  | `Horn` in the definition: a name such as `horn`. Its two sounds are `src/Game/Audio/Sounds/horn-good-news.ogg` and `horn-warning.ogg`, from `art/music`                                                                                                                           | Yes, and a test needs both sounds                          |
 | Animals and vehicles  | The last words of `Peoples/<Name>.cs`: each carrier of `src/Sim/Transport/CarrierKinds.cs` that they have. A people with none carries all by hand                                                                                                                                 | No, the hands stay                                         |
+| Pets                  | `Pets` in the definition: how many homes of 100 have one, the kinds of `src/Play/Pets/Pet.cs` with their share, and the names for each kind. No code for one people. A new kind is a model of `art/animals`, a value of `PetKind` and a row of `PetKinds`                         | No, a people without a row has no pets                     |
 | Special goods         | `SpecialGoods` in the definition. The rules get the good by "Add a good" in `docs/architecture.md`                                                                                                                                                                                | Yes, until the rules have it                               |
 | Special knowledge     | `SpecialKnowledge` in the definition. The rules get it by "Add a piece of knowledge" in `docs/architecture.md`                                                                                                                                                                    | Yes, until the rules have it                               |
 
 These things are Roman for all, and no civilization can define them yet: the form of the goods, such as the round loaf (`src/Game/Goods/GoodMeshes.cs`), and the letters of the titles (`Style.Title`).
 
 These kinds do not exist in the game yet. Whoever makes one of them moves it into the table: units and weapons, and the character of a neighbor.
+
+**The pets of Rome** have no handbook, so their facts are here. Columella (book 7) wants a black dog that guards the farm and a white one for the sheep, and short names such as Lupa, Cerva, Ferox, Lacon and Spoude. See [Roman dogs, Encyclopaedia Romana](https://penelope.uchicago.edu/encyclopaedia_Romana/miscellanea/canes/canes.html). **Uncertain, no source opened:** the names Celer and Tigris, and all names of the house dogs: Issa, Margarita, Myia, Aura and Roma.
 
 ## Compare all thirteen
 

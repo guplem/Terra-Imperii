@@ -2,7 +2,9 @@ using System.Globalization;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Deposits;
 using Terra.Sim.Terrain;
 
@@ -21,6 +23,8 @@ public sealed class GameSetup
 
     /// <summary>How many cities the computer leads.</summary>
     public const string Neighbors = "neighbors";
+    public const string NeighborSkill = "skill";
+    public const string NeighborTrait = "trait";
     public const string Amount = "materials";
     public const string Map = "map";
     public const string Sight = "sight";
@@ -52,6 +56,12 @@ public sealed class GameSetup
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
             new(Neighbors, SetupPart.City, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>
                 game with { Neighbors = [.. Enumerable.Repeat(game.People, int.Parse(option, CultureInfo.InvariantCulture))] }) { Usual = $"{UsualNeighbors}" },
+            // The usual skill comes first, and an arrow to the left gives the easy one.
+            new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}", $"{RivalSkill.Easy}"], "skill", (game, option, _) =>
+                game with { NeighborSkill = Enum.Parse<RivalSkill>(option) })
+            {
+                Below = Neighbors,
+            },
             .. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new SetupChoice(
                 NeighborAt(place), SetupPart.Neighbor, [.. surprise, .. names], "civilization", (game, option, luck) =>
                 {
@@ -61,6 +71,8 @@ public sealed class GameSetup
                 }) { Topic = "neighbor" }),
             new(Amount, SetupPart.More, [.. Enum.GetNames<Materials>().Select(name => name.ToLowerInvariant())], "setup.materials", (game, option, _) =>
                 game with { Materials = Enum.Parse<Materials>(option, true) }),
+            new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
+                game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
             new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
             new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];

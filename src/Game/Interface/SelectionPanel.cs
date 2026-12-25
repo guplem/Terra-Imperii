@@ -6,6 +6,7 @@ using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Keys;
+using Terra.Play.Pets;
 using Terra.Play.Selections;
 using Terra.Play.Stories;
 using Terra.Play.Words;
@@ -96,6 +97,7 @@ internal sealed partial class SelectionPanel : MarblePlate
 
     private Control One(int id) => Kind.Of(World, id) switch
     {
+        { Thing: Thing.Pet } => Pet(id),
         { Thing: Thing.Grave } => GraveOf(id),
         { IsForeign: true } kind => Foreign(id, kind),
         { IsPerson: true } => Person(id),
@@ -263,6 +265,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     private string NameOf(Kind kind, int count) => kind.Thing switch
     {
         Thing.Adult or Thing.Child or Thing.Site or Thing.Demolition => Texts[$"many.{kind.Thing}", count],
+        Thing.Pet => Texts["many.Pet", count],
         Thing.Building => $"{BuildingWords.Name(World, Texts, kind.Type, kind.Builders)} ×{count}",
         _ => Texts["many.things", count],
     };
@@ -270,6 +273,14 @@ internal sealed partial class SelectionPanel : MarblePlate
     // A small picture that selects its thing.
     private SlotButton Face(int id, float size, string kin = "")
     {
+        if (PetList.Find(World, id) is { } pet)
+        {
+            return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), _studio.Of(pet.Kind))
+            {
+                Name = "Pet",
+                Tip = () => new(PetWords.Title(Texts, pet), PetWords.Family(World, Texts, pet)),
+            };
+        }
         var kind = Kind.Of(World, id);
         var picture = kind.IsPerson
             ? Portrait(id)

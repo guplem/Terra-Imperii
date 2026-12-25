@@ -1,5 +1,7 @@
 using Terra.Play.Cities;
+using Terra.Play.Pets;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -27,6 +29,9 @@ public enum Thing : byte
     Tree,
     Stone,
     Grave,
+
+    /// <summary>A dog or a cat of a family. The rules do not know it, so its number is below zero.</summary>
+    Pet,
 }
 
 /// <summary>
@@ -43,6 +48,10 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
 
     public static Kind Of(World world, int id)
     {
+        if (id < 0)
+        {
+            return PetList.Find(world, id) is { } pet ? new(Thing.Pet, default, pet.City != Ownership.FirstCity) : default;
+        }
         var entity = new Entity(id);
         if (world.TryGet<Citizen>(entity, out var citizen))
         {

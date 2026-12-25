@@ -57,7 +57,7 @@ window.spanish = {
   "land.alt": "Ciervos y conejos comen hierba al borde de un bosque, cerca del río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. Con todo a la vista, un mapa dibujado enseña dónde empieza cada uno, y tú decides cuántos pueblos viven a tu lado.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. Con todo a la vista, un mapa dibujado enseña dónde empieza cada uno, y tú decides cuántos pueblos viven a tu lado y lo bien que planean, de fácil a muy difícil.",
   "places.alt":
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus tres vecinos. A la derecha eliges cuántos vecinos tienes, y cada uno tiene allí su bandera.",
   "neighbors.title": "Todos se conocen",
@@ -95,6 +95,11 @@ window.spanish = {
     "Un pastor lleva el rebaño a la hierba fresca y lo trae a casa antes de la noche. En primavera las ovejas dan su lana, y con ella se teje ropa de abrigo. En invierno ves quién lleva ya una capa.",
   "flock.alt":
     "Un pastor vigila las ovejas blancas en la hierba, junto a una casa. Detrás hay un campo de trigo maduro.",
+  "pets.title": "Un perro en la puerta, un gato en el muro",
+  "pets.text":
+    "Los perros romanos van al trabajo con su gente y ladran a los extraños. Los gatos egipcios duermen al sol y cazan al anochecer. Cada uno tiene nombre y familia, y puedes arrodillarte y acariciarlo.",
+  "pets.alt":
+    "En un camino entre cabañas de paja, una mujer se arrodilla y pone la mano en la cabeza de un perro oscuro con collar rojo.",
   "wish.title": "Siempre hay un próximo deseo",
   "wish.text":
     "Cuando tu ciudad tiene pan y un hogar cálido para todos, su gente te cuenta lo que sueña: un pozo, un mercado, una casa mejor. Sigue un deseo o ninguno. Cuando se cumple, lo celebran.",

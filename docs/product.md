@@ -303,6 +303,10 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
+- The mayor plans: it gives points to each wish, looks some days ahead, and saves its goods for the wish on top. Its homes stand in rows near the wells, and roads grow where people walk. [A]
+- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and the same way to forget. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and a trade teaches both. A neighbor with no stone in reach stays a village of huts until somebody trades stone with it. [A, from the wish of the person for fair rivals]
+- A game chooses the skill of its neighbor: easy, normal, hard or very hard. The skill says only how well it plans: how often it thinks, how far it looks ahead, how much it forgets and how much it builds at once. No skill gets goods for free, knows a secret or attacks more. Normal is the first choice. [A, from the wish of the person for a good intelligence]
+- The character also changes what a neighbor builds first. A proud one wants its temple early, an open one its market, a greedy one its stores and its quarry, and a careful one its fields. It is a surprise, and the player can choose the clearest trait behind "More". [A]
 - On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
 - A neighbor never starts where the land around it cannot feed a small town. A land with no such place has no neighbor. [A] (#287)
 - A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
@@ -470,6 +474,16 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
 - A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]
+
+### Pets
+
+- Families have pets. The Romans have dogs, the Egyptians have cats, and other peoples get their own. The work for it stays reasonable. [P] (#253)
+- A pet is only a picture. It costs nothing, eats nothing and never dies in front of the player. No save has it, and two computers show the same one. [A]
+- About one home in three has a pet, and half in Egypt. The first family always has one, so the player sees it in the first minutes. It belongs to the family and not to the house, so it moves with them, and it stays the same after a wedding or a death. Two families in one house can have two. [A]
+- A dog goes with one of its family to the work, waits there, greets who comes home, barks at a stranger and sleeps at the fire. A cat goes alone, lies on a wall in the sun, washes itself and hunts at dusk. [A]
+- A pet goes around the people. The people do not know it, so it gives way and they do not. [A]
+- A click says the name of the pet and its family. In direct control, the player can stroke it. No order goes to a pet. [A]
+- Horses are no pets of a house. They wait for a stable, and the turkeys of the Maya and the Aztecs wait for these peoples. [A]
 
 ## The life of the city
 

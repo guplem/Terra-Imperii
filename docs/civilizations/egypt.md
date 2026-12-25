@@ -34,6 +34,7 @@ Rome had sacred pools [32], but we know none for boats of gods.
 
 - **Crops:** emmer (an old wheat), barley, lentils, dates, figs [5], onions, grapes, flax [6]. Papyrus [22].
 - **Animals:** donkeys carry loads [6]. Oxen trample grain [5]. Cattle, pigs, sheep, goats, geese, fish [6]. Horses for chariots [9].
+- **Pets:** cats above all, in the house and in the sun, and slender dogs with a ring in the tail and a collar [34]. A dog had a name, and one king gave his dog Abuwtiyuw a grave [35]. **Uncertain, no source opened:** the names of the other dogs (Behkai, Abaqer, Pehtes, Tekru) and of all cats (Nedjem, Tamiu, Miu, Nefer, Nub). In the game: `PetKind.Cat` and `PetKind.SlenderDog`, in half of the homes (our choice).
 - **Water:** flood basins, shaduf [6]. Carriers supply dry villages [3].
 - **Tools:** bronze axe, saw, adze [15]. Flint-toothed sickles [16]. **Uncertain:** quarry pick.
 
@@ -148,3 +149,5 @@ From Deir el-Medina [4], simplified. **Uncertain:** a few may date after 1200 BC
 31. [Shadoof, Wikipedia](https://en.wikipedia.org/wiki/Shadoof). Supports: part 4.
 32. [Lacus Juturnae, Wikipedia](https://en.wikipedia.org/wiki/Lacus_Juturnae). Supports: part 2.
 33. [Towns, Wikipedia](https://en.wikipedia.org/wiki/List_of_ancient_Egyptian_towns_and_cities), and its page of each town. Supports: part 7.
+34. [Pets in ancient Egypt, World History Encyclopedia](https://www.worldhistory.org/article/875/pets-in-ancient-egypt). Supports: part 3.
+35. [Abuwtiyuw, Wikipedia](https://en.wikipedia.org/wiki/Abuwtiyuw). Supports: part 3.

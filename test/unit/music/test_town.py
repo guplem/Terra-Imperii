@@ -11,7 +11,7 @@ from synth.dsp import RATE, loudest
 
 LOOPS = ("ripe-grain", "millstone", "winter-wind", "hearth", "oven", "murmur", "market", "town", "school")
 SINGLES = ("sickle", "seeds", "dough", "rope", "bucket", "jar-fills", "log-down", "stone-down", "sack-down", "jar-down",
-           "basket-down", "tool", "step-paved", "step-wood", "step-snow", "hooves", "falling-wall", "baby",
+           "basket-down", "tool", "step-paved", "step-wood", "step-snow", "hooves", "falling-wall", "baby", "bark", "meow", "purr",
            "stone-on-trunk", "swing", "blow", "shield-blow")  # fmt: skip
 
 OLDER = ("wind-in-trees", "river", "blackbird", "sparrow", "dove", "sea", "crickets", "owl", "gull", "wings", "splash",

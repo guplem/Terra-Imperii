@@ -35,6 +35,8 @@ City walls: rammed (beaten) earth. Luoyang's ruins reach 7 m [21] or 10 m [3].
 
 **Crops:** millet, wheat, barley, rice, soybean, hemp [2]. **Animals:** pigs, chickens, sheep, dogs, geese [4]. Oxen pull plows and carts, horses carts. Wheelbarrows [3]. **Water:** wells, ponds, canals, chain pump (boards on a loop) [3]. **Tools:** iron axe, sickle, pick, hoe [3].
 
+**Pets:** dogs [4]. Row for the game: `PetKind.WatchDog`, one home in three (our choice). **Uncertain:** many tombs are said to hold dogs of clay. We opened no source for them yet.
+
 **The chain:** ore, charcoal and limestone (quarry, wood camp) → cast iron and plowshares (ironworks) → wheat (farm) → flour → steamed bread (mill and steam kitchen).
 
 ## 4. Knowledge that others lack

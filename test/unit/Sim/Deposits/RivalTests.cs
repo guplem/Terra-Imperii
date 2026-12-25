@@ -46,6 +46,9 @@ public sealed class RivalTests
             town.Tree(80 + (i % 6 * 2), 70 + (i / 6 * 2));
         }
         town.Meet(city);
+
+        // It thinks often and forgets nothing, so the tests are short.
+        town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
         return (town, city);
     }
 

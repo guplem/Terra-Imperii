@@ -16,6 +16,7 @@ using Terra.Game.Life;
 using Terra.Game.Moments;
 using Terra.Game.Net;
 using Terra.Game.People;
+using Terra.Game.Pets;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Game.Transport;
@@ -56,6 +57,9 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private GoodsView _goods = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
+    private const float FarBark = 22; // metres
+
+    private PetsView _pets = null!;
     private Waders _waders = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
@@ -118,6 +122,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         }
         _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
         AddChild(_carts = new CartsView(_clock, land, _people, paints));
+        AddChild(_pets = new PetsView(_clock, land, _city, _people));
         yield return part;
         var chips = new Chips();
         AddChild(chips);
@@ -136,13 +141,14 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _farms.Covered += land.ClearPlants;
         _roads.Covered += land.ClearPlants;
         _graves.Covered += land.ClearPlants;
-        _canals.Covered += land.ClearPlants;
+        _canals.Covered += land.ClearForWater;
         _city.Covered += life.LeaveTo;
         _farms.Covered += life.LeaveTo;
         _roads.Covered += life.LeaveTo;
         _canals.Covered += life.LeaveTo;
         life.Watch(_people.Figures);
         yield return part;
+        _pets.Barked += place => life.Frighten(place, FarBark);
         var falls = Task.Run(() => new FallsView(_clock, land, life, paints).Prepare());
         yield return new(part, falls);
         AddChild(falls.Result);
@@ -175,12 +181,12 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private IEnumerable<WorkStep> AddCity(Crowd crowd)
     {
         const string part = LoadingBar.City;
-        _play = new PlayState(world, _clock, _city, camera, Language.Texts);
+        _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets };
         yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         yield return part;
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets);
         yield return part;
         if (Arguments.Value("robot") is { } script)
         {
@@ -202,7 +208,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, _paints);
-        var marks = new Marks(_play, land, _people, _carts);
+        var marks = new Marks(_play, land, _people, _carts, _pets);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
@@ -274,8 +280,9 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         PassCalm(delta);
         _people.Show(delta);
         _carts.Show((float)delta, _clock.IsPaused ? 0 : _clock.Speed);
+        _pets.Show((float)delta);
         _direct.Look(delta);
-        _play.Follow(_people, (float)delta);
+        _play.Follow(_people, _pets, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
         _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
         if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))

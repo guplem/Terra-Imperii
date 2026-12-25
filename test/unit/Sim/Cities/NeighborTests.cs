@@ -124,13 +124,13 @@ public sealed class NeighborTests
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Wood, 40), (Good.Stone, 40)], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
-        town.Until(() => Has(town, city, BuildingType.WoodCamp), 500);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
         var most = 0;
         town.Until(() =>
         {
             most = Math.Max(most, Ownership.All<Site>(town.World, city).Count);
             return Has(town, city, BuildingType.Farm);
-        }, 6_000);
+        }, 9 * Mayors.Now.Interval);
         Assert.Equal(1, most);
         Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count + 1);
         Assert.Equal((40, 40), (town.Stored(ours, Good.Wood), town.Stored(ours, Good.Stone)));
@@ -143,7 +143,7 @@ public sealed class NeighborTests
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
         var blocked = town.Site(BuildingType.Temple, 80, 66).For(town, city);
-        town.Until(() => Has(town, city, BuildingType.WoodCamp), 500);
+        town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
         town.World.Destroy(blocked);
         town.Run(5_000);
         Assert.All(Ownership.All<Building>(town.World, city), item => Assert.NotEqual(BuildingType.Mill, item.Component.Type));
@@ -244,6 +244,7 @@ public sealed class NeighborTests
         var city = town.City(30, 30);
         town.Settler(30, 30).For(town, city);
         town.Run(500);
+        Hurry(town, city);
         town.Tree(40, 40);
         Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
     }
@@ -309,19 +310,24 @@ public sealed class NeighborTests
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60)],
             ground: (c, r) => c == river && r > 4 ? Ground.River : Ground.Grass,
             height: (c, r) => 5_000 + (c > river ? 800 * Math.Max(0, r - 5) : 0));
+        Hurry(town, city);
         town.World.Destroy(Ownership.All<Building>(town.World, city).Single(item => item.Component.Type == BuildingType.Well).Entity);
-        town.Until(() => Has(town, city, BuildingType.Well), 500);
+        town.Until(() => Has(town, city, BuildingType.Well), 3_000);
         var well = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Well);
         Assert.InRange(well.Column, 0, river - 1);
     }
 
     private const int River = 98;
 
+    // It thinks often and forgets nothing, so the tests are short.
+    private static void Hurry(SmallTown town, int city) => town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
+
     // The only way over the river is far in the north.
     private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, Ground>? soil = null)
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
             ground: (c, r) => c == river && r > 4 ? Ground.River : soil?.Invoke(c, r) ?? Ground.Grass, height: height);
+        Hurry(town, city);
         return (town, city);
     }
 

@@ -179,7 +179,9 @@ public sealed class TownEarTests
         // In a full canal, the foot is in the water. A road over it is a bridge.
         World.Set(_town.Building(BuildingType.Canal, 44, 10), new Channel(4_800, true));
         World.Set(_town.Building(BuildingType.Canal, 45, 10), new Channel(4_800, false));
-        Assert.Equal(Footing.Water, On(44, 10));
+        Assert.Equal(Footing.Water, On(44, 10, water: 0.3f));
+        // The rules fill it at once. The foot is dry until the water comes in the picture.
+        Assert.Equal(Footing.Earth, On(44, 10));
         Assert.Equal(Footing.Earth, On(45, 10));
         _town.Building(BuildingType.Road, 44, 10);
         Assert.Equal(Footing.Paved, On(44, 10));

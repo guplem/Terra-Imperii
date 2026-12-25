@@ -12,6 +12,9 @@ public sealed partial class OneDoorTests
     // What the computer cities decide, feel and send.
     private static readonly string[] Mind =
     [
+        "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Cities/Soil.cs", "Cities/Surveyor.cs", "Cities/Planning/CityPlanner.cs", "Cities/Planning/Paving.cs", "Cities/Planning/Places.cs", "Cities/Planning/Prospect.cs",
+        "Diplomacy/Amends.cs", "Diplomacy/DiplomacySystem.cs", "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
+        "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Raid.cs", "Diplomacy/RaidSystem.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
         "Cities/MayorAnswers.cs", "Cities/MayorSystem.cs", "Deals/DealJudge.cs", "Deals/DealTalks.cs", "Deals/Proposals.cs", "Deposits/DigRights.cs", "Diplomacy/Amends.cs", "Diplomacy/DigTalks.cs", "Diplomacy/DiplomacySystem.cs",
         "Diplomacy/Grievance.cs", "Diplomacy/JourneySteps.cs", "Diplomacy/LandWatch.cs",
         "Diplomacy/Market.cs", "Diplomacy/Messages.cs", "Diplomacy/Outcomes.cs", "Diplomacy/Raid.cs", "Diplomacy/RaidSystem.cs", "Diplomacy/Replies.cs", "Diplomacy/Rhythm.cs", "Diplomacy/Scouts.cs", "Diplomacy/Topics.cs", "Diplomacy/War.cs",
@@ -26,11 +29,13 @@ public sealed partial class OneDoorTests
         ("Cities/MayorAnswers.cs", "Grievances.BuildingOf(world, wrong) : null) is { } building", "The host answers about the own building."),
         ("Cities/MayorAnswers.cs", "world.Has<Building>(building) && !Ownership.All", "The host answers about the own building."),
         ("Cities/MayorAnswers.cs", "world.Get<Building>(building).Type", "The host answers about the own building."),
-        ("Cities/MayorSystem.cs", "Placement.Check(world, place, city) == Refusal.None", "A player also hears why an order fails."),
-        ("Cities/MayorSystem.cs", "Farms.Check(world, place, farm.Field, city)", "A player also hears why an order fails."),
-        ("Cities/MayorSystem.cs", "world.TryGet<Field>(farm, out var field)", "The mayor counts the soil of the own farms."),
-        ("Cities/MayorSystem.cs", "Canals.Check(world, way, city) == Refusal.None", "A player also hears why an order fails."),
-        ("Cities/MayorSystem.cs", "CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(IsPossible)", "The order failed, so the mayor heard of the thing."),
+        ("Cities/Surveyor.cs", "Placement.Check(world, place, city) == Refusal.None", "A player also hears why an order fails."),
+        ("Cities/Surveyor.cs", "Farms.Check(world, place, farm.Field, city)", "A player also hears why an order fails."),
+        ("Cities/Surveyor.cs", "Canals.Check(world, way, city) == Refusal.None", "A player also hears why an order fails."),
+        ("Cities/Surveyor.cs", "CanalRoute.ToDryFields(world, city, isFree).FirstOrDefault(IsPossible)", "The order failed, so the mayor heard of the thing."),
+        ("Cities/Planning/Paving.cs", "BuildingType.Road, cell.C, cell.R, 0, city), city) == Refusal.None", "A player also hears why an order fails."),
+        ("Cities/Planning/Prospect.cs", "Pantry.FoodDays(world, Ahead - People, city)", "It is the own food. The first number is the people who will come."),
+        ("Cities/Soil.cs", "world.TryGet<Field>(farm, out var field)", "The mayor counts the soil of the own farms."),
         ("Deals/DealJudge.cs", "new HomeList(world, judge).LargestRoom", "The judge asks about the own homes."),
         ("Deals/DealJudge.cs", "Ownership.All<Needs>(world, judge)", "The judge counts the own people."),
         ("Deals/DealJudge.cs", "(world.TryGet<Building>(new(building), out var place)", "The deal names this building, and it stands on the land of one of the two."),

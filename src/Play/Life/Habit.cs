@@ -14,6 +14,21 @@ public enum Act
     LieDown,
     Rest,
     StandUp,
+
+    // --- Only pets do these. Their models have no movement to eat, to listen or to leap.
+    Trot,
+    SitDown,
+    Sit,
+    GetUp,
+    Greet,
+    Bark,
+    Wash,
+
+    /// <summary>A cat goes low and slowly.</summary>
+    Creep,
+
+    /// <summary>A cat jumps up or down. See <see cref="Pets.PetBody"/> for the way of the body.</summary>
+    Jump,
 }
 
 /// <summary>What an animal needs now. The habit finds the acts between.</summary>

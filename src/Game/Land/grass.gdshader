@@ -3,6 +3,7 @@ render_mode specular_disabled, cull_disabled;
 
 #include "common.gdshaderinc"
 #include "wet.gdshaderinc"
+#include "res://Water/ditch.gdshaderinc"
 
 uniform float reach;
 
@@ -30,6 +31,9 @@ void vertex() {
 	float far = distance(vec3(root.x, shape.g, root.y), CAMERA_POSITION_WORLD);
 	float size = step(0.15, grows) * mix(0.55, 1.35, any) * mix(0.8, 1.5, kind.g) * (0.5 + 0.5 * grows) * (1.0 - smoothstep(reach * 0.55, reach, far));
 	size *= 1.0 - smoothstep(0.06, 0.46, worn_at(root) + (any - 0.5) * 0.16);
+
+	// The blades grow up to the bank of a canal, but not in it.
+	size *= smoothstep(1.15, 1.40, ditch_side(root) + (any - 0.5) * 0.12);
 
 	size *= drawn(root);
 

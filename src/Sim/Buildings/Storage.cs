@@ -97,7 +97,7 @@ public static class Storage
     {
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
-            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good))));
+            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
     public static bool IsStore(World world, Entity entity) =>

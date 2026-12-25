@@ -115,6 +115,11 @@ internal abstract partial class MenuLayer
                 row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
                     : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
                 row.ShowFlags(setup.NeighborCount, map.Room);
+                if (row.Key is GameSetup.NeighborSkill or GameSetup.NeighborTrait)
+                {
+                    // Nobody lives there, so nobody plans.
+                    row.Show(true, setup.NeighborCount > 0 && map.Room != 0);
+                }
             }
 
             // The rows that nobody needs are away. They come and go below the number, so nothing moves under the mouse.

@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Pets;
 using Terra.Sim.Buildings;
 
 namespace Terra.Play.Civilizations;
@@ -67,5 +68,15 @@ internal static class Rome
 
         // The cornu, a large round horn of bronze.
         Horn = "horn",
+
+        // docs/civilizations/README.md says which names have a source and which ones are uncertain.
+        Pets = new(33, [(PetKind.WatchDog, 3), (PetKind.HouseDog, 2)])
+        {
+            Names = new Dictionary<PetKind, IReadOnlyList<string>>
+            {
+                [PetKind.WatchDog] = ["Ferox", "Celer", "Lupa", "Cerva", "Tigris", "Lacon", "Spoude"],
+                [PetKind.HouseDog] = ["Issa", "Margarita", "Myia", "Aura", "Roma"],
+            },
+        },
     };
 }

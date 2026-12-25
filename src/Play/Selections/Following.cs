@@ -1,3 +1,4 @@
+using Terra.Play.Pets;
 using Terra.Play.Words;
 using Terra.Sim.Core;
 
@@ -59,9 +60,12 @@ public sealed class Following
     }
 
     /// <summary>The people only. A house beside them in the selection does not walk.</summary>
-    public string Name(World world, Texts texts) => _things.Where(id => Kind.Of(world, id).IsPerson).ToArray() is [var only]
-        ? PersonWords.Name(world, texts, only)
-        : texts["many.Adult", _things.Count(id => Kind.Of(world, id).IsPerson)];
+    public string Name(World world, Texts texts) => _things is [< 0 and var pet] ? PetList.Find(world, pet)?.Name ?? ""
+        : _things.Where(id => Kind.Of(world, id).IsPerson).ToArray() is [var only]
+            ? PersonWords.Name(world, texts, only)
+            : texts["many.Adult", _things.Count(id => Kind.Of(world, id).IsPerson)];
 
-    private static bool CanWalk(World world, IReadOnlyList<int> things) => things.Any(id => Kind.Of(world, id).IsPerson);
+    private static bool CanWalk(World world, IReadOnlyList<int> things) => things.Any(id => Walks(Kind.Of(world, id)));
+
+    private static bool Walks(Kind kind) => kind.IsPerson || kind.Thing == Thing.Pet;
 }

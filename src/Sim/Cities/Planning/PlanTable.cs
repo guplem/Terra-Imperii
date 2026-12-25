@@ -1,0 +1,35 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+
+namespace Terra.Sim.Cities.Planning;
+
+/// <summary>The wishes of a small town that wants to live well. All tables have the same rows. Only some numbers differ.</summary>
+internal static class PlanTable
+{
+    /// <summary>First a safe life, and the temple and the market when the town has a good size.</summary>
+    public static IReadOnlyList<Wish> Usual { get; } = Of(comfort: 50, comfortFrom: 30, moreWood: 50, schoolFrom: 20);
+
+    /// <summary>Comfort comes late.</summary>
+    public static IReadOnlyList<Wish> Simple { get; } = Of(comfort: 50, comfortFrom: 40, moreWood: 50, schoolFrom: 25);
+
+    /// <summary>Comfort comes early, because new families like a happy city. A second camp waits, because its people can build. The school comes early, because its lessons take years.</summary>
+    public static IReadOnlyList<Wish> Early { get; } = Of(comfort: 70, comfortFrom: 25, moreWood: 80, schoolFrom: 12);
+
+    private static IReadOnlyList<Wish> Of(int comfort, int comfortFrom, int moreWood, int schoolFrom) =>
+    [
+        new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = moreWood },
+        new(Want.Wood, 45) { Fear = Fear.BareForest, FearPoints = 60, PeopleForOne = 45, MoreFrom = 50 },
+        new(Want.Water, 45) { First = 60, Fear = Fear.FarWater, FearPoints = 20, PeopleForOne = 30 },
+        new(Want.Field, 60) { First = 80, Fear = Fear.Hunger, FearPoints = 60, PeopleForOne = 16, Taste = Trait.Careful },
+        new(Want.Craft, 65) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 90 },
+        new(Want.Meals, 64) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 45 },
+        new(Good.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40, Taste = Trait.Greedy },
+        new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
+        new(BuildingType.Store, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
+        new(BuildingType.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
+        new(BuildingType.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
+        new(BuildingType.School, 47) { From = schoolFrom },
+        new(Good.Clothes, 22) { From = 55 },
+    ];
+}

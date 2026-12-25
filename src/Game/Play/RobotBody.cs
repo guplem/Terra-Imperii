@@ -220,6 +220,7 @@ internal sealed partial class Robot
         var needs = world.All<Needs>().Select(item => item.Component).ToArray();
         GD.Print($"ROBOT   {CityWords.Date(play.Texts, world.Now)}, tick {world.Now}: {CityState.Of(world)}");
         GD.Print($"ROBOT   no home {needs.Length - world.All<Resident>().Count}, food 0: {needs.Count(need => need.Food == 0)}, water 0: {needs.Count(need => need.Water == 0)}, warmth 0: {needs.Count(need => need.Warmth == 0)}, wood {Pantry.Wood(world)}, {CityLog.Of(world)}");
+        TellPets();
         foreach (var notice in CityWords.AllNotices(world, play.Texts))
         {
             GD.Print($"ROBOT   {notice.Severity}: {notice.Text}");
@@ -228,7 +229,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" => Thing.Adult, "tree" => Thing.Tree, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "pet" => Thing.Pet, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -345,7 +346,7 @@ internal sealed partial class Robot
         "leading" => number == 0 ? direct.Person == 0 : direct.Person > 0,
         "first-person" => direct.IsFirstPerson,
         "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
-        "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick].Act is var act && (act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
+        "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick] is var (act, _, pet) && (pet != 0 ? "Pet" : act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
         "work" => direct.Progress is { } part && part * 100 >= number,

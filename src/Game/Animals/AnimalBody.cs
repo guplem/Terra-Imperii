@@ -6,9 +6,9 @@ using Terra.Play.Life;
 namespace Terra.Game.Animals;
 
 /// <summary>
-/// What the drawing knows of an animal. `Shown` is from 0 to 1, for one that comes or goes softly. `Look` turns the head to the left, in radians. The ears turn by themselves. `Bare` is the part of the wool that is gone.
+/// What the drawing knows of an animal. `Shown` is from 0 to 1, for one that comes or goes softly. `Look` turns the head to the left, in radians. The ears turn by themselves. `Bare` is the part of the wool that is gone. `OnFloor` is for a pet in a house, on a wall or in the air: its feet go to the height of its place and not to the land.
 /// </summary>
-internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, float Shown, Act Act, float Moment, float Look, float LeftEar, float RightEar, float Bare = 0);
+internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, float Shown, Act Act, float Moment, float Look, float LeftEar, float RightEar, float Bare = 0, bool OnFloor = false);
 
 /// <summary>The pose of one animal at this moment.</summary>
 internal sealed class AnimalBody
@@ -119,7 +119,7 @@ internal sealed class AnimalBody
         float Under(Vector3 foot)
         {
             var at = View.Place + Vector3.Transform(foot * View.Size, heading);
-            return ground(at.X, at.Z);
+            return View.OnFloor ? View.Place.Y : ground(at.X, at.Z);
         }
         var feet = Model.Feet;
         var (front, back) = ((Under(feet[0]) + Under(feet[1])) / 2, (Under(feet[2]) + Under(feet[3])) / 2);

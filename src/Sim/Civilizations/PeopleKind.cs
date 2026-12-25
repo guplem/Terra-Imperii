@@ -34,6 +34,9 @@ public sealed class PeopleKind
     private readonly bool[] _builds;
     private readonly BookRow?[] _rows;
 
+    // The chain of each good. Each one is made at the first question.
+    private readonly List<BuildingType>?[] _makers = new List<BuildingType>?[Enum.GetValues<Good>().Length];
+
     // The rows of a bridge, one for each length.
     private readonly BuildingKind[]?[] _long;
 
@@ -80,6 +83,7 @@ public sealed class PeopleKind
         if (_kinds[farm].Gathers == BuildingKinds.Shared(BuildingType.Farm).Gathers && _kinds[farm].Gathers != crop)
         {
             _kinds[farm] = _kinds[farm] with { Gathers = crop };
+            Array.Clear(_makers);
             FoodChain = BestChain();
         }
     }
@@ -102,6 +106,9 @@ public sealed class PeopleKind
     /// <summary>The first workplace that makes the good, or null.</summary>
     public BuildingType? Maker(Good good) => Buildings.Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
 
+    /// <summary>The makers of the good and of all that it needs, the first work first. Empty when these people cannot make it.</summary>
+    public IReadOnlyList<BuildingType> Makers(Good good) => _makers[(int)good] ??= Chain(good);
+
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
     public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
         || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
@@ -113,7 +120,6 @@ public sealed class PeopleKind
     private List<BuildingType> BestChain() =>
         GoodKinds.Foods.Select(Chain).FirstOrDefault(chain => chain.Contains(BuildingType.Farm)) ?? [];
 
-    // The makers of the good and of all that it needs, the first work first.
     private List<BuildingType> Chain(Good good)
     {
         List<BuildingType> chain = [];

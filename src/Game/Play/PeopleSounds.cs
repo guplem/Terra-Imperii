@@ -68,7 +68,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var at = new Position((int)(place.X * 1000), (int)(place.Z * 1000));
-        var ground = Footings.Of(clock.Shown, at, land.Winter(), land.DepthAt(place.X, place.Z));
+        var ground = Footings.Of(clock.Shown, at, land.Winter(), land.WadeAt(place.X, place.Z));
         Sounds.PlayAt(WorkSounds.Of(ground), place, ground == Footing.Water ? SoftWater : 0);
     }
 

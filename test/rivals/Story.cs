@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Families;
 
 namespace Terra.Rivals;
@@ -51,6 +52,12 @@ internal sealed record Story
     /// <summary>The sites that went away before they were ready, or that stood for more than a year.</summary>
     public int GivenUp { get; init; }
 
+    /// <summary>The types of buildings that stand at the end. A city without a school or a temple stopped somewhere.</summary>
+    public IReadOnlyList<BuildingType> Built { get; init; } = [];
+
+    /// <summary>For each <see cref="GrowthPart"/>, how often it kept a new family away while the town was small. In percent.</summary>
+    public IReadOnlyList<int> Missing { get; init; } = [];
+
     /// <summary>Milliseconds in a tick. It comes from a clock, so it is another one each time.</summary>
     public double DecisionTime { get; init; }
 
@@ -67,7 +74,7 @@ internal sealed record Story
     /// The town that a rival wants to be (docs/product.md). More people bring no more points. Else the best version would
     /// be the one with the highest limit, and not the one that leads best.
     /// </summary>
-    private const int WishedPeople = 70;
+    public const int WishedPeople = 70;
 
     /// <summary>
     /// How well the city did. Growth wins, and early growth counts more, because each day adds its people. But they must

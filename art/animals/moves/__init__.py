@@ -1,6 +1,6 @@
 """The movements of the animals with four legs."""
 
-from . import calm, gait, hop, rest
+from . import calm, gait, hop, pet, rest
 
 MOVES = (calm.stand, calm.listen, calm.lower, calm.eat, calm.raise_, gait.walk, gait.gallop, gait.leap, rest.lie_down, rest.rest, rest.stand_up)
 
@@ -10,4 +10,4 @@ HOPS = (hop.stand, hop.listen, hop.lower, hop.eat, hop.raise_, hop.walk, hop.gal
 
 
 def all_clips(skeleton):
-    return [move(skeleton) for move in (HOPS if skeleton.m.hops else MOVES)]
+    return [move(skeleton) for move in (HOPS if skeleton.m.hops else pet.moves_of(skeleton) if skeleton.m.pet else MOVES)]

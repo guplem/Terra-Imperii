@@ -29,11 +29,7 @@ public sealed class KnowledgeSystem : ISystem
             {
                 Memory.PassOn(world, known.City);
             }
-            // Nobody reads the warnings of a neighbor, so it never forgets.
-            if (known.City == Ownership.FirstCity)
-            {
-                Memory.Keep(world, known.City);
-            }
+            Memory.Keep(world, known.City);
             Discovery.Think(world, KnowledgeRules.Of(world, known.City)!);
         }
     }
@@ -53,15 +49,14 @@ public sealed class KnowledgeSystem : ISystem
         }
     }
 
-    // A new city of the player knows only the open buildings. One from an old save also knows all that it built. A neighbor
-    // knows what it can tell others, and what its mayor builds.
+    // A new city knows only the open buildings, also a neighbor: it learns with the rules of the player. A city from an old
+    // save also knows all that it built.
     private static void Begin(World world, int city)
     {
         var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
             .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
         var people = Culture.Of(world, city);
-        var known = Books.WithNeeds(people, built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)).Select(kind => kind.Piece)
-            .Concat(PeopleKinds.Of(people).Book.Where(row => city != Ownership.FirstCity && (row.TradeDays > 0 || Books.Opens(people, row.Kind) is not null)).Select(row => row.Piece)));
+        var known = Books.WithNeeds(people, built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)).Select(kind => kind.Piece));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
         world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));

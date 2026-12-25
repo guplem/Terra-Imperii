@@ -22,6 +22,8 @@ internal sealed class DealTown
     {
         (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich);
         Town.Meet(City);
+        // The neighbor has things to teach.
+        Town.KnowsAll(City);
         // The neighbor has something to say about all, but these tests are about deals.
         Relations.Change(World, City, 0, relation => relation with { NextOffer = 90 * Day, NextAsk = 90 * Day, NextPresent = 90 * Day });
     }

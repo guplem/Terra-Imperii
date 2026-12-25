@@ -141,6 +141,10 @@ internal sealed partial class HandPrompt : Control
     // To sleep is no work, so it has its own words.
     private string Busy(Texts texts)
     {
+        if (_direct.PetName is { } pet)
+        {
+            return texts["hand.busy.pet", pet];
+        }
         var key = _play.World.TryGet<Doing>(new(_direct.Person), out var doing) ? $"hand.busy.{doing.Act.Deed}" : "";
         return texts[texts.Has(key) ? key : "hand.busy"];
     }

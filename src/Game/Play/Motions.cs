@@ -42,6 +42,10 @@ internal static class Motions
     /// <summary>The tool in the right hand at this motion.</summary>
     public static Tool ToolOf(SimWorld world, Entity person, Move motion)
     {
+        if (motion is Move.Stroke or Move.StrokeLow)
+        {
+            return Tool.None;
+        }
         var hands = world.Get<Hands>(person);
         if (motion == Move.Hammer)
         {

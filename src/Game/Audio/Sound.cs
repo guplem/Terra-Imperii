@@ -65,6 +65,9 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound RipeGrain = new("ripe-grain", AudioBuses.Nature, 95, Loop: true);
     public static readonly Sound WinterWind = new("winter-wind", AudioBuses.Nature, 140, Loop: true);
     public static readonly Sound Hooves = new("hooves", AudioBuses.Nature, 120);
+    public static readonly Sound Bark = new("bark", AudioBuses.Nature, 110);
+    public static readonly Sound Meow = new("meow", AudioBuses.Nature, 45);
+    public static readonly Sound Purr = new("purr", AudioBuses.Nature, 14);
     public static readonly Sound Crickets = new("crickets", AudioBuses.Nature, 110, Loop: true);
 
     /// <summary>A step in shallow water. It is small, as each other step.</summary>

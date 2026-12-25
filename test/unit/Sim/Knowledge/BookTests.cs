@@ -37,6 +37,7 @@ public sealed class BookTests
         var (town, city, _, _) = Neighbors.Two(goods, []);
         Culture.Settle(town.World, ours);
         Culture.Settle(town.World, theirs, city);
+        town.KnowsAll(city);
         town.Run(1);
         return (town, city);
     }

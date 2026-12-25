@@ -48,7 +48,8 @@ public static class NewGame
         {
             var city = world.Create();
             world.Set(city, new City(names[at], site));
-            world.Set(city, Character.Create(seed, at));
+            world.Set(city, Character.Create(seed, at).With(choices.NeighborTrait));
+            world.Set(city, new Leadership(choices.NeighborSkill));
             Culture.Settle(world, neighbors[at], city.Id);
             Village.Settle(world, seed, city.Id);
         }

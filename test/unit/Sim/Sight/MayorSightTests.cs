@@ -1,5 +1,7 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Cities.Planning;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -9,6 +11,8 @@ using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Sight;
@@ -17,6 +21,8 @@ namespace Terra.Sim.Tests.Sight;
 public sealed class MayorSightTests
 {
     private const int Ours = Ownership.FirstCity;
+    // It thinks often and forgets nothing, so the tests are short.
+    private static readonly Leadership Busy = new(RivalSkill.VeryHard);
     private static readonly Vision Explore = new(IsMapKnown: false, HasFog: true);
 
     private static Entity? Find(SmallTown town, int city, BuildingType type) =>
@@ -27,6 +33,7 @@ public sealed class MayorSightTests
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
         town.Tree(80, 80);
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
         foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Farm])
         {
@@ -49,8 +56,9 @@ public sealed class MayorSightTests
         {
             town.Tree(43 + (i % 8), 101 + (i / 8));
         }
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
-        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 500);
+        town.Until(() => Find(town, city, BuildingType.WoodCamp) != null, 1_000);
         Assert.Equal(hasFog, town.World.Get<Building>(Find(town, city, BuildingType.WoodCamp)!.Value).Column > 70);
     }
 
@@ -74,7 +82,10 @@ public sealed class MayorSightTests
         }
         town.Puppet(20, 55);
         Sights.Begin(town.World, hasFog ? Explore : Vision.Absolute);
-        town.Run(900);
+        // This plan wants only a quarry. With a whole plan, it comes after days, and then a scout knows all the land.
+        var ways = new Ways();
+        new CityPlanner(town.World, city, new Mayor("test"), new Plans { Wishes = [new(Good.Stone, 50)] }, ways, new Woods(ways), new KnownBorders().For(town.World, city)).Decide();
+        town.Run(1);
         Assert.Equal(hasQuarry, Find(town, city, BuildingType.Quarry) != null);
     }
 
@@ -82,6 +93,7 @@ public sealed class MayorSightTests
     public void An_order_asks_the_view_of_the_city_that_gives_it()
     {
         var (town, city, _, _) = Neighbors.Two([], []);
+        town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
         var field = Farming.Farms.Suggest(town.World, new(BuildingType.Farm, 88, 64, 0), 40, city: city);
         Assert.Equal(40, field.Count);
@@ -136,6 +148,7 @@ public sealed class MayorSightTests
 
     private static void HasFog(SmallTown town, int city)
     {
+        town.World.Set(new Entity(city), Busy);
         town.Meet(city);
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         town.World.Set(new Entity(city), new SightSystem().Story(town.World, Ours, city));
@@ -284,6 +297,7 @@ public sealed class MayorSightTests
                 town.World.Set(pile, at);
                 town.World.Set(pile, new Pile(Good.Wood, 3, 0));
             }
+            town.World.Set(new Entity(city), Busy);
             town.Meet(city);
             Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
             town.Run(900);

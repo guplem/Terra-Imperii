@@ -255,6 +255,34 @@ def browse():
     return make("Browse", 6.4, pose_at)
 
 
+def stroke(name, high, ahead):
+    """The person goes down on the right knee, and the hand goes over the head and the neck of a dog or a cat again and again.
+
+    `high` is the place of the hand over the ground, and `ahead` is how far it begins from the feet."""
+    seconds = 2.4
+    k = Tracks(
+        seconds, True,
+        far=[(0.0, 0.0), (1.25, 1.0), (1.5, 1.0), (2.3, 0.0)],
+        off=[(0.0, 0.0), (1.25, 0.0), (1.8, 1.0), (2.3, 0.0)],
+    )  # fmt: skip
+    low = high < 0.5
+
+    def pose_at(t):
+        far, breath = k.far(t), wave(t, seconds)
+        pose = Pose()
+        pose.body(y=0.13, drop=0.47, pitch=8 if low else 3, bend=(42 if low else 20) + 5 * far, twist=9 + 5 * far, side=1.2 * breath, look=(48 if low else 30) + 4 * far, face=0)
+        pose.foot("L", 0.125, BALL[1] - 0.10, yaw=8)
+        pose.foot("R", -0.115, BALL[1] + 0.36, yaw=-4, heel=68, knee=(-0.12, -1, -0.55))
+        # The left hand rests on its knee.
+        knee = pose.place("ShinL") + (0, -0.015, 0.075)
+        pose.touch("L", knee, (-0.35, -1, -0.30), (0, -0.2, -1), elbow=(1, 0.5, -0.1), curl=35)
+        hand = np.array((-0.02, -ahead - 0.19 * far, high - 0.055 * far + 0.09 * k.off(t)))
+        pose.touch("R", hand, (0.20, -1, -0.32), (0.05, -0.25, -1), elbow=(-0.8, 0.45, -0.7), curl=16 + 10 * k.off(t))
+        return pose
+
+    return make(name, seconds, pose_at)
+
+
 def die():
     fall_at, seconds = library("Death01")
 
@@ -270,4 +298,4 @@ def die():
 
 
 def clips():
-    return [*idles(), *walks(), *sitting(), make("Sleep", 4.2, _lying), cheer(), pray(), browse(), die()]
+    return [*idles(), *walks(), *sitting(), make("Sleep", 4.2, _lying), cheer(), pray(), browse(), stroke("Stroke", 0.82, 0.41), stroke("StrokeLow", 0.40, 0.385), die()]

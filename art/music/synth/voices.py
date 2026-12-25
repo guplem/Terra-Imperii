@@ -138,6 +138,52 @@ def baby(rng) -> np.ndarray:
     return shape_spectrum(total, lambda f: low_pass(f, 1900, 1.5))
 
 
+def bark(rng) -> np.ndarray:
+    """A dog barks two or three times. The mouth snaps open, so the voice jumps up and falls."""
+    at, parts = 0.02, []
+    base = rng.uniform(255, 315)
+    for _ in range(int(rng.integers(2, 4))):
+        size = rng.uniform(0.15, 0.20)
+        points = seconds(size)
+        share = np.linspace(0, 1, points)
+        pitch = base * rng.uniform(0.95, 1.05) * (1 + 0.55 * np.sin(np.pi * share**0.55) - 0.30 * share) * (1 + 0.05 * wander(rng, points, 60))
+        sound = _voice(rng, pitch, (520, 1150), (760, 1500), 0.75)
+        rough = shape_spectrum(rng.normal(0, 1, points), lambda f: bell(f, 900, 0.9) * low_pass(f, 3200))
+        sound = sound / np.max(np.abs(sound)) + 0.35 * rough / np.max(np.abs(rough))
+        parts.append((at, fade(sound * np.sin(np.pi * share**0.45) ** 0.7, 0.008, 0.07) * rng.uniform(0.8, 1)))
+        at += size + rng.uniform(0.13, 0.32)
+    total = np.zeros(seconds(at))
+    for start, sound in parts:
+        total[seconds(start) : seconds(start) + len(sound)] += sound
+    return shape_spectrum(total, lambda f: low_pass(f, 3000, 1.5))
+
+
+def meow(rng) -> np.ndarray:
+    """A cat says one word. The mouth opens and closes again, and the voice goes with it."""
+    points = seconds(rng.uniform(0.55, 0.80))
+    share = np.linspace(0, 1, points)
+    pitch = rng.uniform(500, 570) * (1 + 0.30 * np.sin(np.pi * share**0.8) - 0.12 * share) * (1 + 0.012 * wander(rng, points, 9))
+    half = points // 2
+    opens = _voice(rng, pitch, (520, 2300), (980, 1700), 1.0)
+    closes = _voice(rng, pitch, (980, 1700), (560, 1000), 1.0)
+    mix = np.clip((np.arange(points) - half * 0.7) / (half * 0.6), 0, 1)
+    sound = opens * (1 - mix) + closes * mix
+    return shape_spectrum(fade(sound * (0.35 + 0.65 * np.sin(np.pi * share**0.9)), 0.05, 0.18), lambda f: low_pass(f, 3400, 1.5))
+
+
+def purr(rng) -> np.ndarray:
+    """A cat purrs for two breaths: 25 soft beats in a second, a little faster when the air goes in."""
+    length = 3.4
+    count = seconds(length)
+    time = np.arange(count) / RATE
+    breath = np.sin(2 * np.pi * time / 1.7)
+    rate = 25 + 1.8 * breath + 0.5 * wander(rng, count, 4)
+    beat = np.maximum(np.cos(2 * np.pi * np.cumsum(rate) / RATE), 0) ** 6
+    low = loop_noise(rng, count, lambda f: bell(f, 170, 1.0) * high_pass(f, 60))
+    air = loop_noise(rng, count, lambda f: bell(f, 650, 1.0) * low_pass(f, 1800))
+    return fade((low + 0.30 * air) * (beat + 0.05) * (0.65 + 0.35 * breath), 0.25, 0.5)
+
+
 def fire(rng, length: float = 18, size: float = 1) -> np.ndarray:
     """Wood that burns: a low breath, small cracks, and now and then a loud one. A large size is an oven."""
     count = seconds(length)

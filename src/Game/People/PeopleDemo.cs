@@ -18,7 +18,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     private const float Tick = 0.1f;
     private const float StreetLong = 26;
     private const float MeetLong = 14;
-    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse];
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow];
     private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];

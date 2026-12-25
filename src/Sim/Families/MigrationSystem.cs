@@ -16,7 +16,8 @@ namespace Terra.Sim.Families;
 /// <summary>New families come to a good city, and unhappy families go away. They walk over the edge of the map.</summary>
 public sealed class MigrationSystem(Ways ways) : ISystem
 {
-    private const int ArrivalInterval = 600;
+    /// <summary>The ticks between two moments when a family can come.</summary>
+    internal const int ArrivalInterval = 600;
     private const int DepartureInterval = 300;
     private const int DepartureOdds = 3;
 

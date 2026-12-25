@@ -110,6 +110,7 @@ public sealed class PeopleTests
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, bread)]);
         Culture.Settle(town.World, MaizePeople.GrainEaters, city);
+        town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
         town.Tree(70, 80);
         var most = 0;
         for (var i = 0; i < 4_000; i++)
@@ -143,6 +144,9 @@ public sealed class PeopleTests
         var city = world.All<City>().Single().Entity.Id;
         Assert.All((int[])[Ownership.FirstCity, city], each => Assert.All(
             Ownership.All<Stock>(world, each), item => Assert.Equal(0, item.Component.Held[Good.Flour])));
+        // Their kitchen is the market, and the market waits for the weights. A real people always knows its kitchen.
+        KnowledgeSystem.Begin(world);
+        KnowledgeRules.Teach(world, [Piece.Weights], city);
         var start = Cell.Of(Placement.TheLand(world).Start);
         void Put(BuildingType type, int east, int south) => Village.Put(world, type, new(start.C + east, start.R + south), 0);
         Put(BuildingType.Well, 4, 2);

@@ -1,8 +1,10 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -68,6 +70,13 @@ internal static class Neighbors
     /// <summary>The two cities already met, so no messenger comes only to greet.</summary>
     public static void Meet(this SmallTown town, int city, params RelationReason[] reasons) =>
         town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, new(reasons), LastMessage: 0));
+
+    /// <summary>An old city that knows its whole book. A new one knows nothing.</summary>
+    public static void KnowsAll(this SmallTown town, int city)
+    {
+        KnowledgeSystem.Begin(town.World);
+        KnowledgeRules.Teach(town.World, Culture.PeopleOf(town.World, city).Book.Select(row => row.Piece), city);
+    }
 
     /// <summary>All people of a city are fresh, so that a messenger can go at the first chance. Their free time is luck.</summary>
     public static void Refresh(this SmallTown town, int city)

@@ -104,7 +104,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
     /// <summary>The row for goods that look for a place.</summary>
     public Foretold Of(Portion portion, Response? response, int target) => response is { Answer: not Answer.No }
         ? Of(response, target)
-        : new(Answer.Carry, texts["deed.bring-to", texts[$"units.{portion.Good}", portion.Each]], target == 0 || response is null ? "" : texts[response.Text], Lasts.Once, []);
+        : new(Answer.Carry, texts["deed.bring-to", texts[$"units.{portion.Good}", portion.Each]], target <= 0 || response is null ? "" : texts[response.Text], Lasts.Once, []);
 
     /// <summary>The row for an answer to a click on this target.</summary>
     /// <param name="response">The answer.</param>
@@ -116,7 +116,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         {
             return new(Answer.No, texts[response.Text], "", Lasts.Once, []);
         }
-        target = Kind.Owner(world, target);
+        target = SmartClick.Under(world, target);
         var (lasts, row) = Rows[response.Text];
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";

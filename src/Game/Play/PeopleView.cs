@@ -174,8 +174,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             }
             body.Calm = null;
         }
+        var does = pace > 0.05f ? null : led?.Does;
         var pose = fights.Pose(person, place, led?.Speed ?? ((now - before) * Terra.Sim.Core.World.TicksPerSecond));
-        doing = body.Nap.Follow(doing, world.Now, pace > 0.05f);
+        doing = does is null ? body.Nap.Follow(doing, world.Now, pace > 0.05f) : null;
         // Who runs out of bed stands up first, as before any other way.
         var isUp = led is not null || (body.Motion != Move.Sleep && body.Rise <= 0);
         if (pose is { } fight && isUp && !_carts.ContainsKey(person.Id) && doing?.Act.Deed is not (Deed.Train or Deed.Sleep))
@@ -183,8 +184,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
         }
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
-        var home = pace > 0.05f ? null : _homes.Place(person, doing?.Act, now, led is not null);
-        var motion = pace > 0.05f ? Move.Walk : home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
+        var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now, led is not null);
+        var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
         if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest)
         {

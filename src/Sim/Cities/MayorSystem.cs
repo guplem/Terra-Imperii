@@ -1,5 +1,6 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
@@ -19,8 +20,9 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Cities;
 
 /// <summary>
-/// Plays a city with the orders of a player: one site at a time, the most urgent need first. It wants to live well and not
-/// to win, so it stops to grow at the size of a small town.
+/// Plays a city with the orders of a player. A mayor with <see cref="Mayor.Plans"/> plans; the first version builds one site
+/// at a time, the most urgent need first. It wants to live well and not to win, so it stops to grow at the size of a small
+/// town.
 /// </summary>
 /// <param name="ways">The ways of this world.</param>
 /// <param name="leaders">
@@ -33,12 +35,6 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
     private const int FieldCells = 80;
     private const int LeastField = 40;
 
-    /// <summary>On thin soil, a city has so many times the usual farms at most. More fields would only take the hands from the other work.</summary>
-    private const int MostFarms = 2;
-
-    /// <summary>After so many orders that failed, the mayor waits for the next time.</summary>
-    private const int MostTries = 3;
-
     // Looks for a forest: this many trees stand for all of them.
     private const int Samples = 40;
     private const int BestTrees = 3;
@@ -47,30 +43,36 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
     private readonly KnownBorders _borders = new();
     private readonly Woods _woods = new(ways);
-    private readonly Func<int, Mayor?> _leaders = leaders ?? (city => city == Ownership.FirstCity ? null : Mayors.Now);
 
     public void Tick(World world)
     {
         foreach (var city in Ownership.Cities(world))
         {
-            if (_leaders(city) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
+            if ((leaders is null ? Mayors.Of(world, city) : leaders(city)) is { } mayor && (world.Now + (city * 7L)) % mayor.Interval == 0 && Ownership.HasPeople(world, city))
             {
                 // Each other city has a mind of its own for this: see Replies. Only one of the two may answer.
                 if (city == Ownership.FirstCity)
                 {
                     MayorAnswers.Give(world, city);
                 }
-                new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _borders.For(world, city), _woods).Decide();
+                if (mayor.Plans is { } plans)
+                {
+                    new CityPlanner(world, city, mayor, plans, ways, _woods, _borders.For(world, city)).Decide();
+                }
+                else
+                {
+                    new Town(world, city, mayor, Cell.Of(Ownership.Middle(world, city)), _borders.For(world, city), _woods).Decide();
+                }
             }
         }
     }
 
+    // The first three versions. New ones are measured against them, so what they do never changes.
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
         private readonly PeopleKind _people = Culture.PeopleOf(world, city);
-        private readonly List<Building> _refused = [];
-        private bool _isLooking;
+        private readonly Surveyor _surveyor = new(world, city);
 
         public void Decide()
         {
@@ -106,20 +108,6 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
 
-        // A dry field waits for no scout: its way to the river is near the own homes. When something hidden is in the way, the
-        // order would fail, and so the mayor hears of it and goes around.
-        private bool Canal()
-        {
-            var way = CanalRoute.ToDryFields(world, city, IsFree, asKnown: true).FirstOrDefault(way => Canals.Check(world, way, city, asKnown: true) == Refusal.None);
-            if (way != null && !Vision.Of(world).IsAbsolute && !IsPossible(way))
-            {
-                way = CanalRoute.ToDryFields(world, city, IsFree).FirstOrDefault(IsPossible);
-            }
-            return way != null && Order(new PlaceCanal(way));
-        }
-
-        private bool IsPossible(CellList way) => Canals.Check(world, way, city) == Refusal.None;
-
         // From the grain to the meal. One of each step is enough, and the last step grows with the city.
         private bool Kitchen(int people)
         {
@@ -128,31 +116,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 .Any(type => Has(type) < (type == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(type, 6));
         }
 
-        // The mayor plans with what the city knows. Before the work begins, somebody looks at a place that nobody saw for a
-        // long time, if somebody can go. The other work goes on until then.
-        private bool Found(Building place, Order order)
-        {
-            if (Scouts.IsLooking(world, city, place.Entrance.Center))
-            {
-                _isLooking = true;
-                return false;
-            }
-            // Only one person looks at a time. Another place that nobody saw waits too, or the work begins there blind.
-            if (_isLooking && !Scouts.IsFresh(world, city, place.Entrance.Center))
-            {
-                return false;
-            }
-            // A player also hears it when an order fails because of a thing that nobody saw, and then takes another place.
-            if (!Vision.Of(world).IsAbsolute && !IsPossible(place, order))
-            {
-                _refused.Add(place);
-                return false;
-            }
-            return Order(order);
-        }
-
-        private bool IsPossible(Building place, Order order) => Placement.Check(world, place, city) == Refusal.None
-            && (order is not PlaceFarm farm || Farms.Check(world, place, farm.Field, city) == Refusal.None);
+        private bool Found(Building place, Order order) => _surveyor.CanBegin(place, order) && Order(order);
 
         private bool Order(Order order)
         {
@@ -177,13 +141,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private bool Build(BuildingType type, int from)
         {
-            for (var i = 0; i < MostTries && CanPay(type) && NearMiddle(type, from) is { } place; i++)
+            for (var i = 0; i < Surveyor.MostTries && CanPay(type) && NearMiddle(type, from) is { } place; i++)
             {
                 if (Found(place, new PlaceBuilding(type, place.Column, place.Row, place.Turn)))
                 {
                     return true;
                 }
-                if (!_refused.Contains(place))
+                if (!_surveyor.IsRefused(place))
                 {
                     return false; // Somebody looks at it first.
                 }
@@ -195,22 +159,11 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
             var usual = 1 + (people / mayor.PeoplePerFarm) + more;
-            return Has(BuildingType.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(BuildingType.Farm) < MostFarms * usual
-                && _buildings.Sum(item => Feeds(item.Entity)) <= people + (more * mayor.PeoplePerFarm));
+            return Has(BuildingType.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(BuildingType.Farm) < Soil.MostFarms * usual
+                && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity)) <= people + (more * mayor.PeoplePerFarm));
         }
 
-        // The people who can live from this field in a usual year.
-        private int Feeds(Entity farm)
-        {
-            if (!world.TryGet<Field>(farm, out var field))
-            {
-                return 0;
-            }
-            var climate = Climate.Of(world);
-            var soil = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)))
-                .Sum(plot => plot.Fertility * climate.UsualSupply(plot.Water) / Climate.Enough);
-            return Math.Min(mayor.PeoplePerFarm, soil / mayor.SoilPerPerson);
-        }
+        private bool Canal() => _surveyor.Canal(IsFree) is { } canal && Order(new PlaceCanal(canal));
 
         private bool Farm()
         {
@@ -232,7 +185,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     {
                         return true;
                     }
-                    if (!_refused.Contains(place))
+                    if (!_surveyor.IsRefused(place))
                     {
                         return false;
                     }
@@ -245,13 +198,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         // Without a place, the city must trade.
         private bool Quarry()
         {
-            for (var i = 0; i < MostTries && Stone() is { } place; i++)
+            for (var i = 0; i < Surveyor.MostTries && Stone() is { } place; i++)
             {
                 if (Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn)))
                 {
                     return true;
                 }
-                if (!_refused.Contains(place))
+                if (!_surveyor.IsRefused(place))
                 {
                     return false;
                 }
@@ -284,7 +237,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                     var pace = Digging.Pace(world, place);
                     int Score(int way) => (way / 5) - pace;
                     var apart = Apart(new(c, r), middle);
-                    if (Score(LeastWay(place.Entrance, apart)) < least && (isAllowed || IsFree(new(c, r))) && !IsRefused(place)
+                    if (Score(LeastWay(place.Entrance, apart)) < least && (isAllowed || IsFree(new(c, r))) && !_surveyor.IsRefused(place)
                         && Placement.Check(world, place, city, asKnown: true) == Refusal.None && CanWalkTo(place.Entrance)
                         && Score(mayor.MostDetour == 0 ? 10 * apart : WayHome(place.Entrance)) is var score && score < least)
                     {
@@ -326,7 +279,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 some.Any(item => Begin(item.Cell, item.Way + mayor.MostDetour, isInReach)) || some.Any(item => Begin(item.Cell, FlowField.NoWay, isInReach)));
 
             // As with each other building: while somebody looks at the best place, no other one begins.
-            bool Begin(Cell at, int farthest, Func<Cell, bool>? isUseful = null) => !(mayor.MostDetour > 0 && _isLooking)
+            bool Begin(Cell at, int farthest, Func<Cell, bool>? isUseful = null) => !(mayor.MostDetour > 0 && _surveyor.IsLooking)
                 && Near(BuildingType.WoodCamp, at, 0, 12, farthest, isUseful) is { } place
                 && Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
         }
@@ -368,7 +321,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         // The front looks at the middle.
                         var turn = isSide ? (r < 0 ? 0 : 2) : c < 0 ? 3 : 1;
                         var place = plan with { Column = around.C + c, Row = around.R + r, Turn = turn };
-                        if (HasLane(place) && isUseful?.Invoke(place.Entrance) != false && !IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
+                        if (HasLane(place) && isUseful?.Invoke(place.Entrance) != false && !_surveyor.IsRefused(place) && IsFree(Cell.Of(place.Middle)) && Placement.Check(world, place, city, asKnown: true) == Refusal.None
                             && CanWalkTo(place.Entrance) && (farthest == FlowField.NoWay || WayHome(place.Entrance) <= farthest))
                         {
                             return place;
@@ -378,8 +331,6 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             }
             return null;
         }
-
-        private bool IsRefused(Building place) => _refused.Any(other => Placement.Overlap(place, other));
 
         private bool HasLane(Building place) => _buildings.All(item => item.Building is var other
             && (place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns

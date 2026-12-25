@@ -15,7 +15,7 @@ public sealed partial class AnimalDemo(LandView land, Vector2 center, string act
 {
     private const float Apart = 2.6f;
     private static readonly string[] Kinds = (Arguments.Value("animals-kinds") ?? "Stag,Doe,Fawn").Split(',');
-    private readonly Act[] _acts = acts == "1" ? Enum.GetValues<Act>() : [.. acts.Split(',').Select(Enum.Parse<Act>)];
+    private Act[] _acts = [];
     private readonly float _bare = Arguments.Value("animals-bare") is null ? 0 : 1;
     private Vector2 _middle;
     private HerdView? _herd;
@@ -28,6 +28,7 @@ public sealed partial class AnimalDemo(LandView land, Vector2 center, string act
 
     public override void _Ready()
     {
+        _acts = [.. (acts == "1" ? Enum.GetValues<Act>() : acts.Split(',').Select(Enum.Parse<Act>)).Where(act => Kinds.All(kind => AnimalModel.Of(kind).Has(act)))];
         _herd = new HerdView(land, [.. _acts.SelectMany(_ => Kinds)]);
         AddChild(_herd);
         _middle = center;

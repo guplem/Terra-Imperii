@@ -310,15 +310,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         GoTo([_lastIdle]);
     }
 
-    public void GoTo(IReadOnlyList<int> things)
-    {
-        var places = things.Where(id => world.Has<Position>(new(id))).Select(id => world.Get<Position>(new(id))).ToArray();
-        if (places.Length > 0)
-        {
-            camera.GoTo(new((float)places.Average(at => at.X) / 1000, (float)places.Average(at => at.Z) / 1000));
-        }
-    }
-
     /// <summary>The first store is the heart of the city.</summary>
     public void GoHome()
     {

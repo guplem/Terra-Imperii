@@ -216,6 +216,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "parent" => Parents().Any(),
             "person" => Adults(false).Any(),
             "idle" => CityWords.Idle(world).Count >= number,
+            "pet" => PetOf(parts) is not null,
             "home" => world.Ours<Resident>().Count >= number,
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
@@ -272,11 +273,12 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             Thing.Adult => 0.9f,
             Thing.Tree => 1.5f,
+            Thing.Pet => 0.2f,
             _ when text == "wheels" => 0.7f,
             _ when text == "grave" => 0.5f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" or "Road" ? 0 : 1.2f,
         };
-        var floor = Kinds(text) is Thing.Adult ? _floor : land.SurfaceAt(at.X, at.Y);
+        var floor = Kinds(text) is Thing.Adult or Thing.Pet ? _floor : land.SurfaceAt(at.X, at.Y);
         var pixel = GetViewport().GetCamera3D().UnprojectPosition(new(at.X, floor + high, at.Y));
         return GetViewport().GetVisibleRect().HasPoint(pixel) ? pixel : throw new InvalidOperationException($"\"{text}\" is not on the screen.");
     }
@@ -313,6 +315,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Birds(parts[0] == "landing");
             case "gulls":
                 return GetTree().Root.FindChildren("*", owned: false).OfType<Life.Gulls>().Single().Middle;
+            case "pet":
+                return PlaceOfPet(parts);
+            case "dog-friend":
+                return FriendOfDog();
             case "flock":
                 return Flock();
             case "family":

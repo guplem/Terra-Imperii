@@ -151,6 +151,13 @@ internal static class SaveSteps
                 saved.DropField(Choices, "Neighbor");
             }
         },
+
+        // 27: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborSkill", "Normal");
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborTrait", "None");
+        },
     ];
 
     // Not each old save has the kind.

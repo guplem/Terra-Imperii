@@ -34,6 +34,8 @@ internal sealed class CityWatch(World world, int city, int place)
     private int _messages;
     private int _quiet;
     private int _givenUp;
+    private int _chances;
+    private readonly int[] _missing = new int[Enum.GetValues<GrowthPart>().Length];
 
     /// <summary>Call it some times in a second, after a tick.</summary>
     public void Look()
@@ -46,6 +48,10 @@ internal sealed class CityWatch(World world, int city, int place)
         if (world.Now == 0)
         {
             return;
+        }
+        if (world.Now % MigrationSystem.ArrivalInterval == 0 && !Clock.IsWinter(world.Now) && Ownership.All<Needs>(world, city).Count < Story.WishedPeople)
+        {
+            LookForNewcomers();
         }
         if (world.Now % HalfDay == 0)
         {
@@ -76,7 +82,19 @@ internal sealed class CityWatch(World world, int city, int place)
             Messages = _messages,
             QuietHalfDays = _quiet,
             GivenUp = _givenUp,
+            Built = [.. Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).Distinct()],
+            Missing = [.. _missing.Select(count => _chances == 0 ? 0 : 100 * count / _chances)],
         };
+    }
+
+    // At each of these moments, a family can come. When it does not, the first thing that is missing says why.
+    private void LookForNewcomers()
+    {
+        _chances++;
+        foreach (var need in Growth.Families(world, city).Where(need => !need.IsMet))
+        {
+            _missing[(int)need.Part]++;
+        }
     }
 
     private void LookAtTravellers()
@@ -182,7 +200,9 @@ internal sealed class CityWatch(World world, int city, int place)
         _days.Add(new(
             (int)(world.Now / Calendar.TicksPerDay), Ownership.All<Needs>(world, city).Count, Mood.Average(world, city), Pantry.FoodDays(world, 0, city),
             Pantry.FuelDays(world, city), KnowledgeRules.Of(world, city)?.Pieces.Items.Count(piece => piece.IsKnown) ?? 0,
-            Pantry.Wood(world, city), Pantry.Count(world, city, Good.Stone), [.. _events]));
+            Pantry.Wood(world, city), Pantry.Count(world, city, Good.Stone),
+            // A road is one site for each cell, and forty equal words hide the rest of the day.
+            [.. _events.GroupBy(text => text).Select(group => group.Count() == 1 ? group.Key : $"{group.Key} x{group.Count()}")]));
         _events.Clear();
 
         void Tell(string what, int count)

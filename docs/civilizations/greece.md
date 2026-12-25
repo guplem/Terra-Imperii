@@ -35,6 +35,8 @@ Classical cities, 500-300 BC. Why: great fleets, stone theaters and rule by lot 
 
 **Animals:** two oxen pull the plow. Oxen, horses, mules tread grain [3]. Homes ate sheep, goats, pigs [1].
 
+**Pets:** dogs. Xenophon gives short names that are easy to call, such as Psyche, Thymos, Phylax and Lonche [42]. Next to the hunting dogs there was a small one from Melite in the house [43]. Row for the game: `PetKind.HouseDog` 2, `PetKind.WatchDog` 2, one home in three (our choice).
+
 **Water:** wells [7], pipes [9], cisterns [13].
 
 **Tools:** mattock and hoe [3]; iron for stonework [15]. **Uncertain:** axe, sickle, pick (use iron).
@@ -150,3 +152,5 @@ Athens had 300 warships (triremes) in 431 BC [15]; most Athenians could row [12]
 39. [Crusher of Olynthus, Perseus](https://www.perseus.tufts.edu/hopper/artifact?name=Olynthus,+House+A+v+10&object=Building). Supports: part 2.
 40. [Greek presses, Brun](https://www.college-de-france.fr/sites/default/files/documents/jean-pierre-brun/UPL3029633299541385298_Cours2_Grece.pdf). Supports: part 2.
 41. [Greek vases, Gadsden](https://classics.andrewgadsden.com/vases/articles/how-the-greeks-made-their-vases). Supports: part 2.
+42. [Cynegeticus of Xenophon, Wikipedia](https://en.wikipedia.org/wiki/Cynegeticus). Supports: part 3.
+43. [Dogs and their collars in ancient Greece, World History Encyclopedia](https://www.worldhistory.org/article/1604/dogs-and-their-collars-in-ancient-greece/). Supports: part 3.

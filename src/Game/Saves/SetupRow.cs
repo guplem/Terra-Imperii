@@ -53,14 +53,17 @@ internal sealed partial class SetupRow : VBoxContainer
         // When each neighbor has a row of its own, the number leaves its room to them, and its sentence is in the tip.
         var isNumber = choice.Key == GameSetup.Neighbors;
         hasHelp &= !isNeighbor && !(isNumber && setup.HasNeighborRows);
+        var isBelow = choice.Below is not null;
+        hasHelp &= !isBelow;
         var seal = hasHelp ? LargeSeal : SmallSeal;
         var row = Style.Row(12);
         if (isNeighbor)
         {
             row.AddChild(_flag = new FlagSign(CityFlag.Of(0), FlagSide));
         }
-        else
+        else if (!isBelow)
         {
+            // A row below another one belongs to it: no line, and its sentence is in the tip.
             AddChild(new PartLine());
             if (choice.Key == GameSetup.People)
             {
@@ -102,7 +105,7 @@ internal sealed partial class SetupRow : VBoxContainer
             all.AddChild(_option);
             all.AddChild(inside);
         }
-        all.CustomMinimumSize = new(width, isNeighbor ? ArrowSide + 2 : seal + 8);
+        all.CustomMinimumSize = new(width, isNeighbor ? ArrowSide + 2 : seal + (isBelow ? 0 : 8));
         AddChild(all);
         if (hasHelp)
         {

@@ -208,6 +208,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
             puppet.Person, new(puppet.Place.X, puppet.Place.Y), new(puppet.Speed.X, puppet.Speed.Y),
             _camera.IsFirstPerson ? _camera.Turn + Mathf.Pi : null, _camera.IsAtEyes,
             puppet.Wheels is { } wheels ? new(wheels.X / 1000f, wheels.Z / 1000f) : null);
+        StrokePet(seconds);
         _sinceLook += (float)delta;
         if (_sinceLook >= SecondsBetweenLooks)
         {
@@ -255,6 +256,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         {
             return;
         }
+        LetPetGo();
         (_lead, people.Led, play.City.OnlyOpen) = (null, null, null);
         play.SetMode(Mode.Normal);
         play.Say(lead.End());
@@ -317,9 +319,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private void See(Puppet puppet)
     {
         var front = _camera.Front;
-        Hand = _lead!.Work.Look(puppet.Exact, new(front.X, front.Y));
+        Hand = WithPet(_lead!.Work.Look(puppet.Exact, new(front.X, front.Y)), front);
         // A blow is no work: the prompt of the fight stays.
-        Progress = _fight is { IsFighting: true } ? null : _lead.Work.Progress();
+        Progress = _fight is { IsFighting: true } ? null : _stroked?.Share ?? _lead.Work.Progress();
 
         // To take a log is too short for a move of the camera.
         _isLong = Progress is not null && play.World.TryGet<Doing>(new(puppet.Person), out var doing) && doing.Until == 0;
@@ -346,6 +348,11 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         See(puppet);
         if (Pick >= 0)
         {
+            if (Hand.Choices[Pick].Pet is < 0 and var pet)
+            {
+                BeginStroke(pet);
+                return;
+            }
             var act = Hand.Choices[Pick].Act;
             var stand = people.StandFor(act, Place, _camera.IsFirstPerson);
             if (stand is { } place && play.World.TryGet<Position>(new(act.Target), out var at))

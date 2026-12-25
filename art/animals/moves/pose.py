@@ -133,7 +133,7 @@ class Pose:
         start, hock = self.place(upper), toe - turned(cannon_turn, offsets[2])
         want = float(np.linalg.norm(hock - start))
         way = lambda f: offsets[0] + turned(pitch(f), offsets[1])  # noqa: E731
-        low, high = -100.0, 60.0
+        low, high = -100.0, (96.0 if self.s.m.pet else 60.0)
         for _ in range(26):
             middle = (low + high) / 2
             low, high = (middle, high) if np.linalg.norm(way(middle)) > want else (low, middle)

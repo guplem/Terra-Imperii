@@ -1,5 +1,7 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Deposits;
 using Terra.Sim.Sight;
 
@@ -29,6 +31,12 @@ public sealed record GameChoices
 
     /// <summary>How much of each material the zones have.</summary>
     public Materials Materials { get; init; }
+
+    /// <summary>How well the other cities plan.</summary>
+    public RivalSkill NeighborSkill { get; init; } = RivalSkill.Normal;
+
+    /// <summary>The clearest trait of the other cities, or none to leave it to the seed.</summary>
+    public Trait NeighborTrait { get; init; }
 
     /// <summary>
     /// What the cities see. Until the picture (#162) follows the fog, a game without a choice has none.

@@ -35,7 +35,7 @@ void vertex() {
 
 void fragment() {
 #ifdef HAS_DITCHES
-	if (is_ditch(place.xz)) {
+	if (ditch_side(place.xz) < DITCH_CUT) {
 		discard;
 	}
 #endif
