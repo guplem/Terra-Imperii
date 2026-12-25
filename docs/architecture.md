@@ -41,6 +41,14 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 
 A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` finds the place, `GraveSystem` invites the family, and `Game/Graves` draws it.
 
+## What a building costs
+
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+
+`bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
+
+`FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).

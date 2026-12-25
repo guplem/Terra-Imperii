@@ -12,6 +12,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
@@ -167,6 +168,10 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             parts.Add(Home(entity));
         }
+        if (World.Has<SiteWork>(entity))
+        {
+            parts.Add(Work(entity));
+        }
         if (World.TryGet<Field>(entity, out var field))
         {
             var water = Style.Text("", Style.Body, Style.SoftInk);
@@ -179,6 +184,14 @@ internal sealed partial class SelectionPanel : MarblePlate
             () => BuildingWords.Name(World, Texts, building),
             () => World.Has<Building>(entity) ? BuildingWords.StateBesideGoods(World, Texts, id) : "",
             [.. parts]);
+    }
+
+    // The work that is done and to go, and later the true cost.
+    private GoodTable Work(Entity building)
+    {
+        var table = new GoodTable(_studio, Wide, workTip: parts => new(Texts["work"], parts));
+        _live.Add(() => table.Set(GoodLines.Work(World, Texts, building, () => _play.Work.Left(World, building)) is { } line ? [line] : []));
+        return table;
     }
 
     // One face for each worker, and an empty place for each open job.

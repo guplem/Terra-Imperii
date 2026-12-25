@@ -118,6 +118,9 @@ internal static class OrderFormat
             case EndDeal end:
                 Start(to, 27, end.Deal);
                 break;
+            case GoFirst first:
+                Start(to, 28, first.Site, first.IsOn ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -155,6 +158,7 @@ internal static class OrderFormat
             25 => new GiveIn(from.Int()),
             26 => Deal(from.Int(), from),
             27 => new EndDeal(from.Int()),
+            28 => new GoFirst(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

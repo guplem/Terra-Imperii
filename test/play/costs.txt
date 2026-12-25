@@ -1,0 +1,41 @@
+# options: --scene=village --citizens=30 --size=1280x720 --quality=low --letters=VeryLarge --language=es
+# The work of a building: in the menu, at the pointer, on its site with the button "First", and when it is ready.
+wait 1
+key Space
+key B
+move button:Q
+wait 1
+expect part:Tip
+shot costs-menu.png
+key Q
+move place:Hut:4,14
+wait 0.5
+expect part:Work0
+shot costs-near.png
+look place:Hut:60,50
+move place:Hut:60,50
+wait 0.5
+shot costs-far.png
+click place:Hut:60,50
+look place:Hut:4,14
+click place:Hut:4,14
+key Esc
+key Esc
+key Space
+until site:Hut:2 5
+speed 1
+click Hut:4
+wait 0.5
+expect part:Work0
+click button:R
+wait 1
+move part:Work0
+wait 1
+expect part:Tip
+shot costs-site.png
+speed 12
+until ready:Hut:6 400
+speed 1
+wait 1
+expect part:Work0
+shot costs-ready.png

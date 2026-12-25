@@ -24,6 +24,9 @@ internal sealed class TaskBoard
     private const int OldestPile = 400;
     private const int OldestSite = 2_000;
 
+    /// <summary>Louder than any age and any way. The player chose this site.</summary>
+    private const int FirstOfAll = 20_000;
+
     /// <summary>After this time in the open, a pile soon calls louder than each other chore, so that nothing lies there for two days.</summary>
     private const int OldPile = Calendar.TicksPerDay * 3 / 4;
     private const int Forgotten = 4_000;
@@ -37,11 +40,13 @@ internal sealed class TaskBoard
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
+    private readonly bool _hasFirst;
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger)
     {
         (_world, _ways, _ledger) = (world, ways, ledger);
+        _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
@@ -149,7 +154,7 @@ internal sealed class TaskBoard
         }
         foreach (var offer in _offers.Where(offer => offer.IsNeed && offer.Good == good))
         {
-            See(offer.To, NeedFirst);
+            See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));
         }
         return best;
     }
@@ -218,14 +223,14 @@ internal sealed class TaskBoard
         {
             var start = Reach(source);
             // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
-            var apart = Apart(start, goal) - Late(source);
+            var apart = Apart(start, goal) - Late(_world, source);
             if (apart < best && _ledger.Available(source, offer.Good) > 0 && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
         // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - NeedFirst - Patience(offer.To) - Pantry.Hurry(_world, offer.To, offer.Good);
+        offer.Base = (best / 10) - NeedFirst - Patience(offer.To) - Hurry(offer);
         return best != int.MaxValue;
     }
 
@@ -257,9 +262,20 @@ internal sealed class TaskBoard
         return true;
     }
 
+    // The wish of the player waits for a hungry or a cold home.
+    private int Hurry(Offer offer)
+    {
+        var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
+        return _hasFirst && hurry >= Pantry.Hungry ? hurry + FirstOfAll : hurry;
+    }
+
     // An old site or an old demolition calls louder than a new one.
     private int Patience(Entity into)
     {
+        if (_world.Has<FirstSite>(into))
+        {
+            return FirstOfAll;
+        }
         long since = _world.TryGet<Site>(into, out var site) ? site.Since
             : _world.TryGet<Demolition>(into, out var demolition) ? demolition.Since
             : _world.Now;
@@ -271,7 +287,7 @@ internal sealed class TaskBoard
     {
         if (_world.TryGet<Pile>(from, out var pile))
         {
-            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(from);
+            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(_world, from);
         }
         if (_world.Has<Carrier>(from))
         {
@@ -282,9 +298,9 @@ internal sealed class TaskBoard
         return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
     }
 
-    // Zero for a new pile and for a shelf.
-    private int Late(Entity from) =>
-        _world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(_world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
+    /// <summary>How much nearer an old pile seems, in the cost of a way. It is zero for a new pile and for a shelf.</summary>
+    internal static int Late(World world, Entity from) =>
+        world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
 
     private Errand? Accept(Offer offer, Entity person)
     {

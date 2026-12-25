@@ -95,6 +95,12 @@ public static class Construction
         world.Remove<Site>(site);
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
+        world.Remove<FirstSite>(site);
+        if (world.Get<Building>(site).Kind is { Open: true, Deck: null })
+        {
+            // A city has hundreds of cells of roads. Nobody asks what one of them cost.
+            world.Remove<Costs.SiteWork>(site);
+        }
         Open(world, site);
         // The builders make the arms too, from what is left of the wood and the stone.
         if (world.Get<Building>(site).Type == BuildingType.TrainingGround)

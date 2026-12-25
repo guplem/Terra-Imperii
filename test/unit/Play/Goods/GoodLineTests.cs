@@ -99,7 +99,7 @@ public sealed class GoodLineTests
     public void The_cost_of_a_bridge_says_for_which_length_it_is()
     {
         var line = GoodLines.Costs(English, Kind(BuildingType.Footbridge), 1, Amounts.Of((Good.Wood, 2)));
-        Assert.Equal(("Costs: !Wood 0 of 2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait."), (Read(line), line.Name));
+        Assert.Equal(("Costs: !Wood 0 of 2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait. Work: from 1 hour for two people"), (Read(line), line.Name));
     }
 
     // The city has 20 stones, so "the city lacks 8" would be false.
@@ -110,7 +110,7 @@ public sealed class GoodLineTests
         _town.Site(BuildingType.Temple, 60, 20);
         var site = _town.Site(BuildingType.Bakery, 20, 20);
         Assert.Equal(["At the site: Wood 0 of 6, Stone 0 of 8", "Still missing: !Stone 8"], Inside(site));
-        Assert.Equal("The site waits for 8 stones. Older sites come first.", GoodLines.Inside(World, English, site)[1].Signs[0].More);
+        Assert.Equal("The site waits for 8 stones. Other sites come first.", GoodLines.Inside(World, English, site)[1].Signs[0].More);
     }
 
     [Fact]

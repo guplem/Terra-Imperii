@@ -2,6 +2,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -19,18 +20,59 @@ public static class GoodLines
     /// <param name="cost">The whole price.</param>
     /// <param name="missing">The part of the price that the city does not have.</param>
     /// <param name="each">What the price is for, such as "for each 2 m". It is empty for the whole thing.</param>
-    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "") =>
+    /// <param name="work">The work in words, or nothing when nobody knows it.</param>
+    /// <param name="parts">The parts of the work, for a tip.</param>
+    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "", string work = "", string parts = "") =>
         new(texts["goods.costs"], [.. Used(cost).Select(good => missing[good] > 0
             ? Of(texts, good, cost[good] - missing[good], cost[good], true)
             : Of(texts, good, cost[good]))])
         {
-            Words = cost.Total == 0 ? texts["goods.work"] : each,
-            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}"),
+            Words = cost.Total == 0 && work.Length == 0 ? texts["goods.work"] : each,
+            Work = work,
+            WorkMore = parts,
+            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
         };
 
     /// <summary>The price of a building of the menu.</summary>
-    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing) =>
-        Costs(texts, kind.Cost.Times(copies), missing, kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000]);
+    /// <param name="texts">The words.</param>
+    /// <param name="kind">The building.</param>
+    /// <param name="copies">How many of them.</param>
+    /// <param name="missing">The part of the price that the city does not have.</param>
+    /// <param name="change">The work to put them in the place of others, or null when no place exists yet.</param>
+    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
+    {
+        var least = CostEstimates.Least(kind);
+        return Costs(
+            texts,
+            kind.Cost.Times(copies),
+            missing,
+            kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000],
+            change is null ? WorkWords.From(texts, least) : WorkWords.About(texts, change),
+            WorkWords.Parts(texts, change ?? least));
+    }
+
+    /// <summary>The work of a site, done and to go, or the true work of a ready building. It is null when nobody counted it.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="building">The building.</param>
+    /// <param name="left">What a site still needs, or null when nobody can reach it.</param>
+    public static GoodLine? Work(World world, Texts texts, Entity building, Func<CostEstimate?> left)
+    {
+        if (!world.TryGet<SiteWork>(building, out var work) || (!world.Has<Site>(building) && work.Done.Total == 0))
+        {
+            return null;
+        }
+        if (!world.Has<Site>(building))
+        {
+            return new(texts["work.took"], []) { Work = WorkWords.Took(texts, work), WorkMore = WorkWords.Parts(texts, work.Done) };
+        }
+        var still = left();
+        return new(texts["work"], [])
+        {
+            Work = WorkWords.Site(texts, work.Done, still),
+            WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2 is { Total: > 0 }).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
+        };
+    }
 
     /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>
     public static GoodLine? Recipe(World world, Texts texts, BuildingKind kind)

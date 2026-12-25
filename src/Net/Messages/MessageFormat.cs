@@ -4,7 +4,7 @@ namespace Terra.Net.Messages;
 internal static class MessageFormat
 {
     /// <summary>Raise it with each change of a message or an order.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>The largest message.</summary>
     public const int MostBytes = 64 << 10;

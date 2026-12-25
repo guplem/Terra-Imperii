@@ -107,7 +107,7 @@ public sealed class SelectionTests
         world.Set(new(person), new Terra.Sim.Citizens.Hands(Good.Wood, 1, Good.None));
         Assert.Equal([Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Remember, Command.Center], Commands.Shared(world, [person]));
         Assert.Equal([Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center], Commands.Shared(world, [camp]));
-        Assert.Equal([Command.BuildAnother, Command.CancelSite, Command.Center], Commands.Shared(world, [_town.Site(BuildingType.Hut, 40, 40).Id]));
+        Assert.Equal([Command.First, Command.BuildAnother, Command.CancelSite, Command.Center], Commands.Shared(world, [_town.Site(BuildingType.Hut, 40, 40).Id]));
         world.Set(new(hut), new Demolition(0, null));
         Assert.Equal([Command.KeepBuilding, Command.Center], Commands.Shared(world, [hut]));
         Assert.Equal([Command.BuildAnother, Command.Demolish, Command.Center], Commands.Shared(world, [_town.Building(BuildingType.Road, 5, 5).Id]));

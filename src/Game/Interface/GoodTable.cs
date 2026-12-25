@@ -13,6 +13,8 @@ internal sealed partial class GoodTable : Container
 {
     private const float PictureSide = 24;
     private const float WarningSide = 15;
+    private const float HammerSide = 18;
+    private const int BetweenParts = 5;
     private const float BetweenGoods = 11;
     private const float BetweenLines = 3;
     private const float AfterTitle = 9;
@@ -20,9 +22,11 @@ internal sealed partial class GoodTable : Container
     private readonly IconStudio _studio;
     private readonly float _width;
     private readonly Func<GoodSign?, Tip>? _tip;
+    private readonly Func<string, Tip>? _workTip;
     private readonly List<(Label? Title, List<Control> Parts)> _rows = [];
     private readonly List<HBoxContainer> _signs = [];
     private readonly List<Label> _words = [];
+    private readonly List<Label> _work = [];
 
     // Each part with its place. A part with the same place stays when another one comes or goes.
     private readonly Dictionary<string, Control> _parts = [];
@@ -36,9 +40,10 @@ internal sealed partial class GoodTable : Container
     /// <param name="studio">It has the pictures.</param>
     /// <param name="width">The most room for a line.</param>
     /// <param name="tip">What the mouse says over a sign, or over the words behind the signs. Without it, the mouse goes through.</param>
-    public GoodTable(IconStudio studio, float width, Func<GoodSign?, Tip>? tip = null)
+    /// <param name="workTip">What the mouse says over the work. It gets the parts of the work.</param>
+    public GoodTable(IconStudio studio, float width, Func<GoodSign?, Tip>? tip = null, Func<string, Tip>? workTip = null)
     {
-        (_studio, _width, _tip) = (studio, width, tip);
+        (_studio, _width, _tip, _workTip) = (studio, width, tip, workTip);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         Style.Quiet(this);
@@ -76,6 +81,10 @@ internal sealed partial class GoodTable : Container
         {
             Say(words, line);
         }
+        foreach (var (line, work) in lines.Where(line => line.Work.Length > 0).Zip(_work))
+        {
+            Fit(work, line.Work, _width - HammerSide - BetweenParts);
+        }
     }
 
     public override Vector2 _GetMinimumSize() => Place(false);
@@ -89,7 +98,7 @@ internal sealed partial class GoodTable : Container
     }
 
     private static string Shape(GoodLine line) =>
-        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.MakesWords}|{line.Words.Length > 0}";
+        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.MakesWords}|{line.Words.Length > 0}|{line.Work.Length > 0}";
 
     private void Build()
     {
@@ -98,6 +107,7 @@ internal sealed partial class GoodTable : Container
         _rows.Clear();
         _signs.Clear();
         _words.Clear();
+        _work.Clear();
         T Keep<T>(string place, Func<T> make)
             where T : Control
         {
@@ -134,6 +144,12 @@ internal sealed partial class GoodTable : Container
                 _words.Add(words);
                 parts.Add(words);
             }
+            if (line.Work.Length > 0)
+            {
+                var work = Keep($"{row} work", () => Work(row));
+                _work.Add(work.GetChild<Label>(1));
+                parts.Add(work);
+            }
             _rows.Add((title, parts));
         }
         foreach (var part in old.Values)
@@ -164,15 +180,29 @@ internal sealed partial class GoodTable : Container
         return _tip is null ? words : TipLayer.For(words, () => _tip(null));
     }
 
+    // The hammer says that it is work and no good.
+    private HBoxContainer Work(int row)
+    {
+        var part = Style.Row(BetweenParts, new Glyph(Interface.Sign.Build, HammerSide, Style.SoftInk), Style.Text("", Style.Body));
+        part.Name = $"Work{row}";
+        string Parts() => _lines.ElementAtOrDefault(row)?.WorkMore ?? "";
+        return _workTip is null ? part : TipLayer.For(part, () => _workTip(Parts()));
+    }
+
     // Words that are wider than the table break into lines.
     private void Say(Label words, GoodLine line)
     {
-        words.Text = line.Words;
         words.AddThemeColorOverride("font_color", line.Level == Level.Good ? Style.SoftInk : Style.Of(line.Level));
+        Fit(words, line.Words, _width);
+    }
+
+    private static void Fit(Label words, string text, float width)
+    {
+        words.Text = text;
         (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.Off, Vector2.Zero);
-        if (words.GetCombinedMinimumSize().X > _width)
+        if (words.GetCombinedMinimumSize().X > width)
         {
-            (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new(_width, 0));
+            (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new(width, 0));
         }
     }
 

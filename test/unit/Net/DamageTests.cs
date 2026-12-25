@@ -37,6 +37,7 @@ public sealed class DamageTests
         new ChooseEffort(BuildingType.Quarry, Effort.More),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
         new Remember(4, true), new Remember(4, false),
+        new GoFirst(5, true), new GoFirst(5, false),
     ];
 
     private static readonly Message[] Messages =

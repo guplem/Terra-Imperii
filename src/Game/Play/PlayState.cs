@@ -110,7 +110,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     private void Finish(Command command, IReadOnlyList<int> selected)
     {
         var waiting = clock.Waiting.ToHashSet();
-        var words = command == Command.Remember && CommandOrders.IsRemembered(world, selected) ? "done.Forget" : $"done.{command}";
+        var words = CommandOrders.Done(world, command, selected);
         Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
         Give(orders);
         if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
@@ -118,9 +118,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? words : "done.already", PlaceOf(first));
         }
     }
-
-    /// <summary>What a type of building would do with the selection.</summary>
-    public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);
 
     /// <summary>A building of the menu, for a new place or in the place of the selected ones.</summary>
     public void Choose(Design design)

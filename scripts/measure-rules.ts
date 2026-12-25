@@ -3,6 +3,7 @@
 // With `--neighbors=5 --their-people=70`, the computer leads five cities with 70 people each.
 // With `--fog`, each city sees only a part of the land. It runs a whole day. Compare only runs on the same machine, in turns, with `--runs=5`: then each number is the middle one. The hash proves that a faster rule is still the same rule.
 // `--seeds=20 [--years=4] [--all] [--wood=0] [--materials=2] [--neighbors=1]` plays 20 cities with a good and a careless player, and prints how their people lived.
+// `--costs=20 [--first=1] [--years=3] [--all]` plays 20 cities and compares the promised work of each building with the true work.
 import { join } from "node:path";
 import { programPath, toolEnvironment } from "./lib/tools.ts";
 

@@ -146,8 +146,10 @@ internal sealed partial class PointerWords : Control
         // The price of this plan, because a longer bridge needs more.
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
         var missing = BuildMenu.Missing(_play.World, cost);
-        _price.Set([GoodLines.Costs(Texts, cost, missing)]);
-        _wait.Text = missing.Total > 0 ? Texts["missing.wait"] : "";
+        var work = _play.Work.Of(_play.World, draft);
+        _price.Set([GoodLines.Costs(Texts, cost, missing, work: draft.Copies == 0 || (work is null && !draft.Fits) ? "" : WorkWords.About(Texts, work))]);
+        var parts = WorkWords.Parts(Texts, work);
+        _wait.Text = string.Join('\n', new[] { parts, missing.Total > 0 ? Texts["missing.wait"] : "" }.Where(text => text.Length > 0));
         _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
     }
 

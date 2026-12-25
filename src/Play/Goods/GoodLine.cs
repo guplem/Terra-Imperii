@@ -30,18 +30,24 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>What is no good, such as "1 lesson". It ends the line.</summary>
     public string Words { get; init; } = "";
 
+    /// <summary>The work of people, such as "about 3 hours for two people". It stands behind the goods, with a hammer.</summary>
+    public string Work { get; init; } = "";
+
+    /// <summary>What a tip says about the work: its parts.</summary>
+    public string WorkMore { get; init; } = "";
+
     /// <summary>Low or bad gives the words a color.</summary>
     public Level Level { get; init; }
 
     /// <summary>The line as a sentence, for who cannot see the pictures.</summary>
     public string Name
     {
-        get => _name ?? $"{(Title.Length > 0 ? $"{Title}: " : "")}{string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(Words.Length > 0 ? [Words] : []))}";
+        get => _name ?? $"{(Title.Length > 0 ? $"{Title}: " : "")}{string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(new[] { Words, Work }.Where(text => text.Length > 0)))}";
         init => _name = value;
     }
 
     /// <summary>Two lines with the same signs are equal, so the screen draws a line again only after a change.</summary>
-    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && MakesWords == other.MakesWords && Level == other.Level && Name == other.Name
+    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && MakesWords == other.MakesWords && Level == other.Level && Work == other.Work && WorkMore == other.WorkMore && Name == other.Name
         && Signs.SequenceEqual(other.Signs) && Into.SequenceEqual(other.Into);
 
     public override int GetHashCode() => HashCode.Combine(Title, Words, Signs.Count, Into.Count);

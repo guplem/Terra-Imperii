@@ -12,6 +12,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
@@ -99,7 +100,7 @@ internal sealed partial class CommandCard : MarblePlate
         foreach (var (action, button) in _buttons)
         {
             button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held))
-                || (!isMenu && action == KeyActions.Of(Command.Remember) && CommandOrders.IsRemembered(_play.World, _play.Selection.Active(_play.World)))
+                || (!isMenu && ((Command[])[Command.Remember, Command.First]).Any(command => action == KeyActions.Of(command) && CommandOrders.IsOn(_play.World, command, _play.Selection.Active(_play.World))))
                 || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork))
                 || (_play.Mode == Mode.Attacking && !isMenu && action == KeyActions.Of(Command.Attack))
                 || (_play.IsFollowOn && !isMenu && action == KeyActions.Of(Command.Center));
@@ -156,10 +157,12 @@ internal sealed partial class CommandCard : MarblePlate
     {
         var copies = 1;
         var fits = "";
+        CostEstimate? work = null;
         if (_play.Mode == Mode.Replacing)
         {
             var change = _play.Change(design);
             copies = Math.Max(1, change.Fits.Count);
+            work = change.Fits.Count > 0 ? _play.Work.Of(_play.World, change) : null;
             fits = change.Fits.Count == 0 && change.Refused.Count > 0
                 ? Texts[Response.KeyOf(change.Refused[0].Reason)]
                 : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
@@ -174,7 +177,7 @@ internal sealed partial class CommandCard : MarblePlate
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {
-            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing) }.OfType<GoodLine>()]),
+            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing, work) }.OfType<GoodLine>()]),
         };
     }
 

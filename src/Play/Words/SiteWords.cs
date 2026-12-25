@@ -27,7 +27,7 @@ public static class SiteWords
         var lacks = Amounts.Empty;
         foreach (var good in GoodKinds.All)
         {
-            var older = world.Ours<Site>().Where(item => item.Entity.Id < site.Id).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
+            var older = world.Ours<Site>().Where(item => SiteOrder.IsBefore(world, item.Entity, site)).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
             var missing = Storage.Room(world, site, good) - Math.Max(0, there[good] - older);
             if (missing > 0)
             {

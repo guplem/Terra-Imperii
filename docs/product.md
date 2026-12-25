@@ -244,7 +244,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
 - The player has a budget and taxes, and the taxes pay for the work. The player sets the taxes, and they can make people less happy. [P] The tax is a percent of the savings, each evening. [A] (#354)
-- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time. An empty chest never stops a site: all earn less. [A] (#408)
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time, always for two people, so that two places are easy to compare. One site can go first, and only a hungry or cold home comes before it. An empty chest never stops a site: all earn less. [A] (#408)
 - People buy in shops, and never in a public store. Public stores feed the sites and the shops. What lies in a home is private. [P] The city has one chest: no coins move between a store and a shop, and a shop has no purse of its own. [A]
 - A home with no shop near gets plain food and winter wood from the city for nothing, but no comforts. A small stall is the answer. [A] (#353)
 - New coins come only when the city has more families than ever before, never for a building. [A]

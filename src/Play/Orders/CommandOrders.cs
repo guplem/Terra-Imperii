@@ -1,5 +1,6 @@
 using Terra.Play.Selections;
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -17,9 +18,21 @@ public static class CommandOrders
     public static bool IsRemembered(World world, IReadOnlyList<int> selected) =>
         selected.Count > 0 && selected.All(id => world.Has<Remembered>(new(id)) || !Kind.Of(world, id).IsPerson);
 
+    /// <summary>The site has the first place already, so the button gives it back.</summary>
+    public static bool IsFirst(World world, IReadOnlyList<int> selected) => selected.Count == 1 && world.Has<FirstSite>(new(selected[0]));
+
+    /// <summary>The button is on, and the next press takes its wish back.</summary>
+    public static bool IsOn(World world, Command command, IReadOnlyList<int> selected) =>
+        (command == Command.Remember && IsRemembered(world, selected)) || (command == Command.First && IsFirst(world, selected));
+
+    /// <summary>The key of the short answer after the button.</summary>
+    public static string Done(World world, Command command, IReadOnlyList<int> selected) =>
+        !IsOn(world, command, selected) ? $"done.{command}" : command == Command.First ? "done.NotFirst" : "done.Forget";
+
     public static IReadOnlyList<Order> Of(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
         Command.Remember => [.. selected.Where(id => Kind.Of(world, id).IsPerson).Select(id => new Remember(id, !IsRemembered(world, selected)))],
+        Command.First => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new GoFirst(id, !IsFirst(world, selected)))],
         Command.LeaveJob =>
         [
             .. selected.Where(id => world.Has<Duty>(new(id))).Select(id => new EndDuty(id)),

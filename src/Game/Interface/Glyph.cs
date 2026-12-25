@@ -87,6 +87,12 @@ internal sealed partial class Glyph : Control
                 Line(2.8f, new(6, 6), new(18, 18));
                 Line(2.8f, new(18, 6), new(6, 18));
                 break;
+            case Sign.First:
+                // An arrow that passes over a line.
+                Line(2.8f, new(5, 4), new(19, 4));
+                Fill(new(12, 7.5f), new(20, 15), new(4, 15));
+                Fill(new(9.5f, 14), new(14.5f, 14), new(14.5f, 21), new(9.5f, 21));
+                break;
             case Sign.Replace:
                 DrawArc(new(12, 12), 7.5f, Mathf.Pi * 1.1f, Mathf.Pi * 1.85f, 20, _color, 2.4f, true);
                 DrawArc(new(12, 12), 7.5f, Mathf.Pi * 0.1f, Mathf.Pi * 0.85f, 20, _color, 2.4f, true);

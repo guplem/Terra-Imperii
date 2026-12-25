@@ -26,6 +26,9 @@ public enum Command
     ChangeEffort,
     KeepBuilding,
     CancelSite,
+
+    /// <summary>People work at this site before all others.</summary>
+    First,
     Center,
 
     /// <summary>The player becomes this person.</summary>
@@ -50,7 +53,7 @@ public static class Commands
     public static char Key(Command command) => command switch
     {
         Command.GiveWork => 'R',
-        Command.ShowWorkers => 'R',
+        Command.ShowWorkers or Command.First => 'R',
         Command.Center => 'F',
         Command.Remember => 'G',
         Command.TakeControl or Command.ChangeEffort => 'T',
@@ -76,7 +79,7 @@ public static class Commands
     {
         Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Remember, Command.Center],
         Thing.Child => [Command.Remember, Command.Center],
-        Thing.Site => [Command.BuildAnother, Command.CancelSite, Command.Center],
+        Thing.Site => [Command.First, Command.BuildAnother, Command.CancelSite, Command.Center],
         Thing.Demolition => [Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
@@ -88,7 +91,7 @@ public static class Commands
     // A button that can do nothing only disturbs.
     private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
-        Command.TakeControl => selected.Count == 1,
+        Command.TakeControl or Command.First => selected.Count == 1,
         Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id)) || world.Has<Duty>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),

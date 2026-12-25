@@ -68,6 +68,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         return pending.Order switch
         {
             CancelSite cancel => Has(cancel.Site),
+            GoFirst first => Has(first.Site),
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
@@ -107,6 +108,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         PlaceCanal canal => Canals.Dig(world, canal.Cells, city),
         PlaceBridge bridge => Bridge(world, bridge, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
+        GoFirst first => SiteOrder.Choose(world, new(first.Site), first.IsOn),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),

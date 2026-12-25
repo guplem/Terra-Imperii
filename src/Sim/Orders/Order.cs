@@ -50,6 +50,9 @@ public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn) : Order
 /// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
 
+/// <summary>People carry the goods to this site and build it before the others. It takes this place from another site, or gives it back.</summary>
+public sealed record GoFirst(int Site, bool IsOn) : Order;
+
 /// <summary>People take the building down. All its goods and half of its materials stay on the ground.</summary>
 public sealed record Demolish(int Building) : Order;
 

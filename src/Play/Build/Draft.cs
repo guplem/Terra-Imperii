@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Costs;
 using Terra.Sim.Farming;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
@@ -32,6 +33,22 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         var cells = Building.Cells().Concat(Cells).ToHashSet();
         return world.All<Tree>().Count(item => cells.Contains(Cell.Of(world.Get<Position>(item.Entity))));
+    }
+
+    /// <summary>The work of all of it, or null when nobody can walk there. A road asks only for its middle cell, because each cell has nearly the same way.</summary>
+    public CostEstimate? Work(World world, Ways ways)
+    {
+        if (!IsLine)
+        {
+            return CostEstimates.CanReach(world, ways, Building) ? CostEstimates.Of(world, ways, Building, Cells) : null;
+        }
+        Cell[] good = [.. Cells.Except(Bad)];
+        if (good.Length == 0)
+        {
+            return CostEstimate.Nothing;
+        }
+        var middle = Building with { Column = good[good.Length / 2].C, Row = good[good.Length / 2].R };
+        return CostEstimates.CanReach(world, ways, middle) ? CostEstimates.Of(world, ways, middle, good, good.Length) : null;
     }
 
     /// <summary>The number of sites, for the price.</summary>

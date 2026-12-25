@@ -145,6 +145,10 @@ internal sealed partial class TipLayer : Control
         {
             lines.AddChild(new GoodTable(Studio, Width).With(tip.Goods.Lines));
         }
+        foreach (var line in tip.Goods.Lines)
+        {
+            Add(line.WorkMore, Style.SoftInk);
+        }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);
         _plate.AddChild(lines);

@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Transport;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
@@ -19,6 +20,9 @@ public static class Pantry
 
     /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
     private const int ColdHome = 3_000;
+
+    /// <summary>From this number on, <see cref="Hurry"/> means that somebody is hungry or cold soon.</summary>
+    internal const int Hungry = 600;
 
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
@@ -53,7 +57,7 @@ public static class Pantry
         {
             meals += held[food];
         }
-        return meals < household.People ? 600 : 0;
+        return meals < household.People ? Hungry : 0;
     }
 
     /// <summary>The own home, if it has room for these goods.</summary>
@@ -92,6 +96,20 @@ public static class Pantry
     {
         var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
         return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
+    }
+
+    /// <summary>
+    /// The logs that the homes take from the stores soon, before a new site gets them. They begin with the autumn, so the end
+    /// of the summer counts too. Some homes wait, so it is not all that they miss.
+    /// </summary>
+    internal static int WinterWishes(World world, int city, Ledger ledger)
+    {
+        if (Clock.SeasonOf(world.Now + (Calendar.TicksPerDay / 3)) < Season.Autumn && Clock.SeasonOf(world.Now) < Season.Autumn)
+        {
+            return 0;
+        }
+        var missing = Ownership.All<Household>(world, city).Sum(item => Math.Max(0, WinterLogs - world.Get<Stock>(item.Entity).Held[Good.Wood] - ledger.Coming(item.Entity, Good.Wood)));
+        return missing * 3 / 5;
     }
 
     /// <summary>All the wood that can go into a fire.</summary>
