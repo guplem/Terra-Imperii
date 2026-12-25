@@ -4,6 +4,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
@@ -123,7 +124,7 @@ public sealed class SmartClick(World world)
             .Where(id => Apart(PlaceOf(id), at) < Grove)
             .OrderBy(id => id == tree ? -1 : Apart(PlaceOf(id), at)).ThenBy(id => id)
             .Take(people.Count).ToArray();
-        return new(Answer.Chop, "order.chop", [.. people.Select((id, i) => new Send(id, new(ErrandKind.Chop, trees[i % trees.Length])))]);
+        return new(Answer.Chop, "order.chop", [.. people.Select((id, i) => new Send(id, FirstLoad.Cut(trees[i % trees.Length])))]);
     }
 
     // Some bring what the site still needs, and the others build with what is there.

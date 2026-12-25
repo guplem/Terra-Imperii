@@ -45,7 +45,7 @@ internal static class ErrandSteps
         {
             // Nobody walks under a tree that falls. Its logs are the next work. A person who comes too late has no work here.
             return world.Has<Falling>(target) && Reach.At(world, world.Get<Position>(person), target)
-                ? Act.Wait((int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now))
+                ? Act.Wait(Math.Max(FirstLoad.IsPromised(errand) ? 1 : 0, (int)(world.Get<Stump>(target).Since + Falling.Ticks - world.Now)))
                 : null;
         }
         if (Tool(world, ways, person, errand, hands) is { } tool)

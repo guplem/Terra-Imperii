@@ -47,8 +47,8 @@ public static class Fells
     public static Position PilePlace(World world, Entity entity) =>
         Reach.Ground(world, LogPlace(world, entity, world.Get<Falling>(entity), Logs(world.Get<Stump>(entity))));
 
-    /// <summary>The tree lies, and it is logs now.</summary>
-    internal static void End(World world, Entity entity)
+    /// <summary>The tree lies, and it is logs now. The answer is their pile.</summary>
+    internal static Entity End(World world, Entity entity)
     {
         var (stump, falling) = (world.Get<Stump>(entity), world.Get<Falling>(entity));
         var (logs, place) = (Logs(stump), PilePlace(world, entity));
@@ -65,6 +65,7 @@ public static class Fells
         {
             world.Destroy(entity);
         }
+        return pile;
     }
 
     /// <summary>No tree grows again so near to a building, in cells. Its crown would go through the roof.</summary>

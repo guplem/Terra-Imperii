@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Forests;
@@ -9,7 +10,7 @@ namespace Terra.Sim.Forests;
 /// Trees fall, and the forest comes back. A new tree grows where an old one stood, when another tree is near enough to give
 /// a seed. So a cut wood grows again from its edges, and no wood ever takes the open land of a city.
 /// </summary>
-public sealed class ForestSystem : ISystem
+public sealed class ForestSystem(Ways ways) : ISystem
 {
     /// <summary>A seed goes this far, in millimetres.</summary>
     internal const int SeedReach = 40_000;
@@ -23,7 +24,7 @@ public sealed class ForestSystem : ISystem
         {
             if (world.Now - world.Get<Stump>(entity).Since >= Falling.Ticks)
             {
-                Fells.End(world, entity);
+                FirstLoad.Give(world, ways, entity, Fells.End(world, entity));
             }
         }
         if (world.Now % Pause != 0)
