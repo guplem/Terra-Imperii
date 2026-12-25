@@ -17,10 +17,11 @@ public sealed class DeckCrewStopTests
         return crew;
     }
 
-    // The faults of this test are loops with no end, so each call has a limit of time.
+    // The faults of this test are loops with no end, so each call has a limit of time. It has its own thread, because on
+    // a busy computer the shared ones begin late, and then the limit would be over before the call.
     private static T Soon<T>(Func<T> call)
     {
-        var work = Task.Run(call);
+        var work = Task.Factory.StartNew(call, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         Assert.True(work.Wait(TimeSpan.FromSeconds(30)), "It never ends.");
         return work.Result;
     }
