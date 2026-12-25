@@ -135,6 +135,18 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
     }
 
     /// <summary>
+    /// The cost of the way from a cell to this place, or null when it is more than <paramref name="most"/>. Ask it only in the
+    /// same tick, and before the next call of this or of <see cref="Around"/>.
+    /// </summary>
+    internal Func<Cell, int?> CostsFrom(World world, Cell place, int most)
+    {
+        Refresh(world);
+        var field = (_around ??= New()).Start(_map.Index(place), Now);
+        var land = Placement.TheLand(world);
+        return cell => land.Has(cell) && field.Cost(_map.Index(cell), most) is var cost and not FlowField.NoWay ? cost : null;
+    }
+
+    /// <summary>
     /// The next cell on the best way. It is <paramref name="from"/> at the goal. On closed ground, it is the way out.
     /// </summary>
     public Cell Next(World world, Cell from, Cell goal)

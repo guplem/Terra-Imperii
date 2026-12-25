@@ -164,7 +164,9 @@ A job has a target. The target is a place or another entity. [P]
 - Until people cut blocks, the quarry gives small stones. [A] (#330, #344)
 - People melt metal, and make tools and weapons of it in a forge. [P] Ore lies far from the start. [A] (#356)
 - People hunt, and better weapons hunt better. They keep pigs and cattle, and can tame the animals that allow it. [P] Hunters always leave a pair. [A] (#343, #350)
-- A well stands only over ground water, and some dry places have it too. [P] Each start has one place near. [A] (#331)
+- A well stands only over ground water, and some dry places have it too. [P] Each start has a place near. [A] (#331)
+- Ground water is near beside a river and in low ground, and some hidden spots have it, also in a desert. Over deep water, a well needs more work, and its water comes slower. A well never runs out. [A]
+- With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]
 - Bread needs flour, water and fire. [P] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Food never rots. A store takes only a little fresh food, and more with pots. [A] (#330, #342)
@@ -176,6 +178,7 @@ A job has a target. The target is a place or another entity. [P]
 - The stump stays for one year. Then a young tree grows there, when another tree is not farther than 40 m. It is a tree again after three years more. So a wood comes back from its edges, and never takes the open land of a city. A new house takes the young trees out of its yard. [A]
 - Nothing grows again under a building, a road or a field, or where the crown would go through a roof. [A]
 - The plan of a camp shows which ground is good. The game warns when the trees near a camp become few. There is no hard border around a camp, because people walk. [P] (#337)
+- Green ground has a forest that grows back as fast as one camp cuts it. Yellow ground has enough trees, but many are a long walk away. The trees that this camp would cut shine, and one line says for how many years the wood lasts. The message comes when about a year of wood is left. [A]
 - Without an axe, a person hits the tree with a stone. [A]
 
 ## Materials in the ground

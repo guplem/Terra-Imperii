@@ -1,0 +1,20 @@
+# In a dry land, a well has no place on the sand and one on the blue ground. The colors change to those of a camp and back.
+# options: --map=alexandria --quality=low
+key Space
+key B
+key E
+view ground:0,0 200 0 60
+click ground:-40,20
+wait 0.5
+expect answer:refusal.NoGroundWater
+key Esc
+key B
+key A
+wait 1
+key Esc
+key B
+key E
+wait 1
+click place:Well:10,-10
+key Space
+until site:Well 5

@@ -1,0 +1,116 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Paths;
+using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
+using Terra.Sim.Water;
+using Terra.Sim.Work;
+
+namespace Terra.Play.Build;
+
+/// <summary>What a building in the hand looks for. The ground shows it in colors.</summary>
+public enum LandWish
+{
+    None,
+
+    /// <summary>A well stands only over ground water.</summary>
+    Water,
+
+    /// <summary>A wood camp fits everywhere, but it lives from the trees around it.</summary>
+    Wood,
+}
+
+/// <summary>
+/// How good each place of the land is for a building, as a picture for the shader of the ground. From <see cref="Fair"/> on,
+/// a place is possible, and from <see cref="Good"/> on it is good.
+/// </summary>
+/// <param name="Width">The points from west to east.</param>
+/// <param name="Height">The points from north to south.</param>
+/// <param name="Step">The metres between two points.</param>
+/// <param name="First">The place of the first point, in metres from the corner of the land.</param>
+/// <param name="Shades">One byte for each point, row after row.</param>
+public sealed record GiftPicture(int Width, int Height, float Step, float First, byte[] Shades)
+{
+    public const int Fair = 85;
+    public const int Good = 170;
+
+    // The trees stand in squares of so many cells. A smaller square shows no better place.
+    private const int Block = 4;
+    private const int Farthest = 100;
+    private const int Close = 60;
+
+    /// <summary>What the ground must show for this building, or nothing when each place is equal.</summary>
+    public static LandWish Of(World world, BuildingType type) => BuildingKinds.RoleOf(type) switch
+    {
+        Role.Water when GroundWater.Of(world) is not null => LandWish.Water,
+        Role.Wood => LandWish.Wood,
+        _ => LandWish.None,
+    };
+
+    /// <summary>It takes longer than one picture, so another thread makes it from a copy of the world.</summary>
+    public static GiftPicture Make(World world, LandWish wish) => wish == LandWish.Wood ? Wood(world) : Water(world);
+
+    private static GiftPicture Water(World world)
+    {
+        var land = world.All<Land>()[0].Component;
+        var water = GroundWater.Of(world);
+        var (wide, high) = (land.Columns, land.Rows);
+        var shades = new byte[wide * high];
+        Parallel.For(0, high, r =>
+        {
+            for (var c = 0; c < wide; c++)
+            {
+                var at = new Cell(c, r).Center;
+                var isDry = land.StepCost(c, r) > 0 && land.GroundAt(at.X, at.Z) is not (Ground.River or Ground.Sea);
+                shades[(r * wide) + c] = isDry ? water?.ShadeAt(at) ?? byte.MaxValue : (byte)0;
+            }
+        });
+        return new(wide, high, Land.CellSize / 1000f, Land.CellSize / 2000f, shades);
+    }
+
+    // The straight way is enough for a picture. The words at the pointer know the true one.
+    private static GiftPicture Wood(World world)
+    {
+        var land = world.All<Land>()[0].Component;
+        var (wide, high) = ((land.Columns + Block - 1) / Block, (land.Rows + Block - 1) / Block);
+        const int size = Block * Land.CellSize / 1000;
+        var logs = new int[wide * high];
+        foreach (var (cell, units) in new WoodNear(new Ways()).All(world, Ownership.FirstCity))
+        {
+            logs[(cell.R / Block * wide) + (cell.C / Block)] += units;
+        }
+        var year = WoodNear.Yearly(world, Ownership.FirstCity);
+        var around = (from r in Enumerable.Range(-Farthest / size, (2 * Farthest / size) + 1)
+                      from c in Enumerable.Range(-Farthest / size, (2 * Farthest / size) + 1)
+                      let apart = ((r * r) + (c * c)) * size * size
+                      where apart <= Farthest * Farthest
+                      select (C: c, R: r, IsClose: apart <= Close * Close)).ToArray();
+        var knowsAll = Vision.Of(world).IsMapKnown;
+        var shades = new byte[wide * high];
+        Parallel.For(0, high, r =>
+        {
+            for (var c = 0; c < wide; c++)
+            {
+                var middle = new Cell((c * Block) + (Block / 2), (r * Block) + (Block / 2));
+                if (land.StepCost(middle.C, middle.R) == 0 || (!knowsAll && Sights.Of(world, Ownership.FirstCity, middle.Center) == View.Unknown))
+                {
+                    continue;
+                }
+                var (all, close) = (0L, 0L);
+                foreach (var (dc, dr, isClose) in around)
+                {
+                    if (c + dc >= 0 && r + dr >= 0 && c + dc < wide && r + dr < high && logs[((r + dr) * wide) + c + dc] is > 0 and var units)
+                    {
+                        (all, close) = (all + units, close + (isClose ? units : 0));
+                    }
+                }
+                // Enough trees for a wood that comes back make fair ground. When many of them are near, it is good.
+                shades[(r * wide) + c] = (byte)Math.Max(
+                    Math.Min(Good - 20, all * Fair / (year * WoodSupply.ComesBack)),
+                    Math.Min(byte.MaxValue, Math.Min(close * Good / (year * WoodSupply.CloseYears), all * Good / (year * WoodSupply.ComesBack))) is var good && good >= Good ? good : 0);
+            }
+        });
+        return new(wide, high, size, size / 2f, shades);
+    }
+}

@@ -10,6 +10,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Never keep a counter of reservations.** `Ledger` reads the errands again in each tick. An errand that goes away frees its goods, whatever the reason.
 - **Never limit the number of flow fields.** With more goals than the limit, each walker throws away the field of another one, and a tick takes 100 ms. `Ways` drops a field by its age.
 - **A long walk goes from waypoint to waypoint.** One search over the whole map takes 25 ms, and its repair 50 ms. `Blocks` plans the way over parts of the map, and a flow field searches only to the next `Waypoint`. So `Ways.Distance` is exact only up to `Ways.Far`.
+- **Ask `LandGifts` what a place gives to a building:** a reason why not, and the speed of the work in percent. The click, the mayor and the work all use it, so a new need of a building gets its line there. `WoodNear` counts what a camp finds around it.
 - **Ask `Field.Growth` with the world,** not only with the time. The water of the ground changes the growth.
 - **Ask `Ways.CanReach` for work and needs, and `SwimRules.CanReach` only for a free walk.** A swimmer has empty hands, so goods never come over deep water.
 - **Use old search pages again (`Ways`).** Large objects that live for some hundred ticks made each memory cleaning take 30 ms.

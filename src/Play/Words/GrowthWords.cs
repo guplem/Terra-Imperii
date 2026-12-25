@@ -15,6 +15,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
+using Terra.Sim.Water;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -165,6 +166,13 @@ public static class GrowthWords
         return build is null && target == 0 ? (words, null, 0, [.. worst.Select(item => item.Id)]) : (words, build, target, []);
     }
 
+    // Homes are far from water, and no well near one of them would find some.
+    private static bool HasDryHomes(World world)
+    {
+        var far = world.Ours<Household>().Where(item => item.Component.WaterMetres > MoodSystem.NearWater).ToArray();
+        return far.Length > 0 && !far.Any(item => GroundWater.IsAround(world, world.Get<Building>(item.Entity).Middle, RuleNotices.WellReach));
+    }
+
     private static (string, BuildingType?, int, IReadOnlyList<int>) Comfort(World world, Texts texts, MoodCause cause)
     {
         var people = Culture.PeopleOf(world);
@@ -181,6 +189,7 @@ public static class GrowthWords
             case MoodCause.Thirsty or MoodCause.WaterFar:
                 return SiteOf(world, Role.Water) is { } well
                     ? (texts["growth.advice.Mood.well-site"], null, well, [])
+                    : HasDryHomes(world) ? (texts["notice.help.no-water"], null, 0, [])
                     : (texts["growth.advice.Mood.well"], people.First(Role.Water), 0, []);
             case MoodCause.Homeless:
                 return SiteOf(world, Role.Home) is { } site

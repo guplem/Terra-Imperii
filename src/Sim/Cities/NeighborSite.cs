@@ -3,6 +3,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 using Terra.Sim.Terrain.Generation;
+using Terra.Sim.Water;
 
 namespace Terra.Sim.Cities;
 
@@ -35,6 +36,9 @@ internal static class NeighborSite
     /// </summary>
     private const int LeastSoil = 50_000;
     private const int FarField = 44;
+
+    /// <summary>The city finds near water for its first well in this distance, in millimetres.</summary>
+    private const int FarWell = 56_000;
 
     // The walk between two cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
@@ -85,7 +89,9 @@ internal static class NeighborSite
 
         // To count the soil takes long, so only a place that would win needs it, and only one time.
         Dictionary<Cell, bool> soils = [];
-        bool Feeds(Cell cell) => soils.TryGetValue(cell, out var known) ? known : soils[cell] = HasSoil(land, reach, trees, cell.C, cell.R);
+        var water = GroundWater.Of(world);
+        bool Feeds(Cell cell) => soils.TryGetValue(cell, out var known) ? known
+            : soils[cell] = HasSoil(land, reach, trees, cell.C, cell.R) && water?.HasPlace(cell.Center, FarWell) != false;
         if (Best(places, Feeds, [start], plans[0]) is not { } first)
         {
             return [];

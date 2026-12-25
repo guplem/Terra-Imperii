@@ -33,6 +33,9 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     /// <summary>A home in this distance from its well has near water. A little less than 60 metres, because no way is straight.</summary>
     private const int NearWell = 22;
 
+    /// <summary>A well over deep water is worth a walk of 10 cells less.</summary>
+    private const int DeepWater = 4;
+
     /// <summary>So many allowed places compete. More take more time and are hardly better.</summary>
     private const int Compared = 24;
     private const int ComparedFields = 3;
@@ -65,7 +68,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         Want.Field => Field(type),
         Want.Wood => Order(Camp(type)),
         Want.Beds => Order(Best(type, _middle, 5, HomeWalk)),
-        Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2))),
+        Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2) + ((100 - LandGifts.Percent(world, place)) / DeepWater))),
         _ when Culture.PeopleOf(world, city).Of(type).Digs == Good.Stone => Order(Stone(type)),
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
@@ -154,7 +157,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
                     continue;
                 }
                 // One cell more to walk counts as much as two percent of the speed. No way is shorter than the best road.
-                var pace = Digging.Pace(world, place);
+                var pace = LandGifts.Percent(world, place);
                 int Score(int way) => (way / 5) - pace;
                 if (Score(CostMap.Road * _stores.DefaultIfEmpty(_door).Min(store => Apart(place.Entrance, store))) < least
                     && (isAllowed || IsFree(new(c, r))) && CanStand(place) && WayHome(place.Entrance) is var way && way != FlowField.NoWay && Score(way) < least)

@@ -79,7 +79,7 @@ public static class CostEstimates
         var trees = world.All<Tree>().Where(item => ground.Contains(Cell.Of(world.Get<Position>(item.Entity)))).Select(item => item.Component);
         if (copies <= 1)
         {
-            return new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, plan.Kind.Work, trees);
+            return new Search(world, ways, city, default).Of(plan.Entrance, plan.Kind.Cost, LandGifts.WorkToBuild(world, plan), trees);
         }
 
         // All cells together ask for their goods: a store with two stones is near for one cell only.
@@ -129,7 +129,7 @@ public static class CostEstimates
         var building = world.Get<Building>(site);
         var done = world.TryGet<WorkDone>(site, out var work) ? work.Amount : 0;
         var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id && world.Has<Tree>(item.Entity)).Select(item => world.Get<Tree>(item.Entity));
-        return new Search(world, ways, Ownership.Of(world, site), site).Of(building.Entrance, building.Kind.Cost.Minus(world.Get<Stock>(site).Held), building.Kind.Work - done, trees);
+        return new Search(world, ways, Ownership.Of(world, site), site).Of(building.Entrance, building.Kind.Cost.Minus(world.Get<Stock>(site).Held), LandGifts.WorkToBuild(world, building) - done, trees);
     }
 
     private static int Loads(Good good, int units) => (units + GoodKinds.Of(good).MostInLoad - 1) / Math.Max(1, GoodKinds.Of(good).MostInLoad);

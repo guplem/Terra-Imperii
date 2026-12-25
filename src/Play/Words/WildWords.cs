@@ -1,8 +1,10 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -42,6 +44,11 @@ public static class WildWords
         return !world.All<Wild>().Any(item => WildRules.Left(item.Component, world.Now) > 0
             && world.Get<Position>(item.Entity) is var at && Math.Abs(at.X - door.X) < Reach && Math.Abs(at.Z - door.Z) < Reach);
     }
+
+    /// <summary>The player knows something near this door that people can gather, now or later in the year.</summary>
+    internal static bool KnowsSomeNear(World world, Position door) => world.All<Wild>().Any(item =>
+        world.Get<Position>(item.Entity) is var at && Math.Abs(at.X - door.X) < Reach && Math.Abs(at.Z - door.Z) < Reach
+        && !Sights.IsHidden(world, Ownership.FirstCity, item.Entity.Id));
 
     /// <summary>What one unit of a food does for a person, such as "One feeds a person for half a day", or an empty text.</summary>
     public static string Worth(Texts texts, Good good) => Needs.FoodIn(good) switch

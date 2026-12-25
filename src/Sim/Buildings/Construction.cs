@@ -61,23 +61,25 @@ public static class Construction
 
     /// <summary>From 0 to 1000. The screen picks the stage of the model with it.</summary>
     public static int Progress(World world, Entity site) =>
-        world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / world.Get<Building>(site).Kind.Work) : 1000;
+        world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : 1000;
 
     /// <summary>The goods that still lie on the site. The work has already put the others into the building.</summary>
     public static int Left(World world, Entity site, Good good)
     {
-        var kind = world.Get<Building>(site).Kind;
+        var building = world.Get<Building>(site);
+        var (kind, work) = (building.Kind, LandGifts.WorkToBuild(world, building));
 
         // People first take a thing, and then work with it. So nothing lies there at the end.
-        var used = (int)((((long)kind.Cost[good] * Done(world, site)) + kind.Work - 1) / kind.Work);
+        var used = (int)((((long)kind.Cost[good] * Done(world, site)) + work - 1) / work);
         return Math.Max(0, world.Get<Stock>(site).Held[good] - used);
     }
 
     /// <summary>The work that the goods on the site allow. The walls cannot grow before their logs are here.</summary>
     public static int Allowed(World world, Entity site)
     {
-        var kind = world.Get<Building>(site).Kind;
-        return kind.Cost.Total == 0 ? kind.Work : (int)((long)kind.Work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
+        var building = world.Get<Building>(site);
+        var (kind, work) = (building.Kind, LandGifts.WorkToBuild(world, building));
+        return kind.Cost.Total == 0 ? work : (int)((long)work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
     }
 
     public static bool CanBuild(World world, Entity site) =>
@@ -88,7 +90,7 @@ public static class Construction
     {
         var done = Math.Min(Done(world, site) + work, Allowed(world, site));
         world.Set(site, new WorkDone(done));
-        if (done < world.Get<Building>(site).Kind.Work)
+        if (done < LandGifts.WorkToBuild(world, world.Get<Building>(site)))
         {
             return;
         }

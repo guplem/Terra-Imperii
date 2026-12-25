@@ -3,6 +3,7 @@
 // near crown that loses its leaves in small groups.
 #include "common.gdshaderinc"
 #include "change.gdshaderinc"
+#include "camp.gdshaderinc"
 
 // True for a bush, a flower and high grass, which go away under many feet. A tree stays.
 uniform bool is_low = false;
@@ -16,7 +17,8 @@ varying float leaf;
 varying float cloud;
 varying vec3 turned;
 varying float mist;
-varying flat vec2 sight;
+// What the city knows of the place, and how much the tree shines for the camp in the hand. One shader has room for few of them.
+varying flat vec3 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
 varying float lamp_part;
 // 1 for a tree that loses its leaves in winter.
@@ -103,7 +105,7 @@ void vertex() {
 	VERTEX *= grown(INSTANCE_CUSTOM.a);
 #endif
 	VERTEX *= (is_low ? untrodden(root.xz) : 1.0) * drawn(root.xz);
-	sight = sight_at(root.xz);
+	sight = vec3(sight_at(root.xz), is_low ? 0.0 : camp_light(root.xz));
 	float any = any_of(root);
 	float is_limb = step(0.14, UV.y) * step(UV.y, 0.18);
 	float bare = falls * winter() * (1.0 - is_limb);
@@ -241,11 +243,12 @@ void fragment() {
 	color.r += dab * 0.025 * step(0.1, leaf);
 	// Snow lies on the top of the leaves.
 	color = mix(color, SNOW, snow(0.62 + up * 0.36, place.y, dabs) * smoothstep(0.0, 0.5, up));
+	color = mix(color, vec3(0.72, 0.93, 0.30) * (0.55 + dot(color, vec3(0.6))), sight.z * 0.6);
 	vec3 paint = painted(clamp(color, 0.0, 1.0));
 	ALBEDO = seen(paint);
 	ROUGHNESS = 1.0;
 	EMISSION = paint * lamp_light(place.xz) * lamp_part;
-	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight);
+	FOG = haze_of(place, CAMERA_POSITION_WORLD, mist, sight.xy);
 }
 
 void light() {

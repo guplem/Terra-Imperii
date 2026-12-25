@@ -74,6 +74,8 @@ public sealed class DigWordTests
     [Theory]
     [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerYear, true)]
     [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerDay, false)]
+    [InlineData(NoticeKind.FewTrees, Calendar.TicksPerYear, true)]
+    [InlineData(NoticeKind.FewTrees, Calendar.TicksPerDay, false)]
     [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay, true)]
     [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay / 2, false)]
     public void A_notice_about_the_ground_comes_back_only_from_time_to_time(NoticeKind kind, int age, bool isShown)

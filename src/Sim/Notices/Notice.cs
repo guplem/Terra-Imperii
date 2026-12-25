@@ -141,6 +141,9 @@ public enum NoticeKind : byte
     /// <summary>The soldiers of a neighbor went home.</summary>
     SoldiersLeft,
 
+    /// <summary>A wood camp still has trees, but not for long.</summary>
+    FewTrees,
+
     /// <summary>It lasts like a problem: places that are full for half a day, although a store has room. The count is their number.</summary>
     GoodsWait,
 }

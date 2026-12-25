@@ -61,6 +61,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
 
     private PetsView _pets = null!;
     private Waders _waders = null!;
+    private GiftView _gifts = null!;
+    private Placer _placer = null!;
     private PlayState _play = null!;
     private DirectControl _direct = null!;
     private Pointer _pointer = null!;
@@ -222,6 +224,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(marks);
         yield return part;
         AddChild(new StoneGuide(_play, land));
+        AddChild(_gifts = new GiftView(_play.World, _play.Wood));
+        _placer = placer;
         AddChild(new BorderView(_play, land));
         var controls = new Controls(_play, _pointer, placer, marks);
         AddChild(controls);
@@ -284,6 +288,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _direct.Look(delta);
         _play.Follow(_people, _pets, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing } && BuildingKinds.RoleOf(_play.Type) is Role.Farm or Role.Canal;
+        _gifts.Held = _play.Mode == Mode.Placing ? _play.Type : null;
+        _gifts.Plan = _placer.Draft is { Fits: true } draft ? draft.Building : null;
         _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {

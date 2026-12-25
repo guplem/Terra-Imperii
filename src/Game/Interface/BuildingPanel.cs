@@ -40,9 +40,9 @@ internal sealed partial class SelectionPanel
         else
         {
             var place = World.Get<Building>(entity);
-            if (DigWords.Ground(World, Texts, place) is not null)
+            if (LandWord.HasOne(World, place))
             {
-                parts.Add(Until(Style.Text("", Style.Body, Style.SoftInk), () => DigWords.Ground(World, Texts, place)));
+                parts.Add(Until(Style.Text("", Style.Body, Style.SoftInk), () => LandWord.OfBuilding(World, Texts, place, _play.Wood, entity)?.Text));
                 parts.Add(Until(Style.Paragraph("", Wide, Style.Body), () => DigWords.Left(World, Texts, place)));
             }
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)

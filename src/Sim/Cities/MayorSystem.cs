@@ -234,7 +234,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                         continue;
                     }
                     // One cell more to walk counts as much as two percent of the speed.
-                    var pace = Digging.Pace(world, place);
+                    var pace = LandGifts.Percent(world, place);
                     int Score(int way) => (way / 5) - pace;
                     var apart = Apart(new(c, r), middle);
                     if (Score(LeastWay(place.Entrance, apart)) < least && (isAllowed || IsFree(new(c, r))) && !_surveyor.IsRefused(place)
