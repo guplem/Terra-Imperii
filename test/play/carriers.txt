@@ -2,7 +2,7 @@
 # The panel of the store says what each carrier brings. A right click makes one more.
 # options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
 wait 1
-view Store 16 20 40
+view Store 45 20 50
 click free-hands
 right Store
 until workers:Store:1 5

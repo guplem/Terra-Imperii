@@ -369,7 +369,7 @@ public sealed partial class Crowd : Node3D
 
     // The head is over the belt and the handle hangs down, a little behind the left hip.
     private static Joint InBelt(Joint hips) =>
-        new(hips.Place + Vector3.Transform(new(0.1f, -0.42f, -0.17f), hips.Turn), hips.Turn * Spin.CreateFromYawPitchRoll(MathF.PI / 2, 0, 0.12f));
+        new(hips.Place + Vector3.Transform(new(0.07f, -0.11f, -0.165f), hips.Turn), hips.Turn * Spin.CreateFromYawPitchRoll(MathF.PI / 2, 0, 0.12f));
 
     private void AddLoad(Person person, Vector3 place, Spin turn)
     {
