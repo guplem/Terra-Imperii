@@ -24,6 +24,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     private const string Place = "place";
     private const string Home = "home";
     private const string More = "more";
+    private const string Walk = "order.go";
 
     private int[] _selected = [];
     private int _target;
@@ -34,6 +35,10 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     private int _version;
     private Dictionary<string, Response?> _responses = [];
 
+    // The deed of the first row, or empty while it is a refusal. The place can change, and then the first answer is another
+    // deed. The player did not choose that one.
+    private string? _deed;
+
     public bool IsOpen { get; private set; }
 
     public IReadOnlyList<MenuRow> Rows { get; private set; } = [];
@@ -43,14 +48,20 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     {
         (_selected, _target, _ground, _good, _each, _page) = ([.. selected], target, ground, Good.None, 0, 0);
         _version = version;
-        Rows = Now();
+        Rows = Fresh();
         IsOpen = Rows.Count > 1;
         return IsOpen;
     }
 
     /// <summary>The people of the list are the selected ones, so another selection closes it.</summary>
     /// <param name="version">The version of the selection now.</param>
-    public void Follow(int version) => _version = Math.Max(_version, version);
+    public void Follow(int version)
+    {
+        if (IsOpen && version != _version)
+        {
+            Close();
+        }
+    }
 
     public void Close() => (IsOpen, Rows) = (false, []);
 
@@ -74,7 +85,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
             Close();
             return;
         }
-        Rows = Now();
+        Rows = Fresh();
     }
 
     /// <summary>Asks the rules again. Each row keeps its place.</summary>
@@ -84,15 +95,17 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         {
             return;
         }
-        var now = Now().ToDictionary(row => row.Key);
+        var now = Now(true).ToDictionary(row => row.Key);
         Rows = [.. Rows.Select(row => now.GetValueOrDefault(row.Key) ?? row with { IsOff = true, Result = texts["deed.row.gone"] })];
     }
 
     /// <summary>The player chose a row. It is null when the list shows its next step or the row is not possible.</summary>
     public Chosen? Choose(int number)
     {
+        // A grey row can become possible at this moment, but the player read that it is not.
+        var wasOff = number < 0 || number >= Rows.Count || Rows[number].IsOff;
         Refresh();
-        if (number < 0 || number >= Rows.Count || Rows[number].IsOff)
+        if (wasOff || Rows[number].IsOff)
         {
             return null;
         }
@@ -121,17 +134,69 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
             Close();
             return new(response, null);
         }
-        Rows = Now();
+        Rows = Fresh();
         return null;
     }
 
-    private List<MenuRow> Now()
+    private List<MenuRow> Fresh()
     {
-        _responses = [];
-        return _each > 0 ? Places() : _good != Good.None ? Amounts() : _page > 0 ? Goods() : Actions();
+        _deed = null;
+        return Now(false);
     }
 
-    private List<MenuRow> Actions() => [.. click.All(_selected, _target, _ground).Select(choice => Of(choice.Key, choice.Response))];
+    // For the rows of an open list, the answer has more than fits: each good and each amount that is possible.
+    private List<MenuRow> Now(bool isAgain)
+    {
+        _responses = [];
+        return _each > 0 ? Places() : _good != Good.None ? Amounts(isAgain) : _page > 0 ? Goods(isAgain) : Actions();
+    }
+
+    private List<MenuRow> Actions()
+    {
+        List<MenuRow> rows = [];
+        foreach (var choice in click.All(_selected, _target, _ground))
+        {
+            if (KeyOf(choice) is { } key)
+            {
+                rows.Add(Of(key, choice.Response));
+            }
+        }
+        return rows;
+    }
+
+    // The row for an action, or null when no row shows it.
+    private string? KeyOf(Choice choice)
+    {
+        if (choice.Response is not { } response || response.Answer == Answer.No)
+        {
+            if (choice.Key == SmartClick.First)
+            {
+                _deed ??= "";
+            }
+            return choice.Key;
+        }
+        var deed = DeedOf(response);
+        if (choice.Key != SmartClick.First)
+        {
+            return deed == Walk && _deed == Walk ? SmartClick.First : choice.Key;
+        }
+        if (_deed is null || (_deed.Length == 0 && deed != Walk))
+        {
+            _deed = deed;
+        }
+        return _deed == deed ? SmartClick.First
+            : deed == Walk ? SmartClick.WaitKey
+            : response.Answer == Answer.Carry ? SmartClick.PutKey
+            : null;
+    }
+
+    // The number of people can change these words, but the deed is the same.
+    private static string DeedOf(Response response) => response.Text switch
+    {
+        "order.work-some" => "order.work",
+        "order.enough-builders" or "order.on-the-way" => "order.build",
+        _ => response.Text,
+    };
 
     private MenuRow Of(string key, Response? response)
     {
@@ -147,9 +212,13 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     }
 
     // More goods than rows go on the next page, and after the last page comes the first one.
-    private List<MenuRow> Goods()
+    private List<MenuRow> Goods(bool isAgain)
     {
         var all = click.Offers(_target);
+        if (isAgain)
+        {
+            return [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
+        }
         if (all.Count <= SmartClick.MostChoices)
         {
             return [.. all.Select(Of)];
@@ -161,8 +230,8 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         MenuRow Of((Good Good, int Amount) item) => new($"{item.Good}", Answer.Carry, Upper(texts[$"good.{item.Good}"]), texts["deed.good.there", texts[$"units.{item.Good}", item.Amount]]);
     }
 
-    private List<MenuRow> Amounts() =>
-        [.. click.Amounts(_selected, _target, _good).Select(amount => new MenuRow($"{amount}", Answer.Carry, texts[$"units.{_good}", amount], _selected.Length > 1 ? texts["deed.each"] : ""))];
+    private List<MenuRow> Amounts(bool isAgain) =>
+        [.. (isAgain ? Enumerable.Range(1, Math.Max(0, click.Most(_selected, _target, _good))) : click.Amounts(_selected, _target, _good)).Select(amount => new MenuRow($"{amount}", Answer.Carry, texts[$"units.{_good}", amount], _selected.Length > 1 ? texts["deed.each"] : ""))];
 
     private List<MenuRow> Places()
     {

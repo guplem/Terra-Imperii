@@ -30,6 +30,8 @@ public sealed partial class SmartClick
     public const int MostChoices = 6;
     public const string First = "first";
     public const string TakeKey = "take";
+    public const string PutKey = "put";
+    public const string WaitKey = "wait";
 
     // The steps between one unit and all that a person can carry.
     private static readonly int[] Steps = [1, 2, 5, 10];
@@ -56,7 +58,7 @@ public sealed partial class SmartClick
         {
             if (kind.Thing == Thing.Building && Storage.IsStore(world, entity) && first.Answer != Answer.Carry)
             {
-                choices.Add(new("put", Response.No(adults.Any(id => world.Get<Hands>(new(id)).Load != Good.None) ? Refusal.NoRoom : Refusal.HandsEmpty)));
+                choices.Add(new(PutKey, Response.No(adults.Any(id => world.Get<Hands>(new(id)).Load != Good.None) ? Refusal.NoRoom : Refusal.HandsEmpty)));
             }
             if (kind.Thing == Thing.Pile && Home(adults) is { } home)
             {
@@ -74,7 +76,7 @@ public sealed partial class SmartClick
         }
         if (first.Text != "order.go")
         {
-            choices.Add(new("wait", Go(people, at, place)));
+            choices.Add(new(WaitKey, Go(people, at, place)));
         }
         return [.. choices.Take(MostChoices)];
     }
@@ -97,10 +99,13 @@ public sealed partial class SmartClick
     /// <summary>The amounts to choose from, up to what the strongest of them can carry.</summary>
     public IReadOnlyList<int> Amounts(IReadOnlyList<int> selected, int from, Good good)
     {
-        var there = Offers(from).FirstOrDefault(item => item.Good == good).Amount;
-        var most = Math.Min(there, Adults(selected).Select(id => Load(id, good)).DefaultIfEmpty().Max());
+        var most = Most(selected, from, good);
         return most <= 0 ? [] : [.. Steps.Where(step => step < most), most];
     }
+
+    /// <summary>The most units that the strongest of them can take there.</summary>
+    public int Most(IReadOnlyList<int> selected, int from, Good good) =>
+        Math.Min(Offers(from).FirstOrDefault(item => item.Good == good).Amount, Adults(selected).Select(id => Load(id, good)).DefaultIfEmpty().Max());
 
     /// <summary>The first adult's own home, which the list offers as the first place, or null.</summary>
     public Entity? Home(IReadOnlyList<int> selected) =>
