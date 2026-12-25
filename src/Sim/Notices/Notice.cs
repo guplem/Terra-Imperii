@@ -140,6 +140,9 @@ public enum NoticeKind : byte
 
     /// <summary>The soldiers of a neighbor went home.</summary>
     SoldiersLeft,
+
+    /// <summary>It lasts like a problem: places that are full for half a day, although a store has room. The count is their number.</summary>
+    GoodsWait,
 }
 
 public enum Severity : byte

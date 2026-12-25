@@ -1,0 +1,46 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+
+namespace Terra.Sim.Work;
+
+/// <summary>A pick-up point has no room for the next piece of work since this tick, although a store could take the goods.</summary>
+public sealed record Full(long Since);
+
+/// <summary>The places that make goods. The goods wait there for a carrier: logs in a camp, stones in a quarry, sacks in a farm.</summary>
+public static class PickUps
+{
+    /// <summary>Keeps <see cref="Full"/> true, and gives the full places. The oldest one comes first.</summary>
+    internal static IReadOnlyList<(Entity Place, long Since)> Watch(World world, int city)
+    {
+        List<(Entity, long)> all = [];
+        foreach (var (place, building) in Ownership.All<Building>(world, city))
+        {
+            var isKnown = world.TryGet<Full>(place, out var full);
+            if (IsFull(world, city, place, building))
+            {
+                if (!isKnown)
+                {
+                    world.Set(place, full = new(world.Now));
+                }
+                all.Add((place, full!.Since));
+            }
+            else if (isKnown)
+            {
+                world.Remove<Full>(place);
+            }
+        }
+        return [.. all.OrderBy(item => item.Item2).ThenBy(item => item.Item1.Id)];
+    }
+
+    private static bool IsFull(World world, int city, Entity place, Building building)
+    {
+        var (recipe, gathers) = (building.Kind.Recipe, building.Kind.Gathers);
+        var good = recipe?.Out ?? gathers;
+        return good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place)
+            && Storage.Room(world, place, good) < (recipe is null ? 1 : Gains.Batch(world, city, recipe))
+            && StoreWork.Ready(world, city).Exists(store => Storage.Room(world, store, good) > 0);
+    }
+}

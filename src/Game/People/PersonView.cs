@@ -180,6 +180,7 @@ public enum Load : byte
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
 /// <param name="WetTo">The clothes are wet up to this height, in metres of the model.</param>
 /// <param name="Wetness">How wet they are, from 0 to 1.</param>
+/// <param name="IsToolInBelt">The load needs both hands, so the tool hangs in the belt behind the back.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -193,7 +194,8 @@ public readonly record struct PersonView(
     float Slip = 0,
     float Shown = 1,
     float WetTo = 0,
-    float Wetness = 0)
+    float Wetness = 0,
+    bool IsToolInBelt = false)
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow

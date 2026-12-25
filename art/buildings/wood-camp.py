@@ -10,13 +10,15 @@ def build(m):
     _ground(b)
     _shed(m)
     _saw(b)
-    props.log_pile(b, 2.65, 2.0, 0.02, length=2.9, across=5, rows=4, radius=0.19, turn=90)
+    _rack(b)
     props.plank_pile(b, -3.5, -1.7, 0.02, length=2.3, width=0.95, rows=5, turn=78)
     _chop(b)
     m.marker("Door", 0.2, -3.6, 0)
     m.work((-1.55, -1.75, 0.02, 200), (1.2, -0.1, 0.02), (1.2, -2.85, 0.02, 180), (-2.3, 1.1, 0.02))
     m.marker("Store", 2.65, 0.55, 0.02)
     m.marker("StockTool_1x1x3", -0.55, 0.75, 0.02)
+    m.marker("StockWood_7x1x5_posts", 2.65, 2.0, 0.14, 90)
+    m.marker("SiteWood", 3.6, -4.5, 0)
     _site(m.stages)
 
 
@@ -111,6 +113,12 @@ def _saw(b):
             b.beam((0, -0.66, 0.5), (0, 0.66, 0.5), 0.05, 0.06, c.PALE_WOOD)
             b.beam((0, -0.66, 0.82), (0, 0.66, 0.82), 0.025, 0.025, c.LINEN)
         b.lump(0.15, 0.1, 0, (1.3, 1.0, 0.13), c.STRAW, sides=8, rough=0.12)
+
+
+def _rack(b):
+    """Two beams keep the logs of the camp off the wet ground. They show the place also when no log is there."""
+    for y in (1.35, 2.65):
+        b.beam((1.5, y, 0.08), (3.8, y, 0.08), 0.14, 0.12, c.BARK)
 
 
 def _chop(b):

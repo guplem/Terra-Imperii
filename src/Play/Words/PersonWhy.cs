@@ -106,7 +106,7 @@ public static class PersonWhy
             }
             return texts[world.Has<Pile>(new(errand.From)) ? "why.pile" : "why.store", texts[$"units.{errand.Good}", Storage.Held(world, into, errand.Good)]];
         }
-        return building.Kind.Gathers == errand.Good ? texts["why.harvest-home"] : texts["why.needs", texts[$"good.{errand.Good}"]];
+        return building.Kind.Gathers == errand.Good ? texts[building.Role == Role.Wood ? "why.stack" : "why.harvest-home"] : texts["why.needs", texts[$"good.{errand.Good}"]];
     }
 
     private static string OfHome(World world, Texts texts, Entity home, Good good)

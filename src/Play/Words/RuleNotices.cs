@@ -180,6 +180,7 @@ internal static class RuleNotices
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone) ? null : people.First(Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
+            NoticeKind.GoodsWait => IsPlanned(Role.Store) ? null : people.First(Role.Store),
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,
         };

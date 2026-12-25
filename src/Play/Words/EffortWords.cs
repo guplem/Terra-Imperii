@@ -44,6 +44,10 @@ public static class EffortWords
     public static int OpenJobs(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
+        if (building.Role == Role.Store)
+        {
+            return Math.Max(0, StoreWork.Wanted(world, workplace) - HireSystem.Workers(world, workplace).Count);
+        }
         var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, building.Kind.Jobs) : building.Kind.Jobs;
         return IsNeeded(world, workplace) ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
     }
@@ -68,6 +72,7 @@ public static class EffortWords
             : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
             : HasNoTrees(world, workplace) ? texts["state.no-trees"]
             : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
+            : BuildingKinds.RoleOf(type) == Role.Store ? null
             : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
             : texts["state.not-needed"];
     }
@@ -78,7 +83,7 @@ public static class EffortWords
         : texts[key, texts[$"good.{good}"]];
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
-    internal static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
+    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.Wanted(world, workplace) > 0) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
 
     /// <summary>The people of this camp have nothing to cut.</summary>
     internal static bool HasNoTrees(World world, Entity camp) => world.Has<BareCamp>(camp);
