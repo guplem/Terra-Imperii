@@ -135,3 +135,38 @@ move ground:0,20
 move tree
 wait 0.4
 expect tells:Then_2_people_bring
+
+# Near the left, the right and the lower edge, the words and the list stay whole.
+key Esc
+expect mode:Normal
+look Store
+look ground:0,-40
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0
+look ground:-20,20
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0
+look ground:-26,-24
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect whole
+press Store
+expect whole
+let-go
+key Esc
+expect deeds:0

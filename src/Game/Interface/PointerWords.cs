@@ -23,7 +23,7 @@ internal sealed partial class PointerWords : Control
     private readonly Controls _controls;
     private readonly Placer _placer;
     private readonly Func<Vector2, float> _height;
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Visible = false });
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "PointerWords", Visible = false });
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
     private readonly Label _ground = Style.Text("", Style.Body);

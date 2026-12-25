@@ -9,6 +9,7 @@ namespace Terra.Game.Play;
 
 // The words of a right click and the list of a long one: `press Store` opens the list, and `let-go part:Deedtake` ends the
 // press over a row. `expect tells:Cut_this_tree` finds the words, `feet` bare ground, and `deeds:3` counts the rows.
+// `whole` says that the list, or else the words, are inside the screen.
 // `errand:Haul`, `holds:Wood:2` and `job:WoodCamp` say what the first selected person then does.
 internal sealed partial class Robot
 {
@@ -42,7 +43,7 @@ internal sealed partial class Robot
         "feet" => play.Foreseen is { Deed.IsQuiet: true },
         "silent" => play.Foreseen is null,
         "deeds" => play.Deeds.Rows.Count == number,
-        "whole" => Part("Deeds") is { } list && GetViewport().GetVisibleRect().Encloses(list.GetGlobalRect()),
+        "whole" => Part(play.Deeds.IsOpen ? "Deeds" : "PointerWords") is { } plate && GetViewport().GetVisibleRect().Encloses(plate.GetGlobalRect()),
         "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
         "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Enum.Parse<BuildingType>(parts[1]),
