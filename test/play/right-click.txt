@@ -7,7 +7,7 @@ click free-hands
 expect selected:1
 
 # Bare ground has only two feet, and a new target needs a moment.
-move ground:0,20
+move 422,200
 wait 0.4
 expect feet
 

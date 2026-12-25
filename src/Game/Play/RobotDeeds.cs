@@ -40,7 +40,7 @@ internal sealed partial class Robot
     private bool? Deeds(string[] parts, int number) => parts[0] switch
     {
         "tells" => Tells(parts[1].Replace('_', ' ')),
-        "feet" => play.Foreseen is { Deed.IsQuiet: true },
+        "feet" => Tells("") && play.Foreseen is { Deed.IsQuiet: true },
         "silent" => play.Foreseen is null,
         "deeds" => play.Deeds.Rows.Count == number,
         "whole" => Part(play.Deeds.IsOpen ? "Deeds" : "PointerWords") is { } plate && GetViewport().GetVisibleRect().Encloses(plate.GetGlobalRect()),
