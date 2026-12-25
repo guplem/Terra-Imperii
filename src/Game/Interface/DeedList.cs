@@ -31,6 +31,7 @@ internal sealed partial class DeedList : MarblePlate
         AddChild(_lines);
         if (controls is not null)
         {
+            controls.IsOverList = place => IsOpen && GetGlobalRect().HasPoint(place);
             controls.RowAt = place => IsOpen ? _rows.FindIndex(row => row.GetGlobalRect().HasPoint(place)) : -1;
         }
     }

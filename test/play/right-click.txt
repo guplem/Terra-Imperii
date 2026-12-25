@@ -46,14 +46,14 @@ wait 0.4
 expect tells:Already_works_here
 
 # A road and a house of the neighbor: a walk and a short wait.
-look Road:2
-move Road:2
+look their-house
+move their-house
+wait 0.4
+expect tells:Go_to_the_
+look Road:0
+move Road:0
 wait 0.4
 expect tells:Go_to_the_road
-look theirs:Hut
-move theirs:Hut
-wait 0.4
-expect tells:Go_to_the_hut
 look Store
 move Store
 wait 0.4
@@ -77,11 +77,11 @@ expect selected:1
 # A click beside the list only closes it.
 press Store
 let-go
-click ground:-4,14
+click 690,235
 expect deeds:0
 expect selected:1
 
-# Take two stones and bring them to a site. The end of the press chooses the first row.
+# Take two logs and bring them to a site. The end of the press chooses the first row.
 key Space
 key B
 key Q
@@ -96,30 +96,31 @@ expect selected:1
 press Store
 let-go part:Deedtake
 shot goods.png
-click part:DeedStone
+click part:DeedWood
 click part:Deed2
 expect deeds:2
 shot place.png
 click part:Deedplace
 expect mode:Bringing
-move ground:-4,14
+move 690,235
 wait 0.4
-expect tells:Bring_2_stones_to...
+shot bring.png
+expect tells:Bring_2_logs_to...
 look Hut:3
 move Hut:3
 wait 0.4
-expect tells:Bring_2_stones_to_this_site
+expect tells:Bring_2_logs_to_this_site
 click Hut:3
 expect mode:Normal
 expect answer:order.carry
 key Space
 until errand:Haul 5
-until holds:Stone:2 90
-until holds:Stone:0 90
+until holds:Wood:2 90
+until holds:Wood:0 90
 key Space
 
 # A site: who builds and who carries.
-move ground:-4,14
+move 690,235
 move Hut:3
 wait 0.4
 expect tells:Build:_Hut

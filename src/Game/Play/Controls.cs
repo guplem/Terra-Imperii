@@ -40,6 +40,9 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     /// <summary>The row of the open list at a place of the screen, or -1.</summary>
     public Func<Vector2, int> RowAt { get; set; } = _ => -1;
 
+    /// <summary>The open list is at this place of the screen.</summary>
+    public Func<Vector2, bool> IsOverList { get; set; } = _ => false;
+
     /// <summary>The place of the pointer on the screen.</summary>
     public Vector2 Mouse => _mouse;
 
@@ -54,6 +57,16 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         {
             _hasMouse = true;
             _mouse = mouse.Position;
+        }
+        if (play.Deeds.IsOpen && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } && !IsOverList(_mouse))
+        {
+            // A click beside the list only closes it. A click on a panel also does its work.
+            play.Deeds.Close();
+            if (IsWorldAtMouse())
+            {
+                GetViewport().SetInputAsHandled();
+            }
+            return;
         }
         if (_isChoosing && @event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right })
         {
@@ -76,12 +89,6 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             return;
         }
         Look();
-        if (play.Deeds.IsOpen && click.Pressed && click.ButtonIndex is MouseButton.Left or MouseButton.Right)
-        {
-            // A click beside the list only closes it.
-            play.Deeds.Close();
-            return;
-        }
         switch (click)
         {
             case { ButtonIndex: MouseButton.Left, Pressed: true }:

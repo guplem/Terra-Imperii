@@ -113,6 +113,11 @@ internal sealed partial class Robot
             var place = world.Get<Sim.Core.Position>(world.All<Citizen>().Select(item => item.Entity).First(person => Ownership.Of(world, person) == play.Neighbor && CanClick(person)));
             return new(place.X / 1000f, place.Z / 1000f);
         }
+        if (parts[0] == "their-house")
+        {
+            var house = world.All<Building>().First(item => item.Component.Type == BuildingType.Hut && Ownership.Of(world, item.Entity) == play.Neighbor).Component.Middle;
+            return new(house.X / 1000f, house.Z / 1000f);
+        }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));
         if (parts[0] == "their-tree")
         {
