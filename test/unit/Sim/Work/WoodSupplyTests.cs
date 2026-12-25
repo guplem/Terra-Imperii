@@ -136,15 +136,15 @@ public sealed class WoodSupplyTests
         Assert.Equal(ErrandKind.Haul, town.World.Get<Errand>(cutter).Kind);
     }
 
-    // There is no shelf, and no home asks for its logs yet. So only a few logs lie outside.
+    // There is no shelf, and no home asks for its logs yet. So the stack of the camp is all that the city has.
     [Fact]
-    public void A_city_without_a_store_cuts_only_a_few_logs_in_spring()
+    public void A_city_without_a_store_fills_only_the_stack_of_the_camp_in_spring()
     {
         var (town, _, store) = Forest(0);
         town.World.Destroy(store);
         town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.More));
         town.Run(Day / 2);
-        Assert.InRange(town.Total(Good.Wood), 4, 16);
+        Assert.InRange(town.Total(Good.Wood), 26, 40);
     }
 
     [Fact]

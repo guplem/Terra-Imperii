@@ -144,11 +144,11 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void A_person_with_a_load_brings_it_to_the_store_and_the_others_go_there()
+    public void A_person_with_a_load_brings_it_to_the_store_and_the_others_work_there()
     {
         var store = _town.Building(BuildingType.Store, 30, 30);
         var person = People(1);
-        Assert.Equal(Answer.Go, Click(person, store)!.Answer);
+        Assert.Equal(new AssignJob(person[0], store.Id), Click(person, store)!.Orders.Single());
         _town.World.Set(new(person[0]), new Hands(Good.Grain, 2, Good.None));
         Assert.Equal(new Errand(ErrandKind.Haul, store.Id, 0, Good.Grain, 2), Click(person, store)!.Orders.Cast<Send>().Single().Errand);
     }

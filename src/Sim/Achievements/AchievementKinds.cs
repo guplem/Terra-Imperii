@@ -118,9 +118,9 @@ public static class AchievementKinds
     private static int SimplerHomes(World world) =>
         Ours<Building>(world).Count(item => item.Component is { Role: Role.Home, Kind.Stage: var stage } && stage < BuildingKinds.Shared(BuildingType.BrickHouse).Stage && !world.Has<Site>(item.Entity));
 
-    // A lesson and a drill are no crafts.
+    // A lesson, a drill and a walk with goods are no crafts.
     private static Role[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0).Select(BuildingKinds.RoleOf).Distinct().Where(role => role is not (Role.School or Role.Training))];
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0).Select(BuildingKinds.RoleOf).Distinct().Where(role => role is not (Role.School or Role.Training or Role.Store))];
 
     private static Progress Working(World world, IReadOnlyList<Role> roles) => new(roles.Count(role => IsWorking(world, role)), roles.Count);
 

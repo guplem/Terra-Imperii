@@ -39,10 +39,10 @@ public sealed class ToolTests
         var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 1));
         var store = town.Building(BuildingType.Store, 30, 30);
         town.Tree(26, 26);
-        var pile = Piles.Drop(town.World, SmallTown.At(36, 20), Good.Wood, 2);
         var person = town.Person(22, 24);
         town.Order(new AssignJob(person.Id, camp.Id));
         town.Until(() => Does(town, person, Deed.Chop), 600);
+        var pile = Piles.Drop(town.World, SmallTown.At(36, 20), Good.Wood, 2);
         town.Order(new Send(person.Id, new(ErrandKind.Haul, store.Id, pile.Id, Good.Wood, 2)));
         town.Until(() => town.Stored(store, Good.Wood) == 2, 1_200);
         Assert.Equal(1, town.Stored(camp, Good.Tool));

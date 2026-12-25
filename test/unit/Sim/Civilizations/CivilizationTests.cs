@@ -56,12 +56,12 @@ public sealed class CivilizationTests
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));
         Assert.Single(world.All<Culture>());
-        Assert.Equal(417151812084803888UL, WithoutCulture());
+        Assert.Equal(7008140234608142202UL, WithoutCulture());
         for (var i = 0; i < 1_500; i++)
         {
             world.Tick();
         }
-        Assert.Equal(4544235215030217787UL, WithoutCulture());
+        Assert.Equal(10938968582564194105UL, WithoutCulture());
     }
 
     [Fact]

@@ -18,7 +18,10 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
     /// <summary>The weapon that is ready, or None. It is a load of one hand, so its owner can carry nothing else.</summary>
     public Good Weapon => GoodKinds.IsWeapon(Load) ? Load : Good.None;
 
-    public int Free => 2 - (Tool != Good.None ? 1 : 0) - GoodKinds.Of(Load).Hands;
+    /// <summary>The tool hangs in the belt, because the load needs both hands.</summary>
+    public bool HasToolInBelt => HasTool && GoodKinds.Of(Load).Hands == 2;
+
+    public int Free => Math.Max(0, 2 - (Tool != Good.None ? 1 : 0) - GoodKinds.Of(Load).Hands);
 
     public int Weight => (GoodKinds.Of(Load).Weight * Amount) + GoodKinds.Of(Tool).Weight;
 
@@ -39,7 +42,8 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
         {
             return 0;
         }
-        if (Load == Good.None && Free < kind.Hands)
+        // A tool goes into the belt when the load needs both hands. A shield does not.
+        if (Load == Good.None && (HasTool ? 2 : Free) < kind.Hands)
         {
             return 0;
         }

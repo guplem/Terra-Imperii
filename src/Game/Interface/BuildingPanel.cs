@@ -48,6 +48,7 @@ internal sealed partial class SelectionPanel
             if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
             {
                 parts.Add(Workers(entity, jobs));
+                parts.Add(Until(Style.Paragraph("", Wide, Style.Small), () => CarrierWords.Of(World, Texts, entity)));
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
                 parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));
@@ -91,7 +92,8 @@ internal sealed partial class SelectionPanel
         _live.Add(() =>
         {
             var workers = HireSystem.Workers(World, building);
-            var now = string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}"));
+            var count = CarrierWords.Count(World, Texts, building, workers.Count, jobs);
+            var now = count + string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}"));
             if (now == before && row.GetChildCount() > 0)
             {
                 return;
@@ -108,7 +110,7 @@ internal sealed partial class SelectionPanel
             {
                 row.AddChild(new Tile(EmptyTile.Person, WorkerSize));
             }
-            row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], Style.Small, Style.SoftInk));
+            row.AddChild(Style.Text(count, Style.Small, Style.SoftInk));
         });
         return row;
     }
