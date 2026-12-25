@@ -78,7 +78,7 @@ internal sealed partial class NoticeStack : Control
             var plate = _plates.Find(old => old.IsFor(notice) && !now.Contains(old));
             if (plate is null)
             {
-                plate = new NoticePlate(_press, _pictureOf(notice), isLine) { Position = new(0, y) };
+                plate = new NoticePlate(_press, _pictureOf(notice) ?? (isLine ? null : NewsPlate.Picture(NoticeBoard.GroupOf(notice))), isLine) { Position = new(0, y) };
                 AddChild(plate);
             }
             plate.Show(notice, width);

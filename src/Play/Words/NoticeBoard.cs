@@ -45,7 +45,8 @@ public sealed record NoticeBoard(IReadOnlyList<Notice> Needs, IReadOnlyList<News
     // The number of a present or of a piece of knowledge is not a number of people, so each one counts once.
     private static int CountOf(Notice notice) => GroupOf(notice) is NewsGroup.Neighbor or NewsGroup.Knowledge or NewsGroup.Favorite ? 1 : Math.Max(1, notice.Count);
 
-    private static NewsGroup GroupOf(Notice notice) => notice.Key switch
+    /// <summary>What a piece of news is about.</summary>
+    public static NewsGroup GroupOf(Notice notice) => notice.Key switch
     {
         "notice.Birth" => NewsGroup.Birth,
         "notice.Wedding" => NewsGroup.Wedding,

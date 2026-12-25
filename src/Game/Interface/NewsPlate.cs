@@ -22,9 +22,18 @@ internal sealed partial class NewsPlate : PanelContainer
         Visible = false;
         MouseDefaultCursorShape = CursorShape.PointingHand;
         AddChild(_row);
-        TipLayer.For(this, () => new(texts["news.title"], HasList ? "" : texts["news.help"]));
-        MouseEntered += () => Paint(true);
-        MouseExited += () => Paint(false);
+        MouseEntered += () =>
+        {
+            Paint(true);
+
+            // The tip would lie on the open list.
+            TipLayer.Show(HasList ? null : () => new(texts["news.title"], texts["news.help"]), this);
+        };
+        MouseExited += () =>
+        {
+            Paint(false);
+            TipLayer.Show(null, this);
+        };
         Paint(false);
     }
 
@@ -42,6 +51,9 @@ internal sealed partial class NewsPlate : PanelContainer
     /// <summary>It stood nowhere before, so it does not glide.</summary>
     public bool IsNew { get; private set; } = true;
 
+    /// <summary>The sign of a group, for the plate and for the list.</summary>
+    public static Glyph Picture(NewsGroup group) => new(SignOf(group), SignSize, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
     public void Show(IReadOnlyList<NewsSign> news)
     {
         IsNew = !Visible;
@@ -56,7 +68,7 @@ internal sealed partial class NewsPlate : PanelContainer
         Style.Clear(_row);
         foreach (var sign in news)
         {
-            var picture = _pictureOf(sign.Latest) ?? new Glyph(SignOf(sign.Group), SignSize, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            var picture = _pictureOf(sign.Latest) ?? Picture(sign.Group);
             _row.AddChild(Style.Row(5, picture, Style.Text($"{sign.Count}", Style.Body)));
         }
         ResetSize();
@@ -72,11 +84,12 @@ internal sealed partial class NewsPlate : PanelContainer
         if (click is { ButtonIndex: MouseButton.Left, Pressed: false })
         {
             HasList = !HasList;
+            TipLayer.Show(null, this);
             Paint(_isHovered);
         }
     }
 
-    // The two people of a wedding have no picture together, so it is a heart.
+    /// <summary>The sign of news with no picture. The two people of a wedding have none together, so it is a heart.</summary>
     private static Sign SignOf(NewsGroup group) => group switch
     {
         NewsGroup.Wedding or NewsGroup.Favorite => Sign.Remember,
