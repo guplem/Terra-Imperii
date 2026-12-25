@@ -13,6 +13,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Transport;
+using Terra.Sim.Swimming;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -94,6 +95,10 @@ public static class PersonWords
         if (world.TryGet<Journey>(entity, out var journey))
         {
             return MessengerWords.Doing(texts, journey);
+        }
+        if (SwimRules.IsInDeepWater(world, world.Get<Position>(entity)))
+        {
+            return texts["doing.deep"];
         }
         if (FightWords.Doing(world, texts, person) is { } fight)
         {

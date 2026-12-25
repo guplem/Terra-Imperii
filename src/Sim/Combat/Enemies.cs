@@ -60,6 +60,10 @@ public static class Targets
         world.TryGet<Citizen>(other, out var citizen) && world.Has<Needs>(other) && Body.IsAdult(citizen, world.Now)
         && Ownership.Of(world, other) != city && (ordered == other.Id || IsEnemy(world, city, other));
 
+    /// <summary>A hand weapon can meet the person at this place. From the bank, it also meets a swimmer.</summary>
+    internal static bool CanHit(World world, Ways ways, Position from, Position to) =>
+        ways.IsDeep(world, Cell.Of(to)) ? CombatSystem.CanFly(world, from, to) : IsClear(world, ways, from, to);
+
     /// <summary>No wall and no water is between two places near each other.</summary>
     internal static bool IsClear(World world, Ways ways, Position from, Position to)
     {

@@ -414,6 +414,14 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Far trees are simple shapes and not flat pictures, because pixels cost more than triangles on the computer of the person. [A]
 - The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
 - People cross deep water on a bridge, also with loads. The person wants a first bridge to be a moment to remember. [P]
+- The river has low places where people cross on foot, and there they get wet. [P] (#247)
+- Perhaps people swim over deep water, but never with a load. The person said "perhaps" ("quizás"), and an agent chose to do it. [P] (#247)
+- A tool or a weapon goes on the back of a swimmer. Nobody swims with a shield or a cart, and a child younger than 8 does not swim. [A]
+- A swim is four times slower than a walk on grass. A person swims for a work or a need when the way around is about 100 m longer or more, and only up to 24 m of water. In winter the way around must be much longer. [A]
+- Nobody drowns. A person who has nothing to do in the water goes to the bank. [A]
+- Nobody fights in deep water, but the water protects nobody. A soldier swims on to the bank before a fight. With no shield, an order leads a soldier over a river with no ford. From the bank, stones and long arms meet a swimmer, and other soldiers wait at the edge. [A]
+- After a ford the legs are wet, and after a swim the whole body. It dries in some hours, slower in winter and five times faster at the fire of the home. In winter wet clothes take warmth, but alone they never kill. [A]
+- The work needs a way on foot, because goods must come back. A place that only a swimmer reaches gives a warning before the player builds there. [A]
 - The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. [A]
 - The builders push the logs out, lay the boards and hit the piles into the river, and they always stand on the floor that they made. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]

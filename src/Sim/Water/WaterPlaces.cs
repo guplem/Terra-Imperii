@@ -53,6 +53,19 @@ public static class WaterPlaces
     public static IReadOnlyList<Cell> Canals(World world) =>
         [.. world.All<Channel>().Where(item => item.Component.HasWater).Select(item => world.Get<Building>(item.Entity).Entrance)];
 
+    /// <summary>A canal with water is in this cell.</summary>
+    public static bool HasCanal(World world, Cell cell)
+    {
+        foreach (var (entity, channel) in world.All<Channel>())
+        {
+            if (channel.HasWater && world.Get<Building>(entity).Entrance == cell)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The best water place for a cell and what it gives, from 0 to 100. It is null when none is near.</summary>
     public static (WaterPlaceType Type, int Water)? Best(Land land, IReadOnlyList<Cell> canals, Cell cell)
     {

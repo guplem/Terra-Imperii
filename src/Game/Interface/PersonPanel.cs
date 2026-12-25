@@ -61,7 +61,7 @@ internal sealed partial class SelectionPanel
 
         // The people of a test have no needs, so they have no mood and no home.
         return NeedWords.Bars(World, id).Count == 0 ? card
-            : Style.Row(12, Style.Column(8, card, Relatives(id), PetsOf(() => PetList.With(World, id)), Story(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Mood(id)));
+            : Style.Row(12, Style.Column(8, card, Relatives(id), PetsOf(() => PetList.With(World, id)), Story(id)), new PartLine(true), Style.Column(7, Bars(id), Health(id), Wetness(id), Mood(id)));
     }
 
     private GridContainer Bars(int id)
@@ -82,6 +82,13 @@ internal sealed partial class SelectionPanel
     private Label Health(int id)
     {
         var label = Live(Style.Text("", Style.Body, Style.Bad), () => FightWords.Wound(World, Texts, id) ?? NeedWords.Health(World, Texts, id));
+        _live.Add(() => label.Visible = label.Text.Length > 0);
+        return label;
+    }
+
+    private Label Wetness(int id)
+    {
+        var label = Live(Style.Paragraph("", MoodWide, Style.Body, Style.SoftInk), () => NeedWords.Wetness(World, Texts, id));
         _live.Add(() => label.Visible = label.Text.Length > 0);
         return label;
     }

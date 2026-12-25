@@ -74,6 +74,10 @@ internal sealed partial class Robot
             case "choose":
                 await Choose(words[1]);
                 return true;
+            case "film":
+                // `film trip- 10 0.5`: ten pictures, one each half second, while the next steps go on.
+                _ = Film(words[1], (int)Number(words[2]), Number(words[3]));
+                return true;
             case "watch":
                 // From now on, `expect steady` says that the camera behind the body never jumped, and `expect clear` that no
                 // head filled the picture.
@@ -347,17 +351,15 @@ internal sealed partial class Robot
         "first-person" => direct.IsFirstPerson,
         "hands" => play.World.TryGet<Hands>(new(direct.Person), out var hands) && hands.Holds(Enum.Parse<Good>(parts[1])) is var held && (number == 0 ? held == 0 : held >= number),
         "offer" => direct.Pick >= 0 && direct.Hand.Choices[direct.Pick] is var (act, _, pet) && (pet != 0 ? "Pet" : act is { Deed: Deed.Put, Target: 0 } ? "Drop" : $"{act.Deed}") == parts[1] && (parts.Length < 3 || $"{act.Good}" == parts[2]),
+        "why" => direct.Hand.Why.Length > 0,
+        "swims" or "wet" => IsTrueOfWater(parts[0], number),
+        "carries" => play.World.Ours<Hands>().Any(item => item.Component.Holds(Enum.Parse<Good>(parts[1])) > 0 && CanClick(item.Entity)),
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
         "work" => direct.Progress is { } part && part * 100 >= number,
         "falls" => play.World.All<Falling>().Any(),
         _ => null,
     };
-
-    // `carrier:Grain`: of the people with this good in the hands, the one who is nearest to the middle of the view.
-    private Entity Carrier(string good) => play.World.Ours<Hands>()
-        .Where(item => item.Component.Holds(Enum.Parse<Good>(good)) > 0 && CanClick(item.Entity)).Select(item => item.Entity)
-        .MinBy(person => At(person.Id).DistanceTo(play.Camera.Target));
 
     private IEnumerable<Entity> Parents() => play.World.Ours<Citizen>().Select(item => item.Entity)
         .Where(entity => FamilyWords.Of(play.World, entity.Id).Any(relative => relative.Kin is "Son" or "Daughter") && CanClick(entity));

@@ -98,4 +98,10 @@ public enum Refusal : byte
 
     /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
     EnoughDeals,
+
+    /// <summary>Only a person with empty hands swims. See <c>Sim.Swimming</c>.</summary>
+    TooHeavyToSwim,
+
+    /// <summary>Nobody can work or rest in deep water.</summary>
+    InDeepWater,
 }

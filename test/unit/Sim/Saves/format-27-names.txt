@@ -243,6 +243,7 @@ enum Terra.Sim.Core.Refusal
   GraveInTheWay
   HandsEmpty
   HandsFull
+  InDeepWater
   LeavesTheCity
   Malformed
   MessengerOnTheWay
@@ -268,6 +269,7 @@ enum Terra.Sim.Core.Refusal
   TooCold
   TooFar
   TooFarFromTheFarm
+  TooHeavyToSwim
   TooLarge
   TooSteep
   TooWide
@@ -1105,6 +1107,14 @@ enum Terra.Sim.Sight.Teller
 record Terra.Sim.Sight.Vision
   HasFog Number
   IsMapKnown Number
+record Terra.Sim.Swimming.Swim
+  From Thing Terra.Sim.Terrain.Cell
+  Goal Thing Terra.Sim.Terrain.Cell
+  IsOnTheWay Number
+  To Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Swimming.Wet
+  IsWhole Number
+  Until Number
 record Terra.Sim.Terrain.Cell
   C Number
   R Number

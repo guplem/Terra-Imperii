@@ -37,10 +37,13 @@ internal sealed partial class PeopleView
         {
             body.Direction = Mathf.LerpAngle(body.Direction, Mathf.Atan2(face.X, face.Y), 1 - Mathf.Exp(-TurnSpeed * step));
         }
+        (body.Swims, body.Depth) = (false, land.WaterAround(place.X, place.Y) - land.FloorAt(place.X, place.Y));
+        var look = LookOf(person, citizen, body);
+        Soak(person, body, step);
         var (world, motion, hands) = (clock.Shown, Held.MotionOf(pose.Move), clock.Shown.Get<Hands>(person));
         return new(
-            person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, LookOf(person, citizen, body), motion, pose.Progress,
-            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load, Culture.OfThing(world, person)) : Load.None, Held.LeftOf(world, person, hands), pose.Slip);
+            person.Id, new(place.X + body.Shift.X, body.High.Value, place.Y + body.Shift.Y), body.Direction, look, motion, pose.Progress,
+            Motions.ToolOf(world, person, motion), motion == Move.Run ? Motions.LoadOf(hands.Load, Culture.OfThing(world, person)) : Load.None, Held.LeftOf(world, person, hands), pose.Slip, WetTo: body.Wet.To, Wetness: body.Wet.Share);
     }
 
     // People and fighters look the same, so both parts of this class ask here.

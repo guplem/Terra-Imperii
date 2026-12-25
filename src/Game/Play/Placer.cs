@@ -39,6 +39,9 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
     /// <summary>The city whose land the building would take, or null.</summary>
     public int? Host { get; private set; }
 
+    /// <summary>The building fits, but nobody can walk there.</summary>
+    public bool HasNoWay { get; private set; }
+
     public int Turn { get; set; }
 
     public bool IsDragging => _start is not null;
@@ -94,7 +97,8 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         Draft = Draft.Among(drafts);
         _shown?.QueueFree();
         Host = _foreign.Host(world, Draft);
-        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null ? Marks.Fits : Marks.Risky);
+        HasNoWay = Draft.HasNoWay(world, _ways);
+        _shown = Picture(Draft, !Draft.Fits ? Marks.Refused : Host is null && !HasNoWay ? Marks.Fits : Marks.Risky);
         AddChild(_shown);
         ShowSuggested();
     }

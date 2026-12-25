@@ -27,6 +27,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float Rest = 0.45f;
     private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float SecondsToFloat = 0.8f;
     private const float NearHead = 0.4f;
     private const float MostInHead = 0.3f;
     private const float NearWell = 4.5f;
@@ -44,6 +45,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private string _wanted = "";
     private Vector3 _feet;
     private float _tall = 1.7f;
+    private float _afloat;
     private float _rest;
     private bool _isLong;
     private float _sinceLook;
@@ -227,6 +229,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 if (figure.Id == puppet.Person)
                 {
                     (_feet, _tall) = (figure.Place, figure.Look.Height);
+                    // The camera behind the body stays high: so near the water, it would have no room to go back.
+                    _afloat = Mathf.MoveToward(_afloat, _camera.IsFirstPerson && figure.Move is (People.Move.Swim or People.Move.Tread) ? 1 : 0, (float)delta / SecondsToFloat);
                     LookAtTheWork(figure, (float)delta);
                     break;
                 }
@@ -243,9 +247,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is not null && !_camera.IsFirstPerson)
         {
             // Only the camera behind a body asks for the way.
-            _room.Look(BodyCamera.EyesOf(_feet, _tall), _house);
+            _room.Look(BodyCamera.EyesOf(_feet, _tall, _afloat), _house);
         }
-        _camera.Follow(_feet, _tall, _house != 0, _isLong, (float)delta);
+        _camera.Follow(_feet, _tall, _afloat, _house != 0, _isLong, (float)delta);
         people.Camera = (_camera.IsActive, _camera.IsActive && !_camera.IsAtEyes);
     }
 

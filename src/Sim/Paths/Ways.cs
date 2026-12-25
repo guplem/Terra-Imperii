@@ -11,7 +11,7 @@ namespace Terra.Sim.Paths;
 /// part of the state. The systems of one world share one.
 /// </summary>
 /// <param name="travel">What goes there. Each kind of travel has its own map of the costs.</param>
-public sealed class Ways(Travel travel = Travel.Feet)
+public sealed partial class Ways(Travel travel = Travel.Feet)
 {
     // A fixed number of fields is a trap: with more goals than that, each walker throws away the field of another one.
     private const int KeepTicks = 300;
@@ -61,10 +61,15 @@ public sealed class Ways(Travel travel = Travel.Feet)
     /// <summary>
     /// A body can go from one cell to a cell beside it. The only way into a building and out of it is the door.
     /// </summary>
-    public bool IsOpen(World world, Cell from, Cell to)
+    /// <param name="world">The world.</param>
+    /// <param name="from">The cell of the body.</param>
+    /// <param name="to">The cell beside it.</param>
+    /// <param name="swims">Deep water near a bank is open for this body.</param>
+    public bool IsOpen(World world, Cell from, Cell to, bool swims = false)
     {
         Refresh(world);
-        return from == to || _map.LetsThrough(_map.Index(from), _map.Index(to));
+        var (here, there) = (_map.Index(from), _map.Index(to));
+        return from == to || (IsInWater(world, from, to, swims) ?? _map.LetsThrough(here, there));
     }
 
     /// <summary>The step goes along a bridge, or onto it.</summary>
@@ -78,7 +83,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
     {
         Refresh(world);
         var region = _blocks.Region(_map.Outside(_map.Index(from)));
-        return region != 0 && region == _blocks.Region(_map.Index(goal));
+        return region != 0 ? region == _blocks.Region(_map.Index(goal)) : IsDeep(world, from) && CanReachFromWater(world, from, goal);
     }
 
     /// <summary>
@@ -89,6 +94,10 @@ public sealed class Ways(Travel travel = Travel.Feet)
         if (!CanReach(world, from, goal))
         {
             return FlowField.NoWay;
+        }
+        if (IsDeep(world, from))
+        {
+            return DistanceFromWater(world, from, goal);
         }
         var start = _map.Outside(_map.Index(from));
         var cost = Known(world, goal).Cost(start, Far);
@@ -298,6 +307,7 @@ public sealed class Ways(Travel travel = Travel.Feet)
             _spare.Clear();
             _changes.Clear();
             _map = new(Placement.TheLand(world), travel);
+            _swims = null;
         }
         (_world, _seen, _cleanedAt) = (world, now, Math.Min(_cleanedAt, world.Now));
         var changed = _map.Update(world);

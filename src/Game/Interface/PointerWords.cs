@@ -134,12 +134,13 @@ internal sealed partial class PointerWords : Control
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
         _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
+            : _placer.HasNoWay ? Texts["place.no-way"]
             : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
             : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
             : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
-        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null ? Style.Good : Style.Care);
+        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null && !_placer.HasNoWay ? Style.Good : Style.Care);
         _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";
         _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
 
@@ -147,7 +148,7 @@ internal sealed partial class PointerWords : Control
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
         var missing = BuildMenu.Missing(_play.World, cost);
         var work = _play.Work.Of(_play.World, draft);
-        _price.Set([GoodLines.Costs(Texts, cost, missing, work: draft.Copies == 0 || (work is null && !draft.Fits) ? "" : WorkWords.About(Texts, work))]);
+        _price.Set([GoodLines.Costs(Texts, cost, missing, work: draft.Copies == 0 || (work is null && (!draft.Fits || _placer.HasNoWay)) ? "" : WorkWords.About(Texts, work))]);
         var parts = WorkWords.Parts(Texts, work);
         _wait.Text = string.Join('\n', new[] { parts, missing.Total > 0 ? Texts["missing.wait"] : "" }.Where(text => text.Length > 0));
         _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];

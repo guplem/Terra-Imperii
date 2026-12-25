@@ -55,6 +55,12 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 `Game/Transport` draws it: `CartMesh` is the form, `CartPose` puts both wheels on the ground, and `CartLoad` places the goods. The hands hold the poles at one place, and `CartMesh.Hand` and `POLE` in `art/people/moves/daily.py` have the same numbers.
 
+## Swimmers and wet clothes
+
+`Sim/Swimming` has both. The map of the costs (`Paths/CostMap`) knows only ways on foot, so each errand has a way back with a load. At the start of a walk, `SwimRules.On` compares that way with a swim: a walk to a bank, a straight line of `SwimPlaces`, and a walk on. The person keeps the choice as a `Swim`. `SwimRules.Check` says who can swim, also for direct control. `WetSystem` gives a `Wet` to people in a ford, a canal or deep water, and takes it away again.
+
+In `Game`, `Play/PeopleViewWater.cs` puts the body at the height of the water and makes the clothes dark, `Play/Waders.cs` draws the waves, and `Life/Drips.cs` the drops. `art/people/moves/water.py` has the two clips. Its `SURFACE` and `Swimmers.Surface` have the same number.
+
 ## The growth of the city
 
 `Sim/Families/Growth` has the conditions of a new family and of a birth. The rules (`MigrationSystem`, `LifeSystem`) and the screen (`Play/Words/GrowthWords`) read the same ones. So a new condition goes there, with its words and its repair in `GrowthWords`, and its sign in `Game/Interface/GrowthSigns`. A `Traveller` is a person with no needs and with an `Owner` that is no city.

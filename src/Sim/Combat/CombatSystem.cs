@@ -103,7 +103,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             var next = Aim.From(from, toward).Ahead(from, step);
             if (Elbows.Around(world, person, from, next) == next)
             {
-                world.Set(person, Stride.Slide(world, ways, person, from, next, world.Has<Controlled>(person)));
+                world.Set(person, Stride.Slide(world, ways, person, from, next, world.Has<Controlled>(person), false));
             }
         }
     }
@@ -136,7 +136,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             // The chosen person comes first, and then the nearest one.
             var apart = other.Id == act.Target ? -1 : Aim.Apart(from, place);
             if (apart < nearest && (place == from || aim.Along(Aim.From(from, place)) >= BlowWide)
-                && Targets.CanMeet(world, city, ordered, other) && Targets.IsClear(world, ways, from, place))
+                && Targets.CanMeet(world, city, ordered, other) && Targets.CanHit(world, ways, from, place))
             {
                 (best, nearest) = (other, apart);
             }

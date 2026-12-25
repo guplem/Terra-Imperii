@@ -42,7 +42,7 @@ internal sealed partial class DirectControl
     private bool IsBehind(BuildingView house)
     {
         var site = house.Transform.AffineInverse();
-        var from = site * BodyCamera.EyesOf(_feet, _tall);
+        var from = site * BodyCamera.EyesOf(_feet, _tall, _afloat);
         return CameraRoom.WallsOf(house) is { } walls && (walls.HasPoint(from) || Sides.Any(side =>
             CameraRoom.ToBox(walls, from, site.Basis * _camera.Back.Rotated(Vector3.Up, side)) < RoomToLeave));
     }

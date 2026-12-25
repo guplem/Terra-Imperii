@@ -68,7 +68,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
     // Each answer that sends somebody has its words here. A test names an `order.*` key that is in no list.
     private static readonly Dictionary<string, (Lasts Lasts, Row Row)> Rows = new()
     {
-        ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Say("deed.go.then", response))),
+        ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Wait(response))),
         ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
         ["order.clear"] = (Lasts.Once, (words, _, _) => (words.Say("deed.clear"), words.Say("deed.clear.then"))),
         ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response))),
@@ -120,7 +120,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
         var (lasts, row) = Rows[response.Text];
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
-        return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, target == 0 && response.Text == "order.go" && !EndsDuty(response));
+        return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
     }
 
     // The old load and the old weapons, which the rules take away without a question.
@@ -136,6 +136,12 @@ public sealed class DeedWords(World world, Texts texts, Ways ways)
     }
 
     private bool EndsDuty(Response response) => Doers(response).Any(order => order is not StartDuty && PersonOf(order) is var person && world.Has<Duty>(new(person)));
+
+    // Who has no way on foot. A swim makes them wet, and in winter cold.
+    private int Swimmers(Response response) => response.Orders.OfType<Perform>()
+        .Count(order => order.Act is { Deed: Sim.Actions.Deed.Walk, Place: { } goal } && !ways.CanReach(world, Cell.Of(world.Get<Position>(new(order.Person))), Cell.Of(goal)));
+
+    private string Wait(Response response) => Swimmers(response) is > 0 and var wet ? texts["deed.go.swim", wet] : Say("deed.go.then", response);
 
     private static IEnumerable<Order> Doers(Response response) => response.Orders.DistinctBy(PersonOf);
 

@@ -39,8 +39,8 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void Nobody_goes_where_there_is_no_way() =>
-        Assert.Equal((Answer.No, "order.no-way"), Click(People(2), 58, 30) is { } no ? (no.Answer, no.Text) : default);
+    public void Nobody_works_where_there_is_no_way_for_the_goods() =>
+        Assert.Equal((Answer.No, "order.no-way"), Click(People(2), _town.Tree(58, 30)) is { } no ? (no.Answer, no.Text) : default);
 
     [Fact]
     public void Several_people_cut_several_trees()

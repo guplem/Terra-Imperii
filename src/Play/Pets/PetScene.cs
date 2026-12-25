@@ -29,6 +29,7 @@ public sealed record PetHouse(int Id, Spot Outside, IReadOnlyList<Spot> In, IRea
 /// <param name="IsFree">A pet can be at this place of the land.</param>
 /// <param name="Land">The height of the land.</param>
 /// <param name="Near">All people beside it. It goes around them.</param>
+/// <param name="Drowns">The water is too deep to stand in here. A person swims there, and a pet does not.</param>
 public sealed record PetScene(
     double Hour,
     PetHouse? House,
@@ -36,8 +37,11 @@ public sealed record PetScene(
     IReadOnlyList<PetPerson> Strangers,
     Func<Vector2, bool> IsFree,
     Func<Vector2, float> Land,
-    IReadOnlyList<PetPerson>? Near = null)
+    IReadOnlyList<PetPerson>? Near = null,
+    Func<Vector2, bool>? Drowns = null)
 {
+    public bool IsDeep(Vector2 at) => Drowns?.Invoke(at) ?? false;
+
     public Spot On(Vector2 at) => new(new(at.X, Land(at), at.Y));
 
     /// <summary>The way over the land as points on it, or null when there is none.</summary>

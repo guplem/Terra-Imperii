@@ -51,6 +51,15 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         return CostEstimates.CanReach(world, ways, middle) ? CostEstimates.Of(world, ways, middle, good, good.Length) : null;
     }
 
+    /// <summary>
+    /// It fits, but nobody can walk there from the first people of the city. A swimmer carries no goods, so the site would wait
+    /// for ever.
+    /// </summary>
+    public bool HasNoWay(World world, Ways ways) => Fits && !IsLine && Building.Kind.Deck == null
+        && !ways.CanReach(world, FirstPlace(world), Building.Entrance);
+
+    private static Cell FirstPlace(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Select(item => Cell.Of(world.Get<Position>(item.Entity))).DefaultIfEmpty(Cell.Of(world.All<Land>()[0].Component.Start)).First();
+
     /// <summary>The number of sites, for the price.</summary>
     public int Copies => IsLine ? Cells.Count - Bad.Count : 1;
 
@@ -91,7 +100,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         int[] turns = to is not { } goal || goal == from ? [0, 1, 2, 3]
             : Math.Abs(goal.C - from.C) > Math.Abs(goal.R - from.R) ? [goal.C > from.C ? 1 : 3]
             : [goal.R > from.R ? 2 : 0];
-        var people = Ownership.All<Citizen>(world, Ownership.FirstCity).Select(item => Cell.Of(world.Get<Position>(item.Entity))).DefaultIfEmpty(Cell.Of(world.All<Land>()[0].Component.Start)).First();
+        var people = FirstPlace(world);
         return turns.Select(turn => Crossings.Plan(world, type, from, turn))
             .SelectMany(plan => (Building[])[plan, plan with { Turn = (plan.Turn + 2) % 4 }])
             .Select(plan => new Draft(plan, new([]), Placement.Check(world, plan, Ownership.FirstCity), []))

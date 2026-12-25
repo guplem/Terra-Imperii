@@ -188,14 +188,15 @@ public sealed class FightOrderTests
         Assert.Equal(foe.Id, hand.Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
     }
 
-    [Fact]
-    public void An_attack_on_a_place_with_no_way_says_no()
+    // A shield pulls the body down. With free hands, a person swims to a place on the ground.
+    [Theory]
+    [InlineData(Good.None, "order.advance")]
+    [InlineData(Good.Shield, "order.no-way")]
+    public void An_attack_on_a_place_over_a_river_says_yes_only_to_a_swimmer(Good shield, string text)
     {
         var arena = new Arena(ground: (c, _) => c is 34 or 35 ? Ground.River : Ground.Grass);
-        var me = arena.Person(60_000, 60_000);
-        var click = new SmartClick(arena.World);
-        var there = new Position(73_000, 61_000);
-        Assert.Equal(click.At([me.Id], 0, there)!.Text, click.Attack([me.Id], 0, there)!.Text);
+        var me = arena.Person(60_000, 60_000, 0, Good.Spear, shield);
+        Assert.Equal(text, new SmartClick(arena.World).Attack([me.Id], 0, new(73_000, 61_000))!.Text);
     }
 
     // The guard needs a moment in the rules, so a short tap ends before it begins.

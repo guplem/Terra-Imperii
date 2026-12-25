@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -242,7 +243,8 @@ internal static class Duties
             }
             return Act.Wait(Rest);
         }
-        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
+        // An order can lead over a river. A patrol goes for ever, so it stays dry.
+        if (duty.Kind == DutyKind.Patrol ? ways.CanReach(world, Cell.Of(at), Cell.Of(post)) : SwimRules.CanReach(world, ways, person, Cell.Of(post)))
         {
             return Act.WalkTo(post);
         }

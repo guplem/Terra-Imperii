@@ -110,7 +110,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
     {
         foreach (var person in scene.Owners)
         {
-            if (!person.IsInside && (near is not { } at || Vector2.Distance(at, person.Flat) < Leaves))
+            if (!person.IsInside && !scene.IsDeep(person.Flat) && (near is not { } at || Vector2.Distance(at, person.Flat) < Leaves))
             {
                 return person;
             }
@@ -135,7 +135,7 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
         }
 
         // A child that plays is more fun than somebody who works.
-        if (_still > 4 && Random.NextSingle() < 0.08f && scene.Owners.FirstOrDefault(person => person is { Plays: true, IsInside: false } && Vector2.Distance(person.Flat, Body.Flat) < 25) is { Id: > 0 } child && child.Id != _friend)
+        if (_still > 4 && Random.NextSingle() < 0.08f && scene.Owners.FirstOrDefault(person => person is { Plays: true, IsInside: false } && !scene.IsDeep(person.Flat) && Vector2.Distance(person.Flat, Body.Flat) < 25) is { Id: > 0 } child && child.Id != _friend)
         {
             Join(scene, child);
         }
@@ -186,6 +186,15 @@ public sealed class DogMind(PetBody body, PetKindRow kind, Random random) : PetM
         }
         if (friend.IsInside)
         {
+            return;
+        }
+        if (scene.IsDeep(friend.Flat))
+        {
+            // The friend swims. The dog goes on to the bank and waits there. From the other bank, it looks for a way around.
+            Body.Way.AddRange(_held);
+            _held.Clear();
+            _last ??= friend.Flat;
+            Pace = Math.Clamp(Body.Rest * 1.1f, Kind.Walk * 0.9f, Kind.Trot * 2);
             return;
         }
         var last = _last ?? Body.Flat;

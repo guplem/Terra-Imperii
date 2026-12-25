@@ -179,7 +179,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         doing = does is null ? body.Nap.Follow(doing, world.Now, pace > 0.05f) : null;
         // Who runs out of bed stands up first, as before any other way.
         var isUp = led is not null || (body.Motion != Move.Sleep && body.Rise <= 0);
-        if (pose is { } fight && isUp && !_carts.ContainsKey(person.Id) && doing?.Act.Deed is not (Deed.Train or Deed.Sleep))
+        if (pose is { } fight && isUp && !Swimmer.Is(world, person, led is null ? null : new((int)(place.X * 1000), (int)(place.Y * 1000)), led is not null && _deckWays.HighOf(person.Id, place) is not null) && !_carts.ContainsKey(person.Id) && doing?.Act.Deed is not (Deed.Train or Deed.Sleep))
         {
             return Fight(person, citizen, body, fight, place, led?.Speed ?? (now - before), step * Math.Max(1, speed), led);
         }
@@ -318,7 +318,12 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         place += body.Shift;
         body.At = place;
-        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : led is not null ? _deckWays.HighOf(person.Id, place) ?? high : high;
+        var deck = led is not null ? _deckWays.HighOf(person.Id, place) : null;
+        high = isAround && motion == Move.Walk ? land.FloorAt(place.X, place.Y) : deck ?? high;
+        if (Afloat(person, body, place, led is not null, deck is not null || builder?.High is not null) is { } afloat)
+        {
+            (high, motion) = (afloat, pace > 0.05f ? Move.Swim : Move.Tread);
+        }
         body.High = body.High is { } last ? Mathf.MoveToward(last, high, 4 * step * Math.Max(1, speed)) : high;
         if (face is { } way && way.LengthSquared() > 0.0001f)
         {
@@ -330,17 +335,18 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             }
         }
         var turned = builder is { Beat: { } strokes } ? strokes * Math.Max(Swing.Seconds(motion), 0.01f) : Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
-        Advance(person, body, motion, motion is Move.Walk or Move.Pull ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
+        Advance(person, body, motion, motion is Move.Walk or Move.Pull or Move.Swim ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
         var clothes = LookOf(person, citizen, body);
         var hands = world.Get<Hands>(person);
-        var load = builder is { } carrier ? carrier.Load : LoadOf(person, doing?.Act, motion, pulls);
+        Soak(person, body, step * speed);
+        var load = body.Swims ? Load.None : builder is { } carrier ? carrier.Load : LoadOf(person, doing?.Act, motion, pulls);
         float? progress = builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
             person.Id, new(place.X, body.High.Value, place.Y), body.Direction, clothes,
-            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands));
+            motion == Move.Ready ? Held.MotionOf(pose!.Value.Move) : motion, motion == Move.Ready ? pose!.Value.Progress : progress, deed == Deed.Eat && motion != Move.Walk ? Tool.Bread : Motions.ToolOf(world, person, motion == Move.Hoe && deed is Deed.Build or Deed.Demolish ? Move.Hammer : motion), motion == Move.Sow ? Load.Basket : load, Held.LeftOf(world, person, hands), WetTo: body.Wet.To, Wetness: body.Wet.Share);
     }
 
     private void Advance(Entity person, ShownBody body, Move motion, float pace, float step, float? turned, Vector3 place, bool isAtEyes)

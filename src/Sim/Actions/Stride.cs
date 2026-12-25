@@ -4,6 +4,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 
@@ -30,8 +31,7 @@ public static class Stride
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
-        var cost = ways.Cost(world, Cell.Of(at)) is var known and > 0 ? known : CostMap.Flat;
-        return Carriers.Pace(world, person, Math.Max(CostMap.Flat / 2, cost));
+        return Carriers.Pace(world, person, Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, ways, person, Cell.Of(at))));
     }
 
     /// <summary>
@@ -44,26 +44,27 @@ public static class Stride
     /// <param name="from">The place of the body.</param>
     /// <param name="to">The end of the step.</param>
     /// <param name="goal">Where the body goes after the step. It can be far away. Null is the end of the step.</param>
-    public static Position Slide(World world, Ways ways, Entity person, Position from, Position to, Position? goal = null) => Slide(world, ways, person, from, to, true, goal);
+    /// <param name="swims">Deep water does not stop this body: see <see cref="SwimRules.Check"/>.</param>
+    public static Position Slide(World world, Ways ways, Entity person, Position from, Position to, Position? goal = null, bool swims = false) => Slide(world, ways, person, from, to, true, swims, goal);
 
-    // The search for the trees is slow, and nobody else who walks goes around a trunk.
-    internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees, Position? goal = null)
+    // The search for the trees is slow, and nobody else who walks goes around a trunk. A soldier who fights stays dry.
+    internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees, bool swims, Position? goal = null)
     {
-        var place = Slide(world, ways, from, to, seesTrees, goal);
+        var place = Slide(world, ways, from, to, seesTrees, swims, goal);
         var free = Elbows.Around(world, person, from, place);
-        return free == place || IsFree(world, ways, from, free) ? free : from;
+        return free == place || IsFree(world, ways, from, free, swims) ? free : from;
     }
 
     /// <summary>The same for a thing with no enemy, such as the wheels of a cart.</summary>
-    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees, Position? goal = null)
+    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees, bool swims, Position? goal = null)
     {
         var land = Placement(world);
         to = BeforeRock(world, from, to);
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
-        var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
-        var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
-        return seesTrees ? AroundTrees(world, ways, from, place, goal ?? to) : place;
+        var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z), swims));
+        var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at), swims)));
+        return seesTrees ? AroundTrees(world, ways, from, place, goal ?? to, swims) : place;
     }
 
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
@@ -92,7 +93,7 @@ public static class Stride
     private static bool IsOnlyPlanned(World world, Entity building) => world.Has<Site>(building) && Construction.Progress(world, building) <= 0;
 
     // The body goes around a trunk. Someone who already stands in one can only go out.
-    private static Position AroundTrees(World world, Ways ways, Position from, Position to, Position goal)
+    private static Position AroundTrees(World world, Ways ways, Position from, Position to, Position goal, bool swims)
     {
         foreach (var (entity, size) in Trunks(world))
         {
@@ -108,7 +109,7 @@ public static class Stride
                 // Who wants to stand in the trunk comes as near as possible. Everybody else goes around it, if no wall is there.
                 var next = Apart(goal, trunk) < wide ? to : Beside(trunk, from, goal, Apart(from, to));
                 var round = OnRing(trunk, next, least);
-                return round is not null && IsFree(world, ways, from, round) ? round : from;
+                return round is not null && IsFree(world, ways, from, round, swims) ? round : from;
             }
         }
         return to;
@@ -172,7 +173,7 @@ public static class Stride
         long dz = to.Z - from.Z;
         var length = WholeMath.Root((dx * dx) + (dz * dz));
         var next = length <= pace ? to : new(from.X + (int)(dx * pace / length), from.Z + (int)(dz * pace / length));
-        var place = Slide(world, ways, person, from, next, seesTrees, to);
+        var place = Slide(world, ways, person, from, next, seesTrees, seesTrees && SwimRules.Check(world, person) == Refusal.None, to);
         world.Set(person, place);
         return place != to && place != from;
     }
@@ -195,10 +196,10 @@ public static class Stride
 
     // The middle of the body and its four corners. A corner that is already behind a wall does not count: a person can
     // stand very near to one when the player takes the body.
-    private static bool IsFree(World world, Ways ways, Position from, Position to)
+    private static bool IsFree(World world, Ways ways, Position from, Position to, bool swims)
     {
         var cell = Cell.Of(to);
-        if (!ways.IsOpen(world, Cell.Of(from), cell))
+        if (!ways.IsOpen(world, Cell.Of(from), cell, swims))
         {
             return false;
         }
@@ -206,7 +207,7 @@ public static class Stride
         {
             var (x, z) = (i % 2 == 0 ? -Girth : Girth, i < 2 ? -Girth : Girth);
             var corner = Cell.Of(new(to.X + x, to.Z + z));
-            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpen(world, cell, corner))
+            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpen(world, cell, corner, swims))
             {
                 return false;
             }

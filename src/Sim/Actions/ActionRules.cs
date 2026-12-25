@@ -14,6 +14,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -38,6 +39,7 @@ public static class ActionRules
         if (refusal == Refusal.None)
         {
             world.Remove<Waypoint>(person);
+            world.Remove<Swim>(person);
             world.Set(person, new Doing(act, world.Now, End(world, person, act)));
             Fighting.Begin(world, person, act);
         }
@@ -59,6 +61,10 @@ public static class ActionRules
         {
             // Both hands are on the poles.
             return Refusal.HandsFull;
+        }
+        if (act.Deed is not (Deed.Wait or Deed.Walk or Deed.Stride) && SwimRules.IsInDeepWater(world, from))
+        {
+            return Refusal.InDeepWater;
         }
         switch (act.Deed)
         {

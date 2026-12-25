@@ -16,6 +16,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -272,16 +273,51 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var roads = Carriers.WaysOf(world, ways, person);
         var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
         var here = Cell.Of(from);
+        var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, here));
+        if (led == null && SwimRules.On(world, roads, person, here, goal) is { } swim)
+        {
+            Swim(world, person, here, swim, cost);
+            return true;
+        }
         if (!roads.CanReach(world, here, goal))
         {
             return false;
         }
-        var cost = Math.Max(CostMap.Flat / 2, roads.Cost(world, here) is 0 ? CostMap.Flat : roads.Cost(world, here));
         if (here == goal)
         {
             var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal, person, led) : world.Get<Position>(target);
             return !Pull(world, roads, person, led, end, cost);
         }
+        Pace(world, roads, person, led, here, goal, cost);
+        return true;
+    }
+
+    // To the bank, then straight through the water. The way to the bank is a walk like any other one.
+    private void Swim(World world, Entity person, Cell here, Swim swim, int cost)
+    {
+        if (!swim.IsOnTheWay)
+        {
+            if (here != swim.From)
+            {
+                Pace(world, ways, person, null, here, swim.From, cost);
+                return;
+            }
+            if (!Step(world, person, Reach.Spot(here, person), cost))
+            {
+                return;
+            }
+            world.Set(person, swim with { IsOnTheWay = true });
+            return;
+        }
+        if (Step(world, person, Reach.Spot(swim.To, person), cost))
+        {
+            world.Remove<Swim>(person);
+        }
+    }
+
+    private static void Pace(World world, Ways roads, Entity person, Entity? led, Cell here, Cell goal, int cost)
+    {
+        var from = world.Get<Position>(person);
         var next = roads.Next(world, person, here, goal);
         var spot = roads.Cost(world, next) == 0 || led != null ? next.Center
             : roads.IsAlongFloor(world, here, next) ? Reach.Lane(here, next, person)
@@ -293,7 +329,6 @@ public sealed class ActionSystem(Ways ways) : ISystem
             world.Set(person, Elbows.Past(
                 world, person, from, world.Get<Position>(person), goal.Center, at => roads.IsOpen(world, here, Cell.Of(at)) && Stride.HasRoom(world, roads, at)));
         }
-        return true;
     }
 
     // A cart needs the middle of a cell, because beside it can be a wall.

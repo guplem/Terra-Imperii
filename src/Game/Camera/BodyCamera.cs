@@ -78,7 +78,10 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     public float Distance => _arm.Distance;
 
     /// <summary>The place of the eyes of a body.</summary>
-    public static Vector3 EyesOf(Vector3 feet, float tall) => feet + (Vector3.Up * tall * 0.93f);
+    /// <param name="feet">The place of the body.</param>
+    /// <param name="tall">The height of the body.</param>
+    /// <param name="afloat">From 0 for a body that stands to 1 for one that swims, with only the head over the water.</param>
+    public static Vector3 EyesOf(Vector3 feet, float tall, float afloat) => feet + (Vector3.Up * tall * Mathf.Lerp(0.93f, 0.47f, afloat));
 
     public override void _Ready() => AddChild(_camera);
 
@@ -119,10 +122,11 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     /// <summary>Follows the body for one picture.</summary>
     /// <param name="feet">The place of the body.</param>
     /// <param name="tall">The height of the body.</param>
+    /// <param name="afloat">See `EyesOf`.</param>
     /// <param name="isInside">The camera must look into a house from above.</param>
     /// <param name="isWorking">The hands are at work.</param>
     /// <param name="seconds">The time of the picture.</param>
-    public void Follow(Vector3 feet, float tall, bool isInside, bool isWorking, float seconds)
+    public void Follow(Vector3 feet, float tall, float afloat, bool isInside, bool isWorking, float seconds)
     {
         if (!_camera.Current)
         {
@@ -160,7 +164,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
         _down = Mathf.MoveToward(_down, IsDown && IsFirstPerson ? 1 : 0, seconds / SecondsToKnee);
         var knee = Vector3.Down * (KneeDrop * Mathf.SmoothStep(0, 1, _down));
         var way = new Vector3(_arm.Way.X, _arm.Way.Y, _arm.Way.Z);
-        Blend(new(basis, EyesOf(feet, tall) + knee + (way * _arm.Distance)), 62, share);
+        Blend(new(basis, EyesOf(feet, tall, afloat) + knee + (way * _arm.Distance)), 62, share);
     }
 
     private static Plain Plainly(Vector3 place) => new(place.X, place.Y, place.Z);

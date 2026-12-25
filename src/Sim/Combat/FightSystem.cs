@@ -8,6 +8,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -43,6 +44,9 @@ public sealed class FightSystem(Ways ways) : ISystem
     private const int StepsBack = 6;
     private const int JustNow = 5 * World.TicksPerSecond;
     private const int Elbow = 1_000;
+
+    /// <summary>From the water to the middle of the body of a soldier who waits for a swimmer.</summary>
+    private const int Edge = 300;
     private const int Group = 8_000;
 
     /// <summary>The ticks from the start of a blow until the other person sees it.</summary>
@@ -169,6 +173,15 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
         world.Remove<Errand>(person);
         var doing = world.TryGet<Doing>(person, out var now) ? now : null;
+        if (ways.IsDeep(world, Cell.Of(me.At)))
+        {
+            // The hands are busy with the swim, so the fight begins on the other bank.
+            if (doing is not { Act.Deed: Deed.Walk })
+            {
+                ActionRules.Start(world, person, Act.WalkTo(foe.At));
+            }
+            return;
+        }
         // Nobody fights with a log or a loaf in the hands.
         var hands = world.Get<Hands>(person);
         if (hands.Load != Good.None && hands.Weapon == Good.None)
@@ -210,7 +223,7 @@ public sealed class FightSystem(Ways ways) : ISystem
         }
     }
 
-    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown ? CombatSystem.CanFly(world, from, to) : Targets.IsClear(world, ways, from, to);
+    private bool IsFree(World world, Weapon weapon, Position from, Position to) => weapon.IsThrown ? CombatSystem.CanFly(world, from, to) : Targets.CanHit(world, ways, from, to);
 
     private Body? Choose(World world, Body me, Duty duty, Weapon weapon, List<Body> bodies, Dictionary<int, int> chosen)
     {
@@ -234,12 +247,53 @@ public sealed class FightSystem(Ways ways) : ISystem
                 continue;
             }
             var score = Aim.Apart(me.At, body.At) + (Crowd * chosen.GetValueOrDefault(body.Entity.Id)) - (isTarget ? sight : 0);
-            if (score < least && ways.CanReach(world, Cell.Of(me.At), Cell.Of(body.At)))
+            if (score < least && CanCome(world, Cell.Of(me.At), Cell.Of(body.At)))
             {
                 (best, least) = (body, score);
             }
         }
         return best;
+    }
+
+    // No way on foot ends in deep water, but the banks around a swimmer are places to attack and to wait.
+    private bool CanCome(World world, Cell here, Cell foe) => ways.IsDeep(world, foe) && !ways.IsDeep(world, here)
+        ? ways.CanReach(world, foe, here)
+        : ways.CanReach(world, here, foe);
+
+    // The soldier goes to the bank, stands at the edge and faces the swimmer.
+    private void WaitAtTheWater(World world, Body me, Body foe, Doing? doing, List<Body> bodies)
+    {
+        var bank = Bank(world, me, foe, bodies) ?? Cell.Of(me.At);
+        if (bank != Cell.Of(me.At))
+        {
+            if (doing is not { Act: { Deed: Deed.Walk, Place: { } old } } || !Reach.Near(old, bank.Center, Straight / 2))
+            {
+                ActionRules.Start(world, me.Entity, Act.WalkTo(bank.Center));
+            }
+            return;
+        }
+        const int most = (Land.CellSize / 2) - Edge;
+        var middle = bank.Center;
+        var stand = new Position(Math.Clamp(foe.At.X, middle.X - most, middle.X + most), Math.Clamp(foe.At.Z, middle.Z - most, middle.Z + most));
+        if (!Reach.Near(me.At, stand, Edge))
+        {
+            ActionRules.Start(world, me.Entity, Act.StrideTo(stand));
+        }
+        else if (doing is not { Act.Deed: Deed.Wait } || doing.Until > world.Now + 1)
+        {
+            ActionRules.Start(world, me.Entity, Act.Wait(1));
+        }
+    }
+
+    // The bank where the soldier meets a swimmer. Two friends do not wait in one place.
+    private Cell? Bank(World world, Body me, Body foe, List<Body> bodies)
+    {
+        var here = Cell.Of(me.At);
+        return ways.OutOfWater(world, Cell.Of(foe.At))
+            .Where(place => ways.CanReach(world, here, place.To)
+                && !bodies.Any(body => body.City == me.City && body.Entity.Id < me.Entity.Id && Cell.Of(body.At) == place.To))
+            .OrderBy(place => (long)ways.About(world, here, place.To) + (place.Length * SwimRules.Cost / CostMap.Flat))
+            .Select(place => (Cell?)place.To).FirstOrDefault();
     }
 
     // The place of the patrol that is nearest to the soldier.
@@ -285,6 +339,11 @@ public sealed class FightSystem(Ways ways) : ISystem
 
     private void Approach(World world, Body me, Body foe, Weapon weapon, int apart, Doing? doing, List<Body> bodies)
     {
+        if (ways.IsDeep(world, Cell.Of(foe.At)))
+        {
+            WaitAtTheWater(world, me, foe, doing, bodies);
+            return;
+        }
         if (apart > Straight || !Targets.IsClear(world, ways, me.At, foe.At))
         {
             // The enemy moves, but the way to the old place is good enough for a moment.

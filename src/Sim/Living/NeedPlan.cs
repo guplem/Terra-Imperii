@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
@@ -98,8 +99,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     public static bool StaysInBed(World world, Entity person, Needs needs) =>
         Clock.IsNight(world.Now) || needs.Sleep < Rested || Wounds.NeedsBed(world, person, needs);
 
-    public static bool StaysAtTheFire(World world, Entity home, Needs needs) =>
-        Clock.IsWinter(world.Now) && needs.Warmth < WarmAgain && Hearth.HasFuel(world, home);
+    public static bool StaysAtTheFire(World world, Entity person, Entity home, Needs needs) =>
+        Clock.IsWinter(world.Now) && (needs.Warmth < WarmAgain || WetRules.IsSoaked(world, person)) && Hearth.HasFuel(world, home);
 
     private Errand? Drink(Entity person) =>
         springs.Nearest(world, Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person)) is { } water
@@ -153,13 +154,15 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // A cold person goes to the fire. Without wood at home, the person brings a log first.
     private Errand? Heat(Entity person, Needs needs, Entity home, bool isBedtime)
     {
-        if (home == default || !Clock.IsWinter(world.Now) || (needs.Warmth > Chilly && !isBedtime))
+        // Wet clothes take the warmth away, so the person does not wait until it is almost gone.
+        var least = WetRules.IsSoaked(world, person) ? WarmAgain : Chilly;
+        if (home == default || !Clock.IsWinter(world.Now) || (needs.Warmth > least && !isBedtime))
         {
             return null;
         }
         if (Hearth.HasFuel(world, home))
         {
-            return isBedtime || needs.Warmth > Chilly ? null : new(ErrandKind.Warm, home.Id);
+            return isBedtime || needs.Warmth > least ? null : new(ErrandKind.Warm, home.Id);
         }
         return ledger.Coming(home, Good.Wood) == 0
             && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source

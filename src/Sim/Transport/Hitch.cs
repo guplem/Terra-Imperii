@@ -36,7 +36,7 @@ public static class Hitch
         {
             return goal;
         }
-        var place = Stride.Slide(world, roads, wheels, goal, false);
+        var place = Stride.Slide(world, roads, wheels, goal, false, false);
         return Reach.Near(place, leader, pole * Loose / 100) ? place : goal;
     }
 

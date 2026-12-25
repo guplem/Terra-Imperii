@@ -18,6 +18,7 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
 
     private readonly Dictionary<Cell, int> _buildings = [];
     private readonly HashSet<Cell> _fields = [];
+    private readonly HashSet<Cell> _decks = [];
     private readonly Dictionary<Cell, Vector2> _trees = [];
     private (long, long, long) _seen = (-1, -1, -1);
     private Land? _land;
@@ -43,6 +44,8 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
                 _buildings[cell] = entity.Id;
             }
         }
+        _decks.Clear();
+        _decks.UnionWith(world.All<Building>().Where(item => item.Component.Kind.Deck is not null).SelectMany(item => item.Component.Cells()));
         _fields.Clear();
         foreach (var (_, field) in world.All<Field>())
         {
@@ -68,6 +71,9 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
             && !(_buildings.TryGetValue(cell, out var building) && isWall(building, at))
             && land.GroundAt((int)(at.X * 1000), (int)(at.Y * 1000)) is not (Ground.River or Ground.Sea);
     }
+
+    /// <summary>A person swims here, when no bridge is over it.</summary>
+    public bool IsDeep(Vector2 at) => _land is { } land && CellOf(at) is var cell && land.IsDeep(cell.C, cell.R) && !_decks.Contains(cell);
 
     private static Cell CellOf(Vector2 at) => new((int)MathF.Floor(at.X / CellMetres), (int)MathF.Floor(at.Y / CellMetres));
 }

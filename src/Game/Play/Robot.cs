@@ -360,6 +360,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
             case "quarry" or "bank":
                 return Nature(parts, middle);
+            case "swim":
+                return Swim(world, number);
             case "place":
                 // The nearest place where a building fits, such as `place:WoodCamp:-20,14`.
                 var wish = Pair(parts[2]);

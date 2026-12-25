@@ -14,11 +14,16 @@ public sealed partial class Crowd
     private static readonly Vector3 Arms = new(0, 0.26f, 0.26f);
     private static readonly Vector3 LoadedArms = new(0, 0.23f, 0.42f);
 
+    // The eyes are near the water, and the hands come up to it in front of them.
+    private static readonly Vector3 SwimmingArms = new(0, 0.86f, 0.10f);
+    private const float FloatSpeed = 1.5f;
+
     // Where the base of a load on the shoulder is in life. There it touches the head, and it would hide the world.
     private static readonly Vector3 OnShoulder = new(-0.200f, 1.385f, -0.030f);
     private const float Sway = 0.3f;
     private Joint _rest;
     private float _aim;
+    private float _afloat;
     private float _kneels;
     private float _shoulder;
     private (Vector3 Place, Spin Turn) _own;
@@ -64,7 +69,10 @@ public sealed partial class Crowd
             * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
 
         // The hands stay at the work before the body, also when the player looks to the side.
-        var isWorking = person.View.IsAtWork;
+        // A swimmer keeps them at the water in the same way.
+        var isAfloat = person.View.Move is Move.Swim or Move.Tread;
+        _afloat = Math.Clamp(_afloat + ((isAfloat ? 1 : -1) * (float)_step * FloatSpeed), 0, 1);
+        var isWorking = person.View.IsAtWork || isAfloat;
         _aim = Math.Clamp(_aim + ((isWorking ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
         var aim = _aim * _aim * (3 - (2 * _aim));
         var turn = Spin.Slerp(look, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), aim);
@@ -80,6 +88,7 @@ public sealed partial class Crowd
             // A farmer works with a basket or with grain in the arms. Then the hands are in front of the body.
             hang = hang.To(new(LoadedArms, Spin.Identity), aim);
         }
+        hang = hang.To(new(SwimmingArms, Spin.Identity), _afloat);
         hang = hang.To(new(Gear.ArmsBeforeEyes(person), Spin.Identity), person.Fights);
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         var (steady, all) = (person.OnShoulder ? Steady(person.Joints[Bones.Load], _shoulder) : new(Vector3.Zero, Spin.Identity), turn * hang.Turn);

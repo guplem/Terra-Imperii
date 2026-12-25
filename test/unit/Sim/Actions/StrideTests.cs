@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -49,10 +50,11 @@ public sealed class StrideTests
     }
 
     [Fact]
-    public void It_does_not_go_into_deep_water()
+    public void It_does_not_go_into_deep_water_with_a_load()
     {
         var town = new SmallTown(ground: (c, _) => c >= 30 ? Ground.River : Ground.Grass);
         var me = town.Puppet(25, 20);
+        town.World.Set(me, new Hands(Good.Wood, 1, Good.None));
         Go(town, me, SmallTown.At(40, 20));
         Assert.InRange(Place(town, me).X, 26 * Land.CellSize, 30 * Land.CellSize);
         Assert.False(town.World.Has<Doing>(me));

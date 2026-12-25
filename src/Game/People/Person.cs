@@ -14,7 +14,7 @@ internal sealed partial class Person
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
     private const float Again = 0.35f; // a blow that meets a body goes back a little in each picture, and a new one jumps to its start
     private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
-    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
+    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed, or to begin to swim
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
@@ -265,7 +265,7 @@ internal sealed partial class Person
 
     private float BlendTo(Clip next)
     {
-        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Kind != "Eat" && _clip.Kind != "Eat"))
+        if (IsInWater(_clip) || IsInWater(next) || IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Kind != "Eat" && _clip.Kind != "Eat"))
         {
             return SlowBlendSeconds;
         }
@@ -292,13 +292,15 @@ internal sealed partial class Person
     /// A hand closes around each thing that it holds. Only the animations of combat do it themselves, and arms that carry a
     /// load stay as they are.
     /// </summary>
-    public static Grips Closed(Clip clip, PersonView view) => clip.Fights || view.Load != Load.None
+    public static Grips Closed(Clip clip, PersonView view) => clip.Fights || view.Load != Load.None || IsInWater(clip)
         ? Grips.None
         : (view.Tool != Tool.None ? Grips.Right : Grips.None) | (view.Left != LeftHand.None ? Grips.Left : Grips.None);
 
     public static float ChanceOf(int id) => (((uint)id * 2654435761u) >> 8) / (float)(1 << 24);
 
     public static bool HasEyesClosed(Clip clip, float moment) => clip.Kind == "Sleep" || (clip.Kind == "Die" && moment > 0.9f);
+
+    private static bool IsInWater(Clip clip) => clip.Kind is "Swim" or "Tread";
 
     private static bool IsLow(Clip clip) => clip.Kind is "Sit" or "Eat" or "Sleep";
 

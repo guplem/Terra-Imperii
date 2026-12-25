@@ -12,6 +12,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 
@@ -43,6 +44,9 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     // In millimetres, from the foot of a tree that falls.
     private const int Fall = 4_000;
 
+    // In millimetres, from the body to the deep water that stops it.
+    private const int AtBank = 1_200;
+
     // Metres. The rules have the exact reach. Farther things only get the words "come closer".
     private const float Seen = 3.5f;
     private const float Beside = 0.7f;
@@ -68,7 +72,11 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     /// <param name="front">The side where the player looks. X is east and Y is south.</param>
     public Hand Look(Position at, Vector2 front)
     {
-        (_at, _why, _isFull, _tip) = (at, "", false, "");
+        if (SwimRules.IsInDeepWater(world, at))
+        {
+            return new([], texts["hand.deep"], false);
+        }
+        (_at, _why, _isFull, _tip) = (at, IsStoppedByWater(at, front) ? texts["refusal.TooHeavyToSwim"] : "", false, "");
         _lacks = Hands.HasTool ? null : _lacks;
         _choices.Clear();
         _led = Carriers.Led(world, _me);
@@ -116,6 +124,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         return new([.. _choices], _why, isSure, _tip);
     }
+
+    // Deep water is before the feet, and this body cannot swim.
+    private bool IsStoppedByWater(Position at, Vector2 front) => SwimRules.Check(world, _me) != Refusal.None
+        && SwimRules.IsInDeepWater(world, new(at.X + (int)(front.X * AtBank), at.Z + (int)(front.Y * AtBank)));
 
     /// <summary>How far the work of this moment is, from 0 to 1, or null when the hands rest.</summary>
     public float? Progress()

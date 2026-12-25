@@ -19,12 +19,12 @@ namespace Terra.Sim.Tests;
 internal sealed class SmallTown
 {
     public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null,
-        Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null)
+        Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null, Func<int, int, int>? water = null)
     {
         World = new World(1, GameRules.Systems());
         var count = (size + 1) * (size + 1);
         var heights = new int[count];
-        var water = new int[count];
+        var waters = new int[count];
         var grounds = new Ground[count];
         var fresh = new int[count];
         for (var i = 0; i < count; i++)
@@ -33,7 +33,7 @@ internal sealed class SmallTown
             grounds[i] = ground?.Invoke(c, r) ?? Ground.Grass;
             var isWet = grounds[i] is Ground.River or Ground.Sea;
             heights[i] = isWet ? 3_000 : height?.Invoke(c, r) ?? 5_000;
-            water[i] = isWet ? 4_900 : Land.NoWater;
+            waters[i] = isWet ? 4_900 : water?.Invoke(c, r) ?? Land.NoWater;
         }
         if (climate != null)
         {
@@ -51,7 +51,7 @@ internal sealed class SmallTown
         }
         var places = zones is null ? null : Enumerable.Range(0, count).Select(i => zones(i % (size + 1), i / (size + 1))).ToArray();
         World.Set(land, new Land(
-            size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh, places?.Select(place => place.Zone).ToArray(),
+            size, size, new Position(size * 1000, size * 1000), heights, waters, grounds, fresh, places?.Select(place => place.Zone).ToArray(),
             places?.Select(place => place.Rich).ToArray()));
     }
 

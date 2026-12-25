@@ -131,7 +131,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _people.Worked += sounds.Work;
         crowd.Stepped += sounds.Step;
         AddChild(_waders = new Waders(land));
-        crowd.Stepped += (_, place) => _waders.Step(place);
+        crowd.Stepped += _waders.Step;
         _people.Struck += (blow, place) =>
         {
             chips.Fly(blow, place.Y);
@@ -284,7 +284,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _direct.Look(delta);
         _play.Follow(_people, _pets, (float)delta);
         land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
-        _waders.Show(_people.Figures, _clock.IsPaused ? 0 : (float)delta);
+        _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {
             _play.Hints.CameraMoved();

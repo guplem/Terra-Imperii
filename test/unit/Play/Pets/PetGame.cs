@@ -38,6 +38,9 @@ internal sealed class PetGame
     /// <summary>A place where no pet finds a way, such as a field, or null.</summary>
     public (Vector2 Low, Vector2 High)? Field { get; set; }
 
+    /// <summary>The field is a deep river. People swim there.</summary>
+    public bool IsRiver { get; set; }
+
     public int Asked { get; private set; }
 
     // The new house stands where the old one did, so the ways are the same.
@@ -65,7 +68,7 @@ internal sealed class PetGame
         return acts;
     }
 
-    private PetScene Scene(double hour) => new(hour, _house, [.. People.Values], Strangers, IsOpen, _ => 0, Near);
+    private PetScene Scene(double hour) => new(hour, _house, [.. People.Values], Strangers, IsOpen, _ => 0, Near, at => IsRiver && !IsOpen(at));
 
     private bool IsOpen(Vector2 at)
     {

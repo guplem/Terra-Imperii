@@ -80,6 +80,28 @@ public class PetLifeTests
     }
 
     [Fact]
+    public void A_dog_waits_at_the_bank_while_its_friend_swims_and_then_goes_around()
+    {
+        var game = new PetGame(PetKind.WatchDog) { Field = (new(40, 15), new(48, 31)), IsRiver = true };
+        void Go(float from, float to)
+        {
+            for (var x = from; x < to; x += 1.4f * Step)
+            {
+                game.People[7] = new(7, On(new(x, 23)), false, false, true, false);
+                game.Live(10);
+                Assert.False(game.Body.Flat is { X: > 40 and < 48, Y: > 15 and < 31 }, $"The dog is in the river at {game.Body.At}");
+            }
+        }
+        game.People[7] = new(7, On(new(32, 23)), false, false, true, false);
+        game.Begin(10);
+        Go(32, 48.2f);
+        Assert.InRange(game.Body.Flat.X, 38, 40);
+        Go(48.2f, 50);
+        game.Run(10, 25);
+        Assert.InRange(Vector2.Distance(game.Body.Flat, new(50, 23)), 0.5f, 3);
+    }
+
+    [Fact]
     public void A_dog_waits_outside_of_the_work_and_sleeps_at_the_fire_of_its_home()
     {
         var game = new PetGame(PetKind.HouseDog);

@@ -19,6 +19,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
+using Terra.Sim.Swimming;
 using Terra.Sim.Trails;
 using Terra.Sim.Transport;
 using Terra.Sim.Water;
@@ -38,7 +39,7 @@ public static class GameRules
             new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
             new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
-            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new TransportSystem(ways), new FlockSystem(ways), new ForestSystem(ways),
+            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new ForestSystem(ways),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),
             new WaySystem(ways),
         ];

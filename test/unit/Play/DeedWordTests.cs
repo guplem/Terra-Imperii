@@ -106,7 +106,9 @@ public sealed class DeedWordTests
         var (words, people) = (click.Words(English), People(2));
         Foretold At(int c, int r) => words.Of(click.At(people, 0, SmallTown.At(c, r))!, 0);
         Assert.True(At(30, 30).IsQuiet);
-        Assert.Equal((true, "There is no way to that place", false), (At(58, 30).IsRefused, At(58, 30).Title, At(58, 30).IsQuiet));
+        Assert.Equal(("Go there", "2 people swim there and get wet", false), (At(58, 30).Title, At(58, 30).Result, At(58, 30).IsQuiet));
+        var far = words.Of(click.At(people, _town.Tree(58, 30), SmallTown.At(58, 30))!, 0);
+        Assert.Equal((true, "There is no way to that place", false), (far.IsRefused, far.Title, far.IsQuiet));
         var store = _town.Building(BuildingType.Store, 30, 30);
         Assert.Equal(("Go to the store", "2 people wait there for a minute"), Read(people, store));
         _town.World.Set(new(people[0]), new Duty(DutyKind.Defend, 0, new([new(20, 20)]), 0, 0, 0));

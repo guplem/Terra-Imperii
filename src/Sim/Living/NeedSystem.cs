@@ -4,6 +4,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Swimming;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Living;
@@ -61,7 +62,7 @@ public sealed class NeedSystem : ISystem
             Food = Within(needs.Food - (age < Body.AdultAge ? ChildHunger : Hunger)),
             Water = Within(needs.Water - thirst),
             Sleep = Within(needs.Sleep + (!isAsleep ? -Tiredness : doing!.Act.Target == 0 ? SleepOnGround : SleepInBed)),
-            Warmth = Within(needs.Warmth + Heat(world, person)),
+            Warmth = WetRules.Warmth(world, person, needs.Warmth, Within(needs.Warmth + Heat(world, person))),
         };
         var hunger = next.Food == 0 ? Starving : 0;
         var dry = next.Water == 0 ? Parched : 0;
