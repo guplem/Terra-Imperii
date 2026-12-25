@@ -35,7 +35,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 - **A sign with a number says** goods, limits, time, people, beds, distance, price and change.
 - **Only a tip says** the kin, the weight, the skill, why somebody does a step, and the parts of a work.
 - **Leave out what says nothing,** such as "Nothing", "No reasons yet" or "the same as yesterday". Leave out what a sign beside it already says.
-- **A verb of a command has at most nine letters,** in each language. A test checks it.
+- **A verb of a command has at most nine letters,** in each language.
 - **For a screen reader,** each sign keeps its whole sentence as `AccessibilityName`.
 
 ## The signs
