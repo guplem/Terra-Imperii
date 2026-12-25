@@ -31,7 +31,7 @@ internal sealed partial class SelectionPanel
             for (var i = 0; i < Math.Max(people.Count, count); i++)
             {
                 Control place = i < people.Count ? Face(people[i], 38)
-                    : TipLayer.For(new EmptyPlace(), () => new(Texts["home.free-bed"], Texts["home.free-bed.help"]));
+                    : TipLayer.For(new Tile(EmptyTile.Person, WorkerSize), () => new(Texts["home.free-bed"], Texts["home.free-bed.help"]));
                 place.Name = $"Resident{i}";
                 faces.AddChild(place);
             }

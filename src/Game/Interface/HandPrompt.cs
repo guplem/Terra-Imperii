@@ -3,6 +3,7 @@ using Terra.Game.Play;
 using Terra.Play.Direct;
 using Terra.Play.Fights;
 using Terra.Play.Keys;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 
@@ -27,8 +28,8 @@ internal sealed partial class HandPrompt : Control
     private readonly WordStrip _help = new(14);
     private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
-    private readonly NeedLine _health = new(Sign.Trust);
-    private readonly NeedLine _breath = new(Sign.Breath);
+    private readonly Meter _health = Meter.Of(Sign.Trust);
+    private readonly Meter _breath = Meter.Of(Sign.Breath);
     private readonly HBoxContainer _fight;
     private string _shownNeeds = "";
     private float _sinceStart;
@@ -110,8 +111,8 @@ internal sealed partial class HandPrompt : Control
             Say(label, "");
         }
         var health = FightWords.Health(_play.World, _direct.Person) / 1000f;
-        _health.Set(health, health < 0.5f ? Level.Bad : health < 0.8f ? Level.Low : Level.Good);
-        _breath.Set(fight.Breath, fight.Breath < 0.25f ? Level.Bad : fight.Breath < 0.5f ? Level.Low : Level.Good);
+        _health.Set(MeterState.Of(health, health < 0.5f ? Level.Bad : health < 0.8f ? Level.Low : Level.Good));
+        _breath.Set(MeterState.Of(fight.Breath, fight.Breath < 0.25f ? Level.Bad : fight.Breath < 0.5f ? Level.Low : Level.Good));
         ShowNeeds();
         _help.Text = texts[fight.HasSling ? "control.sling" : "control.fight"];
         Place();

@@ -30,7 +30,6 @@ internal sealed partial class SelectionPanel : MarblePlate
     private const int MostFaces = 21;
     private const int FirstPeople = 12;
     private const float WorkerSize = 38;
-    private const float BadgeSize = 19;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -220,13 +219,13 @@ internal sealed partial class SelectionPanel : MarblePlate
             Style.Clear(row);
             foreach (var (worker, number) in workers.Select((worker, number) => (worker, number)))
             {
-                var face = Badged(Face(worker.Id, WorkerSize), _play.HoldOf(worker.Id));
-                face.Name = $"Worker{number}";
+                var face = Face(worker.Id, WorkerSize);
+                (face.Name, face.Flag) = ($"Worker{number}", FlagOf(_play.HoldOf(worker.Id)));
                 row.AddChild(face);
             }
             for (var i = workers.Count; i < jobs; i++)
             {
-                row.AddChild(new EmptyPlace());
+                row.AddChild(new Tile(EmptyTile.Person, WorkerSize));
             }
             row.AddChild(Style.Text(Texts["workers", workers.Count, jobs], Style.Small, Style.SoftInk));
         });
@@ -234,17 +233,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     }
 
     // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.
-    private static SlotButton Badged(SlotButton face, JobHold hold)
-    {
-        if (hold is JobHold.Yours or JobHold.Fixed)
-        {
-            var ground = Style.Quiet(new Panel { Size = Vector2.One * BadgeSize, Position = Vector2.One * (WorkerSize - BadgeSize + 2) });
-            ground.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, BadgeSize / 2));
-            ground.AddChild(new Glyph(hold == JobHold.Fixed ? Sign.Lock : Sign.Pennant, BadgeSize - 6, Style.TerracottaDark) { Size = Vector2.One * (BadgeSize - 6), Position = Vector2.One * 3 });
-            face.AddChild(ground);
-        }
-        return face;
-    }
+    private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Lock, JobHold.Yours => Sign.Pennant, _ => Sign.None };
 
     // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of a workshop.
     private GoodTable Goods(Entity building)
@@ -309,11 +298,11 @@ internal sealed partial class SelectionPanel : MarblePlate
     };
 
     // A small picture that selects its thing.
-    private SlotButton Face(int id, float size, string kin = "", Action? press = null)
+    private Tile Face(int id, float size, string kin = "", Action? press = null)
     {
         if (PetList.Find(World, id) is { } pet)
         {
-            return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), _studio.Of(pet.Kind))
+            return new Tile(_studio.Of(pet.Kind), () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), size)
             {
                 Name = "Pet",
                 Tip = () => new(PetWords.Title(Texts, pet), PetWords.Family(World, Texts, pet)),
@@ -324,7 +313,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             ? Portrait(id)
             : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id)))
             : World.TryGet<Grave>(new(id), out var grave) ? _studio.Of(grave) : _studio.Of(Good.Wood);
-        return new SlotButton(size, "", press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), picture)
+        return new Tile(picture, press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), size)
         {
             Tip = () => Kind.Of(World, id).IsPerson
                 ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))

@@ -136,7 +136,8 @@ internal sealed partial class CommandCard : MarblePlate
             grid.AddChild(button);
         }
         grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") });
-        List<Control> tabs = [];
+        List<Step> tabs = [];
+        var open = -1;
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
         {
             var number = i;
@@ -144,13 +145,14 @@ internal sealed partial class CommandCard : MarblePlate
             {
                 continue;
             }
-            tabs.Add(TipLayer.For(
-                new PageTab(Texts[$"menu.{BuildMenu.Pages[i].Name}"], i == _play.Page, () => _play.Turn(number)) { Name = $"Page{i}" },
+            open = i == _play.Page ? tabs.Count : open;
+            tabs.Add(new(
+                Texts[$"menu.{BuildMenu.Pages[i].Name}"], () => _play.Turn(number), $"Page{i}",
                 () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
         }
         var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new SlotStrip(tabs)), grid);
+        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new Steps(tabs, open)), grid);
     }
 
     private Tip TipOf(Design design, KeyAction action)

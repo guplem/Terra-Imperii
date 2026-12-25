@@ -55,8 +55,8 @@ internal sealed partial class SelectionPanel
             // Who pulls a cart has the load there, and the cart takes the place of the tool.
             var load = good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];
             var tool = cart is not null ? Texts["now.cart"] : hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
-            slots.AddChild(TipLayer.For(new HandSlot(good == Good.None ? null : _studio.Of(good)) { Name = "Load" }, () => new(TopBar.Capital(load), Texts[cart is null ? "hands.load.help" : "hands.cart.help"])));
-            slots.AddChild(TipLayer.For(new HandSlot(cart is not null ? _studio.OfCart() : hands.Tool == Good.None ? null : _studio.Of(hands.Tool)) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
+            slots.AddChild(TipLayer.For(new Tile(good == Good.None ? null : _studio.Of(good), side: Slot) { Name = "Load" }, () => new(TopBar.Capital(load), Texts[cart is null ? "hands.load.help" : "hands.cart.help"])));
+            slots.AddChild(TipLayer.For(new Tile(cart is not null ? _studio.OfCart() : hands.Tool == Good.None ? null : _studio.Of(hands.Tool), side: Slot) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
             text.Text = TopBar.Capital(load);
             text.AddThemeColorOverride("font_color", good == Good.None ? Style.SoftInk : Style.Ink);
             weight.Text = cart is null ? Texts["hands.weight", hands.Weight, most] : Texts["hands.on-cart"];
@@ -82,7 +82,7 @@ internal sealed partial class SelectionPanel
             place.Visible = workplace != 0;
             if (workplace != 0 && World.TryGet<Building>(new(workplace), out var building))
             {
-                place.AddChild(new SlotButton(Slot, "", () => Visit(workplace), _studio.Of(building))
+                place.AddChild(new Tile(_studio.Of(building), () => Visit(workplace), Slot)
                 {
                     Name = "Workplace",
                     SizeFlagsVertical = SizeFlags.ShrinkBegin,
@@ -144,7 +144,7 @@ internal sealed partial class SelectionPanel
             Style.Clear(row);
             if (home != 0 && World.TryGet<Building>(new(home), out var building))
             {
-                row.AddChild(new SlotButton(Slot, "", () => Visit(home), _studio.Of(building))
+                row.AddChild(new Tile(_studio.Of(building), () => Visit(home), Slot)
                 {
                     Name = "Home",
                     SizeFlagsVertical = SizeFlags.ShrinkBegin,
@@ -182,7 +182,7 @@ internal sealed partial class SelectionPanel
     }
 
     // A face with its word below.
-    private static VBoxContainer Member(SlotButton face, string word)
+    private static VBoxContainer Member(Tile face, string word)
     {
         face.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         var label = Style.Text(word, Style.Small, Style.SoftInk);

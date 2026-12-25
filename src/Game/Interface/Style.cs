@@ -22,6 +22,7 @@ internal static class Style
     public static readonly IReadOnlyList<Color> Lines = [new("1f56b0"), new("d0700a"), new("0f9a80"), new("a8287a")];
 
     // The sizes of the letters. The title font has small letters with thin lines, so it never goes under Name.
+    public const int Mark = 13;
     public const int Small = 15;
     public const int Body = 16;
     public const int Lead = 18;
@@ -129,6 +130,9 @@ internal static class Style
         }
         return label;
     }
+
+    /// <summary>The width of a word with the font of the texts.</summary>
+    public static float WideOf(string text, int size) => ThemeDB.GetDefaultTheme().DefaultFont.GetStringSize(text, fontSize: size).X;
 
     public static Font TitleOf(int size) => size >= Head ? GreatTitle : Title;
 
