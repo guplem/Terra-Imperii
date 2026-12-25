@@ -39,7 +39,7 @@ public static class PickUps
     {
         var (recipe, gathers) = (building.Kind.Recipe, building.Kind.Gathers);
         var good = recipe?.Out ?? gathers;
-        return good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place)
+        return good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place) && Storage.Held(world, place, good) > 0
             && Storage.Room(world, place, good) < (recipe is null ? 1 : Gains.Batch(world, city, recipe))
             && StoreWork.Ready(world, city).Exists(store => Storage.Room(world, store, good) > 0);
     }

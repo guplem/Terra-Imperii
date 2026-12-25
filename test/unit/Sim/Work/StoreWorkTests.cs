@@ -3,6 +3,8 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -116,6 +118,24 @@ public sealed class StoreWorkTests
         var store = town.Building(BuildingType.Store, 20, 20);
         town.Run(60);
         Assert.Equal(1, Carriers(town, store));
+    }
+
+    [Fact]
+    public void A_place_that_is_full_for_half_a_day_calls_for_help_and_an_empty_one_does_not()
+    {
+        var town = new SmallTown();
+        town.World.Set(town.Puppet(40, 40), Needs.Fresh);
+        town.Building(BuildingType.Store, 4, 4);
+        var quarry = town.Building(BuildingType.Quarry, 30, 30, 0, (Good.Stone, 12));
+        bool Calls() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.GoodsWait);
+        town.Run(Calendar.TicksPerDay / 4);
+        Assert.False(Calls());
+        town.Run(Calendar.TicksPerDay / 2);
+        Assert.True(Calls());
+        town.Order(new FixShelf(quarry.Id, Good.Stone, 0, 0));
+        town.World.Set(quarry, new Stock(Amounts.Empty));
+        town.Run(100);
+        Assert.False(Calls());
     }
 
     [Fact]

@@ -85,7 +85,7 @@ public static class LifeWords
         .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => (item.Component.Type, item.Component.Builders)).OrderBy(group => group.Key).Select(group =>
         {
             var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
-            var places = group.Sum(item => item.Component.Kind.Jobs);
+            var places = group.Sum(item => HireSystem.Workers(world, item.Entity).Count + EffortWords.OpenJobs(world, item.Entity) is var wanted && item.Component.Role == Role.Store ? wanted : item.Component.Kind.Jobs);
             return new LifeRow(
                 Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
                 $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad

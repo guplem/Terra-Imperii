@@ -119,7 +119,7 @@ internal sealed class Openings
     public IEnumerable<Workplace> LeastUseful(Workplace needy, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || place.Workers.Count > 1))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
             .Where(item => item.Rank > rank || (!isStrict && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
