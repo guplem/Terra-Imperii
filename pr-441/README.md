@@ -9,3 +9,7 @@
 **The mouse over the food opens its goods. The tip says where the grain is**
 
 ![The mouse over the food opens its goods. The tip says where the grain is](the-mouse-over-the-food-opens-its-goods-the-tip-says-where-t-my35g4il.webp)
+
+**A test with 40 goods at 1280x720: the bar has the same signs, and three pinned goods**
+
+![A test with 40 goods at 1280x720: the bar has the same signs, and three pinned goods](a-test-with-40-goods-at-1280x720-the-bar-has-the-same-signs--my35g9mm.webp)
