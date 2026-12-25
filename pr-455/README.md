@@ -9,3 +9,7 @@
 | Before | After |
 | --- | --- |
 | ![The same well in the hand, before and after, before](the-same-well-in-the-hand-before-and-after-my3lylrt-before.webp) | ![The same well in the hand, before and after, after](the-same-well-in-the-hand-before-and-after-my3lylrt.webp) |
+
+**1280x720 with the largest letters, in Spanish**
+
+![1280x720 with the largest letters, in Spanish](1280x720-with-the-largest-letters-in-spanish-my3lysqw.webp)
