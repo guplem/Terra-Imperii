@@ -31,6 +31,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     private Good _good;
     private int _each;
     private int _page;
+    private int _version;
     private Dictionary<string, Response?> _responses = [];
 
     public bool IsOpen { get; private set; }
@@ -38,13 +39,18 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     public IReadOnlyList<MenuRow> Rows { get; private set; } = [];
 
     /// <summary>Opens the list. It is false when there is nothing to choose: then a quick click does the same.</summary>
-    public bool Open(IReadOnlyList<int> selected, int target, Position ground)
+    public bool Open(IReadOnlyList<int> selected, int target, Position ground, int version = 0)
     {
         (_selected, _target, _ground, _good, _each, _page) = ([.. selected], target, ground, Good.None, 0, 0);
+        _version = version;
         Rows = Now();
         IsOpen = Rows.Count > 1;
         return IsOpen;
     }
+
+    /// <summary>The people of the list are the selected ones, so another selection closes it.</summary>
+    /// <param name="version">The version of the selection now.</param>
+    public void Follow(int version) => _version = Math.Max(_version, version);
 
     public void Close() => (IsOpen, Rows) = (false, []);
 

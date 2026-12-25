@@ -95,4 +95,67 @@ public sealed class DeedMenuTests
         Choose("more");
         Assert.Empty(_menu.Rows.Select(row => row.Key).Where(key => key != "more").Intersect(first));
     }
+
+    private MenuRow Row(string key) => _menu.Rows.Single(row => row.Key == key);
+
+    [Fact]
+    public void The_first_row_never_turns_into_another_action()
+    {
+        _town.Building(BuildingType.Store, 30, 30);
+        var pile = Piles.Drop(_town.World, SmallTown.At(24, 24), Good.Wood, 5);
+        Open(pile);
+        Assert.StartsWith("Bring 2 logs", Row("first").Title, StringComparison.Ordinal);
+        _town.World.Destroy(pile);
+        Assert.Null(Choose("first"));
+        Assert.True(_menu.IsOpen);
+        Assert.StartsWith("Bring 2 logs", Row("first").Title, StringComparison.Ordinal);
+        Assert.Equal((true, "Not possible any more"), (Row("first").IsOff, Row("first").Result));
+        Assert.False(Row("wait").IsOff);
+    }
+
+    [Fact]
+    public void A_walk_stays_a_walk_when_the_hands_fill_up()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9));
+        Open(store);
+        Assert.Equal("Go to the store", Row("first").Title);
+
+        // The grey row becomes possible in the moment of the click. The player did not read that.
+        _town.World.Set(new(_me), new Hands(Good.Wood, 1, Good.None));
+        Assert.Null(Choose("put"));
+        Assert.Equal(("Go to the store", false), (Row("first").Title, Row("first").IsOff));
+        Assert.False(Row("put").IsOff);
+        Assert.Equal("order.carry", Choose("put")!.Response!.Text);
+    }
+
+    [Fact]
+    public void An_amount_and_a_good_stay_possible_when_the_store_gets_more()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 4));
+        Open(store);
+        Choose("take");
+        _town.World.Set(store, new Stock(Amounts.Of([.. GoodKinds.All.Where(good => GoodKinds.Of(good).Stored).Select(good => (good, 30))])));
+        _menu.Refresh();
+        Assert.False(Row("Bread").IsOff);
+        _town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 4))));
+        Choose("Bread");
+        _town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 30))));
+        _menu.Refresh();
+        Assert.False(Row("4").IsOff);
+        _town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 3))));
+        _menu.Refresh();
+        Assert.True(Row("4").IsOff);
+        Assert.False(Row("2").IsOff);
+    }
+
+    [Fact]
+    public void The_list_closes_when_the_player_selects_other_people()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 4));
+        _menu.Open([_me], store.Id, SmallTown.At(30, 30), 7);
+        _menu.Follow(7);
+        Assert.True(_menu.IsOpen);
+        _menu.Follow(8);
+        Assert.False(_menu.IsOpen);
+    }
 }
