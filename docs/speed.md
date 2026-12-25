@@ -1,15 +1,10 @@
----
-name: optimize-game
-description: Make the game faster on this computer with the built-in benchmark, with no change to features or play. Use when the person asks to optimize or speed up the game. Run it only on a real computer with a graphics card.
----
-
 # Optimize the game
 
 The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in the heaviest scene. The game must look and play the same.
 
 ## Scope
 
-- This skill changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
+- This work changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
 - No merge needs the benchmark. Other work does not wait for it.
 
 ## Steps
@@ -26,3 +21,9 @@ The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in t
 6. **Prove that it looks and plays the same.** The tests pass and the state hash is the same. Take `bun run capture` pictures of the same views before and after, and look at both.
 7. **Repeat** from step 3 until the goal is reached, or until two ideas in a row bring nothing.
 8. **Publish** each gain that you kept with the `make-change` skill and a `perf:` commit. Give the numbers before and after, and the machine, in the PR.
+
+## Measure the rules
+
+- `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
+- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
+- `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.

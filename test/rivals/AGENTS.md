@@ -1,8 +1,3 @@
----
-name: improve-rivals
-description: Make the computer players lead their cities better, with whole games that the computer plays against itself. Use when a task asks for better rivals, neighbors or computer players, or when `bun run rivals` shows that a city dies out. A cloud machine can do it.
----
-
 # Improve the computer players
 
 A rival must be interesting to live beside, not only strong. It uses the orders of a player, gets no goods as a gift, and knows nothing secret. A stronger version never means "attacks more".
