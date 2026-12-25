@@ -23,7 +23,7 @@ A new part needs its test project in the list of `scripts/check.ts`. Without tha
 ## From a click to the picture
 
 1. `Game/Play/Controls` gets the mouse, and `Pointer` finds the thing under it. A left click only selects. `Shortcuts` gets the keys, and `Play/Keys` says which action each one is. Both call `PlayState`, which has one method for each thing that a player can do.
-2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way.
+2. A command becomes an **order**, which is only data (`Sim/Orders/Order.cs`). `Play/Orders` chooses the order that fits, such as "chop this tree". The screen never changes the world in another way. The same function answers before the click: `DeedWords` makes the words from the orders, and `Preview` says when they come. `SmartClick.All` has every action of a place, and `DeedMenu` is the list of a long right click. So a new answer needs its words in `DeedWords.Rows`.
 3. In the next tick, `OrderCheck` accepts or refuses it. A refusal has a reason, and the player reads that reason.
 4. The world runs ten ticks in a second. Its **systems** run one after another and change **components** of entities.
 5. `GameClock` keeps the last two ticks. The views (`CityView`, `PeopleView`, `GoodsView`) draw a moment between both, so movement is smooth. People move in each picture. The other views look at `world.Revision<T>()` and work only after a change.

@@ -106,11 +106,11 @@ move 690,235
 wait 0.4
 shot bring.png
 expect tells:Bring_2_logs_to...
-look Hut:3
-move Hut:3
+look newest-site
+move newest-site
 wait 0.4
 expect tells:Bring_2_logs_to_this_site
-click Hut:3
+click newest-site
 expect mode:Normal
 expect answer:order.carry
 key Space
@@ -121,7 +121,7 @@ key Space
 
 # A site: who builds and who carries.
 move 690,235
-move Hut:3
+move newest-site
 wait 0.4
 expect tells:Build:_Hut
 shot site.png
@@ -134,7 +134,7 @@ click free-hands
 shift-click other-person
 move tree
 wait 0.4
-expect tells:Cut_2_trees
+expect tells:Then_2_people_bring
 shot group.png
 
 # "Give work" says the same words.
@@ -142,4 +142,4 @@ key R
 move ground:0,20
 move tree
 wait 0.4
-expect tells:Cut_2_trees
+expect tells:Then_2_people_bring
