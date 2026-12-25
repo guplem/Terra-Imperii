@@ -7,3 +7,7 @@
 **The way back to the start menu, in true time**
 
 ![The way back to the start menu, in true time](the-way-back-to-the-start-menu-in-true-time-my2f165n.webp)
+
+**The curtain: the map of the land, a tip and the bar**
+
+![The curtain: the map of the land, a tip and the bar](the-curtain-the-map-of-the-land-a-tip-and-the-bar-my2f1c2t.webp)
