@@ -178,7 +178,10 @@ internal sealed partial class NoticePlate : PanelContainer
         _sign = picture is null ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
         AddChild(Style.Row((int)Gap, picture ?? _sign!, _text, _arrow));
         _around = (picture?.CustomMinimumSize.X ?? SignSize) + ArrowSize + (2 * (Side + Gap));
-        TipLayer.For(this, () => new(_text.Text == _notice?.Text ? "" : _notice?.Text ?? ""));
+
+        // A plate that says all has no tip.
+        MouseEntered += () => TipLayer.Show(_text.Text == _notice?.Text ? null : () => new(_notice?.Text ?? ""), this);
+        MouseExited += () => TipLayer.Show(null, this);
     }
 
     /// <summary>Where it goes in the stack.</summary>
