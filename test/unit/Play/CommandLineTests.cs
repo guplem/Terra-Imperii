@@ -2,6 +2,7 @@ using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Goods;
 using Terra.Sim.Tests;
 using Terra.Sim.Work;
