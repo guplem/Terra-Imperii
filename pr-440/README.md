@@ -7,3 +7,7 @@
 **One click opens a line. The lower mark is the least, the upper mark is the most.**
 
 ![One click opens a line. The lower mark is the least, the upper mark is the most.](one-click-opens-a-line-the-lower-mark-is-the-least-the-upper-my36ecd8.webp)
+
+**A bakery stops at 24 loaves, because the player moved the mark.**
+
+![A bakery stops at 24 loaves, because the player moved the mark.](a-bakery-stops-at-24-loaves-because-the-player-moved-the-mar-my36ehsa.webp)
