@@ -5,6 +5,7 @@
 #include "dug.gdshaderinc"
 #include "fords.gdshaderinc"
 #include "wet.gdshaderinc"
+#include "gifts.gdshaderinc"
 #ifdef HAS_DITCHES
 #include "res://Water/ditch.gdshaderinc"
 #endif
@@ -132,6 +133,7 @@ void fragment() {
 
 	color = with_water_help(color, place.xz, (1.0 - stone) * (1.0 - beach) * (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
+	color = with_gifts(color, place.xz, (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
 
 	// Near the camera, each face shows a little, as in cut paper.
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));

@@ -36,11 +36,14 @@ internal sealed class Woods(Ways ways)
     }
 
     /// <summary>The land where the camp may cut. The trees of a neighbor stay, unless the camp itself stands on that land.</summary>
-    public static Func<Cell, bool> FreeFor(World world, Entity camp, KnownBorders borders)
+    public static Func<Cell, bool> FreeFor(World world, Entity camp, KnownBorders borders) =>
+        FreeFor(world, Ownership.Of(world, camp), Cell.Of(world.Get<Building>(camp).Middle), borders);
+
+    /// <summary>The same for the plan of a camp of this city.</summary>
+    public static Func<Cell, bool> FreeFor(World world, int own, Cell middle, KnownBorders borders)
     {
-        var own = Ownership.Of(world, camp);
         var territory = borders.For(world, own);
-        var host = territory.Host(world, camp);
+        var host = territory.At(world, middle);
         return cell => territory.At(world, cell) is not { } holder || holder == own || holder == host;
     }
 

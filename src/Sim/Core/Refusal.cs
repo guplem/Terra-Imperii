@@ -104,4 +104,7 @@ public enum Refusal : byte
 
     /// <summary>Nobody can work or rest in deep water.</summary>
     InDeepWater,
+
+    /// <summary>A well finds nothing here. See <c>Sim.Water.GroundWater</c>.</summary>
+    NoGroundWater,
 }

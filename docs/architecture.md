@@ -237,6 +237,15 @@ To add a choice:
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
 
+## A building that needs something from the land
+
+`Sim/Buildings/LandGifts` answers what a place gives: a reason why the building cannot stand there, the speed of the work in percent, and the work to build it. `Placement`, the mayor, `ActionRules` and the words ask it.
+
+1. Ground that stays the same, such as the water below a well: a pure function of the land, as `Sim/Water/GroundWater`. Then no save changes.
+2. Things that the people use up, such as trees: count them as `Sim/Work/WoodNear` does. Such a building fits everywhere, and the words say how much is near.
+3. `Play/Build/GiftPicture`: a value of `LandWish` and its picture, from 0 to 255 for each place. `Game/Land/GiftView` has its two colors, and `gifts.gdshaderinc` draws them on the ground.
+4. `Play/Words/LandWords`: the line for the pointer and the panel.
+
 ## Add a material in the ground
 
 A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its heart. The land knows the zone and the richness of each corner (`Land.ZoneAt`, `Land.RichnessAt`). `Digging` answers all questions about a place: how fast, how much, and where next. `DigRights` says which zones a city can use, and `DigTalks` what a neighbor asks. Both know only the quarries of others that somebody saw.

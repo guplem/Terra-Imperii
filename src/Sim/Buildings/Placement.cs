@@ -1,7 +1,6 @@
 using Terra.Sim.Civilizations;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -48,10 +47,10 @@ public static class Placement
                 return ground;
             }
         }
-        var digs = Digging.Check(world, land, building);
-        if (digs != Refusal.None)
+        var needs = LandGifts.Problem(world, land, building);
+        if (needs != Refusal.None)
         {
-            return digs;
+            return needs;
         }
         var (low, high) = HeightRange(land, building);
         if (high - low > kind.MostRise)

@@ -171,7 +171,9 @@ internal sealed partial class PointerWords : Control
             : _trees > 0 ? Texts["place.trees", _trees]
             : Texts["place.fits"];
         _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null && !_placer.HasNoWay ? Style.Good : Style.Care);
-        _ground.Text = draft.Fits ? DigWords.Ground(_play.World, Texts, draft.Building) ?? "" : "";
+        var land = draft.Fits ? LandWord.Of(_play.World, Texts, draft.Building, _play.Wood) : null;
+        _ground.Text = land?.Text ?? "";
+        _ground.AddThemeColorOverride("font_color", land?.IsGood == false ? Style.Care : Style.Good);
         _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
 
         // The price of this plan, because a longer bridge needs more.

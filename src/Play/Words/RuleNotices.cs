@@ -19,6 +19,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
+using Terra.Sim.Water;
 
 namespace Terra.Play.Words;
 
@@ -29,6 +30,9 @@ internal static class RuleNotices
     private const int GoodNews = 120 * World.TicksPerSecond;
     private const int SadNews = 300 * World.TicksPerSecond;
     private const int Kept = Calendar.TicksPerDay;
+
+    /// <summary>A well so near is a help for a home, in millimetres.</summary>
+    internal const int WellReach = 60_000;
 
     /// <summary>The problems that go on.</summary>
     public static IEnumerable<Notice> Problems(World world, Texts texts)
@@ -47,8 +51,8 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
         (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
-        // The end of a zone is years away, so the city hears of it once in a year. An empty quarry is a short word each day.
-        (notice.Kind == NoticeKind.LittleLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
+        // The end of a zone or of a wood is far away, so the city hears of it once in a year. An empty quarry is a short word each day.
+        (notice.Kind is NoticeKind.LittleLeftToDig or NoticeKind.FewTrees && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
         (notice.Kind == NoticeKind.NothingLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews) ||
         ((notice.Kind == NoticeKind.HomesFull || (notice.Kind == NoticeKind.FewClothes && notice.Severity == Severity.Info)) && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
 
@@ -117,6 +121,11 @@ internal static class RuleNotices
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             _ => texts[notice.Key, notice.Count],
         };
+        // A well near these homes would find nothing, so the way out is another place for the homes.
+        if (notice.Kind == NoticeKind.WaterFar && help is not null && !GroundWater.IsAround(world, notice.At, WellReach))
+        {
+            (help, text) = (null, $"{text}. {texts["notice.help.no-water"]}");
+        }
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key)
@@ -198,7 +207,7 @@ internal static class RuleNotices
         BuildingType? help = kind switch
         {
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
-            NoticeKind.NoTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
+            NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone) ? null : people.First(Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
