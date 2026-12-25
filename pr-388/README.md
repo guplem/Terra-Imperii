@@ -7,3 +7,7 @@
 **The installer in PowerShell with 80 columns**
 
 ![The installer in PowerShell with 80 columns](the-installer-in-powershell-with-80-columns-my26nu6r.webp)
+
+**The installer in a wide Linux terminal, with one common beat**
+
+![The installer in a wide Linux terminal, with one common beat](the-installer-in-a-wide-linux-terminal-with-one-common-beat-my28mcih.webp)
