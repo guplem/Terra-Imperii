@@ -52,7 +52,7 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
         }
         if (needs.Water < Satisfied)
         {
-            var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Type == BuildingType.Well);
+            var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Role == Role.Water);
             _ = (well != default && Offer(new(Deed.Drink, well.Id), texts["hand.Drink"], at, needs.Water))
                 || Offer(new(Deed.Drink), texts["hand.Drink"], at, needs.Water);
         }

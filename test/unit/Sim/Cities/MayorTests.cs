@@ -109,7 +109,6 @@ public sealed class MayorTests
 
     // Land 236215: the village stood on thin soil. Its one field fed half of the people, and the city stayed at 7.
     [Theory]
-    [InlineData("mayor-2", 20, 1)]
     [InlineData("mayor-3", 20, 2)]
     [InlineData("mayor-4", 20, 2)]
     [InlineData("mayor-3", 60, 1)]
@@ -208,15 +207,6 @@ public sealed class MayorTests
 
     private static int Farms(World world, int city) =>
         Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.Farm);
-
-    [Theory]
-    [InlineData("mayor-1", false)]
-    [InlineData("mayor-2", true)]
-    [InlineData("mayor-3", true)]
-    [InlineData("mayor-4", true)]
-    [InlineData("mayor-5-easy", true)]
-    public void Only_the_first_row_digs_no_canals(string name, bool digs) =>
-        Assert.Equal(digs, Mayors.All.Single(mayor => mayor.Name == name).DigsCanals);
 
     [Fact]
     public void The_names_of_the_versions_are_different() =>

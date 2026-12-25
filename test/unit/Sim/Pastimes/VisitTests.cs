@@ -74,7 +74,7 @@ public sealed class VisitTests
     [Fact]
     public void A_visit_lasts_over_the_winter_and_then_it_fades()
     {
-        var temple = PastimeKinds.In(default, BuildingType.Temple)!;
+        var temple = PastimeKinds.In(default, Role.Temple)!;
         int After(int days) => Joys.Value(new(MoodCause.Temple, 0, 10), temple, (long)days * Day / 2);
         Assert.Equal([15, 15, 9, 4, 0, 0], ((int[])[0, 7, 8, 9, 10, 40]).Select(After));
     }
@@ -82,7 +82,7 @@ public sealed class VisitTests
     [Fact]
     public void A_far_market_helps_less_and_the_reason_says_so()
     {
-        var market = PastimeKinds.In(default, BuildingType.Market)!;
+        var market = PastimeKinds.In(default, Role.Market)!;
         int From(int metres) => Joys.Value(new(MoodCause.Market, 0, metres), market, 0);
         Assert.Equal([10, 10, 7, 4], ((int[])[20, 130, 195, 260]).Select(From));
 
@@ -180,7 +180,7 @@ public sealed class VisitTests
     public void Each_visitor_has_an_own_place_and_a_full_market_takes_nobody_more()
     {
         var (town, market) = Around(BuildingType.Market, 40);
-        var kind = PastimeKinds.In(default, BuildingType.Market)!;
+        var kind = PastimeKinds.In(default, Role.Market)!;
         var most = 0;
         for (var i = 0; i < 3_000; i++)
         {

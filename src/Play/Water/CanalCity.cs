@@ -47,7 +47,7 @@ public sealed class CanalCity(World world)
         _seen = now;
         var ready = world.All<Channel>().ToDictionary(item => world.Get<Building>(item.Entity).Entrance, item => item.Component);
         // The rules look at the water some ticks after the end of the work. Until then, the cell is no site and no canal.
-        var sites = world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance)
+        var sites = world.All<Building>().Where(item => item.Component.Role == Role.Canal).Select(item => item.Component.Entrance)
             .Where(cell => !ready.ContainsKey(cell)).ToHashSet();
         var isNew = isFirst || !sites.SetEquals(Sites) || ready.Count != Ready.Count || ready.Any(item => !Ready.TryGetValue(item.Key, out var old) || old != item.Value);
         if (isNew)
@@ -56,9 +56,9 @@ public sealed class CanalCity(World world)
             _near = [.. ready.Keys.Concat(sites).Select(BlockOf).Distinct().SelectMany(at => Enumerable.Range(0, 9).Select(i => (at.C + (i % 3) - 1, at.R + (i / 3) - 1)))];
         }
 
-        var buildings = _near.Count == 0 ? [] : world.All<Building>().Where(item => item.Component.Type != BuildingType.Canal && item.Component.Cells().Any(IsNear)).ToList();
+        var buildings = _near.Count == 0 ? [] : world.All<Building>().Where(item => item.Component.Role != Role.Canal && item.Component.Cells().Any(IsNear)).ToList();
         var firm = buildings.SelectMany(item => item.Component.Cells()).ToHashSet();
-        var roads = buildings.Where(item => item.Component.Type == BuildingType.Road && !world.Has<Site>(item.Entity)).Select(item => item.Component.Entrance).ToHashSet();
+        var roads = buildings.Where(item => item.Component.Role == Role.Road && !world.Has<Site>(item.Entity)).Select(item => item.Component.Entrance).ToHashSet();
         List<Field> fields = _near.Count == 0 ? [] : [.. world.All<Field>().Select(item => item.Component).Where(field => field.Cells.Any(IsNear))];
         if (!isNew && firm.SetEquals(Firm) && roads.SetEquals(Roads) && fields.SequenceEqual(Fields))
         {

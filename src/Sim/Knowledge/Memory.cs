@@ -98,6 +98,6 @@ public static class Memory
         }
     }
 
-    private static bool Stands(World world, int city, Piece piece) => Books.Opens(Culture.Of(world, city), PieceKinds.Of(piece)) is { } design
-        && Ownership.All<Building>(world, city).Any(item => item.Component.Type == design.Type && item.Component.Builders == (design.People ?? Culture.Of(world, city)) && !world.Has<Site>(item.Entity));
+    private static bool Stands(World world, int city, Piece piece) => Books.Opens(Culture.Of(world, city), PieceKinds.Of(piece)).Any(design =>
+        Ownership.All<Building>(world, city).Any(item => item.Component.Type == design.Type && item.Component.Builders == (design.People ?? Culture.Of(world, city)) && !world.Has<Site>(item.Entity)));
 }

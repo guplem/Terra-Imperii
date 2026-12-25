@@ -36,7 +36,7 @@ internal static class FightClick
         {
             return new(Answer.Guard, "order.escort", [.. soldiers.Where(id => id != target).Select(id => new StartDuty(id, DutyKind.Escort, target, new([])))]);
         }
-        return kind.Thing == Thing.None || kind.IsForeign || kind is { Thing: Thing.Building, Type: Sim.Buildings.BuildingType.Road }
+        return kind.Thing == Thing.None || kind.IsForeign || kind is { Thing: Thing.Building, Role: Sim.Buildings.Role.Road }
             ? Go(soldiers, place)
             : null;
     }

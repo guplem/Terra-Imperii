@@ -110,12 +110,12 @@ internal sealed class Openings
             return Rank.Last;
         }
         // Practice feeds and warms nobody. So it gets only free hands, except when the player wants more of it.
-        if (place.Building.Type == BuildingType.TrainingGround && place.Effort != Effort.More)
+        if (place.Building.Role == Role.Training && place.Effort != Effort.More)
         {
             return Rank.Last;
         }
         var isFirst = before == 0;
-        if (place.IsShort && isFirst && _all.All(other => other == place || other.Building.Type != place.Building.Type || other.Workers.Count == 0 || !HasWork(other)))
+        if (place.IsShort && isFirst && _all.All(other => other == place || other.Building.Role != place.Building.Role || other.Workers.Count == 0 || !HasWork(other)))
         {
             return Rank.FirstOfShort;
         }
@@ -128,10 +128,10 @@ internal sealed class Openings
     // The look at the trees and the plots takes time, and most of the time all jobs are full.
     private bool HasWork(Workplace place) => _hasWork.TryGetValue(place.Entity.Id, out var known)
         ? known
-        : _hasWork[place.Entity.Id] = place.Building.Type switch
+        : _hasWork[place.Entity.Id] = place.Building.Role switch
         {
-            BuildingType.WoodCamp => _woods.HasTree(_world, place.Entity),
-            BuildingType.Farm => Supply.HasFieldWork(_world, place.Entity),
+            Role.Wood => _woods.HasTree(_world, place.Entity),
+            Role.Farm => Supply.HasFieldWork(_world, place.Entity),
             _ => Digging.HasLeft(_world, place.Building),
         };
 }

@@ -33,7 +33,7 @@ internal static class OrderFormat
                 Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders));
                 break;
             case PlaceFarm farm:
-                Start(to, 2, farm.Column, farm.Row, farm.Turn);
+                Start(to, 2, (int)farm.Type, farm.Column, farm.Row, farm.Turn);
                 Cells(to, farm.Field);
                 break;
             case PlaceRoad road:
@@ -132,7 +132,7 @@ internal static class OrderFormat
         return kind switch
         {
             1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from)),
-            2 => new PlaceFarm(from.Int(), from.Int(), from.Int(), Cells(from)),
+            2 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Field: Cells(from)),
             3 => new PlaceRoad(Cells(from)),
             4 => new CancelSite(from.Int()),
             5 => new Demolish(from.Int()),

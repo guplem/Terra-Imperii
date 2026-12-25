@@ -238,7 +238,7 @@ A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
 The rules read a good from its row, and a test names each place that is missing. A rule about one special thing still names it, such as the fire and its wood.
 
-1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
+1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the group (food, building, raw material, tools or arms), the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. `test/unit/Goods` adds such a row and plays with it.
 2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, and `life.chart.*` for food. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
 4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it.
@@ -257,11 +257,12 @@ The rules ask for a work, such as "a store", and never for a Roman store. So the
 
 Three rules keep the systems few:
 
+- **Same work, better building:** another type with the same `Role` and a higher `Stage`. See "Add a building".
 - **Same work, other look:** the same type and the same good, with another model and word. Maize is `Grain` with the word and the form of maize.
 - **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipe = ... } }`.
-- **New work:** a new type or a new good. The others do not have it, and their files do not change.
+- **New work:** a new type with a new `Role`, or a new good. The others do not have it, and their files do not change.
 
-`PeopleKind.FoodChain` finds the way from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a hut, a store, a wood camp, a quarry, a farm, a well and a road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
+`PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.
 
 What the parts do:
 
@@ -276,9 +277,20 @@ What the parts do:
 
 ## Add a building
 
-To see all places, search for `BuildingType.Bakery`.
+**Each building has a role, a stage and its materials.** They are columns of its row:
 
-1. `Sim/Buildings/BuildingKinds.cs`: the name and its row. A workplace that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
+- **`Role`** says what it is for the city, such as `Home`, `Store` or `Farm`. The rules, the texts and the planner of the computer cities ask for the role: `building.Role`, `people.All(role)` and `people.First(role)`. So a role can have many buildings, and a second farm is only a row. `RoleTests` refuses a rule that names one building.
+- **`Stage`** is a label from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village and the goals use the simplest one, and a computer city takes the best one that it can pay.
+- **`Cost`** has the materials. The people must make each good of it, or `PeopleTests` fails.
+- A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres.
+
+**One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. It needs a role of its own. Only a farm can have another crop, and then it does not count for the food.
+
+**A second building for an old role** needs steps 1 to 4 and no change in `src/Sim` outside of the tables. `test/unit/Goods` adds a farm, a store and a home in this way, and a city lives with them. A road and a canal are different: their orders name no building, so the city makes the simplest one \*.
+
+To see all places, search for `BuildingType.Bakery`, and for a new role also for `Role.Kitchen`.
+
+1. `Sim/Buildings/BuildingKinds.cs`: the name and its row, with a `Role` and a `Stage`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
 4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
@@ -301,7 +313,7 @@ People visit it when nothing needs them, and the visit makes them happier.
 ## Add a piece of knowledge
 
 1. `Sim/Knowledge/Piece.cs`: the name, at the end of the list.
-2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens = BuildingType.Market` opens the market of each people. `Opens = new(BuildingType.Temple, Civilization.Rome)` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
+2. `Sim/Knowledge/PieceKinds.cs`: what it gives, in one row for all peoples. `Opens` is a list, so one piece can open several buildings. `Opens = [BuildingType.Market]` opens the market of each people. `Opens = [new(BuildingType.Temple, Civilization.Rome)]` also says who invented it. A people with this piece in its own book builds its own temple. A city that heard of it from others builds the Roman one. So peoples can share bricks and the arch, and a building opens with any of its pieces.
 3. The book of each people that can find it alone, such as `Sim/Knowledge/RomanBook.cs`: how they learn it. `Lessons` must not be 0, because the school is the only way that each city has. The row also says what the piece needs, and which work or trade teaches it.
 4. A new kind of gain: `Gain` in `Piece.cs`, `Gains.Shown` (the number that the player reads), and the rule that uses it. For a kind of work, `Gains.OfWork` is that rule. `Gains.IsFor` says which peoples have a use for it. Its text is `gain.<Name>` in `en.json` and `es.json`.
 5. `Play/Words/en.json` and `es.json`: its name, such as `piece.Mortar`. The files of a people, such as `en/rome.json`, have `learned.<People>.<Type>` for its building. The rest of its text comes from the table (`Play/Knowledge/KnowledgeWords.cs`).
@@ -314,17 +326,18 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 
 `Play/Wishes` finds what comes after the goals. A goal that the city must learn first waits, so the wishes also come then. A wish changes nothing in the world, so it is not a rule, and the save keeps only its key in the header.
 
-1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the building, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
+1. `Play/Wishes/PeopleWishes.cs`: a row in `Kinds` (the role, the reason of the mood that it gives, and how many homes must ask), its line in `Has` and in `Helps`. The search asks `Placement.Check`, so a people never wishes for a building that it does not know.
 2. `Play/Words/en.json` and `es.json`: `wish.<building>`, `.words` and `.thanks`. `PeopleWishTests` names a missing one.
 
 ## Add a wish of a computer city
 
 A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
 
-- **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(BuildingType.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
+- **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(Role.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
+- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces only its homes: a simple temple stays \*.
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
-- **A home** needs no row. The city takes the home with the most `Comfort` in `HomeKinds` that it knows and can pay.
+- **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.
 - **A building that waits for knowledge** needs nothing more. The city learns its piece in the school, the wish with the most points first.
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.

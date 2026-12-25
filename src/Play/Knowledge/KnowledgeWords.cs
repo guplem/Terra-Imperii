@@ -78,14 +78,16 @@ public static class KnowledgeWords
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
     public static string Gives(World world, Texts texts, PieceKind kind)
     {
-        if (Books.Opens(Culture.Of(world), kind) is { } design)
+        if (Books.Opens(Culture.Of(world), kind) is { Count: > 0 } designs)
         {
-            return texts["knowledge.opens", BuildingWords.Name(texts, design)];
+            return texts["knowledge.opens", Names(texts, designs)];
         }
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
         return texts[$"gain.{kind.Gain}", Gains.Shown(kind.Gain, before, Culture.Of(world)), Gains.Shown(kind.Gain, before + kind.Percent, Culture.Of(world))];
     }
+
+    private static string Names(Texts texts, IReadOnlyList<Design> designs) => string.Join(texts["and"], designs.Select(design => BuildingWords.Name(texts, design)));
 
     /// <summary>Who brought a piece and how. The words outlive the person.</summary>
     public static string Story(World world, Texts texts, Learning piece)
@@ -104,7 +106,7 @@ public static class KnowledgeWords
         {
             case NoticeKind.Learned when known.Where(item => item.IsKnown).MaxBy(item => item.At) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
-                var gives = Books.Opens(Culture.Of(world), kind) is { } design ? texts["knowledge.now", BuildingWords.Name(texts, design)] : Gives(world, texts, kind);
+                var gives = Books.Opens(Culture.Of(world), kind) is { Count: > 0 } designs ? texts["knowledge.now", Names(texts, designs)] : Gives(world, texts, kind);
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
@@ -156,7 +158,7 @@ public static class KnowledgeWords
         {
             // Only what is missing: other ways and an old knowledge already filled a part.
             var lessons = Learning.StepsLeft(progress, row.Lessons);
-            var lesson = BuildingKinds.Of(BuildingType.School, Culture.Of(world)).Recipe!.In;
+            var lesson = Culture.PeopleOf(world).Of(Culture.PeopleOf(world).First(Role.School)).Recipe!.In;
             var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons));
             ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
             if (row.Practice > 0)

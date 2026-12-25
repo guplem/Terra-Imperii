@@ -145,8 +145,14 @@ public sealed class GrowthWordTests
     [Fact]
     public void Each_workplace_of_the_food_of_each_people_has_a_repair() =>
         Assert.All(
-            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain from state in "none site empty few more".Split(' ') select $"growth.advice.{type}.{state}",
+            from people in Enum.GetValues<Civilization>() from type in PeopleKinds.Of(people).FoodChain.Select(PeopleKinds.Of(people).First) from state in "none site empty few more".Split(' ') select $"growth.advice.{type}.{state}",
             key => Assert.True(English.Has(key), key));
+
+    [Fact]
+    public void Each_home_that_is_larger_than_the_simplest_one_has_its_advice() =>
+        Assert.All(
+            Enum.GetValues<Civilization>().Select(PeopleKinds.Of).SelectMany(people => people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > people.Of(people.First(Role.Home)).Home!.Beds)),
+            type => Assert.True(English.Has($"growth.advice.large-home.{type}"), $"{type}"));
 
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]

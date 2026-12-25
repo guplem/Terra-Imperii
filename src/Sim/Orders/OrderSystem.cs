@@ -135,17 +135,23 @@ public sealed class OrderSystem(Ways ways) : ISystem
     private static Refusal Choose(World world, int city, ChooseEffort choose)
     {
         // The same building can have jobs in one people and none in another.
-        if (Culture.PeopleOf(world, city).Of(choose.Type).Jobs == 0)
+        var people = Culture.PeopleOf(world, city);
+        if (people.Of(choose.Type).Jobs == 0)
         {
             return Refusal.Malformed;
         }
-        Efforts.Choose(world, city, choose.Type, choose.Effort);
+
+        // More work on the fields counts for each kind of farm. So a building that comes later follows the same choice.
+        foreach (var type in people.All(BuildingKinds.RoleOf(choose.Type)).Append(choose.Type).Distinct())
+        {
+            Efforts.Choose(world, city, type, choose.Effort);
+        }
         return Refusal.None;
     }
 
     private static Refusal Place(World world, PlaceBuilding order, int city)
     {
-        if (order.Type == BuildingType.Farm || BuildingKinds.IsOpen(order.Type))
+        if (BuildingKinds.RoleOf(order.Type) == Role.Farm || BuildingKinds.IsOpen(order.Type))
         {
             return Refusal.WrongPlace;
         }
@@ -175,7 +181,11 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
     private static Refusal Farm(World world, PlaceFarm order, int city)
     {
-        var building = Culture.Plan(world, BuildingType.Farm, order.Column, order.Row, order.Turn, city);
+        if (BuildingKinds.RoleOf(order.Type) != Role.Farm)
+        {
+            return Refusal.WrongPlace;
+        }
+        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city);
         var refusal = Farms.Check(world, building, order.Field, city);
         if (refusal == Refusal.None)
         {
@@ -190,7 +200,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         var placed = false;
         foreach (var cell in order.Cells)
         {
-            var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
+            var road = Culture.First(world, Role.Road, cell.C, cell.R, 0, city);
             var refusal = Placement.Check(world, road, city);
             if (refusal == Refusal.None)
             {

@@ -120,11 +120,11 @@ public static class BuildingWords
         {
             return texts["state.output-full", texts[$"good.{recipe.Out}"]];
         }
-        if (building.Type == BuildingType.School && Schools.Subject(world, Ownership.Of(world, entity)) is null)
+        if (building.Role == Role.School && Schools.Subject(world, Ownership.Of(world, entity)) is null)
         {
             return texts["state.school-done"];
         }
-        if (building.Type == BuildingType.School
+        if (building.Role == Role.School
             && GoodKinds.All.FirstOrDefault(good => recipe.In[good] > 0 && !Schools.MayTake(world, entity, good)) is var first and not Good.None)
         {
             return texts["state.school-waits", texts[$"good.{first}"]];

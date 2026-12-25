@@ -12,11 +12,11 @@ public sealed class PieceKind(Piece piece, Realm realm)
     public Realm Realm => realm;
 
     /// <summary>
-    /// The building that it opens, or null, and the people who invented it. A people with the piece in its own book builds
+    /// The buildings that it opens, and the people who invented each one. A people with the piece in its own book builds
     /// it in its own way, and a city that learned it from others builds it as the inventors do. Without inventors, only the
     /// own way exists. Several pieces can open one building. See <see cref="Books.Opens"/>.
     /// </summary>
-    public Design? Opens { get; init; }
+    public IReadOnlyList<Design> Opens { get; init; } = [];
 
     /// <summary>The number that it makes better, or None.</summary>
     public Gain Gain { get; init; }

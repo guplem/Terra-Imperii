@@ -110,7 +110,7 @@ public sealed class MoodSystem : ISystem
             return;
         }
         var home = new Entity(resident.Home);
-        var comfort = HomeKinds.Of(world.Get<Building>(home).Type)!.Comfort;
+        var comfort = world.Get<Building>(home).Kind.Home!.Comfort;
         if (comfort > 0)
         {
             add(MoodCause.GoodHome, comfort);

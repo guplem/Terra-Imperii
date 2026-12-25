@@ -26,10 +26,10 @@ internal static class PlanTable
         new(Want.Meals, 64) { First = 50, Fear = Fear.Hunger, FearPoints = 20, PeopleForOne = 45 },
         new(Good.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40, Taste = Trait.Greedy },
         new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
-        new(BuildingType.Store, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
-        new(BuildingType.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
-        new(BuildingType.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
-        new(BuildingType.School, 47) { From = schoolFrom },
+        new(Role.Store, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
+        new(Role.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
+        new(Role.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
+        new(Role.School, 47) { From = schoolFrom },
         new(Good.Clothes, 22) { From = 55 },
     ];
 }

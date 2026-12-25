@@ -28,7 +28,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
         {
             foreach (var (entity, building) in world.All<Building>())
             {
-                if (building.Type == BuildingType.Sheepfold && Storage.IsReady(world, entity) && !world.Has<Flock>(entity))
+                if (building.Role == Role.Herd && Storage.IsReady(world, entity) && !world.Has<Flock>(entity))
                 {
                     // They come with half of their wool.
                     world.Set(entity, new Flock(Flocks.Sheep, building.Middle, Flocks.FullFleece / 2, world.Now, -1, 0));
@@ -75,7 +75,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
         foreach (var (entity, building) in world.All<Building>())
         {
             // The flock is wide, so the first sheep drink before its middle is at the well.
-            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity)
+            if (building.Role == Role.Water && Storage.IsReady(world, entity)
                 && Math.Max(Math.Abs(building.Entrance.C - cell.C), Math.Abs(building.Entrance.R - cell.R)) <= 1 + (Behind / Land.CellSize))
             {
                 return true;

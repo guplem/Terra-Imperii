@@ -26,6 +26,8 @@ A civilization is one definition in `src/Play/Civilizations/<Name>.cs`, its line
 | Its own name          | `civilization.<Name>` in `src/Play/Words/en/<name>.json` and `es/<name>.json`, for the page of a new game                                                                                                                                                                         | A test needs it                                            |
 | Buildings             | `Peoples/<Name>.cs` lists each building that they make. One that is not there does not exist for them: not in the menu, the goals or the achievements. `Models` in the definition has the models, from `art/buildings/<name>/`. A test compares each size with its site           | Yes                                                        |
 | Their own way         | In the same list, a building can change its site, cost, jobs or recipe. A new size changes saved cities, so choose it before a player can                                                                                                                                         | No, the shared row stays                                   |
+| Role and stage        | Each building has a `Role` and a `Stage` in `src/Sim/Buildings/BuildingKinds.cs`. "The stages and roles of each people" below says which building does which role. A people changes the stage in its own list                                                                     | A test needs both                                          |
+| Group of a good       | `Group` in `src/Sim/Goods/Good.cs`: food, building, raw material, tools or arms                                                                                                                                                                                                   | A test needs it                                            |
 | Names of the neighbor | The towns in `Peoples/<Name>.cs`                                                                                                                                                                                                                                                  | A test needs one                                           |
 | Places inside a home  | The markers `Bed1`, `Mat1`, `Seat1` and `Smoke` in the script of the model. Look at a family at night and at a meal                                                                                                                                                               | A test needs a bed or a mat for each person, and two seats |
 | Places of the goods   | The markers of the model, such as `StockGrain_6x3x2_each3`: one for each good that it keeps. `art/buildings/AGENTS.md` explains the names. They must not go through its things or fill its door. When a model needs a free strip beside its walls, it has `Corner1` and `Corner2` | Yes, for the walls and the room. Look at the way in        |
@@ -123,11 +125,33 @@ An elephant is a row of the carriers, with a body of its own. To catch a wild on
 - **Ration tablets** and **Water bellows** are pieces of their own, and no other use of weights or of the water wheel.
 - **What a piece needs** is in the book of each people. Where a needed piece is missing, the book leaves it out. So the crane does not need the arch in Greece, and the calendar does not need writing for the Celts.
 
+### The stages and roles of each people
+
+A **role** is what a building is for the city. A **stage** is how far the craft is. Rome has five stages: straw and mud, timber and clay, brick, cut stone and iron, the rich city. Another people can have fewer stages, or other materials in them. An agent chose the stages from the handbooks, so check them when you make a people.
+
+| People       | Stages                                                                               | Homes, the simplest first               | Store               | Food                   | Water                   | Temple                  |
+| ------------ | ------------------------------------------------------------------------------------ | --------------------------------------- | ------------------- | ---------------------- | ----------------------- | ----------------------- |
+| Rome         | 1 straw and mud, 2 timber and clay, 3 brick, 4 cut stone and iron, 5 rich            | Hut, brick house                        | Store               | Mill, bakery           | Well                    | Temple                  |
+| Egypt        | 1 reed and mud, 2 and 3 mud brick (few trees, no fired brick), 4 stone, 5 rich       | Village house, villa                    | Paired silos        | Bakery and brewery     | Well with shaduf        | Temple                  |
+| Carthage     | 1 to 3 mud brick and timber, 4 stone, 5 rich                                         | Town house, sea wall mansion            | Ship gear store     | Bread yard             | Cistern                 | Temple                  |
+| Greece       | 1 straw and mud, 2 timber, 3 mud brick and tile, 4 stone and iron, 5 rich            | Courtyard house, porch house            | Oil press and store | Bakery                 | Fountain house          | Temple                  |
+| Celts        | 1 straw and mud, 2 timber and clay, 4 timber with stone and iron. No brick           | Small house, large house                | Grain stores        | Quern house            | Farm well, town basin   | Sanctuary               |
+| Kush         | 1 withy and straw, 2 mud brick, 3 fired brick, 4 stone and iron, 5 rich              | Withy hut, mud-brick house, tower house | Storehouse          | Griddle kitchen        | Rain reservoir          | Temple                  |
+| Aksum        | 1 thatch, 2 stone and timber, 4 cut stone and iron, 5 rich. No brick                 | Thatched hut, town house, stepped house | Jar cellar          | Bread kitchen          | Reservoir               | Open holy place, church |
+| Persia       | 1 and 2 mud brick, 3 glazed brick, 4 stone and iron, 5 rich                          | Mud-brick house, garden mansion         | Granary             | Bakery and brewery     | Qanat                   | Hall of three altars    |
+| Maurya India | 1 mud and thatch, 2 timber, 3 brick, 4 stone and iron, 5 rich                        | Village home, rich home                 | Storehouse          | Shop street            | Ring well               | Shrine, stupa           |
+| Han China    | 1 earth and thatch, 2 timber and earth, 3 brick and tile, 4 cast iron, 5 rich        | Farm home, courtyard house              | Granary             | Mill and steam kitchen | Well                    | Mountain shrine         |
+| Mali         | 1 earth and straw, 2 and 3 earth layers, 4 iron tools, 5 rich. No cut stone          | Round house, court house                | Granary             | In the home            | Not in the handbook yet | Mosque                  |
+| Maya         | 1 straw and mud, 2 timber and lime, 4 cut stone with stone tools, 5 rich. No metal   | House, palace                           | Round store         | Cookhouse              | Rain cistern, reservoir | Temple pyramid          |
+| Aztecs       | 1 reed and mud, 2 and 3 mud brick, 4 stone and volcanic glass, 5 rich. No iron       | Reed home, court house                  | Maize store         | Kitchen house          | Water pipe house        | Twin temple             |
+| Mongols      | 1 felt, 2 felt on carts, 5 the city of Karakorum. No brick of their own in the camps | Felt home, great felt home              | Chest cart          | Milk place             | Not in the handbook yet | Shrine                  |
+
 ### Which building stays
 
+- **Same work, better building:** a new type with the same role and a higher stage. Only the lists change.
 - **Same work, other look:** same type, same good, another model and word. Maize is `Grain` with the word and the form of maize.
 - **Same work, other way:** same type, another row: recipe, cost or jobs.
-- **New work:** a new type or good. Others do not have it until they learn it.
+- **New work:** a new type with a new role, or a new good. Others do not have it until they learn it.
 - **Later:** the game has no work for it, so nobody builds it now. The handbook keeps its form.
 
 The issue of each people sorts its buildings in this way.

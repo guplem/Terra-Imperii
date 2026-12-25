@@ -151,16 +151,16 @@ public static class Placement
     {
         // A road over a canal is a small bridge.
         if (Overlap(building, other) && !(Crossings.TakesRoad(building, other) && Ownership.Of(world, entity) == city)
-            && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
+            && (building.Role, other.Role) is not ((Role.Road, Role.Canal) or (Role.Canal, Role.Road)))
         {
             return Refusal.SomethingInTheWay;
         }
         // Nobody wants to wade to a door.
-        if (building.Type == BuildingType.Canal && !other.Kind.Open && building.Covers(other.Entrance))
+        if (building.Role == Role.Canal && !other.Kind.Open && building.Covers(other.Entrance))
         {
             return Refusal.BlocksAnEntrance;
         }
-        if (other.Type == BuildingType.Canal && !building.Kind.Open && other.Covers(building.Entrance))
+        if (other.Role == Role.Canal && !building.Kind.Open && other.Covers(building.Entrance))
         {
             return Refusal.NoWayIn;
         }
@@ -185,11 +185,11 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        if (other.Kind.Deck != null && (!building.Kind.Open || building.Type == BuildingType.Canal) && Crossings.Mouths(other).Any(building.Covers))
+        if (other.Kind.Deck != null && (!building.Kind.Open || building.Role == Role.Canal) && Crossings.Mouths(other).Any(building.Covers))
         {
             return Refusal.BlocksAnEntrance;
         }
-        if (building.Kind.Deck != null && (!other.Kind.Open || other.Type == BuildingType.Canal) && Crossings.Mouths(building).Any(other.Covers))
+        if (building.Kind.Deck != null && (!other.Kind.Open || other.Role == Role.Canal) && Crossings.Mouths(building).Any(other.Covers))
         {
             return Refusal.NoWayIn;
         }

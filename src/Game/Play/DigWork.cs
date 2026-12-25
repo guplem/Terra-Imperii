@@ -10,7 +10,7 @@ internal static class DigWork
 {
     /// <summary>The deed that the player sees and hears.</summary>
     public static Deed Seen(SimWorld world, Act act) =>
-        act.Deed is Deed.Build or Deed.Demolish && world.TryGet<Building>(new(act.Target), out var building) && building.Type == BuildingType.Canal
+        act.Deed is Deed.Build or Deed.Demolish && world.TryGet<Building>(new(act.Target), out var building) && building.Role == Role.Canal
             ? Deed.Dig
             : act.Deed;
 }

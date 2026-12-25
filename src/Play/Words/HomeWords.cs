@@ -11,12 +11,12 @@ namespace Terra.Play.Words;
 public static class HomeWords
 {
     public static bool IsHome(World world, int building) =>
-        world.TryGet<Building>(new(building), out var its) && HomeKinds.Of(its.Type) is not null && Storage.IsReady(world, new(building));
+        world.TryGet<Building>(new(building), out var its) && its.Kind.Home is not null && Storage.IsReady(world, new(building));
 
     public static IReadOnlyList<int> People(World world, int home) =>
         [.. world.All<Resident>().Where(item => item.Component.Home == home).Select(item => item.Entity.Id)];
 
-    public static int Beds(World world, int home) => HomeKinds.Of(world.Get<Building>(new(home)).Type)?.Beds ?? 0;
+    public static int Beds(World world, int home) => world.Get<Building>(new(home)).Kind.Home?.Beds ?? 0;
 
     /// <summary>For how long the food of this home lasts for its people, in hundredths of a day.</summary>
     public static int FoodDays(World world, int home)

@@ -36,7 +36,7 @@ public static class HouseLights
         used.UnionWith(TempleFires.Lit(world));
         return used;
 
-        bool HomeOf(int id) => HomeKinds.Of(world.Get<Building>(new(id)).Type) is not null;
+        bool HomeOf(int id) => world.Get<Building>(new(id)).Kind.Home is not null;
 
         void See(Entity person, int building)
         {

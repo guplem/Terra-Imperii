@@ -1981,7 +1981,7 @@
   "growth.advice.trees": "The wood camp has no trees near. Build another one beside a forest",
   "growth.advice.home-site": "Finish the new home",
   "growth.advice.learn": "First the city must learn: {0}",
-  "growth.advice.large-home": "A brick house has one more bed",
+  "growth.advice.large-home.BrickHouse": "A brick house has one more bed",
   "growth.advice.Mood": "What hurts most: {0}. {1}",
   "growth.hurts.Hungry": "hunger",
   "growth.hurts.Porridge": "meals without bread",

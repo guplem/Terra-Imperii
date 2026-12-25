@@ -185,7 +185,7 @@ internal sealed partial class GoodsView : Node3D
     {
         foreach (var (entity, building) in _world.All<Building>())
         {
-            if (building.Type != BuildingType.Market || !_city.Views.TryGetValue(entity.Id, out var view) || !view.IsReady)
+            if (building.Role != Role.Market || !_city.Views.TryGetValue(entity.Id, out var view) || !view.IsReady)
             {
                 continue;
             }

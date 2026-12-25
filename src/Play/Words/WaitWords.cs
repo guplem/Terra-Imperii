@@ -52,9 +52,9 @@ internal static class WaitWords
         {
             return texts["why.wait.dug-out"];
         }
-        if (building.Type is BuildingType.WoodCamp or BuildingType.Quarry && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
+        if (building.Role is Role.Wood or Role.Stone && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return texts["why.wait.plenty", texts[$"good.{(building.Type == BuildingType.WoodCamp ? Good.Wood : Good.Stone)}"]];
+            return texts["why.wait.plenty", texts[$"good.{(building.Role == Role.Wood ? Good.Wood : Good.Stone)}"]];
         }
         if (world.TryGet<Field>(workplace, out var field))
         {

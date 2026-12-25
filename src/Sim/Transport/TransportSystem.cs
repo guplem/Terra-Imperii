@@ -57,7 +57,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
         var own = Ownership.All<Carrier>(world, city);
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Type != kind.Rest || !Storage.IsReady(world, entity) || HasOne(own, type, entity))
+            if (building.Role != kind.Rest || !Storage.IsReady(world, entity) || HasOne(own, type, entity))
             {
                 continue;
             }
@@ -103,7 +103,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
         }
         foreach (var (_, building) in world.All<Building>())
         {
-            if (building.Type == BuildingType.Road || (!building.Covers(Cell.Of(carrier.Poles)) && !building.Covers(Cell.Of(wheels))))
+            if (building.Role == Role.Road || (!building.Covers(Cell.Of(carrier.Poles)) && !building.Covers(Cell.Of(wheels))))
             {
                 continue;
             }

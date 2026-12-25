@@ -119,11 +119,11 @@ public static class CityWords
             var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
             foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
-                var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(world, good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker)) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
-                var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
-                    && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
+                var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
+                    && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
                     texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }
@@ -148,13 +148,13 @@ public static class CityWords
 
     private static bool NeedsRoom(World world, Good good) =>
         !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
-        && (Maker(good) is not { } maker || EffortWords.Enough(world, maker) is null);
+        && (Maker(world, good) is not { } maker || EffortWords.Enough(world, maker) is null);
 
     // Where the material for a site comes from.
-    private static BuildingType? Maker(Good good) => good switch
+    private static BuildingType? Maker(World world, Good good) => good switch
     {
-        Good.Stone => BuildingType.Quarry,
-        Good.Wood => BuildingType.WoodCamp,
+        Good.Stone => Culture.PeopleOf(world).First(Role.Stone),
+        Good.Wood => Culture.PeopleOf(world).First(Role.Wood),
         _ => null,
     };
 

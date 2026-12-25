@@ -34,7 +34,7 @@ public static class Visits
     public static Pastime? Open(World world, Entity person, Entity building) =>
         world.TryGet<Building>(building, out var place) && Storage.IsReady(world, building)
         && Ownership.Of(world, building) == Ownership.Of(world, person)
-            ? PastimeKinds.In(Culture.OfThing(world, person), place.Type)
+            ? PastimeKinds.In(Culture.OfThing(world, person), place.Role)
             : null;
 
     /// <summary>The number of visitors who still fit in.</summary>

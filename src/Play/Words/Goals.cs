@@ -16,14 +16,17 @@ namespace Terra.Play.Words;
 
 /// <summary>One goal: a number of ready buildings, or the wood for the winter.</summary>
 /// <param name="Name">The key of the texts is <c>goal.</c> and this name.</param>
-/// <param name="Count">How many ready buildings of these types.</param>
-/// <param name="Types">Any of them counts. It is empty for the goal of the wood.</param>
-public sealed record Goal(string Name, int Count, params BuildingType[] Types)
+/// <param name="Count">How many ready buildings of these roles.</param>
+/// <param name="Roles">Any of them counts. It is empty for the goal of the wood.</param>
+public sealed record Goal(string Name, int Count, params Role[] Roles)
 {
-    /// <summary>The buildings that its own text names.</summary>
-    public IReadOnlyList<BuildingType> Names { get; init; } = Types;
+    /// <summary>The roles that its own text names.</summary>
+    public IReadOnlyList<Role> Names { get; init; } = Roles;
 
-    /// <summary>Its own text names a building that these people lack, so a general one takes its place.</summary>
+    /// <summary>The buildings of this city for these roles, the simplest first. Each one counts.</summary>
+    public IReadOnlyList<BuildingType> Types { get; init; } = [];
+
+    /// <summary>Its own text names a role that these people lack, so a general one takes its place.</summary>
     public bool IsGeneral { get; init; }
 }
 
@@ -40,19 +43,19 @@ public static class Goals
     // The goals of the food chain. Another workplace in the chain of a people gets the general text.
     private static readonly Goal[] OfFood =
     [
-        new("Mill", 1, BuildingType.Mill) { Names = [BuildingType.Farm, BuildingType.Mill] },
-        new("Bakery", 1, BuildingType.Bakery) { Names = [BuildingType.Mill, BuildingType.Well, BuildingType.Bakery] },
+        new("Mill", 1, Role.Mill) { Names = [Role.Farm, Role.Mill] },
+        new("Bakery", 1, Role.Kitchen) { Names = [Role.Mill, Role.Water, Role.Kitchen] },
     ];
 
-    private static readonly Goal Well = new("Well", 1, BuildingType.Well);
-    private static readonly Goal Quarry = new("Quarry", 1, BuildingType.Quarry);
+    private static readonly Goal Well = new("Well", 1, Role.Water);
+    private static readonly Goal Quarry = new("Quarry", 1, Role.Stone);
 
     private static readonly Goal[] OfLife =
     [
         // A hut needs no stone, so it comes before the store.
-        new("Homes", 5, BuildingType.Hut, BuildingType.BrickHouse) { Names = [BuildingType.Hut] },
-        new("Store", 2, BuildingType.Store), new(Winter, 0), new(School, 1, BuildingType.School),
-        new("GoodLife", 1, BuildingType.Temple, BuildingType.Market),
+        new("Homes", 5, Role.Home),
+        new("Store", 2, Role.Store), new(Winter, 0), new(School, 1, Role.School),
+        new("GoodLife", 1, Role.Temple, Role.Market),
     ];
 
     private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> OnAMap = [];
@@ -70,20 +73,22 @@ public static class Goals
     private static List<Goal> Make(PeopleKind people, bool isStoneFirst)
     {
         // The village starts with a farm.
-        var food = people.FoodChain.Where(type => type != BuildingType.Farm)
-            .Select(type => OfFood.FirstOrDefault(goal => goal.Types.Contains(type)) ?? new($"{type}", 1, type) { IsGeneral = true });
+        var food = people.FoodChain.Where(role => role != Role.Farm)
+            .Select(role => OfFood.FirstOrDefault(goal => goal.Roles.Contains(role)) ?? new($"{people.First(role)}", 1, role) { IsGeneral = true });
         List<Goal> steps = [];
         foreach (var goal in isStoneFirst ? [Well, Quarry, .. food, .. OfLife] : (Goal[])[Well, .. food, Quarry, .. OfLife])
         {
-            BuildingType[] types = [.. goal.Types.Where(people.Builds)];
+            Role[] roles = [.. goal.Roles.Where(HasOne)];
 
             // A place that cooks and also makes the life good is one goal and not two.
-            if (goal.Name == Winter || (types.Length > 0 && !steps.Any(step => types.All(step.Types.Contains))))
+            if (goal.Name == Winter || (roles.Length > 0 && !steps.Any(step => roles.All(step.Roles.Contains))))
             {
-                steps.Add(goal with { Types = types, IsGeneral = goal.IsGeneral || !goal.Names.All(people.Builds) });
+                steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(people.All)], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
             }
         }
         return steps;
+
+        bool HasOne(Role role) => people.All(role).Count > 0;
     }
 
     /// <summary>The goal of the wood is the next one from the first summer until the first winter. Then it is too late.</summary>
@@ -103,7 +108,7 @@ public static class Goals
     /// The goal waits, so the wishes of the people have their time. The city must learn something first, and that can take
     /// an hour. Or it is a school in the first spring: nobody speaks of the winter then, and a school takes wood.
     /// </summary>
-    internal static bool IsLater(World world, int step) => Steps(world)[step] is { Types.Length: > 0 } goal
+    internal static bool IsLater(World world, int step) => Steps(world)[step] is { Types.Count: > 0 } goal
         && ((goal.Name == School && world.Now < Calendar.TicksPerDay)
             || goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown));
 
@@ -125,7 +130,7 @@ public static class Goals
         // The stone of the start pays for the food only. More homes would take the logs and the hands of the quarry.
         var chain = Culture.PeopleOf(world).FoodChain;
         return Sites(world, Steps(world)[step]).Length > 0 && Steps(world).Any(other =>
-            other.Types.Any(chain.Contains) && Ready(world, other) < other.Count && !IsWaitingForStone(world, other));
+            other.Roles.Any(chain.Contains) && Ready(world, other) < other.Count && !IsWaitingForStone(world, other));
     }
 
     private static bool IsWaitingForStone(World world, Goal goal)
@@ -142,7 +147,7 @@ public static class Goals
     }
 
     private static (Entity Entity, Building Component)[] Sites(World world, Goal goal) =>
-        [.. world.Ours<Building>().Where(item => goal.Types.Contains(item.Component.Type) && world.Has<Site>(item.Entity))];
+        [.. world.Ours<Building>().Where(item => goal.Roles.Contains(item.Component.Role) && world.Has<Site>(item.Entity))];
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
     public static string Words(World world, Texts texts, int step)
@@ -151,7 +156,7 @@ public static class Goals
         if (goal.Name == Winter)
         {
             // A ready camp only needs people. Without it, the player must build one first.
-            var camps = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.WoodCamp).ToArray();
+            var camps = world.Ours<Building>().Where(item => item.Component.Role == Role.Wood).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
@@ -160,8 +165,9 @@ public static class Goals
         if (sites.Length == 0)
         {
             // With only the market learned, the text must not send the player to a temple that is closed.
-            BuildingType[] open = [.. goal.Names.Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
-            return goal.IsGeneral ? General(texts, goal.Types) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            var people = Culture.PeopleOf(world);
+            BuildingType[] open = [.. goal.Names.Select(people.First).Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
+            return goal.IsGeneral ? General(texts, [.. goal.Roles.Select(people.First)]) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
@@ -179,10 +185,10 @@ public static class Goals
     // What brings the stone. A quarry that goes away gives none, and its own goal is done and does not come back.
     private static string? StoneAdvice(World world)
     {
-        var quarries = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Quarry).ToArray();
+        var quarries = world.Ours<Building>().Where(item => item.Component.Role == Role.Stone).ToArray();
         return quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry"
             : quarries.Any(item => world.Has<Site>(item.Entity)) ? "goal.waits.quarry-site"
-            : Culture.PeopleOf(world).Builds(BuildingType.Quarry) ? "notice.needs.Quarry"
+            : Culture.PeopleOf(world).All(Role.Stone).Count > 0 ? "notice.needs.Quarry"
             : null;
     }
 
@@ -210,7 +216,7 @@ public static class Goals
         Math.Max(0, Pantry.Wood(world) - world.Ours<Site>().Sum(item => Storage.Room(world, item.Entity, Good.Wood)));
 
     private static int Ready(World world, Goal goal) =>
-        world.Ours<Building>().Count(item => goal.Types.Contains(item.Component.Type) && Storage.IsReady(world, item.Entity));
+        world.Ours<Building>().Count(item => goal.Roles.Contains(item.Component.Role) && Storage.IsReady(world, item.Entity));
 }
 
 /// <summary>

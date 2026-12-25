@@ -57,9 +57,9 @@ public enum Fear : byte
 /// <param name="points">How much the city wants it when one is missing and nobody is afraid.</param>
 public sealed class Wish(Want want, int points)
 {
-    /// <summary>The city wants this building.</summary>
-    public Wish(BuildingType building, int points)
-        : this(Want.Building, points) => Building = building;
+    /// <summary>The city wants a building for this role.</summary>
+    public Wish(Role role, int points)
+        : this(Want.Building, points) => Role = role;
 
     /// <summary>The city wants to make this good.</summary>
     public Wish(Good good, int points)
@@ -68,7 +68,7 @@ public sealed class Wish(Want want, int points)
     public Want Want => want;
 
     /// <summary>Only for <see cref="Want.Building"/>.</summary>
-    public BuildingType Building { get; }
+    public Role Role { get; }
 
     /// <summary>Only for <see cref="Want.Good"/>.</summary>
     public Good Good { get; }

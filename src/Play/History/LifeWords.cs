@@ -63,7 +63,7 @@ public static class LifeWords
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
     private static LifePage[] Pages(World world, Notice notice) => notice.Key.Length == 0
         ? world.TryGet<Building>(new(notice.Target), out var building) && !world.Has<Site>(new(notice.Target))
-            && (building.Type is BuildingType.WoodCamp or BuildingType.Store || Culture.PeopleOf(world).FoodChain.Contains(building.Type))
+            && (building.Role is Role.Wood or Role.Store || Culture.PeopleOf(world).FoodChain.Contains(building.Role))
                 ? [LifePage.Work, LifePage.Food] : [LifePage.Work]
         : Enum.TryParse<NoticeKind>(notice.Key.Split('.')[^1], out var kind) ? kind switch
         {

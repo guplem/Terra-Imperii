@@ -70,11 +70,11 @@ internal static class Motions
             // A tool from a store is what the work needs.
             return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
         }
-        return home switch
+        return (home is { } type ? BuildingKinds.RoleOf(type) : Role.None) switch
         {
-            BuildingType.Quarry => Tool.Pick,
-            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            BuildingType.WoodCamp => Tool.Axe,
+            Role.Stone => Tool.Pick,
+            Role.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
+            Role.Wood => Tool.Axe,
             _ => Tool.Hammer,
         };
     }

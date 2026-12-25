@@ -7,7 +7,7 @@ namespace Terra.Sim.Cities;
 /// One version of the intelligence that leads a city: a row of numbers for <see cref="MayorSystem"/>. A row that played in
 /// the league never changes. So a new number gets a value here that keeps the old rows as they were.
 /// </summary>
-/// <param name="name">The name in the league, such as <c>mayor-1</c>.</param>
+/// <param name="name">The name in the league, such as <c>mayor-3</c>.</param>
 public sealed class Mayor(string name)
 {
     public string Name => name;
@@ -78,8 +78,6 @@ public static class Mayors
     /// <summary>The oldest version comes first.</summary>
     public static IReadOnlyList<Mayor> All { get; } =
     [
-        new("mayor-1"),
-        new("mayor-2") { DigsCanals = true },
         new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
         new("mayor-4") { DigsCanals = true, SoilPerPerson = 130, MostDetour = 200 },
         new("mayor-5-easy")

@@ -94,7 +94,7 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
         HashSet<Cell> cells = [];
         foreach (var (_, building) in Ownership.All<Building>(play.World, city))
         {
-            var (middle, radius) = (Cell.Of(building.Middle), Territory.Radius(building.Type));
+            var (middle, radius) = (Cell.Of(building.Middle), Territory.Radius(building.Role));
             for (var r = -radius; r <= radius; r++)
             {
                 for (var c = -radius; c <= radius; c++)

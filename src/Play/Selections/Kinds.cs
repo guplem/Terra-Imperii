@@ -41,6 +41,9 @@ public enum Thing : byte
 /// <param name="HasJobs">People can work in it. The same type can have jobs in one people and none in another.</param>
 public readonly record struct Kind(Thing Thing, BuildingType Type = default, bool IsForeign = false, bool HasJobs = false, Civilization Builders = default)
 {
+    /// <summary>What the building is for the city, or none.</summary>
+    public Role Role => IsBuilt ? BuildingKinds.RoleOf(Type) : Role.None;
+
     public bool IsPerson => Thing is Thing.Adult or Thing.Child;
 
     /// <summary>It has a place in the city: a building, its site, or what is left of it.</summary>

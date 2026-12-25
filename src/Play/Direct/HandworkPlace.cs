@@ -16,7 +16,7 @@ public sealed partial class Handwork
     private string WhereIs(BuildingType home)
     {
         var place = world.Ours<Building>()
-            .Where(item => (item.Component.Type == home || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
+            .Where(item => (item.Component.Role == BuildingKinds.RoleOf(home) || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
                 && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
             .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
             .OrderBy(item => item.Far).Take(1).ToArray();
@@ -37,7 +37,7 @@ public sealed partial class Handwork
             var isUseful = !building.Kind.Open && (building.Kind.Jobs > 0 || Storage.IsStore(world, entity) || !Storage.IsReady(world, entity) || _body.IsMine(entity));
             if (isUseful && building.Cells().Any(cell => Apart(cell) < Seen))
             {
-                return texts[building.Type == BuildingType.Well ? "hand.closer" : "hand.to-door"];
+                return texts[building.Role == Role.Water ? "hand.closer" : "hand.to-door"];
             }
         }
         return "";

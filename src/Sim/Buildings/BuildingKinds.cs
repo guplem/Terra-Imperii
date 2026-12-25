@@ -28,6 +28,50 @@ public enum BuildingType : byte
     Footbridge,
 }
 
+/// <summary>
+/// What a building is for the city. The rules ask for the role and never for one building, so a role can have many of them,
+/// such as three homes. All peoples share the roles, and each one has its own buildings for them.
+/// </summary>
+public enum Role : byte
+{
+    None,
+    Home,
+    Store,
+
+    /// <summary>Its people cut trees.</summary>
+    Wood,
+
+    /// <summary>Its people dig stone.</summary>
+    Stone,
+
+    Farm,
+    Mill,
+
+    /// <summary>It makes the food that people eat from what the mill or the farm gives.</summary>
+    Kitchen,
+
+    Water,
+    Road,
+    Canal,
+    Bridge,
+    Temple,
+    Market,
+    School,
+
+    /// <summary>People learn to fight here.</summary>
+    Training,
+
+    /// <summary>It keeps animals.</summary>
+    Herd,
+
+    Weaver,
+}
+
+/// <summary>What a home gives.</summary>
+/// <param name="Beds">The most people who live here.</param>
+/// <param name="Comfort">What it adds to the mood. A family moves to a better home when it is free.</param>
+public sealed record HomeKind(int Beds, int Comfort);
+
 /// <summary>What the workers of a building make in it.</summary>
 /// <param name="Deed">The work that a person does with the body.</param>
 /// <param name="In">The goods for one batch. They go away when the batch is ready.</param>
@@ -55,6 +99,21 @@ public sealed record Deck(int Most, int Ramp, int Rise, int BankRise, bool Takes
 /// <param name="MostRise">The largest difference of height under it, in millimetres.</param>
 public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, int MostRise)
 {
+    /// <summary>The shared table gives it. It is the same for each people, because the plans and the screen ask before they know the builders.</summary>
+    public Role Role { get; init; }
+
+    /// <summary>
+    /// How far the craft of the city is, from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the
+    /// rich city. It is a label and opens nothing. It sorts the buildings of one role, the simplest first.
+    /// </summary>
+    public int Stage { get; init; }
+
+    /// <summary>What it gives to its people, or null when nobody sleeps in it.</summary>
+    public HomeKind? Home { get; init; }
+
+    /// <summary>The homes within so many metres have it near, such as a temple. With 0, the distance does not count.</summary>
+    public int Reach { get; init; }
+
     public int Jobs { get; init; }
 
     public Skill Skill { get; init; }
@@ -94,12 +153,14 @@ public static class BuildingKinds
     private static readonly BuildingKind[] Kinds =
     [
         // Hut
-        new(3, 3, Amounts.Of((Good.Wood, 8)), 60_000, 1_500),
+        new(3, 3, Amounts.Of((Good.Wood, 8)), 60_000, 1_500) { Role = Role.Home, Stage = 1, Home = new(5, 0) },
         // Store
-        new(5, 6, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 2_500) { ShelfLimit = 80 },
+        new(5, 6, Amounts.Of((Good.Wood, 12), (Good.Stone, 4)), 100_000, 2_500) { Role = Role.Store, Stage = 2, ShelfLimit = 80 },
         // WoodCamp
         new(5, 4, Amounts.Of((Good.Wood, 4)), 30_000, 3_000)
         {
+            Role = Role.Wood,
+            Stage = 1,
             Jobs = 3,
             Skill = Skill.Woodcutting,
             NeedsTool = true,
@@ -107,6 +168,8 @@ public static class BuildingKinds
         // Quarry
         new(6, 5, Amounts.Of((Good.Wood, 6)), 50_000, 6_000)
         {
+            Role = Role.Stone,
+            Stage = 2,
             Jobs = 3,
             Skill = Skill.Quarrying,
             NeedsTool = true,
@@ -116,6 +179,8 @@ public static class BuildingKinds
         // Farm
         new(6, 5, Amounts.Of((Good.Wood, 5)), 30_000, 2_500)
         {
+            Role = Role.Farm,
+            Stage = 2,
             Jobs = 3,
             Skill = Skill.Farming,
             NeedsTool = true,
@@ -125,6 +190,8 @@ public static class BuildingKinds
         // Mill
         new(6, 5, Amounts.Of((Good.Wood, 8), (Good.Stone, 8)), 90_000, 2_500)
         {
+            Role = Role.Mill,
+            Stage = 2,
             Jobs = 1,
             Skill = Skill.Milling,
             Recipe = new(Deed.Grind, Amounts.Of((Good.Grain, 1)), Good.Flour, 1, 20_000),
@@ -133,6 +200,8 @@ public static class BuildingKinds
         // Bakery
         new(6, 4, Amounts.Of((Good.Wood, 6), (Good.Stone, 8)), 80_000, 2_500)
         {
+            Role = Role.Kitchen,
+            Stage = 2,
             Jobs = 1,
             Skill = Skill.Baking,
             Recipe = new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000),
@@ -141,33 +210,41 @@ public static class BuildingKinds
         // Well
         new(2, 2, Amounts.Of((Good.Stone, 6)), 40_000, 1_000)
         {
+            Role = Role.Water,
+            Stage = 2,
             Jobs = 1,
             Recipe = new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000),
             OutputLimit = 8,
         },
         // Road: one cell
-        new(1, 1, Amounts.Of((Good.Stone, 1)), 3_000, 2_000) { Open = true },
+        new(1, 1, Amounts.Of((Good.Stone, 1)), 3_000, 2_000) { Role = Role.Road, Stage = 2, Open = true },
         // BrickHouse
-        new(5, 4, Amounts.Of((Good.Wood, 8), (Good.Stone, 12)), 120_000, 2_000),
+        new(5, 4, Amounts.Of((Good.Wood, 8), (Good.Stone, 12)), 120_000, 2_000) { Role = Role.Home, Stage = 3, Home = new(6, 20) },
         // Temple
-        new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500),
+        new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500) { Role = Role.Temple, Stage = 4, Reach = 100 },
         // Market
-        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500),
+        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100 },
         // School: one lesson makes no good. It teaches the city.
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
         {
+            Role = Role.School,
+            Stage = 2,
             Jobs = 1,
             Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
         },
         // TrainingGround: a yard with a fence, posts and wooden swords
         new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
         {
+            Role = Role.Training,
+            Stage = 2,
             Jobs = 4,
             Skill = Skill.Fighting,
         },
         // Sheepfold: one batch is the wool of one sheep, and only in spring.
         new(7, 6, Amounts.Of((Good.Wood, 10)), 50_000, 2_500)
         {
+            Role = Role.Herd,
+            Stage = 2,
             Jobs = 1,
             Skill = Skill.Herding,
             Recipe = new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000),
@@ -176,17 +253,21 @@ public static class BuildingKinds
         // Weaver
         new(5, 4, Amounts.Of((Good.Wood, 10), (Good.Stone, 4)), 80_000, 2_500)
         {
+            Role = Role.Weaver,
+            Stage = 2,
             Jobs = 1,
             Skill = Skill.Weaving,
             Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
             OutputLimit = 12,
         },
         // Canal: one cell. It takes no goods, only the work to dig it.
-        new(1, 1, Amounts.Empty, 6_000, 1_000) { Open = true },
+        new(1, 1, Amounts.Empty, 6_000, 1_000) { Role = Role.Canal, Stage = 1, Open = true },
         // Footbridge: two logs carry the boards of 2 m. Four builders need less than a minute and a half for a river of
         // 12 m. This is the time in which `DeckCrew` can carry each log and board to its place at a brisk walk.
         new(1, 1, Amounts.Of((Good.Wood, 2)), 50_000, 0)
         {
+            Role = Role.Bridge,
+            Stage = 1,
             Open = true,
             Deck = new(10, 1, 45, 700, false),
 
@@ -200,6 +281,16 @@ public static class BuildingKinds
 
     /// <summary>It lies open on the ground, such as a road. This is the same for each people.</summary>
     public static bool IsOpen(BuildingType type) => Shared(type).Open;
+
+    /// <summary>What the building is for the city.</summary>
+    public static Role RoleOf(BuildingType type) => Shared(type).Role;
+
+    /// <summary>The simplest building of the role in the shared table.</summary>
+    internal static BuildingType Simplest(Role role) => First[(int)role];
+
+    // The search for a canal asks at each cell, so each answer is made once.
+    private static readonly BuildingType[] First = [.. Enum.GetValues<Role>()
+        .Select(role => Enum.GetValues<BuildingType>().Where(type => RoleOf(type) == role).OrderBy(type => Shared(type).Stage).FirstOrDefault())];
 
     /// <summary>
     /// The row that a people can take or change. Only their tables read it: a price or a job always belongs to a people.

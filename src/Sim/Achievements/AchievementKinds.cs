@@ -31,15 +31,19 @@ public sealed class AchievementKind(Achievement achievement, Branch branch, Func
 
     public Branch Branch => branch;
 
-    /// <summary>The buildings that its goal and its text name. It does not exist for a people that lacks one of them.</summary>
-    public IReadOnlyList<BuildingType> Names { get; init; } = [];
+    /// <summary>The roles that its goal and its text name. It does not exist for a people that lacks one of them.</summary>
+    public IReadOnlyList<Role> Names { get; init; } = [];
+
+    /// <summary>The one building that it is about, or null. It does not exist for a people that lacks it.</summary>
+    public BuildingType? Building { get; init; }
 
     /// <summary>The food that it is about, or none. It does not exist for a people whose way from the field ends with another food.</summary>
     public Good Makes { get; init; }
 
     public Progress Look(World world) => look(world);
 
-    public bool IsFor(PeopleKind people) => Names.All(people.Builds) && (Makes == Good.None || (people.Maker(Makes) is { } maker && people.FoodChain is [.., var last] && last == maker));
+    public bool IsFor(PeopleKind people) => Names.All(role => people.All(role).Count > 0) && (Building is not { } type || people.Builds(type))
+        && (Makes == Good.None || (people.Maker(Makes) is { } maker && people.FoodChain is [.., var last] && last == BuildingKinds.RoleOf(maker)));
 }
 
 /// <summary>All achievements. In each branch, the first ones need some minutes, and the last ones some hours.</summary>
@@ -57,7 +61,7 @@ public static class AchievementKinds
         new(Achievement.FreshWater, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component.WaterMetres <= NearWater), 4)),
         new(Achievement.SafeYear, Branch.Welfare, world => new((int)((world.Now - SafeSince(world)) / Calendar.TicksPerDay), Calendar.DaysPerYear)),
         new(Achievement.RoofForAll, Branch.Welfare, world => new(Ours<Resident>(world).Count, 20)),
-        new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)) { Names = [BuildingType.Temple, BuildingType.Market] },
+        new(Achievement.GoodLife, Branch.Welfare, world => new(Ours<Household>(world).Count(item => item.Component is { HasTemple: true, HasMarket: true }), 5)) { Names = [Role.Temple, Role.Market] },
         new(Achievement.FullStores, Branch.Welfare, world => new(Pantry.FoodDays(world) / 100, FullDays)),
         new(Achievement.HappyPeople, Branch.Welfare, world => new(Happy(world), 30)),
         new(Achievement.HappyCity, Branch.Welfare, world => new(Happy(world), 75)),
@@ -70,14 +74,14 @@ public static class AchievementKinds
         new(Achievement.TenChildren, Branch.Families, world => new(CityLog.Of(world).Born, 10)),
         new(Achievement.City, Branch.Families, world => new(People(world), 100)),
 
-        new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, BuildingType.WoodCamp) ? 1 : 0, 1)) { Names = [BuildingType.WoodCamp] },
+        new(Achievement.FirstCamp, Branch.Crafts, world => new(IsWorking(world, Role.Wood) ? 1 : 0, 1)) { Names = [Role.Wood] },
         new(Achievement.OwnBread, Branch.Crafts, world => Working(world, Culture.PeopleOf(world).FoodChain)) { Makes = Good.Bread },
         new(Achievement.AllCrafts, Branch.Crafts, world => Working(world, Crafts(Culture.PeopleOf(world)))),
-        new(Achievement.PavedRoads, Branch.Crafts, world => new(Ready(world, BuildingType.Road), 50)) { Names = [BuildingType.Road] },
+        new(Achievement.PavedRoads, Branch.Crafts, world => new(Count(world, building => building.Role == Role.Road), 50)) { Names = [Role.Road] },
         new(Achievement.Master, Branch.Crafts, world => new(BestLevel(world) / 10, MasterLevel / 10)),
-        new(Achievement.BrickHomes, Branch.Crafts, world => new(Ready(world, BuildingType.BrickHouse), 5)) { Names = [BuildingType.BrickHouse] },
+        new(Achievement.BrickHomes, Branch.Crafts, world => new(BrickHomes(world), 5)) { Building = BuildingType.BrickHouse },
         new(Achievement.CityOfBrick, Branch.Crafts, world =>
-            new(Ready(world, BuildingType.BrickHouse), Math.Max(SmallestCityOfBrick, Huts(world) + Ready(world, BuildingType.BrickHouse)))) { Names = [BuildingType.Hut, BuildingType.BrickHouse] },
+            new(BrickHomes(world), Math.Max(SmallestCityOfBrick, SimplerHomes(world) + BrickHomes(world)))) { Names = [Role.Home], Building = BuildingType.BrickHouse },
     ];
 
     /// <summary>The achievements of a branch that this city can get, the easy ones first.</summary>
@@ -105,21 +109,23 @@ public static class AchievementKinds
 
     private static int Happy(World world) => Ours<Mood>(world).Count(item => item.Component.Value >= HappyMood && !world.Has<Leaving>(item.Entity));
 
-    private static int Ready(World world, BuildingType type) =>
-        Ours<Building>(world).Count(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+    private static int BrickHomes(World world) => Count(world, building => building.Type == BuildingType.BrickHouse);
 
-    // A hut counts until it is gone. An order to demolish it is not enough, because the player can take that back.
-    private static int Huts(World world) =>
-        Ours<Building>(world).Count(item => item.Component.Type == BuildingType.Hut && !world.Has<Site>(item.Entity));
+    private static int Count(World world, Func<Building, bool> isWanted) =>
+        Ours<Building>(world).Count(item => isWanted(item.Component) && Storage.IsReady(world, item.Entity));
+
+    // Each simpler home counts until it is gone. An order to demolish it is not enough, because the player can take that back.
+    private static int SimplerHomes(World world) =>
+        Ours<Building>(world).Count(item => item.Component is { Role: Role.Home, Kind.Stage: var stage } && stage < BuildingKinds.Shared(BuildingType.BrickHouse).Stage && !world.Has<Site>(item.Entity));
 
     // A lesson and a drill are no crafts.
-    private static BuildingType[] Crafts(PeopleKind people) =>
-        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0 && type is not (BuildingType.School or BuildingType.TrainingGround))];
+    private static Role[] Crafts(PeopleKind people) =>
+        [.. people.Buildings.Where(type => people.Of(type).Jobs > 0).Select(BuildingKinds.RoleOf).Distinct().Where(role => role is not (Role.School or Role.Training))];
 
-    private static Progress Working(World world, IReadOnlyList<BuildingType> types) => new(types.Count(type => IsWorking(world, type)), types.Count);
+    private static Progress Working(World world, IReadOnlyList<Role> roles) => new(roles.Count(role => IsWorking(world, role)), roles.Count);
 
-    private static bool IsWorking(World world, BuildingType type) => Ours<Building>(world).Any(item =>
-        item.Component.Type == type && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
+    private static bool IsWorking(World world, Role role) => Ours<Building>(world).Any(item =>
+        item.Component.Role == role && Storage.IsReady(world, item.Entity) && HireSystem.Workers(world, item.Entity).Count > 0);
 
     // War is no craft.
     private static int BestLevel(World world) => Ours<Skills>(world)

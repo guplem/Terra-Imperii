@@ -46,7 +46,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
 
     public bool IsDragging => _start is not null;
 
-    public static bool HasDrag(BuildingType type) => type is BuildingType.Farm or BuildingType.Road or BuildingType.Canal || BuildingKinds.Of(type, Civilization.Rome).Deck is not null;
+    public static bool HasDrag(BuildingType type) => BuildingKinds.RoleOf(type) is Role.Farm or Role.Road or Role.Canal || BuildingKinds.Of(type, Civilization.Rome).Deck is not null;
 
     public void Rotate(int step) => Turn = Mathf.PosMod(Turn + step, 4);
 
@@ -84,11 +84,11 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
         _seen = now;
         var drafts = Waiting.Drafts(world, waiting);
         _free = play.Suggested is { } wished && Draft.At(world, wished.Type, wished.Middle, wished.Turn).Among(drafts).Fits ? wished : null;
-        Draft = (play.Type, _start) switch
+        Draft = (BuildingKinds.RoleOf(play.Type), _start) switch
         {
-            (BuildingType.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
-            (BuildingType.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
-            (BuildingType.Farm, { } first) when start != cell => Draft.Farm(world, Millimetres(first), Millimetres(_at)),
+            (Role.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
+            (Role.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
+            (Role.Farm, { } first) when start != cell => Draft.Farm(world, play.Type, Millimetres(first), Millimetres(_at)),
             _ when Culture.PeopleOf(world).Of(play.Type).Deck is not null => Draft.Bridge(world, play.Type, start ?? cell, start is null ? null : cell, _ways),
             _ when play.Digs => play.Ground.Snap(Millimetres(_at), Turn),
             _ when _free is { } good && good.Turn == Turn && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),

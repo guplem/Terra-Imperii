@@ -47,7 +47,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private const int SitTicks = 80;
 
     private readonly Meetings _meetings = new(world, ways, trees);
-    private readonly Dictionary<(int City, BuildingType Type), List<(Entity Entity, Building Building)>> _places = [];
+    private readonly Dictionary<(int City, Role Role), List<(Entity Entity, Building Building)>> _places = [];
 
     /// <summary>Goes on with the visit of this person. It is false when there is none, or when it is over.</summary>
     public bool GoOn(Entity person)
@@ -202,14 +202,14 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         return best is { } place && PastimeRules.Metres(world, ways, person, place) <= Joys.Farthest ? place : null;
     }
 
-    private List<(Entity Entity, Building Building)> Places(int city, BuildingType type)
+    private List<(Entity Entity, Building Building)> Places(int city, Role role)
     {
-        if (!_places.TryGetValue((city, type), out var places))
+        if (!_places.TryGetValue((city, role), out var places))
         {
-            _places[(city, type)] = places = [];
+            _places[(city, role)] = places = [];
             foreach (var (entity, building) in Ownership.All<Building>(world, city))
             {
-                if (building.Type == type && Storage.IsReady(world, entity))
+                if (building.Role == role && Storage.IsReady(world, entity))
                 {
                     places.Add((entity, building));
                 }

@@ -33,26 +33,26 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             return null;
         }
-        if (building.Type is BuildingType.WoodCamp or BuildingType.Quarry && HasPlenty(Ownership.Of(world, workplace), building.Type))
+        if (building.Role is Role.Wood or Role.Stone && HasPlenty(Ownership.Of(world, workplace), building.Type))
         {
             // The people of the workplace help to carry.
             return null;
         }
-        if (building.Type == BuildingType.WoodCamp)
+        if (building.Role == Role.Wood)
         {
             return FindTree(person, workplace, building);
         }
-        if (building.Type == BuildingType.TrainingGround)
+        if (building.Role == Role.Training)
         {
             return Drills.Wants(world, person) && Drills.HasPlace(world, workplace, person) ? Promise(new(ErrandKind.Train, workplace.Id)) : null;
         }
-        if (building.Type == BuildingType.Sheepfold && !Storage.CanCraft(world, workplace))
+        if (building.Role == Role.Herd && !Storage.CanCraft(world, workplace))
         {
             return Flocks.NeedsShepherd(world, workplace) ? Promise(new(ErrandKind.Herd, workplace.Id)) : null;
         }
         if (building.Kind.Recipe != null)
         {
-            return Storage.CanCraft(world, workplace) && (building.Type != BuildingType.School || Schools.MayBegin(world, workplace)) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
+            return Storage.CanCraft(world, workplace) && (building.Role != Role.School || Schools.MayBegin(world, workplace)) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
         }
         return world.TryGet<Field>(workplace, out var field) ? FindPlot(person, workplace, field) : null;
     }

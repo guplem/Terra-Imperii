@@ -20,10 +20,10 @@ public static class Waiting
         .. orders.Select(order => order switch
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
-            PlaceFarm farm => new Draft(Culture.Plan(world, BuildingType.Farm, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
+            PlaceFarm farm => new Draft(Culture.Plan(world, farm.Type, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
             PlaceBridge bridge => new Draft(Crossings.Plan(world, bridge.Type, bridge.From, bridge.Turn), new([]), Refusal.None, []),
-            PlaceRoad road => new Draft(Culture.Plan(world, BuildingType.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
-            PlaceCanal canal => new Draft(Culture.Plan(world, BuildingType.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
+            PlaceRoad road => new Draft(Culture.First(world, Role.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
+            PlaceCanal canal => new Draft(Culture.First(world, Role.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
             _ => null,
         }).OfType<Draft>(),
     ];
@@ -43,14 +43,14 @@ public static class Waiting
         }
         // A road and a canal can cross: the road is then a bridge.
         var (taken, doors) = (waiting.Where(other => !draft.IsLine || !other.IsLine || draft.Building.Type == other.Building.Type).SelectMany(Ground).ToHashSet(), waiting.Where(HasDoor).Select(other => other.Building.Entrance).ToHashSet());
-        if (draft.Building.Type == BuildingType.Road)
+        if (draft.Building.Role == Role.Road)
         {
             // Two roads can cross. A road can also go to a door.
             Cell[] bad = [.. draft.Bad.Union(draft.Cells.Where(taken.Contains))];
             return draft with { Bad = bad, Reason = bad.Length == draft.Cells.Count ? Refusal.SomethingInTheWay : Refusal.None };
         }
         var ground = Ground(draft).ToHashSet();
-        if (draft.Building.Type == BuildingType.Canal)
+        if (draft.Building.Role == Role.Canal)
         {
             return ground.Overlaps(taken) ? draft with { Reason = Refusal.SomethingInTheWay }
                 : ground.Overlaps(doors) ? draft with { Reason = Refusal.BlocksAnEntrance } : draft;
@@ -63,7 +63,7 @@ public static class Waiting
     private static bool HasDoor(Draft draft) => !draft.Building.Kind.Open;
 
     private static bool IsRoad(IReadOnlyList<Draft> waiting, Cell cell) =>
-        waiting.Any(other => other.Building.Type == BuildingType.Road && other.Cells.Contains(cell));
+        waiting.Any(other => other.Building.Role == Role.Road && other.Cells.Contains(cell));
 
     private static IEnumerable<Cell> Ground(Draft draft) =>
         draft.IsLine ? draft.Cells : draft.Building.Cells().Concat(draft.Cells);

@@ -30,9 +30,9 @@ public sealed class PeopleTests
 
         // The first village, the first hints and the mayor use these. A people without one of them needs a new rule.
         Assert.All(
-            (BuildingType[])[BuildingType.Hut, BuildingType.Store, BuildingType.WoodCamp, BuildingType.Quarry, BuildingType.Farm, BuildingType.Well, BuildingType.Road],
-            type => Assert.True(people.Builds(type), $"{type}"));
-        Assert.Equal(BuildingType.Farm, people.FoodChain[0]);
+            (Role[])[Role.Home, Role.Store, Role.Wood, Role.Stone, Role.Farm, Role.Water, Role.Road],
+            role => Assert.True(people.All(role).Count > 0, $"{role}"));
+        Assert.Equal(Role.Farm, people.FoodChain[0]);
         Assert.NotEmpty(people.Towns);
 
         // Somebody makes each good that a building or its work needs. A wood camp cuts trees, and a city starts with its tools.
@@ -51,13 +51,13 @@ public sealed class PeopleTests
     [Fact]
     public void The_way_from_the_field_to_the_bread_comes_from_the_recipes()
     {
-        Assert.Equal([BuildingType.Farm, BuildingType.Mill, BuildingType.Bakery], PeopleKinds.Of(Civilization.Rome).FoodChain);
-        Assert.Equal([BuildingType.Farm, BuildingType.Market], MaizePeople.Kind.FoodChain);
+        Assert.Equal([Role.Farm, Role.Mill, Role.Kitchen], PeopleKinds.Of(Civilization.Rome).FoodChain);
+        Assert.Equal([Role.Farm, Role.Market], MaizePeople.Kind.FoodChain);
 
         // People who bake nothing eat the grain, and nobody praises their bread.
         var town = new SmallTown(8);
         Culture.Settle(town.World, MaizePeople.GrainEaters);
-        Assert.Equal([BuildingType.Farm], Culture.PeopleOf(town.World).FoodChain);
+        Assert.Equal([Role.Farm], Culture.PeopleOf(town.World).FoodChain);
         Assert.DoesNotContain(AchievementKinds.Of(town.World, Branch.Crafts), kind => kind.Achievement == Achievement.OwnBread);
     }
 

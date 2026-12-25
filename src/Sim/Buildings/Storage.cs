@@ -22,7 +22,7 @@ public static class Storage
     /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
     internal static Stock NewRack(World world, int city)
     {
-        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.TrainingGround && !world.Has<Site>(item.Entity));
+        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Training && !world.Has<Site>(item.Entity));
         return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(good), 0, Rack)))]));
 
         int Owned(Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
@@ -52,7 +52,7 @@ public static class Storage
         }
         if (GoodKinds.IsArm(good))
         {
-            return world.Get<Building>(entity).Type == BuildingType.TrainingGround ? Rack : 0;
+            return world.Get<Building>(entity).Role == Role.Training ? Rack : 0;
         }
         if (good == Good.Tool)
         {
@@ -142,5 +142,5 @@ public static class Storage
         good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
 
     private static bool IsEmptyHome(World world, Entity entity) =>
-        HomeKinds.Of(world.Get<Building>(entity).Type) != null && !world.Has<Household>(entity);
+        world.Get<Building>(entity).Kind.Home != null && !world.Has<Household>(entity);
 }

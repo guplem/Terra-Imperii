@@ -48,5 +48,5 @@ public static class FightWords
     public static int Health(World world, int person) => world.TryGet<Needs>(new(person), out var needs) ? needs.Health : Needs.Full;
 
     private static bool IsGround(World world, int building) => world.TryGet<Terra.Sim.Buildings.Building>(new(building), out var place)
-        && place.Type == Terra.Sim.Buildings.BuildingType.TrainingGround;
+        && place.Role == Terra.Sim.Buildings.Role.Training;
 }

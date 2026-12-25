@@ -270,7 +270,7 @@ internal sealed class CostMap
         {
             // A road over a canal is a bridge, so the road counts.
             var here = Index(building.Entrance);
-            next[here] = building.Type == BuildingType.Road ? (byte)Road
+            next[here] = building.Role == Role.Road ? (byte)Road
                 : next[here] == Road ? next[here]
                 : _travel == Travel.Wheels ? (byte)0
                 : (byte)Math.Max(next[here], (byte)Ditch);

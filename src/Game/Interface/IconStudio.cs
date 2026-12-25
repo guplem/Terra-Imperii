@@ -115,10 +115,10 @@ internal sealed partial class IconStudio : Node
 
     private ImageTexture Of(BuildingType type, Civilization builders) => Photo(type, builders, isAsked: true);
 
-    private ImageTexture Photo(BuildingType type, Civilization builders, bool isAsked) => type switch
+    private ImageTexture Photo(BuildingType type, Civilization builders, bool isAsked) => BuildingKinds.RoleOf(type) switch
     {
-        BuildingType.Road => Made((type, builders), SignShape.Ground, Road, 0.75f, isAsked),
-        BuildingType.Canal => Made((type, builders), SignShape.Ground, () => CanalMesh.Photo(_canal), 0.75f, isAsked),
+        Role.Road => Made((type, builders), SignShape.Ground, Road, 0.75f, isAsked),
+        Role.Canal => Made((type, builders), SignShape.Ground, () => CanalMesh.Photo(_canal), 0.75f, isAsked),
         _ when BuildingKinds.Of(type, builders).Deck is not null => Made((type, builders), SignShape.Building, () => Bridge(ModelNames.Of(type, builders)), 0.6f, isAsked),
         _ => Photo((type, builders), SignShape.Building, _things, () => BuildingModel.IsReady(type, builders), () => _things.Sit(House(BuildingModel.Of(type, builders)), 0.6f), isAsked),
     };

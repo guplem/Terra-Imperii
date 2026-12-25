@@ -34,11 +34,11 @@ public static class Village
         var middle = Cell.Of(Ownership.Middle(world, city));
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0, city);
+        var store = Put(world, Role.Store, new(middle.C - 2, middle.R - 8), 0, city);
         world.Set(store, new Stock(Useful(Culture.PeopleOf(world, city))));
-        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3, city);
-        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
-        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
+        Put(world, Role.Home, new(middle.C - 9, middle.R - 3), 3, city);
+        Put(world, Role.Home, new(middle.C - 7, middle.R + 5), 2, city);
+        Put(world, Role.Home, new(middle.C + 1, middle.R + 6), 2, city);
         AddFarm(world, city, new(middle.C + 7, middle.R - 3));
 
         DigCanal(world, city);
@@ -85,7 +85,7 @@ public static class Village
 
     private static void AddFarm(World world, int city, Cell at)
     {
-        var farm = Near(world, Culture.Plan(world, BuildingType.Farm, at.C, at.R, 3, city), city);
+        var farm = Near(world, Culture.First(world, Role.Farm, at.C, at.R, 3, city), city);
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
@@ -98,12 +98,15 @@ public static class Village
         {
             foreach (var cell in cells)
             {
-                Clear(world, Culture.Plan(world, BuildingType.Canal, cell.C, cell.R, 0, city));
+                Clear(world, Culture.First(world, Role.Canal, cell.C, cell.R, 0, city));
             }
             Canals.Found(world, cells, true, city);
             WaterSystem.Settle(world);
         }
     }
+
+    private static Entity Put(World world, Role role, Cell at, int turn, int city) =>
+        Put(world, Culture.PeopleOf(world, city).First(role), at, turn, city);
 
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
     internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)

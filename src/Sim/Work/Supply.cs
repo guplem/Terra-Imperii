@@ -42,22 +42,22 @@ public static class Supply
     private const int MuchFood = 800;
 
     /// <summary>How the city stands with what these workplaces make. All others, such as a school or a weaver, are always fine: they get their first person early.</summary>
-    public static SupplyLevel Of(World world, int city, BuildingType type) => type switch
+    public static SupplyLevel Of(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) switch
     {
-        BuildingType.WoodCamp => OfWood(world, city),
-        BuildingType.Quarry => OfStone(world, city),
-        _ when type == BuildingType.Well || MakesFood(world, city, type) => OfFood(world, city, type),
+        Role.Wood => OfWood(world, city),
+        Role.Stone => OfStone(world, city),
+        var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city, type),
         _ => SupplyLevel.Fine,
     };
 
     /// <summary>It is a step between the field and the meal of these people.</summary>
-    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).FoodChain.Contains(type);
+    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).MakesFood(type);
 
     /// <summary>The city can use more work in this workplace. A field sleeps in winter, but ripe grain still waits there.</summary>
     public static bool IsNeeded(World world, Entity workplace)
     {
         var type = world.Get<Building>(workplace).Type;
-        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (type != BuildingType.Farm || HasFieldWork(world, workplace))
+        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (BuildingKinds.RoleOf(type) != Role.Farm || HasFieldWork(world, workplace))
             && Digging.HasLeft(world, world.Get<Building>(workplace));
     }
 
@@ -70,7 +70,7 @@ public static class Supply
     /// logs and not cold homes.
     /// </summary>
     public static Effort EffortNow(World world, int city, BuildingType type) =>
-        Efforts.Of(world, city, type) is var effort && effort == Effort.Less && type == BuildingType.WoodCamp && Pantry.MissingFuel(world, city) > 0
+        Efforts.Of(world, city, type) is var effort && effort == Effort.Less && BuildingKinds.RoleOf(type) == Role.Wood && Pantry.MissingFuel(world, city) > 0
             ? Effort.Normal
             : effort;
 
@@ -83,7 +83,7 @@ public static class Supply
 
     /// <summary>The same, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.</summary>
     public static int Goal(World world, int city, Good good) =>
-        Efforts.Of(world, city, good == Good.Wood ? BuildingType.WoodCamp : BuildingType.Quarry) switch
+        Efforts.Of(world, city, Culture.PeopleOf(world, city).First(good == Good.Wood ? Role.Wood : Role.Stone)) switch
         {
             Effort.More => Usual(world, city, good) * 2,
             Effort.Less => Usual(world, city, good) - ((good == Good.Wood ? SpareLogs : SpareStones) / 2),

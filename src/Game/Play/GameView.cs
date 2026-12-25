@@ -283,7 +283,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         _pets.Show((float)delta);
         _direct.Look(delta);
         _play.Follow(_people, _pets, (float)delta);
-        land.Wet.IsHelp = _play is { Mode: Mode.Placing, Type: BuildingType.Farm or BuildingType.Canal };
+        land.Wet.IsHelp = _play is { Mode: Mode.Placing } && BuildingKinds.RoleOf(_play.Type) is Role.Farm or Role.Canal;
         _waders.Show(_people.Figures, _people.Led is { IsAtEyes: true } led ? led.Person : 0, _clock.IsPaused ? 0 : (float)delta);
         if (_isPlayed && _play.Hints.Current == 0 && !camera.IsFlying && (camera.Pose.DistanceTo(_firstPose) > 0.25f || camera.Target.DistanceTo(_firstTarget) > 12))
         {

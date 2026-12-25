@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The rules with one more food. This project compiles src/Sim and src/Play again, and it adds only a name and a row to Good.cs. So the
-    tests prove that a new food needs no other code, and the game needs no door for a test.
+    The rules with one more food, and with a second farm, a second store and a third home. This project compiles src/Sim and src/Play
+    again, and it adds only names and rows to Good.cs and BuildingKinds.cs. So the tests prove that they need no other code, and the game
+    needs no door for a test.
   -->
   <PropertyGroup><IsPackable>false</IsPackable><RootNamespace>Terra.Sim</RootNamespace><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
   <ItemGroup>
@@ -10,7 +11,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../../src/Sim/**/*.cs" Exclude="../../../src/Sim/bin/**;../../../src/Sim/obj/**;../../../src/Sim/Goods/Good.cs" LinkBase="Rules" />
+    <Compile Include="../../../src/Sim/**/*.cs" Exclude="../../../src/Sim/bin/**;../../../src/Sim/obj/**;../../../src/Sim/Goods/Good.cs;../../../src/Sim/Buildings/BuildingKinds.cs" LinkBase="Rules" />
     <EmbeddedResource Include="../../../src/Sim/Terrain/Maps/*.map" LogicalName="%(Filename)%(Extension)" />
     <Compile Include="../../../src/Play/**/*.cs" Exclude="../../../src/Play/bin/**;../../../src/Play/obj/**" LinkBase="Play" />
     <EmbeddedResource Include="../../../src/Play/Words/*.json" LogicalName="%(Filename)%(Extension)" />
@@ -19,7 +20,10 @@
     <Compile Include="../Sim/Living/Settlers.cs" />
   </ItemGroup>
   <PropertyGroup>
-    <NewRow>new(15, 1, 3, true) { Price = 4, IsTraded = true, Meal = new(400, MoodCause.Porridge, -4), Home = HomeUse.WorseTimes, Crop = new(Civilization.Egypt) },</NewRow>
+    <NewRow>new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, IsTraded = true, Meal = new(400, MoodCause.Porridge, -4), Home = HomeUse.WorseTimes, Crop = new(Civilization.Egypt) },</NewRow>
+    <NewFarm>new(4, 4, Amounts.Of((Good.Wood, 3)), 20_000, 2_500) { Role = Role.Farm, Stage = 1, Jobs = 2, Skill = Skill.Farming, Gathers = Good.Grain, OutputLimit = 20 },</NewFarm>
+    <NewStore>new(4, 4, Amounts.Of((Good.Wood, 6)), 40_000, 2_500) { Role = Role.Store, Stage = 1, ShelfLimit = 40 },</NewStore>
+    <NewHome>new(4, 3, Amounts.Of((Good.Wood, 12)), 80_000, 2_000) { Role = Role.Home, Stage = 2, Home = new(6, 8) },</NewHome>
   </PropertyGroup>
   <Target Name="AddBarley" BeforeTargets="CoreCompile">
     <PropertyGroup>
@@ -29,6 +33,13 @@
       <Goods>$([System.Text.RegularExpressions.Regex]::Replace($(Goods), '(?m)(GoodKind\[\] Kinds =[\s\S]*?)^    \]', '$1        $(NewRow)%0A    ]'))</Goods>
     </PropertyGroup>
     <WriteLinesToFile File="$(WithBarley)" Lines="$([MSBuild]::Escape($(Goods)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <ItemGroup><Compile Include="$(WithBarley)" /></ItemGroup>
+    <PropertyGroup>
+      <WithBuildings>$(IntermediateOutputPath)BuildingKinds.g.cs</WithBuildings>
+      <Buildings>%23nullable enable%0A$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../src/Sim/Buildings/BuildingKinds.cs'))</Buildings>
+      <Buildings>$([System.Text.RegularExpressions.Regex]::Replace($(Buildings), '(enum BuildingType : byte\s*\{[^}]*)\}', '$1    FieldChest,%0A    Shelter,%0A    TimberHouse,%0A}'))</Buildings>
+      <Buildings>$([System.Text.RegularExpressions.Regex]::Replace($(Buildings), '(?m)(BuildingKind\[\] Kinds =[\s\S]*?)^    \]', '$1        $(NewFarm)%0A        $(NewStore)%0A        $(NewHome)%0A    ]'))</Buildings>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(WithBuildings)" Lines="$([MSBuild]::Escape($(Buildings)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><Compile Include="$(WithBarley);$(WithBuildings)" /></ItemGroup>
   </Target>
 </Project>

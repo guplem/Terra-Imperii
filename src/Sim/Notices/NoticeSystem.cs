@@ -178,14 +178,14 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     // Advice, and in autumn a warning for a city that already began with sheep. Nobody must keep them. The first year has other cares, and in winter it is too late.
     private static void Clothes(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver).ToArray();
+        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Role is Role.Herd or Role.Weaver).ToArray();
         var season = Clock.SeasonOf(world.Now);
         if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter)
         {
             return;
         }
         // Wool with nobody to weave it keeps nobody warm.
-        var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
+        var hasWeaver = makers.Any(item => item.Component.Role == Role.Weaver && Storage.IsReady(world, item.Entity));
         var ready = GoodKinds.Worn.Sum(good => Pantry.Count(world, Ownership.FirstCity, good)) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
         var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
         if (missing > 0)
@@ -200,7 +200,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
-            .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
+            .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = camps.Where(item => !_woods.HasTree(world, item.Entity)).ToArray();
         foreach (var (camp, _) in camps)
         {
@@ -293,7 +293,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
 
     // Water and bread: before these, a new city has more important things to do than to grow. It starts with a farm.
     private static bool HasFirstSteps(World world) => Culture.PeopleOf(world).FoodChain
-        .Where(type => type != BuildingType.Farm).Prepend(BuildingType.Well).All(type => IsReady(world, type));
+        .Where(role => role != Role.Farm).Prepend(Role.Water).All(role => IsReady(world, role));
 
     private void Neighbors(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
@@ -347,8 +347,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         }
     }
 
-    private static bool IsReady(World world, BuildingType type) =>
-        Ownership.All<Building>(world, Ownership.FirstCity).Any(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+    private static bool IsReady(World world, Role role) =>
+        Ownership.All<Building>(world, Ownership.FirstCity).Any(item => item.Component.Role == role && Storage.IsReady(world, item.Entity));
 
     private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {

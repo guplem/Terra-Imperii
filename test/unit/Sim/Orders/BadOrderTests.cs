@@ -37,6 +37,7 @@ public sealed class BadOrderTests
         { "farm with no list", new PlaceFarm(20, 20, 0, null!) },
         { "farm with an unknown turn", new PlaceFarm(20, 20, 9, new([new Cell(24, 20)])) },
         { "farm with a field far outside", new PlaceFarm(20, 20, 0, new([new Cell(int.MaxValue, int.MinValue)])) },
+        { "farm of an unknown type", new PlaceFarm(20, 20, 0, new([new Cell(24, 20)]), (BuildingType)250) },
         { "road with no list", new PlaceRoad(null!) },
         { "empty road", new PlaceRoad(new([])) },
         { "endless road", new PlaceRoad(Long) },

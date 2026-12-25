@@ -40,7 +40,7 @@ public static class Gains
         Gain.None => false,
         Gain.Grinding => kind.Maker(Good.Flour) is not null,
         Gain.Bread => kind.Maker(Good.Bread) is not null,
-        Gain.Lessons => kind.Builds(BuildingType.School),
+        Gain.Lessons => kind.All(Role.School).Count > 0,
         _ => true,
     };
 
@@ -57,26 +57,26 @@ public static class Gains
     /// </summary>
     public static int Shown(Gain gain, int percent, Civilization people)
     {
-        BuildingKind Kind(BuildingType type) => BuildingKinds.Of(type, people);
+        BuildingKind First(Role role) => PeopleKinds.Of(people).Of(PeopleKinds.Of(people).First(role));
 
         // Another people can make the good in another place. When nobody makes it, the shared row is the measure.
-        Recipe Making(Good good, BuildingType shared) =>
-            (PeopleKinds.Of(people).Maker(good) is { } maker ? Kind(maker).Recipe : null) ?? BuildingKinds.Shared(shared).Recipe!;
+        Recipe Making(Good good, Role shared) =>
+            (PeopleKinds.Of(people).Maker(good) is { } maker ? BuildingKinds.Of(maker, people).Recipe : null) ?? BuildingKinds.Shared(BuildingKinds.Simplest(shared)).Recipe!;
         // The division comes last, so that the text and the rule agree.
         var (number, work) = gain switch
         {
             Gain.Sowing => (Calendar.TicksPerDay, ActionRules.SowTicks),
             Gain.Harvest => (Calendar.TicksPerDay, ActionRules.HarvestTicks),
             Gain.Chopping => (DayOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
-            Gain.Digging => (DayOfWork, Making(Good.Stone, BuildingType.Quarry).Work),
-            Gain.Building => (DayOfWork, Kind(BuildingType.Hut).Work),
-            Gain.Grinding => (DayOfWork, Making(Good.Flour, BuildingType.Mill).Work),
-            Gain.Water => (DayOfWork, Making(Good.Water, BuildingType.Well).Work),
-            Gain.Bread => (Making(Good.Bread, BuildingType.Bakery).Amount, 1),
-            Gain.Shelves => (Kind(BuildingType.Store).ShelfLimit, 1),
-            Gain.Barn => (Kind(BuildingType.Farm).OutputLimit, 1),
+            Gain.Digging => (DayOfWork, Making(Good.Stone, Role.Stone).Work),
+            Gain.Building => (DayOfWork, First(Role.Home).Work),
+            Gain.Grinding => (DayOfWork, Making(Good.Flour, Role.Mill).Work),
+            Gain.Water => (DayOfWork, Making(Good.Water, Role.Water).Work),
+            Gain.Bread => (Making(Good.Bread, Role.Kitchen).Amount, 1),
+            Gain.Shelves => (First(Role.Store).ShelfLimit, 1),
+            Gain.Barn => (First(Role.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
-            Gain.Lessons => (DayOfWork * Schools.Seats, Kind(BuildingType.School).Recipe!.Work),
+            Gain.Lessons => (DayOfWork * Schools.Seats, First(Role.School).Recipe!.Work),
             _ => (0, 1),
         };
         return (int)((long)number * percent / (100L * work));

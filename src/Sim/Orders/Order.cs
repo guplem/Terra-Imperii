@@ -25,7 +25,7 @@ public abstract record Order;
 public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null) : Order;
 
 /// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
-public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
+public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field, BuildingType Type = BuildingType.Farm) : Order;
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
 public sealed record PlaceRoad(CellList Cells) : Order

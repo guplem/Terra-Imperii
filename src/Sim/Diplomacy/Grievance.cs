@@ -157,11 +157,11 @@ public static class Grievances
     }
 
     /// <summary>What a new building on foreign land is worth. A quarry takes the stone away for ever.</summary>
-    internal static int Weight(BuildingType type) => type switch
+    internal static int Weight(Role role) => role switch
     {
-        BuildingType.Quarry => 30,
-        BuildingType.WoodCamp or BuildingType.Farm => 25,
-        BuildingType.Well => 12,
+        Role.Stone => 30,
+        Role.Wood or Role.Farm => 25,
+        Role.Water => 12,
         _ => 20,
     };
 

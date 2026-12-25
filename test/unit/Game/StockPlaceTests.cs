@@ -199,7 +199,7 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Site(0));
         }
-        else if (HomeKinds.Of(type) is { } home)
+        else if (BuildingKinds.Of(type, Civilization.Rome).Home is { } home)
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
         }
@@ -215,7 +215,7 @@ public sealed class StockPlaceTests
         foreach (var good in GoodKinds.All)
         {
             // A home takes wood only from autumn on.
-            var most = good == Good.Wood && HomeKinds.Of(type) is not null && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
+            var most = good == Good.Wood && BuildingKinds.RoleOf(type) == Role.Home && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
             if (most > 0)
             {
                 yield return (good, most);

@@ -92,7 +92,7 @@ public static class DealWords
         // First our own houses on their land, because they are the reason of most quarrels.
         var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity).Where(house => Sights.Of(world, Ownership.FirstCity, house) != Sim.Sight.View.Unknown)).Take(MostPlaces);
         all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
-        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)) is null).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
+        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)).Count == 0).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
         all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
         var others = draft?.Side(isGift).Items.Where(part => part.Kind != DealKind.Trade && !all.Any(option => draft.Chosen(isGift, option.Part) == part)) ?? [];
         all.AddRange(others.Select((part, i) => Option(part.Kind == DealKind.Tribute ? DealPart.Goods(part.Load.Good, 1) : part, $"Other{i}")));

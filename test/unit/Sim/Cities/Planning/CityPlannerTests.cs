@@ -21,10 +21,10 @@ namespace Terra.Sim.Tests.Cities.Planning;
 // Our city has a store with two people, and a well. See Neighbors.Two.
 public sealed class CityPlannerTests
 {
-    private static readonly Wish Temple = new(BuildingType.Temple, 90);
-    private static readonly Wish LateTemple = new(BuildingType.Temple, 90) { From = 50 };
+    private static readonly Wish Temple = new(Role.Temple, 90);
+    private static readonly Wish LateTemple = new(Role.Temple, 90) { From = 50 };
     private static readonly Wish Beds = new(Want.Beds, 10);
-    private static readonly Wish Shelves = new(BuildingType.Store, 10) { PeopleForOne = 1 };
+    private static readonly Wish Shelves = new(Role.Store, 10) { PeopleForOne = 1 };
 
     private static SmallTown Town(params (Good, int)[] goods) => Neighbors.Two(goods, []).Town;
 
@@ -95,9 +95,9 @@ public sealed class CityPlannerTests
         var town = Town((Good.Wood, 60), (Good.Stone, 2));
         town.Building(BuildingType.Quarry, 60, 20);
         Decide(town, Plans(Temple));
-        Decide(town, Plans(Temple, new(BuildingType.Store, 95) { PeopleForOne = 1 }));
+        Decide(town, Plans(Temple, new(Role.Store, 95) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
-        Decide(town, Plans(Temple, new(BuildingType.Store, 150) { PeopleForOne = 1 }));
+        Decide(town, Plans(Temple, new(Role.Store, 150) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Store, town.World.All<CityPlan>()[0].Component.Goal);
     }
 
@@ -199,9 +199,18 @@ public sealed class CityPlannerTests
     }
 
     [Fact]
+    public void A_city_that_wants_beds_learns_the_better_home_too()
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
+        Learned(town);
+        var study = Decide(town, Plans(Beds), city).OfType<Study>().Single();
+        Assert.Equal(KnowledgeRules.Lacks(town.World, new(BuildingType.BrickHouse), city)!.Piece, study.Piece);
+    }
+
+    [Fact]
     public void A_proud_city_wants_its_temple_earlier_than_a_greedy_one()
     {
-        var wishes = Plans(new Wish(BuildingType.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(BuildingType.Market, 50));
+        var wishes = Plans(new Wish(Role.Temple, 45) { From = 10, Taste = Trait.Proud }, new Wish(Role.Market, 50));
         Assert.Equal((BuildingType.Market, BuildingType.Temple), (First(greed: 100), First(greed: 0)));
 
         BuildingType First(int greed)
@@ -259,7 +268,7 @@ public sealed class CityPlannerTests
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
             {
-                Assert.Empty(people.Buildings.Except(wishes.SelectMany(wish => WishTypes.Of(people, wish))).Except(others));
+                Assert.Empty(people.Buildings.Except(wishes.SelectMany(wish => WishTypes.Of(people, wish)).SelectMany(people.Alike)).Except(others));
             }
         }
     }
@@ -283,7 +292,7 @@ public sealed class CityPlannerTests
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
         Learned(town).World.Set(new Entity(city), Character.Usual.With(trait));
-        var wishes = Plans(new Wish(BuildingType.Temple, 50) { From = 40, Taste = Trait.Proud }, new Wish(BuildingType.Market, 50) { From = 40, Taste = Trait.Open });
+        var wishes = Plans(new Wish(Role.Temple, 50) { From = 40, Taste = Trait.Proud }, new Wish(Role.Market, 50) { From = 40, Taste = Trait.Open });
         Assert.Equal(piece, Assert.IsType<Study>(Assert.Single(Decide(town, wishes, city))).Piece);
         // It follows one wish to its end.
         town.Run(2);
@@ -359,7 +368,7 @@ public sealed class CityPlannerTests
         {
             town.Tree(40, 70);
         }
-        var orders = Decide(town, Plans(new Wish(BuildingType.Store, 50) { PeopleForOne = 1 }, Beds)).OfType<PlaceBuilding>().Select(order => order.Type);
+        var orders = Decide(town, Plans(new Wish(Role.Store, 50) { PeopleForOne = 1 }, Beds)).OfType<PlaceBuilding>().Select(order => order.Type);
         Assert.Equal(hasTree ? [] : [BuildingType.Hut], orders);
         Assert.Equal(hasTree, town.World.TryGet<CityPlan>(town.World.All<Land>()[0].Entity, out var plan) && plan.IsSaving && plan.Goal == BuildingType.Store);
     }

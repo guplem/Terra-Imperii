@@ -1,6 +1,7 @@
 using Terra.Play.Knowledge;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
@@ -43,7 +44,7 @@ internal sealed partial class PlayState
     public void PlaceSchool()
     {
         ClosePages();
-        Hold(BuildingType.School);
+        Hold(Culture.PeopleOf(world).First(Role.School));
     }
 
     // A building that nobody knows fits nowhere. So the page tells how to learn it, in place of a red shape at the pointer.

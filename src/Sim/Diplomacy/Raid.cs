@@ -205,6 +205,6 @@ public static class Raids
         Ownership.All<Needs>(world, city).Select(item => item.Entity).Where(person => Body.IsAdult(world.Get<Citizen>(person), world.Now));
 
     private static bool HasArms(World world, int city) => Ownership.All<Stock>(world, city).Any(item =>
-        world.Get<Building>(item.Entity).Type == BuildingType.TrainingGround && Storage.IsReady(world, item.Entity)
+        world.Get<Building>(item.Entity).Role == Role.Training && Storage.IsReady(world, item.Entity)
         && GoodKinds.All.Where(GoodKinds.IsArm).Sum(good => good == Good.Shield ? 0 : item.Component.Held[good]) >= LeastParty);
 }

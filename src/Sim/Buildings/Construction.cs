@@ -103,7 +103,7 @@ public static class Construction
         }
         Open(world, site);
         // The builders make the arms too, from what is left of the wood and the stone.
-        if (world.Get<Building>(site).Type == BuildingType.TrainingGround)
+        if (world.Get<Building>(site).Role == Role.Training)
         {
             world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
         }

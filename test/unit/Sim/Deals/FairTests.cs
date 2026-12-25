@@ -181,7 +181,7 @@ public sealed class FairTests
         town.Agree(town.Side(isOurs), [DealPart.Family]);
         foreach (var (home, building) in Ownership.All<Building>(town.World, town.Side(!isOurs)).ToArray())
         {
-            if (HomeKinds.Of(building.Type) != null)
+            if (building.Role == Role.Home)
             {
                 town.World.Destroy(home);
             }

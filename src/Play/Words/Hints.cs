@@ -40,7 +40,7 @@ public sealed class Hints
 
     public void Gave(World world, Order order)
     {
-        _done[1] |= order is PlaceBuilding { Type: BuildingType.WoodCamp };
+        _done[1] |= order is PlaceBuilding place && BuildingKinds.RoleOf(place.Type) == Role.Wood;
         _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
     }
 
@@ -63,7 +63,7 @@ public sealed class Hints
         {
             return false;
         }
-        _done[1] |= world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp);
+        _done[1] |= world.Ours<Building>().Any(item => item.Component.Role == Role.Wood);
         var wood = world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
         var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
         _woodBefore = wood;
@@ -76,5 +76,5 @@ public sealed class Hints
     }
 
     private static bool HasCamp(World world) =>
-        world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && !world.Has<Site>(item.Entity));
+        world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && !world.Has<Site>(item.Entity));
 }

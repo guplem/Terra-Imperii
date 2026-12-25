@@ -158,6 +158,22 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborSkill", "Normal");
             Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborTrait", "None");
         },
+
+        // 28: a people can have several kinds of farm. An old order places the only one.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Orders.PlaceFarm", "Type", "Farm");
+
+            // Two rows of tables. Only the saves of the tests have them.
+            foreach (var (kind, field, role) in new[] { ("Terra.Sim.Pastimes.Pastime", "At", "Market"), ("Terra.Sim.Transport.CarrierKind", "Rest", "Store") })
+            {
+                if (saved.Kinds.Any(known => known.Name == kind))
+                {
+                    saved.DropField(kind, field);
+                    saved.AddField(kind, field, _ => role);
+                }
+            }
+        },
     ];
 
     // Not each old save has the kind.

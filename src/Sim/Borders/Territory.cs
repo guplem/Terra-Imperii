@@ -30,11 +30,11 @@ public sealed class Territory(int? viewer = null)
     private int[] _cells = [];
 
     /// <summary>The land that a building holds, in cells from its middle.</summary>
-    public static int Radius(BuildingType type) => type switch
+    public static int Radius(Role role) => role switch
     {
-        BuildingType.Road or BuildingType.Canal or BuildingType.Footbridge => 0,
-        BuildingType.Store or BuildingType.Temple => 26,
-        BuildingType.Farm => 20,
+        Role.Road or Role.Canal or Role.Bridge => 0,
+        Role.Store or Role.Temple => 26,
+        Role.Farm => 20,
         _ => 16,
     };
 
@@ -69,7 +69,7 @@ public sealed class Territory(int? viewer = null)
         var buildings = Buildings(world).OrderBy(item => item.Age).ToArray();
         foreach (var (_, building, owner) in buildings)
         {
-            Claim(Cell.Of(building.Middle), Radius(building.Type), 0, owner + 1);
+            Claim(Cell.Of(building.Middle), Radius(building.Role), 0, owner + 1);
         }
         foreach (var (entity, grant) in world.All<Grant>())
         {

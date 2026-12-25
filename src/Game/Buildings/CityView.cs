@@ -181,7 +181,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         foreach (var (id, view) in _views)
         {
             // The stalls of a market have no walls, so its cloth hides nothing and stays.
-            var hasWalls = view.Building.Type != BuildingType.Market;
+            var hasWalls = view.Building.Role != Role.Market;
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
             view.IsOpen = OnlyOpen is { } only ? id == only : hasWalls && (IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom));
             view.IsHovered = id == Hovered;

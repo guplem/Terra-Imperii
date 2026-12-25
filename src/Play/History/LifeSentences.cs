@@ -106,7 +106,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         {
             return null;
         }
-        var farms = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Farm && Storage.IsReady(world, item.Entity)).ToArray();
+        var farms = world.Ours<Building>().Where(item => item.Component.Role == Role.Farm && Storage.IsReady(world, item.Entity)).ToArray();
         return farms.Length == 0 ? "no-farm"
             : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) ? "no-farmers"
             : IsMost(goods => goods.Given) ? "given"

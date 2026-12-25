@@ -55,11 +55,11 @@ internal static class NeedRules
         }
         if (act.Deed == Deed.Drink)
         {
-            return building.Type != BuildingType.Well
+            return building.Role != Role.Water
                 ? Refusal.WrongPlace
                 : Reach.At(world, at, target) ? Refusal.None : Refusal.TooFar;
         }
-        if (HomeKinds.Of(building.Type) == null || !Reach.Inside(world, at, target))
+        if (building.Kind.Home == null || !Reach.Inside(world, at, target))
         {
             return Refusal.WrongPlace;
         }

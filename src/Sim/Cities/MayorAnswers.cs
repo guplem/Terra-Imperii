@@ -44,5 +44,5 @@ internal static class MayorAnswers
         (journey.Purpose == Purpose.AskToShare ? new Entity(journey.Subject)
             : world.TryGet<Grievance>(new(journey.Subject), out var wrong) ? Grievances.BuildingOf(world, wrong) : null) is { } building
         && world.Has<Building>(building) && !Ownership.All<Building>(world, city).Any(item => item.Entity != building
-            && item.Component.Type == world.Get<Building>(building).Type && Storage.IsReady(world, item.Entity));
+            && item.Component.Role == world.Get<Building>(building).Role && Storage.IsReady(world, item.Entity));
 }

@@ -53,7 +53,7 @@ public sealed class LearnedBuildingTests
         Assert.Equal(KeyTime.ThirdPage, KeyActions.Of(Villa)!.At);
 
         // One page has 11 places. With more buildings, the menu needs another page.
-        Assert.Equal(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null), BuildMenu.Pages[2].Entries.Select(entry => entry.Design));
+        Assert.Equal(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null), BuildMenu.Pages[2].Entries.Select(entry => entry.Design));
         Assert.DoesNotContain(BuildMenu.Pages[2].Entries, entry => entry.Key == BuildMenu.Keys[^1]);
     }
 

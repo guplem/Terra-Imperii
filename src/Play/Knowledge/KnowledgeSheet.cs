@@ -51,7 +51,7 @@ public sealed record KnowledgeSheet(string Summary, string School, Level Level, 
 
     private static (string Words, Level Level, bool IsMissing) TheSchool(World world, Texts texts)
     {
-        var schools = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.School).Select(item => item.Entity).ToArray();
+        var schools = world.Ours<Building>().Where(item => item.Component.Role == Role.School).Select(item => item.Entity).ToArray();
         if (schools.Length == 0)
         {
             return (texts["knowledge.no-school"], Level.Good, true);

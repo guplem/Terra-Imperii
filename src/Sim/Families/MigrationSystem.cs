@@ -93,7 +93,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             return;
         }
         var home = new HomeList(world, city).All().First(item =>
-            HomeKinds.Of(item.Building.Type)!.Beds - item.People >= 2 + children);
+            item.Building.Kind.Home!.Beds - item.People >= 2 + children);
         var age = 20 + world.Random.Next(12);
         var mother = Add(world, Sex.Female, age, gate, home.Home);
         var father = Add(world, Sex.Male, age + world.Random.Next(6), gate, home.Home);

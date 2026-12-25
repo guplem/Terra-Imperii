@@ -142,7 +142,7 @@ public static class CanalRoute
                         _taken.Add(building.Cells());
                         _taken.Add(Crossings.Mouths(building));
                     }
-                    else if (building.Type == BuildingType.Road)
+                    else if (building.Role == Role.Road)
                     {
                         _roads.Add(building.Entrance);
                     }
@@ -361,7 +361,7 @@ public static class CanalRoute
             : Canals.RiverBeside(_land, cell);
 
         private bool IsFree(Cell cell) => _canals.Has(cell)
-            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingType.Canal).MostRise && _mayUse(cell));
+            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingKinds.Simplest(Role.Canal)).MostRise && _mayUse(cell));
 
         private int Rise(Cell cell)
         {

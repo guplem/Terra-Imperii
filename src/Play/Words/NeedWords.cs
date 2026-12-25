@@ -65,7 +65,7 @@ public static class NeedWords
             var left = world.Get<Garment>(new(person)).Until - world.Now;
             return texts[left < Calendar.TicksPerYear ? "need.Warmth.clothes-old" : "need.Warmth.clothes"];
         }
-        var isTime = world.Now >= Calendar.TicksPerYear || world.Ours<Building>().Any(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver);
+        var isTime = world.Now >= Calendar.TicksPerYear || world.Ours<Building>().Any(item => item.Component.Role is Role.Herd or Role.Weaver);
         return isTime && Garment.Wears(world, new(person)) ? texts["need.Warmth.clothes-none"] : "";
     }
 

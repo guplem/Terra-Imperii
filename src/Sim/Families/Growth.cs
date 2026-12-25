@@ -113,7 +113,7 @@ public static class Growth
         world.TryGet<Resident>(mother, out var home)
         && world.TryGet<Resident>(new(Family.Of(world, mother).Partner), out var other) && other == home
         && world.TryGet<Household>(new(home.Home), out var household)
-        && household.People < HomeKinds.Of(world.Get<Building>(new(home.Home)).Type)!.Beds;
+        && household.People < world.Get<Building>(new(home.Home)).Kind.Home!.Beds;
 
     internal static bool AreHappy(World world, Entity mother) =>
         Mood.Of(world, mother).Value >= 0 && Mood.Of(world, new(Family.Of(world, mother).Partner)).Value >= 0;
@@ -129,7 +129,7 @@ public static class Growth
         var room = 0;
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (HomeKinds.Of(building.Type) is { } kind && Storage.IsReady(world, entity))
+            if (building.Kind.Home is { } kind && Storage.IsReady(world, entity))
             {
                 room = Math.Max(room, kind.Beds - people.GetValueOrDefault(entity.Id));
             }

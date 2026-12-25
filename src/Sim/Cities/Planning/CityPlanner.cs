@@ -87,14 +87,14 @@ internal sealed class CityPlanner
     private CityPlan Dig(CityPlan plan, out bool isDone)
     {
         isDone = false;
-        if (!_mayor.DigsCanals || Climate.Of(_world).UsualSupply(0) >= Climate.Poor || plan.NoPlace.Contains(BuildingType.Canal)
-            || _prospect.Buildings.Any(item => item.Building.Type == BuildingType.Canal && !Storage.IsReady(_world, item.Entity)))
+        if (!_mayor.DigsCanals || Climate.Of(_world).UsualSupply(0) >= Climate.Poor || plan.NoPlace.Contains(_people.First(Role.Canal))
+            || _prospect.Buildings.Any(item => item.Building.Role == Role.Canal && !Storage.IsReady(_world, item.Entity)))
         {
             return plan;
         }
         if (_surveyor.Canal(_places.IsFree) is not { } canal)
         {
-            return Without(plan, BuildingType.Canal);
+            return Without(plan, _people.First(Role.Canal));
         }
         OrderSystem.Give(_world, new PlaceCanal(canal), 0, _city);
         isDone = true;
@@ -122,7 +122,7 @@ internal sealed class CityPlanner
             return;
         }
         var effort = _prospect.FoodDays < _plans.MoreFoodBelow ? Effort.More : Effort.Normal;
-        foreach (var type in _people.FoodChain.Append(BuildingType.Well).Where(type => _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
+        foreach (var type in _people.FoodChain.Append(Role.Water).Select(_people.First).Where(type => _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
         {
             OrderSystem.Give(_world, new ChooseEffort(type, effort), 0, _city);
         }
@@ -207,10 +207,10 @@ internal sealed class CityPlanner
         var luck = Luck(0);
         foreach (var wish in _plans.Wishes)
         {
-            foreach (var type in Types(wish, plan))
+            foreach (var simplest in WishTypes.Of(_people, wish))
             {
-                var has = _prospect.Buildings.Count(item => item.Building.Type == type && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
-                if (!IsMissing(wish, has) || plan.NoPlace.Contains(type) || !Knows(type)
+                var has = _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
+                if (!IsMissing(wish, has) || Best(simplest, plan) is not { } type
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
                     continue;
@@ -221,10 +221,10 @@ internal sealed class CityPlanner
             }
         }
         // No skill and no character wants a war. The relation says when a city needs soldiers, the same for all.
-        if (Raids.WantsGround(_world, _city) && Knows(BuildingType.TrainingGround) && !plan.NoPlace.Contains(BuildingType.TrainingGround)
-            && _prospect.Buildings.All(item => item.Building.Type != BuildingType.TrainingGround))
+        if (Raids.WantsGround(_world, _city) && _people.First(Role.Training) is var ground && Knows(ground) && !plan.NoPlace.Contains(ground)
+            && _prospect.Buildings.All(item => item.Building.Role != Role.Training))
         {
-            all.Add((Want.Building, BuildingType.TrainingGround, GroundPoints));
+            all.Add((Want.Building, ground, GroundPoints));
         }
         AddMakers(all, plan);
         // Two wishes with the same points keep the order of the table, and a chain the order of its steps.
@@ -235,13 +235,12 @@ internal sealed class CityPlanner
     // The wishes for everybody, such as the quarry, have their own points.
     private void AddMakers(List<(Want Want, BuildingType Type, int Points)> all, CityPlan plan)
     {
-        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).ToArray();
+        var usual = _plans.Wishes.Where(wish => wish.From == 0).SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(_people.Alike).ToArray();
         foreach (var (_, wanted, points) in all.ToArray())
         {
             foreach (var type in WishTypes.ForCost(_people, wanted, good => Spare(good) < _people.Of(wanted).Cost[good]))
             {
-                if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && all.All(item => item.Type != type)
-                    && _prospect.Buildings.All(item => item.Building.Type != type))
+                if (!usual.Contains(type) && Knows(type) && !plan.NoPlace.Contains(type) && !all.Any(item => _people.Alike(type).Contains(item.Type)) && !HasAny(type))
                 {
                     all.Add((Want.Building, type, points + 1));
                 }
@@ -262,7 +261,7 @@ internal sealed class CityPlanner
             return;
         }
         var piece = _plans.Wishes.OrderByDescending(wish => wish.Points + TasteOf(wish))
-            .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
+            .SelectMany(wish => WishTypes.Of(_people, wish)).SelectMany(_people.Alike).SelectMany(type => WishTypes.ForCost(_people, type).Prepend(type)).Where(_people.Builds)
             .Select(type => KnowledgeRules.Lacks(_world, new(type), _city)?.Piece).FirstOrDefault(piece => piece is not null)
             ?? KnowledgeRules.Near(_world, known).Where(row => row.Kind.Realm == Interest && Books.Helps(Culture.Of(_world, _city), row.Piece))
                 .OrderBy(row => row.Lessons).ThenBy(row => row.Piece).FirstOrDefault()?.Piece;
@@ -293,14 +292,21 @@ internal sealed class CityPlanner
             && _prospect.Buildings.Sum(item => Soil.Feeds(_world, _mayor, item.Entity)) <= people);
     }
 
-    // Of all homes, the city wants the best one that it knows and can spare the goods for.
-    private IEnumerable<BuildingType> Types(Wish wish, CityPlan plan) => wish.Want != Want.Beds ? WishTypes.Of(_people, wish)
-        : Homes.Where(type => Knows(type) && !plan.NoPlace.Contains(type)).Where((type, i) => i == 0 || CanSpare(type)).TakeLast(1);
+    /// <summary>
+    /// The best building for the same work that the city knows, that has a place and that the city can pay one day. A better
+    /// home also leaves goods for the wells. When there is only the simplest one, the city takes that.
+    /// </summary>
+    private BuildingType? Best(BuildingType simplest, CityPlan plan)
+    {
+        BuildingType[] open = [.. _people.Alike(simplest).Where(type => Knows(type) && !plan.NoPlace.Contains(type))];
+        return open.Length == 0 ? null : open.Where((type, i) => i == 0 || (_people.Of(type).Home != null ? CanSpare(type) : CanSaveFor(type))).Last();
+    }
 
-    private IEnumerable<BuildingType> Homes => WishTypes.Homes(_people);
+    /// <summary>The city has a building for the same work, or its site.</summary>
+    private bool HasAny(BuildingType type) => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type));
 
     private List<Entity> Empty => _empty ??= [.. _prospect.Buildings
-        .Where(item => item.Building.Type == BuildingType.WoodCamp && Storage.IsReady(_world, item.Entity) && !_prospect.Camps.Contains(item))
+        .Where(item => item.Building.Role == Role.Wood && Storage.IsReady(_world, item.Entity) && !_prospect.Camps.Contains(item))
         .Select(item => item.Entity)];
 
     private List<Entity>? _empty;
@@ -309,7 +315,7 @@ internal sealed class CityPlanner
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
         && (cost == 0 || Spare(good) >= cost
             || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
-                && makers.All(type => _prospect.Buildings.Any(item => item.Building.Type == type && Digging.HasLeft(_world, item.Building))))));
+                && makers.All(type => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type) && Digging.HasLeft(_world, item.Building))))));
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
     private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });
@@ -324,7 +330,7 @@ internal sealed class CityPlanner
     {
         var cost = _people.Of(type).Cost;
         return GoodKinds.All.All(good => cost[good] == 0 || Spare(good) >= cost[good] + kept[good]
-            + (good == Good.Wood && type != BuildingType.WoodCamp ? _plans.WoodReserve : 0));
+            + (good == Good.Wood && BuildingKinds.RoleOf(type) != Role.Wood ? _plans.WoodReserve : 0));
     }
 
     /// <summary>Nothing is missing, so the city makes better what it has: old camps go, paths become roads, and huts become houses.</summary>
@@ -340,27 +346,27 @@ internal sealed class CityPlanner
 
     // The goods for one of each building that the city will still want. Without a quarry, its stones never come back.
     private Amounts Later => _later ??= _plans.Wishes.Where(wish => wish.Want != Want.Beds).SelectMany(wish => WishTypes.Of(_people, wish)).Distinct()
-        .Where(type => Knows(type) && _prospect.Buildings.All(item => item.Building.Type != type))
+        .Where(type => Knows(type) && !HasAny(type))
         .Aggregate(Amounts.Empty, (all, type) => GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, sum[good] + _people.Of(type).Cost[good])));
 
     private Amounts? _later;
 
     // One road at a time, and only of stones that no house needs.
     private PlaceRoad? Road() => _plans.RoadFrom == 0 || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
-        || _prospect.Buildings.Any(item => item.Building.Type == BuildingType.Road && !Storage.IsReady(_world, item.Entity))
+        || _prospect.Buildings.Any(item => item.Building.Role == Role.Road && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 
     // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
     private Replace? BetterHome()
     {
-        if (_prospect.Buildings.Any(item => HomeKinds.Of(item.Building.Type) != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
-        foreach (var better in Homes.Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
+        foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
         {
-            var old = _prospect.Buildings.FirstOrDefault(item => HomeKinds.Of(item.Building.Type) is { } home && home.Comfort < HomeKinds.Of(better)!.Comfort
+            var old = _prospect.Buildings.FirstOrDefault(item => item.Building.Kind.Home is { } home && home.Comfort < _people.Of(better).Home!.Comfort
                 && _prospect.Beds - _prospect.People >= home.Beds && Storage.IsReady(_world, item.Entity)
                 && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None).Entity;
             if (old != default)

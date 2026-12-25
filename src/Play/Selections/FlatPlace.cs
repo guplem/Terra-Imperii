@@ -23,7 +23,7 @@ public readonly record struct FlatPlace(int Top, int Below)
                     var other = places.GetValueOrDefault(cell).Top;
 
                     // A road over a canal is a bridge. It does not matter which of them came first.
-                    places[cell] = building.Type == BuildingType.Canal && other != 0 ? new(other, entity.Id) : new(entity.Id, other);
+                    places[cell] = building.Role == Role.Canal && other != 0 ? new(other, entity.Id) : new(entity.Id, other);
                 }
             }
             if (world.TryGet<Field>(entity, out var field))

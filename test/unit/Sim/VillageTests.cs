@@ -44,7 +44,7 @@ public sealed class VillageTests
 
             // The stone brings water and bread, also with no quarry. A temple must wait for one.
             int Stones(BuildingType type) => Culture.PeopleOf(world, city).Of(type).Cost[Good.Stone];
-            Assert.InRange(Culture.PeopleOf(world, city).FoodChain.Append(BuildingType.Well).Sum(Stones), 1, Count(Good.Stone));
+            Assert.InRange(Culture.PeopleOf(world, city).FoodChain.Append(Role.Water).Select(Culture.PeopleOf(world, city).First).Sum(Stones), 1, Count(Good.Stone));
             Assert.True(Stones(BuildingType.Temple) > Count(Good.Stone));
             Assert.Equal(0, Stones(BuildingType.Quarry));
         }

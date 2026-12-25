@@ -195,7 +195,7 @@ internal static class Market
     /// </summary>
     public static (Load Load, int Loads) Price(World world, int city, StoreNews? payer, Grievance wrong)
     {
-        var place = Outlook.Building(world, city, wrong.Offender, wrong.Place) is { } known ? Grievances.Weight(known.Building.Type) : 0;
+        var place = Outlook.Building(world, city, wrong.Offender, wrong.Place) is { } known ? Grievances.Weight(known.Building.Role) : 0;
         var loads = Math.Clamp((wrong.Points + place) * (50 + Character.Of(world, city).Greed) / PointsForLoad, 1, MostLoads);
         return (Useful(world, city, payer, loads), loads);
     }

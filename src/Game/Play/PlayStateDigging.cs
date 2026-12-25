@@ -1,5 +1,6 @@
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Play;
 
@@ -7,7 +8,7 @@ namespace Terra.Game.Play;
 internal sealed partial class PlayState
 {
     // The search for places takes a moment, so the one of the quarry begins with the game.
-    private readonly DigGround _quarries = DigGround.Of(world, BuildingType.Quarry);
+    private readonly DigGround _quarries = DigGround.Of(world, Culture.PeopleOf(world).First(Role.Stone));
 
     /// <summary>The places for the building in the hand, or for a quarry when it does not dig.</summary>
     public DigGround Ground => Digs ? DigGround.Of(world, Type) : _quarries;

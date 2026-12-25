@@ -92,7 +92,7 @@ internal static class Leisure
         {
             var home = building.Entrance.Center;
             var apart = Math.Abs(home.X - at.X) + Math.Abs(home.Z - at.Z);
-            if (building.Type == BuildingType.Hut && apart < nearest)
+            if (building.Role == Role.Home && apart < nearest)
             {
                 (best, nearest) = (home, apart);
             }

@@ -72,7 +72,7 @@ public static class Stride
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
+            if (building.Role != Role.Stone || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
             {
                 continue;
             }

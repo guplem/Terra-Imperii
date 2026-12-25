@@ -40,13 +40,13 @@ public sealed class DigGround
     private (Building Place, bool IsLow)? _found;
     private (long Buildings, long Time, int Zones) _seen;
 
-    public DigGround(World world, BuildingType type = BuildingType.Quarry)
+    public DigGround(World world, BuildingType? type = null)
     {
-        (_world, _type) = (world, type);
+        (_world, _type) = (world, type ?? Culture.PeopleOf(world).First(Role.Stone));
         var land = world.All<Land>()[0].Component;
 
         // The plans and the zones come first, because another thread must not read the world.
-        var wishes = Enumerable.Range(0, 4).Select(turn => Culture.Plan(world, type, 0, 0, turn)).ToArray();
+        var wishes = Enumerable.Range(0, 4).Select(turn => Culture.Plan(world, _type, 0, 0, turn)).ToArray();
         var good = wishes[0].Kind.Digs;
         var zones = world.All<Deposit>().Where(item => item.Component.Good == good).Select(item => item.Component.Zone).ToHashSet();
         var ground = Task.Run(() => GroundOf(land, good, zones));
@@ -137,7 +137,7 @@ public sealed class DigGround
     private (long Buildings, long Time, int Zones) Now() => (
         _world.Revision<Building>(), _world.Now / (Calendar.TicksPerDay / 8), _world.All<Deposit>().Count(item => !item.Component.IsLow));
 
-    private Position Home() => _world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Position Home() => _world.Ours<Building>().Where(item => item.Component.Role == Role.Store)
         .Select(item => (Position?)_world.Get<Position>(item.Entity)).FirstOrDefault() ?? _world.All<Land>()[0].Component.Start;
 
     private (Building Place, bool IsLow)? Find(World world, Position from)

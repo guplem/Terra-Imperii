@@ -33,7 +33,7 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
     public int People { get; } = Ownership.All<Needs>(world, city).Count;
 
     /// <summary>The beds of the homes and of the sites of homes.</summary>
-    public int Beds => Buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+    public int Beds => Buildings.Sum(item => item.Building.Kind.Home?.Beds ?? 0);
 
     /// <summary>The people who will soon live here, in the beds that are ready or on a site.</summary>
     public int Ahead => People + Math.Clamp(Beds - People, 0, plans.DaysAhead * NewcomersInADay);
@@ -44,7 +44,7 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
     private int? _foodDays;
 
     /// <summary>The homes, also the ones that are still a site.</summary>
-    public int Homes => Buildings.Count(item => HomeKinds.Of(item.Building.Type) != null);
+    public int Homes => Buildings.Count(item => item.Building.Kind.Home != null);
 
     /// <summary>From 0 to 100. The city asks some of them many times, so it looks only once.</summary>
     public int Of(Fear fear) => _fears[(int)fear] >= 0 ? _fears[(int)fear] : _fears[(int)fear] = fear switch
@@ -65,7 +65,7 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
 
     /// <summary>The camps with a tree that their people may cut.</summary>
     public IEnumerable<(Entity Entity, Building Building)> Camps =>
-        Buildings.Where(item => item.Building.Type == BuildingType.WoodCamp && woods.HasTree(world, item.Entity));
+        Buildings.Where(item => item.Building.Role == Role.Wood && woods.HasTree(world, item.Entity));
 
     private int WintersAhead => Enumerable.Range(0, plans.DaysAhead + 1).Count(day => Clock.IsWinter(world.Now + ((long)day * Calendar.TicksPerDay)));
 

@@ -170,7 +170,7 @@ public static class DealJudge
 
     private static int LandPoints(World world, int judge, int other, int building) =>
         Grievances.Of(world, judge, other).Where(item => item.Grievance.Place == building).Select(item => item.Grievance.Points / 2).FirstOrDefault()
-        + (world.TryGet<Building>(new(building), out var place) ? Grievances.Weight(place.Type) / 2 : 0);
+        + (world.TryGet<Building>(new(building), out var place) ? Grievances.Weight(place.Role) / 2 : 0);
 
     // A city that lacks a good counts it higher, and a greedy one wants more of it.
     private static int Load(World world, int judge, Load load)

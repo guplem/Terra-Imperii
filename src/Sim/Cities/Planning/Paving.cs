@@ -36,7 +36,7 @@ internal static class Paving
         }
         var worn = WornGround.Of(world).Patches.ToDictionary(patch => patch.Number, patch => patch.Wear);
         int WearOf(Cell cell) => worn.TryGetValue(WornPatch.NumberOf(cell), out var patch) ? patch[WornPatch.PlaceOf(cell)] : 0;
-        var roads = buildings.Where(item => item.Building.Type == BuildingType.Road).ToDictionary(item => item.Building.Entrance, _ => true);
+        var roads = buildings.Where(item => item.Building.Role == Role.Road).ToDictionary(item => item.Building.Entrance, _ => true);
         var before = Flood(world, store.Entrance, ways, cell => roads.ContainsKey(cell) ? Paved : Grass - (WearOf(cell) * (Grass - 2) / WornGround.Most));
         var best = (Cells: Array.Empty<Cell>(), Wear: wear - 1);
         foreach (var (entity, building) in buildings)
@@ -67,7 +67,7 @@ internal static class Paving
     }
 
     private static bool IsAllowed(World world, int city, Cell cell) =>
-        Placement.Check(world, Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city), city) == Refusal.None;
+        Placement.Check(world, Culture.First(world, Role.Road, cell.C, cell.R, 0, city), city) == Refusal.None;
 
     // For each cell, the one before it on the cheapest way from the store. Only four directions, so a road has clear corners.
     private static Dictionary<Cell, Cell> Flood(World world, Cell from, Ways ways, Func<Cell, int> cost)

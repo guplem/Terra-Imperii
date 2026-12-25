@@ -29,7 +29,7 @@ internal static class Outlook
     /// </summary>
     public static int People(World world, int city, int other) => Vision.Of(world).IsAbsolute
         ? Ownership.All<Needs>(world, other).Count
-        : Buildings(world, city, other).Where(item => item.IsReady).Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+        : Buildings(world, city, other).Where(item => item.IsReady).Sum(item => item.Building.Kind.Home?.Beds ?? 0);
 
     /// <summary>The goods of the other city, or null when nobody ever saw its stores.</summary>
     public static StoreNews? Stores(World world, int city, int other) =>
@@ -54,7 +54,7 @@ internal static class Outlook
     public static KnownBuilding? Door(World world, int city, int other)
     {
         var closed = Buildings(world, city, other).Where(item => !item.Building.Kind.Open).ToArray();
-        return closed.FirstOrDefault(item => item.IsReady && item.Building.Type == BuildingType.Store) ?? closed.FirstOrDefault();
+        return closed.FirstOrDefault(item => item.IsReady && item.Building.Role == Role.Store) ?? closed.FirstOrDefault();
     }
 
     /// <summary>

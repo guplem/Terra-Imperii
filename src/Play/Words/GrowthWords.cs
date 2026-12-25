@@ -106,6 +106,7 @@ public static class GrowthWords
 
     private static (string Advice, BuildingType? Build, int Target, IReadOnlyList<int> People) Repair(World world, Texts texts, GrowthNeed need, bool isBirth)
     {
+        var people = Culture.PeopleOf(world);
         switch (need.Part)
         {
             case GrowthPart.Couple:
@@ -117,17 +118,24 @@ public static class GrowthWords
             case GrowthPart.Mood:
                 return Mood(world, texts, isBirth ? need.Person : 0);
             default:
-                if (SiteOf(world, type => HomeKinds.Of(type) is not null) is { } site)
+                if (SiteOf(world, Role.Home) is { } site)
                 {
                     return (texts["growth.advice.home-site"], null, site, []);
                 }
                 // A family that fills a hut alone needs a larger home, and not one more hut.
                 var isLarge = isBirth && world.TryGet<Resident>(new(need.Person), out var home) && IsAlone(world, need.Person, home.Home);
-                var isLargest = isLarge && world.Get<Building>(new(world.Get<Resident>(new(need.Person)).Home)).Type == BuildingType.BrickHouse;
-                return isLargest ? ("", null, need.Person, [])
-                    : isLarge ? (texts["growth.advice.large-home"], BuildingType.BrickHouse, need.Person, [])
-                    : (texts["notice.help.Hut"], BuildingType.Hut, need.Person, []);
+                return isLarge ? Larger(world, world.Get<Building>(new(world.Get<Resident>(new(need.Person)).Home))) is { } larger
+                        ? (texts[$"growth.advice.large-home.{larger}"], larger, need.Person, []) : ("", null, need.Person, [])
+                    : (texts["notice.help.Hut"], people.First(Role.Home), need.Person, []);
         }
+    }
+
+    // The simplest home with more beds. One that the city can build now comes before one that it must learn.
+    private static BuildingType? Larger(World world, Building home)
+    {
+        var people = Culture.PeopleOf(world);
+        return people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > home.Kind.Home!.Beds)
+            .OrderBy(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown).Select(type => (BuildingType?)type).FirstOrDefault();
     }
 
     private static bool IsAlone(World world, int person, int home) =>
@@ -136,8 +144,8 @@ public static class GrowthWords
 
     private static (string, BuildingType?, int, IReadOnlyList<int>) Wood(World world, Texts texts) =>
         RuleNotices.Find(world, NoticeKind.NoTrees) is { Severity: Severity.Warning } empty
-            ? (texts["growth.advice.trees"], BuildingType.WoodCamp, empty.Place, [])
-            : Workplace(world, texts, BuildingType.WoodCamp);
+            ? (texts["growth.advice.trees"], Culture.PeopleOf(world).First(Role.Wood), empty.Place, [])
+            : Workplace(world, texts, Culture.PeopleOf(world).First(Role.Wood));
 
     // The strongest bad reason of everybody, or of one couple, and what helps against it.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Mood(World world, Texts texts, int mother)
@@ -159,6 +167,7 @@ public static class GrowthWords
 
     private static (string, BuildingType?, int, IReadOnlyList<int>) Comfort(World world, Texts texts, MoodCause cause)
     {
+        var people = Culture.PeopleOf(world);
         bool Has(GrowthPart part) => Growth.Families(world).First(need => need.Part == part).IsMet;
         switch (cause)
         {
@@ -170,15 +179,15 @@ public static class GrowthWords
             case MoodCause.Cold:
                 return Wood(world, texts);
             case MoodCause.Thirsty or MoodCause.WaterFar:
-                return SiteOf(world, type => type == BuildingType.Well) is { } well
+                return SiteOf(world, Role.Water) is { } well
                     ? (texts["growth.advice.Mood.well-site"], null, well, [])
-                    : (texts["growth.advice.Mood.well"], BuildingType.Well, 0, []);
+                    : (texts["growth.advice.Mood.well"], people.First(Role.Water), 0, []);
             case MoodCause.Homeless:
-                return SiteOf(world, type => HomeKinds.Of(type) is not null) is { } site
+                return SiteOf(world, Role.Home) is { } site
                     ? (texts["growth.advice.home-site"], null, site, [])
-                    : (texts["notice.help.Hut"], BuildingType.Hut, 0, []);
+                    : (texts["notice.help.Hut"], people.First(Role.Home), 0, []);
             case MoodCause.LongWalk or MoodCause.Tired:
-                return (texts["growth.advice.Mood.near"], BuildingType.Hut, 0, []);
+                return (texts["growth.advice.Mood.near"], people.First(Role.Home), 0, []);
             default:
                 return (texts[$"growth.advice.Mood.{cause}"], null, 0, []);
         }
@@ -191,35 +200,35 @@ public static class GrowthWords
         var eaters = world.Ours<Needs>().Count;
 
         // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
-        var slow = people.FoodChain.Reverse().Where(type => GoodKinds.All.Any(good =>
+        var slow = people.FoodChain.Select(people.First).Reverse().Where(type => GoodKinds.All.Any(good =>
             good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).Recipe?.In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
 
         // A place that has nobody because its field sleeps in winter is not weak.
-        var idle = people.FoodChain.Where(type => !world.Ours<Building>().Any(item => item.Component.Type == type
+        var idle = people.FoodChain.Select(people.First).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)
             && Storage.IsReady(world, item.Entity) && !EffortWords.LacksPeople(world, item.Entity)));
         foreach (var type in slow.Concat(idle))
         {
             return Workplace(world, texts, type);
         }
-        var isFirst = GoodsLog.Of(world).Made[people.Of(BuildingType.Farm).Gathers] == 0;
+        var isFirst = GoodsLog.Of(world).Made[people.Of(people.First(Role.Farm)).Gathers] == 0;
         return isFirst || Clock.IsWinter(world.Now)
-            ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Type == BuildingType.Farm).Entity.Id, [])
-            : Workplace(world, texts, BuildingType.Farm);
+            ? (texts[isFirst ? "growth.advice.harvest" : "growth.advice.spring"], null, world.Ours<Building>().First(item => item.Component.Role == Role.Farm).Entity.Id, [])
+            : Workplace(world, texts, people.First(Role.Farm));
     }
 
     // A workplace that has nobody, that has free places, that is not ready, that nobody built, or that is too small. The
     // free places come before a new building, because the free people already have work there and more of them are not free.
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
-        var ready = world.Ours<Building>().Where(item => item.Component.Type == type && Storage.IsReady(world, item.Entity)).ToArray();
+        var ready = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(type) && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = ready.FirstOrDefault(item => EffortWords.LacksPeople(world, item.Entity)).Entity;
         return empty.Id != 0 ? (texts[$"growth.advice.{type}.empty"], null, empty.Id, [])
             : ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && EffortWords.IsNeeded(world, item.Entity)).Entity is { Id: not 0 } few ? (texts[$"growth.advice.{type}.few"], null, few.Id, [])
-            : SiteOf(world, other => other == type) is { } site ? (texts[$"growth.advice.{type}.site"], null, site, [])
+            : SiteOf(world, BuildingKinds.RoleOf(type)) is { } site ? (texts[$"growth.advice.{type}.site"], null, site, [])
             : (texts[ready.Length == 0 ? $"growth.advice.{type}.none" : $"growth.advice.{type}.more"], type, 0, []);
     }
 
-    private static int? SiteOf(World world, Func<BuildingType, bool> isWanted) =>
-        world.Ours<Building>().Where(item => isWanted(item.Component.Type) && world.Has<Site>(item.Entity))
+    private static int? SiteOf(World world, Role role) =>
+        world.Ours<Building>().Where(item => item.Component.Role == role && world.Has<Site>(item.Entity))
             .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 }

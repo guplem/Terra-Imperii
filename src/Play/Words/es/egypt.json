@@ -17,7 +17,7 @@
   "achievement.CityOfBrick@Egypt": "Una ciudad de villas",
   "achievement.CityOfBrick.help@Egypt": "15 villas y ninguna casa pequeña. Cambia las últimas por villas.",
   "achievement.CityOfBrick.done@Egypt": "Encontraste casas pequeñas y las hiciste ciudad de villas.",
-  "growth.advice.large-home@Egypt": "Una villa tiene una cama más",
+  "growth.advice.large-home.BrickHouse@Egypt": "Una villa tiene una cama más",
   "growth.advice.Mood.near@Egypt": "Construye una casa cerca del trabajo",
   "learned.Egypt.BrickHouse": "Villa egipcia",
   "learned.Egypt.BrickHouse.inside": "villa egipcia",

@@ -374,7 +374,7 @@ public sealed partial class CartTests
     [Fact]
     public void Each_people_has_the_building_where_its_carriers_rest() =>
         Assert.All(Enum.GetValues<Civilization>().Select(PeopleKinds.Of), people =>
-            Assert.All(people.Carriers, type => Assert.True(people.Builds(CarrierKinds.Of(type).Rest))));
+            Assert.All(people.Carriers, type => Assert.NotEmpty(people.All(CarrierKinds.Of(type).Rest))));
 
     private static double Apart(Position a, Position b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
 }

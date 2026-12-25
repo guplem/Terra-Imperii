@@ -1,22 +1,7 @@
 [
   {
-    "name": "mayor-1",
+    "name": "mayor-3",
     "strength": 1000,
     "lands": 0
-  },
-  {
-    "name": "mayor-2",
-    "strength": 1000,
-    "lands": 50
-  },
-  {
-    "name": "mayor-3",
-    "strength": 1014,
-    "lands": 100
-  },
-  {
-    "name": "mayor-4",
-    "strength": 1110,
-    "lands": 150
   }
 ]

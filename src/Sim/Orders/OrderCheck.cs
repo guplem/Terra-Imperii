@@ -30,7 +30,7 @@ internal static class OrderCheck
     public static Refusal Form(Order? order) => order switch
     {
         PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
-        PlaceFarm farm => farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceFarm farm => Known(farm.Type) && farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceCanal { Cells.Count: > 0 } canal => canal.Cells.Count > PlaceCanal.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceBridge bridge => Known(bridge.Type) && IsTurn(bridge.Turn) ? Refusal.None : Refusal.Malformed,

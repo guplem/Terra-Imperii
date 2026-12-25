@@ -35,7 +35,7 @@ public static class Demolishing
         var next = Successor(world, building, design, city);
 
         // A farm needs a field, and a way such as a road has no door: the player places them by hand.
-        if (design.Type == BuildingType.Farm || BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
+        if (next.Role == Role.Farm || BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
         {
             return Refusal.WrongPlace;
         }

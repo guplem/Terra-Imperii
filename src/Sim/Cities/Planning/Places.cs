@@ -62,8 +62,8 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     /// <summary>The best place that the city knows and the order that builds there, or null when it fits nowhere.</summary>
     public (Building Place, Order Order)? Find(Want want, BuildingType type) => want switch
     {
-        Want.Field => Field(),
-        Want.Wood => Order(Camp()),
+        Want.Field => Field(type),
+        Want.Wood => Order(Camp(type)),
         Want.Beds => Order(Best(type, _middle, 5, HomeWalk)),
         Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2))),
         _ when Culture.PeopleOf(world, city).Of(type).Digs == Good.Stone => Order(Stone(type)),
@@ -81,12 +81,12 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     // The mean walk of all homes when the new well is here too.
     private int WaterWalk(Building place)
     {
-        var homes = prospect.Buildings.Where(item => Homes.HomeKinds.Of(item.Building.Type) != null).Select(item => item.Building.Entrance).ToArray();
+        var homes = prospect.Buildings.Where(item => item.Building.Kind.Home != null).Select(item => item.Building.Entrance).ToArray();
         Cell[] wells = [.. Wells(), place.Entrance];
         return homes.Length == 0 ? 0 : homes.Sum(home => Math.Max(NearWell, wells.Min(well => Apart(home, well)))) / homes.Length;
     }
 
-    private IEnumerable<Cell> Wells() => prospect.Buildings.Where(item => item.Building.Type == BuildingType.Well).Select(item => item.Building.Entrance);
+    private IEnumerable<Cell> Wells() => prospect.Buildings.Where(item => item.Building.Role == Role.Water).Select(item => item.Building.Entrance);
 
     // Less than zero in a street, and more on a path that people use.
     private int Row(Building place) =>
@@ -112,19 +112,19 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     private int WayHome(Cell from) => _stores.Length == 0 ? woods.Way(world, from, _door) : _stores.Min(store => woods.Way(world, from, store));
 
     // A good soil grows faster, so it is worth some steps.
-    private (Building, Order)? Field() => Field(MiddleWalk) ?? Field(FlowField.NoWay);
+    private (Building, Order)? Field(BuildingType type) => Field(type, MiddleWalk) ?? Field(type, FlowField.NoWay);
 
-    private (Building, Order)? Field(int farthest)
+    private (Building, Order)? Field(BuildingType type, int farthest)
     {
         var land = Placement.TheLand(world);
         List<(Building Place, PlaceFarm Order, int Value)> fields = [];
         for (var from = 12; from < Farthest && fields.Count < ComparedFields; from += 8)
         {
-            if (Near(BuildingType.Farm, _middle, from, Farthest, farthest).FirstOrDefault() is { } place
+            if (Near(type, _middle, from, Farthest, farthest).FirstOrDefault() is { } place
                 && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
                 && Farms.Check(world, place, field, city, true) == Refusal.None)
             {
-                fields.Add((place, new(place.Column, place.Row, place.Turn, field),
+                fields.Add((place, new(place.Column, place.Row, place.Turn, field, type),
                     (field.Sum(cell => land.FertilityAt(cell.Center.X, cell.Center.Z)) / FieldCells) - Apart(place.Entrance, _middle)));
             }
         }
@@ -167,7 +167,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
 
     // A dense forest with a short way home, and not the forest of the last camp. The camp stands where its people can walk to
     // a tree. When the best trees have no place, each decision looks at some others too.
-    private Building? Camp()
+    private Building? Camp(BuildingType type)
     {
         var found = world.All<Tree>().Select(item => (item.Entity, Cell: Cell.Of(world.Get<Position>(item.Entity))))
             .Where(item => Apart(item.Cell, _middle) < FarForest && IsFree(item.Cell) && !Sights.IsUnknown(world, city, item.Cell)).ToArray();
@@ -190,7 +190,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
             First(some, item => item.Walk + mayor.MostDetour) ?? First(some, _ => FlowField.NoWay)).FirstOrDefault(place => place != null);
 
         Building? First(IEnumerable<(Cell Cell, int Walk)> some, Func<(Cell Cell, int Walk), int> farthest) => some
-            .Select(item => Near(BuildingType.WoodCamp, item.Cell, 0, 12, farthest(item)).FirstOrDefault(place => isInReach(place.Entrance)))
+            .Select(item => Near(type, item.Cell, 0, 12, farthest(item)).FirstOrDefault(place => isInReach(place.Entrance)))
             .FirstOrDefault(place => place != null);
     }
 

@@ -16,8 +16,8 @@ public static class PieceKinds
 
         new(Piece.Wedges, Realm.Stone) { Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
-        new(Piece.Bricks, Realm.Stone) { Opens = new(BuildingType.BrickHouse, Civilization.Rome) },
-        new(Piece.Arch, Realm.Stone) { Opens = new(BuildingType.Temple, Civilization.Rome) },
+        new(Piece.Bricks, Realm.Stone) { Opens = [new(BuildingType.BrickHouse, Civilization.Rome)] },
+        new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome)] },
         new(Piece.Crane, Realm.Stone) { Gain = Gain.Building, Percent = 30 },
 
         new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.Chopping, Percent = 20 },
@@ -28,13 +28,13 @@ public static class PieceKinds
         new(Piece.WellPulley, Realm.Hands) { Gain = Gain.Water, Percent = 30 },
 
         new(Piece.Writing, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
-        new(Piece.Weights, Realm.People) { Opens = BuildingType.Market },
+        new(Piece.Weights, Realm.People) { Opens = [BuildingType.Market] },
         new(Piece.Accounts, Realm.People) { Gain = Gain.Shelves, Percent = 25 },
         new(Piece.Herbs, Realm.People) { Gain = Gain.LongLife, Percent = 8 },
 
         new(Piece.Shaduf, Realm.Earth) { Gain = Gain.Water, Percent = 30 },
-        new(Piece.WalledGarden, Realm.Earth) { Opens = new(BuildingType.BrickHouse, Civilization.Egypt) },
-        new(Piece.GreatStoneTemples, Realm.Stone) { Opens = new(BuildingType.Temple, Civilization.Egypt) },
+        new(Piece.WalledGarden, Realm.Earth) { Opens = [new(BuildingType.BrickHouse, Civilization.Egypt)] },
+        new(Piece.GreatStoneTemples, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Egypt)] },
         new(Piece.PapyrusSheets, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
     ];
 

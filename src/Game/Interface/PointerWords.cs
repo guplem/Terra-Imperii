@@ -136,7 +136,7 @@ internal sealed partial class PointerWords : Control
         if (draft != _counted)
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
-            _water = draft.Fits && type == BuildingType.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
+            _water = draft.Fits && draft.Building.Role == Role.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
         }
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;

@@ -16,7 +16,7 @@ internal static class TempleFires
     {
         var isVeiled = !Vision.Of(world).IsAbsolute;
         return world.All<Building>()
-            .Where(item => item.Component.Type == BuildingType.Temple && Storage.IsReady(world, item.Entity)
+            .Where(item => item.Component.Role == Role.Temple && Storage.IsReady(world, item.Entity)
                 && (!isVeiled || !world.IsForeign(item.Entity.Id) || Sights.Of(world, Ownership.FirstCity, item.Entity) == View.Seen))
             .Select(item => item.Entity.Id);
     }

@@ -114,7 +114,7 @@ internal sealed class Springs(Ways ways)
                     _floors[cell] = true;
                 }
             }
-            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
+            if (building.Role == Role.Water && Storage.IsReady(world, entity))
             {
                 _wells.Add((entity, building.Entrance, Ownership.Of(world, entity)));
             }

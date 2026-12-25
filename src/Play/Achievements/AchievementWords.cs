@@ -57,7 +57,7 @@ public static class AchievementWords
 
     // The value {0} is the way from the field to the meal, because each people has its own.
     private static string Help(Texts texts, Achievement achievement, PeopleKind people) =>
-        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(type => texts[$"building.{type}"].ToLowerInvariant()))];
+        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(role => texts[$"building.{people.First(role)}"].ToLowerInvariant()))];
 
     /// <summary>The title and the text of the message for one achievement, or for many that came together.</summary>
     public static (string Title, string Text) Message(Texts texts, IReadOnlyList<Achievement> news) => news is [var only]

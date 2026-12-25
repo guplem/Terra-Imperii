@@ -22,9 +22,9 @@ public enum Puller : byte
 /// <param name="Travel">Where it can go: each kind of travel has its own ways.</param>
 /// <param name="Puller">Who leads or pulls it.</param>
 /// <param name="Eats">Its food, or None.</param>
-/// <param name="Rest">The building where it belongs. Each ready one has a carrier of this row.</param>
+/// <param name="Rest">The role of the building where it belongs. Each ready one has a carrier of this row.</param>
 /// <param name="Pole">From the leader to the middle of the carrier, in millimetres.</param>
-public sealed record CarrierKind(int Loads, int Pace, Travel Travel, Puller Puller, Good Eats, BuildingType Rest, int Pole)
+public sealed record CarrierKind(int Loads, int Pace, Travel Travel, Puller Puller, Good Eats, Role Rest, int Pole)
 {
     /// <summary>The most units of a good.</summary>
     public int Capacity(Good good) => Loads * GoodKinds.Of(good).MostInLoad;
@@ -36,7 +36,7 @@ public static class CarrierKinds
     private static readonly CarrierKind[] Kinds =
     [
         // HandCart: two wheels and two poles
-        new(4, 90, Travel.Wheels, Puller.Person, Good.None, BuildingType.Store, 1_400),
+        new(4, 90, Travel.Wheels, Puller.Person, Good.None, Role.Store, 1_400),
     ];
 
     public static CarrierKind Of(CarrierType type) => Kinds[(int)type];

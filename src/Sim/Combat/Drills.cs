@@ -18,7 +18,7 @@ public static class Drills
     private const int Trained = 650;
 
     public static bool HasPlace(World world, Entity ground, Entity person) =>
-        world.TryGet<Building>(ground, out var building) && building.Type == BuildingType.TrainingGround && Storage.IsReady(world, ground)
+        world.TryGet<Building>(ground, out var building) && building.Role == Role.Training && Storage.IsReady(world, ground)
         && Body.IsAdult(world.Get<Citizen>(person), world.Now)
         && world.All<Doing>().Count(item => item.Entity != person && item.Component.Act.Deed == Deed.Train && item.Component.Act.Target == ground.Id) < Places;
 

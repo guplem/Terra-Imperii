@@ -69,7 +69,7 @@ internal static class RuleNotices
     /// So it is quiet while the camps say that the wood is enough.
     /// </summary>
     public static RuleNotice? MissingLogs(World world) =>
-        Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, BuildingType.WoodCamp) is null ? notice : null;
+        Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
 
     private static bool IsFresh(World world, RuleNotice notice) =>
         world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);
@@ -171,20 +171,21 @@ internal static class RuleNotices
     // The building that ends the problem, if nobody builds it already and the people know it.
     private static BuildingType? Help(World world, NoticeKind kind, bool hasNext)
     {
+        var people = Culture.PeopleOf(world);
         BuildingType? help = kind switch
         {
-            NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(type => HomeKinds.Of(type) is not null) ? null : BuildingType.Hut,
-            NoticeKind.NoTrees => IsPlanned(type => type == BuildingType.WoodCamp) || EffortWords.HasFreeCamp(world) ? null : BuildingType.WoodCamp,
-            NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(type => type == BuildingType.Canal) ? null : BuildingType.Canal,
-            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone) ? null : BuildingType.Quarry,
-            NoticeKind.FewClothes => new[] { BuildingType.Sheepfold, BuildingType.Weaver }.Cast<BuildingType?>()
-                .FirstOrDefault(wanted => !world.Ours<Building>().Any(item => item.Component.Type == wanted)),
-            NoticeKind.WaterFar => IsPlanned(type => type == BuildingType.Well) ? null : BuildingType.Well,
+            NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
+            NoticeKind.NoTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
+            NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone) ? null : people.First(Role.Stone),
+            NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
+                .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
+            NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,
         };
-        return help is { } type && Culture.PeopleOf(world).Builds(type) ? help : null;
+        return help is { } type && people.Builds(type) ? help : null;
 
-        bool IsPlanned(Func<BuildingType, bool> isWanted) =>
-            world.Ours<Building>().Any(item => world.Has<Site>(item.Entity) && isWanted(item.Component.Type));
+        bool IsPlanned(Role role) =>
+            world.Ours<Building>().Any(item => world.Has<Site>(item.Entity) && item.Component.Role == role);
     }
 }

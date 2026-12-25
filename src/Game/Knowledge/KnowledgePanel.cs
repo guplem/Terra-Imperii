@@ -131,7 +131,7 @@ internal sealed partial class KnowledgePanel : MarblePlate
             column.CustomMinimumSize = new(PieceTile.Wide, 0);
             foreach (var card in realm)
             {
-                var tile = new PieceTile(Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)) is not null, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
+                var tile = new PieceTile(Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)).Count > 0, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
                 _tiles[card.Piece] = tile;
                 column.AddChild(tile);
             }

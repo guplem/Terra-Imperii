@@ -1981,7 +1981,7 @@
   "growth.advice.trees": "Al campamento de leñadores no le quedan árboles. Construye otro junto a un bosque",
   "growth.advice.home-site": "Termina la casa nueva",
   "growth.advice.learn": "Antes la ciudad debe aprender: {0}",
-  "growth.advice.large-home": "Una casa de ladrillo tiene una cama más",
+  "growth.advice.large-home.BrickHouse": "Una casa de ladrillo tiene una cama más",
   "growth.advice.Mood": "Lo que más duele: {0}. {1}",
   "growth.hurts.Hungry": "el hambre",
   "growth.hurts.Porridge": "las comidas sin pan",

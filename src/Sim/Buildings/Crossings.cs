@@ -125,7 +125,7 @@ public static class Crossings
 
     /// <summary>A road can already go to the water. The end of the bridge takes its last cell.</summary>
     internal static bool TakesRoad(Building building, Building other) =>
-        building.Kind.Deck != null && other.Type == BuildingType.Road && !IsOver(building, other.Entrance);
+        building.Kind.Deck != null && other.Role == Role.Road && !IsOver(building, other.Entrance);
 
     internal static void TakeRoads(World world, Building building)
     {
@@ -135,7 +135,7 @@ public static class Crossings
         }
         foreach (var (entity, other) in world.All<Building>())
         {
-            if (other.Type == BuildingType.Road && building.Covers(other.Entrance))
+            if (other.Role == Role.Road && building.Covers(other.Entrance))
             {
                 // The stone of a road that nobody built yet lies on the ground then.
                 if (Construction.Cancel(world, entity) != Refusal.None)

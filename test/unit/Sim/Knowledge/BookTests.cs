@@ -62,16 +62,17 @@ public sealed class BookTests
         Assert.All(PieceKinds.All, kind =>
         {
             Assert.Same(kind, PieceKinds.Of(kind.Piece));
-            Assert.True(kind.Opens is not null || kind.Gain != Gain.None, $"{kind.Piece}");
+            Assert.True(kind.Opens.Count > 0 || kind.Gain != Gain.None, $"{kind.Piece}");
             Assert.Contains(Enum.GetValues<Civilization>(), people => PeopleKinds.Of(people).Row(kind.Piece) is not null);
-            if (kind.Opens is { People: { } people } design)
+            foreach (var design in kind.Opens.Where(design => design.People is not null))
             {
                 // Its own people builds it and learns it, and the player can place it with one click.
+                var people = design.People!.Value;
                 Assert.True(PeopleKinds.Of(people).Builds(design.Type) && PeopleKinds.Of(people).Row(kind.Piece) is not null, $"{kind.Piece}");
                 Assert.False(design.Type is BuildingType.Farm or BuildingType.Road, $"{kind.Piece}");
             }
         });
-        var designs = PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().ToArray();
+        var designs = PieceKinds.All.SelectMany(kind => kind.Opens).ToArray();
         Assert.Equal(designs, designs.Distinct());
     }
 

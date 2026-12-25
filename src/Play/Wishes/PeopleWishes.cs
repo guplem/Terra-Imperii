@@ -21,12 +21,12 @@ namespace Terra.Play.Wishes;
 public static class PeopleWishes
 {
     // The reason that the building gives, and how many homes must ask for it. A temple for one family is too much.
-    private static readonly (BuildingType Build, MoodCause Gives, int Homes)[] Kinds =
+    private static readonly (Role Role, MoodCause Gives, int Homes)[] Kinds =
     [
-        (BuildingType.Well, MoodCause.WaterNear, 2),
-        (BuildingType.Market, MoodCause.Market, 3),
-        (BuildingType.Temple, MoodCause.Temple, 3),
-        (BuildingType.BrickHouse, MoodCause.GoodHome, 1),
+        (Role.Water, MoodCause.WaterNear, 2),
+        (Role.Market, MoodCause.Market, 3),
+        (Role.Temple, MoodCause.Temple, 3),
+        (Role.Home, MoodCause.GoodHome, 1),
     ];
 
     private static readonly MoodCause[] Troubles = [MoodCause.Hungry, MoodCause.Thirsty, MoodCause.Cold, MoodCause.Ill];
@@ -46,17 +46,26 @@ public static class PeopleWishes
     public static IReadOnlyList<PeopleWish> Find(World world)
     {
         var search = new Search(world);
-        return [.. Kinds.Select(kind => search.Find(kind.Build, kind.Gives, kind.Homes)).OfType<PeopleWish>()];
+        return [.. Kinds.Select(kind => search.Find(BuildingFor(world, kind.Role), kind.Gives, kind.Homes)).OfType<PeopleWish>()];
+    }
+
+    // The simplest one is enough. Only a home must be better than the ones without comfort.
+    private static BuildingType BuildingFor(World world, Role role)
+    {
+        var people = Culture.PeopleOf(world);
+        return role == Role.Home ? people.All(role).FirstOrDefault(type => people.Of(type).Home is { Comfort: > 0 }, people.First(role)) : people.First(role);
     }
 
     /// <summary>The people can wish for this building.</summary>
-    internal static bool Knows(BuildingType build) => Kinds.Any(kind => kind.Build == build);
+    internal static bool Knows(BuildingType build) => Kinds.Any(kind => kind.Role == BuildingKinds.RoleOf(build));
 
-    internal static bool Has(Household home, BuildingType build) => build switch
+    internal static bool IsHome(BuildingType build) => BuildingKinds.RoleOf(build) == Role.Home;
+
+    internal static bool Has(Household home, BuildingType build) => BuildingKinds.RoleOf(build) switch
     {
-        BuildingType.Well => home.WaterMetres <= MoodSystem.NearWater,
-        BuildingType.Temple => home.HasTemple,
-        BuildingType.Market => home.HasMarket,
+        Role.Water => home.WaterMetres <= MoodSystem.NearWater,
+        Role.Temple => home.HasTemple,
+        Role.Market => home.HasMarket,
         _ => false,
     };
 
@@ -78,26 +87,30 @@ public static class PeopleWishes
 
     /// <summary>The buildings of this kind that people can use now.</summary>
     internal static IEnumerable<(Entity Entity, Building Building)> Ready(World world, BuildingType build) => world.Ours<Building>()
-        .Where(item => item.Component.Type == build && Storage.IsReady(world, item.Entity)).Select(item => (item.Entity, item.Component));
+        .Where(item => IsLike(item.Component, build) && Storage.IsReady(world, item.Entity)).Select(item => (item.Entity, item.Component));
+
+    /// <summary>It gives what this building gives: the same role, and for a home also some comfort.</summary>
+    internal static bool IsLike(Building building, BuildingType build) =>
+        building.Role == BuildingKinds.RoleOf(build) && (building.Role != Role.Home || building.Kind.Home is { Comfort: > 0 });
 
     /// <summary>How many of the homes a building here serves. A better home can stand anywhere.</summary>
     internal static int CountHelped(World world, Building place, IReadOnlyList<int> homes)
     {
-        if (place.Type == BuildingType.BrickHouse)
+        if (place.Role == Role.Home)
         {
             return homes.Count;
         }
         var ways = new Ways();
         return homes.Count(home => world.TryGet<Building>(new(home), out var building) && IsNear(place, building)
-            && (place.Type != BuildingType.Well || (ways.CanReach(world, building.Entrance, place.Entrance) && Walk(world, ways, building.Entrance, place.Entrance) <= NearWell)));
+            && (place.Role != Role.Water || (ways.CanReach(world, building.Entrance, place.Entrance) && Walk(world, ways, building.Entrance, place.Entrance) <= NearWell)));
     }
 
     private static long Walk(World world, Ways ways, Cell from, Cell to) => ways.Distance(world, from, to) * (long)Land.CellSize / 10_000;
 
-    private static bool IsComfortable(World world, Entity home) => HomeKinds.Of(world.Get<Building>(home).Type) is { Comfort: > 0 };
+    private static bool IsComfortable(World world, Entity home) => world.Get<Building>(home).Kind.Home is { Comfort: > 0 };
 
     private static bool IsNear(Building place, Building home) =>
-        Metres(place.Middle, home.Middle) <= (place.Type == BuildingType.Well ? NearWell + Doors : HomeSystem.ServiceMetres);
+        Metres(place.Middle, home.Middle) <= (place.Role == Role.Water ? NearWell + Doors : place.Kind.Reach);
 
     private static int Metres(Position a, Position b) =>
         (int)(Math.Sqrt(Math.Pow(a.X - (double)b.X, 2) + Math.Pow(a.Z - (double)b.Z, 2)) / 1000);
@@ -115,19 +128,19 @@ public static class PeopleWishes
         public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
         {
             // Every place would be refused, and that takes the longest search of all.
-            if (KnowledgeRules.Check(world, build, Ownership.FirstCity) == Refusal.NotKnown)
+            if ((IsHome(build) && Culture.PeopleOf(world).Of(build).Home is not { Comfort: > 0 }) || KnowledgeRules.Check(world, build, Ownership.FirstCity) == Refusal.NotKnown)
             {
                 return null;
             }
             (int Home, Building Building, int Asker)[] lack = [.. world.Ours<Household>()
-                .Where(item => build == BuildingType.BrickHouse ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
+                .Where(item => IsHome(build) ? !IsComfortable(world, item.Entity) : !Has(item.Component, build))
                 .Select(item => (item.Entity.Id, world.Get<Building>(item.Entity), Asker(item.Entity.Id, gives)))
                 .Where(item => item.Item3 != 0)];
 
             // The homes notice a new building up to a minute later. Nobody asks for a second one in that time.
             var ready = Ready(world, build).Select(item => item.Building).ToArray();
-            lack = build == BuildingType.BrickHouse ? lack : [.. lack.Where(home => !ready.Any(place => Helps(place, home.Building)))];
-            if (lack.Length < least || (build == BuildingType.BrickHouse && HasEmptyComfort()))
+            lack = IsHome(build) ? lack : [.. lack.Where(home => !ready.Any(place => Helps(place, home.Building)))];
+            if (lack.Length < least || (IsHome(build) && HasEmptyComfort()))
             {
                 return null;
             }
@@ -139,7 +152,7 @@ public static class PeopleWishes
             foreach (var anchor in anchors)
             {
                 foreach (var place in Places(build, Cell.Of(anchor.Building.Middle), place =>
-                    (build == BuildingType.BrickHouse || lack.Count(home => IsNear(place, home.Building)) >= least) && (inForest is null || !HasTree(place))))
+                    (IsHome(build) || lack.Count(home => IsNear(place, home.Building)) >= least) && (inForest is null || !HasTree(place))))
                 {
                     var helped = lack.Where(home => Helps(place, home.Building)).ToArray();
                     if (helped.Length >= least)
@@ -162,12 +175,12 @@ public static class PeopleWishes
         private PeopleWish Make(BuildingType build, int asker, (int Home, Building Building, int Asker)[] helped, Building place) =>
             new PeopleWish(build, asker, [.. helped.Select(home => home.Home)], place)
             {
-                Old = [.. world.Ours<Building>().Where(item => item.Component.Type == build && !world.Has<Site>(item.Entity)).Select(item => item.Entity.Id)],
+                Old = [.. world.Ours<Building>().Where(item => IsLike(item.Component, build) && !world.Has<Site>(item.Entity)).Select(item => item.Entity.Id)],
             }.Judge(world);
 
         // A family moves there soon, so nobody needs to build another one.
         private bool HasEmptyComfort() => world.Ours<Building>().Any(item =>
-            HomeKinds.Of(item.Component.Type) is { Comfort: > 0 } && Storage.IsReady(world, item.Entity) && !world.Has<Household>(item.Entity));
+            item.Component.Kind.Home is { Comfort: > 0 } && Storage.IsReady(world, item.Entity) && !world.Has<Household>(item.Entity));
 
         // An adult who lacks this reason and has no worse trouble, or 0.
         private int Asker(int home, MoodCause gives) => _people[home].Where(person =>
@@ -176,10 +189,10 @@ public static class PeopleWishes
             && !reasons.Any(reason => reason.Cause == gives || Troubles.Contains(reason.Cause))).Select(person => person.Id).FirstOrDefault();
 
         // The walk to a well counts, and for the others the straight way. These are the rules of the homes.
-        private bool Helps(Building place, Building home) => place.Type switch
+        private bool Helps(Building place, Building home) => place.Role switch
         {
-            BuildingType.BrickHouse => true,
-            BuildingType.Well => IsNear(place, home)
+            Role.Home => true,
+            Role.Water => IsNear(place, home)
                 && _ways.CanReach(world, home.Entrance, place.Entrance)
 
                 // One map of the ways to a home serves all places. Only a good place needs its own map.
@@ -194,7 +207,7 @@ public static class PeopleWishes
         {
             foreach (var (site, building) in world.Ours<Building>())
             {
-                if (building.Type == build && world.Has<Site>(site))
+                if (IsLike(building, build) && world.Has<Site>(site))
                 {
                     yield return building;
                 }

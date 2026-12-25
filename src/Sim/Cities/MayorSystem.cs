@@ -67,7 +67,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         }
     }
 
-    // The first three versions. New ones are measured against them, so what they do never changes.
+    // The versions without a plan. New ones are measured against them, so what they do never changes.
     private sealed class Town(World world, int city, Mayor mayor, Cell middle, Territory territory, Woods woods)
     {
         private readonly IReadOnlyList<(Entity Entity, Building Building)> _buildings = Ownership.All<Building>(world, city);
@@ -77,10 +77,10 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         public void Decide()
         {
             var people = Ownership.All<Needs>(world, city).Count;
-            var camps = _buildings.Where(item => item.Building.Type == BuildingType.WoodCamp).ToArray();
+            var camps = _buildings.Where(item => item.Building.Role == Role.Wood).ToArray();
             var empty = camps.FirstOrDefault(item => !woods.HasTree(world, item.Entity));
             var live = camps.Count(item => woods.HasTree(world, item.Entity));
-            var beds = _buildings.Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+            var beds = _buildings.Sum(item => item.Building.Kind.Home?.Beds ?? 0);
             var isCold = Clock.SeasonOf(world.Now) != Season.Spring && Supply.Spare(world, city, Good.Wood) < Supply.Usual(world, city, Good.Wood) * mayor.LittleWood / 100;
             var isBusy = _buildings.Any(item => !Storage.IsReady(world, item.Entity));
             // The training ground is a rule of the quarrel (`Raids`) and no skill, so it has no number in `Mayor`: without it,
@@ -91,29 +91,29 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
-                || (Has(BuildingType.Well) == 0 && Build(BuildingType.Well, 4))
+                || (Has(Role.Water) == 0 && Build(_people.First(Role.Water), 4))
                 || (countsSoil && mayor.DigsCanals && Canal())
                 || (NeedsFarm(people) && Farm())
                 || (!countsSoil && mayor.DigsCanals && Canal())
                 || (_buildings.FirstOrDefault(item => !Digging.HasLeft(world, item.Building)) is { Building: not null } spent && Order(new Demolish(spent.Entity.Id)))
-                || (!DigRights.HasPlace(world, city, Good.Stone) && (Has(BuildingType.Quarry) == 0 || CanPay(BuildingType.Quarry)) && Quarry())
+                || (!DigRights.HasPlace(world, city, Good.Stone) && (Has(Role.Stone) == 0 || CanPay(_people.First(Role.Stone))) && Quarry())
                 || Kitchen(people)
-                || (Has(BuildingType.TrainingGround) == 0 && Raids.WantsGround(world, city) && Build(BuildingType.TrainingGround, 10))
-                || (Has(BuildingType.Store) < 1 + (people / mayor.PeoplePerStore) && Build(BuildingType.Store, 8))
-                || (Has(BuildingType.Well) < 1 + (people / mayor.PeoplePerWell) && Build(BuildingType.Well, 14))
-                || (people > mayor.MarketAbove && Has(BuildingType.Market) == 0 && Build(BuildingType.Market, 5))
-                || (people > mayor.TempleAbove && Has(BuildingType.Temple) == 0 && Build(BuildingType.Temple, 5))
-                || (beds < Math.Min(mayor.MostBeds, people + mayor.SpareBeds) && ((people > mayor.BrickHouseAbove && Build(BuildingType.BrickHouse, 5)) || Build(BuildingType.Hut, 5)));
+                || (Has(Role.Training) == 0 && Raids.WantsGround(world, city) && Build(_people.First(Role.Training), 10))
+                || (Has(Role.Store) < 1 + (people / mayor.PeoplePerStore) && Build(_people.First(Role.Store), 8))
+                || (Has(Role.Water) < 1 + (people / mayor.PeoplePerWell) && Build(_people.First(Role.Water), 14))
+                || (people > mayor.MarketAbove && Has(Role.Market) == 0 && Build(_people.First(Role.Market), 5))
+                || (people > mayor.TempleAbove && Has(Role.Temple) == 0 && Build(_people.First(Role.Temple), 5))
+                || (beds < Math.Min(mayor.MostBeds, people + mayor.SpareBeds) && ((people > mayor.BrickHouseAbove && Build(_people.All(Role.Home)[^1], 5)) || Build(_people.First(Role.Home), 5)));
         }
 
-        private int Has(BuildingType type) => _buildings.Count(item => item.Building.Type == type);
+        private int Has(Role role) => _buildings.Count(item => item.Building.Role == role);
 
         // From the grain to the meal. One of each step is enough, and the last step grows with the city.
         private bool Kitchen(int people)
         {
             var chain = _people.FoodChain;
-            return chain.Where(type => type != BuildingType.Farm)
-                .Any(type => Has(type) < (type == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(type, 6));
+            return chain.Where(role => role != Role.Farm)
+                .Any(role => Has(role) < (role == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(_people.First(role), 6));
         }
 
         private bool Found(Building place, Order order) => _surveyor.CanBegin(place, order) && Order(order);
@@ -129,7 +129,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         private bool CanPay(BuildingType type)
         {
             var cost = _people.Of(type).Cost;
-            var homes = _buildings.Select(item => item.Building.Type).Append(type).Count(home => HomeKinds.Of(home) != null);
+            var homes = _buildings.Select(item => item.Building.Role).Append(BuildingKinds.RoleOf(type)).Count(role => role == Role.Home);
             return _people.Builds(type) && IsFree(Good.Wood) && Pantry.Wood(world, city) >= cost[Good.Wood] + mayor.WoodReserve
                 && GoodKinds.All.All(good => good == Good.Wood || cost[good] == 0 || (IsFree(good) && Pantry.Count(world, city, good) >= cost[good]));
 
@@ -159,7 +159,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
             var usual = 1 + (people / mayor.PeoplePerFarm) + more;
-            return Has(BuildingType.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(BuildingType.Farm) < Soil.MostFarms * usual
+            return Has(Role.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(Role.Farm) < Soil.MostFarms * usual
                 && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity)) <= people + (more * mayor.PeoplePerFarm));
         }
 
@@ -175,13 +175,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         // False means that somebody looks at a good place first, and null that there is no such place.
         private bool? Farm(int farthest)
         {
-            for (var from = 12; from < Farthest && CanPay(BuildingType.Farm); from += 8)
+            for (var from = 12; from < Farthest && CanPay(_people.First(Role.Farm)); from += 8)
             {
-                if (Near(BuildingType.Farm, middle, from, Farthest, farthest) is { } place
+                if (Near(_people.First(Role.Farm), middle, from, Farthest, farthest) is { } place
                     && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
                     && Farms.Check(world, place, field, city, true) == Refusal.None)
                 {
-                    if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field)))
+                    if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field, place.Type)))
                     {
                         return true;
                     }
@@ -218,7 +218,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var open = DigRights.Around(world, city, Good.Stone, territory).Where(zone => zone.IsOpen).ToDictionary(zone => zone.Deposit.Zone, zone => zone.IsOwn);
             Building? best = null;
             var least = int.MaxValue;
-            var quarry = Culture.Plan(world, BuildingType.Quarry, 0, 0, 0, city);
+            var quarry = Culture.First(world, Role.Stone, 0, 0, 0, city);
             for (var r = middle.R - FarQuarry; r <= middle.R + FarQuarry; r += 3)
             {
                 for (var c = middle.C - FarQuarry; c <= middle.C + FarQuarry; c += 3)
@@ -263,7 +263,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 .Where(item => item.Way != FlowField.NoWay)
                 .Select(item => (item.Cell, item.Way, Score: (item.Way / 10)
                     - (2 * Math.Min(25, trees.Count(other => Math.Abs(other.C - item.Cell.C) < Grove && Math.Abs(other.R - item.Cell.R) < Grove)))
-                    + (100 * _buildings.Count(other => other.Building.Type == BuildingType.WoodCamp
+                    + (100 * _buildings.Count(other => other.Building.Role == Role.Wood
                         && Math.Abs(other.Building.Column - item.Cell.C) + Math.Abs(other.Building.Row - item.Cell.R) < 2 * Grove))))
                 .OrderBy(item => item.Score).ThenBy(item => item.Cell.R).ThenBy(item => item.Cell.C).ToArray();
             if (mayor.MostDetour == 0)
@@ -280,7 +280,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
             // As with each other building: while somebody looks at the best place, no other one begins.
             bool Begin(Cell at, int farthest, Func<Cell, bool>? isUseful = null) => !(mayor.MostDetour > 0 && _surveyor.IsLooking)
-                && Near(BuildingType.WoodCamp, at, 0, 12, farthest, isUseful) is { } place
+                && Near(_people.First(Role.Wood), at, 0, 12, farthest, isUseful) is { } place
                 && Found(place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
         }
 

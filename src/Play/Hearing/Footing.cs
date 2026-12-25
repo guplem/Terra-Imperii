@@ -32,7 +32,7 @@ public static class Footings
         foreach (var (entity, building) in world.All<Building>())
         {
             // A road can lie over a canal as a bridge. The water in it counts below, because the rules fill it before the eye sees it.
-            if (building.Type != BuildingType.Canal && building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
+            if (building.Role != Role.Canal && building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
                 return Floor(building);
             }
@@ -41,11 +41,11 @@ public static class Footings
     }
 
     // As the models show it: the Roman store has boards, and the rich houses have tiles.
-    private static Footing Floor(Building building) => building.Type switch
+    private static Footing Floor(Building building) => building switch
     {
-        BuildingType.Store when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
-        BuildingType.Footbridge => Footing.Wood,
-        BuildingType.Road or BuildingType.BrickHouse or BuildingType.Temple => Footing.Paved,
+        { Role: Role.Store } when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
+        { Role: Role.Bridge } => Footing.Wood,
+        { Role: Role.Road or Role.Temple } or { Role: Role.Home, Kind.Stage: >= 3 } => Footing.Paved,
         _ => Footing.Earth,
     };
 }

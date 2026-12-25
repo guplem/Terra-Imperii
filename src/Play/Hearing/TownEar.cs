@@ -162,7 +162,7 @@ public static class TownEar
         var houses = world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open).ToList();
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type != BuildingType.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
+            if (building.Role != Role.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
             {
                 continue;
             }

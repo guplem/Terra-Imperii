@@ -64,7 +64,7 @@ public static class BuildMenu
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.
-        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().Where(design => design.People is not null))]),
+        new(LearnedPage, [.. Keys.Zip(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null))]),
     ];
 
     /// <summary>A page with only what this city builds: all of its own people, and of others only what it learned.</summary>

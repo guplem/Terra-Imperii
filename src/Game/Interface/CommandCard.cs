@@ -207,7 +207,7 @@ internal sealed partial class CommandCard : MarblePlate
             _buttons[action] = button;
             row.AddChild(button);
         }
-        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(BuildingType.Hut))) { IsBare = true, Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
+        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(Culture.PeopleOf(_play.World).First(Role.Home)))) { IsBare = true, Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
         _buttons[KeyActions.Build] = build;
         row.AddChild(build);
         return row;

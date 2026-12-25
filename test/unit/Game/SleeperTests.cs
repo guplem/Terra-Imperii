@@ -19,7 +19,7 @@ public sealed class SleeperTests
         ("legs", new(0, 0.21f, 0.42f), new(0.17f, 0.13f, 0.32f)),
     ];
 
-    public static TheoryData<BuildingType, Civilization> AllHomes => [.. Enum.GetValues<BuildingType>().Where(type => HomeKinds.Of(type) is not null)
+    public static TheoryData<BuildingType, Civilization> AllHomes => [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.RoleOf(type) == Role.Home)
         .SelectMany(type => Enum.GetValues<Civilization>().DistinctBy(builders => ModelNames.Of(type, builders)).Select(builders => (type, builders)))];
 
     [Theory]
@@ -36,7 +36,7 @@ public sealed class SleeperTests
             .SelectMany(part => Pieces([.. StockPlaceTests.Placed(model, fit, part)])).Where(piece => !beds.Any(bed => IsOf(bed, piece))).SelectMany(piece => piece).ToList();
         var goods = StockPlaceTests.Limits(type, builders, false).SelectMany(item => StockPlaceTests.Boxes(stock, builders, item.Good, item.Most, false)).ToList();
         List<string> found = [];
-        for (var number = 0; number < HomeKinds.Of(type)!.Beds; number++)
+        for (var number = 0; number < BuildingKinds.Of(type, Civilization.Rome).Home!.Beds; number++)
         {
             foreach (var (part, box) in Lying(places, number))
             {

@@ -5,24 +5,27 @@ using Terra.Sim.Homes;
 
 namespace Terra.Sim.Cities.Planning;
 
-/// <summary>The buildings that give a people what a wish asks for. The kitchen of each people is another one.</summary>
+/// <summary>
+/// The buildings that give a people what a wish asks for, and of each role only the simplest one. The planner looks for a better
+/// one. The kitchen of each people is another one.
+/// </summary>
 internal static class WishTypes
 {
     public static IEnumerable<BuildingType> Of(PeopleKind people, Wish wish) => wish.Want switch
     {
-        Want.Building => [wish.Building],
+        Want.Building => [people.First(wish.Role)],
         Want.Good => Workplaces(people, wish.Good),
-        Want.Wood => [BuildingType.WoodCamp],
-        Want.Water => [BuildingType.Well],
-        Want.Field => [BuildingType.Farm],
-        Want.Meals => people.FoodChain.TakeLast(1).Where(type => type != BuildingType.Farm),
-        Want.Craft => people.FoodChain.SkipLast(1).Where(type => type != BuildingType.Farm),
-        _ => Homes(people),
+        Want.Wood => [people.First(Role.Wood)],
+        Want.Water => [people.First(Role.Water)],
+        Want.Field => [people.First(Role.Farm)],
+        Want.Meals => people.FoodChain.TakeLast(1).Where(role => role != Role.Farm).Select(people.First),
+        Want.Craft => people.FoodChain.SkipLast(1).Where(role => role != Role.Farm).Select(people.First),
+        _ => [people.First(Role.Home)],
     };
 
     // A field and a camp look for their place in another way, so they have wishes of their own.
     public static IEnumerable<BuildingType> Workplaces(PeopleKind people, Good good) =>
-        people.Makers(good).Where(type => type is not (BuildingType.Farm or BuildingType.WoodCamp));
+        people.Makers(good).Where(type => BuildingKinds.RoleOf(type) is not (Role.Farm or Role.Wood));
 
     /// <summary>The workplaces of the goods that a building costs, and of the goods that those workplaces cost.</summary>
     /// <param name="people">Who builds it.</param>
@@ -45,8 +48,4 @@ internal static class WishTypes
         Follow(wanted, isShort);
         return found;
     }
-
-    /// <summary>The simplest home comes first.</summary>
-    public static IEnumerable<BuildingType> Homes(PeopleKind people) =>
-        people.Buildings.Where(type => HomeKinds.Of(type) != null).OrderBy(type => HomeKinds.Of(type)!.Comfort);
 }

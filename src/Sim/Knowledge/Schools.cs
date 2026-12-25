@@ -36,7 +36,7 @@ public static class Schools
     private const int ChildRange = 80_000;
 
     public static IEnumerable<Entity> Ready(World world, int city) => Ownership.All<Building>(world, city)
-        .Where(item => item.Component.Type == BuildingType.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
+        .Where(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
 
     /// <summary>What the lessons of the city are about, or null when nothing new is near.</summary>
     public static BookRow? Subject(World world, int city)
@@ -59,7 +59,7 @@ public static class Schools
 
     /// <summary>The school is open, and this person fits in.</summary>
     public static bool HasSeat(World world, Entity school, Entity person) =>
-        world.TryGet<Building>(school, out var building) && building.Type == BuildingType.School && Storage.IsReady(world, school)
+        world.TryGet<Building>(school, out var building) && building.Role == Role.School && Storage.IsReady(world, school)
         && !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count(pupil => pupil != person) < Seats;
 
     /// <summary>A school asks for goods only when the city can miss them.</summary>
