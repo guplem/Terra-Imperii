@@ -31,6 +31,9 @@ public sealed record Notice(
     /// <summary>It happened, and it needs nothing from the player.</summary>
     public bool IsNews { get; init; }
 
+    /// <summary>The number of the neighbor that it is about, or null.</summary>
+    public int? City { get; init; }
+
     /// <summary>How many people or things it speaks of.</summary>
     public int Count { get; init; } = 1;
 }

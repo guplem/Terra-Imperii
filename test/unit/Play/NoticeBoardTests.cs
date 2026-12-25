@@ -53,6 +53,30 @@ public sealed class NoticeBoardTests
     }
 
     [Fact]
+    public void The_number_of_a_sign_is_of_one_day()
+    {
+        void Wed() => News.Report(World, NoticeKind.Wedding, Severity.Info, SmallTown.At(9, 9), 1);
+        Wed();
+        _town.WaitUntil(Settlers.Day - 100);
+        Wed();
+        Assert.Equal(2, Board.News.Single().Count);
+        _town.WaitUntil(Settlers.Day + 100);
+        Wed();
+        Assert.Equal(1, Board.News.Single().Count);
+    }
+
+    // The player can want to do something about them.
+    [Theory]
+    [InlineData(NoticeKind.TradeStopped)]
+    [InlineData(NoticeKind.DealRefused)]
+    public void The_end_of_a_trade_and_a_no_are_lines(NoticeKind kind)
+    {
+        Tell(kind, Severity.Info, 1, Settlers.Day);
+        Assert.Single(Board.Needs);
+        Assert.Empty(Board.News);
+    }
+
+    [Fact]
     public void The_sign_of_good_news_stays_one_day()
     {
         Tell(NoticeKind.Birth, Severity.Info, 1, Settlers.Day);
@@ -66,7 +90,7 @@ public sealed class NoticeBoardTests
     private static readonly NoticeKind[] GoodNews =
     [
         NoticeKind.Birth, NoticeKind.Wedding, NoticeKind.FamilyCame, NoticeKind.DiedOfAge, NoticeKind.GiftCame, NoticeKind.TradeWaits, NoticeKind.DoorsOpened,
-        NoticeKind.MatterSolved, NoticeKind.Learned, NoticeKind.NewIdea, NoticeKind.DealAgreed, NoticeKind.DealDone, NoticeKind.DealRefused, NoticeKind.DealLapsed,
+        NoticeKind.MatterSolved, NoticeKind.Learned, NoticeKind.NewIdea, NoticeKind.DealAgreed, NoticeKind.DealDone, NoticeKind.DealLapsed,
         NoticeKind.PartLapsed, NoticeKind.ViewShared, NoticeKind.ViewEnded, NoticeKind.SoldiersLeft,
     ];
 

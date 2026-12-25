@@ -30,6 +30,9 @@ internal sealed partial class SideNotes : Control
     private const float FlagSize = 24;
     private const float PictureSize = 28;
 
+    // The corner of "Build" and some air.
+    private const float CornerHigh = 130;
+
     private const int PauseLessons = 3;
 
     private readonly PlayState _play;
@@ -42,7 +45,7 @@ internal sealed partial class SideNotes : Control
     private readonly WordStrip _said = new(17, true);
     private string? _shownHint;
     private string _shownPause = "";
-    private bool _wasPaused;
+    private bool _hasPauseLesson;
     private bool _isPauseLesson;
     private readonly GoalList _goals = new();
     private readonly NoticeList _list = new();
@@ -108,16 +111,20 @@ internal sealed partial class SideNotes : Control
 
         // A closed plate leaves a small button, so the choice is not for ever.
         _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals;
-        if (_play.Clock.IsPaused && !_wasPaused && _play.PausedWords == "paused")
+        if (!_play.Clock.IsPaused)
         {
+            _hasPauseLesson = _isPauseLesson = false;
+        }
+        else if (!_hasPauseLesson && !_play.IsMenuOpen && _play.Mode != Mode.Leading && _play.PausedWords == "paused")
+        {
+            // A menu and a led body stop the time too, but the player reads these words only here.
             var seen = int.TryParse(Settings.Text("lessons", "pauses"), out var pauses) ? pauses : 0;
-            _isPauseLesson = seen < PauseLessons;
+            (_hasPauseLesson, _isPauseLesson) = (true, seen < PauseLessons);
             if (_isPauseLesson)
             {
                 Settings.Set("lessons", "pauses", $"{seen + 1}");
             }
         }
-        _wasPaused = _play.Clock.IsPaused;
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();
@@ -226,7 +233,7 @@ internal sealed partial class SideNotes : Control
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
         Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
-        _notices.Show(NoticeBoard.Of(all), CityWords.MostNotices, Size.X - Side - Around - pageEnd, count => Texts["notice.more", count]);
+        _notices.Show(NoticeBoard.Of(all), CityWords.MostNotices, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
     }
 
@@ -237,6 +244,10 @@ internal sealed partial class SideNotes : Control
         if (notice.Key is "notice.MessengerWaits" or "notice.messenger-comes")
         {
             return new FlagSign(NeighborNews.FlagOf(world, Ownership.Of(world, thing)), FlagSize);
+        }
+        if (notice.City is { } city)
+        {
+            return new FlagSign(NeighborNews.FlagOf(world, city), FlagSize);
         }
         if (notice.Key is "notice.FamilyCame")
         {

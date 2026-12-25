@@ -31,13 +31,11 @@ public sealed record NewsSign(NewsGroup Group, int Count, Notice Latest);
 /// <param name="Told">All news, for the list behind the signs.</param>
 public sealed record NoticeBoard(IReadOnlyList<Notice> Needs, IReadOnlyList<NewsSign> News, IReadOnlyList<Notice> Told)
 {
-    /// <summary>A loss is news too, but somebody must know why it came. So it has a line.</summary>
     public static NoticeBoard Of(IReadOnlyList<Notice> all)
     {
-        bool IsSign(Notice notice) => notice is { IsNews: true, Severity: Severity.Info };
-        Notice[] told = [.. all.Where(IsSign)];
+        Notice[] told = [.. all.Where(notice => notice.IsNews)];
         return new(
-            [.. all.Where(notice => !IsSign(notice))],
+            [.. all.Where(notice => !notice.IsNews)],
             [.. told.GroupBy(GroupOf).OrderBy(group => group.Key).Select(group => new NewsSign(group.Key, group.Sum(CountOf), group.First()))],
             told);
     }

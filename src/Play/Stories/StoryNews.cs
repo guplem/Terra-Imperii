@@ -19,6 +19,9 @@ public static class StoryNews
     /// <summary>The news lasts for one day, as other good news.</summary>
     private const int Lasts = Calendar.TicksPerDay;
 
+    // A death already has its line for so long. After it, nobody must read it again.
+    private const int Mourned = 300 * World.TicksPerSecond;
+
     /// <summary>What happened a short time ago. It leaves out what another notice already says.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words of the player.</param>
@@ -28,7 +31,7 @@ public static class StoryNews
         var told = others.SelectMany(notice => Said(world, texts, notice)).ToHashSet();
         foreach (var (entity, grave) in world.Ours<Grave>())
         {
-            if (grave.WasRemembered && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
+            if (grave.WasRemembered && world.Now - grave.Died < Mourned && told.Add(grave.Name.Id))
             {
                 yield return Make(world, entity.Id, StoryWords.Death(world, texts, entity.Id));
             }

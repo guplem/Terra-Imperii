@@ -20,11 +20,14 @@ internal sealed partial class NoticeStack : Control
     private readonly Action<Notice> _press;
     private readonly Func<Notice, Control?> _pictureOf;
     private readonly Fade _fade;
+    private readonly Texts _texts;
     private readonly WordStrip _more = new(Style.Mark);
+    private readonly WordStrip _rest = new(Style.Mark);
     private readonly NewsPlate _news;
     private List<NoticePlate> _plates = [];
     private HashSet<string> _dangers = [];
     private string[] _hidden = [];
+    private string[] _untold = [];
     private bool _hasAll;
 
     public NoticeStack()
@@ -37,18 +40,19 @@ internal sealed partial class NoticeStack : Control
     /// <param name="pictureOf">The flag or the face of a notice, or null for the sign of its weight.</param>
     public NoticeStack(Texts texts, Action<Notice> press, Func<Notice, Control?> pictureOf)
     {
-        (_press, _pictureOf) = (press, pictureOf);
+        (_texts, _press, _pictureOf) = (texts, press, pictureOf);
         _fade = new(this);
         _news = new NewsPlate(texts, pictureOf);
         Style.Quiet(this);
         Visible = false;
-        AddChild(TipLayer.For(_more, () => new(texts["notice.more", _hidden.Length], string.Join('\n', _hidden))));
+        AddChild(TipLayer.For(_more, () => new(_more.Text, string.Join('\n', _hidden))));
+        AddChild(TipLayer.For(_rest, () => new(_rest.Text, string.Join('\n', _untold))));
         _more.MouseDefaultCursorShape = CursorShape.PointingHand;
         _more.GuiInput += input =>
         {
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
             {
-                _hasAll = true;
+                _hasAll = !_hasAll;
                 _more.AcceptEvent();
             }
         };
@@ -64,12 +68,12 @@ internal sealed partial class NoticeStack : Control
     /// <summary>Shows what needs the player, then the signs of the news. A click on the signs opens the list of the news.</summary>
     /// <param name="board">All notices.</param>
     /// <param name="most">So many problems have a line. A click on the words for the rest shows them all.</param>
-    /// <param name="room">The width beside an open page. With less than usual, the words get more lines.</param>
-    /// <param name="more">The words for the rest.</param>
-    public void Show(NoticeBoard board, int most, float room, Func<int, string> more)
+    /// <param name="room">The width beside an open page, and the height over the corner of "Build".</param>
+    public void Show(NoticeBoard board, int most, Vector2 room)
     {
-        var width = Mathf.Min(Wide, room);
-        _hasAll &= board.Needs.Count > most;
+        var width = Mathf.Min(Wide, room.X);
+        var hasMore = board.Needs.Count > most;
+        _hasAll &= hasMore;
         most = _hasAll ? int.MaxValue : most;
         List<NoticePlate> now = [];
         var y = 0f;
@@ -78,7 +82,7 @@ internal sealed partial class NoticeStack : Control
             var plate = _plates.Find(old => old.IsFor(notice) && !now.Contains(old));
             if (plate is null)
             {
-                plate = new NoticePlate(_press, _pictureOf(notice) ?? (isLine ? null : NewsPlate.Picture(NoticeBoard.GroupOf(notice))), isLine) { Position = new(0, y) };
+                plate = new NoticePlate(_press, _pictureOf(notice) ?? (isLine ? null : NewsPlate.Picture(NoticeBoard.GroupOf(notice))), notice.Severity, isLine) { Position = new(0, y) };
                 AddChild(plate);
             }
             plate.Show(notice, width);
@@ -92,16 +96,26 @@ internal sealed partial class NoticeStack : Control
             Put(notice, true);
         }
         _hidden = [.. board.Needs.Skip(most).Select(notice => notice.Text)];
-        _more.Text = _hidden.Length > 0 ? more(_hidden.Length) : "";
+        _more.Text = _hasAll ? _texts["notice.fewer"] : hasMore ? _texts["notice.more", _hidden.Length] : "";
         _more.GoTo(new(width - _more.Size.X, y));
-        y += _hidden.Length > 0 ? _more.Size.Y + Gap : 0;
+        y += hasMore ? _more.Size.Y + Gap : 0;
         _news.Show(board.News);
         _news.Place = new(width - _news.Size.X, y);
         y += board.News.Count > 0 ? _news.Size.Y + Gap : 0;
+        var told = 0;
         foreach (var notice in _news.HasList ? board.Told : [])
         {
+            // The first one always has room. The rest never comes over the corner.
+            if (told > 0 && y > room.Y)
+            {
+                break;
+            }
             Put(notice, false);
+            told++;
         }
+        _untold = _news.HasList ? [.. board.Told.Skip(told).Select(notice => notice.Text)] : [];
+        _rest.Text = _untold.Length > 0 ? _texts["notice.more", _untold.Length] : "";
+        _rest.GoTo(new(width - _rest.Size.X, y));
         if (!now.SequenceEqual(_plates))
         {
             foreach (var old in _plates.Except(now))
@@ -162,22 +176,24 @@ internal sealed partial class NoticePlate : PanelContainer
     private Tween? _fade;
 
     public NoticePlate()
-        : this(_ => { }, null, true)
+        : this(_ => { }, null, Severity.Info, true)
     {
     }
 
     /// <param name="press">Goes to its place.</param>
-    /// <param name="picture">A flag or a face in place of the sign.</param>
+    /// <param name="picture">A flag or a face. It takes the place of the sign when nothing is wrong.</param>
+    /// <param name="severity">A warning and a danger always have their sign.</param>
     /// <param name="isLine">It has only a few words. The list of the news shows whole sentences.</param>
-    public NoticePlate(Action<Notice> press, Control? picture, bool isLine)
+    public NoticePlate(Action<Notice> press, Control? picture, Severity severity, bool isLine)
     {
         (_press, _isLine) = (press, isLine);
         _text = Style.Paragraph("", 0, Style.Body);
         (_text.SizeFlagsHorizontal, _text.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
         MouseDefaultCursorShape = CursorShape.PointingHand;
-        _sign = picture is null ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
-        AddChild(Style.Row((int)Gap, picture ?? _sign!, _text, _arrow));
-        _around = (picture?.CustomMinimumSize.X ?? SignSize) + ArrowSize + (2 * (Side + Gap));
+        _sign = picture is null || severity != Severity.Info ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
+        Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _text, _arrow];
+        AddChild(Style.Row((int)Gap, parts));
+        _around = (2 * Side) + (Gap * (parts.Length - 1)) + ArrowSize + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
 
         // A plate that says all has no tip.
         MouseEntered += () => TipLayer.Show(_text.Text == _notice?.Text ? null : () => new(_text.Text, _notice?.Text ?? ""), this);

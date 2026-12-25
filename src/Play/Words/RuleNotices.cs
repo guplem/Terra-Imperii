@@ -71,8 +71,12 @@ internal static class RuleNotices
     public static RuleNotice? MissingLogs(World world) =>
         Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
 
+    // It only happened. After a loss, the end of a trade or a no, the player can want to do something, so these have a line.
+    private static bool IsSign(RuleNotice notice) =>
+        notice is { Until: > 0, Severity: Severity.Info, Kind: not (NoticeKind.TradeStopped or NoticeKind.DealRefused) };
+
     private static bool IsFresh(World world, RuleNotice notice) =>
-        world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? Kept : SadNews);
+        world.Now < notice.Until - Kept + (IsSign(notice) ? Kept : SadNews);
 
     private static Notice Say(World world, Texts texts, RuleNotice notice)
     {
@@ -118,7 +122,8 @@ internal static class RuleNotices
             (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key)
         {
             Line = LineOf(world, texts, notice, name),
-            IsNews = notice.Until > 0,
+            IsNews = IsSign(notice),
+            City = neighbor,
             Count = notice.Count,
         };
     }
