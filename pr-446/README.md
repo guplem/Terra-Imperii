@@ -6,4 +6,4 @@
 
 **How hands hold a bundle of straw and a basket of stones**
 
-![How hands hold a bundle of straw and a basket of stones](how-hands-hold-a-bundle-of-straw-and-a-basket-of-stones-my3krhi5.webp)
+![How hands hold a bundle of straw and a basket of stones](how-hands-hold-a-bundle-of-straw-and-a-basket-of-stones-my3kxlw1.webp)
