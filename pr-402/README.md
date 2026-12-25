@@ -11,3 +11,7 @@
 **The curtain: the map of the land, a tip and the bar**
 
 ![The curtain: the map of the land, a tip and the bar](the-curtain-the-map-of-the-land-a-tip-and-the-bar-my2f1c2t.webp)
+
+**A map to explore stays empty paper, as on the page of a new game**
+
+![A map to explore stays empty paper, as on the page of a new game](a-map-to-explore-stays-empty-paper-as-on-the-page-of-a-new-g-my2f1vyh.webp)
