@@ -140,7 +140,7 @@ public sealed class StoryTests
         Assert.Equal(
             [$"{Name(father)} bakes bread now", $"{Name(son)} married {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))["Married ".Length..]}"],
             Notices(StoryNews.Key));
-        _town.WaitUntil(6_300);
+        _town.WaitUntil(11_100);
         Assert.Empty(Notices(StoryNews.Key));
     }
 

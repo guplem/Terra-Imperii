@@ -98,5 +98,8 @@ public static class StoryNews
 
     private static Notice Make(World world, int target, string text) =>
         new(text, target, null, Severity.Info,
-            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key) { IsNews = true };
+            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key)
+        {
+            IsNews = true,
+        };
 }
