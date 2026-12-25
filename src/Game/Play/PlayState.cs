@@ -6,6 +6,7 @@ using Terra.Net.Sharing;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Keys;
 using Terra.Play.Knowledge;
 using Terra.Play.Orders;
@@ -89,6 +90,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public string? Problem { get; private set; }
 
     public void Break(string file) => Problem = texts["error.rules", file];
+
+    /// <summary>The goods that stay in the top bar. A save keeps them.</summary>
+    public PinnedGoods Pins { get; set; } = new();
 
     /// <summary>The player does not want the goals.</summary>
     public bool HasGoals { get; set; } = true;

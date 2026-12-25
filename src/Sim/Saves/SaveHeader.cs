@@ -47,6 +47,9 @@ public sealed record SaveHeader
     /// <summary>The wish that the player follows, or an empty text. <c>Play/Wishes</c> knows its form.</summary>
     public string Wish { get; init; } = "";
 
+    /// <summary>The goods that the player keeps in the top bar, such as "Bread,Wool".</summary>
+    public string Pins { get; init; } = "";
+
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
@@ -69,6 +72,7 @@ public sealed record SaveHeader
         Hints = Hints ?? "",
         Wins = Wins ?? "",
         Wish = Wish ?? "",
+        Pins = Pins ?? "",
         Speed = Math.Clamp(Speed, 0, FastestSpeed),
     };
 

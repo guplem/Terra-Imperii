@@ -8,6 +8,9 @@ public enum SetupPart
     /// <summary>The large map and its list.</summary>
     Map,
 
+    /// <summary>One line below the name of a new land.</summary>
+    Land,
+
     /// <summary>The rows of the cities.</summary>
     City,
 

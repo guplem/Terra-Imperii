@@ -14,10 +14,10 @@ namespace Terra.Game.Curtains;
 /// </summary>
 internal static class LandSheet
 {
-    private static (string Place, ulong Number, MapStyle Style, Texture2D Sheet)? _last;
+    private static (string Place, ulong Number, LandScale Scale, MapStyle Style, Texture2D Sheet)? _last;
 
     /// <summary>The page of a new game already drew this land.</summary>
-    public static void Keep(string place, ulong number, MapStyle style, Texture2D sheet) => _last = (place, number, style, sheet);
+    public static void Keep(string place, ulong number, LandScale scale, MapStyle style, Texture2D sheet) => _last = (place, number, scale, style, sheet);
 
     /// <summary>The name of the real place of a world, or an empty text for a new land.</summary>
     public static string PlaceOf(SimWorld world) => NewGame.MapOf(world.All<SimLand>()[0].Component) ?? "";
@@ -30,8 +30,8 @@ internal static class LandSheet
         var place = PlaceOf(world);
 
         // A save from before the choices does not know its number.
-        var number = GameChoices.Of(world)?.Number;
-        if (_last is { } last && last.Place == place && last.Style == style && (place.Length > 0 || last.Number == number))
+        var choices = GameChoices.Of(world);
+        if (_last is { } last && last.Place == place && last.Style == style && (place.Length > 0 || (last.Number == choices?.Number && last.Scale == choices.Scale)))
         {
             return last.Sheet;
         }
@@ -44,9 +44,9 @@ internal static class LandSheet
             }
             return LandMap.TextureOf(image);
         });
-        if (sheet is not null && number is { } known)
+        if (sheet is not null && choices is not null)
         {
-            Keep(place, known, style, sheet);
+            Keep(place, choices.Number, choices.Scale, style, sheet);
         }
         return sheet;
     }

@@ -127,6 +127,16 @@ public sealed class AmendsTests
         Assert.All(town.World.All<Pile>(), pile => Assert.Equal(city, Ownership.Of(town.World, pile.Entity)));
     }
 
+    [Fact]
+    public void Goods_of_a_visitor_find_room_also_over_the_most_of_the_host()
+    {
+        var (town, _, _, theirs) = Closed();
+        town.World.Set(theirs, Shelves.None.With(Good.Grain, 0, 0));
+        var before = town.Stored(theirs, Good.Grain);
+        Give(town, Good.Grain, 3);
+        Assert.Equal(before + 3, town.Stored(theirs, Good.Grain));
+    }
+
     [Theory]
     [InlineData(GrievanceCause.Building, Purpose.Warn)]
     [InlineData(GrievanceCause.Trees, Purpose.WarnOfTrees)]

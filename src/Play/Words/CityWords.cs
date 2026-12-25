@@ -137,7 +137,7 @@ public static class CityWords
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
-                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Room(world, entity, good) <= 0 && NeedsRoom(world, good)).Take(1))
+                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
                     notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id));
                 }

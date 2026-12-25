@@ -19,6 +19,9 @@ public sealed class GameSetup
     /// <summary>The land that nobody knows yet, in the choice "place".</summary>
     public const string NewLand = "new";
     public const string Place = "place";
+
+    /// <summary>How large a new land is. A real place has its own size.</summary>
+    public const string Size = "size";
     public const string People = "people";
 
     /// <summary>How many cities the computer leads.</summary>
@@ -52,6 +55,9 @@ public sealed class GameSetup
         Choices =
         [
             new(Place, SetupPart.Map, [NewLand, .. RealPlaces.Names], "place", (game, option, _) => game with { Place = option == NewLand ? "" : option }),
+            // Only the sizes that keep 30 pictures in a second on the laptop of the person. The very large one does not.
+            new(Size, SetupPart.Land, ["large", "small"], "setup.size", (game, option, _) =>
+                game.Place.Length > 0 ? game : game with { Scale = Enum.Parse<LandScale>(option, true) }),
             new(People, SetupPart.City, [.. names, .. surprise], "civilization", (game, option, luck) =>
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
             new(Neighbors, SetupPart.City, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>

@@ -14,7 +14,7 @@ namespace Terra.Sim.Work;
 /// The work that is for everybody in one city: carry goods and build. Each tick with a free person makes a new board.
 /// A thing that needs goods asks for them first. Only the goods that nobody needs go to a store.
 /// </summary>
-internal sealed class TaskBoard
+internal sealed partial class TaskBoard
 {
     // All in the cost of a way: 10 for each cell of flat grass.
     // A need is worth a walk across the village: else short chores near the store always win, and a site waits for days.
@@ -34,6 +34,15 @@ internal sealed class TaskBoard
     private const int EmptyStore = 300;
     private const int HalfShelf = 40;
 
+    /// <summary>A store below a number of the player calls for goods, but after the sites and the homes.</summary>
+    private const int OwnShelf = 400;
+
+    /// <summary>Goods from the ground go to a store with little of them, when it is not much farther than the nearest one.</summary>
+    private const int LowShelf = 300;
+
+    /// <summary>The player asked for the good in this store, so it can be far.</summary>
+    private const int OwnShelfFar = 2_000;
+
     private readonly World _world;
     private readonly Ways _ways;
     private readonly Ledger _ledger;
@@ -41,11 +50,13 @@ internal sealed class TaskBoard
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
     private readonly bool _hasFirst;
+    private readonly int _city;
+    private readonly Dictionary<Good, int> _shares = [];
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger)
     {
-        (_world, _ways, _ledger) = (world, ways, ledger);
+        (_world, _city, _ways, _ledger) = (world, city, ways, ledger);
         _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
@@ -84,11 +95,11 @@ internal sealed class TaskBoard
         }
         foreach (var (into, good) in needs)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true });
+            _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into) });
         }
         foreach (var (from, good) in extras)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { From = from });
+            _offers.Add(new(ErrandKind.Haul, good) { From = from, Keeps = Storage.IsStore(world, from) ? Storage.Limit(world, from, good) : 0 });
         }
     }
 
@@ -150,9 +161,10 @@ internal sealed class TaskBoard
         }
         foreach (var store in _stores)
         {
-            See(store, 0);
+            // Less than for a home or a site, because these come first.
+            See(store, Math.Min(OwnShelf, Call(store, good)));
         }
-        foreach (var offer in _offers.Where(offer => offer.IsNeed && offer.Good == good))
+        foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false } && offer.Good == good))
         {
             See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));
         }
@@ -194,7 +206,7 @@ internal sealed class TaskBoard
             return;
         }
         // Most offers stay as they were: look for a partner only when the last one is used up.
-        if (offer.IsOpen && _ledger.Room(offer.To, offer.Good) > 0 && _ledger.Available(offer.From, offer.Good) > 0)
+        if (offer.IsOpen && Room(offer) > 0 && Available(offer, offer.From) > 0)
         {
             return;
         }
@@ -213,7 +225,7 @@ internal sealed class TaskBoard
 
     private bool FindSource(Offer offer)
     {
-        if (_ledger.Room(offer.To, offer.Good) <= 0)
+        if (Room(offer) <= 0)
         {
             return false;
         }
@@ -224,19 +236,20 @@ internal sealed class TaskBoard
             var start = Reach(source);
             // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
             var apart = Apart(start, goal) - Late(_world, source);
-            if (apart < best && _ledger.Available(source, offer.Good) > 0 && _ways.CanReach(_world, start, goal))
+            if (apart < best && source != offer.To && Available(offer, source) > 0 && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
         // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - NeedFirst - Patience(offer.To) - Hurry(offer);
+        offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.OwnLeast(_world, offer.To, offer.Good)))
+            : NeedFirst + Patience(offer.To) + Hurry(offer));
         return best != int.MaxValue;
     }
 
     private bool FindStore(Offer offer)
     {
-        if (_ledger.Available(offer.From, offer.Good) <= 0)
+        if (Available(offer, offer.From) <= 0)
         {
             return false;
         }
@@ -245,7 +258,7 @@ internal sealed class TaskBoard
         foreach (var store in _stores)
         {
             var goal = Reach(store);
-            var apart = Apart(offer.Start, goal);
+            var apart = Apart(offer.Start, goal) - Call(store, offer.Good);
             if (apart < best && _ledger.Room(store, offer.Good) > 0 && _ways.CanReach(_world, offer.Start, goal))
             {
                 (best, offer.To) = (apart, store);
@@ -262,46 +275,6 @@ internal sealed class TaskBoard
         return true;
     }
 
-    // The wish of the player waits for a hungry or a cold home.
-    private int Hurry(Offer offer)
-    {
-        var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
-        return _hasFirst && hurry >= Pantry.Hungry ? hurry + FirstOfAll : hurry;
-    }
-
-    // An old site or an old demolition calls louder than a new one.
-    private int Patience(Entity into)
-    {
-        if (_world.Has<FirstSite>(into))
-        {
-            return FirstOfAll;
-        }
-        long since = _world.TryGet<Site>(into, out var site) ? site.Since
-            : _world.TryGet<Demolition>(into, out var demolition) ? demolition.Since
-            : _world.Now;
-        return (int)Math.Min(OldestSite, (_world.Now - since) / 3);
-    }
-
-    // An old pile or a full shelf calls louder, so a far place is never forgotten.
-    private int Hurry(Entity from, Good good)
-    {
-        if (_world.TryGet<Pile>(from, out var pile))
-        {
-            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(_world, from);
-        }
-        if (_world.Has<Carrier>(from))
-        {
-            // It has no age, but nobody leaves a full cart on the road for long.
-            return OldestPile;
-        }
-        var held = _world.Get<Stock>(from).Held[good];
-        return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
-    }
-
-    /// <summary>How much nearer an old pile seems, in the cost of a way. It is zero for a new pile and for a shelf.</summary>
-    internal static int Late(World world, Entity from) =>
-        world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
-
     private Errand? Accept(Offer offer, Entity person)
     {
         _version++;
@@ -314,7 +287,7 @@ internal sealed class TaskBoard
             return Promise(new(offer.Kind, offer.To.Id), person);
         }
         var lift = Hands.Empty.Room(offer.Good, Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
-        var most = Math.Min(_ledger.Available(offer.From, offer.Good), _ledger.Room(offer.To, offer.Good));
+        var most = Math.Min(Available(offer, offer.From), Room(offer));
         var haul = new Errand(ErrandKind.Haul, offer.To.Id, offer.From.Id, offer.Good, Math.Min(lift, most));
         return haul.Amount <= 0 ? null
             : Promise(Haulage.ByCart(_world, _ways, person, haul, most, cart => _ledger.Claims(cart.Id) == 0) ?? haul, person);
@@ -336,11 +309,17 @@ internal sealed class TaskBoard
         var held = _world.Get<Stock>(building).Held;
         foreach (var good in GoodKinds.All)
         {
-            if (Storage.Wants(_world, building, good))
+            var isNeeded = Storage.Wants(_world, building, good);
+            if (isNeeded)
             {
                 needs.Add((building, good));
             }
-            else if (held[good] > 0 && Storage.Offers(_world, building, good))
+            if (isStore && held[good] > Storage.Limit(_world, building, good))
+            {
+                // The player wants less of it here, so the rest goes to another store.
+                extras.Add((building, good));
+            }
+            if ((isStore || !isNeeded) && held[good] > 0 && Storage.Offers(_world, building, good))
             {
                 _sources[(int)good].Add(building);
                 if (!isStore && GoodKinds.Of(good).Stored)
@@ -355,28 +334,4 @@ internal sealed class TaskBoard
 
     // The cost of a straight way over flat grass.
     private static int Apart(Cell a, Cell b) => CostMap.Straight(a, b);
-
-    private sealed class Offer(ErrandKind kind, Good good)
-    {
-        public ErrandKind Kind { get; } = kind;
-
-        public Good Good { get; } = good;
-
-        public Entity To { get; set; }
-
-        public Entity From { get; set; }
-
-        public bool IsNeed { get; init; }
-
-        public Cell Start { get; set; }
-
-        public int Base { get; set; }
-
-        public bool IsOpen { get; set; }
-
-        /// <summary>No partner is left. During one tick, goods and room only get fewer.</summary>
-        public bool WasClosed { get; set; }
-
-        public int Version { get; set; }
-    }
 }

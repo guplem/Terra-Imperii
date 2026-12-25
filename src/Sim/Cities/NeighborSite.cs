@@ -39,12 +39,22 @@ internal static class NeighborSite
     // The walk between two cities, in cells of the straight line. A quarter of a day there and back.
     private const int Nearest = 85;
     private const int Wished = 120;
+    private const int WideWish = 180;
 
     /// <summary>
     /// The first plan is the usual one: a cell farther away is worth 5 centimetres of slope. On a land with little room, the
     /// others put the cities closer together, so that more of them find a place.
     /// </summary>
     private static readonly Plan[] Plans = [new(Nearest, Wished, 50), new(Nearest, Nearest, 100), new(Nearest, Nearest, 300), new(80, 80, 1_000)];
+
+    /// <summary>
+    /// A larger land has room for a quiet country between two cities. With much more, a load needs longer than a day, and
+    /// the trade dies. The last plans are for a land with few good places.
+    /// </summary>
+    private static readonly Plan[] WidePlans = [new(130, WideWish, 50), new(130, 130, 100), .. Plans[1..]];
+
+    /// <summary>How far another city usually lives, in cells. The people who search for it know that much.</summary>
+    public static int WishOf(LandScale scale) => scale == LandScale.Small ? Wished : WideWish;
 
     /// <summary>The names of the cities, one for each people. No two cities of a land have the same one.</summary>
     public static IReadOnlyList<string> Names(IReadOnlyList<Civilization> peoples, ulong seed)
@@ -60,12 +70,13 @@ internal static class NeighborSite
     }
 
     /// <summary>At most so many places. A land with little room has fewer.</summary>
-    public static IReadOnlyList<Position> Find(World world, int count)
+    public static IReadOnlyList<Position> Find(World world, int count, LandScale scale = LandScale.Small)
     {
         if (count == 0)
         {
             return [];
         }
+        var plans = scale == LandScale.Small ? Plans : WidePlans;
         var land = Placement.TheLand(world);
         var start = Cell.Of(land.Start);
         var reach = new Terrain.Generation.Reach(land);
@@ -75,7 +86,7 @@ internal static class NeighborSite
         // To count the soil takes long, so only a place that would win needs it, and only one time.
         Dictionary<Cell, bool> soils = [];
         bool Feeds(Cell cell) => soils.TryGetValue(cell, out var known) ? known : soils[cell] = HasSoil(land, reach, trees, cell.C, cell.R);
-        if (Best(places, Feeds, [start], Plans[0]) is not { } first)
+        if (Best(places, Feeds, [start], plans[0]) is not { } first)
         {
             return [];
         }
@@ -89,7 +100,7 @@ internal static class NeighborSite
         // Always the plan for the most cities, and then the first ones of it. So a player who adds a city on the page of a
         // new game sees the others stay.
         List<Cell> most = [];
-        foreach (var plan in Plans)
+        foreach (var plan in plans)
         {
             List<Cell> cities = [start, first];
             while (cities.Count <= GameChoices.MostNeighbors && Best(good, Feeds, cities, plan) is { } next)

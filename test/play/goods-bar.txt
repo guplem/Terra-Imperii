@@ -1,0 +1,38 @@
+# options: --scene=town --citizens=40 --size=1280x720 --quality=low
+# The groups of the top bar: the mouse opens a list, a click pins a good, and three pins are the most.
+wait 1
+key Space
+expect part:BarFood
+expect part:BarArms:0
+move part:BarFood
+wait 0.5
+expect part:RowGrain
+click part:RowBread
+expect part:PinnedBread
+# The list stays while the mouse goes from line to line, and the tip of a line stands beside it.
+move part:RowGrain
+wait 0.6
+expect part:Tip
+click part:RowGrain
+move part:BarMaterials
+wait 0.5
+expect part:RowGrain:0
+click part:RowWool
+expect part:PinnedWool
+click part:RowFlour
+expect part:PinnedFlour:0
+click part:RowWool
+expect part:PinnedWool:0
+# Away from the bar, the list closes. A click on a sign opens the page of the city.
+move 640,500
+wait 0.6
+expect part:GroupList:0
+click part:BarFood
+expect life:Food
+expect part:GroupList:0
+key Esc
+click part:PinnedBread
+expect life:Food
+key Esc
+click part:BarTools
+expect life:Work

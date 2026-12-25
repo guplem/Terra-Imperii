@@ -203,10 +203,15 @@ A job has a target. The target is a place or another entity. [P]
 - Hunger and cold can cost the player a city. [P]
 - People work in the stores as carriers. They fetch goods from the places that make them, first what a store lacks most. [P] A small village has one carrier, and free people carry too. [A] (#329)
 - Everything has a limit: homes, stores, the places that make goods, and what a person carries. Each store has a least and a most of each good, and the player can change both. [P] (#323) The city proposes numbers that work, so a player who never opens them has a good city. The winter wood of the homes always goes first. [A]
+- Below its least, people bring a good. Above its most, a place takes none, and a store gives the rest to another one. A least never holds goods back: homes, sites and workshops can always take from a store. Only another store cannot. A trade that the player accepted always finds room, also over the most. [A]
+- The goal of the city is the sum of its stores. The stores with the numbers of the city share what the player did not ask for elsewhere. Loose goods go first to the store with too little, and only a number of the player moves goods from store to store. When the player fixed all stores, only these numbers count. [A]
+- Each good in a store or a workshop is one bar with two marks. A click opens it, and the player moves the marks. One button gives the numbers back to the city, and one gives them to all stores. The numbers of a home and a site cannot change. [A]
 - Some stores are for special goods, and have more room for them. [P] (#347)
 - The player can ask a place to make a number of goods or to never stop, and can ask for a transport. [P] (#335)
 - A city can have a second place to live, such as beside a far quarry, and goods travel between both. [P] It is a village of the same city, with one knowledge and one relation to others. [A] (#348)
 - The computer players must work well with the new economy. [P] They live with the same goods, stages and money. [A] (#351, #358)
+- The top bar has the food in days, wood, stone, all other materials, the tools and, once a city has them, the arms. The mouse opens the goods of a group, with what came and went in the last day. A click there keeps a good in the bar, three at most, and the save remembers them. [A] (#325)
+- A good that is short takes the place of the picture of its group, with a warning. Food that is ready to eat is short when it is gone in half a day and the city has a place that makes it, a building material when all sites need more than the city can give, and wood when the homes have too little for the winter. [A] (#325)
 - A number in the top bar counts everything that the city has, also what people carry. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
 - Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
 - A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. These are automatic numbers. [A]
@@ -365,7 +370,8 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 ## Maps
 
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
-- The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice when the computer is fast enough. [A] (#307)
+- The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
+- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]

@@ -1,7 +1,9 @@
+using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -56,6 +58,24 @@ internal sealed partial class PlayState
         Give([new ChooseEffort(type, effort)]);
         Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
     }
+
+    /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
+    public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);
+
+    /// <summary>How many places can share the numbers of this one.</summary>
+    public int ShelvesAlike(Entity place, Good good) => ShelfRows.Alike(world, place, good);
+
+    public void FixShelf(Entity place, ShelfRow row, bool isForAll = false)
+    {
+        Give([ShelfRows.Fix(place, row, isForAll)]);
+        if (isForAll)
+        {
+            Say(texts["said.shelf.all", Interface.TopBar.Capital(row.Name)]);
+        }
+    }
+
+    /// <summary>The city sets the numbers of this good again.</summary>
+    public void FreeShelf(Entity place, Good good) => Give([new FreeShelf(place.Id, good)]);
 
     /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>
     public void Follow(LifeRow row)

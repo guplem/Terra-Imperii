@@ -30,6 +30,9 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
     /// <summary>The trees of a thick forest count as much as 200 metres of the way.</summary>
     private const int ForestWeight = 40;
 
+    /// <summary>The far zones that each step of the size of the land adds.</summary>
+    private const int FarZones = 3;
+
     // The random layers. No other stage uses these numbers.
     private const int EdgeLayer = 20;
     private const int LedgeLayer = 21;
@@ -73,7 +76,7 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
         var isNear = _zones.Any(zone => zone.Kind == kind && walks.To(zone.Heart.X, zone.Heart.Z) <= ShortWalk);
         var known = _zones.Count(zone => zone.Kind == kind);
         // A famous quarry takes the place of a large zone.
-        foreach (var size in kind.Zones.Take(1).Where(_ => !isNear).Concat(kind.Zones.Skip(1 + known)))
+        foreach (var size in kind.Zones.Take(1).Where(_ => !isNear).Concat(kind.Zones.Skip(1 + known)).Concat(kind.FarZones.Take(FarZones * (int)draft.Scale)))
         {
             var isFirst = size == kind.Zones[0];
             if (Site(kind, size, start, walks, isFirst ? ShortWalk : int.MaxValue) is { } site)

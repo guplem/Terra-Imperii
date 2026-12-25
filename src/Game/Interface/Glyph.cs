@@ -278,6 +278,10 @@ internal sealed partial class Glyph : Control
             case Sign.Wish:
                 Fill([.. Enumerable.Range(0, 10).Select(i => new Vector2(12, 12.6f) + (Vector2.FromAngle((i * Mathf.Pi / 5) - (Mathf.Pi / 2)) * (i % 2 == 0 ? 10 : 4.4f)))]);
                 break;
+            case Sign.Pin:
+                Fill(new(8, 2.5f), new(16, 2.5f), new(16, 5), new(14.6f, 5), new(15, 10.5f), new(18.5f, 14.5f), new(5.5f, 14.5f), new(9, 10.5f), new(9.4f, 5), new(8, 5));
+                Line(1.8f, new(12, 14), new(12, 22));
+                break;
             case Sign.ChangeEffort:
                 Fill(new(7, 3), new(12.5f, 11), new(1.5f, 11));
                 Fill(new(17, 21), new(11.5f, 13), new(22.5f, 13));

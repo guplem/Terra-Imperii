@@ -73,6 +73,17 @@ public sealed record LeaveJob(int Person) : Order;
 /// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
 public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
 
+/// <summary>Fixes the least and the most of a good in one place. Carriers fill it to the least, and it takes no more than the most.</summary>
+/// <param name="Place">A store or a workplace.</param>
+/// <param name="Good">The good.</param>
+/// <param name="Least">Below it, somebody brings the good.</param>
+/// <param name="Most">At least the least. <see cref="ShelfRules.AsMuchAsFits"/> means the whole room.</param>
+/// <param name="IsForAll">All places of the same kind in the city get the same numbers.</param>
+public sealed record FixShelf(int Place, Good Good, int Least, int Most, bool IsForAll = false) : Order;
+
+/// <summary>Gives the numbers of a good back to the city.</summary>
+public sealed record FreeShelf(int Place, Good Good, bool IsForAll = false) : Order;
+
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
 

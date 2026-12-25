@@ -19,6 +19,10 @@ public sealed partial class Measure(double seconds) : Node
     private double _longest;
     private int _full;
 
+    // The milliseconds of all pictures, for the drawing part of the processor and for the graphics card.
+    private double _processor;
+    private double _card;
+
     public Measure()
         : this(8)
     {
@@ -31,6 +35,8 @@ public sealed partial class Measure(double seconds) : Node
         DisplayServer.WindowSetSize(new Vector2I(2560, 1600));
         DisplayServer.WindowSetPosition(Vector2I.Zero);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        Picture.HoldLimit(true);
+        RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
     }
 
     // On a computer with no own memory for graphics, the pictures are in the same memory as all other things.
@@ -61,6 +67,9 @@ public sealed partial class Measure(double seconds) : Node
             (_made, _pauses, _full) = (GC.GetTotalAllocatedBytes(), GC.GetTotalPauseDuration(), GC.CollectionCount(2));
         }
         _frames.Add(frame);
+        var view = GetViewport().GetViewportRid();
+        _processor += RenderingServer.ViewportGetMeasuredRenderTimeCpu(view) + RenderingServer.GetFrameSetupTimeCpu();
+        _card += RenderingServer.ViewportGetMeasuredRenderTimeGpu(view);
         foreach (var pause in GC.GetGCMemoryInfo(GCKind.Any).PauseDurations)
         {
             _longest = Math.Max(_longest, pause.TotalMilliseconds);
@@ -77,7 +86,7 @@ public sealed partial class Measure(double seconds) : Node
         var calls = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.TotalDrawCallsInFrame);
         GD.Print(string.Create(
             CultureInfo.InvariantCulture,
-            $"MEASURE fps={1 / _frames.Average():F1} slowest1%={1 / slow:F1} size={size.X}x{size.Y} scale={GetViewport().Scaling3DScale:F2} triangles={triangles} drawCalls={calls}"));
+            $"MEASURE fps={1 / _frames.Average():F1} slowest1%={1 / slow:F1} longest={_frames[^1] * 1000:F0}ms processor={_processor / _frames.Count:F1}ms card={_card / _frames.Count:F1}ms size={size.X}x{size.Y} scale={GetViewport().Scaling3DScale:F2} triangles={triangles} drawCalls={calls}"));
         PrintMemory();
         GetTree().Quit();
     }

@@ -2,18 +2,48 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Terrain.Generation;
 
-/// <summary>The line of the river, from the east edge of the map to the sea. It takes the low ground.</summary>
-internal static class RiverRoute
+/// <summary>The lines of the rivers, from the east edge of the map to the sea. They take the low ground.</summary>
+internal sealed class RiverRoute
 {
     private const int One = WholeMath.One;
     private const int Step = 8_000;
-    private const int Columns = (LandDraft.Side * Land.CellSize / Step) + 1;
-    private const int Rows = (LandDraft.Side * Land.CellSize / Step) + 1;
 
-    /// <summary>Places along the river, about one metre apart, from the source to the mouth.</summary>
-    public static List<(int X, int Z)> Find(LandDraft draft, FixedNoise noise)
+    /// <summary>
+    /// The rows on each side of the border between two rivers where none of them goes. The banks of a river reach about
+    /// 100 m, and a bend 30 m.
+    /// </summary>
+    private const int Between = 11;
+
+    private readonly LandDraft _draft;
+    private readonly FixedNoise _noise;
+    private readonly int _number;
+    private readonly int _columns;
+    private readonly int _rows;
+
+    // The rows that belong to this river. The last one is not a part of them.
+    private readonly int _first;
+    private readonly int _end;
+
+    private RiverRoute(LandDraft draft, FixedNoise noise, int number, int count)
     {
-        var line = Cheapest(draft, noise);
+        (_draft, _noise, _number) = (draft, noise, number);
+        (_columns, _rows) = ((draft.Width / Step) + 1, (draft.Depth / Step) + 1);
+        _first = number == 0 ? 0 : (_rows * number / count) + Between;
+        _end = number == count - 1 ? _rows : (_rows * (number + 1) / count) - Between;
+    }
+
+    /// <summary>A small land has one river. A larger one has more, and each keeps to its own part from north to south.</summary>
+    public static List<List<(int X, int Z)>> All(LandDraft draft, FixedNoise noise)
+    {
+        var count = 1 + (int)draft.Scale;
+        return [.. Enumerable.Range(0, count).Select(number => new RiverRoute(draft, noise, number, count).Find())];
+    }
+
+    // Places along the river, about one metre apart, from the source to the mouth.
+    private List<(int X, int Z)> Find()
+    {
+        var (draft, noise) = (_draft, _noise);
+        var line = Cheapest();
         for (var pass = 0; pass < 3; pass++)
         {
             line = Chaikin(line);
@@ -38,12 +68,12 @@ internal static class RiverRoute
 
     // Dijkstra's search for the cheapest way. The number of a node is in its priority, so that equal costs
     // never depend on the queue of .NET.
-    private static List<(int X, int Z)> Cheapest(LandDraft draft, FixedNoise noise)
+    private List<(int X, int Z)> Cheapest()
     {
-        var cost = new long[Columns * Rows];
-        var from = new int[Columns * Rows];
+        var cost = new long[_columns * _rows];
+        var from = new int[_columns * _rows];
         Array.Fill(cost, long.MaxValue);
-        var source = ((Rows / 4 + noise.Below(Rows / 2, 10, 0, 0)) * Columns) + Columns - 1;
+        var source = ((_first + ((_end - _first) / 4) + _noise.Below((_end - _first) / 2, 10, _number, 0)) * _columns) + _columns - 1;
         cost[source] = 0;
         from[source] = -1;
         var open = new PriorityQueue<int, long>();
@@ -51,8 +81,8 @@ internal static class RiverRoute
         var node = source;
         while (open.TryDequeue(out node, out var priority))
         {
-            var (c, r) = (node % Columns, node / Columns);
-            if (draft.Height[draft.Nearest(c * Step, r * Step)] < 0)
+            var (c, r) = (node % _columns, node / _columns);
+            if (_draft.Height[_draft.Nearest(c * Step, r * Step)] < 0)
             {
                 break;
             }
@@ -63,12 +93,12 @@ internal static class RiverRoute
             for (var i = 0; i < 9; i++)
             {
                 var (nextColumn, nextRow) = (c + (i % 3) - 1, r + (i / 3) - 1);
-                if (i == 4 || nextColumn < 0 || nextRow < 0 || nextColumn >= Columns || nextRow >= Rows)
+                if (i == 4 || nextColumn < 0 || nextRow < _first || nextColumn >= _columns || nextRow >= _end)
                 {
                     continue;
                 }
-                var next = (nextRow * Columns) + nextColumn;
-                var total = cost[node] + ((i % 2 == 0 ? 14 : 10) * Weight(draft, noise, nextColumn, nextRow));
+                var next = (nextRow * _columns) + nextColumn;
+                var total = cost[node] + ((i % 2 == 0 ? 14 : 10) * Weight(nextColumn, nextRow));
                 if (total < cost[next])
                 {
                     cost[next] = total;
@@ -80,20 +110,20 @@ internal static class RiverRoute
         List<(int X, int Z)> line = [];
         for (; node >= 0; node = from[node])
         {
-            line.Add((node % Columns * Step, node / Columns * Step));
+            line.Add((node % _columns * Step, node / _columns * Step));
         }
         line.Reverse();
         return line;
     }
 
     // In thousandths. High ground costs more, and the noise gives the river a reason to turn.
-    private static long Weight(LandDraft draft, FixedNoise noise, int c, int r)
+    private long Weight(int c, int r)
     {
         var (x, z) = (c * Step, r * Step);
-        long high = 1000 + Math.Max(0, draft.Height[draft.Nearest(x, z)]);
-        long turn = Math.Max(200, 1000 + (1600L * noise.At(9, x, z, 96_000) / One));
+        long high = 1000 + Math.Max(0, _draft.Height[_draft.Nearest(x, z)]);
+        long turn = Math.Max(200, 1000 + (1600L * _noise.At(9, x, z, 96_000) / One));
         // The river stays away from the north and south edges.
-        var edge = r < 10 || r >= Rows - 10 ? 6 : 1;
+        var edge = r < 10 || r >= _rows - 10 ? 6 : 1;
         return high * turn * edge / 1000;
     }
 

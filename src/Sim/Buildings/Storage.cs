@@ -30,8 +30,12 @@ public static class Storage
             + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
     }
 
-    /// <summary>The most units of the good that the building or the site takes.</summary>
-    public static int Limit(World world, Entity entity, Good good)
+    /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
+    public static int Limit(World world, Entity entity, Good good) =>
+        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : Capacity(world, entity, good);
+
+    /// <summary>The units of the good that fit, whatever the player wants.</summary>
+    public static int Capacity(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
         if (world.Has<Site>(entity))
@@ -69,13 +73,19 @@ public static class Storage
         world.TryGet<Stock>(entity, out var stock) ? Limit(world, entity, good) - stock.Held[good]
         : world.TryGet<Carrier>(entity, out var carrier) ? carrier.Room(good) : 0;
 
+    /// <summary>What still fits in a store, also over the most of the player. A trade that the player wanted always finds this place.</summary>
+    internal static int Space(World world, Entity store, Good good) => Capacity(world, store, good) - world.Get<Stock>(store).Held[good];
+
     /// <summary>The units of the good at any place that holds goods: a building, a pile or a cart.</summary>
     public static int Held(World world, Entity place, Good good) =>
         world.TryGet<Stock>(place, out var stock) ? stock.Held[good]
         : world.TryGet<Pile>(place, out var pile) ? (pile.Good == good ? pile.Amount : 0)
         : world.TryGet<Carrier>(place, out var carrier) ? carrier.Holds(good) : 0;
 
-    /// <summary>The building asks for the good, because its work needs it. A store asks for nothing.</summary>
+    /// <summary>
+    /// The building asks for the good, because it has less than its least. A store with the numbers of the city asks for
+    /// nothing: it gets what lies outside. Only a number of the player also calls goods from other stores.
+    /// </summary>
     public static bool Wants(World world, Entity entity, Good good)
     {
         if (world.TryGet<Household>(entity, out var household))
@@ -83,9 +93,15 @@ public static class Storage
             return IsReady(world, entity) && Pantry.Wants(household, good, world.Get<Stock>(entity).Held[good], world.Now);
         }
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Site>(entity)
-            ? kind.Cost[good] > 0
-            : kind.ShelfLimit == 0 && !IsOutput(kind, good) && Limit(world, entity, good) > 0
+        if (world.Has<Site>(entity))
+        {
+            return kind.Cost[good] > 0;
+        }
+        var isOwn = ShelfRules.IsOwn(world, entity, good);
+        return kind.ShelfLimit > 0
+            ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
+            : !IsOutput(kind, good) && Limit(world, entity, good) > 0
+                && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
                 && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
     }
 
@@ -100,8 +116,11 @@ public static class Storage
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
+    /// <summary>The work of the building makes the good.</summary>
+    public static bool IsMade(World world, Entity entity, Good good) => IsOutput(world.Get<Building>(entity).Kind, good);
+
     public static bool IsStore(World world, Entity entity) =>
-        IsReady(world, entity) && world.Get<Building>(entity).Kind.ShelfLimit > 0;
+        world.TryGet<Building>(entity, out var building) && building.Kind.ShelfLimit > 0 && IsReady(world, entity);
 
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);

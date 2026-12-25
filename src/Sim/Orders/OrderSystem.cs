@@ -69,6 +69,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             CancelSite cancel => Has(cancel.Site),
             GoFirst first => Has(first.Site),
+            FixShelf fix => Has(fix.Place),
+            FreeShelf free => Has(free.Place),
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
@@ -128,6 +130,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
         EndDeal end => DealRules.End(world, new(end.Deal), city),
         ChooseEffort choose => Choose(world, city, choose),
+        FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
+        FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };

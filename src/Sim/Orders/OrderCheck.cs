@@ -42,6 +42,8 @@ internal static class OrderCheck
             ? Refusal.None
             : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
+        FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
+        FreeShelf free => IsGood(free.Good) ? Refusal.None : Refusal.Malformed,
         ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,

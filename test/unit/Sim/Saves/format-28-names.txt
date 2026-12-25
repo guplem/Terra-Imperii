@@ -144,6 +144,10 @@ enum Terra.Sim.Buildings.Role
   Water
   Weaver
   Wood
+record Terra.Sim.Buildings.Shelves
+  Least Thing Terra.Sim.Goods.Amounts
+  Most Thing Terra.Sim.Goods.Amounts
+  Own Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Buildings.Site
   Since Number
 record Terra.Sim.Cities.City
@@ -992,6 +996,16 @@ record Terra.Sim.Orders.EndDeal
   Deal Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.FixShelf
+  Good Name Terra.Sim.Goods.Good
+  IsForAll Number
+  Least Number
+  Most Number
+  Place Number
+record Terra.Sim.Orders.FreeShelf
+  Good Name Terra.Sim.Goods.Good
+  IsForAll Number
+  Place Number
 record Terra.Sim.Orders.GiveIn
   City Number
 record Terra.Sim.Orders.GoFirst

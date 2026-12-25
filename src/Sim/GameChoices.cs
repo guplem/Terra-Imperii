@@ -13,7 +13,7 @@ namespace Terra.Sim.Terrain;
 /// </summary>
 public sealed record GameChoices
 {
-    /// <summary>More would need larger lands, and the calm of the player ends.</summary>
+    /// <summary>With more, the calm of the player ends.</summary>
     public const int MostNeighbors = 5;
 
     /// <summary>The name of a real place, such as "latium", or nothing for a new land.</summary>
@@ -21,6 +21,9 @@ public sealed record GameChoices
 
     /// <summary>Decides all of a new land. On a real place it is only the luck of its people, and 0 is the own luck of the place.</summary>
     public ulong Number { get; init; }
+
+    /// <summary>How large a new land is. A real place has its own size, so there it says nothing.</summary>
+    public LandScale Scale { get; init; }
 
     public Civilization People { get; init; } = Civilization.Rome;
 

@@ -24,8 +24,8 @@ public sealed class GameSetupTests
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
-        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Rome], Vision = Usual }, New(Rome).Choose(12, 0));
-        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Egypt], Vision = Usual }, New(Rome, Egypt).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Rome], Vision = Usual }, New(Rome).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Egypt], Vision = Usual }, New(Rome, Egypt).Choose(12, 0));
     }
 
     [Fact]
@@ -57,6 +57,18 @@ public sealed class GameSetupTests
         Assert.Equal(new Vision(isMapKnown, hasFog), setup.Choose(12, 0).Vision);
     }
 
+    // A large land is the first choice of the person. A real place has its own size.
+    [Fact]
+    public void The_player_chooses_the_size_of_a_new_land_only()
+    {
+        var setup = New(Rome);
+        Assert.Equal(LandScale.Large, setup.Choose(12, 0).Scale);
+        setup[GameSetup.Size] = "small";
+        Assert.Equal(LandScale.Small, setup.Choose(12, 0).Scale);
+        (setup[GameSetup.Size], setup[GameSetup.Place]) = ("large", "latium");
+        Assert.Equal(LandScale.Small, setup.Choose(12, 0).Scale);
+    }
+
     [Fact]
     public void Only_a_real_choice_stays_in_the_memory()
     {
@@ -73,7 +85,7 @@ public sealed class GameSetupTests
         Assert.Equal(GameSetup.Neighbors, setup.Choices.Single(choice => choice.Key == "skill").Below);
         setup["skill"] = "VeryHard";
         setup["trait"] = "Greedy";
-        Assert.Equal(GameChoices.Land(12) with { Neighbors = [Rome], NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy, Vision = Usual }, setup.Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Rome], NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy, Vision = Usual }, setup.Choose(12, 0));
         SetupPart Part(string key) => setup.Choices.Single(choice => choice.Key == key).Part;
     }
 

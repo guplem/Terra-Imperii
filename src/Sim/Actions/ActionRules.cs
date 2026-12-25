@@ -164,7 +164,8 @@ public static class ActionRules
         if (act.Deed == Deed.Put)
         {
             var held = Math.Min(act.Amount, Carriers.Out(world, person, act.Good));
-            return act.Target == 0 ? held : Math.Min(held, Storage.Room(world, target, act.Good));
+            return act.Target == 0 ? held
+                : Math.Min(held, world.Has<Journey>(person) && Storage.IsStore(world, target) ? Storage.Space(world, target, act.Good) : Storage.Room(world, target, act.Good));
         }
         return Math.Min(act.Amount, Math.Min(Storage.Held(world, target, act.Good), Carriers.Room(world, person, act.Good)));
     }

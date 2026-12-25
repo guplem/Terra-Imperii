@@ -54,7 +54,7 @@ internal static class WaitWords
         }
         if (building.Role is Role.Wood or Role.Stone && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return texts["why.wait.plenty", texts[$"good.{(building.Role == Role.Wood ? Good.Wood : Good.Stone)}"]];
+            return EffortWords.EnoughOf(world, texts, building.Role == Role.Wood ? Good.Wood : Good.Stone, "why.wait.plenty");
         }
         if (world.TryGet<Field>(workplace, out var field))
         {
@@ -89,7 +89,8 @@ internal static class WaitWords
     }
 
     private static string Full(World world, Texts texts, Entity place, Good good) =>
-        texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
+        ShelfRules.Of(world, place, good) is { IsOwn: true } shelf && shelf.Most < shelf.Room ? texts["why.wait.full.own", texts[$"good.{good}"]]
+        : texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
 
     // The oldest site that nobody can build, because the city has not enough goods for it.
     private static string? Waiting(World world, Texts texts)

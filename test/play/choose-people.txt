@@ -17,6 +17,8 @@ click menu.setup.materials.next
 expect option:materials=scarce
 expect option:map=known
 expect option:sight=fog
+wheel -3
+wait 0.5
 click menu.setup.map.next
 # The facts would tell what the paper hides.
 expect says:land.unknown

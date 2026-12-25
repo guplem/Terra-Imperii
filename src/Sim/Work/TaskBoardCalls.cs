@@ -1,0 +1,110 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+
+namespace Terra.Sim.Work;
+
+/// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
+internal sealed partial class TaskBoard
+{
+    // How much nearer a store seems for goods with no owner, because it has less than its least.
+    private int Call(Entity store, Good good)
+    {
+        var isOwn = ShelfRules.IsOwn(_world, store, good);
+        if (!_shares.TryGetValue(good, out var share))
+        {
+            // One answer for all stores, because each one costs a look at the whole city.
+            _shares[good] = share = Supply.Share(_world, _city, good);
+        }
+        var least = isOwn ? ShelfRules.OwnLeast(_world, store, good) : Math.Min(share, Storage.Limit(_world, store, good));
+        var lack = least - _world.Get<Stock>(store).Held[good] - _ledger.Coming(store, good);
+        return lack <= 0 ? 0 : isOwn ? OwnShelfFar : LowShelf * lack / least;
+    }
+
+    // A store asks only for its least, so two stores never fill each other to the top.
+    private int Room(Offer offer) => offer.IsForStore
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good] - _ledger.Coming(offer.To, offer.Good))
+        : _ledger.Room(offer.To, offer.Good);
+
+    // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
+    private int Available(Offer offer, Entity from) => _ledger.Available(from, offer.Good)
+        - (offer.IsForStore && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+
+    // The wish of the player waits for a hungry or a cold home.
+    private int Hurry(Offer offer)
+    {
+        var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
+        return _hasFirst && hurry >= Pantry.Hungry ? hurry + FirstOfAll : hurry;
+    }
+
+    // An old site or an old demolition calls louder than a new one.
+    private int Patience(Entity into)
+    {
+        if (_world.Has<FirstSite>(into))
+        {
+            return FirstOfAll;
+        }
+        long since = _world.TryGet<Site>(into, out var site) ? site.Since
+            : _world.TryGet<Demolition>(into, out var demolition) ? demolition.Since
+            : _world.Now;
+        return (int)Math.Min(OldestSite, (_world.Now - since) / 3);
+    }
+
+    // An old pile or a full shelf calls louder, so a far place is never forgotten.
+    private int Hurry(Entity from, Good good)
+    {
+        if (_world.TryGet<Pile>(from, out var pile))
+        {
+            return (int)Math.Min(OldestPile, (_world.Now - pile.Since) / 5) + Late(_world, from);
+        }
+        if (_world.Has<Carrier>(from))
+        {
+            // It has no age, but nobody leaves a full cart on the road for long.
+            return OldestPile;
+        }
+        if (Storage.IsStore(_world, from))
+        {
+            // Too much for this store, but it lies well there.
+            return 0;
+        }
+        var held = _world.Get<Stock>(from).Held[good];
+        return held * FullShelf / Math.Max(1, Storage.Limit(_world, from, good));
+    }
+
+    /// <summary>How much nearer an old pile seems, in the cost of a way. It is zero for a new pile and for a shelf.</summary>
+    internal static int Late(World world, Entity from) =>
+        world.TryGet<Pile>(from, out var pile) ? (int)Math.Clamp(world.Now - pile.Since - OldPile, 0, Forgotten) : 0;
+
+    private sealed class Offer(ErrandKind kind, Good good)
+    {
+        public ErrandKind Kind { get; } = kind;
+
+        public Good Good { get; } = good;
+
+        public Entity To { get; set; }
+
+        public Entity From { get; set; }
+
+        public bool IsNeed { get; init; }
+
+        /// <summary>The player asked for the good in this store.</summary>
+        public bool IsForStore { get; init; }
+
+        /// <summary>The units that stay at the source.</summary>
+        public int Keeps { get; init; }
+
+        public Cell Start { get; set; }
+
+        public int Base { get; set; }
+
+        public bool IsOpen { get; set; }
+
+        /// <summary>No partner is left. During one tick, goods and room only get fewer.</summary>
+        public bool WasClosed { get; set; }
+
+        public int Version { get; set; }
+    }
+}

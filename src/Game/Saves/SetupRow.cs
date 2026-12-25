@@ -32,6 +32,7 @@ internal sealed partial class SetupRow : VBoxContainer
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
     private readonly Label? _help;
+    private readonly Func<string>? _name;
     private int? _room;
 
     public SetupRow()
@@ -42,17 +43,21 @@ internal sealed partial class SetupRow : VBoxContainer
     /// <param name="choice">The choice of this row.</param>
     /// <param name="texts">The words of the player.</param>
     /// <param name="width">The whole width of the row.</param>
+    /// <param name="name">A longer name for the option of this moment, or null.</param>
     /// <param name="hasHelp">The page has the room for a sentence about the option. Else it is only in the tip.</param>
-    public SetupRow(GameSetup setup, SetupChoice choice, Texts texts, float width, bool hasHelp)
+    public SetupRow(GameSetup setup, SetupChoice choice, Texts texts, float width, bool hasHelp, Func<string>? name = null)
     {
-        (_setup, _choice, _texts, _width) = (setup, choice, texts, width);
+        (_setup, _choice, _texts, _width, _name) = (setup, choice, texts, width, name);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
         var isNeighbor = choice.Part == SetupPart.Neighbor;
 
+        // The size stands with the words about the land, as one line of them.
+        var isLine = choice.Part == SetupPart.Land;
+
         // When each neighbor has a row of its own, the number leaves its room to them, and its sentence is in the tip.
         var isNumber = choice.Key == GameSetup.Neighbors;
-        hasHelp &= !isNeighbor && !(isNumber && setup.HasNeighborRows);
+        hasHelp &= !isNeighbor && !isLine && !(isNumber && setup.HasNeighborRows);
         var isBelow = choice.Below is not null;
         hasHelp &= !isBelow;
         var seal = hasHelp ? LargeSeal : SmallSeal;
@@ -61,7 +66,7 @@ internal sealed partial class SetupRow : VBoxContainer
         {
             row.AddChild(_flag = new FlagSign(CityFlag.Of(0), FlagSide));
         }
-        else if (!isBelow)
+        else if (!isBelow && !isLine)
         {
             // A row below another one belongs to it: no line, and its sentence is in the tip.
             AddChild(new PartLine());
@@ -71,8 +76,8 @@ internal sealed partial class SetupRow : VBoxContainer
             }
         }
         _whose = Style.Text(texts[$"setup.{choice.Topic}"], Style.Small, Style.SoftInk);
-        _whose.Visible = !isNeighbor;
-        _only = Style.Text("", isNeighbor ? Style.Name : Style.Part, Style.Ink, true);
+        _whose.Visible = !isNeighbor && !isLine;
+        _only = isLine ? Style.Text("", Style.Body) : Style.Text("", isNeighbor ? Style.Name : Style.Part, Style.Ink, true);
         _only.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         Control only = _only;
         if (isNumber && !setup.HasNeighborRows)
@@ -105,7 +110,7 @@ internal sealed partial class SetupRow : VBoxContainer
             all.AddChild(_option);
             all.AddChild(inside);
         }
-        all.CustomMinimumSize = new(width, isNeighbor ? ArrowSide + 2 : seal + (isBelow ? 0 : 8));
+        all.CustomMinimumSize = new(width, isNeighbor || isLine ? ArrowSide + 2 : seal + (isBelow ? 0 : 8));
         AddChild(all);
         if (hasHelp)
         {
@@ -115,7 +120,7 @@ internal sealed partial class SetupRow : VBoxContainer
             AddChild(_help);
             return;
         }
-        TipLayer.For(_option ?? all, () => new(_only.Text, _setup.HelpOf(_choice, _texts)));
+        TipLayer.For(_option ?? all, () => new(_setup.NameOf(_choice, _texts), _setup.HelpOf(_choice, _texts)));
     }
 
     /// <summary>The player chose another option.</summary>
@@ -134,7 +139,7 @@ internal sealed partial class SetupRow : VBoxContainer
     /// <param name="problem">Why the choice cannot come true on this land, or null.</param>
     public void Refresh(CityFlag flag, string? problem = null)
     {
-        _only.Text = _setup.NameOf(_choice, _texts);
+        _only.Text = _name?.Invoke() ?? _setup.NameOf(_choice, _texts);
         // The title stays, because a number alone says nothing.
         var title = _texts[$"setup.{_choice.Topic}"];
         _whose.Text = problem is null ? title : $"{title}: {problem}";

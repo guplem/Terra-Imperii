@@ -57,7 +57,7 @@ window.spanish = {
   "land.alt": "Ciervos y conejos comen hierba al borde de un bosque, cerca del río",
   "places.title": "Empieza en lugares de verdad",
   "places.text":
-    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía. Con todo a la vista, un mapa dibujado enseña dónde empieza cada uno, y tú decides cuántos pueblos viven a tu lado y lo bien que planean, de fácil a muy difícil.",
+    "Funda tu ciudad junto al Tíber, al pie de la Acrópolis o del Vesubio, en el golfo de Túnez o donde el Nilo llega al mar. O elige una tierra nueva que nadie conoce todavía, con mucho sitio o con todo cerca. Con todo a la vista, un mapa dibujado enseña dónde empieza cada uno, y tú decides cuántos pueblos viven a tu lado y lo bien que planean, de fácil a muy difícil.",
   "places.alt":
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus tres vecinos. A la derecha eliges cuántos vecinos tienes, y cada uno tiene allí su bandera.",
   "neighbors.title": "Todos se conocen",

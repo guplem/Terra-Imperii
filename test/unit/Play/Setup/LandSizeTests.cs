@@ -15,16 +15,21 @@ public sealed class LandSizeTests
     [MemberData(nameof(Places))]
     public void The_size_is_the_one_of_the_map(string place)
     {
-        var world = NewGame.Create(place == GameSetup.NewLand ? GameChoices.Land(7) : GameChoices.At(place), []);
-        Assert.Equal(world.All<Land>()[0].Component.Columns * Land.CellSize / 1000, LandSize.Of(place).Metres);
+        foreach (var scale in (LandScale[])(place == GameSetup.NewLand ? [LandScale.Small, LandScale.Large] : [LandScale.Small]))
+        {
+            var choices = (place == GameSetup.NewLand ? GameChoices.Land(7) : GameChoices.At(place)) with { Scale = scale };
+            Assert.Equal(NewGame.Create(choices, []).All<Land>()[0].Component.Columns * Land.CellSize / 1000, LandSize.Of(choices).Metres);
+        }
     }
 
     // A normal adult with free hands goes 2.3 m in a second.
     [Theory]
-    [InlineData("new", "en", "Small land: about 6 minutes to walk across")]
-    [InlineData("latium", "en", "Large land: about 11 minutes to walk across")]
-    [InlineData("new", "es", "Tierra pequeña: unos 6 minutos para cruzarla a pie")]
-    [InlineData("latium", "es", "Tierra grande: unos 11 minutos para cruzarla a pie")]
+    [InlineData("large", "en", "Large land: 11 minutes from side to side")]
+    [InlineData("large", "es", "Tierra grande: 11 minutos de lado a lado")]
+    [InlineData("new", "en", "Small land: 6 minutes from side to side")]
+    [InlineData("latium", "en", "Large land: 11 minutes from side to side")]
+    [InlineData("new", "es", "Tierra pequeña: 6 minutos de lado a lado")]
+    [InlineData("latium", "es", "Tierra grande: 11 minutos de lado a lado")]
     public void The_player_reads_the_size_in_plain_words(string place, string language, string words) =>
-        Assert.Equal(words, LandSize.Of(place).Say(Texts.Load(language)));
+        Assert.Equal(words, LandSize.Of(place switch { GameSetup.NewLand => GameChoices.Land(7), "large" => GameChoices.Land(7) with { Scale = LandScale.Large }, _ => GameChoices.At(place) }).Say(Texts.Load(language)));
 }

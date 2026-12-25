@@ -23,7 +23,7 @@ internal static class ForestStage
                 var z = (row * Slot) + (Slot / 2) + noise.Below((2 * Jitter) + 1, 41, column, row) - Jitter;
                 var index = draft.Nearest(x, z);
                 var plants = draft.Real?.PlantsAt(index % (draft.Columns + 1), index / (draft.Columns + 1));
-                if (noise.Below(1000, 42, column, row) >= Chance(noise, x, z, start, plants?.Forest ?? Usual) || !Fits(draft, x, z, index))
+                if (noise.Below(1000, 42, column, row) >= Chance(noise, x, z, start, plants?.Forest ?? UsualAt(draft, noise, x, z, start)) || !Fits(draft, x, z, index))
                 {
                     continue;
                 }
@@ -45,9 +45,23 @@ internal static class ForestStage
         {
             var (x, z) = (at.X + (((i % 3) - 1) * around), at.Z + (((i / 3) - 1) * around));
             var index = draft.Nearest(x, z);
-            sum += Chance(noise, x, z, start, draft.Real?.PlantsAt(index % (draft.Columns + 1), index / (draft.Columns + 1)).Forest ?? Usual);
+            sum += Chance(noise, x, z, start, draft.Real?.PlantsAt(index % (draft.Columns + 1), index / (draft.Columns + 1)).Forest ?? UsualAt(draft, noise, x, z, start));
         }
         return (int)(sum / 9);
+    }
+
+    // A larger land has parts with deep woods and parts with open country. The land around the start is as on a small one,
+    // so that each village has firewood for its first winters.
+    private static int UsualAt(LandDraft draft, FixedNoise noise, int x, int z, Position start)
+    {
+        if (draft.Scale == LandScale.Small)
+        {
+            return Usual;
+        }
+        long across = x - start.X;
+        long down = z - start.Z;
+        var away = WholeMath.Smooth(WholeMath.Root((across * across) + (down * down)), 200_000, 400_000);
+        return Usual + (int)(((220L * noise.At(49, x, z, 400_000) / One) - 80) * away / One);
     }
 
     // Pines like the company of pines. A place with none, or with nothing else, stays so.

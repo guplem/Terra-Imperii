@@ -193,7 +193,7 @@ internal sealed partial class Passage : Node
         await Until(closing);
         Film.Mark("covered");
         Session.Prepare(start);
-        _isOnDisk = start.IsMenu || (start.File is not null && (start.SavedWish ?? start.Header.Wish) == start.Header.Wish);
+        _isOnDisk = start.IsMenu || (start.File is not null && (start.SavedChoices is not { } saved || saved == (start.Header.Wish, start.Header.Pins)));
         if (await HasQuit())
         {
             return;

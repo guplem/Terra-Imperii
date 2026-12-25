@@ -43,7 +43,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it. `docs/pictures.md` lists the options and the trips of `motion`.
 - `bun run showcase [name]`: makes the pictures and videos of the web page and the README again, from `scripts/lib/showcase-list.ts`. Open `captures/showcase/sheet.jpg` and look at each one. Then `bun run showcase --publish` opens a pull request.
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
-- `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
+- `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--measure=8 --view=x,z,zoom,turn,tilt` measures one view instead. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
 - `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
 - `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.

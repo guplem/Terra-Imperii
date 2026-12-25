@@ -1,0 +1,32 @@
+# options: --menu=1 --civilizations=all --size=1280x720 --quality=low
+# A new land is large when nobody chooses. The player takes a small one, the world follows, and the next page remembers it.
+click menu.new
+wait 1
+expect option:size=large
+expect says:land.Size.large
+click menu.setup.size.next
+expect option:size=small
+expect says:land.Size.small
+# A real place has its own size, so nobody can choose it there.
+click menu.place.latium
+expect says:land.Size.large
+click menu.place.new
+expect option:size=small
+click menu.begin
+reload
+expect menu:0
+expect scale:Small
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect option:size=small
+click menu.setup.size.before
+expect option:size=large
+click menu.begin
+reload
+expect menu:0
+expect scale:Large
+# A game that closes in the first moment of a city can crash.
+wait 5

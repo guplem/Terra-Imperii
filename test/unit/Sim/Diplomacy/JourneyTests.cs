@@ -71,6 +71,22 @@ public sealed class JourneyTests
     }
 
     [Fact]
+    public void A_messenger_from_a_far_city_has_the_time_to_arrive()
+    {
+        var town = new SmallTown(560, (_, _) => Ground.Grass);
+        var city = town.City(545, 55);
+        town.Building(BuildingType.Store, 14, 50, 0, Full);
+        town.Building(BuildingType.Store, 543, 50, 0, (Good.Bread, 90)).For(town, city);
+        town.Building(BuildingType.Well, 549, 50).For(town, city);
+        var person = town.Settler(543, 58).For(town, city);
+        town.Until(() => town.World.Has<Journey>(person), Day);
+
+        // The land starts in its middle, so the other city is 700 m away for the rules. A sleep and a detour on the way take time too, so it arrives after more than a day.
+        town.World.Set(person, town.World.Get<Journey>(person) with { Since = town.World.Now - (Day / 2) });
+        town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Wait, Day);
+    }
+
+    [Fact]
     public void A_thirsty_carrier_drinks_at_our_well_before_the_way_home()
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);

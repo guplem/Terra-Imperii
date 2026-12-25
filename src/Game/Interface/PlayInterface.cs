@@ -27,6 +27,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly IconStudio _studio;
     private readonly HealthBars _bars;
     private readonly TopBar _top;
+    private readonly GroupList _list;
     private readonly SelectionPanel _selection;
     private readonly CommandCard _commands;
     private readonly SideNotes _notes;
@@ -50,7 +51,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         _play = play;
         _studio = studio;
         _bars = new HealthBars(play, people);
-        _top = new TopBar(play, _studio);
+        _list = new GroupList(play, _studio);
+        _top = new TopBar(play, _studio, _list);
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play, _studio);
@@ -94,6 +96,7 @@ internal sealed partial class PlayInterface : CanvasLayer
 
         // Above the card of an achievement, which comes at any moment, also while the player reads a tip.
         var tips = new CanvasLayer { Layer = 3 };
+        tips.AddChild(_list);
         tips.AddChild(new TipLayer { IsOfCity = true, Studio = _studio });
         AddChild(tips);
     }

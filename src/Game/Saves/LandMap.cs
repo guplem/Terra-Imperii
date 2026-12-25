@@ -199,7 +199,7 @@ internal sealed partial class LandMap : PanelContainer
         // The marks stay when only the style is another one.
         _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
-        LandSheet.Keep(key.Land.Place, key.Land.Number, key.Style, texture);
+        LandSheet.Keep(key.Land.Place, key.Land.Number, key.Land.Scale, key.Style, texture);
         CoverUnknown();
         _marks.QueueRedraw();
     }
@@ -379,9 +379,9 @@ internal sealed partial class LandMap : PanelContainer
         TextureFilter = TextureFilterEnum.LinearWithMipmaps,
     });
 
-    private static Key KeyOf(GameChoices choices) => new(choices.Place, choices.Number);
+    private static Key KeyOf(GameChoices choices) => new(choices.Place, choices.Number, choices.Scale);
 
-    private readonly record struct Key(string Place, ulong Number);
+    private readonly record struct Key(string Place, ulong Number, LandScale Scale = LandScale.Small);
 
     // A real place has the small one in the game.
     private sealed record Sheets(Texture2D Large, Texture2D? Small);

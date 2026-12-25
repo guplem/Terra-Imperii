@@ -6,13 +6,18 @@ namespace Terra.Sim.Terrain.Generation;
 /// <summary>The land while the stages make it: one value for each corner.</summary>
 internal sealed class LandDraft
 {
-    /// <summary>The cells on each side of a map that comes from a number.</summary>
-    public const int Side = 384;
+    private const int SmallSide = 384;
 
-    public LandDraft(RealMap? real = null)
+    /// <param name="scale">The size of a map that comes from a number.</param>
+    public LandDraft(LandScale scale)
+        : this(SideOf(scale), SideOf(scale)) => Scale = scale;
+
+    public LandDraft(RealMap real)
+        : this(real.Columns, real.Rows) => Real = real;
+
+    private LandDraft(int columns, int rows)
     {
-        Real = real;
-        (Columns, Rows) = real is null ? (Side, Side) : (real.Columns, real.Rows);
+        (Columns, Rows) = (columns, rows);
         Height = new int[Count];
         Water = [.. Enumerable.Repeat(Land.NoWater, Count)];
         Ground = [.. Enumerable.Repeat(Terrain.Ground.Grass, Count)];
@@ -20,6 +25,8 @@ internal sealed class LandDraft
         Inland = new int[Count];
         Channel = new bool[Count];
     }
+
+    public LandScale Scale { get; }
 
     public int Columns { get; }
 
@@ -51,6 +58,9 @@ internal sealed class LandDraft
 
     /// <summary>The corners in the bed of the river, and under its water or not.</summary>
     public bool[] Channel { get; }
+
+    /// <summary>The cells on each side of a map that comes from a number.</summary>
+    public static int SideOf(LandScale scale) => SmallSide << (int)scale;
 
     public int At(int c, int r) => (r * (Columns + 1)) + c;
 

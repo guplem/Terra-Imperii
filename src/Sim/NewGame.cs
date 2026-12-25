@@ -14,8 +14,9 @@ public static class NewGame
     /// <summary>The names of the maps of real places, for <see cref="GameChoices.Place"/>.</summary>
     public static IReadOnlyList<string> Maps => RealMap.Names;
 
-    /// <summary>The length of one side of a land in millimetres. The name of a real place, or nothing for a new land.</summary>
-    public static int SideOf(string place) => (place.Length == 0 ? LandDraft.Side : RealMap.Load(place).Columns) * Land.CellSize;
+    /// <summary>The length of one side of a land in millimetres. The name of a real place, or nothing for a new land of this size.</summary>
+    public static int SideOf(string place, LandScale scale = LandScale.Small) =>
+        (place.Length == 0 ? LandDraft.SideOf(scale) : RealMap.Load(place).Columns) * Land.CellSize;
 
     /// <summary>The name of the real place that this land shows, or null. A game from before the choices does not know it.</summary>
     public static string? MapOf(Land land) => RealMap.NameOf(land);
@@ -35,7 +36,7 @@ public static class NewGame
         }
         else
         {
-            LandGenerator.Fill(world, seed, choices.Materials);
+            LandGenerator.Fill(world, seed, choices.Materials, choices.Scale);
         }
         world.Set(world.All<Land>()[0].Entity, choices);
         world.Set(world.All<Land>()[0].Entity, Climate.For(place is null ? null : choices.Place, seed));
@@ -44,7 +45,7 @@ public static class NewGame
         // All places before the first hut, so that a village never changes the place of the next one.
         PeopleList neighbors = [.. choices.Neighbors.Take(GameChoices.MostNeighbors)];
         var names = NeighborSite.Names(neighbors, seed);
-        foreach (var (at, site) in NeighborSite.Find(world, neighbors.Count).Index())
+        foreach (var (at, site) in NeighborSite.Find(world, neighbors.Count, place is null ? choices.Scale : LandScale.Small).Index())
         {
             var city = world.Create();
             world.Set(city, new City(names[at], site));

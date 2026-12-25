@@ -59,9 +59,6 @@ internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Lo
     /// <summary>How far the camera of the photo looks down.</summary>
     public float Tilt { get; init; } = 0.55f;
 
-    /// <summary>The bar at the top shows it only after the city has some.</summary>
-    public bool IsLate { get; init; }
-
     public ArrayMesh Mesh => _mesh ??= Built(draw);
 
     public static ArrayMesh Built(Action<Sculpt> draw)
@@ -103,9 +100,8 @@ internal static class GoodLooks
         [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
         [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
 
-        // A village knows nothing of wool, and the bar at the top has little room.
-        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
-        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true, Photo = GoodSigns.Tunic, Tilt = 0.2f },
+        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
+        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, Photo = GoodSigns.Tunic, Tilt = 0.2f },
     };
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()

@@ -81,8 +81,77 @@ public static class Supply
     private static int ForHomes(World world, int city, Good good) =>
         Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : 1);
 
-    /// <summary>The same, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.</summary>
-    public static int Goal(World world, int city, Good good) =>
+    /// <summary>
+    /// What the city works for: the sum of the least numbers of its stores. The stores with numbers of the city share what the
+    /// player did not ask for in another store. When the player fixed all stores, only these numbers count, on top of the wood of the homes.
+    /// </summary>
+    public static int Goal(World world, int city, Good good)
+    {
+        var (own, stores, free) = Asked(world, city, good);
+
+        // What lies in the homes is for the fire, and no store gets it. So the wood of the homes comes on top.
+        var fixedByPlayer = own + (good == Good.Wood ? ForHomes(world, city, good) : 0);
+        return stores > 0 && free == 0 ? fixedByPlayer : own == 0 ? Wished(world, city, good) : Math.Max(fixedByPlayer, Wished(world, city, good));
+    }
+
+    /// <summary>The player fixed how much of it all the stores keep.</summary>
+    public static bool IsOwn(World world, int city, Good good) => Asked(world, city, good) is { Stores: > 0, Free: 0 };
+
+    /// <summary>The player wants less wood in all stores than the homes burn in a winter, so the city works for the homes only.</summary>
+    public static bool IsOnlyForHomes(World world, int city) =>
+        Asked(world, city, Good.Wood) is { Stores: > 0, Free: 0 } asked && asked.Own < ForHomes(world, city, Good.Wood);
+
+    /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
+    public static int Part(World world, Entity store, Good good)
+    {
+        if (!HasGoal(good) || !Storage.IsStore(world, store))
+        {
+            return 0;
+        }
+        // For a store of the player, it is what the city would choose.
+        var isOwn = ShelfRules.IsOwn(world, store, good);
+        return Math.Min(Storage.Capacity(world, store, good), Share(world, Ownership.Of(world, store), good, isOwn ? ShelfRules.OwnLeast(world, store, good) : 0, isOwn ? 1 : 0));
+    }
+
+    /// <summary>The same for all stores with the numbers of the city, before anybody looks at their room.</summary>
+    internal static int Share(World world, int city, Good good, int lessOwn = 0, int moreFree = 0)
+    {
+        if (!HasGoal(good))
+        {
+            return 0;
+        }
+        var (own, _, free) = Asked(world, city, good);
+        (own, free) = (own - lessOwn, free + moreFree);
+        return free == 0 ? 0 : (Math.Max(0, Wished(world, city, good) - own) + free - 1) / free;
+    }
+
+    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone;
+
+    // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
+    private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
+    {
+        var (own, stores, free) = (0, 0, 0);
+        foreach (var (store, building) in Ownership.All<Building>(world, city))
+        {
+            if (building.Kind.ShelfLimit == 0 || !Storage.IsStore(world, store))
+            {
+                continue;
+            }
+            stores++;
+            if (!ShelfRules.IsOwn(world, store, good))
+            {
+                free++;
+            }
+            else
+            {
+                own += ShelfRules.OwnLeast(world, store, good);
+            }
+        }
+        return (own, stores, free);
+    }
+
+    // The number of the city, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.
+    private static int Wished(World world, int city, Good good) =>
         Efforts.Of(world, city, Culture.PeopleOf(world, city).First(good == Good.Wood ? Role.Wood : Role.Stone)) switch
         {
             Effort.More => Usual(world, city, good) * 2,
@@ -126,7 +195,32 @@ public static class Supply
     private static SupplyLevel OfFood(World world, int city, BuildingType type)
     {
         var days = Pantry.FoodDays(world, 0, city);
-        return days < LittleFood ? SupplyLevel.Low : days < MuchFood || Efforts.Of(world, city, type) == Effort.More ? SupplyLevel.Fine : SupplyLevel.Plenty;
+        return days < LittleFood ? SupplyLevel.Low
+            : days < MuchFood || Efforts.Of(world, city, type) == Effort.More || AsksForFood(world, city) ? SupplyLevel.Fine
+            : SupplyLevel.Plenty;
+    }
+
+    // The player wants more food in a store than the city has. Then each step from the field to the meal goes on.
+    private static bool AsksForFood(World world, int city)
+    {
+        if (Ownership.All<Shelves>(world, city).Count == 0)
+        {
+            return false;
+        }
+        var people = Culture.PeopleOf(world, city);
+        foreach (var role in people.FoodChain)
+        {
+            var kind = people.Of(people.First(role));
+            var good = kind.Recipe?.Out ?? kind.Gathers;
+            foreach (var (store, _) in Ownership.All<Shelves>(world, city))
+            {
+                if (good != Good.None && Storage.IsStore(world, store) && Storage.Wants(world, store, good))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // Whatever comes now stays in the open field. A city without a store has no shelf that could be full.
@@ -137,7 +231,7 @@ public static class Supply
         {
             if (Storage.IsStore(world, store))
             {
-                (hasStore, room) = (true, room + Storage.Room(world, store, good));
+                (hasStore, room) = (true, room + Math.Max(0, Storage.Room(world, store, good)));
             }
         }
         return hasStore && coming + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0) >= room;

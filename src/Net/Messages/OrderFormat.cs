@@ -121,6 +121,12 @@ internal static class OrderFormat
             case GoFirst first:
                 Start(to, 28, first.Site, first.IsOn ? 1 : 0);
                 break;
+            case FixShelf fix:
+                Start(to, 29, fix.Place, (int)fix.Good, fix.Least, fix.Most, fix.IsForAll ? 1 : 0);
+                break;
+            case FreeShelf free:
+                Start(to, 30, free.Place, (int)free.Good, free.IsForAll ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -159,6 +165,8 @@ internal static class OrderFormat
             26 => Deal(from.Int(), from),
             27 => new EndDeal(from.Int()),
             28 => new GoFirst(from.Int(), from.Count(1) == 1),
+            29 => new FixShelf(from.Int(), Known<Good>(from), from.Int(), from.Int(), from.Count(1) == 1),
+            30 => new FreeShelf(from.Int(), Known<Good>(from), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

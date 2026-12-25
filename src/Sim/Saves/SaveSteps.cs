@@ -174,6 +174,9 @@ internal static class SaveSteps
                 }
             }
         },
+
+        // 29: a new land has a size. All lands before it were small.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Scale", "Small"),
     ];
 
     // Not each old save has the kind.

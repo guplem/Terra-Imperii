@@ -29,7 +29,7 @@ internal static class Lives
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
     private const int Beginning = Calendar.TicksPerYear;
 
-    public static void Print(int seeds, int years, bool hasAll, Effort wood, Materials materials, int neighbors)
+    public static void Print(int seeds, int years, bool hasAll, Effort wood, Materials materials, int neighbors, LandScale scale)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
@@ -37,7 +37,7 @@ internal static class Lives
         Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         foreach (var isGood in (bool[])[true, false])
         {
-            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors)).ToArray();
+            var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors, scale)).ToArray();
             var player = isGood ? "good" : "careless";
             Row(player, "own", [.. lives.Select(item => item.Own)]);
             Row(player, "neighbors", [.. lives.SelectMany(item => item.Others)]);
@@ -52,9 +52,9 @@ internal static class Lives
         }
     }
 
-    private static (Life Own, Life[] Others) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors)
+    private static (Life Own, Life[] Others) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
     {
-        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials, Scale = scale }, GameRules.Systems());
         var player = new Player(isGood);
         if (wood != Effort.Normal)
         {

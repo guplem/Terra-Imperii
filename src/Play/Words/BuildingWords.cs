@@ -100,7 +100,7 @@ public static class BuildingWords
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
-            return texts[HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough", texts[$"good.{enough}"]];
+            return EffortWords.EnoughOf(world, texts, enough, HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough");
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
@@ -200,5 +200,5 @@ public static class BuildingWords
     }
 
     private static bool IsFull(World world, Entity store) =>
-        GoodKinds.All.Any(good => Storage.Limit(world, store, good) > 0 && Storage.Room(world, store, good) <= 0);
+        GoodKinds.All.Any(good => Storage.Capacity(world, store, good) is > 0 and var room && Storage.Held(world, store, good) >= room);
 }

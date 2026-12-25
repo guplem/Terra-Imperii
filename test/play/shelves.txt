@@ -1,0 +1,31 @@
+# options: --scene=town --citizens=40 --size=1280x720 --quality=low
+# The least and the most of a good in a store and in a workshop: open a line, move a mark, and give the numbers back.
+wait 1
+look Store
+click Store
+key Space
+expect part:GoodStone
+expect shelf:Stone:80:city
+click part:GoodStone
+wait 0.3
+expect part:MostStone
+drag part:LeastStone part:MostStone
+wait 0.3
+expect shelf:Stone:75:80:own
+click part:ShelfFree
+wait 0.3
+expect shelf:Stone:80:city
+drag part:MostStone part:LeastStone
+wait 0.3
+expect shelf:Stone:9:10:own
+click part:AllGoods
+wait 0.3
+expect part:GoodClothes
+click Bakery
+expect part:GoodFlour
+expect shelf:Bread:36:city
+click part:GoodBread
+wait 0.3
+expect part:MostBread
+# Nobody brings bread to a bakery, so it has only a most.
+expect part:LeastBread:0

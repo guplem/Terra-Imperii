@@ -48,6 +48,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         play.Hints.State = start.Header.Hints;
         play.HasGoals = !start.Header.Hints.EndsWith('-');
         play.Wishes = new(start.Header.Wish);
+        play.Pins = new(start.Header.Pins);
         if (start is { Turns: null, Header.Speed: 0 })
         {
             play.PausedWords = "saves.paused";
@@ -147,14 +148,16 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>
-    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedWish: Saved.Wish);
+    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedChoices: (Saved.Wish, Saved.Pins));
 
     // A save that failed leaves the old choices on the disk.
-    private (string Wins, string Wish) Saved => _saver.Saved is { } last ? (last.Wins, last.Wish) : (start.Header.Wins, start.SavedWish ?? start.Header.Wish);
+    private (string Wins, string Wish, string Pins) Saved => _saver.Saved is { } last ? (last.Wins, last.Wish, last.Pins)
+        : start.SavedChoices is { } choices ? (start.Header.Wins, choices.Wish, choices.Pins)
+        : (start.Header.Wins, start.Header.Wish, start.Header.Pins);
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State));
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State, play.Pins.State));
 
     private void SaveByItself()
     {
@@ -197,6 +200,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         Hints = play.Hints.State + (play.HasGoals ? "" : "-"),
         Wins = rewards.Wins,
         Wish = play.Wishes.State,
+        Pins = play.Pins.State,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

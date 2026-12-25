@@ -98,8 +98,14 @@ internal sealed partial class TipLayer : Control
             _plate.IsOpen = true;
             return;
         }
-        if (plate is MarblePlate page && page.Size.Y * page.Scale.Y > Size.Y / 2)
+        if (plate is MarblePlate page && (page.HasTipsBeside || page.Size.Y * page.Scale.Y > Size.Y / 2))
         {
+            if (page.HasTipsBeside)
+            {
+                var list = page.GetGlobalRect();
+                over = new Rect2(list.Position.X, over.Position.Y, list.Size.X, over.Size.Y);
+            }
+
             // A page of the city begins at the left, so the words go to the right of it when they fit there.
             var right = over.End.X + 12;
             _plate.Position = Style.Inside(new(right + size.X > Size.X - 8 ? over.Position.X - size.X - 12 : right, over.GetCenter().Y - (size.Y / 2)), size, Size);

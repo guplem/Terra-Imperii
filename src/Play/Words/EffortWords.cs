@@ -65,12 +65,17 @@ public static class EffortWords
         }
         var type = world.Get<Building>(workplace).Type;
         return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? texts["state.dug-out"]
-            : Enough(world, type) is { } good ? texts["state.enough", texts[$"good.{good}"]]
+            : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
             : HasNoTrees(world, workplace) ? texts["state.no-trees"]
             : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
             : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
             : texts["state.not-needed"];
     }
+
+    /// <summary>Why nobody makes more of it: the city has enough, or the stores have as much as the player wants.</summary>
+    internal static string EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
+        ? texts[$"{key}.own", texts[$"good.{good}"]]
+        : texts[key, texts[$"good.{good}"]];
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
     internal static bool IsNeeded(World world, Entity workplace) => Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);

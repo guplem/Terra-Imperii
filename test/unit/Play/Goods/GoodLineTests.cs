@@ -69,8 +69,10 @@ public sealed class GoodLineTests
     [Fact]
     public void A_store_shows_only_what_lies_there_and_says_when_it_is_empty()
     {
-        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Bread, 80));
-        Assert.Equal(["Inside: Wood 12 of 80, Bread 80 of 80"], Inside(store));
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Flour, 3), (Good.Bread, 80), (Good.Grain, 5), (Good.Tool, 2));
+
+        // The groups have the order of the bar at the top.
+        Assert.Equal(["Inside: Grain 5 of 80, Bread 80 of 80", ": Wood 12 of 80, Flour 3 of 80", ": Tool 2 of 80"], Inside(store));
         World.Set(store, Stock.Empty);
         Assert.Equal(["Inside:  | nothing yet"], Inside(store));
         Assert.Empty(Inside(_town.Building(BuildingType.Temple, 40, 20)));

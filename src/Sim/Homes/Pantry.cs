@@ -33,11 +33,13 @@ public static class Pantry
         _ => 0,
     };
 
+    internal static bool Wants(Household household, Good good, int held, long now) => held < Least(household, good, now);
+
     /// <summary>Carriers come when half is gone. Else somebody walks through the village for each loaf.</summary>
-    internal static bool Wants(Household household, Good good, int held, long now)
+    internal static int Least(Household household, Good good, long now)
     {
         var limit = Limit(household, good, now);
-        return limit > 0 && (GoodKinds.Of(good).Home == HomeUse.Winter ? held < limit : held <= limit / 2);
+        return limit == 0 || GoodKinds.Of(good).Home == HomeUse.Winter ? limit : (limit / 2) + 1;
     }
 
     /// <summary>How much louder than other needs a home calls, in the cost of a way.</summary>

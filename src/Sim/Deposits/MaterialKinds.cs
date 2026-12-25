@@ -30,6 +30,12 @@ internal sealed class MaterialKind
     /// <summary>The first one is near the start, so that the first minutes stay easy.</summary>
     public required IReadOnlyList<ZoneSize> Zones { get; init; }
 
+    /// <summary>
+    /// The rich zones that only a larger land has, from the near one to the far one. They are a reason to live at a second
+    /// place. Each size of the land takes three more of them than the one before.
+    /// </summary>
+    public IReadOnlyList<ZoneSize> FarZones { get; init; } = [];
+
     /// <summary>The units under 100 corners of the richest ground.</summary>
     public required int Yield { get; init; }
 
@@ -57,6 +63,11 @@ internal static class MaterialKinds
             new(1_000, 100_000, 0, 1_000, 30_000, int.MaxValue),
         ],
         Zones = [new(750, 120, 75, 25), new(2_000, 250, 95, 30), new(2_400, 330, 100, 30), new(2_400, 420, 100, 30)],
+        FarZones =
+        [
+            new(3_200, 550, 100, 40), new(3_600, 700, 100, 40), new(4_000, 850, 100, 40),
+            new(4_000, 1_050, 100, 40), new(4_400, 1_250, 100, 40), new(4_800, 1_450, 100, 40),
+        ],
         Yield = 400,
         Ledge = 3_000,
         CornersForRock = 150,

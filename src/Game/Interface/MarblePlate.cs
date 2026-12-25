@@ -51,6 +51,9 @@ internal partial class MarblePlate : PanelContainer
         set => (_box.ContentMarginLeft, _box.ContentMarginRight) = (value, value);
     }
 
+    /// <summary>It is a list, so the words about a line stand beside the whole plate and hide no other line.</summary>
+    public bool HasTipsBeside { get; init; }
+
     /// <summary>A page of a menu lies higher over the world than a panel, and it has more room at its edge.</summary>
     public bool IsPage
     {

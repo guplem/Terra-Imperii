@@ -140,7 +140,11 @@ internal sealed partial class SelectionPanel : MarblePlate
         var entity = new Entity(id);
         List<Control> parts = [];
         var isHome = kind.Thing == Thing.Building && HomeWords.IsHome(World, id);
-        if (!isHome && GoodLines.Inside(World, Texts, entity).Count > 0)
+        if (!isHome && _play.ShelvesOf(entity).Count > 0)
+        {
+            parts.Add(Shelves(entity));
+        }
+        if (!isHome && Beside(entity).Count > 0)
         {
             parts.Add(Goods(entity));
         }
@@ -234,8 +238,24 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
         });
-        _live.Add(() => table.Set(GoodLines.Inside(World, Texts, building)));
+        _live.Add(() => table.Set(Beside(building)));
         return table;
+    }
+
+    // The goods of a site and of an old building, and what is no good with a bar, such as a lesson.
+    private IReadOnlyList<GoodLine> Beside(Entity building) => _play.ShelvesOf(building).Count > 0
+        ? GoodLines.BesideShelves(World, Texts, building)
+        : GoodLines.Inside(World, Texts, building);
+
+    // What it needs, makes and keeps, as bars with a least and a most.
+    private ShelfList Shelves(Entity building)
+    {
+        var list = new ShelfList(_play, _studio, building, Wide, row => new(TopBar.Capital(row.Name), row.CanChoose ? $"{row.Rule}\n{Texts["shelf.click"]}" : "")
+        {
+            Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
+        });
+        _live.Add(list.Refresh);
+        return list;
     }
 
     private VBoxContainer Many(Selection selection)

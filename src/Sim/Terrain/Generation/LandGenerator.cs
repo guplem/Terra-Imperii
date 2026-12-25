@@ -9,25 +9,28 @@ internal static class LandGenerator
 {
     private const int ScarceShare = 8;
 
-    public static void Fill(World world, ulong seed, Materials materials = Materials.Plenty, IReadOnlyList<MaterialKind>? kinds = null)
+    public static void Fill(World world, ulong seed, Materials materials = Materials.Plenty, LandScale scale = LandScale.Small, IReadOnlyList<MaterialKind>? kinds = null)
     {
-        var draft = new LandDraft();
+        var draft = new LandDraft(scale);
         var noise = new FixedNoise(seed);
         HeightStage.Run(draft, noise);
-        Finish(world, draft, noise, RiverRoute.Find(draft, noise), materials, kinds ?? MaterialKinds.All);
+        Finish(world, draft, noise, RiverRoute.All(draft, noise), materials, kinds ?? MaterialKinds.All);
     }
 
     /// <summary>The land of a real place. Its file gives the heights, the river, the plants and the famous quarries.</summary>
     public static void Fill(World world, RealMap map, Materials materials = Materials.Plenty)
     {
         var noise = new FixedNoise(map.Seed);
-        Finish(world, RealStage.Run(map, noise), noise, map.River, materials, MaterialKinds.All);
+        Finish(world, RealStage.Run(map, noise), noise, [map.River], materials, MaterialKinds.All);
     }
 
     private static void Finish(
-        World world, LandDraft draft, FixedNoise noise, List<(int X, int Z)> river, Materials materials, IReadOnlyList<MaterialKind> kinds)
+        World world, LandDraft draft, FixedNoise noise, List<List<(int X, int Z)>> rivers, Materials materials, IReadOnlyList<MaterialKind> kinds)
     {
-        RiverCarver.Run(draft, river);
+        foreach (var river in rivers)
+        {
+            RiverCarver.Run(draft, river);
+        }
         FieldStage.Run(draft, noise);
         RiverWater.Settle(draft);
         var deposits = new DepositStage(draft, noise);
