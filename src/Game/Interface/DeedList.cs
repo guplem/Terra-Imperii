@@ -27,7 +27,7 @@ internal sealed partial class DeedList : MarblePlate
         : base(6)
     {
         (_play, _controls) = (play, controls);
-        Visible = false;
+        (Name, Visible) = ("Deeds", false);
         AddChild(_lines);
         if (controls is not null)
         {

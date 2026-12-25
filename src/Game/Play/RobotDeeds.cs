@@ -1,0 +1,58 @@
+using Godot;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Goods;
+using Terra.Sim.Work;
+using Terra.Game.Interface;
+
+namespace Terra.Game.Play;
+
+// The words of a right click and the list of a long one: `press Store` opens the list, and `let-go part:Deedtake` ends the
+// press over a row. `expect tells:Cut_this_tree` finds the words, `feet` bare ground, and `deeds:3` counts the rows.
+// `errand:Haul`, `holds:Wood:2` and `job:WoodCamp` say what the first selected person then does.
+internal sealed partial class Robot
+{
+    private const float HoldSeconds = 0.5f;
+
+    private async Task<bool> DoDeeds(string[] words)
+    {
+        switch (words[0])
+        {
+            case "press":
+                await Move(Place(words[1]));
+                Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);
+                await Seconds(HoldSeconds);
+                return true;
+            case "let-go":
+                if (words.Length > 1)
+                {
+                    await Move(Place(words[1]));
+                }
+                Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right }, _mouse);
+                await Frames(3);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private bool? Deeds(string[] parts, int number) => parts[0] switch
+    {
+        "tells" => Tells(parts[1].Replace('_', ' ')),
+        "feet" => play.Foreseen is { Deed.IsQuiet: true },
+        "silent" => play.Foreseen is null,
+        "deeds" => play.Deeds.Rows.Count == number,
+        "whole" => Part("Deeds") is { } list && GetViewport().GetVisibleRect().Encloses(list.GetGlobalRect()),
+        "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]),
+        "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
+        "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Enum.Parse<BuildingType>(parts[1]),
+        _ => null,
+    };
+
+    private bool Tells(string words)
+    {
+        var said = play.Foreseen is { Deed: var deed } ? $"{deed.Title}. {deed.Result}" : "";
+        GD.Print($"ROBOT   the pointer says: {said}");
+        return said.Contains(words, StringComparison.Ordinal);
+    }
+}

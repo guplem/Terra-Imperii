@@ -1,0 +1,111 @@
+# options: --scene=village --citizens=30 --size=1280x720 --quality=low --letters=VeryLarge
+# The words beside the pointer say what a right click will do. Then the click does it. People walk, so the time stands still
+# while the robot aims.
+wait 1
+key Space
+click free-hands
+expect selected:1
+
+# Bare ground has only two feet, and a new target needs a moment.
+move ground:0,20
+wait 0.4
+expect feet
+
+# A tree: the same person cuts it and carries the first load.
+look tree
+move tree
+wait 0.4
+expect tells:Cut_this
+expect tells:Then_brings_2_logs
+shot tree.png
+right tree
+expect answer:order.chop
+expect silent
+key Space
+until errand:Chop 5
+speed 12
+until errand:Haul 200
+until holds:Wood:2 60
+until holds:Wood:0 60
+speed 1
+key Space
+
+# A workplace: the job lasts.
+look WoodCamp
+move WoodCamp
+wait 0.4
+expect tells:Wood_camp:_work_here_from_now_on
+shot work.png
+right WoodCamp
+key Space
+until job:WoodCamp 5
+key Space
+move ground:0,24
+move WoodCamp
+wait 0.4
+expect tells:Already_works_here
+
+# A road, a building with no work, and a store.
+look Store
+move Store
+wait 0.4
+expect tells:Go_to_the_store
+expect tells:Waits_there_for_a_minute
+
+# A hold shows all actions of the store. A row with a reason stays closed.
+press Store
+expect deeds:3
+expect whole
+expect silent
+shot list.png
+let-go
+expect deeds:3
+click part:Deedput
+expect deeds:3
+key Esc
+expect deeds:0
+expect selected:1
+
+# Take two loaves and bring them to another place. The end of the press chooses the first row.
+press Store
+let-go part:Deedtake
+expect part:DeedBread
+click part:DeedBread
+click part:Deed2
+expect deeds:2
+shot place.png
+click part:Deedplace
+expect mode:Bringing
+look Hut
+move ground:0,26
+wait 0.4
+expect tells:Bring_2_loaves_to...
+key Esc
+expect mode:Normal
+
+# A click beside the list only closes it.
+look Store
+press Store
+let-go
+click ground:0,20
+expect deeds:0
+expect selected:1
+
+# A group: how many do what.
+key Esc
+key Esc
+expect selected:0
+look tree
+click free-hands
+shift-click other-person
+move tree
+wait 0.4
+expect tells:Cut_2_trees
+shot group.png
+
+# "Give work" says the same words.
+key R
+move ground:0,20
+move tree
+wait 0.4
+expect tells:Cut_2_trees
