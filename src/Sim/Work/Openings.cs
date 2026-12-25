@@ -58,7 +58,7 @@ internal sealed class Openings
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
 
-    public Openings(World world, int city, Woods woods)
+    public Openings(World world, int city, Woods woods, int people, int adults)
     {
         (_world, _city, _woods) = (world, city, woods);
         var workers = new Dictionary<int, List<Entity>>();
@@ -71,7 +71,7 @@ internal sealed class Openings
             all.Add(person);
         }
         var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Effort Effort)>();
-        var (stores, number) = (StoreWork.Ready(world, city).Count, 0);
+        var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults));
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (building.Kind.Jobs == 0 || !Storage.IsReady(world, entity))
@@ -85,7 +85,7 @@ internal sealed class Openings
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
                 Effort = now.Effort,
-                Wanted = building.Role == Role.Store ? StoreWork.Part(world, city, number++, stores) : int.MaxValue,
+                Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) : int.MaxValue,
             });
         }
     }

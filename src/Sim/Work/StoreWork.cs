@@ -29,14 +29,14 @@ public static class StoreWork
     {
         var city = Ownership.Of(world, store);
         var stores = Ready(world, city);
-        return stores.IndexOf(store) is >= 0 and var number ? Part(world, city, number, stores.Count) : 0;
+        return stores.IndexOf(store) is >= 0 and var number ? Part(All(world, city), number, stores.Count) : 0;
     }
 
     internal static List<Entity> Ready(World world, int city) =>
         [.. Ownership.All<Building>(world, city).Where(item => item.Component.Role == Role.Store && Storage.IsReady(world, item.Entity)).Select(item => item.Entity)];
 
-    /// <summary>The first stores get one person more when the number does not fit.</summary>
-    internal static int Part(World world, int city, int number, int stores)
+    /// <summary>The carriers that the city wants in all its stores. It counts all people, so the hiring gives its own numbers.</summary>
+    internal static int All(World world, int city)
     {
         var (people, adults) = (0, 0);
         foreach (var (_, citizen) in Ownership.All<Citizen>(world, city))
@@ -44,9 +44,13 @@ public static class StoreWork
             people++;
             adults += Body.IsAdult(citizen, world.Now) ? 1 : 0;
         }
-        var all = people < FirstAt ? 0 : people < CityAt ? 1 : Math.Max(1, adults / FreeShare);
-        return (all / stores) + (number < all % stores ? 1 : 0);
+        return All(people, adults);
     }
+
+    internal static int All(int people, int adults) => people < FirstAt ? 0 : people < CityAt ? 1 : Math.Max(1, adults / FreeShare);
+
+    /// <summary>The first stores get one person more when the number does not fit.</summary>
+    internal static int Part(int all, int number, int stores) => (all / stores) + (number < all % stores ? 1 : 0);
 
     /// <summary>The fewest people without a job, with this many carriers.</summary>
     internal static int LeastFree(int people, int adults, int carriers) => people < CityAt

@@ -87,7 +87,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
-        var openings = new Openings(world, city, _woods);
+        var openings = new Openings(world, city, _woods, people, adults);
         foreach (var (person, place) in openings.TooMany())
         {
             world.Remove<Job>(person);

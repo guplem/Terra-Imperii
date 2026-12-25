@@ -59,8 +59,11 @@ public sealed class StoreWorkTests
         town.Run(1_500);
         Assert.Equal((30, 1), (town.Stored(camp, Good.Wood), town.World.All<Tree>().Count));
 
-        // One tree more than the stack can take would lie in the forest.
-        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 20))));
+        // With some logs there and no lack of wood, the cutters carry for others.
+        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 14))));
+        town.Run(1_500);
+        Assert.Single(town.World.All<Tree>());
+        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 4))));
         town.Until(() => town.World.All<Tree>().Count == 0, 3_000);
     }
 

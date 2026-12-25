@@ -21,8 +21,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     /// <summary>The logs so near to a camp go to its stack first, in millimetres.</summary>
     private const int LogsNear = 60_000;
 
+    /// <summary>With so many logs in the stack, the cutters help to carry, except when the city lacks wood. Without this rule, more people were hungry, because nobody brought the grain.</summary>
+    private const int HelpAt = 8;
+
     private readonly Dictionary<int, int> _logs = [];
-    private readonly Dictionary<(int City, BuildingType Type), bool> _plenty = [];
+    private readonly Dictionary<(int City, BuildingType Type), SupplyLevel> _levels = [];
 
     public Errand? Find(Entity person, Job job)
     {
@@ -61,9 +64,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
     }
 
     // More would only lie in the field. The other goods stop by themselves, when the shelf of the workshop is full.
-    private bool HasPlenty(int city, BuildingType type) => _plenty.TryGetValue((city, type), out var known)
+    private bool HasPlenty(int city, BuildingType type) => Level(city, type) == SupplyLevel.Plenty;
+
+    private SupplyLevel Level(int city, BuildingType type) => _levels.TryGetValue((city, type), out var known)
         ? known
-        : _plenty[(city, type)] = Supply.Of(world, city, type) == SupplyLevel.Plenty;
+        : _levels[(city, type)] = Supply.Of(world, city, type);
 
     private Errand? FindTree(Entity person, Entity camp, Building building)
     {
@@ -74,6 +79,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         if (logs >= ledger.Room(camp, Good.Wood))
         {
             // The next tree has no room in the stack. The cutters help to carry.
+            return null;
+        }
+        if (logs + world.Get<Stock>(camp).Held[Good.Wood] >= HelpAt && Ownership.Of(world, camp) is var city && Level(city, building.Type) != SupplyLevel.Low
+            && (HasPlaceForLogs(city, building.Entrance) || Supply.HasWinterLogs(world, city)))
+        {
+            // No log is urgent, and other goods wait too.
             return null;
         }
         var here = Cell.Of(world.Get<Position>(person));
@@ -102,6 +113,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         return tree == 0 ? null : Promise(new(ErrandKind.Chop, tree));
     }
+
+    // With full shelves, and no home or site that takes a log, nobody can carry one. Then the camp still cuts what the
+    // homes miss.
+    private bool HasPlaceForLogs(int city, Cell camp) => Ownership.All<Stock>(world, city).Any(item => ledger.Room(item.Entity, Good.Wood) > 0
+        && (Storage.IsStore(world, item.Entity) || world.Has<Site>(item.Entity) || world.Has<Household>(item.Entity))
+        && ways.CanReach(world, camp, Reach.Goal(world, item.Entity)));
 
     // A tree that lies is not done: its logs go to the stack, where the carriers find them. The nearest pile goes first.
     private Errand? FindLogs(Entity person, Entity camp)

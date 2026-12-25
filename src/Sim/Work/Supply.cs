@@ -182,7 +182,9 @@ public static class Supply
             : SupplyLevel.Fine;
     }
 
-    // The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.
+    /// <summary>The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.</summary>
+    internal static bool HasWinterLogs(World world, int city) => HasWinterLogs(world, city, Spare(world, city, Good.Wood), Coming(world, city));
+
     private static bool HasWinterLogs(World world, int city, int spare, int coming) =>
         Clock.SeasonOf(world.Now) == Season.Spring || Pantry.MissingFuel(world, city) + Pantry.Wood(world, city) <= spare + coming;
 
