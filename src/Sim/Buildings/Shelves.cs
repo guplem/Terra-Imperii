@@ -47,6 +47,13 @@ public static class ShelfRules
     /// <summary>The largest number in an order. It means "as much as fits", also when the store gets more room later.</summary>
     public const int AsMuchAsFits = 1_000;
 
+    /// <summary>What a store takes of each fresh food, as long as the player asks for nothing else.</summary>
+    public const int FreshFood = 15;
+
+    /// <summary>The most of a place with the numbers of the city.</summary>
+    internal static int UsualMost(World world, Entity place, Good good) =>
+        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && Storage.IsStore(world, place) ? FreshFood : int.MaxValue);
+
     public static Shelf Of(World world, Entity place, Good good) =>
         Of(world, place, good, world.TryGet<Shelves>(place, out var own) ? own : null);
 
@@ -60,7 +67,7 @@ public static class ShelfRules
         }
         var isOwn = own is not null && own.Has(good);
         var need = Need(world, place, good);
-        var most = isOwn ? Math.Min(room, Math.Max(own!.Most[good], own.Most[good] > 0 ? Math.Max(need, Batch(world, place, good)) : need)) : room;
+        var most = isOwn ? Math.Min(room, Math.Max(own!.Most[good], own.Most[good] > 0 ? Math.Max(need, Batch(world, place, good)) : need)) : UsualMost(world, place, good);
         var least = !world.Has<Site>(place) && Storage.IsMade(world, place, good) ? 0
             : isOwn ? Math.Max(own!.Least[good], need)
             : Storage.IsStore(world, place) ? Supply.Part(world, place, good)

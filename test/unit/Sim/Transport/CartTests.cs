@@ -99,9 +99,9 @@ public sealed partial class CartTests
             {
                 town.Building(BuildingType.Road, c, 35);
             }
-            Piles.Drop(town.World, SmallTown.At(55, 35), Good.Stone, 8);
+            Piles.Drop(town.World, SmallTown.At(55, 35), Good.Wood, 8);
             town.Person(12, 36);
-            return town.Until(() => town.Stored(store, Good.Stone) == 8, 9_000);
+            return town.Until(() => town.Stored(store, Good.Wood) == 8, 9_000);
         }
         var (withCart, withHands) = (Time(true), Time(false));
         Assert.True(withCart * 100 < withHands * most, $"cart {withCart}, hands {withHands}");

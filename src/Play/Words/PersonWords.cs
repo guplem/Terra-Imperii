@@ -168,6 +168,7 @@ public static class PersonWords
         {
             ErrandKind.Build when world.TryGet<Building>(new(errand.To), out var site) => $"Build.{site.Type}",
             ErrandKind.Craft when world.TryGet<Building>(new(errand.To), out var workshop) => $"Craft.{workshop.Type}",
+            ErrandKind.Gather => WildWords.Work(world, errand),
             _ => $"{errand.Kind}",
         };
 

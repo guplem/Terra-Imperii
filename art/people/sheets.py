@@ -11,7 +11,7 @@ from soldiers import draw_fighter
 
 HELD = {
     "Chop": "Axe", "DigStone": "Pick", "Hammer": "Hammer", "Hoe": "Hoe", "Harvest": "Sickle", "DrawWater": "Rope", "Eat": "Bread",
-    "WalkTool": "Axe", "CarryArms": "Block", "CarryShoulder": "Log", "HoldArms": "Basket", "HoldShoulder": "Amphora", "Sow": "Basket",
+    "WalkTool": "Axe", "CarryArms": "Block", "CarryShoulder": "Log", "HoldArms": "Basket", "HoldShoulder": "Amphora", "Sow": "Basket", "Gather": "BerryBasket",
     "Take": "Block", "Put": "Block",
 }  # fmt: skip
 

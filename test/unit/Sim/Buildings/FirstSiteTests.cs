@@ -8,6 +8,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
+using Terra.Sim.Wilds;
 using Xunit;
 
 namespace Terra.Sim.Tests.Buildings;
@@ -42,10 +43,10 @@ public sealed class FirstSiteTests
         World.Set(home, new Household(4, true, 0, false, false));
         var site = _town.Site(BuildingType.Hut, 50, 20);
         World.Set(site, new FirstSite(0));
-        var board = new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World));
+        var board = new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways()));
         Assert.Equal(home, board.PlaceFor(Good.Wood, new(30, 24)));
         World.Set(home, new Stock(Amounts.Of((Good.Wood, 6))));
-        Assert.Equal(site, new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World)).PlaceFor(Good.Wood, new(30, 24)));
+        Assert.Equal(site, new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways())).PlaceFor(Good.Wood, new(30, 24)));
     }
 
     [Fact]

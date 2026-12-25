@@ -77,6 +77,7 @@ public sealed class BadOrderTests
         { "haul from a place that is gone", new Send(Person, new(ErrandKind.Haul, Store, Far, Good.Wood, 1)) },
         { "craft in a store", new Send(Person, new(ErrandKind.Craft, Store)) },
         { "chop a store", new Send(Person, new(ErrandKind.Chop, Store)) },
+        { "gather from a store", new Send(Person, new(ErrandKind.Gather, Store)) },
         { "sow a store", new Send(Person, new(ErrandKind.Sow, Store)) },
         { "build a ready store", new Send(Person, new(ErrandKind.Build, Store)) },
         { "errand to eat", new Send(Person, new(ErrandKind.Eat, Store)) },

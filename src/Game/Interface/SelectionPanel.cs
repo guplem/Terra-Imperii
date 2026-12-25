@@ -18,6 +18,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Tree = Terra.Sim.Terrain.Tree;
 
@@ -115,6 +116,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             () => Texts["pile"]),
         { Thing: Thing.Cart } => Cart(id),
         { Thing: Thing.Tree } => TreeCard(id),
+        { Thing: Thing.Wild } => WildCard(id),
         _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
     };
 
@@ -123,6 +125,14 @@ internal sealed partial class SelectionPanel : MarblePlate
         var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
         _live.Add(() => gives.Set(World.TryGet<Tree>(new(id), out var tree) && GoodLines.Of(Texts, "goods.gives", new(Good.Wood, Timber.Logs(tree))) is { } line ? [line] : []));
         return Card(_studio.Of(Good.Wood), () => Texts["tree"], () => "", gives);
+    }
+
+    private HBoxContainer WildCard(int id)
+    {
+        var (entity, good) = (new Entity(id), World.Get<Wild>(new(id)).Kind.Good);
+        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? ""), WildWords.Worth(Texts, good)));
+        _live.Add(() => gives.Set(World.TryGet<Wild>(entity, out var wild) && WildRules.Left(wild, World.Now) is > 0 and var left && GoodLines.Of(Texts, "goods.gives", new(good, left)) is { } line ? [line] : []));
+        return Card(_studio.Of(good), () => World.TryGet<Wild>(entity, out var wild) ? Texts[$"wild.{wild.Type}"] : "", () => WildWords.State(World, Texts, id), gives);
     }
 
     private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more) =>

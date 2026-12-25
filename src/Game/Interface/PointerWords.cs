@@ -6,6 +6,9 @@ using Terra.Play.Goods;
 using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 
 namespace Terra.Game.Interface;
 
@@ -37,6 +40,7 @@ internal sealed partial class PointerWords : Control
 
     private (Mode Mode, Portion? Portion, string Help, Foreseen Asks)? _asked;
     private Draft? _counted;
+    private (int Source, long Now, Foreseen Words)? _wild;
     private int _trees;
     private string? _water;
 
@@ -87,7 +91,7 @@ internal sealed partial class PointerWords : Control
     private bool Fill()
     {
         var mode = Choosing();
-        var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks;
+        var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks ?? Growing();
         var draft = seen is null && _play.Mode == Mode.Placing ? _placer.Draft : null;
         if (seen is null && draft is null)
         {
@@ -98,7 +102,7 @@ internal sealed partial class PointerWords : Control
         _plan.Visible = !_deed.Visible;
         if (seen is not null)
         {
-            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? "");
+            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? (seen == _wild?.Words ? Texts["wild.select"] : ""));
             return true;
         }
         (_ground.Text, _left.Text) = ("", "");
@@ -108,6 +112,23 @@ internal sealed partial class PointerWords : Control
             line.Visible = line.Text.Length > 0;
         }
         return true;
+    }
+
+    // A bush looks like the other plants. So it says what it is, also when nobody is selected.
+    private Foreseen? Growing()
+    {
+        var source = new Entity(_controls.Aim.Target);
+        if (_play.Mode != Mode.Normal || _play.HasOrders || !_play.World.TryGet<Wild>(source, out var wild))
+        {
+            _wild = null;
+            return null;
+        }
+        if (_wild is not { } known || (known.Source, known.Now) != (source.Id, _play.World.Now))
+        {
+            known = (source.Id, _play.World.Now, new(new(Answer.Carry, Texts[$"wild.{wild.Type}"], WildWords.State(_play.World, Texts, source.Id), Lasts.Once, []), 0));
+            _wild = known;
+        }
+        return known.Words;
     }
 
     // What a mode asks for while the pointer is over nothing useful. The deeds have the same lines, so the plate keeps its form.

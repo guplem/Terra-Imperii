@@ -17,6 +17,7 @@ using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
@@ -119,6 +120,7 @@ public static class ActionRules
                 : Construction.CanBuild(world, target) ? Refusal.None : Refusal.NotReady,
             Deed.Demolish => world.Has<Demolition>(target) && Reach.Inside(world, from, target) ? Refusal.None : Refusal.WrongPlace,
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
+            Deed.Gather => WildRules.Check(world, person, target),
             Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
             Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) ? Refusal.None : Refusal.NotReady,
             Deed.Mourn => world.Has<Grave>(target) ? Refusal.None : Refusal.WrongPlace,
@@ -179,6 +181,7 @@ public static class ActionRules
             Deed.LetGo => 1,
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
+            Deed.Gather => WildRules.Ticks(world, new(act.Target)) * 100 / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
             Deed.Mourn => Graves.Ticks,
@@ -192,11 +195,11 @@ public static class ActionRules
     }
 
     // Nobody takes from another city or works there, but a visitor can bring and take what the two cities agreed. A tree
-    // belongs to nobody.
+    // and a wild bush belong to nobody.
     private static bool IsAllowed(World world, Entity person, Act act, Entity target)
     {
         var owner = Ownership.Of(world, target);
-        return owner == Ownership.Of(world, person) || world.Has<Tree>(target) || JourneySteps.MayTouch(world, person, act, owner);
+        return owner == Ownership.Of(world, person) || world.Has<Tree>(target) || world.Has<Wild>(target) || JourneySteps.MayTouch(world, person, act, owner);
     }
 
     private static Refusal OnTheMap(World world, Position place)

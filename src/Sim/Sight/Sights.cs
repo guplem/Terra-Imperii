@@ -50,7 +50,7 @@ public static class Sights
             return View.Seen;
         }
         var place = Of(world, viewer, at);
-        return place == View.Seen || world.Has<Tree>(thing) || world.Has<StoneOutcrop>(thing) ? place
+        return place == View.Seen || world.Has<Tree>(thing) || world.Has<StoneOutcrop>(thing) || world.Has<Wilds.Wild>(thing) ? place
             : isBuilding && Find(world, viewer, thing) != null ? View.Remembered
             : View.Unknown;
     }

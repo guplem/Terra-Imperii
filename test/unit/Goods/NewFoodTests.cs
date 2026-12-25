@@ -110,7 +110,7 @@ public sealed class NewFoodTests
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new() { Version = "1.0.0" }, []), []);
         Assert.Equal(12, loaded.All<Stock>().Single().Component.Held[Good.Barley]);
         Assert.Equal(town.World.StateHash(), loaded.StateHash());
-        Assert.Equal([Good.Bread, Good.Barley, Good.Grain], GoodKinds.Foods);
+        Assert.Equal([Good.Bread, Good.Berries, Good.Greens, Good.Barley, Good.Grain], GoodKinds.Foods);
         Assert.Contains(Good.Barley, GoodKinds.Traded);
     }
 

@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -47,12 +48,13 @@ internal sealed class Openings
     private readonly World _world;
     private readonly int _city;
     private readonly Woods _woods;
+    private readonly Foraging _foraging;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
 
-    public Openings(World world, int city, Woods woods)
+    public Openings(World world, int city, Woods woods, Foraging foraging)
     {
-        (_world, _city, _woods) = (world, city, woods);
+        (_world, _city, _woods, _foraging) = (world, city, woods, foraging);
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
         {
@@ -138,6 +140,7 @@ internal sealed class Openings
         : _hasWork[place.Entity.Id] = place.Building.Role switch
         {
             Role.Wood => _woods.HasTree(_world, place.Entity),
+            Role.Gather => _foraging.HasSource(_world, place.Entity, WildNeeds.Of(_world, _city)),
             Role.Farm => Supply.HasFieldWork(_world, place.Entity),
             _ => Digging.HasLeft(_world, place.Building),
         };

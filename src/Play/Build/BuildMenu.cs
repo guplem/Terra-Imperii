@@ -33,7 +33,7 @@ public static class BuildMenu
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and clothes.
+        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and what the land gives.
         new("Village",
         [
             ('Q', BuildingType.Hut),
@@ -46,7 +46,7 @@ public static class BuildMenu
             ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
-            ('C', BuildingType.Weaver),
+            ('C', BuildingType.GatherersCamp),
         ]),
         new("City",
         [
@@ -61,6 +61,9 @@ public static class BuildMenu
             ('A', BuildingType.Footbridge),
             ('S', BuildingType.School),
             ('D', BuildingType.TrainingGround),
+
+            // Clothes are for a city that has its bread.
+            ('F', BuildingType.Weaver),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

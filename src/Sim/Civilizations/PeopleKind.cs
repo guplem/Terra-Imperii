@@ -59,7 +59,10 @@ public sealed class PeopleKind
         _roles = [.. Enum.GetValues<Role>().Select(role => (BuildingType[])[.. Buildings.Where(type => BuildingKinds.RoleOf(type) == role).OrderBy(type => Of(type).Stage)])];
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
+        _most = [.. Enum.GetValues<Good>().Select(good => Buildings.Select(type => Of(type).Cost[good]).DefaultIfEmpty().Max())];
     }
+
+    private readonly int[] _most;
 
     /// <summary>In the order of the types.</summary>
     public IReadOnlyList<BuildingType> Buildings { get; }
@@ -137,6 +140,9 @@ public sealed class PeopleKind
     public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
         || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
+
+    /// <summary>The most units of the good that one of their buildings takes.</summary>
+    internal int MostCost(Good good) => _most[(int)good];
 
     private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
 

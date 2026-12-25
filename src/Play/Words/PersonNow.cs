@@ -11,6 +11,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -72,6 +73,7 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         : world.Has<Carrier>(new(thing)) ? texts["now.cart"]
         : world.Has<Grave>(new(thing)) ? StoryWords.NameOn(world, texts, thing)
         : world.Has<Tree>(new(thing)) ? texts["tree"]
+        : world.TryGet<Wild>(new(thing), out var wild) ? texts[$"wild.{wild.Type}"]
         : world.TryGet<Plot>(new(thing), out var plot) && world.TryGet<Building>(new(plot.Farm), out var farm) ? BuildingWords.Name(world, texts, farm)
         : "";
 
@@ -89,6 +91,12 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
             return PersonWords.ReturnsTool(world, person) ? ""
                 : !isHeld ? errand.To == 0 || !world.Has<Building>(into) ? "" : texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)]
                 : errand.Good == Good.Wood && world.Has<Household>(into) && Clock.IsWinter(world.Now) && !Hearth.IsLit(world, into) ? texts["then.fire"]
+                : "";
+        }
+        if (errand.Kind == ErrandKind.Gather)
+        {
+            return world.TryGet<Wild>(new(errand.To), out var source) && WildWords.PlaceFor(world, source.Kind.Good, world.Get<Position>(new(errand.To))!) is { } place
+                ? texts["then.bring", PersonWords.Where(world, texts, person.Id, place.Id)]
                 : "";
         }
         if (errand.Kind == ErrandKind.Eat)

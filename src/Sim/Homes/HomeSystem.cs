@@ -89,6 +89,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             if (!Storage.IsReady(world, home))
             {
                 world.Remove<Household>(home);
+                world.Remove<Table>(home);
             }
         }
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
@@ -98,6 +99,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             if (people == 0)
             {
                 world.Remove<Household>(home);
+                world.Remove<Table>(home);
                 continue;
             }
             var isKnown = world.TryGet<Household>(home, out var known);

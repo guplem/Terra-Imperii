@@ -10,6 +10,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -92,6 +93,14 @@ internal sealed class SmallTown
         World.Set(tree, At(c, r));
         World.Set(tree, new Tree(TreeKind.Broadleaf, 1000, 0));
         return tree;
+    }
+
+    public Entity Wild(WildType type, int c, int r)
+    {
+        var source = World.Create();
+        World.Set(source, At(c, r));
+        World.Set(source, new Wild(type, 1000, 0, WildKinds.Of(type).Most));
+        return source;
     }
 
     public Entity Person(int c, int r, int age = 25, int strength = 50)

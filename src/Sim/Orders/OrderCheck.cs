@@ -76,6 +76,7 @@ internal static class OrderCheck
             ErrandKind.Build => world.Has<Site>(to),
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
+            ErrandKind.Gather => world.TryGet<Wilds.Wild>(to, out var wild) && Wilds.WildRules.Left(wild, world.Now) > 0,
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipe != null,
             ErrandKind.Train => Drills.HasPlace(world, to, person),
             ErrandKind.Mourn => world.Has<Grave>(to),

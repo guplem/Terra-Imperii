@@ -29,6 +29,7 @@ internal static class Swing
     {
         Move.Harvest => 2.4f,
         Move.Sow => 2.2f,
+        Move.Gather => 2.8f,
         Move.Knead => 1.5f,
         Move.DrawWater => 1.9f,
         _ => Seconds(motion),
@@ -40,14 +41,14 @@ internal static class Swing
     /// the action. If not, the hand would never open, and nobody would hear the seeds.
     /// </summary>
     public static float? InAction(Move motion, Doing? doing, double tick, float offset) =>
-        motion is Move.Sow or Move.Harvest && doing is { Until: > 0 }
+        motion is Move.Sow or Move.Harvest or Move.Gather && doing is { Until: > 0 }
             ? (float)WholeTurns.At(tick - doing.Since, doing.Until - doing.Since, Cycle(motion) * Terra.Sim.Core.World.TicksPerSecond, offset) * Cycle(motion)
             : null;
 
     /// <summary>How far down the eyes look to see the hands at this work, in radians.</summary>
     public static float Tilt(Move motion) => motion switch
     {
-        Move.Harvest or Move.DigStone => 0.72f,
+        Move.Harvest or Move.Gather or Move.DigStone => 0.72f,
         Move.Hoe or Move.Sow or Move.Hammer or Move.Knead => 0.45f,
         _ => 0.3f,
     };

@@ -187,7 +187,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now, led is not null);
         var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
 
-        if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest)
+        if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest or Move.Gather)
         {
             // These motions follow the ticks of the rules, so they would stand still in the middle.
             motion = Move.Idle;

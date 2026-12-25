@@ -159,7 +159,7 @@ public sealed class StockPlaceTests
             var place = stack * unit.Place;
 
             // A basket and a jar are round, so a box goes a little into them.
-            var body = (good switch { Good.Bread => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
+            var body = (good switch { Good.Bread or Good.Stone or Good.Berries or Good.Greens => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
             var foot = good == Good.Wood ? stack * (unit.Place * new Vector3(0, GoodMeshes.LogRadius, 0)) - new Vector3(0, body.Y / 2, 0) : place.Origin;
 
             // A log turns around its own axis, but its box does not.

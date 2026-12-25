@@ -12,6 +12,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Work;
+using Terra.Sim.Wilds;
 using Xunit;
 
 namespace Terra.Sim.Tests.Civilizations;
@@ -35,7 +36,7 @@ public sealed class PeopleTests
         Assert.Equal(Role.Farm, people.FoodChain[0]);
         Assert.NotEmpty(people.Towns);
 
-        // Somebody makes each good that a building or its work needs. A wood camp cuts trees, and a city starts with its tools.
+        // Somebody makes each good that a building or its work needs. A wood camp cuts trees, the land gives straw to free hands, and a city starts with its tools.
         foreach (var type in people.Buildings)
         {
             var kind = people.Of(type);
@@ -44,7 +45,7 @@ public sealed class PeopleTests
             Assert.True(kind.Cost.Total > 0 || type == BuildingType.Canal, $"{type} is free.");
             Assert.All(
                 GoodKinds.All.Where(good => good != Good.Wood && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0)),
-                good => Assert.True(people.Maker(good) is not null, $"Nobody makes {good} for {type}."));
+                good => Assert.True(people.Maker(good) is not null || WildKinds.Goods.Contains(good), $"Nobody makes {good} for {type}."));
         }
     }
 
@@ -66,7 +67,7 @@ public sealed class PeopleTests
     public void A_people_uses_only_what_it_can_make_or_spend()
     {
         Assert.All(GoodKinds.All.Where(good => !GoodKinds.IsArm(good)), good => Assert.True(PeopleKinds.Of(Civilization.Rome).Uses(good), $"{good}"));
-        Assert.Equal([Good.Flour, Good.Wool, Good.Clothes], GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && !MaizePeople.Kind.Uses(good)));
+        Assert.Equal([Good.Flour, Good.Wool, Good.Clothes, Good.Straw], GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && !MaizePeople.Kind.Uses(good)));
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Game.Play;
 
@@ -34,6 +35,9 @@ internal sealed partial class PeopleView
     {
         { Deed: Deed.Eat or Deed.Drink } => Load.None,
         { Deed: Deed.Kindle } => Load.Log,
+
+        // The basket is there from the first berry.
+        { Deed: Deed.Gather } when clock.Shown.TryGet<Wild>(new(act.Target), out var wild) => Motions.LoadOf(wild.Kind.Good, Culture.OfThing(clock.Shown, person)),
         _ => Motions.LoadOf(
             act != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? act.Good : clock.Shown.Get<Hands>(person).Load,
             Culture.OfThing(clock.Shown, person)),

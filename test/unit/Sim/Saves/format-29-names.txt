@@ -52,6 +52,7 @@ enum Terra.Sim.Actions.Deed
   Drink
   Eat
   Enter
+  Gather
   Grind
   Guard
   Harvest
@@ -99,6 +100,7 @@ enum Terra.Sim.Buildings.BuildingType
   Canal
   Farm
   Footbridge
+  GatherersCamp
   Hut
   Market
   Mill
@@ -129,6 +131,7 @@ enum Terra.Sim.Buildings.Role
   Bridge
   Canal
   Farm
+  Gather
   Herd
   Home
   Kitchen
@@ -695,15 +698,18 @@ record Terra.Sim.Forests.Stump
 record Terra.Sim.Goods.Amounts
   _of Amounts Terra.Sim.Goods.Good
 enum Terra.Sim.Goods.Good
+  Berries
   Bread
   Clothes
   Flour
   Grain
+  Greens
   None
   Shield
   Sling
   Spear
   Stone
+  Straw
   Sword
   Tool
   Water
@@ -772,6 +778,8 @@ record Terra.Sim.Homes.Household
   WaterMetres Number
 record Terra.Sim.Homes.Resident
   Home Number
+record Terra.Sim.Homes.Table
+  Last Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings
@@ -889,9 +897,12 @@ record Terra.Sim.Moods.Mood
   Reasons Thing Terra.Sim.Moods.MoodReasons
   Value Number
 enum Terra.Sim.Moods.MoodCause
+  Berries
   Bread
   Cold
+  DifferentFoods
   GoodHome
+  Greens
   Grief
   Homeless
   Hungry
@@ -1239,6 +1250,19 @@ record Terra.Sim.Water.WaterPlaceKind
   Filling Name Terra.Sim.Water.Filling
   Full Number
   Reach Number
+record Terra.Sim.Wilds.Wild
+  Left Number
+  Picked Number
+  SizePermille Number
+  Turn Number
+  Type Name Terra.Sim.Wilds.WildType
+enum Terra.Sim.Wilds.WildType
+  BerryBush
+  FruitTree
+  Greens
+  HighGrass
+  LooseStones
+  Reeds
 record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
 enum Terra.Sim.Work.Effort
@@ -1260,6 +1284,7 @@ enum Terra.Sim.Work.ErrandKind
   Dress
   Drink
   Eat
+  Gather
   Harvest
   Haul
   Herd

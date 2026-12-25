@@ -170,6 +170,58 @@ def bread_basket():
     return t.skin
 
 
+def _heap(t, colors, size, seed, layers=((0.115, 9, 0.150), (0.060, 6, 0.185), (0.0, 1, 0.215))):
+    """Many small things on top of a basket."""
+    rng = np.random.default_rng(seed)
+    t.lathe([(0.172, 0.140), (0.10, 0.165), (0.03, 0.180)], tuple(v * 0.72 for v in colors[0]), 9, end=True)
+    for wide, count, z in layers:
+        for i in range(count):
+            a = math.tau * (i + rng.uniform(-0.2, 0.2)) / count + z * 9
+            t.skin.ball((math.cos(a) * wide, math.sin(a) * wide, z), np.array(size) * rng.uniform(0.85, 1.15), t.bone, FIXED, colors[i % len(colors)], sides=6, rows=3)
+
+
+def berry_basket():
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B02A3C"), rgb("8E1F45"), rgb("C8402F")), (0.034, 0.034, 0.032), 3)
+    return t.skin
+
+
+def greens_basket():
+    """Leaves, roots and some eggs."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("6E9B3C"), rgb("86B04A"), rgb("5A8636")), (0.060, 0.046, 0.030), 5)
+    for x, y in ((-0.045, -0.075), (0.02, -0.105), (0.055, -0.045)):
+        t.skin.ball((x, y, 0.212), np.array((0.025, 0.031, 0.024)), t.bone, FIXED, rgb("F1E4C9"), sides=7, rows=4)
+    return t.skin
+
+
+def stone_basket():
+    """Small stones that a hand can pick up."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B9AE99"), rgb("9C9282"), rgb("CDC2AB")), (0.060, 0.050, 0.040), 8, ((0.105, 7, 0.155), (0.045, 4, 0.200)))
+    return t.skin
+
+
+def straw():
+    """A bundle with a rope around its middle. It lies across the arms, and single stalks stick out."""
+    t = Thing("Load")
+    sides, rows = 10, ((-0.40, 0.108), (-0.10, 0.090), (0.0, 0.076), (0.10, 0.090), (0.40, 0.110))
+    rings = [[(x, math.cos(a) * size, 0.115 + math.sin(a) * size * 0.88) for a in (math.tau * i / sides for i in range(sides))] for x, size in rows]
+    light, dark = np.array(rgb("E6C67C")), np.array(rgb("B08A4A"))
+    t.loft(rings, lambda r, i: tuple(dark + (light - dark) * ((i * 7 + r) % 4) / 3), start=True, end=True)
+    rng = np.random.default_rng(12)
+    for i in range(26):
+        a, wide, side = i * 2.4, 0.1 * math.sqrt((i + 0.5) / 26), 1 if i % 2 else -1
+        y, z = math.cos(a) * wide, math.sin(a) * wide * 0.88
+        t.rod((side * 0.37, y, 0.115 + z), (side * (0.44 + rng.uniform(0, 0.09)), y * 1.25, 0.115 + z * 1.25), 0.012, tuple(light * rng.uniform(0.8, 1.05)), sides=3, r2=0.004)
+    rope = [(0.0, math.cos(a) * 0.084, 0.115 + math.sin(a) * 0.076) for a in (math.tau * i / 10 for i in range(10))]
+    t.bar(rope, 0.012, rgb("8A6A3C"), 5, closed=True)
+    return t.skin
+
+
 def amphora():
     """A jar with water, wine or oil."""
     t = Thing("Load")
@@ -181,7 +233,7 @@ def amphora():
 
 
 TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket}
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "Straw": straw}
 SHOULDER = ("Log", "Sack", "Amphora")
 
 

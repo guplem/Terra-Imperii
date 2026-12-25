@@ -28,6 +28,7 @@ public static class Pantry
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
         HomeUse.EachDay => household.People * Needs.FoodPerDay / Needs.FoodIn(good),
+        HomeUse.Fresh => household.People,
         HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
         HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
         _ => 0,
@@ -117,12 +118,25 @@ public static class Pantry
     /// <summary>All the wood that can go into a fire.</summary>
     public static int Wood(World world, int city = Ownership.FirstCity) => Count(world, city, Good.Wood);
 
+    // The same places as in `Count`, but one look for all foods. The rules ask this many times in a tick.
     private static long Food(World world, int city)
     {
         var food = 0L;
-        foreach (var good in GoodKinds.Foods)
+        foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
-            food += (long)Count(world, city, good) * Needs.FoodIn(good);
+            food += world.Has<Site>(entity) ? 0 : Needs.FoodIn(stock.Held);
+        }
+        foreach (var (_, pile) in Ownership.All<Pile>(world, city))
+        {
+            food += (long)pile.Amount * Needs.FoodIn(pile.Good);
+        }
+        foreach (var (_, hands) in Ownership.All<Hands>(world, city))
+        {
+            food += (long)hands.Holds(hands.Load) * Needs.FoodIn(hands.Load);
+        }
+        foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
+        {
+            food += (long)carrier.Holds(carrier.Load) * Needs.FoodIn(carrier.Load);
         }
         return food;
     }

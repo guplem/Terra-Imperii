@@ -50,9 +50,6 @@ internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Lo
     /// <summary>The most turn of a piece around the up axis. Nobody sees the turn of a round thing.</summary>
     public float Turn { get; init; } = Mathf.Tau;
 
-    /// <summary>A piece that is not full is a flat slab and not a smaller thing.</summary>
-    public bool IsCut { get; init; }
-
     /// <summary>The thing on a small button, when the piece of the world does not say enough there.</summary>
     public Action<Sculpt>? Photo { get; init; }
 
@@ -83,7 +80,10 @@ internal static class GoodLooks
     private static readonly Dictionary<Good, GoodLook> Shared = new()
     {
         [Good.Wood] = new(GoodMeshes.Log, new(2.04f, Log, Log), new(5, 1, 5), Load.Log, Sound.LogDown) { Heap = Heap.Logs },
-        [Good.Stone] = new(GoodMeshes.StoneBlock, new(0.8f, 0.44f, 0.61f), new(3, 2, 4), Load.Block, Sound.StoneDown) { Turn = 0.05f, IsCut = true },
+        [Good.Stone] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 2, Sound.StoneDown, GatheredMeshes.StoneSign),
+        [Good.Berries] = Heaped(GatheredMeshes.Berries, Load.BerryBasket, 6, Sound.BasketDown, GatheredMeshes.BerrySign),
+        [Good.Greens] = Heaped(GatheredMeshes.Greens, Load.GreensBasket, 6, Sound.BasketDown, GatheredMeshes.GreensSign),
+        [Good.Straw] = new(GatheredMeshes.StrawBundle, new(1.12f, 0.32f, 0.36f), new(3, 2, 4), Load.Straw, Sound.SackDown) { Turn = 0.06f, Photo = GatheredMeshes.StrawSign, Tilt = 0.2f },
 
         // In the world both are a sack. On a small button, the two sacks would look the same.
         [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
@@ -121,6 +121,10 @@ internal static class GoodLooks
     /// <param name="content">The color of what the open neck shows.</param>
     private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo, float tilt = 0.55f) =>
         new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo, Tilt = tilt };
+
+    /// <summary>A basket with many small things.</summary>
+    private static GoodLook Heaped(Action<Sculpt> content, Load load, int units, Sound down, Action<Sculpt> photo) =>
+        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), load, down) { Units = units, Photo = photo, Tilt = 0.3f };
 
     /// <summary>A basket with six units of a food.</summary>
     private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>

@@ -115,8 +115,10 @@ internal sealed partial class GoodsPlate : MarblePlate
     {
         var line = _sheet.Line(_play.World, Texts, good);
         var winter = group == BarGroup.Wood ? $"\n{Texts["top.fuel", CityWords.Days(Texts, _state?.FuelDays ?? 0)]}. {Texts["top.fuel.help", Pantry.LogsPerWinterDay]}" : "";
-        return new($"{line.Name}: {line.Amount}", $"{Where(Texts, _sheet.Of(good))}\n{Texts["goods.day", line.Came, line.Went]}{winter}", Texts["life.open"], line.Why);
+        return new($"{line.Name}: {line.Amount}", $"{Where(Texts, _sheet.Of(good), good)}\n{Texts["goods.day", line.Came, line.Went]}{winter}", Texts["life.open"], line.Why);
     }
 
-    public static string Where(Texts texts, Holding at) => texts["goods.where", at.Stored, at.Workshops, at.OnTheGround, at.InHands];
+    /// <summary>Where the units are, and what one unit of a food does for a person.</summary>
+    public static string Where(Texts texts, Holding at, Good good) =>
+        $"{WildWords.Worth(texts, good)}\n{texts["goods.where", at.Stored, at.Workshops, at.OnTheGround, at.InHands]}".TrimStart();
 }

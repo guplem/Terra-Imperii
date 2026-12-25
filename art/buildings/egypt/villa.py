@@ -33,6 +33,8 @@ def build(m):
     m.marker("StockWood_2x1x4_posts", 4.943, -9.324, 0)  # inside the wall of the garden
     m.marker("StockBread_1x1x2_each12", 4.06, 6.02, F)
     m.marker("StockGrain_1x1x1_each7", 4.79, 6.02, F)
+    m.marker("StockBerries_1x1x1_each7", 3.35, 6.02, F)
+    m.marker("StockGreens_1x1x1_each7", 2.15, 6.3, F)
     _site(m.stages)
 
 

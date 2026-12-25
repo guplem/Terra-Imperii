@@ -19,6 +19,7 @@ using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Actions;
@@ -161,6 +162,9 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(target, plot.Clear());
                 world.Set(person, world.Get<Hands>(person).With(crop, 1));
                 GoodsLog.Make(world, Ownership.Of(world, person), crop, 1);
+                break;
+            case Deed.Gather:
+                WildRules.Take(world, person, target);
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.

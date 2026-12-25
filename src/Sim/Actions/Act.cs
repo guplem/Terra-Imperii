@@ -31,6 +31,9 @@ public enum Deed : byte
     Build,
     Sow,
     Harvest,
+
+    /// <summary>Takes a thing of the land by hand: berries, straw or small stones.</summary>
+    Gather,
     Dig,
     Grind,
     Bake,

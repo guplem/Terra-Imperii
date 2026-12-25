@@ -19,6 +19,7 @@ using Terra.Sim.Sight;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Orders;
@@ -109,6 +110,7 @@ public sealed partial class SmartClick(World world)
         return kind.Thing switch
         {
             Thing.Tree => Chop(adults, target),
+            Thing.Wild => GatherClick.At(world, adults, new(target), _ways, _borders),
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
@@ -122,7 +124,7 @@ public sealed partial class SmartClick(World world)
         };
     }
 
-    private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
+    private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Wild or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
         || kind is { Thing: Thing.Building, HasJobs: true };
 
     // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.

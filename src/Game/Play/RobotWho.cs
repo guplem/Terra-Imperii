@@ -1,3 +1,5 @@
+using System.Globalization;
+using Godot;
 using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
@@ -6,7 +8,10 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
+using Tree = Terra.Sim.Terrain.Tree;
 
 namespace Terra.Game.Play;
 
@@ -37,4 +42,20 @@ internal sealed partial class Robot
     }
 
     private IEnumerable<Entity> Those(Func<Entity, bool> isWanted) => play.World.Ours<Citizen>().Select(item => item.Entity).Where(isWanted);
+
+    // `tree:2` is the third tree from the start. `wild:BerryBush` is the nearest one, and `wild:BerryBush:2` the third one.
+    private Vector2 OnLand(string[] parts, Vector2 middle)
+    {
+        var world = play.World;
+        Vector2 Of(Entity entity) => world.Get<Position>(entity) is var at ? new(at.X / 1000f, at.Z / 1000f) : default;
+        if (parts[0] == "newest-site")
+        {
+            return Of(world.Ours<Site>()[^1].Entity);
+        }
+        var things = parts[0] == "tree"
+            ? world.All<Tree>().Select(item => item.Entity)
+            : world.All<Wild>().Where(item => item.Component.Type == Enum.Parse<WildType>(parts[1])).Select(item => item.Entity);
+        var number = parts[0] == "tree" ? 1 : 2;
+        return things.Select(Of).OrderBy(at => at.DistanceTo(middle)).ElementAt(parts.Length > number ? int.Parse(parts[number], CultureInfo.InvariantCulture) : 0);
+    }
 }

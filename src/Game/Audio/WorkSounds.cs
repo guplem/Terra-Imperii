@@ -46,6 +46,9 @@ public static class WorkSounds
         // The blade is through the grain at 0, and the swish is strongest just before its end.
         [Deed.Harvest] = [new(Sound.Sickle, new(0, 0.28f))],
 
+        // The hand lays what it picked into the basket.
+        [Deed.Gather] = [new(Sound.BasketDown, new())],
+
         // The hand opens at 0, and the seeds need a moment to fall.
         [Deed.Sow] = [new(Sound.Seeds, new())],
 

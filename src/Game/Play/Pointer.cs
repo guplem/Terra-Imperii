@@ -12,6 +12,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using SimWorld = Terra.Sim.Core.World;
 using Tree = Terra.Sim.Terrain.Tree;
 
@@ -93,6 +94,13 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
                 var foot = PlaceOf(entity);
                 var size = tree.SizePermille / 1000f;
                 See(entity.Id, Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 4.2f * size), 1.9f * size)));
+            }
+            foreach (var (entity, wild) in world.All<Wild>().Where(item => IsKnown(item.Entity)))
+            {
+                var (foot, size) = (PlaceOf(entity), wild.SizePermille / 1000f);
+                See(entity.Id, wild.Type == WildType.FruitTree
+                    ? Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 2.7f * size), 1.6f * size))
+                    : Ball(from, way, foot + (Vector3.Up * (wild.Type is WildType.LooseStones or WildType.Greens ? 0.1f : 0.6f) * size), 1.1f * size));
             }
             foreach (var (entity, stone) in world.All<StoneOutcrop>().Where(item => !land.IsRockGone(item.Entity.Id) && IsKnown(item.Entity)))
             {

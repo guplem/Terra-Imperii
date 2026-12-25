@@ -32,7 +32,7 @@ public static class Storage
 
     /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
     public static int Limit(World world, Entity entity, Good good) =>
-        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : Capacity(world, entity, good);
+        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
 
     /// <summary>The units of the good that fit, whatever the player wants.</summary>
     public static int Capacity(World world, Entity entity, Good good)

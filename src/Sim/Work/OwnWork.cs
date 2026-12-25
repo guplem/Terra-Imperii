@@ -12,11 +12,12 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
-internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders)
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders, Foraging foraging)
 {
     /// <summary>With this many logs on the ground near the camp, the cutters help to carry.</summary>
     private const int MostLogs = 4;
@@ -24,6 +25,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
 
     private readonly Dictionary<int, int> _logs = [];
     private readonly Dictionary<(int City, BuildingType Type), bool> _plenty = [];
+    private readonly Dictionary<int, List<Good>> _wild = [];
 
     public Errand? Find(Entity person, Job job)
     {
@@ -41,6 +43,12 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         if (building.Role == Role.Wood)
         {
             return FindTree(person, workplace, building);
+        }
+        if (building.Role == Role.Gather)
+        {
+            var city = Ownership.Of(world, workplace);
+            var wanted = _wild.TryGetValue(city, out var known) ? known : _wild[city] = WildNeeds.Of(world, city);
+            return foraging.ForCamp(world, person, workplace, wanted, id => ledger.Claims(id) > 0) is { } source ? Gather(city, source) : null;
         }
         if (building.Role == Role.Training)
         {
@@ -145,6 +153,13 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             }
         }
         return plot == 0 ? null : Promise(new(kind, plot));
+    }
+
+    // This basket fills a part of the shelf, so the next person asks again.
+    private Errand Gather(int city, Entity source)
+    {
+        _wild.Remove(city);
+        return Promise(new(ErrandKind.Gather, source.Id));
     }
 
     private Errand Promise(Errand errand)

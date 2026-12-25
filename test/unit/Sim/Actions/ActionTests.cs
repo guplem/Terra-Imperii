@@ -56,15 +56,14 @@ public sealed class ActionTests
     }
 
     [Fact]
-    public void A_normal_person_carries_two_logs_or_stones_a_weak_one_carries_one_and_a_load_slows_the_walk()
+    public void A_normal_person_carries_two_logs_a_weak_one_carries_one_and_a_load_slows_the_walk()
     {
         var town = new SmallTown();
         var strong = town.Puppet(20, 20);
         var weak = town.Puppet(20, 20, strength: 20);
-        var stone = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Stone, 3);
-        town.Do(weak, Act.Take(stone, Good.Stone, 9));
+        var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 4);
+        town.Do(weak, Act.Take(wood, Good.Wood, 9));
         Assert.Equal(1, town.World.Get<Hands>(weak).Amount);
-        var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 3);
         int WalkTime(int column)
         {
             Assert.Equal(Refusal.None, ActionRules.Start(town.World, strong, Act.WalkTo(SmallTown.At(column, 20))));
