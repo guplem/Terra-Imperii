@@ -332,9 +332,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             return null;
         }
 
-        private bool HasLane(Building place) => _buildings.All(item => item.Building is var other
-            && (place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
-                || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows));
+        private bool HasLane(Building place) => _buildings.All(item => place.Bounds.HasLane(item.Building.Bounds));
 
         private bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;
 

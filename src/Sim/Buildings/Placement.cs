@@ -53,11 +53,7 @@ public static class Placement
         {
             return digs;
         }
-        var (low, high) = land.HeightRange(
-            building.Column * Land.CellSize,
-            building.Row * Land.CellSize,
-            building.Columns * Land.CellSize,
-            building.Rows * Land.CellSize);
+        var (low, high) = HeightRange(land, building);
         if (high - low > kind.MostRise)
         {
             return Refusal.TooSteep;
@@ -73,6 +69,27 @@ public static class Placement
         }
         var things = Lying(world, building, asKnown ? city : null);
         return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
+    }
+
+    /// <summary>The lowest and the highest ground below a building.</summary>
+    public static (int Low, int High) HeightRange(Land land, Building building)
+    {
+        if (building.Slant == null)
+        {
+            return land.HeightRange(building.Column * Land.CellSize, building.Row * Land.CellSize, building.Columns * Land.CellSize, building.Rows * Land.CellSize);
+        }
+        const int step = Land.CellSize / 2;
+        var (low, high, walls) = (int.MaxValue, int.MinValue, building.Walls);
+        for (var aside = -walls.HalfWide; aside <= walls.HalfWide; aside += step)
+        {
+            for (var ahead = -walls.HalfDeep; ahead <= walls.HalfDeep; ahead += step)
+            {
+                var at = walls.Out(aside, ahead);
+                var height = land.HeightAt(at.X, at.Z);
+                (low, high) = (Math.Min(low, height), Math.Max(high, height));
+            }
+        }
+        return (low, high);
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>
@@ -166,6 +183,14 @@ public static class Placement
         }
         if (!other.Kind.Open && !building.Kind.Open)
         {
+            if (other.Slant != null && building.Holds(Doorway.Step(other)))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (building.Slant != null && other.Holds(Doorway.Step(building)))
+            {
+                return Refusal.NoWayIn;
+            }
             if (building.Covers(other.Entrance))
             {
                 return Refusal.BlocksAnEntrance;
@@ -197,6 +222,18 @@ public static class Placement
     }
 
     internal static bool Overlap(Building a, Building b) =>
-        a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
+        a.Slant != null || b.Slant != null ? OverlapAslant(a, b)
+        : a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
         && a.Row < b.Row + b.Rows && b.Row < a.Row + a.Rows;
+
+    // Two houses can stand wall to wall at any angle. A road is as wide as its cells, so no wall may cut one of them.
+    private static bool OverlapAslant(Building a, Building b)
+    {
+        var (one, other) = (a.Bounds, b.Bounds);
+        if (one.Column >= other.Column + other.Columns || other.Column >= one.Column + one.Columns || one.Row >= other.Row + other.Rows || other.Row >= one.Row + one.Rows)
+        {
+            return false;
+        }
+        return a.Kind.Open || b.Kind.Open ? a.Cells().Any(b.Covers) : a.Walls.Overlaps(b.Walls);
+    }
 }

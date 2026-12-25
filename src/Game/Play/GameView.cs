@@ -218,7 +218,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             petals.Fall(place);
             _people.Feast.Begin(place);
         };
-        _play.Turned += turn => placer.Turn = turn;
+        _play.Turned += degrees => placer.Degrees = degrees;
         AddChild(marks);
         yield return part;
         AddChild(new StoneGuide(_play, land));

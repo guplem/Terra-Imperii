@@ -10,7 +10,7 @@ namespace Terra.Sim.Cities;
 /// <param name="name">The name in the league, such as <c>mayor-3</c>.</param>
 public sealed class Mayor(string name)
 {
-    public string Name => name;
+    public string Name { get; private set; } = name;
 
     /// <summary>
     /// How it plans. Without it, the city builds the first thing that is missing, as the first version did. Most numbers
@@ -70,13 +70,23 @@ public sealed class Mayor(string name)
     /// shortest walk. With 0, the mayor counts only the straight line, and that can lead over a river.
     /// </summary>
     public int MostDetour { get; init; }
+
+    /// <summary>It turns its houses a little off the grid, where that closes no more ground.</summary>
+    public bool Leans { get; private set; }
+
+    /// <summary>The next version: the same numbers, and its houses lean.</summary>
+    internal Mayor Leaning(string next)
+    {
+        var mayor = (Mayor)MemberwiseClone();
+        (mayor.Name, mayor.Leans) = (next, true);
+        return mayor;
+    }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
 public static class Mayors
 {
-    /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } =
+    private static readonly Mayor[] Straight =
     [
         new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
         new("mayor-4") { DigsCanals = true, SoilPerPerson = 130, MostDetour = 200 },
@@ -123,7 +133,10 @@ public static class Mayors
     ];
 
     /// <summary>One version for each skill, the easiest first.</summary>
-    public static IReadOnlyList<Mayor> Skills { get; } = [.. All.TakeLast(4)];
+    public static IReadOnlyList<Mayor> Skills { get; } = [.. Straight.TakeLast(4).Select(mayor => mayor.Leaning(mayor.Name.Replace("mayor-5", "mayor-6", StringComparison.Ordinal)))];
+
+    /// <summary>The oldest version comes first.</summary>
+    public static IReadOnlyList<Mayor> All { get; } = [.. Straight, .. Skills];
 
     /// <summary>The version of the usual skill.</summary>
     public static Mayor Now { get; } = Skills[(int)RivalSkill.Normal];

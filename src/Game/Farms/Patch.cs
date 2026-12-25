@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Land;
+using Terra.Sim.Buildings;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 
@@ -16,6 +17,40 @@ internal static class Patch
     // The value of the border. A single cell is then a round place that is a little wider than the cell.
     private const float Border = 0.5f;
 
+    /// <summary>
+    /// The ground below a building. At a slanted one it follows the walls, because its cells would make a stair around them.
+    /// </summary>
+    /// <param name="land">The land below.</param>
+    /// <param name="building">The building.</param>
+    /// <param name="spread">How far a cell reaches, in cells.</param>
+    /// <param name="lift">The height over the ground, in metres.</param>
+    /// <param name="withDoor">The ground before the door too.</param>
+    public static ArrayMesh Below(LandView land, Building building, float spread, float lift, bool withDoor = false)
+    {
+        Cell[] cells = [.. withDoor ? building.Cells().Append(building.Entrance) : building.Cells()];
+        return building.Slant is null ? Over(land, cells, 3, spread, lift) : Over(land, cells, 4, spread, lift, value: Around(building, withDoor));
+    }
+
+    // The same soft border as around the cells, at this distance from the walls.
+    private static Func<float, float, float> Around(Building building, bool withDoor)
+    {
+        const float edge = 0.3f;
+        const float soft = 1.6f;
+        const float step = 1.1f;
+        var turn = Mathf.DegToRad(building.Degrees);
+        var (ahead, aside) = (new Vector2(-Mathf.Sin(turn), Mathf.Cos(turn)), new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)));
+        var middle = new Vector2(building.Middle.X, building.Middle.Z) / 1000;
+        var half = new Vector2(building.Kind.Width, building.Kind.Depth) * Cell / 2;
+        return (x, z) =>
+        {
+            var way = new Vector2(x, z) - middle;
+            var place = new Vector2(way.Dot(aside), way.Dot(ahead));
+            var far = (place.Abs() - half).Max(Vector2.Zero).Length();
+            far = withDoor ? Mathf.Min(far, Mathf.Max(0, place.DistanceTo(new(building.DoorAside / 1000f, half.Y + step)) - step + 0.2f)) : far;
+            return Mathf.Clamp(Border + ((edge - far) / soft), 0, 1.2f);
+        };
+    }
+
     /// <param name="land">The land below.</param>
     /// <param name="cells">The cells to cover.</param>
     /// <param name="steps">The small squares on each side of a cell. More gives softer borders.</param>
@@ -23,9 +58,10 @@ internal static class Patch
     /// <param name="lift">The height over the ground, in metres.</param>
     /// <param name="bump">An extra height for a place, such as a furrow. It gets the value inside too.</param>
     /// <param name="whole">All cells of the shape, when this piece is only a part of it.</param>
+    /// <param name="value">How far a place is inside, for a shape that does not come from the cells.</param>
     public static ArrayMesh Over(
         LandView land, IReadOnlyCollection<Cell> cells, int steps, float spread, float lift, Func<float, float, float, float>? bump = null,
-        IReadOnlyCollection<Cell>? whole = null)
+        IReadOnlyCollection<Cell>? whole = null, Func<float, float, float>? value = null)
     {
         var inside = (whole ?? cells).ToHashSet();
         var around = cells.SelectMany(cell => Around(cell)).ToHashSet();
@@ -40,9 +76,9 @@ internal static class Patch
                 return known;
             }
             var (x, z) = (column * Cell / steps, row * Cell / steps);
-            var value = Value(inside, spread, x, z);
-            places.Add(new(x, land.HeightAt(x, z) + Over(value, lift, bump, x, z), z));
-            colors.Add(new Color(1, 1, 1, Mathf.Clamp(value / (2 * Border), 0, 1)));
+            var deep = value?.Invoke(x, z) ?? Value(inside, spread, x, z);
+            places.Add(new(x, land.HeightAt(x, z) + Over(deep, lift, bump, x, z), z));
+            colors.Add(new Color(1, 1, 1, Mathf.Clamp(deep / (2 * Border), 0, 1)));
             return points[(column, row)] = places.Count - 1;
         }
         foreach (var cell in around)

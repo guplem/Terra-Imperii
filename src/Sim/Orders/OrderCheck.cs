@@ -25,12 +25,13 @@ namespace Terra.Sim.Orders;
 internal static class OrderCheck
 {
     private const int MostUnits = 1_000;
+    private const int FarthestCell = 100_000;
 
     /// <summary>The form of the order: no missing part, no unknown value and no senseless number.</summary>
     public static Refusal Form(Order? order) => order switch
     {
-        PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) ? Refusal.None : Refusal.Malformed,
-        PlaceFarm farm => Known(farm.Type) && farm.Field != null && IsTurn(farm.Turn) ? Refusal.None : Refusal.Malformed,
+        PlaceBuilding place => Known(place.Type) && IsPeople(place.Builders) && IsTurn(place.Turn) && IsSlant(place.Slant, place.Column, place.Row) ? Refusal.None : Refusal.Malformed,
+        PlaceFarm farm => Known(farm.Type) && farm.Field != null && IsTurn(farm.Turn) && IsSlant(farm.Slant, farm.Column, farm.Row) ? Refusal.None : Refusal.Malformed,
         PlaceRoad { Cells.Count: > 0 } road => road.Cells.Count > PlaceRoad.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceCanal { Cells.Count: > 0 } canal => canal.Cells.Count > PlaceCanal.MostCells ? Refusal.TooLarge : Refusal.None,
         PlaceBridge bridge => Known(bridge.Type) && IsTurn(bridge.Turn) ? Refusal.None : Refusal.Malformed,
@@ -154,6 +155,10 @@ internal static class OrderCheck
     private static bool IsPeople(Civilization? people) => people is not { } known || Known(known);
 
     private static bool IsTurn(int turn) => turn is >= 0 and <= 3;
+
+    // The outline of a slanted building needs places that fit in a number, also when they are outside of the land.
+    private static bool IsSlant(Slant? slant, int column, int row) =>
+        slant == null || (slant.IsWell && Math.Abs((long)column) < FarthestCell && Math.Abs((long)row) < FarthestCell);
 
     private static bool IsAmount(int amount) => amount is > 0 and <= MostUnits;
 

@@ -227,7 +227,7 @@ internal static class Duties
             var target = new Entity(duty.Target);
             var isThere = !world.TryGet<Position>(target, out var place) || Reach.At(world, at, target)
                 || (duty.Kind != DutyKind.Attack && !world.Has<Building>(target) && Reach.Near(at, place, Beside));
-            return isThere || !ways.CanReach(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
+            return isThere || !ways.CanComeTo(world, Cell.Of(at), Reach.Goal(world, target)) ? Act.Wait(Rest) : Act.WalkTo(target);
         }
         var post = Post(world, ways, duty.Route[duty.Leg], person);
         if (Reach.Near(at, post, Land.CellSize) || (duty.Kind == DutyKind.Defend && IsAlone(world, person, at, duty.Route[0])))

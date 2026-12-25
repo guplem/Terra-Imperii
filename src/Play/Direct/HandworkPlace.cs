@@ -27,7 +27,7 @@ public sealed partial class Handwork
     private string ToDoor()
     {
         var here = Cell.Of(_at);
-        if (world.TryGet<Resident>(_me, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) && home.Covers(here))
+        if (world.TryGet<Resident>(_me, out var resident) && world.TryGet<Building>(new(resident.Home), out var home) && home.Holds(_at))
         {
             // The body is in the own room. There is no door to look for.
             return "";

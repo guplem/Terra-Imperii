@@ -111,10 +111,9 @@ public sealed class FightSystem(Ways ways) : ISystem
     /// <summary>Walls protect everybody inside.</summary>
     internal static bool IsIndoors(World world, Position at)
     {
-        var cell = Cell.Of(at);
         foreach (var (_, building) in world.All<Building>())
         {
-            if (!building.Kind.Open && building.Covers(cell))
+            if (!building.Kind.Open && building.Holds(at))
             {
                 return true;
             }
@@ -258,7 +257,7 @@ public sealed class FightSystem(Ways ways) : ISystem
     // No way on foot ends in deep water, but the banks around a swimmer are places to attack and to wait.
     private bool CanCome(World world, Cell here, Cell foe) => ways.IsDeep(world, foe) && !ways.IsDeep(world, here)
         ? ways.CanReach(world, foe, here)
-        : ways.CanReach(world, here, foe);
+        : ways.CanComeTo(world, here, foe);
 
     // The soldier goes to the bank, stands at the edge and faces the swimmer.
     private void WaitAtTheWater(World world, Body me, Body foe, Doing? doing, List<Body> bodies)

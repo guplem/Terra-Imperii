@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { firstClaim, inOrder, stateOf, type Issue } from "../../../scripts/lib/next-issue.ts";
+import { firstClaim, inOrder, stateOf, type Issue, isOfAgent } from "../../../scripts/lib/next-issue.ts";
 
 const issue = (number: number, more: Partial<Issue> = {}): Issue => ({
   number,
@@ -62,4 +62,9 @@ test("the first of two claims at the same moment wins, and an old claim does not
   ];
   expect(firstClaim(claims, 4)).toBe(3);
   expect(firstClaim(claims, 3)).toBe(3);
+});
+
+test("an issue with the label for the human check is the idea of an agent", () => {
+  expect(isOfAgent(issue(1, { labels: ["priority: high", "waiting-for-human-check"] }))).toBe(true);
+  expect(isOfAgent(issue(2, { labels: ["priority: high"] }))).toBe(false);
 });

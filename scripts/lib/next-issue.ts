@@ -25,6 +25,11 @@ export function stateOf(issue: Issue, now: number): State {
   return issue.openBlockers > 0 ? "blocked" : "free";
 }
 
+/** An agent created it alone, and the person did not ask for it. */
+export function isOfAgent(issue: Issue): boolean {
+  return issue.labels.includes("waiting-for-human-check");
+}
+
 export type Priority = "high" | "medium" | "low";
 const ranks: readonly Priority[] = ["high", "medium", "low"];
 

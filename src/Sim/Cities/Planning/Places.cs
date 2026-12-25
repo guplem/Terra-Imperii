@@ -70,8 +70,9 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
 
-    private static (Building, Order)? Order(Building? place) =>
-        place is null ? null : (place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn));
+    private (Building, Order)? Order(Building? straight) =>
+        straight is null ? null : (mayor.Leans ? Leaning.Of(world, straight, city) : straight) is var place
+            ? (place, new PlaceBuilding(place.Type, place.Column, place.Row, place.Turn, Slant: place.Slant)) : null;
 
     // People drink and eat each day, so the way to the well counts most. Near water is near enough.
     private int HomeWalk(Building place) =>
@@ -219,8 +220,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         && woods.CanWalk(world, _door, place.Entrance);
 
     // One free cell on each side, so that nobody walks around a long wall of houses.
-    private bool HasLane(Building place) => prospect.Buildings.All(item => item.Building is var other && (other.Kind.Open
-        || Gap(place.Column, place.Columns, other.Column, other.Columns) > 0 || Gap(place.Row, place.Rows, other.Row, other.Rows) > 0));
+    private bool HasLane(Building place) => prospect.Buildings.All(item => item.Building is { Kind.Open: true } || place.Bounds.HasLane(item.Building.Bounds));
 
     /// <summary>The land of nobody else.</summary>
     public bool IsFree(Cell cell) => territory.At(world, cell) is not { } holder || holder == city;

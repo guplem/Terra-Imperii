@@ -22,10 +22,11 @@ public abstract record Order;
 /// <param name="Row">The most northern row.</param>
 /// <param name="Turn">The side of the front.</param>
 /// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
-public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null) : Order;
+/// <param name="Slant">How it leaves the grid, or null when it looks straight to a side.</param>
+public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null, Slant? Slant = null) : Order;
 
 /// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
-public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field, BuildingType Type = BuildingType.Farm) : Order;
+public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field, BuildingType Type = BuildingType.Farm, Slant? Slant = null) : Order;
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
 public sealed record PlaceRoad(CellList Cells) : Order

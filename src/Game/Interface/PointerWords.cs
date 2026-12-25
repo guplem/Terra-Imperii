@@ -160,7 +160,7 @@ internal sealed partial class PointerWords : Control
         _price.Set([GoodLines.Costs(Texts, cost, missing, work: draft.Copies == 0 || (work is null && (!draft.Fits || _placer.HasNoWay)) ? "" : WorkWords.About(Texts, work))]);
         var parts = WorkWords.Parts(Texts, work);
         _wait.Text = string.Join('\n', new[] { parts, missing.Total > 0 ? Texts["missing.wait"] : "" }.Where(text => text.Length > 0));
-        _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[Placer.HasDrag(type) ? "place.help-drag" : "place.help"];
+        _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"];
     }
 
     // A small plate that rises from the place of the order.

@@ -28,6 +28,7 @@ namespace Terra.Game.Play;
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
+/// `--slant=30` (or `mixed`) turns its buildings.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -157,8 +158,16 @@ internal static partial class Demo
         }
     }
 
+    // `--slant=30` turns each building of the scene by so many degrees, and `--slant=mixed` gives each one its own angle.
+    private static int LeanOf(int number) => Arguments.Value("slant") switch
+    {
+        null => 0,
+        "mixed" => new[] { 10, 30, 45, 77, 62, 21 }[((number % 6) + 6) % 6],
+        var degrees => int.Parse(degrees, CultureInfo.InvariantCulture),
+    };
+
     /// <summary>The nearest place to a wish where the building fits.</summary>
-    public static Draft? Near(SimWorld world, BuildingType type, int east, int south, int turn, int farthest = 60)
+    public static Draft? Near(SimWorld world, BuildingType type, int east, int south, int turn, int farthest = 60, int lean = 0)
     {
         var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
         for (var ring = 0; ring <= farthest; ring++)
@@ -166,7 +175,7 @@ internal static partial class Demo
             for (var i = 0; i < Math.Max(1, ring * 8); i++)
             {
                 var (c, r) = OnRing(ring, i);
-                var draft = Draft.At(world, type, new Cell(start.C + east + c, start.R + south + r).Center, turn);
+                var draft = Draft.At(world, type, new Cell(start.C + east + c, start.R + south + r).Center, turn, lean);
                 if (draft.Fits)
                 {
                     return draft;
@@ -186,7 +195,7 @@ internal static partial class Demo
     {
         foreach (var (type, east, south, turn) in wishes)
         {
-            var draft = type == BuildingType.Quarry ? Quarry(world) : Near(world, type, east, south, turn);
+            var draft = type == BuildingType.Quarry ? Quarry(world) : Near(world, type, east, south, turn, lean: LeanOf(east + (3 * south)));
             if (draft is null)
             {
                 Godot.GD.PushWarning($"The scene has no place for {type} near {east}, {south}.");
@@ -241,7 +250,7 @@ internal static partial class Demo
         for (var i = 0; i < 16; i++)
         {
             var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => BuildingType.Well, _ => BuildingType.Hut };
-            if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4) is { } draft)
+            if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4, lean: LeanOf(i)) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);
                 rules.Tick();

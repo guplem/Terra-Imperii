@@ -17,17 +17,17 @@ public static class Reach
         if (world.TryGet<Building>(target, out var building))
         {
             var cell = Cell.Of(from);
-            return cell == building.Entrance || Covers(building, cell);
+            return cell == building.Entrance || Covers(building, from) || Doorway.IsAt(building, from);
         }
         return world.TryGet<Position>(target, out var place)
             && (Near(from, place, Arm) || (Cell.Of(from) is var here && here != Cell.Of(place) && here == Beside(world, place)));
     }
 
     public static bool Inside(World world, Position from, Entity target) =>
-        world.TryGet<Building>(target, out var building) && Covers(building, Cell.Of(from));
+        world.TryGet<Building>(target, out var building) && Covers(building, from);
 
     // Who works on a bridge stands on its bank. Over the water, a person would keep it from closing.
-    private static bool Covers(Building building, Cell cell) => building.Covers(cell) && !Crossings.IsOver(building, cell);
+    private static bool Covers(Building building, Position at) => building.Holds(at) && !Crossings.IsOver(building, Cell.Of(at));
 
     public static bool Near(Position a, Position b, int distance)
     {
@@ -59,7 +59,7 @@ public static class Reach
             }
             if (!building.Kind.Open)
             {
-                return building.Entrance.Center;
+                return building.Holds(place) || building.Slant is null ? building.Entrance.Center : BesideWall(world, building, place);
             }
             // Below the floor of a bridge is water. Nobody could reach the goods there.
             if (Crossings.IsOver(building, cell))
@@ -69,6 +69,25 @@ public static class Reach
         }
         var open = Beside(world, place);
         return open == cell ? place : open.Center;
+    }
+
+    // Outside, but in a cell that the slanted wall cuts. Nobody comes to a pile there, so it lies in the next open cell.
+    private static Position BesideWall(World world, Building building, Position place)
+    {
+        var land = Placement.TheLand(world);
+        var here = Cell.Of(place);
+        var (best, least) = (building.Entrance.Center, long.MaxValue);
+        for (var i = 0; i < 25; i++)
+        {
+            var cell = new Cell(here.C + (i % 5) - 2, here.R + (i / 5) - 2);
+            var (x, z) = ((long)cell.Center.X - place.X, (long)cell.Center.Z - place.Z);
+            if ((x * x) + (z * z) < least && land.Has(cell) && Placement.Ground(land, cell) == Refusal.None
+                && !world.All<Building>().Any(item => !item.Component.Kind.Open && item.Component.Covers(cell)))
+            {
+                (best, least) = (cell.Center, (x * x) + (z * z));
+            }
+        }
+        return best;
     }
 
     // A tree can stand on ground that is too steep to walk on. The land promises an open cell beside it.
@@ -116,6 +135,13 @@ public static class Reach
     internal static Position Spot(Building building, Entity person)
     {
         const int wall = 700;
+        if (building.Slant != null)
+        {
+            var (wide, deep) = (building.Kind.Width * Land.CellSize, building.Kind.Depth * Land.CellSize);
+            // Behind the middle, where nobody stands in the way from the door.
+            return building.Walls.Out(
+                wall + (person.Id * 613 % (wide - (2 * wall))) - (wide / 2), wall + (person.Id * 1_931 % ((deep / 2) - wall)) - (deep / 2));
+        }
         var (width, depth) = (building.Columns * Land.CellSize, building.Rows * Land.CellSize);
         return new(
             (building.Column * Land.CellSize) + wall + (person.Id * 613 % (width - (2 * wall))),

@@ -59,7 +59,7 @@ internal sealed partial class Robot
         switch (words[0])
         {
             case "hold":
-                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on.
+                // `hold W 9 V 2`: the key V comes after 2 seconds, and the body goes on. `hold R 1 to ground:4,5`: the mouse goes there.
                 await Hold(words);
                 return true;
             case "aim":
@@ -145,18 +145,6 @@ internal sealed partial class Robot
             Input.ParseInputEvent(new InputEventMouseMotion { Position = _mouse, GlobalPosition = _mouse, Relative = pixels / parts, ScreenRelative = pixels / parts });
             await Frames(1);
         }
-    }
-
-    // Holds a key. Another one can come in the middle.
-    private async Task Hold(string[] words)
-    {
-        var held = Press(words[1], 2, Number(words[2]));
-        if (words is [_, _, _, var other, var after])
-        {
-            await Seconds(Number(after));
-            await Press(other, 2);
-        }
-        await held;
     }
 
     // Turns to a thing.

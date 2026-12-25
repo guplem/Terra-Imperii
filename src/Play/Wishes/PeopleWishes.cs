@@ -236,8 +236,6 @@ public static class PeopleWishes
         private bool IsOurs(Cell cell) => _territory.At(world, cell) is null or Ownership.FirstCity;
 
         // One free cell between two buildings, so nobody loses the way.
-        private static bool HasLane(Building place, Building other) =>
-            place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
-            || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+        private static bool HasLane(Building place, Building other) => place.Bounds.HasLane(other.Bounds);
     }
 }

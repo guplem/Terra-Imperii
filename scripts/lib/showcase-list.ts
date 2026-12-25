@@ -266,6 +266,13 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
+    name: "angles",
+    // Each house of the village has its own angle, and the people go in by the doors.
+    options: ["--scene=hamlet", "--slant=mixed", "--citizens=30", "--time=16.8", "--play-for=60"],
+    steps: ["look Store", "view Store 46 30 36", "wait 3"],
+  },
+  {
+    ...picture,
     name: "canal",
     // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
     options: ["--map=alexandria", "--time=16.8", "--season=0.3", "--play-for=100"],

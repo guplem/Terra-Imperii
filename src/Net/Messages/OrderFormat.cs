@@ -29,8 +29,15 @@ internal static class OrderFormat
     {
         switch (order)
         {
+            case PlaceBuilding { Slant: { } slant } place:
+                Start(to, 32, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders), slant.Degrees, slant.East, slant.South);
+                break;
             case PlaceBuilding place:
                 Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders));
+                break;
+            case PlaceFarm { Slant: { } slant } farm:
+                Start(to, 33, (int)farm.Type, farm.Column, farm.Row, farm.Turn, slant.Degrees, slant.East, slant.South);
+                Cells(to, farm.Field);
                 break;
             case PlaceFarm farm:
                 Start(to, 2, (int)farm.Type, farm.Column, farm.Row, farm.Turn);
@@ -171,9 +178,13 @@ internal static class OrderFormat
             29 => new FixShelf(from.Int(), Known<Good>(from), from.Int(), from.Int(), from.Count(1) == 1),
             30 => new FreeShelf(from.Int(), Known<Good>(from), from.Count(1) == 1),
             31 => new FixJob(from.Int(), from.Count(1) == 1),
+            32 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
+            33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
+
+    private static Slant SlantOf(ByteReader from) => new(from.Int(), from.Int(), from.Int());
 
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
 

@@ -34,7 +34,7 @@ internal sealed partial class PlayState
         Hold(wish.Build);
         Suggested = wish.Place;
         camera.GoTo(Metres(wish.Place));
-        Turned?.Invoke(wish.Place.Turn);
+        Turned?.Invoke(wish.Place.Degrees);
     }
 
     /// <summary>Goes to the thing that the people got.</summary>

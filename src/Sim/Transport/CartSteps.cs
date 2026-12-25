@@ -72,7 +72,10 @@ internal static class CartSteps
     private static Act ToPoles(World world, Ways ways, Entity person, Entity cart, Carrier carrier)
     {
         var at = world.Get<Position>(person);
-        return at == carrier.Poles ? Act.TakePoles(cart)
+        // Beside a slanted wall, nobody walks to the exact place.
+        var isThere = at == carrier.Poles
+            || (Cell.Of(at) == Cell.Of(carrier.Poles) && !ways.Walls(world, Cell.Of(at)).IsEmpty && Reach.Near(at, carrier.Poles, Reach.Arm));
+        return isThere ? Act.TakePoles(cart)
             : ways.CanReach(world, Cell.Of(at), Cell.Of(carrier.Poles)) ? Act.WalkTo(carrier.Poles)
             : new Act(Deed.Walk);
     }

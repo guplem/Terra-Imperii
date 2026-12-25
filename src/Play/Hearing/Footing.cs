@@ -28,11 +28,10 @@ public static class Footings
     /// <param name="water">The depth of the water that the player sees there, in metres, also in a canal.</param>
     public static Footing Of(World world, Position at, float snow, float water)
     {
-        var cell = Cell.Of(at);
         foreach (var (entity, building) in world.All<Building>())
         {
             // A road can lie over a canal as a bridge. The water in it counts below, because the rules fill it before the eye sees it.
-            if (building.Role != Role.Canal && building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
+            if (building.Role != Role.Canal && building.Holds(at) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
                 return Floor(building);
             }

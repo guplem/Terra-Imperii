@@ -19,8 +19,8 @@ public static class Waiting
     [
         .. orders.Select(order => order switch
         {
-            PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn), new([]), Refusal.None, []),
-            PlaceFarm farm => new Draft(Culture.Plan(world, farm.Type, farm.Column, farm.Row, farm.Turn), farm.Field, Refusal.None, []),
+            PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn) with { Slant = place.Slant }, new([]), Refusal.None, []),
+            PlaceFarm farm => new Draft(Culture.Plan(world, farm.Type, farm.Column, farm.Row, farm.Turn) with { Slant = farm.Slant }, farm.Field, Refusal.None, []),
             PlaceBridge bridge => new Draft(Crossings.Plan(world, bridge.Type, bridge.From, bridge.Turn), new([]), Refusal.None, []),
             PlaceRoad road => new Draft(Culture.First(world, Role.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
             PlaceCanal canal => new Draft(Culture.First(world, Role.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
@@ -55,7 +55,14 @@ public static class Waiting
             return ground.Overlaps(taken) ? draft with { Reason = Refusal.SomethingInTheWay }
                 : ground.Overlaps(doors) ? draft with { Reason = Refusal.BlocksAnEntrance } : draft;
         }
-        return ground.Overlaps(taken) || taken.Contains(draft.Building.Entrance) && !IsRoad(waiting, draft.Building.Entrance)
+        if (waiting.Any(other => HasDoor(other) && other.Building.Overlaps(draft.Building)))
+        {
+            return draft with { Reason = Refusal.SomethingInTheWay };
+        }
+
+        // Two slanted walls that touch both close the cells below them, so for two houses the walls decide.
+        var free = waiting.Where(HasDoor).SelectMany(other => other.Building.Slant is null && draft.Building.Slant is null ? [] : other.Building.Cells()).ToHashSet();
+        return ground.Except(free.Except(draft.Cells)).Any(taken.Contains) || taken.Contains(draft.Building.Entrance) && !IsRoad(waiting, draft.Building.Entrance)
             ? draft with { Reason = Refusal.SomethingInTheWay }
             : ground.Overlaps(doors) ? draft with { Reason = Refusal.BlocksAnEntrance } : draft;
     }

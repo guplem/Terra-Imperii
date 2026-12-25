@@ -4,6 +4,8 @@
 - This folder is the Roman set. Each other civilization has a folder with its own `AGENTS.md`, such as `egypt/`, `carthage/` and `celts/`. The rules below count for all of them.
 - `bun run models [name]` writes `src/Game/Buildings/Models/<name>.glb`. The same script always gives the same file. Commit both.
 - **Look at each change.** Run `bun run blender -b --factory-startup -P art/buildings/preview.py -- <name> outside open near inside stages`. Open the pictures in `captures/`. The view `street` shows all buildings together.
+- **Begin humble.** The first building of each work is small, and of mud, straw and wood. Stone, great size and rich ornament belong to later stages, so that the player sees the progress.
+- **Each thing in a room has a use there.** Draw no bed where nobody sleeps, and no tool that nobody takes. The player goes in and tries to use what is there.
 - In a script, the front looks to -y and z is up. In Godot, the front looks to +Z.
 - **Objects:** `Body`, `Roof` (the game hides it to show the rooms), `Interior`, `Flame` (each flame of a fire: the game hides it while the fire is out) and `Stage1` to `Stage3`. The end walls of a roof belong to `Roof`. `Interior` holds only small things, so the game can hide it from far away. Put a part that shows through an opening into `Body`, inside `with b.indoors():`.
 - **Markers:** `Door`, `Store`, `Work1` and up, `Bed1` and up. A person at a marker looks to its +Z. `Window1` and up are the middles of the windows. The scale is the size of the hole, and the game lights it at night. The test walks from `Door` to each marker except the beds. Its steps are 0.35 m at most, and a person has no room beside a bench that is higher than 0.4 m.

@@ -98,6 +98,7 @@ A job has a target. The target is a place or another entity. [P]
 - With Shift, a person gets several orders, one after another, and the player sees them. [P] (#341)
 - The key F follows a person or a thing until the player moves the camera or presses F again. [P] The zoom and the turn do not end it. [A] (#309)
 - A building can stand at any angle. A tap on the key R turns it in fixed steps, and a hold turns it freely. [P] The step is 45 degrees. [A] (#324, #332)
+- The first village and the computer cities turn their houses a little off the grid, at most 9 degrees, and only where it closes no more ground. [A] (#324)
 - The player can change each key, the loudness of each kind of sound, and the size of the letters. [P]
 - Esc, the arrows, 1 to 9 and the mouse stay as they are. A key that has another use can swap with it. [A]
 
@@ -147,6 +148,7 @@ A job has a target. The target is a place or another entity. [P]
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
+- The way is slow: the first brick house comes after about two hours, and iron after about three to four. [A] (#352, #356)
 - The first farm is a ploughed field with a chest or a small roof. Later farms are larger and have more land. [P] (#340)
 - A first temple can be of wood. A temple of stone takes time to earn. [P] (#346)
 - Better buildings hold more people, more goods or more work. The best ones wait for knowledge. [P] (#346, #352)
@@ -487,7 +489,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is a fixed automatic camera trip inside the game. It also works as a trailer. It measures the frames per second (FPS). [P] It goes through a town with a grown neighbor, as in a long game. [A]
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
-- The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
+- The guide `docs/speed.md` uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
 - The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)
@@ -532,7 +534,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The game does not start with Windows. [A, approved by the person]
 - The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
 - The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
-- The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
+- The web page says what the game is, and it is a showcase of the features that make this game special, new or curious, or that make somebody want to play. Each has a film from the real game, made by one command. A change that makes something on the page false repairs it. From time to time, an important new feature gets a place. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 
 ## Order of work

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "lefthook install || true",
+    "prepare": "lefthook install || true; bun scripts/sync-skills.ts",
     "setup": "bun scripts/setup.ts",
     "new-release-key": "bun scripts/new-release-key.ts",
     "godot": "bun scripts/run-tool.ts godot",

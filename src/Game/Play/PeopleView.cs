@@ -392,8 +392,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     private float? Under(Vector2 at) =>
         city.Views.Values.FirstOrDefault(view => IsInside(view, at)) is { } around ? around.Position.Y + 0.12f : null;
 
-    private static bool IsInside(BuildingView view, Vector2 at) =>
-        view.Building.Covers(new((int)(at.X / 2), (int)(at.Y / 2)));
+    private static bool IsInside(BuildingView view, Vector2 at) => view.Holds(at);
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 }

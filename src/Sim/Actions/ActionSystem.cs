@@ -243,12 +243,13 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         var building = world.Get<Building>(new(act.Target));
-        if (building.Covers(Cell.Of(world.Get<Position>(person))))
+        if (building.Holds(world.Get<Position>(person)))
         {
-            return !Step(world, person, Reach.Spot(building, person), CostMap.Flat);
+            var hall = Doorway.Within(building, world.Get<Position>(person));
+            return !Step(world, person, hall ?? Reach.Spot(building, person), CostMap.Flat) || hall != null;
         }
         // Through the door, not through the wall.
-        Step(world, person, building.Door.Center, CostMap.Flat);
+        Step(world, person, Doorway.In(building, world.Get<Position>(person)), CostMap.Flat);
         return true;
     }
 
@@ -260,8 +261,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         var from = world.Get<Position>(person);
-        var isBuilding = world.Has<Building>(target);
-        if (act.Target != 0 && !isBuilding && Reach.Near(from, world.Get<Position>(target), Reach.Arm - 400))
+        var place = act.Target == 0 ? act.Place! : world.Has<Building>(target) ? null : world.Get<Position>(target);
+        if (act.Target != 0 && place != null && Reach.Near(from, place, Reach.Arm - 400))
         {
             return false;
         }
@@ -272,22 +273,26 @@ public sealed class ActionSystem(Ways ways) : ISystem
         }
         var led = Carriers.Led(world, person);
         var roads = Carriers.WaysOf(world, ways, person);
+        var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, Cell.Of(from)));
+        var here = roads.StartOf(from);
         var goal = act.Target == 0 ? Cell.Of(act.Place!) : Reach.Goal(world, target);
-        var here = Cell.Of(from);
-        var cost = Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, roads, person, here));
+        if (led == null && roads.OutOfSlant(from) is { } outside)
+        {
+            Step(world, person, outside, cost);
+            return true;
+        }
         if (led == null && SwimRules.On(world, roads, person, here, goal) is { } swim)
         {
             Swim(world, person, here, swim, cost);
             return true;
         }
-        if (!roads.CanReach(world, here, goal))
+        if (!roads.CanReach(world, here, goal) && (goal = roads.EndOf(goal)) is var end && !roads.CanReach(world, here, end))
         {
             return false;
         }
         if (here == goal)
         {
-            var end = act.Target == 0 ? act.Place! : isBuilding || goal != Cell.Of(world.Get<Position>(target)) ? Spot(goal, person, led) : world.Get<Position>(target);
-            return !Pull(world, roads, person, led, end, cost);
+            return !Pull(world, roads, person, led, place != null && goal == Cell.Of(place) ? place : Spot(goal, person, led), cost);
         }
         Pace(world, roads, person, led, here, goal, cost);
         return true;
@@ -342,7 +347,14 @@ public sealed class ActionSystem(Ways ways) : ISystem
             world.Set(person, side);
             return false;
         }
-        return Step(world, person, to, cost);
+        var from = world.Get<Position>(person);
+        if (!roads.HasWalls(from))
+        {
+            return Step(world, person, to, cost);
+        }
+        var isThere = Step(world, person, roads.Beside(world, to, Stride.Shoulder), cost);
+        Stride.KeepOff(world, roads, person, from, cost);
+        return isThere;
     }
 
     // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is

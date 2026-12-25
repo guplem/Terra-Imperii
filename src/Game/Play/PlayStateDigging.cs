@@ -22,7 +22,7 @@ internal sealed partial class PlayState
         if (Ground.Nearest is { } place)
         {
             camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
-            Turned?.Invoke(place.Turn);
+            Turned?.Invoke(place.Degrees);
         }
     }
 }

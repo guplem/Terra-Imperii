@@ -68,14 +68,19 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         Role.Road => new PlaceRoad(Cells),
         Role.Canal => new PlaceCanal(Cells),
         _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn),
-        Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type),
-        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders),
+        Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type, Building.Slant),
+        _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders, Building.Slant),
     };
 
     /// <summary>A building with its middle at the pointer.</summary>
-    public static Draft At(World world, Design design, Position spot, int turn)
+    /// <param name="world">The world.</param>
+    /// <param name="design">What the city builds.</param>
+    /// <param name="spot">The place of the pointer.</param>
+    /// <param name="turn">The side of the front.</param>
+    /// <param name="lean">The degrees on top of this side, from 0 to 89. A road, a canal and a bridge stay on the grid.</param>
+    public static Draft At(World world, Design design, Position spot, int turn, int lean = 0)
     {
-        var building = Centered(world, design, spot, turn);
+        var building = Leaning(Centered(world, design, spot, turn), spot, (turn * 90) + lean);
         return building.Role switch
         {
             Role.Road => Road(world, Cell.Of(spot), Cell.Of(spot)),
@@ -111,12 +116,15 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
             .First();
     }
 
-    /// <summary>A farm at the start of the drag. Its front turns to the pointer, and its field grows that way.</summary>
-    public static Draft Farm(World world, BuildingType type, Position start, Position spot)
+    /// <summary>
+    /// A farm at the start of the drag. Its front turns to the pointer, and its field grows that way. The four sides lean by
+    /// the angle that the player chose.
+    /// </summary>
+    public static Draft Farm(World world, BuildingType type, Position start, Position spot, int lean = 0)
     {
         var (east, south) = (spot.X - start.X, spot.Z - start.Z);
         var turn = Math.Abs(east) > Math.Abs(south) ? (east > 0 ? 3 : 1) : south > 0 ? 0 : 2;
-        var building = Centered(world, type, start, turn);
+        var building = Leaning(Centered(world, type, start, turn), start, Toward(east, south, turn, lean));
         var goal = Cell.Of(spot);
         var length = Math.Max(Math.Abs(goal.C - building.Entrance.C), Math.Abs(goal.R - building.Entrance.R));
         var count = Math.Clamp(length * 7, LeastField, Farms.MostCells);
@@ -180,6 +188,23 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
 
     private static long OffLine(Cell from, Cell to, Cell at) =>
         Math.Abs(((long)(to.C - from.C) * (at.R - from.R)) - ((long)(to.R - from.R) * (at.C - from.C)));
+
+    // The nearest of the four leaning sides to the way of the drag.
+    private static int Toward(long east, long south, int turn, int lean)
+    {
+        if (lean == 0)
+        {
+            return turn * 90;
+        }
+        var way = Math.Atan2(-east, south) * 180 / Math.PI;
+        return Enumerable.Range(0, 4).Select(side => (side * 90) + lean).MinBy(angle => Math.Abs(Math.IEEERemainder(way - angle, 360)));
+    }
+
+    private static Building Leaning(Building building, Position spot, int degrees) =>
+        degrees % 90 == 0 || building.Kind.Open ? building : building.StandAt(new(Quarter(spot.X), Quarter(spot.Z)), degrees);
+
+    // Aslant, the grid of the cells says nothing. Small steps are enough for a hand.
+    private static int Quarter(int at) => (at + 125) / 250 * 250;
 
     private static Building Centered(World world, Design design, Position spot, int turn)
     {

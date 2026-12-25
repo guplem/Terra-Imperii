@@ -51,8 +51,8 @@ expect paused
 key B
 key Q
 key R
-# The panel of a person covers the place beside the start, so the hut goes to the right.
-click place:Hut:18,10
+# The panel of a person covers the place beside the start, so the hut goes to the right and farther away.
+click place:Hut:24,-6
 key Space
 until site:Hut 3
 key KpAdd

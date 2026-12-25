@@ -1,80 +1,58 @@
 ---
 name: create-issue
-description: Create a clear GitHub issue that an agent can implement later. Use when asked to create, file or open an issue, or when work needs an issue.
+description: Create a clear GitHub issue that an agent can implement later. Use when the person asks to create, file or open an issue, or when work on a change meets something larger that must wait.
 ---
 
 # Create an issue
 
-An issue states a clear goal. It also shows which parts the person decided and which parts an agent chose, so an implementer and a reviewer can trace each rule to its source.
+An issue states a goal, and it shows which parts the person decided and which parts an agent chose. An agent that knows only this repository must be able to do it.
 
-## Does it earn an issue?
+## 1. Does it earn an issue?
 
-The person asked for this (25 December 2026): the list of open work must become shorter, and only things that are worth the time get an issue. A request of the person always earns one. For each other finding, take the first line that fits:
+A request of the person always does. The person wants a short list with only work that is worth the time. So for each thing that you found yourself, take the first line that fits:
 
-1. **You can repair it in the change that you make now:** repair it there.
-2. **A player would not notice it, or it helps only the tools or a measurement:** leave it. Say it in one line in the pull request.
-3. **A small fault that a player sees:** add one line to the open list of small faults (search for "one cleaning round"). Say where it is and how to see it. When no such list is open, create one.
-4. **It belongs to the goal of an open issue:** add it to that issue.
-5. **Only what is left gets its own issue:** the game stops or loses the work of the player, or a promise of `docs/product.md` is missing and no issue holds it.
+1. **You can repair it in the change that you make now,** in less than about an hour: repair it there. A failing check always belongs here, also a test that fails by chance.
+2. **A player would not notice it,** or it helps only the tools: leave it. Say it in one line in the PR.
+3. **A small fault that a player sees:** add one line to the open list of small faults (search for "one cleaning round"), with the place and how to see it. When no such list is open, create one.
+4. **It belongs to the goal of an open issue:** add it there.
+5. **Only the rest gets an issue:** it needs some hours or a decision, and a player gains much by it, or the game stops or loses work.
 
-When more than 60 issues are open, close or join one before you create one.
+When more than 60 issues are open, join or close one before you create one.
 
-## Steps
+## 2. Prepare
 
-1. **Research first.** Read the related code, docs and issues, so the issue names the real files and behavior. When the request depends on an outside tool or service, read its current documentation. Tell the person what is possible before you ask what they want.
-2. **Look for a duplicate.** Search open and closed issues by meaning, not only by the exact words. Prefer to reopen or comment on a matching issue.
-3. **Find the gaps, then sort them.** List every open choice, missing fact and point that does not fit the code or the rules. Then sort each one:
-   - **Settled by the code, the docs or the project goals with high confidence:** decide it yourself. Do not spend the person's time on it. Write it as an assumption, and name its source, such as a rule in `AGENTS.md` or a pattern in the code.
-   - **A conflict with the code that would break the goal,** such as a rule that the change breaks: write it in the issue, so the implementer does not miss it.
-   - **A choice that changes what the person gets:** interview the person when they are there. See [Interview the person](#interview-the-person). When nobody is there, choose the most likely meaning, and write it as an assumption.
-   - **A choice where the goal is reached either way:** do not ask, and do not write it. The implementer decides it in the plan of `make-change`.
-4. **Split the work.** Make one issue for each result that a person can check alone. When an issue must wait for another one, write "Blocked by #N" near its top, and set a GitHub "blocked by" link.
-5. **Write the title.** Start it with the type, then say the result in plain words:
-   - `Bug:` something does not work as it should.
-   - `Feature:` a new capability.
-   - `Improvement:` a better version of something that exists.
-   - `Task:` other work, such as a refactor, a chore or a setup step.
-6. **Write the body.** Leave out a section that has nothing in it.
-   - Start with one line that summarizes the issue.
-   - **Context:** what happens now, why it matters, and the related files and issues. Check in the code each file, function and behavior that you name. For a bug, give the steps to reproduce it. Write a suspected cause as a guess, never as a fact.
-   - **What the person decided:** only what the person said or confirmed, in their meaning.
-   - **Assumptions, written by an agent. Check them:** each choice that you made or inferred. Include each proposal that the person did not reject but did not choose.
-   - **Proposed solution:** only when the person proposed one.
-   - **Notes for the implementer:** each conflict with the code that would break the goal.
-   - **Done when:** behavior that a person can see, not implementation steps. Cover the goal, each decision, and each assumption that changes what the person gets. Name a front end only when it has the feature.
-7. **Add labels.** Add `waiting-for-human-check` when an agent wrote the issue. Add `requires-human-intervention` when only a person can do the next step. Add `later` when the person wants it after other work. Add one priority, and no other label.
-   - **Priority** says what the game loses when this is never made. The least important work must be what stays out.
-     - `priority: high`: without it, the game is not the one that `docs/product.md` promises, much other work waits for it, or it stops the agents.
-     - `priority: medium`: the game becomes clearly better.
-     - `priority: low`: nice, but a player would not miss it.
-     - Compare it with the open ones: about a quarter is high. When all are high, none is. An issue is at least as important as each issue that waits for it, except the last look before a version.
-     - A priority that the person named wins. Write in the issue that it is theirs.
-   - **When it must wait for another issue,** tell GitHub, not only the text: `gh api -X POST repos/guplem/Terra-Imperii/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/guplem/Terra-Imperii/issues/<blocker> --jq .id)`. It becomes free by itself when the other one closes. Mark only a real block. Two issues that touch the same file can go on together.
-8. **Review each issue.** Do this step for every issue.
-   - Read the issue again yourself, against the code and the decisions. Check each reference to another issue.
-   - Start 2 sub-agents for each issue: 1 mid-tier and 1 top-tier. A top-tier sub-agent uses a strong general model of your own vendor, such as Claude Opus or GPT Sol, not a special top model such as Claude Fable or GPT Astra. A mid-tier sub-agent uses a mid-size model of that vendor. Give both sub-agents only the issue number and each decision, with the answers that led to it. Do not give them your reasoning: they read the issue and the code by themselves. They change nothing, and they report:
-     - a decision that is missing, wrong or contradicted;
-     - an assumption that the issue shows as a decision of the person;
-     - a claim about the code that is not true;
-     - a gap that leaves the goal or a decision unclear;
-     - a conflict with the code that would break the goal and that the issue does not name;
-     - a "Done when" item that is missing or that a person cannot see.
+1. Read the code, the docs and the issues that it touches. Look for a duplicate by meaning, also in the closed ones.
+2. Find the wish behind the words, and the other places where it is true.
+3. Sort each open choice:
+   - **The code or the product brief answers it:** decide it, and name the source.
+   - **It changes what the person gets:** ask, when somebody can answer. Ask one question at a time, as a concrete case: "X happens. Should Y happen?" Offer real answers. Stop when the answers no longer surprise you. When nobody can answer, choose what the person most likely wants.
+   - **The goal is reached either way:** leave it to the implementer, and do not write it.
+4. Make one issue for each result that somebody can check alone. Two wishes that need the same system are one issue. A piece that is too large for one agent becomes two.
 
-     They do not ask to settle a choice where the goal is reached either way.
+## 3. Write
 
-   - Judge each finding against the code and the decisions. Fix each valid finding in the issue.
-   - Ask the person about each finding that changes what they want.
-   - Name the assumptions that matter most, so the person checks them first.
+**Title:** `Bug:`, `Feature:`, `Improvement:` or `Task:`, and then the result in plain words.
 
-## Interview the person
+**Body,** without the parts that have nothing in them:
 
-- Ask only about a choice that changes what the person gets. When the goal is reached either way, do not ask. A request with no such choice needs no interview.
-- Ask one question at a time.
-- Make each question a concrete case: "X happens. Should Y happen?" Put all the context in the question. The person answers yes, no, maybe or "I do not know", with no special knowledge.
-- Choose each question from the earlier answers.
-- After "maybe" or "I do not know", do not ask the same question with more detail. Find what the answer depends on, and ask about that.
-- Test each rule that you think you found. Ask a new case where the rule predicts the answer. Decide the expected answer before you ask, but do not show it. When the person answers differently, the rule is wrong: find out why.
-- Check each important point at least twice, in different ways.
-- Answer each question that the person asks before you continue.
-- When the person says that a point does not matter, decide it yourself, and write it as an assumption.
-- Stop when the answers no longer surprise you. List the rules in plain words, each with the answers that led to it. Ask the person to confirm them before you create the issues.
+- One line that says what the player gets.
+- **Context:** what happens now and why it matters, with true files and issues. A bug has the steps to see it. A cause that you did not prove is a guess, and you say so.
+- **What the person decided:** only what the person said, in their meaning.
+- **Assumptions, written by an agent. Check them:** each choice that you made.
+- **Notes for the implementer:** what in the code would break the goal.
+- **Done when:** what somebody can see at the end, not steps of the work. Cover each decision.
+
+## 4. Labels and order
+
+- **Origin:** `waiting-for-human-check` only when an agent creates the issue by its own idea. When the person asked for it, leave the label out, also when an agent wrote the text. `make-change` can then take only the issues of the person.
+- **One priority,** by what the game loses without it:
+  - `priority: high`: the game is not the one that `docs/product.md` promises, or much other work waits for it.
+  - `priority: medium`: the game becomes clearly better.
+  - `priority: low`: nice, but a player would not miss it.
+  - About a quarter is high. When all are high, none is. The words of the person win over this.
+- `requires-human-intervention` when only the person can do the next step. `later` when it must wait for a later time of the project.
+- **A real block** goes into GitHub, not only into the text: `gh api -X POST repos/guplem/Terra-Imperii/issues/<n>/dependencies/blocked_by -F issue_id=$(gh api repos/guplem/Terra-Imperii/issues/<blocker> --jq .id)`. Two issues that touch the same file do not block each other.
+
+## 5. Check it
+
+Read the issue again against the code and the words of the person. For a large one, let one sub-agent read only the issue and the code. It looks for a missing or wrong decision, an assumption that looks like a decision of the person, and a false claim about the code. Correct what is valid. Then tell the person the assumptions that matter most.

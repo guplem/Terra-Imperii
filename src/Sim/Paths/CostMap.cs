@@ -18,7 +18,7 @@ public enum Travel : byte
 }
 
 /// <summary>The cost to go over each cell: 0 is closed, 10 is flat grass for the feet, 6 is a road.</summary>
-internal sealed class CostMap
+internal sealed partial class CostMap
 {
     public const int Flat = 10;
     public const int Highest = 40;
@@ -109,7 +109,7 @@ internal sealed class CostMap
                 return next;
             }
         }
-        return cell;
+        return IsSoft(cell) ? NearestOpen(cell) : cell;
     }
 
     /// <summary>From one cell to a cell beside it. A person on closed ground can always leave it.</summary>
@@ -130,7 +130,7 @@ internal sealed class CostMap
     }
 
     // The exit of the door is outside, and the exit of each other cell of the building is the door.
-    private int DoorOf(int cell) => Exit(cell) is var exit && Exit(exit) != exit ? exit : cell;
+    private int DoorOf(int cell) => _sills.TryGetValue(cell, out var door) ? door : Exit(cell) is var exit && Exit(exit) != exit ? exit : cell;
 
     /// <summary>Deep water with no floor over it. Feet can only swim there.</summary>
     public bool IsDeep(int cell) => _cost[cell] == 0 && _land[cell] == 0 && !_exits.ContainsKey(cell) && _ground.IsDeep((cell % Width) - Ring, (cell / Width) - Ring);
@@ -200,6 +200,7 @@ internal sealed class CostMap
         var next = _next;
         _land.CopyTo(next, 0);
         _exits.Clear();
+        StartSlants();
         foreach (var (entity, building) in world.All<Building>())
         {
             if (entity == without)
@@ -223,6 +224,11 @@ internal sealed class CostMap
             }
             if (!Construction.IsClear(world, entity))
             {
+                continue;
+            }
+            if (building.Slant != null)
+            {
+                _slanted.Add(building);
                 continue;
             }
             foreach (var cell in building.Cells())
@@ -250,6 +256,7 @@ internal sealed class CostMap
                 next[Index(Cell.Of(at))] = 0;
             }
         }
+        CloseSlants(next);
         List<OldCost> changed = [];
         for (var i = 0; i < next.Length; i++)
         {

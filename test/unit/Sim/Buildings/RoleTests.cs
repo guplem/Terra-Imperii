@@ -12,7 +12,7 @@ public sealed partial class RoleTests
     // The tables, and the few rules about one special building, each with its reason.
     private static readonly string[] Permitted =
     [
-        "Civilizations/Peoples/", "Knowledge/PieceKinds.cs", "Buildings/BuildingKinds.cs",
+        "Civilizations/Peoples/", "Knowledge/PieceKinds.cs", "Buildings/BuildingKinds.cs", "Buildings/Doors.cs",
         "Achievements/AchievementKinds.cs", // The city of brick is about this one house.
         "Orders/Order.cs", // The usual farm of an order that names none.
     ];

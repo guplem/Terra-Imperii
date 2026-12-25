@@ -77,7 +77,7 @@ internal sealed partial class BuildingView : Node3D
         _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
-        var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Turn)), new(middle.X / 1000f, 0, middle.Z / 1000f));
+        var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Degrees)), new(middle.X / 1000f, 0, middle.Z / 1000f));
         Transform = turned with { Origin = turned.Origin + (Vector3.Up * Masonry.Floor(land, turned, Model.Ground)) };
         var walls = Model.Ground.Grow(-0.35f);
         if (Masonry.Drop(land, Transform, walls) > LeastBase)
@@ -109,6 +109,9 @@ internal sealed partial class BuildingView : Node3D
     public bool IsForeign { get; }
 
     public BuildingModel Model { get; }
+
+    /// <summary>The place, in metres, is between the walls.</summary>
+    public bool Holds(Vector2 at) => Building.Holds(new(Mathf.FloorToInt(at.X * 1000), Mathf.FloorToInt(at.Y * 1000)));
 
     /// <summary>True shows the inside.</summary>
     public bool IsOpen { get; set; }
@@ -274,7 +277,7 @@ internal sealed partial class BuildingView : Node3D
     // this ground stays well below them.
     private static MeshInstance3D Yard(LandView land, Paints paints, Building building) => new()
     {
-        Mesh = Patch.Over(land, [.. building.Cells()], 3, 1.12f, 0.025f),
+        Mesh = Patch.Below(land, building, 1.12f, 0.025f),
         MaterialOverride = paints.Yard,
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         TopLevel = true,

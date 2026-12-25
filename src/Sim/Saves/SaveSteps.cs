@@ -192,10 +192,18 @@ internal static class SaveSteps
                 saved.AddField("Terra.Sim.Lives.LifeLine", "Place", _ => null);
             }
         },
+
+        // 31: a building can stand aslant. All older ones look straight to one side.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Buildings.Building", "Slant", null);
+            Add(saved, "Terra.Sim.Orders.PlaceBuilding", "Slant", null);
+            Add(saved, "Terra.Sim.Orders.PlaceFarm", "Slant", null);
+        },
     ];
 
     // Not each old save has the kind.
-    private static void Add(SavedWorld saved, string kind, string field, object value)
+    private static void Add(SavedWorld saved, string kind, string field, object? value)
     {
         if (saved.Kinds.Any(known => known.Name == kind))
         {

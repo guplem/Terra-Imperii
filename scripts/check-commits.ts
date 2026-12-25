@@ -36,7 +36,7 @@ function main(): number {
     console.error(
       'These titles are not conventional commits, such as "feat(logistics): add ox carts" or "fix!: change the save format".',
     );
-    console.error("The release version is computed from them. Follow the write-commit skill.");
+    console.error('The release version is computed from them. Read "Commits" in the skill make-change.');
     for (const line of bad) console.error(`  ${line}`);
     return 1;
   }

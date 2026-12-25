@@ -145,12 +145,12 @@ internal sealed class BuildingModel
 
     private Faces FacesOf(string part) => new([.. _parts[part].GetFaces().Select(corner => Fit * corner)]);
 
-    /// <summary>The turn around the vertical axis for a side of the front: south, west, north or east.</summary>
-    public static float Angle(int turn) => turn switch
+    /// <summary>The turn around the vertical axis, for the angle of a building: 0 looks to the south, and 90 to the west.</summary>
+    public static float Angle(int degrees) => degrees switch
     {
-        1 => -Mathf.Pi / 2,
-        2 => Mathf.Pi,
-        3 => Mathf.Pi / 2,
-        _ => 0,
+        90 => -Mathf.Pi / 2,
+        180 => Mathf.Pi,
+        270 => Mathf.Pi / 2,
+        _ => Mathf.DegToRad(-degrees),
     };
 }

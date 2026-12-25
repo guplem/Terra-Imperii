@@ -99,6 +99,17 @@ No rule knows a pet. `Play/Pets/PetList` finds the pets of a world from its fami
 
 `--robot` knows `pet`, `pet:Cat:high` and `dog-friend` as places, and `tell` lists all pets.
 
+## Buildings at any angle
+
+A `Building` stands on the grid with one of four turns. A building at another angle also has a `Slant`: the degrees after the turn, and the exact middle in millimetres. `Building.Degrees` is the full angle, where 0 looks to the south.
+
+- **Two questions:** `Covers(cell)` and `Cells()` say which cells the building closes, with a small edge around its walls. `Holds(position)` says what is really between the walls. Use `Holds` for people and things, and `Covers` for the grid.
+- **The shape:** `WallBox` has the true walls and changes a place in the world to a place in the building. `Compass` has the sines in whole numbers. `TurnedGround` keeps the cells of each building.
+- **The door:** `Doorway` brings a body through the true door of the model. `Doors` says where that door is along the front, and `DoorTests` says the number of a new model.
+- **The people at the walls:** `CostMapSlants` tells the map of the ways which cells have a slanted wall. `WaysAtWalls` keeps a walker away from it, and `StrideAtWalls` lets a led body slide along it. A place with only straight buildings pays nothing.
+- **The hand:** `Play/Build/TurnHand` changes a tap or a hold of the key into degrees, and it snaps to the house next to it.
+- **The computer:** `Leaning` turns the houses of the first village and of the computer cities a little.
+
 ## Bridges and other floors over the ground
 
 A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.
@@ -303,7 +314,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row, with a `Role` and a `Stage`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
 3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
-4. `art/buildings/<name>.py` and its model. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
+4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 
 6. If the city must learn it first: `Opens` in a row of `PieceKinds`. See the next part.
@@ -352,7 +363,7 @@ A computer city builds only what its table asks for. `CityPlannerTests` fails wh
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
 
-Then play `bun run rivals mayor-5-normal` and `bun run rivals skills`: each new building takes hands from the food.
+Then play `bun run rivals mayor-6-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 

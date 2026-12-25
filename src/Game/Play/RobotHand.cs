@@ -54,6 +54,23 @@ internal sealed partial class Robot
         await Seconds(0.5f);
     }
 
+    // Holds a key. Another one can come in the middle.
+    private async Task Hold(string[] words)
+    {
+        var held = Press(words[1], 2, Number(words[2]));
+        if (words is [_, _, _, "to", var place])
+        {
+            await Seconds(0.4f);
+            await Move(Place(place));
+        }
+        else if (words is [_, _, _, var other, var after])
+        {
+            await Seconds(Number(after));
+            await Press(other, 2);
+        }
+        await held;
+    }
+
     private async Task Press(string text, int frames, float seconds = 0)
     {
         var parts = text.Split('+');
