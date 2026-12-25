@@ -16,8 +16,8 @@ public static class StoryNews
 {
     public const string Key = "notice.remembered";
 
-    /// <summary>The news lasts for two minutes, as other good news.</summary>
-    private const int Lasts = 120 * World.TicksPerSecond;
+    /// <summary>The news lasts for one day, as other good news.</summary>
+    private const int Lasts = Calendar.TicksPerDay;
 
     /// <summary>What happened a short time ago. It leaves out what another notice already says.</summary>
     /// <param name="world">The world.</param>
@@ -95,5 +95,5 @@ public static class StoryNews
 
     private static Notice Make(World world, int target, string text) =>
         new(text, target, null, Severity.Info,
-            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key);
+            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key) { IsNews = true };
 }

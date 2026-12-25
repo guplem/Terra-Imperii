@@ -46,9 +46,9 @@ public sealed class CityWordTests
         var site = town.Site(BuildingType.Well, 20, 20);
         Assert.Empty(CityWords.Notices(town.World, English));
         town.Run(1_000);
-        Assert.Equal(new Notice("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry), CityWords.Notices(town.World, English).Single());
+        Assert.Equal(new Notice("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry) { Short = "Well waits for stone" }, CityWords.Notices(town.World, English).Single());
         town.Site(BuildingType.Quarry, 40, 40);
-        Assert.Equal(new Notice("Well: the site waits for stone", site.Id), CityWords.Notices(town.World, English)[0]);
+        Assert.Equal(new Notice("Well: the site waits for stone", site.Id) { Short = "Well waits for stone" }, CityWords.Notices(town.World, English)[0]);
         town.Building(BuildingType.Mill, 30, 30);
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
     }

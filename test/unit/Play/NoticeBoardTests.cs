@@ -62,13 +62,21 @@ public sealed class NoticeBoardTests
         Assert.Empty(Board.News);
     }
 
+    // They only happen, so they are a sign and never a line.
+    private static readonly NoticeKind[] GoodNews =
+    [
+        NoticeKind.Birth, NoticeKind.Wedding, NoticeKind.FamilyCame, NoticeKind.DiedOfAge, NoticeKind.GiftCame, NoticeKind.TradeWaits, NoticeKind.DoorsOpened,
+        NoticeKind.MatterSolved, NoticeKind.Learned, NoticeKind.NewIdea, NoticeKind.DealAgreed, NoticeKind.DealDone, NoticeKind.DealRefused, NoticeKind.DealLapsed,
+        NoticeKind.PartLapsed, NoticeKind.ViewShared, NoticeKind.ViewEnded, NoticeKind.SoldiersLeft,
+    ];
+
     [Theory]
     [InlineData("en")]
     [InlineData("es")]
     public void Each_problem_has_a_line_of_five_words(string language)
     {
         var texts = Texts.Load(language);
-        foreach (var kind in Enum.GetValues<NoticeKind>())
+        foreach (var kind in Enum.GetValues<NoticeKind>().Except(GoodNews))
         {
             Tell(kind, Severity.Warning, 7);
         }

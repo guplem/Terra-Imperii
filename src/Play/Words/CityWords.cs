@@ -23,7 +23,17 @@ namespace Terra.Play.Words;
 /// <param name="At">The place for the camera, or null for the place of the target.</param>
 /// <param name="Key">The same key means the same problem, also when the numbers in the text change.</param>
 public sealed record Notice(
-    string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "");
+    string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "")
+{
+    /// <summary>At most five words for the line on the screen. The text is in its tip.</summary>
+    public string Short { get; init; } = "";
+
+    /// <summary>It happened, and it needs nothing from the player.</summary>
+    public bool IsNews { get; init; }
+
+    /// <summary>How many people or things it speaks of.</summary>
+    public int Count { get; init; } = 1;
+}
 
 /// <summary>
 /// The notices of the screen. A remark waits a moment, because many of them solve themselves: a new workplace gets its
@@ -80,26 +90,30 @@ public static class CityWords
     public static IReadOnlyList<Notice> AllNotices(World world, Texts texts)
     {
         Notice[] news = [.. RuleNotices.News(world, texts)];
-        return
+        return Order(
         [
             .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts))
                 .Concat(news).Concat(StoryNews.Of(world, texts, news))
-                .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
-        ];
+                .DistinctBy(notice => notice.Text),
+        ]);
     }
+
+    /// <summary>The most serious first. A messenger waits for an answer, so only a danger comes before that.</summary>
+    public static IReadOnlyList<Notice> Order(IReadOnlyList<Notice> notices) =>
+        [.. notices.OrderByDescending(notice => notice.Severity == Severity.Danger ? 3 : notice.Key == "notice.MessengerWaits" ? 2 : notice.Severity == Severity.Warning ? 1 : 0)];
 
     // The rules look for a messenger only from time to time. So the calm word before that comes from here, and the first
     // seconds at the store too.
     private static IEnumerable<Notice> Visitors(World world, Texts texts)
     {
         var coming = MessengerWords.Coming(world)
-            .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes"));
+            .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes") { IsNews = true });
         if (GrowthWords.Speaker(world) is { } speaker)
         {
-            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller"));
+            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller") { Short = texts["short.traveller"] });
         }
         return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
-            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits"))
+            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits") { Short = texts["short.MessengerWaits", 1] })
             : coming;
     }
 
@@ -125,21 +139,24 @@ public static class CityWords
                 var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
                     && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help)
+                {
+                    Short = texts["short.site-waits", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]],
+                });
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())
         {
             if (EffortWords.LacksPeople(world, entity))
             {
-                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id));
+                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id) { Short = texts["short.no-workers", BuildingWords.Name(world, texts, building)] });
             }
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
                 foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
-                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id));
+                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id) { Short = texts["short.store-full", texts[$"good.{good}"]] });
                 }
             }
         }

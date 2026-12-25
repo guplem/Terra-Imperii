@@ -25,7 +25,7 @@ namespace Terra.Play.Words;
 /// <summary>Turns the notices of the rules into words, with the thing or the person that shows the problem best.</summary>
 internal static class RuleNotices
 {
-    // The rules keep news for a day. On the screen, good news is short, and a loss stays a little longer.
+    // Good news is a small sign for the whole day of the rules. A loss has a line, so it goes away sooner. Advice is short too.
     private const int GoodNews = 120 * World.TicksPerSecond;
     private const int SadNews = 300 * World.TicksPerSecond;
     private const int Kept = Calendar.TicksPerDay;
@@ -72,7 +72,7 @@ internal static class RuleNotices
         Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
 
     private static bool IsFresh(World world, RuleNotice notice) =>
-        world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? GoodNews : SadNews);
+        world.Now < notice.Until - Kept + (notice.Severity == Severity.Info ? Kept : SadNews);
 
     private static Notice Say(World world, Texts texts, RuleNotice notice)
     {
@@ -115,7 +115,25 @@ internal static class RuleNotices
         };
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
-            (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key);
+            (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key)
+        {
+            Short = Short(world, texts, notice, name),
+            IsNews = notice.Until > 0,
+            Count = notice.Count,
+        };
+    }
+
+    // At most five words. Good news has none, because it is only a sign.
+    private static string Short(World world, Texts texts, RuleNotice notice, string neighbor)
+    {
+        var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
+        return !texts.Has(key) ? ""
+            : notice.Kind switch
+            {
+                NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
+                _ when RelationWords.Of(world, notice) is not null => texts[key, neighbor],
+                _ => texts[key, notice.Count],
+            };
     }
 
     // The cities on whose land our houses stand, or null when not each of them knows it yet.
