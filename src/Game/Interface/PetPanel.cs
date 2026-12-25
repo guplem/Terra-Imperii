@@ -4,9 +4,11 @@ using Terra.Sim.Citizens;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The panel of a dog or a cat, and its line on the card of a home and of a person.</summary>
+/// <summary>The panel of a dog or a cat, and its line on the card of a home.</summary>
 internal sealed partial class SelectionPanel
 {
+    private const float PetWide = 236;
+
     // It has a name, a family and something to do. It has no needs, because it is only a picture.
     private HBoxContainer Pet(int id)
     {
@@ -21,9 +23,9 @@ internal sealed partial class SelectionPanel
             _studio.Of(first.Kind),
             () => first.Name,
             () => _play.Pets.Find(id) is { } pet ? PetWords.Doing(World, Texts, pet.Body.Habit.Act, (pet.Mind as DogMind)?.Friend ?? 0, pet.Mind.IsHigh, pet.Mind.IsAnswering) : "",
-            PersonWide,
-            Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Kind(Texts, first)),
-            Live(Style.Paragraph("", PersonWide, Style.Body, Style.SoftInk), () => PetWords.Family(World, Texts, Now())),
+            PetWide,
+            Live(Style.Paragraph("", PetWide, Style.Body, Style.SoftInk), () => PetWords.Kind(Texts, first)),
+            Live(Style.Paragraph("", PetWide, Style.Body, Style.SoftInk), () => PetWords.Family(World, Texts, Now())),
             faces);
     }
 

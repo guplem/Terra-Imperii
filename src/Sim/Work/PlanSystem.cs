@@ -12,6 +12,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
@@ -30,6 +31,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
     public void Tick(World world)
     {
         Planner? planner = null;
+        Sent.Tidy(world);
         foreach (var (person, _) in world.All<Visit>())
         {
             if (Visits.IsOver(world, person))
@@ -178,6 +180,9 @@ internal sealed class Planner
                 return Turn.Busy;
             }
             _world.Remove<Errand>(person);
+
+            // The next errand can go to the same place, and nobody ordered that one.
+            _world.Remove<Sent>(person);
         }
         if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
             && ActionRules.Start(_world, person, go) == Refusal.None)

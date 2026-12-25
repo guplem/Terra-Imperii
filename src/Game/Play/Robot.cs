@@ -369,7 +369,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return new(draft.Building.Middle.X / 1000f, draft.Building.Middle.Z / 1000f);
             case "traveller" or "messenger" or "theirs" or "their-place" or "their-person" or "their-house" or "their-tree" or "cart" or "wheels":
                 return Abroad(parts);
-            case "small-child" or "told" or "grave":
+            case var who when who is "small-child" or "told" or "grave" || Who(who) is not null:
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
                 var type = Enum.Parse<BuildingType>(parts[0]);

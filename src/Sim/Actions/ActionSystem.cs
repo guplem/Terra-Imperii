@@ -165,6 +165,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.
                 world.Remove<Errand>(person);
+                world.Remove<Orders.Sent>(person);
                 break;
             case Deed.Mourn:
                 Graves.Leave(world, person, act.Target);

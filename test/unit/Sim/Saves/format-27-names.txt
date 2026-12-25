@@ -1033,6 +1033,9 @@ record Terra.Sim.Orders.SendGift
   Amount Number
   City Number
   Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Orders.Sent
+  Kind Name Terra.Sim.Work.ErrandKind
+  To Number
 record Terra.Sim.Orders.StartDuty
   Kind Name Terra.Sim.Combat.DutyKind
   Person Number

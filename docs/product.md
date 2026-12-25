@@ -110,6 +110,8 @@ A job has a target. The target is a place or another entity. [P]
 - A citizen takes the tool of the job at the workplace, and leaves it there after work. [P]
 - Citizens take jobs on their own, or the player gives one. The player can fix a person in a job. Without that, the person can go to more important work. [P] (#322)
 - The player can see what each person does, why, and where they go. Load, work, home and family are separate parts of the panel. [P] The game never invents a reason. [A] (#317)
+- The reason has its number, such as "The building site still needs 4 stones". When the rules are not sure, the panel shows no reason. Soft dots on the ground show the direction of the goal and not the exact way. The story of a life has its own page beside the mood. [A] (#317)
+- When the person whom the player leads dies, the message names the cause. [A] (#272)
 - One person of a family keeps the home, fetches what all need, and cooks. [P] In a small village, this is only a duty of some minutes. [A] (#336, #349)
 - Old people take light work first. [A] (#336)
 - A child belongs to the family of the parents until the wedding. [A] (#353)

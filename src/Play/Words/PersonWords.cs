@@ -53,14 +53,18 @@ public static class PersonWords
             : texts["job.free"];
     }
 
-    public static string Hands(World world, Texts texts, int person)
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="person">The person.</param>
+    /// <param name="isTool">Only the tool or the shield.</param>
+    public static string Hands(World world, Texts texts, int person, bool isTool = false)
     {
-        if (Carriers.Led(world, new(person)) != null)
+        if (!isTool && Carriers.Led(world, new(person)) != null)
         {
             return texts["hands.cart"];
         }
         var hands = world.Get<Hands>(new(person));
-        var load = hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
+        var load = isTool || hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
         var tool = hands.HasShield ? texts["units.Shield", 1]
             : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
         return (load, tool) switch
@@ -127,6 +131,10 @@ public static class PersonWords
                 _ => "doing.idle",
             }];
         }
+        if (ReturnsTool(world, entity))
+        {
+            return texts["doing.return-tool"];
+        }
         if (errand.Kind == ErrandKind.Haul)
         {
             var haul = Haul(world, texts, person, errand);
@@ -140,11 +148,22 @@ public static class PersonWords
         {
             return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
-        // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
-        if (errand.Kind != ErrandKind.Mourn && (act.Deed == Deed.Take || (isOnTheWay && act.Target != errand.To)))
-        {
-            return texts["doing.fetch-tool"];
-        }
+        return FetchesTool(world, entity, errand, act) ? texts["doing.fetch-tool"] : Work(world, texts, errand, isOnTheWay);
+    }
+
+    /// <summary>The tool of another work goes home first, before the errand of now.</summary>
+    internal static bool ReturnsTool(World world, Entity person) =>
+        world.TryGet<Doing>(person, out var doing) && world.TryGet<Errand>(person, out var errand) && errand.Kind < ErrandKind.Eat
+        && world.Get<Hands>(person) is { HasTool: true, ToolHome: not 0 and var home } && doing.Act.Target == home && home != errand.To && home != errand.From
+        && doing.Act.Deed is Deed.Walk or Deed.Put;
+
+    // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
+    internal static bool FetchesTool(World world, Entity person, Errand errand, Act act) =>
+        errand.Kind is not (ErrandKind.Mourn or ErrandKind.Haul or ErrandKind.Park) and < ErrandKind.Eat && !ReturnsTool(world, person)
+        && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To));
+
+    internal static string Work(World world, Texts texts, Errand errand, bool isOnTheWay)
+    {
         var work = errand.Kind switch
         {
             ErrandKind.Build when world.TryGet<Building>(new(errand.To), out var site) => $"Build.{site.Type}",
@@ -187,8 +206,17 @@ public static class PersonWords
             return texts["doing.fetch", texts[$"good.{errand.Good}"]];
         }
         var load = texts[$"units.{errand.Good}", held];
-        return errand.To != 0 && world.TryGet<Building>(new(errand.To), out var into)
-            ? texts[world.Has<Site>(new(errand.To)) ? "doing.bring-site" : "doing.bring", load, texts.In(into.Builders)[$"to.{into.Type}"]]
-            : texts["doing.put"];
+        return errand.To != 0 && world.Has<Building>(new(errand.To)) ? texts["doing.bring", load, Where(world, texts, person, errand.To)] : texts["doing.put"];
+    }
+
+    /// <summary>Such as "home", "to the home of Livia Fabia", "to the store" or "to the building site".</summary>
+    internal static string Where(World world, Texts texts, int person, int place)
+    {
+        var into = world.Get<Building>(new(place))!;
+        return world.Has<Site>(new(place)) ? texts["where.site"]
+            : FamilyWords.HomeOf(world, person) == place ? texts["where.home"]
+            : HomeWords.IsHome(world, place) && HomeWords.People(world, place).OrderBy(id => world.Get<Citizen>(new(id))!.Born).FirstOrDefault() is > 0 and var oldest
+                ? texts["where.home-of", Name(world, texts, oldest)]
+            : texts.In(into.Builders)[$"to.{into.Type}"];
     }
 }

@@ -6,7 +6,9 @@ using Terra.Sim;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
 using Terra.Sim.Work;
@@ -92,5 +94,21 @@ public sealed class LeadTests
         Assert.True(clock.Shown.Has<Position>(other));
         Assert.False(clock.Shown.Has<Pile>(log));
         Assert.Equal(1, clock.Shown.Get<Stock>(store)!.Held[Good.Wood]);
+    }
+
+    [Theory]
+    [InlineData(DeathCause.Thirst, "died of thirst")]
+    [InlineData(DeathCause.Hunger, "died of hunger")]
+    [InlineData(DeathCause.Cold, "died of cold")]
+    [InlineData(DeathCause.OldAge, "died of old age")]
+    [InlineData(DeathCause.Combat, "died in a fight")]
+    public void The_message_says_why_the_person_is_gone(DeathCause cause, string words)
+    {
+        var town = new SmallTown();
+        var me = town.Person(20, 20, 31);
+        using var clock = new GameClock(town.World, GameRules.Systems(), false);
+        var lead = new Lead(clock, English, me.Id);
+        Deaths.Die(clock.Shown, me, cause);
+        Assert.Equal($"{lead.Name} {words} after 31 years of life. You see the whole city again.", lead.End());
     }
 }

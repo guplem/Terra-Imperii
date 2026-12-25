@@ -6,6 +6,7 @@ const outside = [
   "World/sky",
   "Play/area",
   "Play/mark",
+  "Play/goal",
   "Moments/pulse",
   "Buildings/ghost",
   "Saves/round",

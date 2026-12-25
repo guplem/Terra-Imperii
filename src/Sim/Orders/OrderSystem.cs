@@ -279,6 +279,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         }
         Stop(world, person);
         world.Set(person, errand);
+        world.Set(person, new Sent(errand.Kind, errand.To));
         if (errand.Kind == ErrandKind.Mourn)
         {
             Graves.Wish(world, person, new(errand.To));

@@ -112,7 +112,7 @@ internal sealed partial class Robot
         return found.Id == 0 ? null : At(found.Id);
     }
 
-    private IEnumerable<Entity> Candidates(string what) => (what == "told" ? Told() : play.World.Ours<Citizen>()
+    private IEnumerable<Entity> Candidates(string what) => (Who(what) is { } isWanted ? Those(isWanted) : what == "told" ? Told() : play.World.Ours<Citizen>()
         .Where(item => Body.Age(item.Component, play.World.Now) < 4 && !play.World.Has<Remembered>(item.Entity) && Said(item.Entity.Id, "Born").Any())
         .Select(item => item.Entity)).OrderBy(Off);
 
@@ -124,6 +124,7 @@ internal sealed partial class Robot
     {
         "meets" => LifePlace(parts[1]) is not null,
         "small-child" or "told" => Candidates(parts[0]).Any(),
+        _ when Who(parts[0]) is { } isWanted => Those(isWanted).Any(),
         "remembered" => play.World.Ours<Remembered>().Count == number,
         "aged" => play.World.Ours<Remembered>().Any(item => Body.Age(play.World.Get<Citizen>(item.Entity), play.World.Now) >= number),
         "reads" => play.Selection.Items is [var only] && Part("Story") is { } story

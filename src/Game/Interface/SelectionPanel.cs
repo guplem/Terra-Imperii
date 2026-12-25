@@ -84,6 +84,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             _shape = shape;
             _live.Clear();
+            _mind.Clear();
             Style.Clear(this);
             AddChild(items.Count == 1 ? One(items[0]) : Many(_play.Selection));
         }
@@ -271,7 +272,7 @@ internal sealed partial class SelectionPanel : MarblePlate
     };
 
     // A small picture that selects its thing.
-    private SlotButton Face(int id, float size, string kin = "")
+    private SlotButton Face(int id, float size, string kin = "", Action? press = null)
     {
         if (PetList.Find(World, id) is { } pet)
         {
@@ -286,10 +287,10 @@ internal sealed partial class SelectionPanel : MarblePlate
             ? Portrait(id)
             : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id)))
             : World.TryGet<Grave>(new(id), out var grave) ? _studio.Of(grave) : _studio.Of(Good.Wood);
-        return new SlotButton(size, "", () => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift)), picture)
+        return new SlotButton(size, "", press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), picture)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, Texts, id), kin.Length > 0 ? kin : PersonWords.Doing(World, Texts, id), PersonWords.Job(World, Texts, id))
+                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), PersonWords.Job(World, Texts, id))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
                 {

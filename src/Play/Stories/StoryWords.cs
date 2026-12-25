@@ -65,9 +65,15 @@ public static class StoryWords
     /// <summary>The name, the cause, the age and what the person did, such as for a notice.</summary>
     public static string Death(World world, Texts texts, int thing)
     {
-        var grave = world.Get<Grave>(new(thing));
-        var end = texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), Age(texts, grave)];
+        var end = EndOf(world, texts, thing);
         return Sim.Lives.Life.Of(world, new(thing)).MainWork is { } work ? $"{end}. {Say(world, texts, thing, work with { Who = null })}" : end;
+    }
+
+    /// <summary>The name, the cause and the age, such as "Livia Fabia died of thirst after 31 years of life".</summary>
+    public static string EndOf(World world, Texts texts, int thing)
+    {
+        var grave = world.Get<Grave>(new(thing));
+        return texts[$"story.death.{grave.Cause}", NameOn(world, texts, thing), Age(texts, grave)];
     }
 
     private static string Age(Texts texts, Grave grave) => grave.Age == 0 ? texts["story.baby"] : texts["story.years", grave.Age];

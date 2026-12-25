@@ -68,10 +68,39 @@ internal sealed partial class EmptyPlace : Control
     }
 }
 
+/// <summary>One place for a thing in the hands of a person. It stays when it is empty.</summary>
+internal sealed partial class HandSlot : Control
+{
+    private readonly Texture2D? _picture;
+
+    public HandSlot()
+        : this(null)
+    {
+    }
+
+    public HandSlot(Texture2D? picture)
+    {
+        _picture = picture;
+        CustomMinimumSize = new(42, 42);
+        SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    }
+
+    public override void _Draw()
+    {
+        var isEmpty = _picture is null;
+        DrawStyleBox(Style.Box(new Color(isEmpty ? Style.MarbleShade : Style.Niche, isEmpty ? 0.35f : 0.6f), isEmpty ? new Color(Style.Bronze, 0.3f) : Style.Line), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
+        if (_picture is not null)
+        {
+            DrawTextureRect(_picture, new Rect2(Vector2.One * 3, Size - (Vector2.One * 6)), false);
+        }
+    }
+}
+
 /// <summary>The sign of a need with its bar. The color says if it is good, low or bad.</summary>
 internal sealed partial class NeedLine : Control
 {
-    private const float Wide = 108;
+    private const float Wide = 64;
     private const float High = 18;
     private readonly Glyph _sign;
     private float _share;

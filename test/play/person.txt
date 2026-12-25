@@ -1,0 +1,41 @@
+# options: --scene=hamlet --play-for=100 --citizens=36 --size=1280x720 --quality=low
+# The panel of a person: what they carry, the work, the home, the goal and the story. Each place leads the camera there.
+wins off
+wait 1
+view ground:0,10 75 0 60
+key B
+key Q
+look place:Hut:20,30
+shift-click place:Hut:20,30
+back
+view ground:0,10 45 0 45
+catch site-carrier 240
+expect part:Load
+expect part:Tool
+expect part:Goal
+click part:Goal
+wait 1.5
+expect near:selected:80
+expect selected:1
+expect is:Adult
+click part:StoryTab
+expect part:Story
+click part:StoryTab
+expect part:Story:0
+pause off
+back
+
+# The workplace leads to its own panel, and a face there leads back.
+catch worker 240
+click part:Workplace
+expect is:Building
+expect near:selected:8
+pause off
+back
+
+# Somebody of the family.
+catch any-child 60
+click part:Relative0
+expect is:Adult
+expect near:selected:8
+pause off
