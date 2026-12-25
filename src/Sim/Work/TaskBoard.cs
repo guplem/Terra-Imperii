@@ -21,7 +21,10 @@ internal sealed partial class TaskBoard
     private const int NeedFirst = 1_000;
     private const int BuildFirst = 900;
     private const int OwnPlace = 400;
-    private const int CarriersBuild = 1_500;
+    private const int CarriersBuild = 700;
+
+    /// <summary>A carrier also serves the mill and the homes. So the way from the store counts much less than for a miller.</summary>
+    private const int CarriersRange = 4;
     private const int OldestPile = 400;
     private const int OldestSite = 2_000;
 
@@ -138,7 +141,7 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
-                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start);
+                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isCarrier ? CarriersRange : 1);
                 }
                 if (score < bestScore && _ways.CanReach(_world, here, offer.Start))
                 {

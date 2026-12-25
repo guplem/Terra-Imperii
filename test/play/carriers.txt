@@ -1,0 +1,27 @@
+# The logs of a camp: a cutter brings them to the stack with the axe in the belt, and a carrier of the store fetches them.
+# The panel of the store says what each carrier brings. A right click makes one more.
+# options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
+wait 1
+view Store 16 20 40
+click free-hands
+right Store
+until workers:Store:1 5
+key Escape
+view WoodCamp 16 20 40
+speed 8
+catch log-cutter 90
+view selected 5 30 25
+key Escape
+pause off
+catch store-carrier 90
+view selected 7 30 30
+key Escape
+pause off
+wait 6
+pause on
+view WoodCamp 12 150 35
+view Store 14 20 40
+click Store
+expect selected:1
+key Escape
+pause off
