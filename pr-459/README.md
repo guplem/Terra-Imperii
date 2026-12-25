@@ -9,3 +9,7 @@
 **Problems have an amber sign, and the tip has the whole sentence**
 
 ![Problems have an amber sign, and the tip has the whole sentence](problems-have-an-amber-sign-and-the-tip-has-the-whole-senten-my3ljvdi.webp)
+
+**A click on the signs opens the list of the news**
+
+![A click on the signs opens the list of the news](a-click-on-the-signs-opens-the-list-of-the-news-my3lk0hj.webp)
