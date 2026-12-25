@@ -29,6 +29,7 @@ internal sealed partial class SideNotes : Control
     private const float LeastTop = 62;
     private const float FlagSize = 24;
     private const float PictureSize = 28;
+    private const float FaceSize = 30;
 
     // The corner of "Build" and some air.
     private const float CornerHigh = 130;
@@ -255,7 +256,7 @@ internal sealed partial class SideNotes : Control
         }
         if (notice.Key is "notice.Birth" or StoryNews.Key && world.TryGet<Citizen>(thing, out var citizen))
         {
-            return TopBar.Picture(_studio.Of(notice.Target, Looks.Of(world, notice.Target, citizen.Sex == Sex.Male, Body.Age(citizen, world.Now), Looks.IsWarm(world, notice.Target))), PictureSize);
+            return Style.Quiet(new Tile(_studio.Of(notice.Target, Looks.Of(world, notice.Target, citizen.Sex == Sex.Male, Body.Age(citizen, world.Now), Looks.IsWarm(world, notice.Target))), side: FaceSize));
         }
         return world.TryGet<Grave>(thing, out var grave) && notice.IsNews && notice.Severity == Severity.Info ? TopBar.Picture(_studio.Of(grave), PictureSize) : null;
     }
