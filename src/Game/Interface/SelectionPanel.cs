@@ -41,6 +41,10 @@ internal sealed partial class SelectionPanel : MarblePlate
         (_play, _studio) = (play, studio);
         CustomMinimumSize = new(0, 0);
         Visible = false;
+        if (play is not null)
+        {
+            play.KeyUsed += Flash;
+        }
     }
 
     public SelectionPanel()
@@ -61,7 +65,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         // A selection of its own, so the one of the player stays empty.
         var first = new Selection();
         first.Box(World, World.Ours<Citizen>().Take(FirstPeople).Select(item => item.Entity.Id), false);
-        var group = Many(first);
+        var group = WithCommands(Many(first));
         AddChild(group);
         ResetSize();
         group.Free();
@@ -73,8 +77,9 @@ internal sealed partial class SelectionPanel : MarblePlate
         var items = _play.Selection.Items;
 
         // One of the people sees the city, not its panels. A page of the city takes the same place.
-        IsOpen = items.Count > 0 && _play.Mode != Mode.Leading && !_play.IsPageOpen;
-        if (items.Count == 0)
+        // The way out of a camera that follows stays, also with nothing selected.
+        IsOpen = (items.Count > 0 || _play.IsFollowOn) && _play.Mode != Mode.Leading && !_play.IsPageOpen;
+        if (!IsOpen && items.Count == 0)
         {
             _shape = default;
             return;
@@ -86,12 +91,13 @@ internal sealed partial class SelectionPanel : MarblePlate
             _live.Clear();
             _mind.Clear();
             Style.Clear(this);
-            AddChild(items.Count == 1 ? One(items[0]) : Many(_play.Selection));
+            AddChild(WithCommands(items.Count switch { 0 => Followed(), 1 => One(items[0]), _ => Many(_play.Selection) }));
         }
         foreach (var update in _live)
         {
             update();
         }
+        ShowCommands();
         ResetSize();
         Position = new(14, GetViewportRect().Size.Y - Size.Y - 14);
     }

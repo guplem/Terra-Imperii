@@ -17,12 +17,10 @@ using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The buttons at the bottom right: the commands of the selection, or the menu of buildings in a grid.</summary>
+/// <summary>The bottom right corner. It has only "Build", which never moves, and the menu of buildings opens there.</summary>
 internal sealed partial class CommandCard : MarblePlate
 {
     private const float Slot = 66;
-    private const float Gap = 4;
-    private const float Border = 36;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -52,30 +50,25 @@ internal sealed partial class CommandCard : MarblePlate
     }
 
     /// <summary>
-    /// Builds the menu and the buttons of a group one time while the game loads, and removes them. The first time takes
+    /// Builds the menu one time while the game loads, and removes it. The first time takes
     /// much longer than the next ones, so the player must not wait for it.
     /// </summary>
     public void Prepare()
     {
-        foreach (var part in (Control[])[Menu(), Row(Enum.GetValues<Command>())])
-        {
-            AddChild(part);
-            ResetSize();
-            part.Free();
-        }
+        var menu = Menu();
+        AddChild(menu);
+        ResetSize();
+        menu.Free();
         _buttons.Clear();
         _designs.Clear();
     }
-
-    /// <summary>The width beside the panel of the selection. With large letters, the buttons need two rows.</summary>
-    public float Room { get; set; } = float.MaxValue;
 
     private Texts Texts => _play.Texts;
 
     public void Refresh()
     {
         IsOpen = _play.Mode != Mode.Leading;
-        var isMenu = _play.Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
+        var isMenu = _play.HasMenu;
         if (isMenu)
         {
             // The city can forget the last building of the open page.
@@ -87,23 +80,18 @@ internal sealed partial class CommandCard : MarblePlate
             _learned = learned;
             _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));
         }
-        var commands = isMenu ? [] : _play.Offered;
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}|{string.Join(',', commands)}|{Columns}";
+        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}";
         if (shape != _shape || _shownKeys != Texts.Chosen)
         {
             (_shape, _shownKeys) = (shape, Texts.Chosen);
             _buttons.Clear();
             _designs.Clear();
             Style.Clear(this);
-            AddChild(isMenu ? Menu() : Row(commands));
+            AddChild(isMenu ? Menu() : new BuildButton(Texts, _play.ToggleMenu, _studio.Of(new Design(Culture.PeopleOf(_play.World).First(Role.Home)))));
         }
         foreach (var (action, button) in _buttons)
         {
-            button.IsActive = (_play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held))
-                || (!isMenu && ((Command[])[Command.Remember, Command.First]).Any(command => action == KeyActions.Of(command) && CommandOrders.IsOn(_play.World, command, _play.Selection.Active(_play.World))))
-                || (_play.Mode == Mode.GivingWork && !isMenu && action == KeyActions.Of(Command.GiveWork))
-                || (_play.Mode == Mode.Attacking && !isMenu && action == KeyActions.Of(Command.Attack))
-                || (_play.IsFollowOn && !isMenu && action == KeyActions.Of(Command.Center));
+            button.IsActive = _play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held);
         }
         foreach (var (design, button) in _designs)
         {
@@ -182,37 +170,78 @@ internal sealed partial class CommandCard : MarblePlate
             Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing, work) }.OfType<GoodLine>()]),
         };
     }
+}
 
-    private Tip TipOf(Command command, KeyAction action)
+/// <summary>The one button of the corner: a house, the word and the key.</summary>
+internal sealed partial class BuildButton : Control, IKeyButton
+{
+    private const float Wide = 68;
+    private const float High = 74;
+    private const float Picture = 58;
+    private readonly string _word;
+    private readonly Action _press;
+    private readonly Texture2D? _picture;
+    private readonly Func<Tip> _tip;
+    private bool _isHovered;
+    private bool _isDown;
+
+    public BuildButton(Texts texts, Action press, Texture2D? picture)
     {
-        var (title, body) = command == Command.Center
-            ? _play.Following.Words(_play.World, Texts, _play.Selection.Active(_play.World))
-            : (Texts[$"command.{command}"], Texts[$"command.{command}.help"]);
-        return new(title, body, Key: Texts.KeyOf(action));
+        (_word, _press, _picture, KeyName) = (texts?["verb.Build"] ?? "", press, picture, texts?.KeyOf(KeyActions.Build) ?? "");
+        _tip = () => new(texts!["command.build"], texts["command.build.help"], Key: KeyName);
+        CustomMinimumSize = new(Mathf.Max(Wide, Style.WideOf(_word, Style.Small) + 6), High);
+        MouseDefaultCursorShape = CursorShape.PointingHand;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        AccessibilityName = _word;
+        MouseEntered += () => Hover(true);
+        MouseExited += () => Hover(false);
     }
 
-    private int Columns => (int)Mathf.Clamp((Room - Border - 14) / (Slot + Gap), 3, 12);
-
-    private GridContainer Row(IReadOnlyList<Command> commands)
+    public BuildButton()
+        : this(null!, () => { }, null)
     {
-        var row = Style.Quiet(new GridContainer { Columns = Math.Min(Columns, commands.Count + 1) });
-        row.AddThemeConstantOverride("h_separation", (int)Gap);
-        row.AddThemeConstantOverride("v_separation", (int)Gap);
-        foreach (var command in commands)
+    }
+
+    public string KeyName { get; }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
         {
-            var action = KeyActions.Of(command);
-            var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Do(command), sign: Enum.Parse<Sign>($"{command}"))
+            var isClick = _isDown && !click.Pressed && _isHovered;
+            _isDown = click.Pressed;
+            QueueRedraw();
+            AcceptEvent();
+            if (isClick)
             {
-                IsBare = true,
-                Tip = () => TipOf(command, action),
-            };
-            _buttons[action] = button;
-            row.AddChild(button);
+                _press();
+            }
         }
-        var build = new SlotButton(Slot, Texts.KeyOf(KeyActions.Build), _play.ToggleMenu, _studio.Of(new Design(Culture.PeopleOf(_play.World).First(Role.Home)))) { IsBare = true, Tip = () => new(Texts["command.build"], Texts["command.build.help"], Key: Texts.KeyOf(KeyActions.Build)) };
-        _buttons[KeyActions.Build] = build;
-        row.AddChild(build);
-        return row;
+    }
+
+    public override void _Draw()
+    {
+        if (_isHovered || _isDown)
+        {
+            DrawStyleBox(Style.Box(_isDown ? Style.StoneDown : Style.StoneLight, Style.Terracotta), new Rect2(Vector2.Zero, Size).Grow(-1));
+        }
+        if (_picture is not null)
+        {
+            DrawTextureRect(_picture, new Rect2((Size.X - Picture) / 2, _isDown ? 1.5f : 0, Picture, Picture), false);
+        }
+        var font = GetThemeDefaultFont();
+        DrawString(font, new(0, Size.Y - 5), _word, HorizontalAlignment.Center, Size.X, Style.Small, Style.Ink);
+        var wide = Mathf.Min(Size.X, Mathf.Max(17, Style.WideOf(KeyName, Style.Small) + 8));
+        DrawStyleBox(Style.Box(new Color(Style.StoneLight, 0.94f), new Color(Style.BronzeDark, 0.45f), 3), new Rect2(Size.X - wide, 0, wide, 18));
+        DrawString(font, new(Size.X - wide, 14), KeyName, HorizontalAlignment.Center, wide, Style.Small, Style.SoftInk);
+    }
+
+    private void Hover(bool on)
+    {
+        _isHovered = on;
+        _isDown &= on;
+        QueueRedraw();
+        TipLayer.Show(on ? _tip : null, this);
     }
 }
 

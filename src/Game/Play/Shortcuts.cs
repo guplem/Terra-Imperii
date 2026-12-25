@@ -76,7 +76,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
     {
         if (play.Mode == Mode.Placing)
         {
-            // The buttons of the selection are away now, so their keys do nothing.
+            // The letters choose a building now, so the commands of the selection show no key and hear none.
             var held = Keyboard.Choice.At(name, KeyTime.Placing);
             if (held == KeyActions.Rotate)
             {
