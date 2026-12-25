@@ -36,13 +36,16 @@ def build(m):
     m.marker("Corner1", -5.494, -7.518, 0)
     m.marker("Corner2", 6.271, 6.6, 0)
     m.marker("StockWood_3x1x8_posts_apart120_blocks4", 5.682, -3.048, 0, 90)
-    m.marker("StockStone_3x1x4_each2_blocks4", -5.2, -3.989, 0, 90)
+    m.marker("StockStone_3x1x4_each2_blocks4", -5.3, -3.989, 0, 90)
     m.marker("StockGrain_6x3x2_each3", -3.024, 3.211, FLOOR, 90)
     m.marker("StockFlour_6x3x2_each3", -3.024, -0.812, FLOOR, 90)
     m.marker("StockBread_4x2x2", 3.035, 0.658, FLOOR, 90)
     m.marker("StockTool_1x5x16", 3.153, -2.459, FLOOR)
     m.marker("StockWool_2x2x2_each10", 3.153, 2.894, FLOOR)
     m.marker("StockClothes_2x2x2_each10", 1.8, -2.4, FLOOR)
+    m.marker("StockStraw_1x3x6_each5", -0.88, -1.9, FLOOR)
+    m.marker("StockBerries_1x1x3", -3.55, -3.1, FLOOR)
+    m.marker("StockGreens_1x1x3", -2.8, -3.1, FLOOR)
     stages.brick_site(m, stages.Shape(corners, H, 2.1, "y"))
 
 

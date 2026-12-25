@@ -18,7 +18,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **An order can come from another computer.** Give each new order and each new value a check in `OrderCheck`, and a row in `BadOrderTests`. It also needs its bytes in `src/Net/Messages/OrderFormat.cs`.
 - **Drop goods with `Reach.Ground`.** A pile in a wall or on a steep cell is lost.
 - **The plan, an order and direct control start the same `Act`.** Put a new rule of the body in `ActionRules`, not in `Planner`.
-- **Goods appear or go away only in `ActionSystem`, `Fells`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them. Tell `GoodsLog` at the same place, because the page of the city shows it. `HistoryTests` finds a forgotten one.
+- **Goods appear or go away only in `ActionSystem`, `WildRules`, `Fells`, `NeedRules`, `Construction`, `Demolishing` and `HardTimesSystem`.** `TownTests` and `CityTests` count them. Tell `GoodsLog` at the same place, because the page of the city shows it. `HistoryTests` finds a forgotten one.
 - **A person with no `Needs` never eats or sleeps.** Tests of the work use such people, so they stay small. `Settlers` makes people with needs.
 - **An errand for the body can end the errand of the work, but never the other way.** `NeedPlan` must keep an errand that it gave until it ends. Else a cold person walks between the bed and the wood for ever.
 - **`WalkPlan` looks at the way before a far work begins.** The person eats and drinks first, leaves the tool there, and stays when the evening comes too early. Else a day of walks gives no stone.

@@ -39,9 +39,10 @@ public static class Growth
     internal const int ArrivalFood = 350;
 
     /// <summary>
-    /// Newcomers want this many logs for each home. Else they replace the people who froze, and cold costs nothing.
+    /// Newcomers want this many logs for each home, which is most of what a home burns on a winter day. With less, they fill a
+    /// city whose woods are empty, and freeze there.
     /// </summary>
-    private const int ArrivalLogs = 2;
+    private const int ArrivalLogs = 4;
 
     /// <summary>The smallest family is a couple.</summary>
     private const int ArrivalBeds = 2;

@@ -10,6 +10,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -91,7 +92,8 @@ internal static class ErrandSteps
         }
         // Whoever takes a cart needs both hands for its poles.
         var isByCart = errand.By != 0;
-        var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
+        var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Gather ? world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == hands.Load
+            : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
@@ -100,7 +102,7 @@ internal static class ErrandSteps
             ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
                 || (hands.HasTool && hands.ToolHome == errand.To && errand.To != 0 && errand.Good != Good.Tool)
                 || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good != Good.Tool && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
-            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish)
+            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Gather)
                 && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))));
         return keepsTool ? null : ToolHome(world, ways, person, hands);
     }
@@ -163,6 +165,7 @@ internal static class ErrandSteps
         ErrandKind.Chop => Deed.Chop,
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
+        ErrandKind.Gather => Deed.Gather,
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,

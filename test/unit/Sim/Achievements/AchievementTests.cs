@@ -164,7 +164,7 @@ public sealed class AchievementTests
         Work(world, BuildingType.Mill);
         Work(world, BuildingType.Bakery);
         Assert.Equal(new Progress(2, 3), Of(world, Achievement.OwnBread));
-        Assert.Equal(new Progress(2, 8), Of(world, Achievement.AllCrafts));
+        Assert.Equal(new Progress(2, 9), Of(world, Achievement.AllCrafts));
         foreach (var (entity, _) in world.All<Building>())
         {
             world.Set(entity, new Site(0));

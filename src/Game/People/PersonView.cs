@@ -22,6 +22,9 @@ public enum Move : byte
     Hoe,
     Sow,
     Harvest,
+
+    /// <summary>Bends down, picks something by hand and lays it into the load at the hip.</summary>
+    Gather,
     DrawWater,
     Knead,
 
@@ -155,6 +158,10 @@ public enum Load : byte
     Block,
     Basket,
     BreadBasket,
+    BerryBasket,
+    GreensBasket,
+    StoneBasket,
+    Straw,
 
     /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
     LongInArms,
@@ -199,5 +206,5 @@ public readonly record struct PersonView(
 {
     /// <summary>The hands work at one place before the body.</summary>
     public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow
-        or Move.Harvest or Move.DrawWater or Move.Knead or Move.Grind;
+        or Move.Harvest or Move.Gather or Move.DrawWater or Move.Knead or Move.Grind;
 }

@@ -31,30 +31,6 @@ internal static class GoodMeshes
         sculpt.Tube(new(0.35f, LogRadius, 0.08f), new(0.42f, LogRadius + 0.1f, 0.2f), 0.05f, 0.04f, 5, Bark, Cut);
     }
 
-    public static void StoneBlock(Sculpt sculpt)
-    {
-        var (light, dark) = (new Color("d6cbb6"), new Color("a89c88"));
-        Vector3[] at = [.. Enumerable.Range(0, 8).Select(i => new Vector3(
-            ((i & 1) == 0 ? -0.36f : 0.36f) + ((SoftNoise.Hash(i, 1, 320) - 0.5f) * 0.05f),
-            (i & 2) == 0 ? 0 : 0.42f + ((SoftNoise.Hash(i, 2, 320) - 0.5f) * 0.05f),
-            ((i & 4) == 0 ? -0.27f : 0.27f) + ((SoftNoise.Hash(i, 3, 320) - 0.5f) * 0.05f)))];
-        foreach (var (a, b, c, d, way) in ((int, int, int, int, Vector3)[])
-            [(2, 3, 7, 6, Vector3.Up), (4, 5, 7, 6, Vector3.Back), (0, 1, 3, 2, Vector3.Forward), (1, 5, 7, 3, Vector3.Right), (0, 4, 6, 2, Vector3.Left)])
-        {
-            var middle = (at[a] + at[b] + at[c] + at[d]) / 4;
-            var paint = way.Y > 0 ? light : dark.Lerp(light, 0.4f + (way.Z * 0.25f));
-            var ring = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner].Lerp(middle, 0.06f) + (way * 0.02f), way, paint)).ToArray();
-            sculpt.Face(ring[0], ring[1], ring[2]);
-            sculpt.Face(ring[0], ring[2], ring[3]);
-            var edge = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner], (at[corner] - new Vector3(0, 0.2f, 0)) + way, paint.Darkened(0.18f))).ToArray();
-            for (var i = 0; i < 4; i++)
-            {
-                sculpt.Face(edge[i], edge[(i + 1) % 4], ring[i]);
-                sculpt.Face(edge[(i + 1) % 4], ring[(i + 1) % 4], ring[i]);
-            }
-        }
-    }
-
     // The fleeces are rolled, and two ropes hold them.
     public static void Bundle(Sculpt sculpt)
     {

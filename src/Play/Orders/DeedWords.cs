@@ -15,6 +15,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Orders;
@@ -70,7 +71,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private delegate (string Title, string Result) Row(DeedWords words, Response response, int target);
 
     // Each answer that sends somebody has its words here. A test names an `order.*` key that is in no list.
-    private static readonly Dictionary<string, (Lasts Lasts, Row Row)> Rows = new()
+    private static readonly Dictionary<string, (Lasts Lasts, Row Row)> Rows = new(GatherClick.Answers.Select(key => KeyValuePair.Create(key, (Lasts.Once, (Row)((words, response, target) => words.Gather(response, target))))))
     {
         ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Wait(response))),
         ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
@@ -100,6 +101,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     [
         "order.no-way", "order.no-store", "order.site-waits", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
         "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need",
+        .. GatherClick.Refusals,
     ];
 
     /// <summary>A walk to a place that nobody saw yet. The pointer must not tell what is there.</summary>
@@ -234,6 +236,9 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
             Rest(rule, sends[0].Person, left),
             Foreign(trees)));
     }
+
+    // The first load goes where the answer says, and the led person does the same deed with the same words.
+    private (string Title, string Result) Gather(Response response, int source) => (Say($"hand.Gather.{world.Get<Wild>(new(source)).Type}"), Say(response.Text));
 
     private string Rest(FirstLoad rule, int person, Dictionary<int, int> left)
     {

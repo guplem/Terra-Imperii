@@ -26,6 +26,7 @@ public enum BuildingType : byte
     Weaver,
     Canal,
     Footbridge,
+    GatherersCamp,
 }
 
 /// <summary>
@@ -65,6 +66,9 @@ public enum Role : byte
     Herd,
 
     Weaver,
+
+    /// <summary>Its people gather what the land gives.</summary>
+    Gather,
 }
 
 /// <summary>What a home gives.</summary>
@@ -282,6 +286,8 @@ public static class BuildingKinds
             // People carry each log back over the floor that gets shorter, so fewer of them can work at the same time.
             Down = 1_200,
         },
+        // GatherersCamp: a roof of straw on posts, with baskets
+        new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2 },
     ];
 
     /// <summary>The numbers of a building as these people make it.</summary>

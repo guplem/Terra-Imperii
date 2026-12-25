@@ -41,6 +41,8 @@ def build(m):
     m.marker("StockWood_2x1x4_posts", 3.063, -3.976, 0)  # beside the door
     m.marker("StockBread_1x1x2_each12", 0.12, 0.23, F)
     m.marker("StockGrain_1x1x1_each7", -0.16, 1.82, F)
+    m.marker("StockBerries_1x1x1_each7", -0.45, 0.5, F)
+    m.marker("StockGreens_1x1x1_each7", -1.15, 0.05, F)
     _site(m.stages)
 
 

@@ -24,7 +24,7 @@ public sealed class LandTests
         {
             world.Remove<Life>(person);
         }
-        Assert.Equal(14213064029825234498UL, world.StateHash());
+        Assert.Equal(13132024877378691285UL, world.StateHash());
     }
 
     [Fact]

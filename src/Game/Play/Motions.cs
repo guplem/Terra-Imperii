@@ -22,6 +22,7 @@ internal static class Motions
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
         Deed.Harvest or Deed.Shear => Move.Harvest,
+        Deed.Gather => Move.Gather,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
         Deed.Bake or Deed.Weave => Move.Knead,
@@ -42,7 +43,7 @@ internal static class Motions
     /// <summary>The tool in the right hand at this motion.</summary>
     public static Tool ToolOf(SimWorld world, Entity person, Move motion)
     {
-        if (motion is Move.Stroke or Move.StrokeLow)
+        if (motion is Move.Stroke or Move.StrokeLow or Move.Gather)
         {
             return Tool.None;
         }

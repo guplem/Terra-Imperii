@@ -35,6 +35,9 @@ public enum ErrandKind : byte
     Craft,
     Sow,
     Harvest,
+
+    /// <summary>Take what a wild source gives, until the hands are full.</summary>
+    Gather,
     Demolish,
 
     /// <summary>Sit in a lesson of a school.</summary>

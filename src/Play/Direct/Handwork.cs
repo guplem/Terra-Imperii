@@ -16,6 +16,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Play.Direct;
 
@@ -176,6 +177,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Add(entity);
         }
+        foreach (var (entity, _) in world.All<Wild>())
+        {
+            Add(entity);
+        }
         foreach (var (entity, pile) in world.Ours<Pile>())
         {
             // Who lays the axe down wants the log, not the axe again.
@@ -214,6 +219,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         else if (world.TryGet<Tree>(thing, out _))
         {
             Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", Culture.PeopleOf(world).First(Role.Wood)));
+        }
+        else if (world.TryGet<Wild>(thing, out var wild))
+        {
+            Offer(Act.Work(Deed.Gather, thing), texts[$"hand.Gather.{wild.Type}"], WildRules.Left(wild, world.Now) > 0 ? null : WildWords.State(world, texts, thing.Id));
         }
         else if (world.TryGet<Pile>(thing, out var pile))
         {

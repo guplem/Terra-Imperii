@@ -6,6 +6,7 @@ using Terra.Sim.Sight;
 using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Terrain;
 
@@ -54,6 +55,7 @@ public static class NewGame
             Culture.Settle(world, neighbors[at], city.Id);
             Village.Settle(world, seed, city.Id);
         }
+        WildStage.Grow(world, seed);
         Sights.Begin(world, choices.Vision);
         return world;
     }

@@ -5,6 +5,7 @@
 // that video. A loop is its last `seconds`, and its end fades into its start.
 
 import { picture, town, type Item } from "./showcase-item.ts";
+import { gather } from "./showcase-gather.ts";
 import { pets } from "./showcase-pets.ts";
 import { year } from "./showcase-year.ts";
 
@@ -387,6 +388,7 @@ export const showcase: readonly Item[] = [
     steps: ["roofs closed", "wait 1", "view flock 10.5 60 14", "wait 11"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
+  ...gather,
   ...pets,
   ...year,
 ];

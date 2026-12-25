@@ -203,7 +203,7 @@ internal sealed partial class GroupList : MarblePlate
     {
         var pins = _play.Pins;
         var help = pins.Has(line.Good) ? Texts["bar.unpin"] : pins.IsFull ? Texts["bar.pins-full", PinnedGoods.Most] : Texts["bar.pin"];
-        return new(line.Name, GoodsPlate.Where(Texts, _sheet!.Of(line.Good)), help, line.Why);
+        return new(line.Name, GoodsPlate.Where(Texts, _sheet!.Of(line.Good), line.Good), help, line.Why);
     }
 }
 

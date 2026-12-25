@@ -171,8 +171,8 @@ public sealed class StackTests
     internal static Vector3 Body(Good good) => good switch
     {
         Good.Wood => new(GoodMeshes.LogLength, Radius * 2, Radius * 2),
-        Good.Stone => new(0.76f, 0.44f, 0.58f),
-        Good.Bread => new(0.67f, 0.43f, 0.67f),
+        Good.Straw => new(1.1f, 0.31f, 0.33f),
+        Good.Bread or Good.Stone or Good.Berries or Good.Greens => new(0.67f, 0.43f, 0.67f),
         Good.Tool => new(0.9f, 0.05f, 0.31f),
         Good.Spear => new(1.92f, 0.05f, 0.05f),
         Good.Sword => new(0.66f, 0.05f, 0.15f),

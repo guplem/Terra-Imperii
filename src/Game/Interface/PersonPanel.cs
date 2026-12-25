@@ -128,6 +128,7 @@ internal sealed partial class SelectionPanel
     private Texture2D? PictureOf(int thing) =>
         World.TryGet<Building>(new(thing), out var building) ? _studio.Of(building)
         : World.TryGet<Pile>(new(thing), out var pile) ? _studio.Of(pile.Good)
+        : World.TryGet<Sim.Wilds.Wild>(new(thing), out var wild) ? _studio.Of(wild.Kind.Good)
         : World.Has<Sim.Terrain.Tree>(new(thing)) ? _studio.Of(Good.Wood)
         : World.TryGet<Terra.Sim.Farming.Plot>(new(thing), out var plot) && World.TryGet<Building>(new(plot.Farm), out var farm) ? _studio.Of(farm)
         : World.TryGet<Terra.Sim.Lives.Grave>(new(thing), out var grave) ? _studio.Of(grave)

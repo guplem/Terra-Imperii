@@ -235,7 +235,7 @@ public sealed partial class PersonNowTests
             foreach (var kind in Enum.GetValues<ErrandKind>())
             {
                 // Each of these needs a place of its own, and the other tests have them.
-                if (kind is ErrandKind.Craft or ErrandKind.Mourn or ErrandKind.Haul)
+                if (kind is ErrandKind.Craft or ErrandKind.Gather or ErrandKind.Mourn or ErrandKind.Haul)
                 {
                     continue;
                 }

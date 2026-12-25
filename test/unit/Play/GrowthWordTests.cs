@@ -39,7 +39,7 @@ public sealed class GrowthWordTests
         }
         var lines = GrowthWords.Families(town.World, English);
         Assert.Equal(
-            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 4 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
+            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 8 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
             Missing(lines));
         Assert.Equal([BuildingType.Hut, BuildingType.Farm, BuildingType.WoodCamp, null], lines.Select(line => line.Help!.Build));
         Assert.Equal(4, lines[^1].People.Count);

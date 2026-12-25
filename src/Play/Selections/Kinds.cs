@@ -10,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Play.Selections;
 
@@ -28,6 +29,9 @@ public enum Thing : byte
     Cart,
     Tree,
     Stone,
+
+    /// <summary>A bush, high grass or small stones: people gather it by hand.</summary>
+    Wild,
     Grave,
 
     /// <summary>A dog or a cat of a family. The rules do not know it, so its number is below zero.</summary>
@@ -68,6 +72,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
             ? new(world.Has<Pile>(entity) ? Thing.Pile : Thing.Cart, default, world.IsForeign(id))
             : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
+            : world.Has<Wild>(entity) ? Thing.Wild
             : world.TryGet<Grave>(entity, out var grave) && grave.IsLaid && world.Has<Position>(entity) ? Thing.Grave
             : Thing.None);
     }

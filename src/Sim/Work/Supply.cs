@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -46,6 +47,7 @@ public static class Supply
     {
         Role.Wood => OfWood(world, city),
         Role.Stone => OfStone(world, city),
+        Role.Gather => WildNeeds.Level(world, city),
         var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city, type),
         _ => SupplyLevel.Fine,
     };
@@ -54,7 +56,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Store => Urgency.None,
+        Role.Stone or Role.Gather or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -82,12 +84,20 @@ public static class Supply
             ? Effort.Normal
             : effort;
 
-    /// <summary>What a city wants to have of wood or stone when each site has its goods, without a choice of the player.</summary>
-    public static int Usual(World world, int city, Good good) => ForHomes(world, city, good) + (good == Good.Wood ? SpareLogs : SpareStones);
+    /// <summary>What a city wants to have of a good for its buildings when each site has its goods, without a choice of the player.</summary>
+    public static int Usual(World world, int city, Good good) => ForHomes(world, city, good) + SpareOf(world, city, good);
+
+    // For straw, it is twice what the largest building of these people takes.
+    private static int SpareOf(World world, int city, Good good) => good switch
+    {
+        Good.Wood => SpareLogs,
+        Good.Stone => SpareStones,
+        _ => 2 * Culture.PeopleOf(world, city).MostCost(good),
+    };
 
     // The wood of one winter. It is not a wish of the player, because people die without it.
     private static int ForHomes(World world, int city, Good good) =>
-        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : 1);
+        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : good == Good.Stone ? 1 : 0);
 
     /// <summary>
     /// What the city works for: the sum of the least numbers of its stores. The stores with numbers of the city share what the
@@ -133,7 +143,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Wished(world, city, good) - own) + free - 1) / free;
     }
 
-    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone;
+    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -160,10 +170,10 @@ public static class Supply
 
     // The number of the city, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.
     private static int Wished(World world, int city, Good good) =>
-        Efforts.Of(world, city, Culture.PeopleOf(world, city).First(good == Good.Wood ? Role.Wood : Role.Stone)) switch
+        Efforts.Of(world, city, Culture.PeopleOf(world, city).First(good == Good.Wood ? Role.Wood : good == Good.Stone ? Role.Stone : Role.Gather)) switch
         {
             Effort.More => Usual(world, city, good) * 2,
-            Effort.Less => Usual(world, city, good) - ((good == Good.Wood ? SpareLogs : SpareStones) / 2),
+            Effort.Less => Usual(world, city, good) - (SpareOf(world, city, good) / 2),
             _ => Usual(world, city, good),
         };
 

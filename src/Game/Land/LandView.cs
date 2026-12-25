@@ -5,7 +5,9 @@ using Terra.Play.Loading;
 using Terra.Sim.Buildings;
 using Terra.Play.Maps;
 using Terra.Play.Water;
+using Terra.Sim.Core;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -274,6 +276,7 @@ public sealed partial class LandView : Node3D
         AddChild(forest);
         yield return part;
         AddChild(new Regrowth(_world, forest, Watch, foliage));
+        AddChild(new WildView(_world, _relief, forest, Watch, foliage, near, stone));
         yield return new(part, rocks);
         AddChild(_outcrops = rocks.Result);
         yield return new(part, digs);
@@ -293,5 +296,15 @@ public sealed partial class LandView : Node3D
     /// Makes the small plants, and gives each plant its detail for the camera. The buildings must be there, so no flower
     /// stands in a field and then goes away.
     /// </summary>
-    internal IEnumerable<WorkStep> Plant() => _cover!.Begin().Concat(Watch.Begin());
+    internal IEnumerable<WorkStep> Plant()
+    {
+        // Nothing else grows where people gather, so the eye finds the place at once.
+        foreach (var (source, _) in _world.All<Wild>())
+        {
+            var at = _world.Get<Position>(source);
+            var place = new Vector2(at.X / 1000f, at.Z / 1000f);
+            _cover!.ClearForWater([.. ((Vector2[])[new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)]).Select(corner => place + (corner * WildView.Room))]);
+        }
+        return _cover!.Begin().Concat(Watch.Begin());
+    }
 }

@@ -17,6 +17,7 @@ using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -27,6 +28,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
     private readonly Springs _springs = new(ways);
     private readonly KnownBorders _borders = new();
     private readonly Pastures _pastures = new(ways);
+    private readonly Foraging _foraging = new(ways);
 
     public void Tick(World world)
     {
@@ -47,7 +49,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
                 && world.Has<Visit>(person) && (doing.Act.Deed is not (Deed.Browse or Deed.Pray) || Visits.Open(world, person, new(doing.Act.Target)) is null));
             if (isFree && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
-                planner ??= new(world, ways, _trees, _springs, _borders, _pastures);
+                planner ??= new(world, ways, _trees, _springs, _borders, _pastures, _foraging);
                 planner.Next(person, citizen);
             }
         }
@@ -67,25 +69,26 @@ internal sealed class Planner
     private readonly OwnWork _own;
     private readonly Springs _springs;
     private readonly Pastures _pastures;
+    private readonly Foraging _foraging;
     private readonly NeedPlan _needs;
     private readonly WalkPlan _walks;
     private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
-    public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures)
+    public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures, Foraging foraging)
     {
-        (_world, _ways, _ledger, _springs, _pastures) = (world, ways, new(world), springs, pastures);
-        _needs = new(world, ways, _ledger, springs);
+        (_world, _ways, _ledger, _springs, _pastures, _foraging) = (world, ways, new(world), springs, pastures, foraging);
+        _needs = new(world, ways, _ledger, springs, foraging);
         _walks = new(world, ways, springs, _needs);
         _pastimes = new(world, ways, trees);
-        _own = new(world, ways, _ledger, trees, borders);
+        _own = new(world, ways, _ledger, trees, borders, foraging);
     }
 
     // The common work of the own city.
     private TaskBoard Board(Entity person)
     {
         var city = Ownership.Of(_world, person);
-        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger);
+        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger, _foraging);
     }
 
     public void Next(Entity person, Citizen citizen)
@@ -179,6 +182,18 @@ internal sealed class Planner
             {
                 return Turn.Busy;
             }
+            if (NextBush(person, errand) is { } more)
+            {
+                _world.Set(person, more);
+                if (_world.TryGet<Sent>(person, out var sent))
+                {
+                    _world.Set(person, sent with { To = more.To });
+                }
+                if (Step(person, more) is { } on && ActionRules.Start(_world, person, on) == Refusal.None)
+                {
+                    return Turn.Busy;
+                }
+            }
             _world.Remove<Errand>(person);
 
             // The next errand can go to the same place, and nobody ordered that one.
@@ -191,6 +206,19 @@ internal sealed class Planner
             return Turn.Busy;
         }
         return Turn.Free;
+    }
+
+    // One bush seldom fills a basket, so the person goes on to the next one of the group.
+    private Errand? NextBush(Entity person, Errand errand)
+    {
+        var load = _world.Get<Hands>(person).Load;
+        if (errand.Kind != ErrandKind.Gather || !WildKinds.Goods.Contains(load) || _foraging.Next(_world, person, load, id => _ledger.Claims(id) > 0) is not { } next)
+        {
+            return null;
+        }
+        var more = new Errand(ErrandKind.Gather, next.Id);
+        _ledger.Add(more, Hands.Empty);
+        return more;
     }
 
     private Act? Step(Entity person, Errand errand)
@@ -247,8 +275,9 @@ internal sealed class Planner
         var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
-            // A farmer fills the hands before the way back.
-            return own?.Kind == ErrandKind.Harvest ? own : Bring(person, hands.Load, hands, here, job, Pantry.OwnHome(_world, person, hands.Load));
+            // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
+            var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
+            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)
         {

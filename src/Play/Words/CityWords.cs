@@ -125,7 +125,7 @@ public static class CityWords
                 var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
                     && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : good == Good.Straw ? "notice.needs.Straw" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())

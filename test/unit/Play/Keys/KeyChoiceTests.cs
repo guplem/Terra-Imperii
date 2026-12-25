@@ -47,7 +47,7 @@ public sealed class KeyChoiceTests
         // To go home works also while the pointer holds a building, so the keys F of that moment and of the menu must leave too.
         swap = KeyChoice.Default.Swap(KeyActions.Home, "F");
         Assert.Equal([KeyActions.Home], swap.Come);
-        Assert.Equal([Center, KeyActions.GoToStone, KeyActions.All.Single(action => action.Name == "Sheepfold")], swap.Go);
+        Assert.Equal([Center, KeyActions.GoToStone, .. KeyActions.All.Where(action => action.Name is "Sheepfold" or "Weaver")], swap.Go);
         var choice = KeyChoice.Default.With(KeyActions.Home, "F");
         Assert.Equal(("F", "H", "H"), (choice[KeyActions.Home], choice[Center], choice[KeyActions.GoToStone]));
     }

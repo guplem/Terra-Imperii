@@ -65,6 +65,10 @@ window.spanish = {
     "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en los tejados, en el mapa y en su página, así que siempre sabes quién viene de visita.",
   "neighbors.alt":
     "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, unas banderas pequeñas dicen cómo se lleva este pueblo con los demás. Detrás de la página, sus casas llevan las mismas banderas.",
+  "gather.title": "La tierra te alimenta primero",
+  "gather.text":
+    "Antes del primer campo hay bayas, comida silvestre, paja y piedras pequeñas. Un clic envía a alguien con una cesta. El arbusto se queda vacío, y el verano siguiente vuelve a estar lleno.",
+  "gather.alt": "Una persona se agacha junto a un arbusto verde con bayas rojas y las pone en una cesta",
   "zones.title": "Elige dónde sacar la piedra",
   "zones.text":
     "Algunos lugares son ricos en piedra. El cercano es pequeño, y los mejores quedan a una larga caminata. Duran muchos años, pero no para siempre, y tu vecino también los mira.",

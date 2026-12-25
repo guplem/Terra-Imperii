@@ -85,6 +85,7 @@ public static class Fells
 
     private static void Clear(World world, Func<Cell, bool> covers, Func<Cell, bool> isTooNear)
     {
+        Wilds.WildRules.Clear(world, covers);
         foreach (var (entity, _) in world.All<Stump>())
         {
             // The site gets the logs of a tree that still falls. After that, its stump goes away.

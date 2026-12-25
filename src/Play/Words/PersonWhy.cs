@@ -1,3 +1,4 @@
+using Terra.Play.Goods;
 using Terra.Play.Cities;
 using Terra.Play.Stories;
 using Terra.Sim.Actions;
@@ -16,6 +17,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -66,6 +68,7 @@ public static class PersonWhy
         ErrandKind.Build => world.Has<Site>(new(errand.To)) ? texts["why.Build", Construction.Progress(world, new(errand.To)) / 10] : texts["why.Build", 100],
         ErrandKind.Chop => !world.Has<Tree>(new(errand.To)) ? texts["why.falls"] : world.Has<Felling>(new(errand.To)) ? texts["why.fell"] : OfStock(world, texts, person, Good.Wood),
         ErrandKind.Craft => world.TryGet<Building>(new(errand.To), out var workshop) ? OfCraft(world, texts, person, workshop) : "",
+        ErrandKind.Gather => world.TryGet<Wild>(new(errand.To), out var wild) ? OfWild(world, texts, person, wild.Kind.Good) : "",
         ErrandKind.Mourn => world.Has<Grave>(new(errand.To)) ? texts["why.Mourn", StoryWords.NameOn(world, texts, errand.To)] : "",
         ErrandKind.Eat => OfBody(world, texts, needs => needs.Food, person, "hungry"),
         ErrandKind.Drink => OfBody(world, texts, needs => needs.Water, person, "thirsty"),
@@ -135,6 +138,11 @@ public static class PersonWhy
             : spare < goal ? texts["why.stock", texts[$"units.{good}", goal], spare]
             : texts["why.stock.enough"];
     }
+
+    private static string OfWild(World world, Texts texts, Entity person, Good good) =>
+        GoodKinds.Of(good).Meal is null ? OfStock(world, texts, person, good)
+        : world.TryGet<Needs>(person, out var needs) && needs.Food < Needs.Low ? texts["why.hungry"]
+        : texts["why.Gather", texts[$"units.{good}", CityGoods.Of(world, Ownership.Of(world, person))[good]]];
 
     private static string OfCraft(World world, Texts texts, Entity person, Building workshop) => workshop.Kind.Recipe?.Deed switch
     {

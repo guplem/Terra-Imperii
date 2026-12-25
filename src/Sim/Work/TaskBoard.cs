@@ -7,6 +7,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -53,6 +54,7 @@ internal sealed partial class TaskBoard
     private readonly World _world;
     private readonly Ways _ways;
     private readonly Ledger _ledger;
+    private readonly Foraging _foraging;
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
@@ -62,9 +64,9 @@ internal sealed partial class TaskBoard
     private List<(Position Middle, int Room)>? _camps;
     private int _version = 1;
 
-    public TaskBoard(World world, int city, Ways ways, Ledger ledger)
+    public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging)
     {
-        (_world, _city, _ways, _ledger) = (world, city, ways, ledger);
+        (_world, _city, _ways, _ledger, _foraging) = (world, city, ways, ledger, foraging);
         _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
@@ -108,6 +110,7 @@ internal sealed partial class TaskBoard
         {
             _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into) });
         }
+        FromTheLand(needs);
         foreach (var (from, good) in extras)
         {
             _offers.Add(new(ErrandKind.Haul, good) { From = from, Keeps = Storage.IsStore(world, from) ? Storage.Limit(world, from, good) : 0 });
@@ -182,6 +185,11 @@ internal sealed partial class TaskBoard
             // Less than for a home or a site, because these come first.
             See(store, Math.Min(OwnShelf, Call(store, good)));
         }
+        if (best != null && GoodKinds.Of(good).IsFresh)
+        {
+            // The player reads that the berries go to the store. From there, all homes get some.
+            return best;
+        }
         foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false } && offer.Good == good))
         {
             See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));
@@ -207,6 +215,11 @@ internal sealed partial class TaskBoard
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
             (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
+            return;
+        }
+        if (offer.Kind == ErrandKind.Gather)
+        {
+            offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
             return;
         }
         if (offer.Kind == ErrandKind.Chop)
