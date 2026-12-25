@@ -51,7 +51,7 @@ public sealed class EffortWordTests
         Assert.Equal("The city has enough wood. The people help to carry", BuildingWords.State(_town.World, English, camp.Id));
         _town.World.Destroy(cutter);
         Assert.Empty(Lines());
-        Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single().Level);
+        Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp).Level);
 
         Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
 
@@ -59,7 +59,7 @@ public sealed class EffortWordTests
         Assert.Equal(3, EffortWords.OpenJobs(_town.World, camp));
         Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["Wood camp: nobody works here"], Lines());
-        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single();
+        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp);
         Assert.Equal((Level.Bad, BuildingType.WoodCamp), (row.Level, row.Work));
     }
 

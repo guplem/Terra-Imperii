@@ -37,8 +37,8 @@ public sealed class ChoiceTests
     {
         var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9));
         var me = People(1);
-        Assert.Equal(["first", "put", "take"], All(me, store).Select(choice => choice.Key));
-        Assert.Equal("refusal.HandsEmpty", All(me, store)[1].Response!.Text);
+        Assert.Equal(["first", "always", "put", "take", "wait"], All(me, store).Select(choice => choice.Key));
+        Assert.Equal("refusal.HandsEmpty", All(me, store)[2].Response!.Text);
         _town.World.Set(new(me[0]), new Hands(Good.Wood, 2, Good.None));
         var full = All(me, store);
         Assert.Equal(["first", "take", "wait"], full.Select(choice => choice.Key));

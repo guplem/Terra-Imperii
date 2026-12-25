@@ -115,7 +115,9 @@ public sealed partial class SmartClick(World world)
             Thing.Grave => new(Answer.Go, "order.mourn", [.. adults.Take(Graves.Places).Select(id => new Send(id, new(ErrandKind.Mourn, target)))]),
             Thing.Cart => Pull(adults, new(target)),
             Thing.Building when IsWork(kind) => Employ(adults, new(target)),
-            Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) => Deliver(people, new(target)),
+            // Who holds goods brings them, and the others become carriers. A child only walks there.
+            Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) =>
+                kind.HasJobs && adults.Count > 0 && !adults.Any(id => world.Get<Hands>(new(id)).Load != Good.None) ? Employ(adults, new(target)) : Deliver(people, new(target)),
             Thing.Building when Amuse(people, new(target)) is { } visit => visit,
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),
@@ -123,7 +125,7 @@ public sealed partial class SmartClick(World world)
     }
 
     private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
-        || kind is { Thing: Thing.Building, HasJobs: true };
+        || (kind is { Thing: Thing.Building, HasJobs: true } && BuildingKinds.RoleOf(kind.Type) != Role.Store);
 
     // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
     private bool Reaches(int person, Thing thing, Cell place) =>

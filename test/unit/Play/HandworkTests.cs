@@ -159,21 +159,21 @@ public sealed class HandworkTests
     }
 
     [Fact]
-    public void A_tool_leaves_no_hand_for_a_log_so_the_key_lays_it_down()
+    public void A_shield_leaves_no_hand_for_a_log_so_the_key_lays_it_down()
     {
         Piles.Drop(_town.World, SmallTown.At(20, 20), Good.Wood, 2);
         var me = _town.Puppet(20, 20);
-        Give(me, Good.None, 0, Good.Tool);
+        Give(me, Good.None, 0, Good.Shield);
         var hand = Look(me);
         Assert.StartsWith("The hands are full", hand.Why, StringComparison.Ordinal);
-        Assert.Equal("Put a tool on the ground", hand.Choices[0].Text);
+        Assert.Equal("Put 1 shield on the ground", hand.Choices[0].Text);
         Assert.True(hand.IsSure);
 
         Press(me);
         Assert.StartsWith("Take 2 logs", Look(me).Choices[0].Text, StringComparison.Ordinal);
-        Give(me, Good.None, 0, Good.Tool);
+        Give(me, Good.None, 0, Good.Shield);
 
-        // On empty ground, nobody wants to lose the tool with the wrong key.
+        // On empty ground, nobody wants to lose the shield with the wrong key.
         Go(me, new(10, 10));
         Assert.False(Look(me).IsSure);
         Assert.Single(Look(me).Choices);
