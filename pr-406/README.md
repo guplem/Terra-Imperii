@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![A hut on a winter evening: the fire lights the room, before](a-hut-on-a-winter-evening-the-fire-lights-the-room-my2gcoxg-before.webp) | ![A hut on a winter evening: the fire lights the room, after](a-hut-on-a-winter-evening-the-fire-lights-the-room-my2gcoxg.webp) |
+
+**The street: roofs stay dark, and the light stays near the doors**
+
+| Before | After |
+| --- | --- |
+| ![The street: roofs stay dark, and the light stays near the doors, before](the-street-roofs-stay-dark-and-the-light-stays-near-the-door-my2gcwx3-before.webp) | ![The street: roofs stay dark, and the light stays near the doors, after](the-street-roofs-stay-dark-and-the-light-stays-near-the-door-my2gcwx3.webp) |
