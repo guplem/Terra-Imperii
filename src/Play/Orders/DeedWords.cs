@@ -170,6 +170,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         var kind = Kind.Of(world, target);
         return kind.IsPerson ? About("deed.go.person", target)
+            : world.Has<Site>(new(target)) ? texts["deed.go.to", texts["deed.to-this-site"]]
             : world.TryGet<Building>(new(target), out var building) ? texts["deed.go.to", To(building)]
             : texts["deed.go"];
     }
@@ -224,8 +225,10 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         Errand[] hauls = [.. errands.Where(errand => errand.Kind == ErrandKind.Haul)];
         var builders = errands.Length - hauls.Length;
         return hauls.Length == 0 ? texts["deed.build.build", builders]
-            : Sentences(builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)] : texts["deed.build.both", builders, hauls.Length], TooMuch(response));
+            : Sentences(builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)] : texts["deed.build.both", builders, hauls.Length], ByCart(response), TooMuch(response));
     }
+
+    private string ByCart(Response response) => response.Orders.Any(order => order is Send { Errand.By: not 0 }) ? texts["deed.carry.cart"] : "";
 
     // Nobody divides a load in the hands before the way. What finds no room lies beside the place.
     private string TooMuch(Response response)
@@ -254,7 +257,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         Building[] left = [.. jobs.Where(job => job is not null && job.Workplace != workplace && world.Has<Building>(new(job.Workplace))).Select(job => world.Get<Building>(new(job!.Workplace)))];
         var leavers = HireSystem.Leavers(world, new(workplace), people);
         return left.Length + leavers.Count == 0 ? texts["deed.work.stays"] : Sentences(
-            left.Length > 0 ? texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])] : "",
+            left is [var old] && old.Type == world.Get<Building>(new(workplace)).Type ? texts["deed.work.leaves.same"]
+            : left.Length > 0 ? texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])] : "",
             leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : "");
     }
 
@@ -265,7 +269,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var good = sends[0].Errand.Good;
         var left = from == 0 || !world.Has<Pile>(new(from)) ? 0 : Storage.Held(world, new(from), good) - sends.Where(send => !HasIt(send)).Sum(send => send.Errand.Amount);
         return (texts["deed.carry", Units(response), Into(sends[0].Person, sends[0].Errand.To, "deed.to-this-site")], Sentences(
-            sends.Any(send => send.Errand.By != 0) ? texts["deed.carry.cart"] : "",
+            ByCart(response),
             TooMuch(response),
             left > 0 ? texts["deed.carry.left", texts[$"units.{good}", left]] : texts["deed.then", sends.Length]));
     }

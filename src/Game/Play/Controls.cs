@@ -237,7 +237,8 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
 
     private void Order()
     {
-        if (play.Mode is not (Mode.Normal or Mode.Menu))
+        // Where people choose a place, the words say what a click does, and that is true for both buttons.
+        if (play.Mode is not (Mode.Normal or Mode.Menu or Mode.GivingWork or Mode.Bringing))
         {
             if (!Cancel())
             {

@@ -692,6 +692,7 @@
   "deed.work.stays": "Hasta que tú lo cambies",
   "deed.work.leaves": "{0} personas dejan su trabajo de antes",
   "deed.work.leaves.one": "Deja su trabajo de antes: {1}",
+  "deed.work.leaves.same": "Deja su trabajo en otro edificio de este tipo",
   "deed.work.goes": "Otras {0} personas pierden su puesto aquí",
   "deed.work.goes.one": "{1} pierde su puesto aquí",
   "deed.carry": "Llevar {0} {1}",

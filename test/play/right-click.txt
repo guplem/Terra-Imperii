@@ -104,7 +104,8 @@ look newest-site
 move newest-site
 wait 0.4
 expect tells:Bring_2_logs_to_this_site
-click newest-site
+# Both buttons do what the words say.
+right newest-site
 expect mode:Normal
 expect answer:order.carry
 key Space
@@ -135,3 +136,7 @@ move ground:0,20
 move tree
 wait 0.4
 expect tells:Then_2_people_bring
+expect mode:GivingWork
+right tree
+expect answer:order.chop
+expect mode:Normal

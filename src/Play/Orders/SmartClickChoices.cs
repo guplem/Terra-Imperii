@@ -136,7 +136,7 @@ public sealed partial class SmartClick
         var room = Missing(to, adults)[portion.Good];
         if (room <= 0)
         {
-            return Response.No(Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
+            return Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
         }
         List<Order> orders = [];
         foreach (var id in adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to))))

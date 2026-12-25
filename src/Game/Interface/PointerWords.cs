@@ -35,6 +35,7 @@ internal sealed partial class PointerWords : Control
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
+    private (Mode Mode, Portion? Portion, string Help, Foreseen Asks)? _asked;
     private Draft? _counted;
     private int _trees;
     private string? _water;
@@ -86,41 +87,47 @@ internal sealed partial class PointerWords : Control
     private bool Fill()
     {
         (_ground.Text, _left.Text) = ("", "");
-        _deed.Visible = _play.Foreseen is { } seen && (!seen.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu);
+        var mode = Choosing();
+        var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks;
+        _deed.Visible = seen is not null;
         _plan.Visible = !_deed.Visible;
-        if (_deed.Visible)
+        if (seen is not null)
         {
-            _deed.Show(Texts, _play.Foreseen!, _play.TeachesHold);
+            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? "");
             return true;
         }
-        switch (_play.Mode)
+        if (_play.Mode != Mode.Placing || _placer.Draft is not { } draft)
         {
-            case Mode.GivingWork:
-                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.GiveWork"], Texts["work.pick"], "", Texts["work.help"]);
-                _price.Set([]);
-                _state.AddThemeColorOverride("font_color", Style.Ink);
-                break;
-            case Mode.Bringing when _play.Portion is { } portion:
-                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["deed.bring-to", Texts[$"units.{portion.Good}", portion.Each]], "", "", Texts["deed.bring-to.help"]);
-                _price.Set([]);
-                break;
-            case Mode.Attacking:
-                (_title.Text, _state.Text, _wait.Text, _help.Text) = (Texts["command.Attack"], Texts["attack.pick"], "", Texts["attack.help"]);
-                _price.Set([]);
-                _state.AddThemeColorOverride("font_color", Style.Ink);
-                break;
-            case Mode.Placing when _placer.Draft is { } draft:
-                Describe(draft);
-                break;
-            default:
-                return false;
+            return false;
         }
-        _price.Visible = _play.Mode == Mode.Placing;
+        Describe(draft);
         foreach (var line in (Label[])[_state, _wait, _ground, _left])
         {
             line.Visible = line.Text.Length > 0;
         }
         return true;
+    }
+
+    // What a mode asks for while the pointer is over nothing useful. The deeds have the same lines, so the plate keeps its form.
+    private (Foreseen Asks, string Help)? Choosing()
+    {
+        if (_play.Mode is not (Mode.GivingWork or Mode.Attacking or Mode.Bringing))
+        {
+            return null;
+        }
+        var help = Texts[_play.Mode switch { Mode.GivingWork => "work.help", Mode.Attacking => "attack.help", _ => "deed.bring-to.help" }];
+        if (_asked is not { } asked || (asked.Mode, asked.Portion, asked.Help) != (_play.Mode, _play.Portion, help))
+        {
+            var (sign, title, result) = _play.Mode switch
+            {
+                Mode.GivingWork => (Answer.Build, Texts["command.GiveWork"], Texts["work.pick"]),
+                Mode.Attacking => (Answer.Fight, Texts["command.Attack"], Texts["attack.pick"]),
+                _ => (Answer.Carry, _play.Portion is { } portion ? Texts["deed.bring-to", Texts[$"units.{portion.Good}", portion.Each]] : "", ""),
+            };
+            asked = (_play.Mode, _play.Portion, help, new(new(sign, title, result, Lasts.Once, []), 0));
+            _asked = asked;
+        }
+        return (asked.Asks, help);
     }
 
     private void Describe(Draft draft)
