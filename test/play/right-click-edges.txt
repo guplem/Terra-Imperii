@@ -38,3 +38,14 @@ expect whole
 let-go
 key Esc
 expect deeds:0
+
+# Another window takes the end of the press away, so no list opens. Then a list closes with the choice of other people.
+look Store
+press-away Store
+expect deeds:0
+let-go
+press Store
+let-go
+expect deeds:3
+key Period
+expect deeds:0

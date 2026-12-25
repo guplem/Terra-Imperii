@@ -45,7 +45,7 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
     public bool IsRefused => Sign == Answer.No;
 
     /// <summary>The things of the world that the orders touch, for the marks on the ground.</summary>
-    public IReadOnlyList<int> Touched =>
+    public IReadOnlyList<int> Touched { get; } =
     [
         .. Orders.SelectMany(order => order switch
         {

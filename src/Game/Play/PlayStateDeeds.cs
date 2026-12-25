@@ -25,6 +25,10 @@ internal sealed partial class PlayState
     private int _lessons;
     private Foreseen? _taught;
 
+    // Kept, because a new function for each picture is work for the memory cleaning.
+    private Func<Foreseen?>? _tell;
+    private Aim _aim;
+
     /// <summary>The words of this moment, or null.</summary>
     public Foreseen? Foreseen { get; private set; }
 
@@ -56,9 +60,11 @@ internal sealed partial class PlayState
     public void Foresee(Aim? aim, double delta)
     {
         _seconds += delta;
+        Deeds.Follow(Selection.Version);
         var isAsked = aim is not null && !Deeds.IsOpen && HasOrders && Mode is Mode.Normal or Mode.Menu or Mode.GivingWork or Mode.Attacking or Mode.Bringing;
         Question? question = isAsked && aim is { } here ? new(here.Target, Terra.Sim.Terrain.Cell.Of(PlaceOf(here)), Selection.Version, (int)Mode) : null;
-        Foreseen = _preview.Look(question, _seconds, () => Tell(aim!.Value));
+        _aim = aim ?? default;
+        Foreseen = _preview.Look(question, _seconds, _tell ??= () => Tell(_aim));
         if (Foreseen is { More: > 0 } now && _lessons <= Lessons && !ReferenceEquals(now, _taught) && now.Deed.Says(_taught?.Deed) != true)
         {
             (_taught, _lessons) = (now, _lessons + 1);
@@ -91,7 +97,7 @@ internal sealed partial class PlayState
     /// <summary>A long right click. It is false when there is only one action.</summary>
     public bool OpenDeeds(Aim aim)
     {
-        if (!HasOrders || !Deeds.Open(Selection.Active(world), aim.Target, PlaceOf(aim)))
+        if (!HasOrders || !Deeds.Open(Selection.Active(world), aim.Target, PlaceOf(aim), Selection.Version))
         {
             return false;
         }
@@ -106,6 +112,7 @@ internal sealed partial class PlayState
     /// <summary>The player chose a row of the list.</summary>
     public void ChooseDeed(int row)
     {
+        Deeds.Follow(Selection.Version);
         if (Deeds.Choose(row) is not { } chosen)
         {
             return;
@@ -148,13 +155,14 @@ internal sealed partial class PlayState
         {
             return new(words.Of(portion, Ask(aim), aim.Target), 0);
         }
-        if (Ask(aim) is not { } response)
-        {
-            return null;
-        }
         var active = Selection.Active(world);
-        var more = Mode is Mode.Normal or Mode.Menu ? SmartClick.All(active, aim.Target, PlaceOf(aim)).Count - 1 : 0;
-        return new(words.Of(response, aim.Target, active.Count), Math.Max(0, more));
+        if (Mode is Mode.Normal or Mode.Menu)
+        {
+            // The first one is the answer of a quick click, so the rules work only once.
+            var all = SmartClick.All(active, aim.Target, PlaceOf(aim));
+            return all is [{ Response: { } first }, ..] ? new(words.Of(first, aim.Target, active.Count), all.Count - 1) : null;
+        }
+        return Ask(aim) is { } response ? new(words.Of(response, aim.Target, active.Count), 0) : null;
     }
 
     private static Position PlaceOf(Aim aim) => new((int)(aim.Ground.X * 1000), (int)(aim.Ground.Z * 1000));

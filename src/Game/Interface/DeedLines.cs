@@ -14,7 +14,7 @@ internal sealed partial class DeedLines : VBoxContainer
     private readonly Label _title = Style.Text("", Style.Lead, Style.Ink);
     private readonly Label _result = Style.Text("", Style.Body, Style.SoftInk);
     private readonly Label _more = Style.Text("", Style.Small, Style.TerracottaDark);
-    private (string, string, Answer, bool, string)? _shown;
+    private (Foretold Deed, int More, bool Teaches)? _shown;
 
     public DeedLines()
     {
@@ -40,13 +40,12 @@ internal sealed partial class DeedLines : VBoxContainer
     public void Show(Texts texts, Foreseen seen, bool teaches)
     {
         var deed = seen.Deed;
-        var more = seen.More == 0 ? "" : texts["deed.more", seen.More] + (teaches ? $" · {texts["deed.hold"]}" : "");
-        var now = (deed.Title, deed.Result, deed.Sign, deed.IsQuiet, more);
-        if (_shown == now)
+        if (_shown is { } old && old.More == seen.More && old.Teaches == teaches && deed.Says(old.Deed))
         {
             return;
         }
-        _shown = now;
+        _shown = (deed, seen.More, teaches);
+        var more = seen.More == 0 ? "" : texts["deed.more", seen.More] + (teaches ? $" · {texts["deed.hold"]}" : "");
         (_sign.Sign, _sign.Color) = (deed.Sign == Answer.Go ? Sign.Feet : SignOf(deed.Sign), deed.IsRefused ? Style.Bad : Style.Accent);
         _title.Visible = !deed.IsQuiet;
         Style.Say(_title, deed.Title, MostWide);

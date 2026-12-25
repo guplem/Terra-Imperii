@@ -68,6 +68,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             }
             return;
         }
+        if (@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } && !_isChoosing && !IsWorldAtMouse())
+        {
+            // The player let go over a panel, and the world does not hear that.
+            _rightFrom = null;
+        }
         if (_isChoosing && @event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right })
         {
             // The press began over the world, so the list does not hear its end.
@@ -111,6 +116,15 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 placer.Rotate(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
                 GetViewport().SetInputAsHandled();
                 break;
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == (int)NotificationApplicationFocusOut)
+        {
+            // Another window gets the end of this press.
+            (_rightFrom, _isChoosing) = (null, false);
         }
     }
 
@@ -237,6 +251,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     // A long press opens the list of all actions. A hand that moves wants something else.
     private void Wait(double delta)
     {
+        if (!Input.IsMouseButtonPressed(MouseButton.Right))
+        {
+            // Something took the end of the press away. The end that comes to the world is before this picture.
+            (_rightFrom, _isChoosing) = (null, false);
+        }
         if (_rightFrom is not { } from || _isChoosing || play.Mode is not (Mode.Normal or Mode.Menu))
         {
             return;

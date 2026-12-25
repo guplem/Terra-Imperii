@@ -8,7 +8,8 @@ using Terra.Game.Interface;
 namespace Terra.Game.Play;
 
 // The words of a right click and the list of a long one: `press Store` opens the list, and `let-go part:Deedtake` ends the
-// press over a row. `expect tells:Cut_this_tree` finds the words, `feet` bare ground, and `deeds:3` counts the rows.
+// press over a row. `press-away Store` loses the window during the press.
+// `expect tells:Cut_this_tree` finds the words, `feet` bare ground, and `deeds:3` counts the rows.
 // `whole` says that the list, or else the words, are inside the screen.
 // `errand:Haul`, `holds:Wood:2` and `job:WoodCamp` say what the first selected person then does.
 internal sealed partial class Robot
@@ -23,6 +24,14 @@ internal sealed partial class Robot
                 await Move(Place(words[1]));
                 Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);
                 await Seconds(HoldSeconds);
+                return true;
+            case "press-away":
+                await Move(Place(words[1]));
+                Send(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true }, _mouse);
+                await Frames(2);
+                GetTree().Root.PropagateNotification((int)NotificationApplicationFocusOut);
+                await Seconds(HoldSeconds);
+                GetTree().Root.PropagateNotification((int)NotificationApplicationFocusIn);
                 return true;
             case "let-go":
                 if (words.Length > 1)
