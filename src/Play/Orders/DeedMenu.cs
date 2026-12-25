@@ -156,7 +156,8 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         List<MenuRow> rows = [];
         foreach (var choice in click.All(_selected, _target, _ground))
         {
-            if (KeyOf(choice) is { } key)
+            // Two answers never share a row. A walk that is possible comes before the reason why another one is not.
+            if (KeyOf(choice) is { } key && (!_responses.ContainsKey(key) || rows.RemoveAll(row => row.Key == key && row.IsOff) > 0))
             {
                 rows.Add(Of(key, choice.Response));
             }
@@ -217,7 +218,8 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         var all = click.Offers(_target);
         if (isAgain)
         {
-            return [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
+            // Without goods there is no next page.
+            return all.Count == 0 ? [] : [.. all.Select(Of), new(More, Answer.Go, texts["deed.row.more"], "")];
         }
         if (all.Count <= SmartClick.MostChoices)
         {

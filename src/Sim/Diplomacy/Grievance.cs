@@ -179,6 +179,14 @@ public static class Grievances
         var before = known is { Talks: not Talks.Settled }
             ? known
             : new Grievance(victim, offender, GrievanceCause.Trees, zone, 0, at, known?.Points ?? 0, Talks.None, world.Now);
-        world.Set(known == null ? world.Create() : entity, before with { At = at, Points = Math.Min(MostTrees, before.Points + 2) });
+        world.Set(known == null ? world.Create() : entity, before with { At = at, Points = Worse(before.Points, 1) });
     }
+
+    /// <summary>These trees are enough for a complaint, together with the ones of before, when the victim sees it.</summary>
+    public static bool IsTooMany(World world, int victim, int offender, IEnumerable<Position> trees) =>
+        trees.GroupBy(at => ZoneOf(world, victim, at)).Any(zone => Worse(
+            Of(world, victim, offender).FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Trees && item.Grievance.Zone == zone.Key).Grievance?.Points ?? 0,
+            zone.Count()) > FewTrees);
+
+    private static int Worse(int points, int trees) => Math.Min(MostTrees, points + (2 * trees));
 }

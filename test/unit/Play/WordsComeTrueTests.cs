@@ -121,7 +121,7 @@ public sealed class WordsComeTrueTests
         _town.World.Set(store, new Stock(Amounts.Of((Good.Wood, most - 1))));
         var people = People(1);
         _town.World.Set(new(people[0]), new Hands(Good.Wood, 2, Good.None));
-        Assert.Contains("There is room only for 1 log. The rest stays on the ground", Ask(people, store).Result, StringComparison.Ordinal);
+        Assert.Contains("There is room only for 1 log. The rest goes to another place with room, or on the ground", Ask(people, store).Result, StringComparison.Ordinal);
 
         // From a pile, nobody takes more than fits.
         var other = People(1, 24, 24);

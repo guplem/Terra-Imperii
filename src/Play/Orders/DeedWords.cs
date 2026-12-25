@@ -7,6 +7,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -208,10 +209,19 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
             Foreign(trees)));
     }
 
-    private string Foreign(int[] trees) =>
-        trees.Select(tree => borders.At(world, Cell.Of(world.Get<Position>(new(tree))))).FirstOrDefault(city => city is not (null or Ownership.FirstCity)) is { } host
-            ? texts["deed.chop.foreign", RelationWords.Name(world, host)]
-            : "";
+    // One tree is nothing for a neighbor. The rules say when it is too much.
+    private string Foreign(int[] trees)
+    {
+        Position[] places = [.. trees.Select(tree => world.Get<Position>(new(tree)))];
+        if (places.Select(HostOf).FirstOrDefault(city => city is not (null or Ownership.FirstCity)) is not { } host)
+        {
+            return "";
+        }
+        var isTooMany = Grievances.IsTooMany(world, host, Ownership.FirstCity, places.Where(place => HostOf(place) == host));
+        return texts[isTooMany ? "deed.chop.foreign.many" : "deed.chop.foreign.few", RelationWords.Name(world, host)];
+
+        int? HostOf(Position place) => borders.At(world, Cell.Of(place));
+    }
 
     // "Home", "to the store" or "to a building site".
     private string Into(int person, int place, string site = "deed.to-site") =>
@@ -230,21 +240,23 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
 
     private string ByCart(Response response) => response.Orders.Any(order => order is Send { Errand.By: not 0 }) ? texts["deed.carry.cart"] : "";
 
-    // Nobody divides a load in the hands before the way. What finds no room lies beside the place.
+    // Nobody divides a load before the way. The rest in the hands goes on to a place with room, and a cart keeps it.
     private string TooMuch(Response response)
     {
-        foreach (var group in response.Orders.OfType<Send>().Where(send => send.Errand is { Kind: ErrandKind.Haul, By: 0 }).GroupBy(send => (send.Errand.To, send.Errand.Good)))
+        foreach (var group in response.Orders.OfType<Send>().Where(send => send.Errand.Kind == ErrandKind.Haul).GroupBy(send => (send.Errand.To, send.Errand.Good)))
         {
             var room = Storage.Room(world, new(group.Key.To), group.Key.Good);
             if (group.Sum(Brings) > room)
             {
-                return texts["deed.carry.room", texts[$"units.{group.Key.Good}", room]];
+                return texts[group.Any(send => send.Errand.By != 0) ? "deed.carry.room.cart" : "deed.carry.room", texts[$"units.{group.Key.Good}", room]];
             }
         }
         return "";
     }
 
-    private int Brings(Send send) => HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(send.Errand.Good) : send.Errand.Amount;
+    // A cart with goods goes there with all of them.
+    private int Brings(Send send) => send.Errand is { By: not 0, From: 0 } cart ? Storage.Held(world, new(cart.By), cart.Good)
+        : HasIt(send) ? world.Get<Hands>(new(send.Person)).Holds(send.Errand.Good) : send.Errand.Amount;
 
     private string Work(Response response, int workplace)
     {

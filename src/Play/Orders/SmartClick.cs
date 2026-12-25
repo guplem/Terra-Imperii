@@ -166,10 +166,15 @@ public sealed partial class SmartClick(World world)
             return first;
         }
         List<Order> orders = [];
-        var missing = Missing(site, people);
+        var missing = Missing(site);
         var builders = 0;
         foreach (var id in people)
         {
+            var (before, own) = (orders.Count, Promise(id, site));
+            if (own is not null)
+            {
+                missing[own.Good] += own.Amount;
+            }
             var canBuild = Construction.CanBuild(world, site) && builders < Construction.MostBuilders;
             var load = world.Get<Hands>(new(id));
             if (load.Load != Good.None && missing.GetValueOrDefault(load.Load) > 0)
@@ -182,6 +187,12 @@ public sealed partial class SmartClick(World world)
                 builders++;
                 orders.Add(new Send(id, new(ErrandKind.Build, site.Id)));
             }
+            else if (own is { By: not 0 })
+            {
+                // The cart goes on, and does not stay on the road.
+                missing[own.Good] -= own.Amount;
+                orders.Add(new Send(id, own));
+            }
             else if (load.Load == Good.None && Fetch(id, site, missing) is { } errand)
             {
                 orders.Add(new Send(id, errand));
@@ -190,6 +201,10 @@ public sealed partial class SmartClick(World world)
             {
                 builders++;
                 orders.Add(new Send(id, new(ErrandKind.Build, site.Id)));
+            }
+            if (own is not null && orders.Count == before)
+            {
+                missing[own.Good] -= own.Amount;
             }
         }
         if (orders.Count > 0)

@@ -133,22 +133,27 @@ public sealed partial class SmartClick
         {
             return Response.No(Refusal.NotOurs);
         }
-        var room = Missing(to, adults)[portion.Good];
-        if (room <= 0)
+        int[] able = [.. adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to)))];
+        if (able.Length == 0)
         {
-            return Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
+            return Response.No("order.no-way");
         }
+
+        // Who already brings some of it comes first, because the new order replaces that part.
+        var room = Missing(to)[portion.Good];
         List<Order> orders = [];
-        foreach (var id in adults.Where(id => _ways.CanReach(world, Cell.Of(PlaceOf(id)), Door(from)) && _ways.CanReach(world, Door(from), Door(to))))
+        foreach (var (id, own) in able.Select(id => (id, Promise(id, to) is { } errand && errand.Good == portion.Good ? errand.Amount : 0)).OrderByDescending(item => item.Item2 > 0))
         {
-            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(left, room));
+            var amount = Math.Min(Math.Min(portion.Each, Load(id, portion.Good)), Math.Min(left, room + own));
             if (amount > 0)
             {
                 orders.Add(new Send(id, new(ErrandKind.Haul, into, portion.From, portion.Good, amount)));
-                (left, room) = (left - amount, room - amount);
+                (left, room) = (left - amount, room + own - amount);
             }
         }
-        return orders.Count > 0 ? new(Answer.Carry, "order.carry", orders) : Response.No("order.no-way");
+        return orders.Count > 0
+            ? new(Answer.Carry, "order.carry", orders)
+            : Response.No(!world.Has<Site>(to) && Storage.Limit(world, to, portion.Good) > 0 ? "refusal.NoRoom" : "order.no-need");
     }
 
     private int[] Adults(IReadOnlyList<int> selected) => [.. selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })];

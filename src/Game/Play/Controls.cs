@@ -237,7 +237,8 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
 
     private void Order()
     {
-        // Where people choose a place, the words say what a click does, and that is true for both buttons.
+        // Where people choose a place, the words say what a click does, and that is true for both
+        // buttons. In "Attack" the right button still leaves the mode, so nobody begins a fight by mistake.
         if (play.Mode is not (Mode.Normal or Mode.Menu or Mode.GivingWork or Mode.Bringing))
         {
             if (!Cancel())

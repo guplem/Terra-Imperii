@@ -29,14 +29,17 @@ public sealed partial class SmartClick
         return null;
     }
 
-    // The click ends the errands of these people, so their goods are not on the way any more.
-    private Dictionary<Good, int> Missing(Entity site, IReadOnlyCollection<int> ordered)
+    private Dictionary<Good, int> Missing(Entity site)
     {
-        var coming = world.All<Errand>().Where(item => !ordered.Contains(item.Entity.Id)).Select(item => item.Component)
+        var coming = world.All<Errand>().Select(item => item.Component)
             .Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id)
             .ToLookup(errand => errand.Good, errand => errand.Amount);
         return GoodKinds.All.ToDictionary(good => good, good => Storage.Room(world, site, good) - coming[good].Sum());
     }
+
+    // What this person already brings there. A new order ends it, and without an order it goes on.
+    private Errand? Promise(int person, Entity into) =>
+        world.TryGet<Errand>(new(person), out var errand) && errand.Kind == ErrandKind.Haul && errand.To == into.Id ? errand : null;
 
     // The nearest place with the good that lets carriers take it.
     private Entity? Source(Good good, Entity to)

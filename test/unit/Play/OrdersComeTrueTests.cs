@@ -75,7 +75,7 @@ public sealed class OrdersComeTrueTests
         var veii = World.Create();
         World.Set(veii, new City("Veii", SmallTown.At(40, 40)));
         World.Set(_town.Building(BuildingType.Store, 40, 40), new Owner(veii.Id));
-        var trees = Enumerable.Range(0, count).Select(i => _town.Tree(32 + (i * 2), 33)).ToArray();
+        var trees = Enumerable.Range(0, count).Select(i => _town.Tree(32 + (i % 3 * 2), 32 + (i / 3 * 2))).ToArray();
         var deed = Click([.. Enumerable.Range(0, count).Select(i => _town.Person(20 + i, 20).Id)], trees[0]);
         Assert.Contains("the land of Veii", deed.Result, StringComparison.Ordinal);
         Assert.Contains(complains ? "They complain when they see this" : "Many trees make them complain", deed.Result, StringComparison.Ordinal);
@@ -100,8 +100,10 @@ public sealed class OrdersComeTrueTests
         Assert.Equal(1, hasOther ? _town.Stored(other, Good.Wood) : World.All<Pile>().Sum(item => item.Component.Amount));
     }
 
-    [Fact]
-    public void A_cart_with_more_than_the_room_says_so()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_cart_with_more_than_the_room_says_so(bool isLed)
     {
         var store = _town.Building(BuildingType.Store, 6, 28);
         _town.Run(1);
@@ -111,7 +113,13 @@ public sealed class OrdersComeTrueTests
         World.Set(cart, at);
         World.Set(cart, World.Get<Carrier>(cart) with { Load = Good.Wood, Amount = 10, Poles = at with { X = at.X + 1_400 } });
         var me = _town.Person(34, 30);
+        if (isLed)
+        {
+            World.Set(me, World.Get<Carrier>(cart).Poles);
+            World.Set(cart, World.Get<Carrier>(cart) with { Leader = me.Id });
+        }
         var deed = Click([me.Id], cart);
+        Assert.StartsWith("Bring 10 logs", deed.Title, StringComparison.Ordinal);
         Assert.Contains("There is room only for 1 log. The rest stays on the cart", deed.Result, StringComparison.Ordinal);
         _town.Until(() => World.Get<Carrier>(cart).Leader == me.Id, Long);
         _town.Until(() => World.Get<Carrier>(cart).Leader == 0, Long);
