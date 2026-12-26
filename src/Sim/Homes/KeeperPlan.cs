@@ -20,6 +20,9 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     /// <summary>A place with more of the wanted goods is worth this much more way, in the cost of a way.</summary>
     private const int FullerBasket = 300;
 
+    /// <summary>With the first goods in the basket, another place is worth this much more way.</summary>
+    private const int Detour = 400;
+
     private static readonly Good[] ForHomes = [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Home != HomeUse.None)
         .OrderByDescending(good => GoodKinds.Of(good).Meal?.Mood ?? int.MinValue)];
 
@@ -61,6 +64,48 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             var most = Math.Min(Missing(home, household, held, good), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
             list = most > 0 ? list.With(good, most) : list;
         }
+    }
+
+    /// <summary>
+    /// The same walk with one more stop, or null. The basket is packed, and another place near the way home has a good
+    /// that the home lacks too, such as the store behind the bakery.
+    /// </summary>
+    public Errand? More(Entity person, Errand walk)
+    {
+        var home = new Entity(walk.To);
+        if (Keepers.HomeOf(world, person) != home || !world.TryGet<Household>(home, out var household))
+        {
+            return null;
+        }
+        var basket = Basket.Of(world, person);
+        var held = world.Get<Stock>(home).Held;
+        var here = Cell.Of(world.Get<Position>(person));
+        var door = Actions.Reach.Goal(world, home);
+        var places = needs.Places(Cities.Ownership.Of(world, person));
+        foreach (var good in ForHomes)
+        {
+            var most = Math.Min(Missing(home, household, held, good), Basket.Room(world, person, basket, good));
+            if (basket[good] > 0 || most <= 0)
+            {
+                continue;
+            }
+            var near = new Closest(world, ways, here);
+            foreach (var place in places)
+            {
+                if (place.Good == good && place.From.Id != walk.From && ledger.Available(place.From, good) > 0)
+                {
+                    near.See(place.From, place.At);
+                }
+            }
+            if (near.Best() is not { } stop || stop.Cost + ways.Distance(world, stop.At, door) > ways.Distance(world, here, door) + Detour)
+            {
+                continue;
+            }
+            var units = Math.Min(most, ledger.Available(stop.Place, good));
+            ledger.Add(walk with { From = stop.Place.Id, List = Amounts.Of((good, units)) }, Hands.Empty);
+            return walk with { From = stop.Place.Id, List = basket.With(good, units) };
+        }
+        return null;
     }
 
     // The good that starts the walk: the wood of a cold home, then the best food that runs out, then the wood for later.

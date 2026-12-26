@@ -88,6 +88,27 @@ internal static class ErrandSteps
             : GoTo(world, ways, person, new(errand.From)) ?? Act.Take(new(errand.From), errand.Good, errand.Amount);
     }
 
+    /// <summary>Everything that the place still had is in the basket, and the person stands there.</summary>
+    internal static bool IsPacked(World world, Entity person, Errand errand)
+    {
+        var basket = Basket.Of(world, person);
+        if (errand.Kind != ErrandKind.Fetch || errand.From == 0 || basket.Total == 0)
+        {
+            return false;
+        }
+        foreach (var good in GoodKinds.All)
+        {
+            if (Left(world, person, errand, basket, good) > 0)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int Left(World world, Entity person, Errand errand, Amounts basket, Good good) =>
+        Math.Min(errand.List![good] - basket[good], Math.Min(Storage.Held(world, new(errand.From), good), Basket.Room(world, person, basket, good)));
+
     // All goods of the list go into the basket, one after another, and then all of them into the shelves of the home.
     private static Act? Fetch(World world, Ways ways, Entity person, Errand errand)
     {
@@ -97,7 +118,7 @@ internal static class ErrandSteps
             var from = new Entity(errand.From);
             foreach (var good in GoodKinds.All)
             {
-                var more = Math.Min(errand.List![good] - basket[good], Math.Min(Storage.Held(world, from, good), Basket.Room(world, person, basket, good)));
+                var more = Left(world, person, errand, basket, good);
                 if (more > 0)
                 {
                     return GoTo(world, ways, person, from) ?? Act.Take(from, good, more);

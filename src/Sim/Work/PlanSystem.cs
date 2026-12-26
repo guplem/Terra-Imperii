@@ -188,6 +188,10 @@ internal sealed class Planner
                 }
                 _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
             }
+            if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)
+            {
+                _world.Set(person, errand = next);
+            }
             if (Step(person, errand) is { } act
                 && ActionRules.Start(_world, person, act) == Refusal.None)
             {

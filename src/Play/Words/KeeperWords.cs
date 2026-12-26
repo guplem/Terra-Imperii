@@ -14,6 +14,10 @@ public static class KeeperWords
     /// <summary>The player chose this keeper.</summary>
     public static bool IsChosen(World world, int home) => world.TryGet<Keeper>(new(home), out var keeper) && keeper.Chosen != 0 && keeper.Chosen == keeper.Person;
 
+    /// <summary>The good that shows what the keeper brings home now, or none.</summary>
+    public static Good Brings(World world, Entity keeper) =>
+        Basket.Of(world, keeper) is { Total: > 0 } basket ? GoodKinds.All.First(good => basket[good] > 0) : Good.None;
+
     /// <summary>The goods with their numbers, such as "8 loaves, 2 bowls of berries, 1 log".</summary>
     public static string Units(Texts texts, Amounts goods) => Join(goods, good => texts[$"units.{good}", goods[good]]);
 

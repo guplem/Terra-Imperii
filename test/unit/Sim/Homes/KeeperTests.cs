@@ -40,6 +40,17 @@ public sealed class KeeperTests
     }
 
     [Fact]
+    public void The_keeper_stops_at_a_second_place_near_the_way_home()
+    {
+        var (town, _) = Hamlet(1, 1, (Good.Berries, 20));
+        var bakery = town.Building(BuildingType.Bakery, 38, 24, 0, (Good.Bread, 30));
+        town.Until(() => town.World.All<Basket>().Any(item => Kinds(item.Component.Held) == 2), 2_000);
+        town.Until(() => town.Stored(Home(town), Good.Bread) > 0 && town.Stored(Home(town), Good.Berries) > 0, 1_000);
+        Assert.Equal((30, 20), (town.Total(Good.Bread), town.Total(Good.Berries)));
+        Assert.True(town.Stored(bakery, Good.Bread) < 30);
+    }
+
+    [Fact]
     public void A_family_chooses_somebody_without_a_job_and_then_an_old_person()
     {
         var town = new SmallTown();

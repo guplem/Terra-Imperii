@@ -1,13 +1,22 @@
 # One person keeps the home: out with an empty basket, and home with several goods. A long right click on the own home
-# chooses the keeper.
-# options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
+# chooses the keeper, and the panel of the home shows who it is.
+# options: --scene=village --citizens=26 --play-for=1150 --size=1280x720 --quality=low
 wait 1
 speed 4
-catch keeper-out 90
+catch keeper-out 120
 view selected 5 30 25
 shot keeper-out.png
 key Escape
 pause off
-catch keeper 120
+catch keeper 200
 view selected 5 30 25
 shot keeper-back.png
+view own-home 22 30 45
+press own-home
+expect whole
+shot keeper-choose.png
+let-go
+click part:Deedkeep
+click own-home
+expect selected:1
+shot keeper-home.png
