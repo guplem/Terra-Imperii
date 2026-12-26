@@ -20,7 +20,7 @@ internal static class Soil
     private static int MostJobs(PeopleKind people) => Math.Max(1, people.All(Role.Farm).Max(type => people.Of(type).Jobs));
 
     /// <summary>The people who can live from this field in a usual year, in the numbers of this mayor.</summary>
-    public static int Feeds(World world, Mayor mayor, Entity farm)
+    public static int Feeds(World world, Mayor mayor, Entity farm, Building building)
     {
         if (!world.TryGet<Field>(farm, out var field))
         {
@@ -29,7 +29,7 @@ internal static class Soil
         var climate = Climate.Of(world);
         var soil = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)))
             .Sum(plot => plot.Fertility * climate.UsualSupply(plot.Water) / Climate.Enough);
-        var (jobs, most) = (world.Get<Building>(farm).Kind.Jobs, MostJobs(Culture.PeopleOf(world, Ownership.Of(world, farm))));
+        var (jobs, most) = (building.Kind.Jobs, MostJobs(Culture.PeopleOf(world, Ownership.Of(world, farm))));
         return Math.Min(mayor.PeoplePerFarm * jobs / most, soil / mayor.SoilPerPerson);
     }
 }

@@ -56,6 +56,7 @@ public sealed class TownTests
         var (town, _) = ManyTrades();
         var world = town.World;
         var site = town.Site(BuildingType.Hut, 40, 14);
+        Piles.Drop(world, SmallTown.At(36, 14), Good.Straw, 6);
         var logs = world.All<Tree>().Sum(tree => Timber.Logs(tree.Component));
         var harvested = 0;
         var ripe = 0;
@@ -159,7 +160,7 @@ public sealed class TownTests
     public void A_site_far_from_everything_is_built_when_carriers_brought_its_goods()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 18), (Good.Straw, 6));
         for (var i = 0; i < 3; i++)
         {
             town.Person(12 + i, 16);
@@ -216,7 +217,7 @@ public sealed class TownTests
     public void A_far_site_is_built_although_there_is_always_a_chore_near_the_store()
     {
         var town = new SmallTown(200);
-        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 18), (Good.Straw, 6));
         for (var i = 0; i < 3; i++)
         {
             town.Person(12 + i, 16);

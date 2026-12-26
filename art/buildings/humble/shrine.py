@@ -33,7 +33,7 @@ def build(m):
     m.marker("Store", 0.0, -1.7, 0.02)
     m.marker("Corner1", -4, -4, 0)
     m.marker("Corner2", 4, 4, 0)
-    m.marker("SiteWood_3x1x2", 2.8, -5.0, 0)
+    m.marker("SiteWood_3x1x3", 2.8, -5.0, 0)
     m.marker("SiteStone_2x1x1", 0.85, -4.9, 0)
     m.marker("SiteStraw_2x1x2", -1.35, -4.8, 0)
     _site(m.stages)

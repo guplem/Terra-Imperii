@@ -290,7 +290,7 @@ internal sealed partial class CityPlanner
         }
         var usual = 1 + (wish.PeopleForOne == 0 ? 0 : people / wish.PeopleForOne) + (wish.MoreFrom > 0 && _prospect.Of(wish.Fear) >= wish.MoreFrom ? 1 : 0);
         return has < usual || (wish.Want == Want.Field && _mayor.SoilPerPerson > 0 && has < Soil.MostFarms * usual
-            && _prospect.Buildings.Sum(item => Soil.Feeds(_world, _mayor, item.Entity)) <= people);
+            && _prospect.Buildings.Sum(item => Soil.Feeds(_world, _mayor, item.Entity, item.Building)) <= people);
     }
 
     /// <summary>

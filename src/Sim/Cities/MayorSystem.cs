@@ -161,7 +161,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             var usual = 1 + (people / mayor.PeoplePerFarm) + more;
             var has = Soil.Farms(_people, _buildings.Select(item => item.Building));
             return has < usual || (mayor.SoilPerPerson > 0 && has < Soil.MostFarms * usual
-                && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity)) <= people + (more * mayor.PeoplePerFarm));
+                && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity, item.Building)) <= people + (more * mayor.PeoplePerFarm));
         }
 
         private bool Canal() => _surveyor.Canal(IsFree) is { } canal && Order(new PlaceCanal(canal));
