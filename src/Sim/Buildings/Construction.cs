@@ -63,6 +63,10 @@ public static class Construction
     public static int Progress(World world, Entity site) =>
         world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : 1000;
 
+    /// <summary>From 0 to 1, with no steps between. The people on a bridge walk with it.</summary>
+    public static float Share(World world, Entity site) =>
+        world.Has<Site>(site) ? Done(world, site) / (float)LandGifts.WorkToBuild(world, world.Get<Building>(site)) : 1;
+
     /// <summary>The goods that still lie on the site. The work has already put the others into the building.</summary>
     public static int Left(World world, Entity site, Good good)
     {

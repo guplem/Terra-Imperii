@@ -33,7 +33,7 @@ internal sealed partial class BridgeView : Node3D
     private readonly Vector2 _front;
     private readonly Vector2 _ahead;
     private float _progress = -1;
-    private float _shown;
+    private readonly SteadyShare _steady = new(0);
     private float _left = 1;
     private float _glow;
     private int _piles;
@@ -92,21 +92,22 @@ internal sealed partial class BridgeView : Node3D
     /// <summary>The rules know it no more, and what is left of it goes away.</summary>
     public bool IsGone { get; private set; }
 
-    /// <summary>Shows the bridge at a part of its work, from 0 to 1000.</summary>
-    /// <param name="progress">How much of the bridge stands.</param>
+    /// <summary>Shows the bridge at a part of its work, from 0 to 1.</summary>
+    /// <param name="progress">How much of the bridge stands. The builders need more than whole numbers for an even walk.</param>
     /// <param name="isDown">People take it down.</param>
-    public void Show(int progress, bool isDown = false)
+    public void Show(float progress, bool isDown = false)
     {
         var isFirst = _progress < 0;
-        _progress = progress / 1000f;
+        _progress = progress;
         if (isFirst)
         {
-            _shown = _progress;
+            _steady.Jump(_progress);
         }
-        if (_isDown && !isDown && _progress >= 1 && _shown < 1)
+        if (_isDown && !isDown && _progress >= 1 && Shown < 1)
         {
             // The rules use the whole bridge at once, so it comes back softly, and the people walk away.
-            (_isDown, _shown, _missing) = (false, 1, 1);
+            (_isDown, _missing) = (false, 1);
+            _steady.Jump(1);
             _crew?.Abandon();
         }
         if (_progress < 1 && (_crew is null || _isDown != isDown))
@@ -136,7 +137,7 @@ internal sealed partial class BridgeView : Node3D
 
     public void BecomeGhost(Color answer)
     {
-        Show(1000);
+        Show(1);
         foreach (var part in GetChildren().OfType<MeshInstance3D>())
         {
             part.Visible = part == _whole;
@@ -163,12 +164,13 @@ internal sealed partial class BridgeView : Node3D
     /// <summary>A person comes to work here.</summary>
     /// <param name="person">The number of the person.</param>
     /// <param name="at">The place of the body now.</param>
-    public void Join(int person, Vector2 at)
+    /// <param name="size">The height of the body, as a part of the usual one.</param>
+    public void Join(int person, Vector2 at, float size)
     {
         if (!IsReady && _crew is not null)
         {
             var here = Local(at);
-            _crew.Join(person, new(here.X, here.Y));
+            _crew.Join(person, new(here.X, here.Y), size);
         }
     }
 
@@ -211,7 +213,7 @@ internal sealed partial class BridgeView : Node3D
     public override void _Process(double delta)
     {
         _missing = Mathf.MoveToward(_missing, 0, (float)delta / FadeSeconds);
-        if (IsGone && _crew is not { People.Count: > 0 } && (!_isDown || _shown <= 0))
+        if (IsGone && _crew is not { People.Count: > 0 } && (!_isDown || Shown <= 0))
         {
             _left = Mathf.MoveToward(_left, 0, (float)delta / FadeSeconds);
             Draw();
@@ -223,10 +225,9 @@ internal sealed partial class BridgeView : Node3D
         else if (_crew is not null)
         {
             var before = Done;
-            _shown = Mathf.Lerp(_shown, _progress, 1 - Mathf.Exp(-5 * (float)delta * Speed));
-            _shown = Mathf.Abs(_shown - _progress) < 0.0005f ? _progress : _shown;
+            _steady.Follow(_progress, (float)delta * Speed);
             Work(_crew, before < 1 ? Mathf.Clamp((Done - before) / (1 - before), 0, 1) : 0, (float)delta * Speed);
-            if (IsReady && _shown >= 1 && _missing <= 0 && _crew.People.Count == 0)
+            if (IsReady && Shown >= 1 && _missing <= 0 && _crew.People.Count == 0)
             {
                 _items?.QueueFree();
                 (_crew, _items) = (null, null);
@@ -243,7 +244,9 @@ internal sealed partial class BridgeView : Node3D
         }
     }
 
-    private float Done => _isDown ? 1 - _shown : _shown;
+    private float Shown => _steady.Value;
+
+    private float Done => _isDown ? 1 - Shown : Shown;
 
     private IEnumerable<MeshInstance3D> Parts => (_items?.GetChildren().OfType<MeshInstance3D>() ?? []).Append(_whole);
 
@@ -303,13 +306,13 @@ internal sealed partial class BridgeView : Node3D
     private void Draw(float seconds = 0)
     {
         // A ready bridge is one mesh.
-        var isWhole = _shown >= 1;
+        var isWhole = Shown >= 1;
         if (isWhole)
         {
             _whole.Mesh ??= _meshes.Whole();
         }
         Paint(_whole, isWhole ? Mathf.Min(_left, 1 - _missing) : 0);
-        _yard.SetInstanceShaderParameter("shown", Mathf.Min(_left, _shown * 40));
+        _yard.SetInstanceShaderParameter("shown", Mathf.Min(_left, Shown * 40));
         if (_items is not null)
         {
             _items.Visible = !isWhole || _missing > 0;
@@ -340,8 +343,8 @@ internal sealed partial class BridgeView : Node3D
         {
             for (var side = 0; side < 2; side++)
             {
-                var pose = _shown >= 1 || _crew is null ? null : _crew.PoseOf(new(DeckPart.Piles, piece.Span, side));
-                if (_shown >= 1 || (pose is { } now && Mathf.Abs(now.Front.Z - now.Tail.Z) < 0.5f))
+                var pose = Shown >= 1 || _crew is null ? null : _crew.PoseOf(new(DeckPart.Piles, piece.Span, side));
+                if (Shown >= 1 || (pose is { } now && Mathf.Abs(now.Front.Z - now.Tail.Z) < 0.5f))
                 {
                     yield return ((side * 2) - 1, piece.To);
                 }

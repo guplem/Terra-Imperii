@@ -450,7 +450,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Nobody fights in deep water, but the water protects nobody. A soldier swims on to the bank before a fight. With no shield, an order leads a soldier over a river with no ford. From the bank, stones and long arms meet a swimmer, and other soldiers wait at the edge. [A]
 - After a ford the legs are wet, and after a swim the whole body. It dries in some hours, slower in winter and five times faster at the fire of the home. In winter wet clothes take warmth, but alone they never kill. [A]
 - The work needs a way on foot, because goods must come back. A place that only a swimmer reaches gives a warning before the player builds there. [A]
-- The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. [A]
+- The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. Only grown people build it, because a log is as long as three children. A child can bring boards. [A]
 - The builders push the logs out, lay the boards and hit the piles into the river, and they always stand on the floor that they made. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]
 - Nobody can take a bridge down while people or goods on the other bank have no other way back. When nobody needs that bank, the player can. [A]

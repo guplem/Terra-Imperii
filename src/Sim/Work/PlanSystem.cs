@@ -258,6 +258,12 @@ internal sealed class Planner
         {
             return true;
         }
+
+        // The logs of a bridge are as long as three children. A child can bring a board, but not build there.
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && _world.TryGet<Building>(new(errand.To), out var building) && building.Kind.Deck is not null)
+        {
+            return false;
+        }
         var at = _world.Get<Position>(_world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
         return Reach.Near(at, _world.Get<Position>(new(errand.To)), ChildRange)
             && (errand.From == 0 || Reach.Near(at, _world.Get<Position>(new(errand.From)), ChildRange));
