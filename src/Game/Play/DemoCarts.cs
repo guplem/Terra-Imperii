@@ -49,7 +49,7 @@ internal static class DemoCarts
     private static void Heap(SimWorld world, Cell wish, Good good, int amount)
     {
         var roads = new Ways().For(Travel.Wheels);
-        var cart = Cell.Of(world.All<Carrier>().First(item => item.Component.Type == CarrierType.OxCart).Component.Poles);
+        var cart = Cell.Of(world.All<Carrier>()[0].Component.Poles);
         var place = Enumerable.Range(-12, 25).SelectMany(c => Enumerable.Range(-12, 25).Select(r => new Cell(wish.C + c, wish.R + r)))
             .OrderBy(cell => Math.Abs(cell.C - wish.C) + Math.Abs(cell.R - wish.R)).FirstOrDefault(cell => roads.CanReach(world, cart, cell), wish);
         Piles.Drop(world, place.Center, good, amount);

@@ -177,7 +177,7 @@ public static class ActionRules
         var ticks = act.Deed switch
         {
             Deed.Wait => Math.Max(1, act.Amount),
-            Deed.Take or Deed.Put => HandlingTicks,
+            Deed.Take or Deed.Put => HandlingTicks + (world.Has<Controlled>(person) || Carriers.Led(world, person) is not { } led ? 0 : world.Get<Carrier>(led).Kind.Carry),
             Deed.TakePoles => HandlingTicks + Beasts.Ticks(world, new(act.Target)),
             Deed.LetGo => 1,
             Deed.Sow => SowTicks * 100 / Work(world, person, act),

@@ -195,7 +195,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var pulls = _carts.TryGetValue(person.Id, out var cart);
         if (pulls && motion is Move.Walk or Move.Idle)
         {
-            motion = _animals.Contains(person.Id) ? motion == Move.Walk ? Move.Lead : Move.HoldRope : motion == Move.Walk ? Move.Pull : Move.HoldPoles;
+            motion = _teams.ContainsKey(person.Id) ? motion == Move.Walk ? Move.Lead : Move.HoldRope : motion == Move.Walk ? Move.Pull : Move.HoldPoles;
         }
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
         if (motion != Move.Hammer)
@@ -265,6 +265,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // The hands are on the poles or on the rope, so the body looks where the cart does.
             face = cart;
         }
+        Transport.Porter? porter = led is null && pulls && _teams.TryGetValue(person.Id, out var team) ? Transport.Porter.Of(world, person, team, Moment) : null;
         var builder = _deckWays.Of(
             person.Id, led is not null, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place, motion == Move.Idle, body.Motion == Move.Walk, step * speed);
         if (builder is { } figure)
@@ -301,12 +302,17 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             body.Shift = goal = free.At - place;
             high = free.High ?? land.FloorAt(free.At.X, free.At.Y);
         }
+        else if (porter is { } haul)
+        {
+            motion = Carry(body, haul, step * speed, ref face, ref pace);
+            goal = body.Shift;
+        }
         else if (builder is null)
         {
             goal = home is null && led is null && !pulls && goal == Vector2.Zero && motion is Move.Walk or Move.Idle ? BesideCarts(person.Id, place) : goal;
             body.Shift = isNew ? goal : body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
         }
-        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion is not (Move.Walk or Move.Pull or Move.Lead))
+        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 || pulls ? Slide : 0) && (pulls || motion is not Move.Walk))
         {
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
@@ -342,7 +348,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var hands = world.Get<Hands>(person);
         Soak(person, body, step * speed);
         var load = body.Swims ? Load.None : builder is { } carrier ? carrier.Load : LoadOf(person, doing?.Act, motion, pulls);
-        float? progress = builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
+        load = porter is { Has: false } ? Load.None : porter is not null ? Motions.LoadOf(doing!.Act.Good, Culture.OfThing(world, person)) : load;
+        float? progress = porter is not null ? porter.Value.Beat : builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(
@@ -377,23 +384,6 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     }
 
     internal float HeightOf(int person) => _bodies.GetValueOrDefault(person)?.Look?.Height ?? 1.7f;
-
-    // The building of an action, when the person is in it. A meal has no target: the person eats where the food was.
-    private BuildingView? PlaceOf(Act act, Vector2 at) => act.Deed == Deed.Eat
-        ? city.Views.Values.FirstOrDefault(view => view.IsReady && IsInside(view, at))
-        : city.Views.GetValueOrDefault(act.Target) is { } view && IsInside(view, at) ? view : null;
-
-    // The way out of the building whose door is at this place.
-    private Vector2? DoorAt(Vector2 at) =>
-        city.Views.Values.Select(view => view.Building).FirstOrDefault(building => building.Entrance == new Cell((int)(at.X / 2), (int)(at.Y / 2))) is { } home
-            ? new(home.Entrance.Center.X - home.Middle.X, home.Entrance.Center.Z - home.Middle.Z)
-            : null;
-
-    // The height of the floor, for a person who walks through a building.
-    private float? Under(Vector2 at) =>
-        city.Views.Values.FirstOrDefault(view => IsInside(view, at)) is { } around ? around.Position.Y + 0.12f : null;
-
-    private static bool IsInside(BuildingView view, Vector2 at) => view.Holds(at);
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 }

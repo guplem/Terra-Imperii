@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Game.Transport;
 using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -18,8 +19,27 @@ internal sealed partial class PeopleView
     // For each leader, the way of the cart: from the wheels to the poles.
     private readonly Dictionary<int, Vector2> _carts = [];
 
-    // Those of them who have the rope of an animal in one hand.
-    private readonly HashSet<int> _animals = [];
+    // The carriers with animals that have a leader. Who loads one has no rope in the hand.
+    private readonly Dictionary<int, Entity> _teams = [];
+
+    /// <summary>The time of the picture, in ticks.</summary>
+    private float Moment => clock.Shown.Now - 1 + clock.Blend;
+
+    /// <summary>The leader has the rope in the hand, and does not carry a load to the cart.</summary>
+    public bool HasRope(int leader) => !_bodies.TryGetValue(leader, out var body) || body.Motion is Move.Lead or Move.HoldRope;
+
+    // The way of a load between the heap and the bed.
+    private static Move Carry(ShownBody body, Porter porter, float seconds, ref Vector2? face, ref float pace)
+    {
+        var way = porter.Goal - body.Shift;
+        if (way.Length() < 0.05f)
+        {
+            return porter.Motion;
+        }
+        body.Shift = body.Shift.MoveToward(porter.Goal, porter.Speed * seconds);
+        (face, pace) = (way, porter.Speed);
+        return Move.Walk;
+    }
 
     // The ground of each carrier with its animals: a line from its back to its front, and how far others stay away from it.
     private readonly List<(Vector2 Back, Vector2 Front, float Air)> _grounds = [];
@@ -55,14 +75,14 @@ internal sealed partial class PeopleView
         };
         if (carrier.Type != CarrierType.Donkey || !Beasts.IsInStall(clock.Shown, entity))
         {
-            _grounds.Add((Transport.CartPose.Front(wheels, leader, carrier.Kind, back), Transport.CartPose.Front(wheels, leader, carrier.Kind, front), air));
+            _grounds.Add((CartPose.Front(wheels, leader, carrier.Kind, back), CartPose.Front(wheels, leader, carrier.Kind, front), air));
         }
     }
 
     private void FindCarts()
     {
         _carts.Clear();
-        _animals.Clear();
+        _teams.Clear();
         _grounds.Clear();
         foreach (var (entity, carrier) in clock.Shown.All<Carrier>())
         {
@@ -72,10 +92,10 @@ internal sealed partial class PeopleView
                 var (from, to) = Led is { Wheels: { } wheels } led && led.Person == carrier.Leader
                     ? (wheels, led.Place)
                     : (Metres(clock.Shown.Get<Position>(entity)), Metres(carrier.Poles));
-                _carts[carrier.Leader] = Transport.CartPose.Front(from, to, carrier.Kind, 1) - from;
+                _carts[carrier.Leader] = CartPose.Front(from, to, carrier.Kind, 1) - from;
                 if (carrier.Kind.Puller == Puller.Animal)
                 {
-                    _animals.Add(carrier.Leader);
+                    _teams[carrier.Leader] = entity;
                 }
             }
         }

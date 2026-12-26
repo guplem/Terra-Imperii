@@ -85,12 +85,13 @@ internal sealed partial class CartsView : Node3D
             var place = CartPose.On(wheels, carrier.Kind.Side == 0 ? poles : ahead, _land.BelowWheels(wheels), cart.Form.Track);
             if (cart.Team is { } team)
             {
-                Vector3? hand = carrier.Leader == 0 ? null : HandOf(carrier.Leader, poles, place.Basis.Z);
+                Vector3? hand = carrier.Leader == 0 || !_people.HasRope(carrier.Leader) ? null : HandOf(carrier.Leader, poles, place.Basis.Z);
                 team.Show(SceneOf(entity, carrier, wheels, ahead, hand), delta * speed, Mathf.Min(_shown, cart.Shown));
                 place = carrier.Kind.Yoke > 0 ? place : team.Saddle;
             }
             cart.Move(place);
-            if (cart.Load(carrier, entity.Id, Culture.OfThing(world, entity)) || cart.Shown != before)
+            var onTheWay = Porter.OnTheWay(world, entity, world.Now - 1 + _clock.Blend);
+            if (cart.Load(onTheWay == 0 ? carrier : carrier.With(carrier.Load, -onTheWay), entity.Id, Culture.OfThing(world, entity)) || cart.Shown != before)
             {
                 Paint(cart);
             }

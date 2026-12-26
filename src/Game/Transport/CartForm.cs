@@ -11,6 +11,9 @@ namespace Terra.Game.Transport;
 /// <param name="Beds">Where the goods lie.</param>
 internal sealed record CartForm(ArrayMesh Body, ArrayMesh? Wheel, float Radius, float Track, IReadOnlyList<Bed> Beds)
 {
+    /// <summary>From the middle to the side where people load it.</summary>
+    public static float HalfOf(CarrierType type) => type switch { CarrierType.OxCart => OxCartMesh.Track, CarrierType.Donkey => 0.5f, _ => CartPose.Track };
+
     public static CartForm Of(CarrierType type) => type switch
     {
         CarrierType.HandCart => new(CartMesh.Body(), CartMesh.Wheel(), CartMesh.Radius, CartPose.Track, [CartLoad.Hand]),

@@ -19,8 +19,8 @@ public static class Haulage
     // In percent. Somebody with a full load needs this much more time for the same way.
     private const int FullHands = 167;
 
-    // For each tick until an animal is ready. An adult goes about one cell in 16 ticks.
-    private const int Yoking = 1;
+    // For 100 ticks beside the cart. An adult goes about one cell in 16 ticks.
+    private const int Waiting = 65;
 
     /// <summary>A cart must save this part of the time, in percent. Else it is only in the way.</summary>
     private const int Worth = 75;
@@ -67,7 +67,8 @@ public static class Haulage
             var units = Math.Min(most, carrier.Kind.Capacity(haul.Good));
             var poles = Cell.Of(carrier.Poles);
             var home = world.TryGet<Building>(new(carrier.Home), out var building) ? CostMap.Straight(end, building.Entrance) : 0;
-            var time = Handling + (Yoking * Beasts.Ticks(world, cart)) + CostMap.Straight(here, poles)
+            var loads = (units + haul.Amount - 1) / haul.Amount;
+            var time = Handling + (loads * 2 * carrier.Kind.Carry * Waiting / 100) + (Beasts.Ticks(world, cart) * Waiting / 100) + CostMap.Straight(here, poles)
                 + (Slow(carrier.Kind, 0) * (CostMap.Straight(poles, start) + home) / 100)
                 + (Slow(carrier.Kind, units * 100 / carrier.Kind.Capacity(haul.Good)) * apart / 100);
 

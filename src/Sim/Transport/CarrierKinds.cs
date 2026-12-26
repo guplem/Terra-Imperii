@@ -59,6 +59,9 @@ public sealed class CarrierKind(int loads, int pace, Travel travel, Puller pulle
 
     public Travel Travel => travel;
 
+    // The steps of a person with a load, in millimetres for each tick.
+    private const int Stroll = 130;
+
     public Puller Puller => puller;
 
     public Good Eats => eats;
@@ -83,6 +86,9 @@ public sealed class CarrierKind(int loads, int pace, Travel travel, Puller pulle
 
     /// <summary>From the leader to the middle of the carrier in a straight line.</summary>
     public int Apart => Side == 0 ? Pole : (int)WholeMath.Root(((long)Pole * Pole) + ((long)Side * Side));
+
+    /// <summary>The ticks for the way between the leader and the bed and back, with one load. The poles of a hand cart are beside its bed.</summary>
+    public int Carry => Side == 0 ? 0 : Apart * 2 / Stroll;
 
     /// <summary>The most units of a good.</summary>
     public int Capacity(Good good) => Loads * GoodKinds.Of(good).MostInLoad;
