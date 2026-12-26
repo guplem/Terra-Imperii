@@ -43,6 +43,10 @@ def build(m):
     m.work((0.45, 0.85, 0.02, 180))
     m.marker("Store", MIDDLE - 0.35, 0.9, 0.02, 180)
     m.marker("StockStraw_2x1x4", MIDDLE, 2.17, 0.09)
+    # The work fills the whole site, so its goods wait before it, beside the door.
+    m.marker("SiteWood", 3.3, -3.9, 0)
+    m.marker("SiteStone", -1.5, -3.9, 0)
+    m.marker("SiteStraw_2x1x2", -4.1, -3.9, 0)
     m.marker("Corner1", -W, -D, 0)
     m.marker("Corner2", W, D, 0)
     _site(m.stages)
