@@ -3,7 +3,7 @@ namespace Terra.Game.Interface;
 /// <summary>
 /// The drawings of the signs, as parts of an SVG picture (shapes with true curves) of 24 x 24. They look carved, as on a
 /// seal: {a} is the dark form with an edge of 1.6 or more, {b} is the side in the light, and {c} is a cut through to the
-/// ground. A sign for less than 16 pixels has only one or two large forms. `--signs=all` shows them all.
+/// ground. A sign for less than 16 pixels stays simple. `--signs=all` shows them all.
 /// </summary>
 internal static class SignArt
 {

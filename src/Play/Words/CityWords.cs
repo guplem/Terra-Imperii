@@ -93,6 +93,7 @@ public static class CityWords
     public static string WholeDays(Texts texts, int hundredths) =>
         hundredths >= 200 ? texts["top.days", hundredths / 100]
         : hundredths >= 100 ? texts["top.day"]
+        : hundredths * 24 / 100 == 1 ? texts["top.hour"]
         : texts["top.hours", hundredths * 24 / 100];
 
     /// <summary>What the player should know, the most important first. It is never more than three lines.</summary>

@@ -208,6 +208,7 @@ public sealed class NoticeTests
     [InlineData(299, "2 days")]
     [InlineData(199, "1 day")]
     [InlineData(99, "23 hours")]
+    [InlineData(6, "1 hour")]
     [InlineData(0, "0 hours")]
     public void The_top_bar_says_whole_days(int hundredths, string words) => Assert.Equal(words, CityWords.WholeDays(English, hundredths));
 }

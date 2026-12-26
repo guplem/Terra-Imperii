@@ -48,7 +48,7 @@ There are two families, and a player tells them apart at once:
 How to draw a sign:
 
 - **Take a thing for an idea,** and not a letter or a symbol of a computer: a signpost to go, an eye to follow, a broken house to demolish.
-- **Use one large form that fills the square,** with an edge of at least 1.6 of 24. A sign for less than 16 pixels has no more than two forms.
+- **Use one large form that fills the square,** with an edge of at least 1.6 of 24. A sign for less than 16 pixels stays simple, such as a triangle or a lock.
 - **Look at it beside all others** with `bun run capture signs.png --signs=all`: large, in a command, chosen, pale and small.
 - **One sign has one meaning.** Look in `Sign.cs` before you draw a new one.
 - **A state always has its own form too:** "!" in a circle, a triangle, or a face. A chosen thing is gold and has a border. Nothing uses only red against green.

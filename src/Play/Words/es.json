@@ -70,6 +70,7 @@
   "state.home-empty": "Vacío: espera a una familia",
   "top.days": "{0} días",
   "top.day": "1 día",
+  "top.hour": "1 hora",
   "top.hours": "{0} horas",
   "top.food": "Comida para {0} días",
   "top.food.help": "Cuenta el pan, el grano y lo que la gente ya ha comido. Con menos de tres días y medio no vienen familias nuevas. Con menos de 2,8 días no nacen niños. El triángulo de al lado compara con ayer.",

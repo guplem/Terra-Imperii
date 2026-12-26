@@ -9,7 +9,7 @@ namespace Terra.Game.Interface;
 internal sealed partial class Glyph : Control
 {
     // One drawing takes about a tenth of a millisecond, and then all panels share it.
-    private static readonly Dictionary<(Sign Sign, float Side, Color Color), DpiTexture> Drawn = [];
+    private static readonly Dictionary<(Sign Sign, float Side, Color Color, Color Ground), DpiTexture> Drawn = [];
 
     private Sign _sign;
     private Color _color = Style.Ink;
@@ -61,7 +61,7 @@ internal sealed partial class Glyph : Control
         {
             return;
         }
-        var key = (_sign, side, new Color(_color, 1));
+        var key = (_sign, side, new Color(_color, 1), Style.Marble);
         if (!Drawn.TryGetValue(key, out var picture))
         {
             Drawn[key] = picture = DpiTexture.CreateFromString(Picture(_sign, _color), side / 24);

@@ -65,7 +65,7 @@ internal sealed partial class GroupSign : Control
     /// <param name="level">The state of the whole group. The food can be short with no single good to name.</param>
     public void Show(Good shortOne, Level level = Level.Good)
     {
-        _badge.Visible = shortOne != Good.None || level != Level.Good;
+        (_badge.Visible, _badge.Color) = (shortOne != Good.None || level != Level.Good, level == Level.Bad ? Style.Bad : Style.Care);
         if (_short == shortOne)
         {
             return;
