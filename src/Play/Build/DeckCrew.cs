@@ -51,7 +51,6 @@ public sealed class DeckCrew
     }
 
     public DeckPlan Plan { get; }
-
     public IReadOnlyList<DeckItem> Items => Plan.Items;
 
     public IReadOnlyCollection<int> People => _people.Keys;
@@ -105,10 +104,7 @@ public sealed class DeckCrew
         return copy.IsDone ? (passed, true) : (last, false);
     }
 
-    /// <summary>Somebody comes to work, from a place on the bank or on the floor.</summary>
-    /// <param name="person">The number of the person.</param>
-    /// <param name="feet">The place.</param>
-    /// <param name="size">The height of the body, as a part of the usual one. A child leaves the logs to the others.</param>
+    /// <summary>Somebody comes to work, from a place on the bank or on the floor. The size is a part of the usual height.</summary>
     public void Join(int person, Vector2 feet, float size = 1)
     {
         if (_people.TryGetValue(person, out var known))
