@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Orders;
@@ -17,15 +18,16 @@ internal static class FightClick
 {
     /// <summary>The right button. It is null when the click has nothing to do with a fight.</summary>
     /// <param name="world">The world.</param>
+    /// <param name="ways">The ways of the click.</param>
     /// <param name="adults">The selected adults of our city.</param>
     /// <param name="target">The thing below the pointer, or 0.</param>
     /// <param name="place">The cell for a click on the ground.</param>
-    public static Response? At(World world, IReadOnlyList<int> adults, int target, Cell place)
+    public static Response? At(World world, Ways ways, IReadOnlyList<int> adults, int target, Cell place)
     {
         var kind = Kind.Of(world, target);
         if (kind is { Thing: Thing.Adult, IsForeign: true } && Foes.IsFoe(world, target))
         {
-            return Attack(adults, target);
+            return Attack(world, ways, adults, target, "order.attack");
         }
         var soldiers = adults.Where(id => world.Has<Duty>(new(id))).ToArray();
         if (soldiers.Length == 0 || soldiers.Length < adults.Count)
@@ -34,15 +36,15 @@ internal static class FightClick
         }
         if (kind.IsPerson && !kind.IsForeign && soldiers.Any(id => id != target))
         {
-            return new(Answer.Guard, "order.escort", [.. soldiers.Where(id => id != target).Select(id => new StartDuty(id, DutyKind.Escort, target, new([])))]);
+            return Lead(world, ways, Answer.Guard, "order.escort", soldiers.Where(id => id != target).Select(id => new StartDuty(id, DutyKind.Escort, target, new([]))));
         }
         return kind.Thing == Thing.None || kind.IsForeign || kind is { Thing: Thing.Building, Role: Sim.Buildings.Role.Road }
-            ? Go(soldiers, place)
+            ? Go(world, ways, soldiers, place)
             : null;
     }
 
     /// <summary>The click after the button "Attack".</summary>
-    public static Response Chosen(World world, IReadOnlyList<int> adults, int target, Cell place)
+    public static Response Chosen(World world, Ways ways, IReadOnlyList<int> adults, int target, Cell place)
     {
         var kind = Kind.Of(world, target);
         if (adults.Count == 0)
@@ -59,18 +61,25 @@ internal static class FightClick
         }
         if (kind is { IsPerson: true, IsForeign: true })
         {
-            return Foes.IsFoe(world, target) ? Attack(adults, target) : Attack(adults, target) with { Text = "order.attack-in-peace" };
+            return Attack(world, ways, adults, target, Foes.IsFoe(world, target) ? "order.attack" : "order.attack-in-peace");
         }
-        return kind.IsPerson ? Response.No("order.no-friend") : Go(adults, place);
+        return kind.IsPerson ? Response.No("order.no-friend") : Go(world, ways, adults, place);
     }
 
     /// <summary>Everybody holds the own place. The nearest training ground gives them weapons first.</summary>
     public static IReadOnlyList<Order> Hold(World world, IEnumerable<int> adults) =>
         [.. adults.Select(id => new StartDuty(id, DutyKind.Defend, 0, new([Cell.Of(world.Get<Position>(new(id)))])))];
 
-    private static Response Attack(IEnumerable<int> people, int target) =>
-        new(Answer.Fight, "order.attack", [.. people.Select(id => new StartDuty(id, DutyKind.Attack, target, new([])))]);
+    private static Response Attack(World world, Ways ways, IEnumerable<int> people, int target, string text) =>
+        Lead(world, ways, Answer.Fight, text, people.Select(id => new StartDuty(id, DutyKind.Attack, target, new([]))));
 
-    private static Response Go(IEnumerable<int> people, Cell place) =>
-        new(Answer.Guard, "order.advance", [.. people.Select(id => new StartDuty(id, DutyKind.Advance, 0, new([place])))]);
+    private static Response Go(World world, Ways ways, IEnumerable<int> people, Cell place) =>
+        Lead(world, ways, Answer.Guard, "order.advance", people.Select(id => new StartDuty(id, DutyKind.Advance, 0, new([place]))));
+
+    // Only who can walk there goes.
+    private static Response Lead(World world, Ways ways, Answer answer, string text, IEnumerable<StartDuty> orders)
+    {
+        StartDuty[] able = [.. orders.Where(order => DutyWay.Check(world, ways, order) == Refusal.None)];
+        return able.Length > 0 ? new(answer, text, able) : Response.No(Refusal.NoWay);
+    }
 }

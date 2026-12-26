@@ -94,7 +94,7 @@ public sealed partial class SmartClick(World world)
         {
             return Response.No(Refusal.LeavesTheCity);
         }
-        if (FightClick.At(world, [.. people.Where(adults.Contains)], target, place) is { } fight)
+        if (FightClick.At(world, _ways, [.. people.Where(adults.Contains)], target, place) is { } fight)
         {
             return fight;
         }
@@ -152,7 +152,7 @@ public sealed partial class SmartClick(World world)
                 return Response.No("order.no-way");
             }
         }
-        return selected.Count == 0 ? null : FightClick.Chosen(world, adults, target, place);
+        return selected.Count == 0 ? null : FightClick.Chosen(world, _ways, adults, target, place);
     }
 
     // A site on trees needs an empty ground first, so all its people cut.

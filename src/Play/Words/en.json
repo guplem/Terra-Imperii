@@ -1427,6 +1427,7 @@
   "refusal.NotSeen": "Nobody of the city can see what is there",
   "refusal.TooCold": "It is too cold for this walk",
   "refusal.TooHeavyToSwim": "The water is deep. Nobody swims with a load, a cart or a shield. Put it down, or cross at a ford or a bridge",
+  "refusal.NoWay": "A soldier needs a way on foot, and none leads there",
   "refusal.InDeepWater": "Nobody can do this in deep water",
   "refusal.NoGroundWater": "No water below this place. Build on the blue ground",
   "refusal.NotMet": "We do not know where this city lives yet",

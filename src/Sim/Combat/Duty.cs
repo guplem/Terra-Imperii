@@ -7,7 +7,6 @@ using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
-using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
@@ -73,7 +72,12 @@ internal static class Duties
         ? order.Target == 0 && (order.Kind == DutyKind.Patrol ? order.Route.Count is >= 2 and <= MostPoints : order.Route.Count == 1)
         : order.Target != 0 && order.Route.Count == 0);
 
-    public static Refusal Start(World world, Entity person, StartDuty order)
+    /// <summary>Gives the job.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="person">The person.</param>
+    /// <param name="order">The order.</param>
+    /// <param name="ways">The ways, for an order that needs an answer. The computer sends its people without one: who finds no way waits.</param>
+    public static Refusal Start(World world, Entity person, StartDuty order, Ways? ways = null)
     {
         if (!world.TryGet<Citizen>(person, out var citizen))
         {
@@ -88,6 +92,7 @@ internal static class Duties
             return Refusal.UnderControl;
         }
         var refusal = Target(world, person, order);
+        refusal = refusal == Refusal.None && ways != null ? DutyWay.Check(world, ways, order) : refusal;
         if (refusal != Refusal.None)
         {
             return refusal;
@@ -243,8 +248,8 @@ internal static class Duties
             }
             return Act.Wait(Rest);
         }
-        // An order can lead over a river. A patrol goes for ever, so it stays dry.
-        if (duty.Kind == DutyKind.Patrol ? ways.CanReach(world, Cell.Of(at), Cell.Of(post)) : SwimRules.CanReach(world, ways, person, Cell.Of(post)))
+        // A bridge can go away after the order. Then the soldier waits, because only a way on foot leads back to the food.
+        if (ways.CanReach(world, Cell.Of(at), Cell.Of(post)))
         {
             return Act.WalkTo(post);
         }
