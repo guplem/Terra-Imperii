@@ -31,8 +31,16 @@ public sealed class SwimDutyTests(ITestOutputHelper o)
 
     private static bool IsDeep(Arena arena, Entity person) => SwimRules.IsInDeepWater(arena.World, arena.World.Get<Position>(person));
 
-    private static Arena Land180(int ford, bool isWar = false) =>
-        new(isWar, 180, (c, r) => c is >= 30 and <= 33 && (r < ford || r > ford + 4) ? Ground.River : Ground.Grass);
+    // A river with no ford gives no water to drink, so each side has a well for each city.
+    private static Arena Land180(int ford, bool isWar = false)
+    {
+        var arena = new Arena(isWar, 180, (c, r) => c is >= 30 and <= 33 && (r < ford || r > ford + 4) ? Ground.River : Ground.Grass);
+        foreach (var (column, city) in new[] { (22, 0), (54, 0), (22, arena.Them), (54, arena.Them) })
+        {
+            Ownership.Give(arena.World, arena.Town.Building(BuildingType.Well, column, city == 0 ? 30 : 34, 0), city);
+        }
+        return arena;
+    }
 
     private Entity Soldier(Arena arena, int x, int z = Row, int city = 0, bool isWest = true)
     {
