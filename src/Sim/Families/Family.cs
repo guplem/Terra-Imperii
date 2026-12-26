@@ -80,10 +80,13 @@ public static class FamilyUnits
         return all;
     }
 
+    /// <summary>The person who stands for the family. It is always one of them, and it can change with a wedding or a death.</summary>
+    public static Entity HeadOf(World world, Entity person) => new(Head(world, person.Id, null));
+
     // A parent is always older than the child, so this ends.
-    private static int Head(World world, int person, Dictionary<int, int> known)
+    private static int Head(World world, int person, Dictionary<int, int>? known)
     {
-        if (known.TryGetValue(person, out var head))
+        if (known is not null && known.TryGetValue(person, out var head))
         {
             return head;
         }
@@ -92,7 +95,10 @@ public static class FamilyUnits
             : Lives(family.Mother) ? Head(world, family.Mother, known)
             : Lives(family.Father) ? Head(world, family.Father, known)
             : person;
-        known[person] = head;
+        if (known is not null)
+        {
+            known[person] = head;
+        }
         return head;
 
         bool Lives(int id) => id != 0 && world.Has<Citizen>(new(id)) && !world.Has<Leaving>(new(id));

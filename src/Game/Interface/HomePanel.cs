@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Money;
 using Terra.Play.Panels;
 using Terra.Play.Pets;
 using Terra.Play.Words;
@@ -15,7 +16,25 @@ internal sealed partial class SelectionPanel
     private const float LeastTile = 30;
 
     // The food and the wood, and then who lives here, with the keeper first. An empty tile is a free bed.
-    private Control[] Home(Entity home) => [Meters(() => GoodMeters.Home(World, Texts, home)), Residents(home)];
+    private Control[] Home(Entity home) => [Meters(() => GoodMeters.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
+
+    private HFlowContainer FarFromShops(Entity home) =>
+        Reasons(() => World.Has<Building>(home) && CoinWords.Far(World, Texts, home.Id) is { } far ? [(far.Words, far.More, false)] : []);
+
+    // One purse for each family, in the order of its people.
+    private HBoxContainer Purses(Entity home)
+    {
+        var row = Style.Row(20);
+        for (var i = 0; i < CoinWords.MostPurses; i++)
+        {
+            var number = i;
+            var purse = new CoinRow(() => World.Has<Building>(home) ? CoinWords.Home(World, Texts, home.Id).ElementAtOrDefault(number) : null, Texts["purse.title"]) { Name = $"Purse{i}" };
+            _live.Add(purse.Refresh);
+            row.AddChild(purse);
+        }
+        _live.Add(() => row.Visible = CoinWords.HasCoins(World));
+        return row;
+    }
 
     private HBoxContainer Residents(Entity home)
     {

@@ -106,6 +106,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             case Deed.Take:
                 var taken = ActionRules.Units(world, person, act);
+                Money.Sales.Take(world, person, target, act.Good, taken);
                 GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
                 if (world.Has<Pile>(target))
                 {
@@ -151,6 +152,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                     }
                     else
                     {
+                        Money.Sales.Deliver(world, person, target, act.Good, put);
                         Storage.Change(world, target, act.Good, put);
                         AskRules.Arrived(world, person, target, act.Good, put);
                     }
@@ -218,9 +220,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return !Demolishing.Work(world, target, work);
         }
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
-        var needed = world.TryGet<Tree>(target, out var tree)
-            ? Timber.Work(tree)
-            : AskRules.Now(world, target)!.Work;
+        var needed = world.TryGet<Tree>(target, out var tree) ? Timber.Work(tree) : AskRules.Now(world, target)!.Work;
         if (done < needed)
         {
             world.Set(target, new WorkDone(done));
@@ -245,6 +245,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
         AskRules.Made(world, target, recipe.Out, made);
+        Money.Till.Make(world, target, made);
         if (act.Deed == Deed.Teach)
         {
             Schools.EndLesson(world, target, person);

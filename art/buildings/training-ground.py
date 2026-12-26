@@ -42,6 +42,8 @@ def build(m):
         *((x, BENCH[1] + 0.62, 0.03, 0) for x in (-4.7, -3.95, -3.2, -2.45)),  # who makes the arms
     )  # fmt: skip
     m.marker("Store", 0.1, 2.15, 0.03)
+    for n, side in enumerate((-1, 1), 1):
+        m.marker(f"Banner{n}", side * (GATE + 0.05), -Y - 0.28, 2.6)
     m.marker("StockSpear_1x6x1_blocks2", -4.0, 3.35, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
     m.marker("StockShield_1x1x12", -0.4, 3.12, 0.05)
     m.marker("StockSword_1x1x12", 0.5, 2.95, 0.05)
@@ -92,8 +94,6 @@ def _gate(b):
         b.box(x, y, 0, 0.56, 0.56, 0.4, c.STONE, bevel=0.05)
         b.box(x, y, 0.38, 0.32, 0.32, 2.75, c.DARK_WOOD, bevel=0.03)
         b.beam((x, y, 2.35), (x - side * 0.6, y, 2.93), 0.14, 0.14, c.WOOD)
-        props.pennant(b, x, y - 0.22, 2.75, 0.52, 1.5)
-        b.beam((x - 0.32, y - 0.2, 2.77), (x + 0.32, y - 0.2, 2.77), 0.05, 0.05, c.WOOD)
     b.box(0, y, 2.92, GATE * 2 + 1.1, 0.36, 0.28, c.WOOD, bevel=0.04, bottom=True)
     for side in (-1, 1):
         with b.placed(0, y - 0.24, 3.42, roll=side * 52):

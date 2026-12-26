@@ -92,10 +92,10 @@ public static class LifeWords
     // One line for each type of workplace. A click selects the buildings, and their panel shows the people.
     private static LifeRow[] Workplaces(World world, Texts texts) =>
     [
-        .. world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => (item.Component.Type, item.Component.Builders)).OrderBy(group => group.Key).Select(group =>
+        .. world.Ours<Building>().Where(item => Sim.Money.Shops.Jobs(world, item.Entity) > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => (item.Component.Type, item.Component.Builders)).OrderBy(group => group.Key).Select(group =>
         {
             var workers = group.Sum(item => HireSystem.Workers(world, item.Entity).Count);
-            var places = group.Sum(item => HireSystem.Workers(world, item.Entity).Count + EffortWords.OpenJobs(world, item.Entity) is var wanted && item.Component.Role == Role.Store ? wanted : item.Component.Kind.Jobs);
+            var places = group.Sum(item => HireSystem.Workers(world, item.Entity).Count + EffortWords.OpenJobs(world, item.Entity) is var wanted && item.Component.Role == Role.Store ? wanted : Sim.Money.Shops.Jobs(world, item.Entity));
             return new LifeRow(
                 Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
                 $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad

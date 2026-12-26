@@ -22,5 +22,13 @@
   "learned.Egypt.BrickHouse": "Villa egipcia",
   "learned.Egypt.BrickHouse.inside": "villa egipcia",
   "learned.Egypt.Temple": "Templo egipcio",
-  "learned.Egypt.Temple.inside": "templo egipcio"
+  "learned.Egypt.Temple.inside": "templo egipcio",
+  "coins@Egypt": "{0} medidas de grano",
+  "coins.one@Egypt": "{0} medida de grano",
+  "coins.paid@Egypt": "{0} pagadas",
+  "notice.SaleBegins@Egypt": "Las familias compran en el mercado por primera vez. Su grano vuelve al cofre.",
+  "chest.help@Egypt": "La ciudad paga a su gente con medidas de grano de este cofre. Lo que compran las familias las devuelve.",
+  "home.no-shop.help@Egypt": "Ningún lugar que venda está a menos de {0} m. Esta casa recibe gratis comida sencilla y leña, y sus medidas no vuelven al cofre.",
+  "till.title@Egypt": "Las medidas de ayer",
+  "why.Sell@Egypt": "Las familias quieren comida y leña, y su grano vuelve al cofre"
 }

@@ -102,9 +102,16 @@ internal sealed partial class SelectionPanel
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])
             : new(""));
         return Style.Column(
-            6, Say(() => now().More), MoodTitle(id), AllReasons(id),
+            6, Say(() => now().More), Purse(entity), MoodTitle(id), AllReasons(id),
             Style.Row(Style.Near, Live(Style.Text(""), () => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : ""), Push(), Chosen(id)), body,
             StoryTitle(id, _live), Story(id, Wide, _live));
+    }
+
+    private CoinRow Purse(Entity person)
+    {
+        var purse = new CoinRow(() => World.Has<Citizen>(person) ? Terra.Play.Money.CoinWords.Purse(World, Texts, person) : null, Texts["purse.title"]) { Name = "Purse" };
+        _live.Add(purse.Refresh);
+        return purse;
     }
 
     private HBoxContainer MoodTitle(int id)

@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Notices;
 
 namespace Terra.Sim.Families;
@@ -44,7 +45,7 @@ public static class Deaths
             _ => NoticeKind.DiedOfCold,
         };
         News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, grave.Id, city: Ownership.Of(world, person));
-        world.Destroy(person);
+        Purses.Bury(world, person, () => world.Destroy(person));
     }
 
     /// <summary>Puts everything from the hands on the ground, outside, where a carrier can take it.</summary>

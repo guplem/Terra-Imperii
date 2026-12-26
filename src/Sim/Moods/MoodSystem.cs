@@ -7,6 +7,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 
@@ -83,6 +84,7 @@ public sealed class MoodSystem : ISystem
         AddHome(world, person, needs, Add);
         AddVisits(world, person, Add);
         AddWork(world, person, idle, Add);
+        AddCoins(world, person, Add);
         if (world.TryGet<Grief>(person, out var grief))
         {
             if (world.Now - grief.Since < Grief.Lasts)
@@ -134,6 +136,23 @@ public sealed class MoodSystem : ISystem
         if (LivesWithFamily(world, person, resident))
         {
             add(MoodCause.WithFamily, 5);
+        }
+    }
+
+    // Small reasons: nobody goes away because of them alone.
+    private static void AddCoins(World world, Entity person, Action<MoodCause, int> add)
+    {
+        if (!CoinRules.Pays(world, Cities.Ownership.Of(world, person)))
+        {
+            return;
+        }
+        if (Purses.LivesFromCity(world, person))
+        {
+            add(MoodCause.CityBread, -4);
+        }
+        if (CoinRules.Of(world, Cities.Ownership.Of(world, person)) is { Percent: < 100 })
+        {
+            add(MoodCause.LessPay, -3);
         }
     }
 

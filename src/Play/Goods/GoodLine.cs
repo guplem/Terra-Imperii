@@ -33,6 +33,12 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>The work of people, such as "about 3 hours for two people". It stands behind the goods, with a hammer.</summary>
     public string Work { get; init; } = "";
 
+    /// <summary>What the work costs, such as "60". It stands behind the work, with a coin. It is empty in a city without coins.</summary>
+    public string Coins { get; init; } = "";
+
+    /// <summary>The same coins in words, for a tip.</summary>
+    public string CoinsMore { get; init; } = "";
+
     /// <summary>What a tip says about the work: its parts.</summary>
     public string WorkMore { get; init; } = "";
 
@@ -42,12 +48,15 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>The line as a sentence, for who cannot see the pictures.</summary>
     public string Name
     {
-        get => _name ?? $"{(Title.Length > 0 ? $"{Title}: " : "")}{string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(new[] { Words, Work }.Where(text => text.Length > 0)))}";
+        get => _name ?? $"{(Title.Length > 0 ? $"{Title}: " : "")}{string.Join(", ", Signs.Concat(Into).Select(sign => $"{sign.Name} {sign.Number}".TrimEnd()).Concat(new[] { Words, Work, CoinsMore }.Where(text => text.Length > 0)))}";
         init => _name = value;
     }
 
+    /// <summary>The same line with the coins of a site, as a number and as words.</summary>
+    internal GoodLine With((string Number, string Words) coins) => this with { Coins = coins.Number, CoinsMore = coins.Words };
+
     /// <summary>Two lines with the same signs are equal, so the screen draws a line again only after a change.</summary>
-    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && MakesWords == other.MakesWords && Level == other.Level && Work == other.Work && WorkMore == other.WorkMore && Name == other.Name
+    public bool Equals(GoodLine? other) => other is not null && Title == other.Title && Words == other.Words && MakesWords == other.MakesWords && Level == other.Level && Work == other.Work && Coins == other.Coins && CoinsMore == other.CoinsMore && WorkMore == other.WorkMore && Name == other.Name
         && Signs.SequenceEqual(other.Signs) && Into.SequenceEqual(other.Into);
 
     public override int GetHashCode() => HashCode.Combine(Title, Words, Signs.Count, Into.Count);
