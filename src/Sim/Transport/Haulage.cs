@@ -69,7 +69,7 @@ public static class Haulage
             var home = world.TryGet<Building>(new(carrier.Home), out var building) ? CostMap.Straight(end, building.Entrance) : 0;
             var loads = (units + haul.Amount - 1) / haul.Amount;
             var time = Handling + (loads * 2 * carrier.Kind.Carry * Waiting / 100) + (Beasts.Ticks(world, cart) * Waiting / 100) + CostMap.Straight(here, poles)
-                + (Slow(carrier.Kind, 0) * (CostMap.Straight(poles, start) + home) / 100)
+                + (Slow(carrier.Kind, 0) * (CostMap.Straight(poles, start) + home + Around(carrier.Kind)) / 100)
                 + (Slow(carrier.Kind, units * 100 / carrier.Kind.Capacity(haul.Good)) * apart / 100);
 
             // The rest of a very large job needs more trips, so only the part of this one counts.
@@ -80,6 +80,9 @@ public static class Haulage
         }
         return best;
     }
+
+    // The turn out of the yard, the straight way to a door and the straight way back into the yard: 7 times the pole.
+    private static int Around(CarrierKind kind) => kind.Stall is null ? 0 : 7 * kind.Pole * CostMap.Flat / Land.CellSize;
 
     // Percent of the time that a person with free hands needs over the same grass.
     private static int Slow(CarrierKind kind, int share) => 100 * 100 / kind.Pace * (kind.Travel == Travel.Wheels ? CostMap.Rolling : CostMap.Flat) / CostMap.Flat * 100 / (100 - (share * kind.Drag / 100));
