@@ -50,7 +50,7 @@ public static class ShelfRows
             var canChoose = ShelfRules.CanChoose(world, place, good);
             rows.Add((isNeeded ? 0 : isMade ? 1 : 2, new(good, texts[$"good.{good}"], stock.Held[good], shelf.Least, shelf.Most, room)
             {
-                Title = isStore ? "" : texts[isNeeded ? "goods.needs" : isMade ? "goods.makes" : "goods.keeps"],
+                IsMade = isMade,
                 IsOwn = shelf.IsOwn,
                 CanChoose = canChoose,
                 HasLeast = !isMade,
@@ -64,6 +64,15 @@ public static class ShelfRows
         }
         return [.. rows.OrderBy(item => item.Order).Select(item => item.Row)];
     }
+
+    /// <summary>A panel shows at most so many. The arrow opens the rest.</summary>
+    public const int MostMeters = 8;
+
+    /// <summary>The order of the meters: first what is missing, then what the player chose, then the fullest. All goods stand in the groups of the top bar.</summary>
+    public static IReadOnlyList<Good> Order(IReadOnlyList<ShelfRow> rows, bool isAll) => rows.Any(row => row.IsMade)
+        ? [.. rows.Select(row => row.Good)]
+        : [.. (isAll ? rows.OrderBy(row => BarGroups.Of(row.Good)) : rows.Where(row => row.IsUsed).OrderByDescending(row => row.IsMissing).ThenByDescending(row => row.IsOwn).ThenByDescending(row => row.Held * 1000L / Math.Max(1, row.Room)))
+            .Select(row => row.Good)];
 
     /// <summary>The numbers after the player moved one mark. The other mark gives way, so the least is never over the most.</summary>
     /// <param name="row">The good.</param>

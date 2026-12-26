@@ -19,8 +19,12 @@ public static class CarrierWords
         Storage.IsStore(world, workplace) && StoreWork.Wanted(world, workplace) is var wanted && wanted < jobs
             ? texts["carrier.count", workers, wanted, jobs] : texts["workers", workers, jobs];
 
+    /// <summary>The good that this carrier brings now, or none.</summary>
+    public static Good Brings(World world, Entity carrier) =>
+        world.TryGet<Errand>(carrier, out var errand) && errand is { Kind: ErrandKind.Haul, To: not 0 } && errand.Good != Good.Tool && world.Has<Building>(new(errand.To)) ? errand.Good : Good.None;
+
     private static string Now(World world, Texts texts, Entity carrier) =>
-        world.TryGet<Errand>(carrier, out var errand) && errand is { Kind: ErrandKind.Haul, To: not 0 } && errand.Good != Good.Tool && world.Has<Building>(new(errand.To))
+        Brings(world, carrier) != Good.None && world.TryGet<Errand>(carrier, out var errand)
             ? texts["carrier.brings", texts[$"units.{errand.Good}", Math.Max(errand.Amount, Carriers.Holds(world, carrier, errand.Good))], PersonWords.Where(world, texts, carrier.Id, errand.To)]
             : PersonWords.Doing(world, texts, carrier.Id);
 }

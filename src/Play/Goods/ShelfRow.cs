@@ -11,8 +11,8 @@ namespace Terra.Play.Goods;
 /// <param name="Room">What fits, so it is the whole bar.</param>
 public sealed record ShelfRow(Good Good, string Name, int Held, int Least, int Most, int Room)
 {
-    /// <summary>The word before the bar, such as "Needs". It is empty for a store.</summary>
-    public string Title { get; init; } = "";
+    /// <summary>The work of the place makes it, so it stands behind the arrow.</summary>
+    public bool IsMade { get; init; }
 
     /// <summary>The numbers of the player, and not of the city.</summary>
     public bool IsOwn { get; init; }
@@ -32,7 +32,7 @@ public sealed record ShelfRow(Good Good, string Name, int Held, int Least, int M
     /// <summary>It is too little for the next piece of work.</summary>
     public bool IsMissing { get; init; }
 
-    /// <summary>The good is in use here. The others wait behind "All goods".</summary>
+    /// <summary>The good is in use here. The others wait behind the arrow of the panel.</summary>
     public bool IsUsed { get; init; } = true;
 
     /// <summary>The numbers in words, such as "Below 40, people bring more. It takes no more than 80."</summary>

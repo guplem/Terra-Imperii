@@ -25,7 +25,7 @@ internal sealed partial class SelectionPanel
     private const float AnswerWide = 300;
     private const float EffectWide = 130;
 
-    private Control Foreign(int id, Kind kind)
+    private VBoxContainer Foreign(int id, Kind kind)
     {
         if (MessengerWords.IsWaiting(World, id))
         {
@@ -38,45 +38,45 @@ internal sealed partial class SelectionPanel
         string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
-            return Card(Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], () => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : "");
+            return Card(id, Portrait(id), () => Texts["of", PersonWords.Name(World, Texts, id), City()], Say(() => World.Has<Citizen>(new(id)) ? PersonWords.Doing(World, Texts, id) : ""));
         }
         if (kind.Thing == Thing.Cart)
         {
-            return Card(_studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", () => Texts["foreign.building", City()]);
+            return Card(id, _studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", Say(() => Texts["foreign.building", City()]));
         }
         return kind.IsBuilt
-            ? ForeignBuilding(World.Get<Building>(new(id)), City())
-            : Card(_studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], () => Texts["foreign.building", City()]);
+            ? ForeignBuilding(id, World.Get<Building>(new(id)), City())
+            : Card(id, _studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], Say(() => Texts["foreign.building", City()]));
     }
 
-    private HBoxContainer Cart(int id)
+    private VBoxContainer Cart(int id)
     {
-        string Say(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
+        string Words(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
         var load = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["cart.empty"] : TopBar.Capital(sign.Name)));
         _live.Add(() => load.Set([GoodLines.Cart(World, Texts, new(id))]));
-        return Card(_studio.OfCart(), () => Say(CartWords.Name), () => Say(CartWords.Doing), load);
+        return Card(id, _studio.OfCart(), () => Words(CartWords.Name), load, Say(() => Words(CartWords.Doing)));
     }
 
     // Somebody who looks for a home.
-    private HBoxContainer Passer(int id)
+    private VBoxContainer Passer(int id)
     {
         string Now(Func<string> words) => World.Has<Traveller>(new(id)) ? words() : "";
         return Card(
-            Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]), () => Now(() => GrowthWords.Passer(World, Texts, id).Words),
-            Live(Style.Paragraph("", Wide, Style.Body, Style.SoftInk), () => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
+            id, Portrait(id), () => Now(() => Texts["traveller.title", PersonWords.Name(World, Texts, id)]),
+            Say(() => Now(() => GrowthWords.Passer(World, Texts, id).Words)), Say(() => Now(() => GrowthWords.Passer(World, Texts, id).Help)));
     }
 
     // Their house has their picture and their word. A group and the messenger use the same name.
-    private HBoxContainer ForeignBuilding(Building building, string city) =>
-        Card(_studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
-            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]);
+    private VBoxContainer ForeignBuilding(int id, Building building, string city) =>
+        Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]));
 
     private VBoxContainer Messenger(int id)
     {
         var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), SpeechWide - 104, Style.Lead);
         words.AddThemeFontOverride("font", Style.Title);
         var head = Style.Row(
-            12, Framed(Portrait(id), 84),
+            12, new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide),
             Style.Column(
                 4, Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
         var list = Style.Column(7, head);

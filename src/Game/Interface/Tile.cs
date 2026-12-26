@@ -26,6 +26,7 @@ internal sealed partial class Tile : Control
 
     private const float FlagSize = 19;
     private const float Inset = 3;
+    private const float CornerSize = 22;
     private readonly Texture2D? _picture;
     private readonly EmptyTile _empty;
     private readonly Action? _press;
@@ -89,6 +90,17 @@ internal sealed partial class Tile : Control
         }
     }
 
+    /// <summary>A small picture on the other corner, such as the good that a carrier brings.</summary>
+    public Texture2D? Corner
+    {
+        get;
+        set
+        {
+            field = value;
+            QueueRedraw();
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
         if (_press is null || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
@@ -131,6 +143,12 @@ internal sealed partial class Tile : Control
         DrawStyleBox(Style.Box(fill, canPress && _isHovered ? Style.Terracotta : Style.Line), at);
         var shift = _isDown ? 1.5f : 0;
         DrawTextureRect(_picture, new Rect2(Inset, Inset + shift, Size.X - (2 * Inset), Size.Y - (2 * Inset)), false);
+        if (Corner is not null)
+        {
+            var place = new Rect2(-2, Size.Y - CornerSize + 2, CornerSize, CornerSize);
+            DrawStyleBox(Style.Box(Style.StoneLight, Style.Line, CornerSize / 2), place);
+            DrawTextureRect(Corner, place.Grow(-2), false);
+        }
     }
 
     private void Hover(bool on)

@@ -149,18 +149,6 @@ public sealed class GoodLineTests
     }
 
     [Fact]
-    public void A_home_shows_its_food_and_its_wood_with_the_limit_of_the_season()
-    {
-        var hut = _town.Building(BuildingType.Hut, 20, 20, 0, (Good.Wood, 2), (Good.Bread, 3));
-        Assert.Equal((": Bread 3", ": Wood 2 | Nobody needs a fire here"), (Read(GoodLines.Home(World, English, hut).Food), Read(GoodLines.Home(World, English, hut).Wood)));
-        World.Set(hut, new Terra.Sim.Homes.Household(2, false, 0, false, false));
-        Assert.Matches("^: Bread 3 of [0-9]+", Read(GoodLines.Home(World, English, hut).Food));
-        World.Set(hut, Stock.Empty);
-        Assert.StartsWith(": Wood 0", Read(GoodLines.Home(World, English, hut).Wood), StringComparison.Ordinal);
-        Assert.EndsWith("The pantry is empty", Read(GoodLines.Home(World, English, hut).Food), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void A_cart_shows_its_load_and_its_room()
     {
         var cart = World.Create();

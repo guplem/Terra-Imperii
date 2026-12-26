@@ -17,14 +17,15 @@ public static class DigWords
     private const int Rich = 115;
 
     /// <summary>The place in one line, for a plan and for a building, or null for a building that does not dig or finds nothing any more.</summary>
-    public static string? Ground(World world, Texts texts, Building building)
+    public static (string Text, string Brief)? Ground(World world, Texts texts, Building building)
     {
         if (building.Kind.Digs == Sim.Goods.Good.None || !Digging.HasLeft(world, building))
         {
             return null;
         }
         var pace = Digging.Pace(world, building);
-        return texts[pace < Good ? "dig.poor" : pace < Rich ? "dig.good" : "dig.rich", pace];
+        var key = pace < Good ? "dig.poor" : pace < Rich ? "dig.good" : "dig.rich";
+        return (texts[key, pace], texts[$"{key}.brief"]);
     }
 
     /// <summary>What is left under the place, and for how many years at the speed of the last year. It is null when nothing can end.</summary>
@@ -39,6 +40,10 @@ public static class DigWords
             : years < 1 ? texts["dig.left-short", units]
             : texts["dig.left-years", units, texts["dig.years", years]];
     }
+
+    /// <summary>At the speed of the last year, the ground is empty in less than a year.</summary>
+    public static bool IsAlmostEmpty(World world, Building building) =>
+        !Digging.IsEndless(world) && Digging.Under(world, building) is (_, { Left: > 0 } deposit) && Years(world, deposit) is < 1;
 
     /// <summary>
     /// Where the next quarry can stand, or what to do when we know no such place. It is null during the first look. The

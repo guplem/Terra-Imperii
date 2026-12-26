@@ -35,8 +35,8 @@ public sealed class DigWordTests
     public void A_plan_says_how_rich_the_ground_is_and_what_is_left()
     {
         var world = Land(300).Town.World;
-        Assert.Equal("Poor ground: 60% of the usual speed", DigWords.Ground(world, English, Poor));
-        Assert.Equal("Rich ground: 150% of the usual speed", DigWords.Ground(world, English, Poor with { Column = 52 }));
+        Assert.Equal("Poor ground: 60% of the usual speed", DigWords.Ground(world, English, Poor)?.Text);
+        Assert.Equal("Rich ground: 150% of the usual speed", DigWords.Ground(world, English, Poor with { Column = 52 })?.Text);
         Assert.Equal("The ground still has 300 stones", DigWords.Left(world, English, Poor));
         Assert.Null(DigWords.Ground(world, English, new(BuildingType.Hut, 30, 30, 0)));
         Assert.Null(DigWords.Left(world, English, new(BuildingType.Hut, 30, 30, 0)));
@@ -65,7 +65,7 @@ public sealed class DigWordTests
         var (town, _) = Land(0);
         var quarry = town.Building(BuildingType.Quarry, 6, 28);
         // The state says it once. What the quarry made, and how fast, is no news any more.
-        Assert.Equal((null, null, null), (DigWords.Left(town.World, English, Poor), DigWords.Ground(town.World, English, Poor), BuildingWords.Recipe(town.World, English, Poor)));
+        Assert.Equal((null, null, null), (DigWords.Left(town.World, English, Poor), DigWords.Ground(town.World, English, Poor)?.Text, BuildingWords.Recipe(town.World, English, Poor)));
         Assert.Equal("Makes 1 stone each time", BuildingWords.Recipe(Land(1).Town.World, English, Poor));
         Assert.StartsWith("The ground is empty. Take the quarry down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
     }

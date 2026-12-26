@@ -39,6 +39,19 @@ public static class WorkWords
             : texts[halves % 2 == 0 ? "work.days" : "work.days-half", halves / 2];
     }
 
+    /// <summary>The same as a number with one word, such as "4.5 days", for a place beside the hammer.</summary>
+    public static string Brief(Texts texts, int ticks)
+    {
+        var each = ticks / People;
+        const int half = CostEstimates.WorkDay / 2;
+        if (Round(each, Hour) <= MostHours)
+        {
+            return texts["work.hours", Math.Max(1, Round(each, Hour))];
+        }
+        var halves = Round(each, half);
+        return halves > LastHalf || halves % 2 == 0 ? Time(texts, ticks) : texts["work.days", $"{halves / 2}{texts["decimal"]}5"];
+    }
+
     /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people". It is null when nobody can reach the place.</summary>
     public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.for-two", Near(texts, cost.Total)];
 
