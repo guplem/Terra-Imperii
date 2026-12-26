@@ -101,6 +101,9 @@ internal sealed partial class BuildingView : Node3D
         {
             _pennant.Mesh = Pennant.At(flag, Model.Ground, Model.Height);
         }
+        // They keep this layer for ever. The engine forgets to part a mesh from a light when its layer changes, and then the
+        // game crashes at its end. The shader keeps the light in the open rooms.
+        _body.Layers = _interior.Layers = 1 | RoomLights.Layer;
         _interior.CastShadow = _flame.CastShadow = _stakes.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
@@ -233,13 +236,6 @@ internal sealed partial class BuildingView : Node3D
         var isStaked = _hasStakes || (!IsGone && _change is { Before: 0, Risen: < 1 });
         _staked = Mathf.MoveToward(_staked, isStaked ? 1 : 0, step);
         SetPart(_stakes, Mathf.Min(_staked, _small.Follow(far, (float)delta)));
-
-        // The light of the fire reaches only an open room, so a closed house never glows through its wall.
-        var layers = IsOpen || _roofShown < 1 ? 1 | RoomLights.Layer : 1u;
-        if (_body.Layers != layers)
-        {
-            _body.Layers = _interior.Layers = layers;
-        }
 
         // An open roof does not come back while the walls below it go away.
         var roof = IsOpen && IsReady ? 0f : IsGone || (_change.Now != Whole && Stands(Whole) > 0) ? _roofShown : 1f;
