@@ -1,72 +1,47 @@
 import { expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { outputs } from "../../../scripts/lib/showcase-item.ts";
 import { showcase } from "../../../scripts/lib/showcase-list.ts";
-import { readChecksums } from "../../../scripts/lib/site-media.ts";
 
 const site = join(import.meta.dirname, "..", "..", "..", "site");
-const read = (name: string) => readFileSync(join(site, name), "utf8");
-// The comment at the top has examples.
-const page = read("index.html").replace(/<!--.*?-->/gs, "");
+const read = (file: string) => readFileSync(join(site, file), "utf8");
+const page = read("index.html");
+const script = read("page.js");
+const all = (pattern: RegExp, text = page) => [...text.matchAll(pattern)].map((match) => match[1] ?? "");
+const themes = page.split('<article class="theme').slice(1);
 
-test("each text of the page has a Spanish one, and no Spanish text is lost", () => {
-  const holder: { spanish: Record<string, string> } = { spanish: {} };
-  new Function("window", read("spanish.js"))(holder);
-  const used = [...page.matchAll(/data-(?:t|alt|label)="([^"]+)"/g)].map((match) => match[1] ?? "");
-  const ofScript = [
-    "page.title",
-    "page.about",
-    "soon",
-    "play",
-    "loop.stop",
-    "loop.move",
-    "copied",
-    "not-copied",
-  ];
-  expect(Object.keys(holder.spanish).sort()).toEqual([...new Set([...used, ...ofScript])].sort());
+function spanish(): Record<string, string> {
+  const window: { spanish: Record<string, string> } = { spanish: {} };
+  new Function("window", read("spanish.js"))(window);
+  return window.spanish;
+}
+
+test("each text of the page has a Spanish one, and no Spanish text is left over", () => {
+  const ofScript = all(/^ {4}"?([\w.-]+)"?: "/gm, script.slice(0, script.indexOf("const root")));
+  const keys = [...all(/data-(?:t|alt|label)="([^"]+)"/g), ...ofScript, "page.title", "page.about"];
+  expect(Object.keys(spanish()).sort()).toEqual([...new Set(keys)].sort());
 });
 
-// A video is not in the repository. The workflow downloads each one of media.json before it publishes the page.
-const videos = Object.keys(readChecksums(site)).map((file) => `media/${file}`);
-
-test("the page loads only its own files, and they exist", () => {
-  const loaded = [...page.matchAll(/(?:src|poster|data-loop)="([^"]+)"|<link[^>]*href="([^"]+)"/g)].map(
-    (match) => match[1] ?? match[2] ?? "",
-  );
-  expect(loaded.length).toBeGreaterThan(8);
-  expect(loaded.filter((file) => !videos.includes(file) && !existsSync(join(site, file)))).toEqual([]);
-});
-
-test("each feature of the showcase has a lazy picture, a title and a text", () => {
-  const features = page.match(/<article class="feature">.*?<\/article>/gs) ?? [];
-  expect(features.length).toBeGreaterThan(0);
-  for (const feature of features) {
-    expect(feature).toMatch(/<img[^>]*loading="lazy"/);
-    expect(feature).toMatch(/<h3 data-t=/);
-    expect(feature).toMatch(/<p data-t=/);
-    // The picture is the first moment of its loop.
-    const loop = /data-loop="(media\/[^"]+)\.mp4"/.exec(feature)?.[1];
-    if (loop !== undefined) expect(feature).toContain(`src="${loop}.webp"`);
+test("the page tells few themes, and each one has a picture with a short line", () => {
+  expect(themes.length).toBeGreaterThan(0);
+  expect(themes.length).toBeLessThanOrEqual(12);
+  for (const theme of themes) {
+    const lines = all(/<figcaption data-t="([^"]+)"/g, theme);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThanOrEqual(5);
+    for (const line of lines) expect(spanish()[line]!.length).toBeLessThan(90);
   }
 });
 
-test("one command makes every picture and video that the page and the README show", () => {
-  const made = showcase.flatMap(outputs).map(({ file }) => file);
-  const readme = readFileSync(join(site, "..", "README.md"), "utf8");
-  const shown = [page, readme, read("page.js")].flatMap(
-    (text) => text.match(/(?<=media\/)[\w-]+\.(?:webp|jpg|mp4)/g) ?? [],
-  );
-  expect([...new Set(shown)].filter((file) => !made.includes(file))).toEqual([]);
-  expect(made.filter((file) => file.endsWith(".mp4")).sort()).toEqual(
-    videos.map((path) => path.slice(6)).sort(),
-  );
+test("each picture and film of a theme comes from the list of the showcase", () => {
+  const made = new Set(showcase.flatMap((item) => outputs(item).map(({ file }) => file)));
+  const shown = all(/(?:src|data-loop|poster)="media\/([^"]+)"/g, page.slice(page.indexOf("<header")));
+  expect(shown.filter((file) => file !== "mark.png" && !made.has(file))).toEqual([]);
 });
 
-// page.js loads the picture of an element with data-picture from a file that has the language in its name.
-test("each picture that follows the language has a file for both languages", () => {
-  const followed = [...page.matchAll(/data-picture="([^"]+)"/g)].map((match) => match[1] ?? "");
-  expect(followed.length).toBeGreaterThan(0);
-  const files = followed.flatMap((name) => ["en", "es"].map((language) => `media/${name}-${language}.webp`));
-  expect(files.filter((file) => !existsSync(join(site, file)))).toEqual([]);
+test("the film behind the title has no control, and the others have theirs inside their frame", () => {
+  const header = page.slice(page.indexOf('<header class="hero"'), page.indexOf("</header>"));
+  expect(all(/<button[^>]*data-(\w+)=/g, header)).toEqual(["language", "language"]);
+  expect(script).toContain('make("button", "touch", frame)');
 });

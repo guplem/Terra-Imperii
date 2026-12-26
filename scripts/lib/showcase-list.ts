@@ -179,15 +179,8 @@ export const showcase: readonly Item[] = [
     name: "bridge",
     options: crossing,
     // A man stands a long pile up in the river and hits it in.
-    steps: ["roofs closed", "view bridge:0,1.5 14 300 20", "until doing:Build 200", "wait 10.4"],
-    video: { seconds: 3.8, rate: 2600, mostKilobytes: 1500 },
-  },
-  {
-    ...loop,
-    name: "day",
-    options: ["--scene=town", "--citizens=80", "--play-for=900", "--time=5", "--day-length=16"],
-    steps: ["roofs closed", "view ground:0,0 56 350 19", "wait 12"],
-    video: { seconds: 12, rate: 900, mostKilobytes: 1450 },
+    steps: ["roofs closed", "view bridge:0,1.5 12 300 20", "until doing:Build 200", "wait 12.7"],
+    video: { seconds: 8, rate: 1700, mostKilobytes: 1800 },
   },
   {
     ...loop,
@@ -266,13 +259,6 @@ export const showcase: readonly Item[] = [
     steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
     width: 1400,
     languages: ["en", "es"],
-  },
-  {
-    ...picture,
-    name: "angles",
-    // Each house of the village has its own angle, and the people go in by the doors.
-    options: ["--scene=hamlet", "--slant=mixed", "--citizens=30", "--time=16.8", "--play-for=60"],
-    steps: ["look Store", "view Store 46 30 36", "wait 3"],
   },
   {
     ...picture,

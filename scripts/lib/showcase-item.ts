@@ -8,6 +8,16 @@ export interface Scene {
   readonly steps: readonly string[];
 }
 
+/** A moment of a loop that shows more than one. It is the last `seconds` of a game of its own. */
+export type Clip = Omit<Scene, "at">;
+
+/** Two clips of a loop follow each other softly. */
+export const clipFadeSeconds = 0.6;
+
+/** The length of the loop that these clips give. `loopWords` needs its last moments for the fade into the start. */
+export const lengthOf = (clips: readonly Clip[]): number =>
+  clips.reduce((sum, { seconds }) => sum + seconds, 0) - (clips.length - 1) * clipFadeSeconds;
+
 export interface Item {
   readonly name: string;
   readonly kind: "picture" | "loop" | "trailer";
@@ -20,6 +30,8 @@ export interface Item {
    * other softly when the next one begins half a second before the end of the last one.
    */
   readonly scenes?: readonly Scene[];
+  /** For a loop: its moments one after the other, in place of `options` and `steps`. */
+  readonly clips?: readonly Clip[];
   /** A second program plays in the same city. These are its options and its steps. */
   readonly guest?: { readonly options: readonly string[]; readonly steps: readonly string[] };
   /** The width of the picture, or of the first picture of a video. */
