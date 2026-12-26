@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 using Terra.Sim.Transport;
 
 namespace Terra.Sim.Buildings;
@@ -65,6 +66,11 @@ public static class Storage
         {
             return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit);
         }
+        if (kind.Counter > 0)
+        {
+            // The tables of a market have food that is ready to eat.
+            return GoodKinds.Of(good).Home is HomeUse.EachDay or HomeUse.Fresh && Shops.IsCounter(world, entity) ? kind.Counter : 0;
+        }
         if (GoodKinds.IsArm(good))
         {
             return world.Get<Building>(entity).Role == Role.Training ? ArmRoom : 0;
@@ -110,6 +116,10 @@ public static class Storage
             return kind.Cost[good] > 0;
         }
         var isOwn = ShelfRules.IsOwn(world, entity, good);
+        if (kind.Counter > 0)
+        {
+            return IsReady(world, entity) && world.Get<Stock>(entity).Held[good] < ShelfRules.Of(world, entity, good).Least;
+        }
         return kind.ShelfLimit > 0
             ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
             : !IsOutput(kind, good) && Limit(world, entity, good) > 0
@@ -124,7 +134,7 @@ public static class Storage
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || kind.Counter > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 

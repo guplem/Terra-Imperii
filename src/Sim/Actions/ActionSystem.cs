@@ -15,6 +15,7 @@ using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
@@ -106,6 +107,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             case Deed.Take:
                 var taken = ActionRules.Units(world, person, act);
+                Sales.Take(world, person, target, act.Good, taken);
                 GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
                 if (world.Has<Pile>(target))
                 {
@@ -151,6 +153,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                     }
                     else
                     {
+                        Sales.Deliver(world, person, target, act.Good, put);
                         Storage.Change(world, target, act.Good, put);
                         AskRules.Arrived(world, person, target, act.Good, put);
                     }

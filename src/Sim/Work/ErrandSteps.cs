@@ -48,6 +48,10 @@ internal static class ErrandSteps
         {
             return Fetch(world, ways, person, errand);
         }
+        if (errand.Kind == ErrandKind.Sell)
+        {
+            return Money.SellWork.Next(world, ways, person, errand);
+        }
         var target = new Entity(errand.To);
         if (!world.Has<Position>(target))
         {

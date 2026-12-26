@@ -66,6 +66,8 @@ public sealed class BadOrderTests
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
         { "first place for nothing", new GoFirst(Far, true) },
+        { "a sale at nothing", new SellHere(Far, true) },
+        { "a sale in a city with no coins", new SellHere(Store, true) },
         { "first place for a ready store", new GoFirst(Store, true) },
         { "demolition of nothing", new Demolish(Far) },
         { "unknown replacement", new Replace(Store, (BuildingType)200) },

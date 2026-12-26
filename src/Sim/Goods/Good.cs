@@ -129,6 +129,9 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public int Price { get; init; } = 1;
 
+    /// <summary>What a family pays for one unit, in coins, in a city with coins. With 0, nobody sells it to a family.</summary>
+    public int HomePrice { get; init; }
+
     /// <summary>Neighbors offer it, ask for it and give it as a present.</summary>
     public bool IsTraded { get; init; }
 
@@ -159,19 +162,19 @@ public static class GoodKinds
         new(0, 0, 0, false),
 
         // Wood: a log
-        new(20, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true, Home = HomeUse.Winter },
+        new(20, 2, 2, true) { Group = GoodGroup.Building, Price = 6, HomePrice = 8, IsTraded = true, Home = HomeUse.Winter },
 
         // Stone: small stones in a basket
         new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 7, IsTraded = true },
 
         // Grain: a sack. It gives more as bread than as porridge.
-        new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
+        new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, HomePrice = 12, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
 
         // Flour: a sack
         new(15, 1, 3, true) { Group = GoodGroup.Raw, Price = 4 },
 
         // Bread: a loaf, in a basket
-        new(1, 1, 12, true) { Group = GoodGroup.Food, IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
+        new(1, 1, 12, true) { Group = GoodGroup.Food, HomePrice = 4, IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
 
         // Water: a jar
         new(12, 1, 2, false) { Group = GoodGroup.Food },
@@ -196,8 +199,8 @@ public static class GoodKinds
         new(4, 1, 6, true) { Group = GoodGroup.Tools, IsWorn = true },
 
         // Berries and greens: a bowl, in a basket
-        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
-        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, IsTraded = true, Meal = new(300, MoodCause.Greens, 8), Home = HomeUse.Fresh },
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Greens, 8), Home = HomeUse.Fresh },
 
         // Straw: a bundle
         new(5, 2, 4, true) { Group = GoodGroup.Building, Price = 3, IsTraded = true },

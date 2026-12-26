@@ -28,6 +28,9 @@ internal sealed partial class TaskBoard
         return true;
     }
 
+    // With a nearly empty chest, the daily work comes first. Each site keeps one person, so none of them stops.
+    private int Waits(Offer offer) => _isShort && offer.Kind != ErrandKind.Park && _world.Has<Site>(offer.To) && _ledger.HasHelp(offer.To) ? DailyFirst : 0;
+
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
     {

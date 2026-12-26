@@ -12,6 +12,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
@@ -70,6 +71,7 @@ internal sealed class Planner
     private readonly Springs _springs;
     private readonly Pastures _pastures;
     private readonly Foraging _foraging;
+    private readonly Terms _terms;
     private readonly NeedPlan _needs;
     private readonly WalkPlan _walks;
     private readonly KeeperPlan _homes;
@@ -79,9 +81,10 @@ internal sealed class Planner
     public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures, Foraging foraging)
     {
         (_world, _ways, _ledger, _springs, _pastures, _foraging) = (world, ways, new(world), springs, pastures, foraging);
-        _needs = new(world, ways, _ledger, springs, foraging);
+        _terms = new(world);
+        _needs = new(world, ways, _ledger, springs, foraging, _terms);
         _walks = new(world, ways, springs, _needs);
-        _homes = new(world, ways, _ledger, _needs);
+        _homes = new(world, ways, _ledger, _needs, _terms);
         _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders, foraging);
     }
@@ -104,7 +107,7 @@ internal sealed class Planner
             case Turn.Free when !_pastimes.Day(person, citizen):
                 Leisure.Start(_world, _ways, person);
                 break;
-            case Turn.Busy:
+            case Turn.Busy when !(_world.TryGet<Errand>(person, out var now) && Visits.IsAtTable(_world, person, now)):
                 _world.Remove<Visit>(person);
                 break;
         }
@@ -287,11 +290,13 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, hands.Tool, hands, here, job);
         }
-        var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
+        var own = hasJob && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
             var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
+            // The family would pay for it, so it goes to the store where they buy.
+            home = home is { } family && _terms.Buys(family, hands.Load) ? null : home;
             return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)

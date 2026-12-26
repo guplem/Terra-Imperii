@@ -77,7 +77,7 @@ internal sealed class Openings
         var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults));
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Kind.Jobs == 0 || !Storage.IsReady(world, entity))
+            if (Money.Shops.Jobs(world, entity) == 0 || !Storage.IsReady(world, entity))
             {
                 continue;
             }
@@ -88,7 +88,7 @@ internal sealed class Openings
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
                 Effort = now.Effort,
-                Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) : int.MaxValue,
+                Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) + (world.Has<Money.Selling>(entity) ? 1 : 0) : int.MaxValue,
             });
         }
     }
