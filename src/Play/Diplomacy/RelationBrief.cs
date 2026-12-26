@@ -17,16 +17,17 @@ public static class RelationBrief
     public static PageNow Now(World world, Texts texts, int city)
     {
         var state = RelationWords.StateOf(world, city);
-        var messenger = state == "waits" ? MessengerWords.Waiting(world, city) ?? 0 : 0;
         var key = state == "closed" ? $"brief.relation.closed.{(Amends.IsBlocked(world, city, Ownership.FirstCity) ? "building" : "gift")}" : $"brief.relation.{state}";
         var isBad = state.StartsWith("raid.", StringComparison.Ordinal) || state is "closed" or "war";
         return new(
             texts.Has(key) ? texts[key] : "", isBad ? Level.Bad : state is "waits" or "land" or "doubt" or "trade-waits" ? Level.Low : Level.Good,
-            RelationWords.Summary(world, texts, city), messenger);
+            RelationWords.Summary(world, texts, city), MessengerWords.Waiting(world, city) ?? 0);
     }
 
-    /// <summary>The page about a neighbor whom we never saw.</summary>
-    public static PageNow Unmet(Texts texts) => new(texts["brief.relation.unmet"], Level.Good, texts["page.unmet"]);
+    /// <summary>The page about a neighbor whom we never saw. Their messenger can be here before we find them.</summary>
+    public static PageNow Unmet(World world, Texts texts, int city) => MessengerWords.Waiting(world, city) is { } messenger
+        ? new(texts["brief.relation.waits"], Level.Low, texts["summary.waits", NeighborNews.Name(world, texts, city)], messenger)
+        : new(texts["brief.relation.unmet"], Level.Good, texts["page.unmet"]);
 
     /// <summary>What they hold against us, the strongest first.</summary>
     public static IReadOnlyList<Reason> Bad(IReadOnlyList<RelationMeter> meters) =>

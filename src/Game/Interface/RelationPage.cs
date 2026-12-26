@@ -74,7 +74,7 @@ internal sealed partial class RelationPage : PageFrame
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
         var running = DealWords.Rows(World, Texts, city).Count;
-        var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(Texts);
+        var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
             .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append($"{now}{running}{_obstacle}{HasRest}")
             .Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}")
@@ -141,7 +141,7 @@ internal sealed partial class RelationPage : PageFrame
         if (HasRest)
         {
             page.AddChild(new PartLine());
-            page.AddChild(Rest(More(city, now, meters)));
+            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, deals))));
         }
     }
 
@@ -178,14 +178,16 @@ internal sealed partial class RelationPage : PageFrame
     {
         var words = Style.Row(6, new Glyph(Sign.Down, 13, Style.Bad), Style.Text(reason.Brief));
         Control line = reason.At is { } at
-            ? new WordButton(words, () =>
-            {
-                _play.IsRelationOpen = false;
-                _play.LookAt(at);
-            })
+            ? new WordButton(words, () => LookAt(at))
             { Name = "Wrong", IsLink = true }
             : words;
         return TipLayer.For(line, () => new(reason.Text, $"{Signed(-Math.Abs(reason.Points))}"));
+    }
+
+    private void LookAt(Position place)
+    {
+        _play.IsRelationOpen = false;
+        _play.LookAt(place);
     }
 
     private VBoxContainer Gifts(int city)
@@ -268,10 +270,14 @@ internal sealed partial class RelationPage : PageFrame
     }
 
     // The whole story: what they are like, what they feel about others, and why each part is as it is.
-    private VBoxContainer More(int city, PageNow now, IReadOnlyList<RelationMeter> meters)
+    private VBoxContainer More(int city, PageNow now, IReadOnlyList<RelationMeter> meters, string? nextDeal)
     {
         var known = RelationWords.Character(World, Texts, city);
         var all = Style.Column(5, Style.Paragraph(now.More, Wide, Style.Body), Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), Wide, Style.Small, Style.SoftInk));
+        if (nextDeal is not null)
+        {
+            all.AddChild(Style.Paragraph(nextDeal, Wide, Style.Small, Style.SoftInk));
+        }
         foreach (var tie in RelationWords.Ties(World, Texts, city))
         {
             var color = tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk;
@@ -285,7 +291,10 @@ internal sealed partial class RelationPage : PageFrame
             {
                 var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
                 var color = meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad;
-                all.AddChild(Style.Row(6, new Glyph(isGood || meter.Name == "Fear" ? Sign.Up : Sign.Down, TrendSize, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Points(reason.Points, color), Style.Paragraph(reason.Text, Wide - 62, Style.Small)));
+                var row = Style.Row(6, new Glyph(isGood || meter.Name == "Fear" ? Sign.Up : Sign.Down, TrendSize, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Points(reason.Points, color), Style.Paragraph(reason.Text, Wide - 62, Style.Small));
+
+                // A wrong at a place leads there.
+                all.AddChild(reason.At is { } at ? new WordButton(row, () => LookAt(at)) { IsBare = true, AccessibilityName = reason.Text } : row);
             }
         }
         return all;
