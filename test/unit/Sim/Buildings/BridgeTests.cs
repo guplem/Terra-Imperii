@@ -294,4 +294,20 @@ public sealed class BridgeTests
         }
         Assert.Equal(town.World.StateHash(), copy.StateHash());
     }
+
+    [Theory]
+    [InlineData(10, false)]
+    [InlineData(20, true)]
+    public void Only_grown_people_build_a_bridge(int age, bool builds)
+    {
+        var town = WithRiver();
+        var site = Bridge(town, ready: false);
+        town.World.Set(site, new Stock(Planned(town).Kind.Cost));
+        for (var i = 0; i < 4; i++)
+        {
+            town.Person(22 + i, 22, age: age);
+        }
+        town.Run(600);
+        Assert.Equal(builds, town.World.Has<WorkDone>(site) || !town.World.Has<Site>(site));
+    }
 }
