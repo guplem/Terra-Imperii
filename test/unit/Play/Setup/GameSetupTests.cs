@@ -82,7 +82,6 @@ public sealed class GameSetupTests
     {
         var setup = New(Rome);
         Assert.Equal((SetupPart.City, SetupPart.More), (Part("skill"), Part("trait")));
-        Assert.Equal(GameSetup.Neighbors, setup.Choices.Single(choice => choice.Key == "skill").Below);
         setup["skill"] = "VeryHard";
         setup["trait"] = "Greedy";
         Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Rome], NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy, Vision = Usual }, setup.Choose(12, 0));
@@ -102,7 +101,7 @@ public sealed class GameSetupTests
 
     [Fact]
     public void With_one_civilization_nothing_is_left_to_the_surprise() =>
-        Assert.Equal(["Rome", "0", "1", "2", "3", "4", "5"], New(Rome).Choices.Where(choice => choice is { Part: SetupPart.City, Below: null }).SelectMany(choice => choice.Options));
+        Assert.Equal(["Rome", "0", "1", "2", "3", "4", "5"], New(Rome).Choices.Where(choice => choice.Part == SetupPart.City && choice.Key != GameSetup.NeighborSkill).SelectMany(choice => choice.Options));
 
     [Fact]
     public void A_new_player_meets_one_neighbor_and_five_by_surprise_are_a_mix()

@@ -3,29 +3,28 @@
 # `choose-neighbors.txt` chooses several of them, and `land-number.txt` chooses the number of a new land.
 click menu.new
 wait 1
-click menu.setup.people
+click menu.setup.people.Egypt
 expect option:people=Egypt
-click menu.setup.neighbor.next
+click menu.setup.neighbor.Rome
 expect option:neighbor=Rome
 # The list is longer than its room.
 wheel -8
 wait 0.3
 click setup.more
 wait 0.5
-click menu.setup.materials.next
-click menu.setup.materials.next
+click menu.setup.materials.scarce
 expect option:materials=scarce
 expect option:map=known
 expect option:sight=fog
 wheel -3
 wait 0.5
-click menu.setup.map.next
+click menu.setup.map.explore
 # The facts would tell what the paper hides.
 expect says:land.unknown
 # With these letters, the last row is below the edge of the list.
 wheel -6
 wait 0.5
-click menu.setup.sight.next
+click menu.setup.sight.all
 expect option:sight=all
 click menu.place.alexandria
 expect chosen:alexandria

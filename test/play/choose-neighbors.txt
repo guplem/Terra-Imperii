@@ -6,9 +6,9 @@ expect option:neighbors=1
 click menu.setup.neighbors.next
 click menu.setup.neighbors.next
 expect option:neighbors=3
-click menu.setup.neighbor.next
-click menu.setup.neighbor2.next
-click menu.setup.neighbor3.before
+click menu.setup.neighbor.Rome
+click menu.setup.neighbor2.Rome
+click menu.setup.neighbor3.Egypt
 expect option:neighbor=Rome
 expect option:neighbor2=Rome
 expect option:neighbor3=Egypt

@@ -31,7 +31,7 @@ internal sealed partial class HandPrompt : Control
     private readonly Meter _health = Meter.Of(Sign.Trust);
     private readonly Meter _breath = Meter.Of(Sign.Breath);
     private readonly HBoxContainer _fight;
-    private string _shownNeeds = "";
+    private readonly Dictionary<string, Meter> _meters = ((string[])["Food", "Water", "Sleep", "Warmth"]).ToDictionary(name => name, name => Meter.Of(Enum.Parse<Sign>(name)));
     private float _sinceStart;
 
     public HandPrompt(PlayState play, DirectControl direct)
@@ -50,10 +50,15 @@ internal sealed partial class HandPrompt : Control
         }
         var row = Style.Row(9, Style.Quiet(_keyBox), _main);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        _fight = Style.Row(18, Style.Row(5, Style.Text(play?.Texts["hand.health"] ?? "", Style.Small, Style.SoftInk), _health), Style.Row(5, Style.Text(play?.Texts["hand.breath"] ?? "", Style.Small, Style.SoftInk), _breath));
+        _fight = Style.Row(18, _health, _breath);
+        (_health.AccessibilityName, _breath.AccessibilityName) = (play?.Texts["hand.health"] ?? "", play?.Texts["hand.breath"] ?? "");
         _fight.Alignment = BoxContainer.AlignmentMode.Center;
         _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
         _needs.Alignment = BoxContainer.AlignmentMode.Center;
+        foreach (var meter in _meters.Values)
+        {
+            _needs.AddChild(meter);
+        }
         AddChild(Style.Quiet(_plate));
         AddChild(_help);
     }
@@ -154,17 +159,15 @@ internal sealed partial class HandPrompt : Control
     private void ShowNeeds()
     {
         var needs = NeedWords.Urgent(_play.World, _direct.Person);
-        var shown = string.Join(' ', needs.Select(need => $"{need.Name}{need.Share <= 0}"));
-        if (shown == _shownNeeds)
+        foreach (var (name, meter) in _meters)
         {
-            return;
-        }
-        _shownNeeds = shown;
-        Style.Clear(_needs);
-        foreach (var need in needs)
-        {
-            var color = Style.Of(need.Share <= 0 ? Level.Bad : Level.Low);
-            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], Style.Body, Style.Ink)));
+            var need = needs.FirstOrDefault(need => need.Name == name);
+            meter.Visible = need is not null;
+            if (need is not null)
+            {
+                meter.Set(MeterState.Of(need.Share, need.Share <= 0 ? Level.Bad : Level.Low));
+                meter.AccessibilityName = _play.Texts[$"hand.need.{name}"];
+            }
         }
         _needs.Visible = needs.Count > 0;
     }

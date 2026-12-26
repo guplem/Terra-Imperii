@@ -14,10 +14,10 @@ internal abstract partial class MenuLayer
         var now = Picture.Choice;
         SettingsPage("menu.picture",
         [
-            Group("picture.quality", Helps(now.Shown), [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now.Choose(quality), now.Shown == quality))]),
-            Group("picture.screen", Help("picture.screen.help"), Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen)),
-            Group("picture.limit", Help("picture.limit.help"), [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit))]),
-            Style.Column(5, Test(), Help("menu.benchmark.help")),
+            Group("picture.quality", $"quality.{now.Shown}.help", [.. Enum.GetValues<Quality>().Select(quality => Pick($"quality.{quality}", now.Choose(quality), now.Shown == quality, Texts[$"quality.{quality}.help"]))]),
+            Group("picture.screen", "picture.screen.help", Pick("screen.window", now with { IsFullScreen = false }, !now.IsFullScreen, Texts["picture.screen.help"]), Pick("screen.full", now with { IsFullScreen = true }, now.IsFullScreen, Texts["picture.screen.help"])),
+            Group("picture.limit", "picture.limit.help", [.. PictureChoice.Limits.Select(limit => Pick($"limit.{limit}", now with { Limit = limit }, now.Limit == limit, Texts["picture.limit.help"]))]),
+            Test(),
         ]);
     }
 
@@ -34,7 +34,7 @@ internal abstract partial class MenuLayer
     {
         var test = Choice("menu.benchmark", TestSpeed, Style.Name);
         test.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        return test;
+        return ChoiceStrip.Explain(test, () => new(test.Text, Texts["menu.benchmark.help"]));
     }
 
     private void TestSpeed()
@@ -48,26 +48,12 @@ internal abstract partial class MenuLayer
         Leave(Session.ForTrip);
     }
 
-    private StoneButton Pick(string key, PictureChoice choice, bool isNow) => Pick(key, Texts[key], () => Take(key, choice), isNow);
+    private StoneButton Pick(string key, PictureChoice choice, bool isNow, string help = "") => Pick(key, Texts[key], () => Take(key, choice), isNow, help: help);
 
     private void Take(string key, PictureChoice choice)
     {
         Picture.Change(choice);
         Go(ShowPicture);
         Stay(key);
-    }
-
-    // All helps are in the same place and only one is visible, so the page never changes its height under the mouse.
-    private MarginContainer Helps(Quality shown)
-    {
-        var place = Style.Quiet(new MarginContainer());
-        foreach (var quality in Enum.GetValues<Quality>())
-        {
-            var help = Help($"quality.{quality}.help");
-            help.SelfModulate = quality == shown ? Colors.White : Colors.Transparent;
-            help.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-            place.AddChild(help);
-        }
-        return place;
     }
 }
