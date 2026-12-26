@@ -185,8 +185,7 @@ a {
 
 /* A choice that is not the main one: a pale ground and a fine line. */
 .languages button,
-.still,
-.feature button {
+.turn button {
   min-height: 44px;
   padding: 0.4rem 1rem;
   border: 1px solid var(--line);
@@ -201,8 +200,7 @@ a {
 }
 
 .languages button:hover,
-.still:hover,
-.feature button:hover {
+.turn button:hover {
   border-color: var(--terracotta);
   background: var(--stone);
 }
@@ -284,12 +282,6 @@ a {
   background: var(--active);
 }
 
-.still {
-  position: absolute;
-  right: var(--side);
-  bottom: clamp(1.2rem, 6vh, 4.5rem);
-}
-
 section {
   padding: clamp(3.5rem, 9vw, 7rem) var(--side);
 }
@@ -304,11 +296,203 @@ section {
   color: var(--marble);
 }
 
-.trailer video {
+/* The film lies in a frame of bronze, as a picture in a Roman house. */
+.stage {
+  position: relative;
+  overflow: hidden;
   width: min(100%, 150vh);
+  aspect-ratio: 16 / 9;
   margin: 2rem auto 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #000;
+  box-shadow:
+    0 0 0 1px var(--bronze),
+    0 0 0 9px #3a2a1e,
+    0 0 0 10px rgb(169 119 58 / 0.6),
+    0 24px 50px rgb(0 0 0 / 0.45);
+}
+
+.stage video {
+  width: 100%;
+  height: 100%;
+}
+
+.stage video:not([controls]) {
+  cursor: pointer;
+}
+
+/* A round medal of marble. */
+.start {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: radial-gradient(rgb(42 29 20 / 0), rgb(42 29 20 / 0.4));
+  cursor: pointer;
+}
+
+.start::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(5rem, 11vw, 8.5rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--bronze-dark);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--paper), var(--marble) 60%, var(--marble-shade));
+  box-shadow:
+    inset 0 0 0 7px var(--marble),
+    inset 0 0 0 8px var(--bronze),
+    0 10px 30px rgb(31 18 8 / 0.55);
+  content: "";
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s;
+}
+
+.start:hover::before {
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.start::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(1.7rem, 3.7vw, 2.9rem);
+  aspect-ratio: 0.88;
+  background: var(--terracotta);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: "";
+  transform: translate(-38%, -50%);
+}
+
+.begun .start {
+  display: none;
+}
+
+.tools {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  align-items: center;
+  padding: 2.5rem 1rem 0.6rem;
+  background: linear-gradient(transparent, rgb(31 18 8 / 0.75));
+  gap: 0.6rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.begun .tools {
+  display: flex;
+}
+
+.stage:not(.moves) .tools,
+.stage:hover .tools,
+.tools:focus-within {
+  opacity: 1;
+}
+
+.tools button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  place-items: center;
+}
+
+.tools button:hover {
+  background: rgb(244 237 223 / 0.18);
+}
+
+/* The signs are cut out of one color, so they need no picture. */
+.tools button::before,
+.sign::before,
+.turn button::before {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: currentcolor;
+  color: var(--marble);
+  content: "";
+  clip-path: var(--form);
+}
+
+.hold,
+.sign {
+  --form: polygon(12% 0, 100% 50%, 12% 100%);
+}
+
+.moves .hold,
+.moves .sign {
+  --form: polygon(8% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 92% 0, 92% 100%, 8% 100%);
+}
+
+.mute {
+  --form: polygon(0 32%, 26% 32%, 58% 4%, 58% 40%, 100% 40%, 100% 60%, 58% 60%, 58% 96%, 26% 68%, 0 68%);
+}
+
+.mute.silent {
+  --form: polygon(0 32%, 26% 32%, 58% 4%, 58% 96%, 26% 68%, 0 68%);
+}
+
+.large {
+  --form: polygon(
+    0 0,
+    40% 0,
+    40% 14%,
+    14% 14%,
+    14% 86%,
+    86% 86%,
+    86% 60%,
+    100% 60%,
+    100% 100%,
+    0 100%,
+    0 0,
+    60% 0,
+    100% 0,
+    100% 40%,
+    86% 40%,
+    86% 14%,
+    60% 14%,
+    60% 0
+  );
+}
+
+.line {
+  min-width: 0;
+  height: 44px;
+  flex: 1;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--bronze-light) var(--part, 0%),
+      rgb(244 237 223 / 0.35) var(--part, 0%)
+    )
+    center / 100% 3px no-repeat;
+  cursor: pointer;
+}
+
+.line::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--marble);
+}
+
+.line::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--marble);
 }
 
 .trailer :focus-visible {
@@ -316,43 +500,198 @@ section {
   box-shadow: none;
 }
 
-/* The text of a feature is on the right side, then on the left, and so on. */
-.feature {
+.start:focus-visible {
+  outline-offset: -8px;
+}
+
+/* The largest themes fill a row, and two others share one. */
+.themes {
+  display: grid;
+  margin-top: clamp(2rem, 4vw, 3.2rem);
+  gap: clamp(3rem, 5.5vw, 4.8rem) clamp(1.8rem, 4vw, 3.5rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The words of two neighbors share a row, so their pictures begin at the same height. */
+.theme {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.theme.wide {
   display: grid;
   align-items: center;
-  margin-top: clamp(2.5rem, 6vw, 5rem);
-  gap: 1.2rem clamp(2rem, 5vw, 4.5rem);
-  grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 1fr);
+  gap: 1rem clamp(2rem, 4vw, 3.5rem);
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: minmax(0, 2.1fr) minmax(15rem, 1fr);
+  grid-template-rows: auto;
 }
 
-.feature:nth-of-type(even) {
-  grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.7fr);
-}
-
-.feature:nth-of-type(even) > :last-child {
+.theme.wide .carousel {
   grid-row: 1;
 }
 
-.feature h3 {
-  font-size: clamp(1.8rem, 1.4rem + 1.3vw, 2.5rem);
+.theme h3 {
+  font-size: clamp(1.7rem, 1.3rem + 1vw, 2.1rem);
 }
 
-.feature p {
-  max-width: 34rem;
-  margin-top: 0.8rem;
+.theme.wide h3 {
+  font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.7rem);
+}
+
+.words p {
+  max-width: 36rem;
+  margin-top: 0.6rem;
+}
+
+.theme.wide .words p {
   font-size: 1.25rem;
 }
 
-.feature button {
-  margin-top: 1.1rem;
+.carousel {
+  position: relative;
+  container-type: inline-size;
 }
 
-.feature img,
-.feature video,
-.pictures img {
+.slides {
+  display: flex;
+  overflow: auto hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 6px 6px 0 0;
+  list-style: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slides::-webkit-scrollbar {
+  display: none;
+}
+
+.slides li {
   width: 100%;
-  border-radius: 4px;
-  box-shadow: 0 6px 18px rgb(31 18 8 / 0.2);
+  flex: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: var(--marble-shade);
+}
+
+.frame > img,
+.frame > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The whole film is a button. Its small sign shows when the film stands still, under the pointer and for the keys. */
+.touch {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.touch:focus-visible {
+  outline-offset: -5px;
+}
+
+.sign {
+  position: absolute;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--bronze-dark);
+  border-radius: 50%;
+  background: var(--marble);
+  box-shadow:
+    inset 0 0 0 3px var(--marble),
+    inset 0 0 0 4px var(--line),
+    0 3px 10px rgb(31 18 8 / 0.4);
+  place-items: center;
+  transition: opacity 0.2s;
+}
+
+.sign::before {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--terracotta);
+}
+
+.moves .sign {
+  opacity: 0;
+}
+
+.touch:hover .sign,
+.touch:focus-visible .sign {
+  opacity: 1;
+}
+
+.slides figcaption {
+  min-height: 2.8rem;
+  padding: 0.65rem 0 0.7rem;
+  color: var(--soft-ink);
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.slides figcaption:not(:only-child) {
+  padding-right: 10.5rem;
+}
+
+.carousel:not(:has(.turn)) figcaption {
+  padding-right: 0;
+}
+
+.turn {
+  position: absolute;
+  top: calc(56.25cqw + 0.4rem);
+  right: 0;
+  display: flex;
+  align-items: center;
+}
+
+.turn button {
+  display: grid;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+  place-items: center;
+}
+
+.turn button::before {
+  width: 0.7rem;
+  height: 0.9rem;
+  color: var(--terracotta);
+}
+
+.back {
+  --form: polygon(85% 0, 100% 14%, 35% 50%, 100% 86%, 85% 100%, 0 50%);
+}
+
+.next {
+  --form: polygon(15% 0, 0 14%, 65% 50%, 0 86%, 15% 100%, 100% 50%);
+}
+
+.count {
+  min-width: 3.6rem;
+  color: var(--soft-ink);
+  font-size: 1rem;
+  text-align: center;
 }
 
 .different {
@@ -363,12 +702,13 @@ section {
   display: grid;
   margin-top: 2.5rem;
   padding: 0;
-  gap: 2.2rem clamp(2rem, 5vw, 4rem);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem clamp(2rem, 4vw, 3.5rem);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   list-style: none;
 }
 
 .different li {
+  grid-column: span 2;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
 }
@@ -376,6 +716,10 @@ section {
 .different p {
   max-width: 34rem;
   margin-top: 0.5rem;
+}
+
+.different li:nth-child(n + 4) {
+  grid-column: span 3;
 }
 
 .different [data-soon] {
@@ -393,28 +737,6 @@ section {
   font: 500 0.9375rem/1.4 var(--text);
   vertical-align: 0.2em;
   white-space: nowrap;
-}
-
-.pictures {
-  display: grid;
-  margin-top: 2.2rem;
-  gap: 2rem 1.5rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.pictures figure:first-child,
-.pictures figure:last-child {
-  grid-column: 1 / -1;
-}
-
-.pictures figure:first-child img,
-.pictures figure:last-child img {
-  aspect-ratio: 21 / 9;
-  object-fit: cover;
-}
-
-figcaption {
-  margin-top: 0.6rem;
 }
 
 .install {
@@ -519,28 +841,31 @@ footer p + p {
 }
 
 @media (max-width: 52rem) {
-  .feature,
-  .feature:nth-of-type(even),
-  .pictures,
-  .different ul {
+  .themes,
+  .theme.wide {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .feature:nth-of-type(even) > :last-child {
-    grid-row: auto;
+  .different ul {
+    gap: 1.5rem;
   }
 
-  .pictures figure:first-child img,
-  .pictures figure:last-child img {
-    aspect-ratio: 16 / 9;
+  .different li:nth-child(n) {
+    grid-column: 1 / -1;
   }
 
-  .hero {
-    padding-bottom: 5.2rem;
+  .theme,
+  .theme.wide {
+    display: block;
   }
 
-  .still {
-    bottom: 1.1rem;
+  .theme.wide .words,
+  .theme .words {
+    margin-bottom: 1rem;
+  }
+
+  .slides figcaption {
+    min-height: 4.2rem;
   }
 }
 
@@ -550,7 +875,10 @@ footer p + p {
   }
 
   .button,
-  button {
+  button,
+  .start::before,
+  .sign,
+  .tools {
     transition: none;
   }
 }

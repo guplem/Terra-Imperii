@@ -4,13 +4,13 @@
   A part that the published version cannot do yet has the word data-soon. The page then shows "Coming soon" on it.
   When a release brings that part, delete the word data-soon from its line. Nothing else changes.
 
-  To add a large feature to the showcase:
-  1. Copy one block <article class="feature">. Change its three keys (alt, title, text) and write one or two sentences.
-     Write the same keys in spanish.js.
+  To show something new:
+  1. Find its theme, and copy one <li> of the carousel. Change its two keys (alt, text) and write one short line.
+     Write the same keys in spanish.js. The most striking picture of a theme comes first.
   2. Add an entry to scripts/lib/showcase-list.ts and run `bun run showcase <name>`. It makes the files in media/.
      Run `bun run site-media --upload` before the merge, because a video is not a part of the repository.
-  3. With data-loop="media/name.mp4", the picture becomes a silent loop near the screen, and it gets a button.
-     Without it, the picture stays a picture. The side of the text changes by itself.
+  3. With data-loop="media/name.mp4", the picture becomes a silent loop while the visitor sees it. A click pauses it.
+     Without it, the picture stays a picture.
 -->
 <html lang="en">
   <head>
@@ -75,7 +75,6 @@
         </p>
         <p class="small" data-t="systems">For Windows and Linux. No account, no ads.</p>
       </div>
-      <button class="still" id="still" type="button" hidden data-t="pause">Pause the background</button>
     </header>
 
     <main>
@@ -84,19 +83,21 @@
         <p class="lead" data-t="trailer.lead">
           From a misty morning to the first snow. Everything here is the real game.
         </p>
-        <video
-          id="film"
-          controls
-          playsinline
-          preload="none"
-          poster="media/trailer.webp"
-          width="1280"
-          height="720"
-          data-label="trailer.label"
-          aria-label="Trailer of Terra Imperii: the town from dawn to winter, with music and no words"
-        >
-          <source src="media/trailer.mp4" type="video/mp4" />
-        </video>
+        <div class="stage" id="stage">
+          <video
+            id="film"
+            controls
+            playsinline
+            preload="none"
+            poster="media/trailer.webp"
+            width="1280"
+            height="720"
+            data-label="trailer.label"
+            aria-label="Trailer of Terra Imperii: the town from dawn to winter, with music and no words"
+          >
+            <source src="media/trailer.mp4" type="video/mp4" />
+          </video>
+        </div>
       </section>
 
       <section class="different" aria-labelledby="different-title">
@@ -109,18 +110,24 @@
             </p>
           </li>
           <li>
-            <h3 data-t="control.title">Controls that you know</h3>
-            <p data-t="control.text">
-              Select, give orders and use hotkeys as in the classic strategy games. Change any key, the sound
-              and the size of the letters. Come near a roof, and it opens.
+            <h3 data-t="ways.title">Two ways to play</h3>
+            <p data-t="ways.text">
+              Lead only the city, or take control of any person and do the work yourself. Change whenever you
+              want.
             </p>
           </li>
           <li>
             <h3 data-t="neighbor.title">Neighbors with their own mind</h3>
             <p data-t="neighbor.text">
-              Up to five other towns live near you. They send messengers, offer trade and guard their borders.
-              Make a deal about peace, land or goods, and keep your word: they do not soon forget a broken
-              one.
+              Up to five other towns live near you. They trade, argue and make friends, and they do not soon
+              forget a broken promise.
+            </p>
+          </li>
+          <li>
+            <h3 data-t="war.title">War is a tool</h3>
+            <p data-t="war.text">
+              Talk and trade come first. Raise an army if you want one. If you want peace, keep talking, and
+              you never need to fight.
             </p>
           </li>
           <li data-soon>
@@ -130,559 +137,643 @@
               lives, builds and works in its own way.
             </p>
           </li>
-          <li>
-            <h3 data-t="war.title">War is a tool</h3>
-            <p data-t="war.text">
-              Talk and trade come first. Refuse each talk, and soldiers can come. Who answers never needs to
-              fight.
-            </p>
-          </li>
-          <li>
-            <h3 data-t="saves.title">Saved cities</h3>
-            <p data-t="saves.text">Close the game and come back to the same city.</p>
-          </li>
         </ul>
       </section>
 
       <section class="showcase" aria-labelledby="showcase-title">
-        <h2 id="showcase-title" data-t="showcase.title">What you can do today</h2>
-        <article class="feature">
-          <img
-            data-picture="citizen"
-            src="media/citizen-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="person.alt"
-            alt="A woman sows a field beside a river. The panel shows her name, age, work and mood, and small pictures of her family."
-          />
-          <div>
-            <h3 data-t="person.title">Everybody is somebody</h3>
-            <p data-t="person.text">
-              Remember anyone, from the first winter to the last. Each citizen has a name, a face and a trade,
-              and a story of their own: the birth, the work, the wedding, the children.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="grave"
-            src="media/grave-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="grave.alt"
-            alt="Six graves stand on the grass outside the town, under a tree. The panel of one shows the name, the age and the story of the life."
-          />
-          <div>
-            <h3 data-t="grave.title">Nobody is forgotten</h3>
-            <p data-t="grave.text">
-              When a life ends, the family walks to the grave and says goodbye. The stone stays for ever, and
-              it still tells who lived there with you.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/body.mp4"
-            src="media/body.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="body.alt"
-            alt="A person walks over a wooden bridge with a rail, to the huts below the trees on the other bank"
-          />
-          <div>
-            <h3 data-t="body.title">Live as one of them</h3>
-            <p data-t="body.text">
-              Choose anyone, come down from the sky and see the world through their eyes. Walk your own
-              streets, carry a log to the store or cross the bridge that your neighbors built.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="together"
-            src="media/together-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="together.alt"
-            alt="A town with the names of two players, Livia and Marcus, in the bar at the top"
-          />
-          <div>
-            <h3 data-t="together.title">Play together</h3>
-            <p data-t="together.text">
-              Open your city to your home network, and up to three friends come in. You all build it and care
-              for the same people.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/family.mp4"
-            src="media/family.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="family.alt"
-            alt="A hut with an open roof on a winter night. Two people sleep in one bed, two others sit near the fire, and snow lies outside."
-          />
-          <div>
-            <h3 data-t="family.title">A family around the fire</h3>
-            <p data-t="family.text">
-              People live together, have children and grow old. They get hungry, thirsty, tired and cold, so a
-              winter night needs a fire and enough wood.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/market.mp4"
-            src="media/market.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="market.alt"
-            alt="A market with four striped roofs. People stand at the tables with bread, jars and cloth, and others come and go."
-          />
-          <div>
-            <h3 data-t="market.title">After work, people live</h3>
-            <p data-t="market.text">
-              In their free time, people go to the market, pray in the temple or talk at the well, and the
-              children play. A visit to the market or the temple makes them happier, so a market near the
-              homes is worth its place.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/bridge.mp4"
-            src="media/bridge.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="bridge.alt"
-            alt="A man stands at the end of a half built wooden bridge, puts a long log upright in the river and hits it in"
-          />
-          <div>
-            <h3 data-t="bridge.title">Every log has a carrier</h3>
-            <p data-t="bridge.text">
-              Nothing appears by magic. Someone brings each log and each stone, in the arms or with a cart.
-              For a bridge, your people stand the logs up in the river and hit them in, one after the other.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/day.mp4"
-            src="media/day.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="day.alt"
-            alt="The same town from sunrise to night. The shadows turn, and the lamps light up."
-          />
-          <div>
-            <h3 data-t="day.title">Days, nights and seasons</h3>
-            <p data-t="day.text">
-              The mist goes, the shadows turn, and the lamps light up at dusk. Each season changes the land
-              and the work.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/land.mp4"
-            src="media/land.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="land.alt"
-            alt="Deer and rabbits eat on the grass at the edge of a wood, near the river"
-          />
-          <div>
-            <h3 data-t="land.title">A living land</h3>
-            <p data-t="land.text">
-              Deer come to the edge of the wood, birds leave the trees, and fish jump in the river. A cut tree
-              cracks, leans and falls, and the wood grows again over the years.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="lands"
-            src="media/lands-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="places.alt"
-            alt="The page of a new game. At the left are six lands: a new one, Latium, Alexandria, Athens, Carthage and Naples. A drawn map of Athens shows with flags where you and your three neighbors start. At the right you choose how many neighbors you have, and each one has its flag there."
-          />
-          <div>
-            <h3 data-t="places.title">Begin on the real Earth</h3>
-            <p data-t="places.text">
-              Found your city beside the Tiber, below the Acropolis or Vesuvius, on the Gulf of Tunis or where
-              the Nile meets the sea. Or take a new land that nobody knows yet, with much room or with
-              everything near. With all in sight, a drawn map shows where everybody starts. You choose how
-              many towns live beside you and how well they plan, from easy to very hard.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="neighbors"
-            src="media/neighbors-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="neighbors.alt"
-            alt="A page about a neighbor. A row of flags at the top changes between three towns. Below, four bars show trust, fear, trade and grievances, and three presents wait for a click. Behind the page, their houses fly the same flags."
-          />
-          <div>
-            <h3 data-t="neighbors.title">Everybody knows everybody</h3>
-            <p data-t="neighbors.text">
-              Your neighbors also trade, argue and make friends with each other. Each town has its own flag on
-              its roofs, on the map and on its page, so you always know who comes to visit.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/gather.mp4"
-            src="media/gather.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="gather.alt"
-            alt="A person bends down beside a green bush with red berries and puts them in a basket."
-          />
-          <div>
-            <h3 data-t="gather.title">The land feeds you first</h3>
-            <p data-t="gather.text">
-              Before the first field, there are berries, wild food, straw and small stones. One click sends
-              somebody with a basket. The bush is empty then, and full again next summer.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="zones"
-            src="media/zones-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="zones.alt"
-            alt="A quarry before it is built, on a field of rock that shines green in the middle and yellow at the border. A plate says how rich the ground is and how many stones it has."
-          />
-          <div>
-            <h3 data-t="zones.title">Choose where to dig</h3>
-            <p data-t="zones.text">
-              Some places are rich in stone. The near one is small, and the best ones are a long walk away.
-              They last for many years, but not for ever, and your neighbor looks at them too.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            src="media/angles.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="angles.alt"
-            alt="A village in the evening light. Each house looks in another direction, and people walk between them."
-          />
-          <div>
-            <h3 data-t="angles.title">Each house looks where you want</h3>
-            <p data-t="angles.text">
-              Turn a building to any angle. Follow a road or the bend of a river, or put it wall to wall with
-              its neighbor. The village grows the way that you want.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            src="media/canal.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="canal.alt"
-            alt="A canal goes from the river to a ploughed field and a small village at the sea. The ground beside the water is green, and the ground behind it is dry and pale."
-          />
-          <div>
-            <h3 data-t="canal.title">Lead the river to your field</h3>
-            <p data-t="canal.text">
-              Each land has its own rain, and some years are dry. Drag a line from the river to your field,
-              and your people dig the canal. The dry ground turns green along it.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            src="media/explore.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="explore.alt"
-            alt="A town with a river on green land. Around it, the map is still empty paper with soft edges."
-          />
-          <div>
-            <h3 data-t="explore.title">Draw your own map</h3>
-            <p data-t="explore.text">
-              Begin with an empty map, and your people draw it where they walk. With fog of war, you see
-              others only where your people look. A city that you found stays in your memory as you last saw
-              it.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/neighbor-en.mp4"
-            data-picture="neighbor"
-            src="media/neighbor-en.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="visitor.alt"
-            alt="A woman in blue waits at the door of the store. A page shows her words and three answers: welcome them, give a log, or send them away."
-          />
-          <div>
-            <h3 data-t="visitor.title">Somebody is at the door</h3>
-            <p data-t="visitor.text">
-              A messenger comes on foot from the next town, and you choose the answer. Become friends, trade
-              or send presents. But they remember a house on their land.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            src="media/defend.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="defend.alt"
-            alt="Two people fight with swords and shields beside the town. One strikes, and the other one holds up the shield."
-          />
-          <div>
-            <h3 data-t="defend.title">Defend your home</h3>
-            <p data-t="defend.text">
-              When a quarrel ends in a fight, a messenger warns you first. Call your people and lead them, or
-              take the sword yourself. You can also give in, and the soldiers go home.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-loop="media/flock.mp4"
-            src="media/flock.webp"
-            width="1280"
-            height="720"
-            loading="lazy"
-            decoding="async"
-            data-alt="flock.alt"
-            alt="A shepherd watches the white sheep on the grass beside a house. Behind them stands a field of ripe grain."
-          />
-          <div>
-            <h3 data-t="flock.title">From the sheep to the cloak</h3>
-            <p data-t="flock.text">
-              A shepherd leads the flock to fresh grass and brings it home before night. In spring the sheep
-              give their wool, and a weaver makes warm clothes. In winter you see who already wears a cloak.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            src="media/pets.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="pets.alt"
-            alt="On a path between thatched huts, a woman kneels and puts her hand on the head of a dark dog with a red collar."
-          />
-          <div>
-            <h3 data-t="pets.title">A dog at the door, a cat on the wall</h3>
-            <p data-t="pets.text">
-              Roman dogs go to work with their people and bark at strangers. Egyptian cats sleep in the sun
-              and hunt at dusk. Each one has a name and a family, and you can go down on one knee and stroke
-              it.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="wish"
-            src="media/wish-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="wish.alt"
-            alt="A town beside a river. A plate says that a woman and four homes would like a market near home, with two buttons: show me, and other wishes."
-          />
-          <div>
-            <h3 data-t="wish.title">There is always a next wish</h3>
-            <p data-t="wish.text">
-              When your city has bread and a warm home for everybody, its people tell you what they dream of:
-              a well, a market, a better house. Follow one wish or none. When it comes true, they cheer.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="achievements"
-            src="media/achievements-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="achievements.alt"
-            alt="The page of the achievements, with the branches Welfare, Families and Crafts. Some have a medal, and the others show with a bar how much is there."
-          />
-          <div>
-            <h3 data-t="achievements.title">Win in your own way</h3>
-            <p data-t="achievements.text">
-              Happy people, large families or fine workshops: complete one branch of achievements and you win.
-              There is no hurry, and your city goes on. Your medals stay with you in every new city.
-            </p>
-          </div>
-        </article>
-        <article class="feature">
-          <img
-            data-picture="life"
-            src="media/life-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="life.alt"
-            alt="The page about the life of the city, with a chart of the days of food in one year. Below it, a row of pictures changes to the bread, the fruit, the grain or the wood."
-          />
-          <div>
-            <h3 data-t="life.title">See your city live</h3>
-            <p data-t="life.text">
-              One page tells how your people, their food, their work and their mood change. The page says
-              first what is wrong, so you see a problem while there is still time.
-            </p>
-          </div>
-        </article>
-
-        <article class="feature">
-          <img
-            data-picture="knowledge"
-            src="media/knowledge-en.webp"
-            width="1400"
-            height="788"
-            loading="lazy"
-            decoding="async"
-            data-alt="knowledge.alt"
-            alt="The page of the knowledge, with what the city can learn next. The fired bricks have a star, and the page says what they open and what the lessons cost."
-          />
-          <div>
-            <h3 data-t="knowledge.title">Your people learn</h3>
-            <p data-t="knowledge.text">
-              Bakers find a better oven while they work, a friendly town shares what it knows, and a school
-              teaches what you wish. New knowledge opens the brick house, the market and the temple.
-            </p>
-          </div>
-        </article>
-      </section>
-
-      <section class="year" aria-labelledby="year-title">
-        <h2 id="year-title" data-t="year.title">The same town, another light</h2>
-        <div class="pictures">
-          <figure>
-            <img
-              src="media/autumn.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="autumn.alt"
-              alt="The town in autumn, with orange trees along the river"
-            />
-            <figcaption data-t="autumn.text">Autumn turns the woods to gold.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src="media/dawn.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="dawn.alt"
-              alt="The first huts in the mist of the morning"
-            />
-            <figcaption data-t="dawn.text">
-              Your first morning: three huts, a store and a small farm.
-            </figcaption>
-          </figure>
-          <figure>
-            <img
-              src="media/bakery.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="bakery.alt"
-              alt="A bakery with an open roof. A baker works at the oven, and bread lies on the shelves."
-            />
-            <figcaption data-t="bakery.text">The bread needs flour, water and a baker.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src="media/people.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="people.alt"
-              alt="Citizens between the huts, beside a stone road"
-            />
-            <figcaption data-t="people.text">A new road makes each walk shorter.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src="media/night.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="night.alt"
-              alt="The town at night, with warm light in the windows and beside the doors"
-            />
-            <figcaption data-t="night.text">At night, the lamps light up one by one.</figcaption>
-          </figure>
-          <figure>
-            <img
-              src="media/winter.webp"
-              width="1280"
-              height="720"
-              loading="lazy"
-              decoding="async"
-              data-alt="winter.alt"
-              alt="The town in winter, with snow on the ground and on the roofs"
-            />
-            <figcaption data-t="winter.text">Then the snow makes everything quiet.</figcaption>
-          </figure>
+        <h2 id="showcase-title" data-t="showcase.title">A city full of life</h2>
+        <div class="themes">
+          <article class="theme wide">
+            <div class="words">
+              <h3 id="person-title" data-t="person.title">Everybody is somebody</h3>
+              <p data-t="person.text">
+                Each citizen has a name, a family, a trade and a story. Stay with one of them for a day, and
+                you will care what happens tomorrow.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="person-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="citizen"
+                        src="media/citizen-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="citizen.alt"
+                        alt="A citizen in the town. The panel shows her name, age, work and mood, and small pictures of her family."
+                      />
+                    </div>
+                    <figcaption data-t="citizen.text">
+                      Get to know the face, the family and the mood of anyone.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/family.mp4"
+                        src="media/family.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="family.alt"
+                        alt="A home with an open roof on a winter evening. The family is together near the fire, and snow lies outside."
+                      />
+                    </div>
+                    <figcaption data-t="family.text">
+                      Families live together and care for each other.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/pets.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="pets.alt"
+                        alt="On a path between thatched huts, a woman kneels and puts her hand on the head of a dark dog with a red collar."
+                      />
+                    </div>
+                    <figcaption data-t="pets.text">Many families have a dog or a cat.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/market.mp4"
+                        src="media/market.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="market.alt"
+                        alt="A market with four striped roofs. People stand at the tables with bread, jars and cloth, and others come and go."
+                      />
+                    </div>
+                    <figcaption data-t="market.text">
+                      After work, there is time for the market, the temple and a talk at the well.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="grave"
+                        src="media/grave-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="grave.alt"
+                        alt="Six graves stand on the grass outside the town, under a tree. The panel of one shows the name, the age and the story of the life."
+                      />
+                    </div>
+                    <figcaption data-t="grave.text">
+                      When a life ends, the stone still tells its story.
+                    </figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme wide">
+            <div class="words">
+              <h3 id="play-title" data-t="play.title">Play in your own way</h3>
+              <p data-t="play.text">
+                Plan the city from above, or step into the life of anyone who lives there. Both are the same
+                game, and you change whenever you want.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="play-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/body.mp4"
+                        src="media/body.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="body.alt"
+                        alt="A person walks over a wooden bridge with a rail, to the huts below the trees on the other bank"
+                      />
+                    </div>
+                    <figcaption data-t="body.text">See your city through their eyes.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="land-title" data-t="land.title">The land gives what you need</h3>
+              <p data-t="land.text">
+                Fruit, wood, stone and water: each place is rich in something. Look around before you choose
+                where your city grows.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="land-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/gather.mp4"
+                        src="media/gather.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="gather.alt"
+                        alt="A person bends down beside a green bush with red berries and puts them in a basket."
+                      />
+                    </div>
+                    <figcaption data-t="gather.text">The first food grows wild.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="zones"
+                        src="media/zones-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="zones.alt"
+                        alt="A quarry before it is built, on a field of rock that shines green in the middle and yellow at the border. A plate says how rich the ground is and how many stones it has."
+                      />
+                    </div>
+                    <figcaption data-t="zones.text">Find the places that are rich in stone.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/canal.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="canal.alt"
+                        alt="A canal goes from the river to a ploughed field and a small village at the sea. The ground beside the water is green, and the ground behind it is dry and pale."
+                      />
+                    </div>
+                    <figcaption data-t="canal.text">Bring water to dry fields with a canal.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/land.mp4"
+                        src="media/land.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="land-life.alt"
+                        alt="Deer eat on the grass at the edge of a wood, near the river"
+                      />
+                    </div>
+                    <figcaption data-t="land-life.text">Deer, birds and fish live here too.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="table-title" data-t="table.title">From the field to the table</h3>
+              <p data-t="table.text">
+                Wheat becomes flour, and flour becomes bread. Wool becomes warm clothes. You can watch each
+                step, because somebody always does it.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="table-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/bakery.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="bakery.alt"
+                        alt="A bakery with an open roof. A baker works at the oven, and bread lies on the shelves."
+                      />
+                    </div>
+                    <figcaption data-t="bakery.text">The bread needs flour, water and a baker.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/flock.mp4"
+                        src="media/flock.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="flock.alt"
+                        alt="A shepherd watches the white sheep on the grass beside a house. Behind them stands a field of ripe grain."
+                      />
+                    </div>
+                    <figcaption data-t="flock.text">The sheep give the wool for warm clothes.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="build-title" data-t="build.title">Build piece by piece</h3>
+              <p data-t="build.text">
+                Your people gather the material, carry it to where you need it and put it in place. Nothing
+                appears by magic.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="build-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/bridge.mp4"
+                        src="media/bridge.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="bridge.alt"
+                        alt="Builders bring long logs over a half built wooden bridge and stand them up in the river"
+                      />
+                    </div>
+                    <figcaption data-t="bridge.text">A bridge opens the other bank of the river.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/people.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="road.alt"
+                        alt="Citizens between the huts, beside a stone road"
+                      />
+                    </div>
+                    <figcaption data-t="road.text">A new road makes each walk shorter.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="day-title" data-t="day.title">Days, nights and seasons</h3>
+              <p data-t="day.text">
+                Mist in the morning, lamps in the evening, snow in the winter. Each season changes the land
+                and the work.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="day-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/sunset.mp4"
+                        src="media/sunset.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="sunset.alt"
+                        alt="The sun goes down behind the town. The lamps light up, and the night comes."
+                      />
+                    </div>
+                    <figcaption data-t="sunset.text">The sun goes down, and the stars come out.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/dawn.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="dawn.alt"
+                        alt="The first huts in the mist of the morning"
+                      />
+                    </div>
+                    <figcaption data-t="dawn.text">
+                      Mist lies between the first huts in the morning.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/autumn.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="autumn.alt"
+                        alt="The town in autumn, with orange trees along the river"
+                      />
+                    </div>
+                    <figcaption data-t="autumn.text">Autumn turns the woods to gold.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/winter.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="winter.alt"
+                        alt="The town in winter, with snow on the ground and on the roofs"
+                      />
+                    </div>
+                    <figcaption data-t="winter.text">Then the snow makes everything quiet.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="neighbors-title" data-t="neighbors.title">Your neighbors remember</h3>
+              <p data-t="neighbors.text">
+                Trade, send presents or break a promise. Each town near you trusts you or fears you for what
+                you do.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="neighbors-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="neighbors"
+                        src="media/neighbors-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="relation.alt"
+                        alt="A page about a neighbor. Four bars show trust, fear, trade and grievances, and three presents wait for a click."
+                      />
+                    </div>
+                    <figcaption data-t="relation.text">See what they think of you, and why.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-loop="media/neighbor-en.mp4"
+                        data-picture="neighbor"
+                        src="media/neighbor-en.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="visitor.alt"
+                        alt="A messenger waits at the door of the store. A page shows the words and three answers."
+                      />
+                    </div>
+                    <figcaption data-t="visitor.text">
+                      A messenger comes on foot, and you choose the answer.
+                    </figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="defend-title" data-t="defend.title">Defend your home</h3>
+              <p data-t="defend.text">
+                When words are not enough, call your people and lead them. You can also give in, and the
+                soldiers go home.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="defend-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/defend.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="defend-now.alt"
+                        alt="Two people fight with swords and shields beside the town. One strikes, and the other one holds up the shield."
+                      />
+                    </div>
+                    <figcaption data-t="defend-now.text">
+                      Take the sword yourself, or lead the others.
+                    </figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="explore-title" data-t="explore.title">Discover what lies beyond the horizon</h3>
+              <p data-t="explore.text">
+                Begin with an empty map. Your people draw it where they walk, and far away another town may
+                wait.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="explore-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        src="media/explore.webp"
+                        width="1280"
+                        height="720"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="map.alt"
+                        alt="A town with a river on green land. Around it, the map is still empty paper with soft edges."
+                      />
+                    </div>
+                    <figcaption data-t="map.text">The map grows with each walk.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="lands"
+                        src="media/lands-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="places.alt"
+                        alt="The page of a new game with six lands. A drawn map of Athens shows with flags where you and your neighbors start."
+                      />
+                    </div>
+                    <figcaption data-t="places.text">
+                      Found your city in a real place: Latium, Athens, Alexandria, Carthage or Naples.
+                    </figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme">
+            <div class="words">
+              <h3 id="grow-title" data-t="grow.title">See your city grow</h3>
+              <p data-t="grow.text">
+                Happy people, large families or fine workshops: you decide what success is. And if you like
+                numbers, they are all here.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="grow-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="life"
+                        src="media/life-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="life.alt"
+                        alt="The page about the life of the city, with a chart of the days of food in one year"
+                      />
+                    </div>
+                    <figcaption data-t="life.text">
+                      Follow the progress of your city, year after year.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="knowledge"
+                        src="media/knowledge-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="knowledge.alt"
+                        alt="The page of the knowledge, with what the city can learn next. The fired bricks have a star."
+                      />
+                    </div>
+                    <figcaption data-t="knowledge.text">
+                      Start with little, and unlock more with knowledge.
+                    </figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="achievements"
+                        src="media/achievements-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="achievements.alt"
+                        alt="The page of the achievements, with the branches Welfare, Families and Crafts. Some have a medal."
+                      />
+                    </div>
+                    <figcaption data-t="achievements.text">Win in the way that you like.</figcaption>
+                  </figure>
+                </li>
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="wish"
+                        src="media/wish-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="wish.alt"
+                        alt="A town beside a river. A plate says what some people wish for, with two buttons."
+                      />
+                    </div>
+                    <figcaption data-t="wish.text">Your people tell you what they dream of.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
+          <article class="theme wide">
+            <div class="words">
+              <h3 id="together-title" data-t="together.title">Play together</h3>
+              <p data-t="together.text">
+                Open your city to your home network, and up to three friends come in. You build it together,
+                and you care for the same people.
+              </p>
+            </div>
+            <div class="carousel" role="group" aria-labelledby="together-title">
+              <ul class="slides">
+                <li>
+                  <figure>
+                    <div class="frame">
+                      <img
+                        data-picture="together"
+                        src="media/together-en.webp"
+                        width="1400"
+                        height="788"
+                        loading="lazy"
+                        decoding="async"
+                        data-alt="city.alt"
+                        alt="A town with the names of two players, Livia and Marcus, in the bar at the top"
+                      />
+                    </div>
+                    <figcaption data-t="city.text">One city for all of you.</figcaption>
+                  </figure>
+                </li>
+              </ul>
+            </div>
+          </article>
         </div>
       </section>
 
