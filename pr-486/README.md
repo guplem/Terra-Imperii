@@ -17,3 +17,9 @@
 | Before | After |
 | --- | --- |
 | ![A wood camp on a hill: the base has edge stones and earth, and nothing goes over its edge., before](a-wood-camp-on-a-hill-the-base-has-edge-stones-and-earth-and-my4ve1cy-before.webp) | ![A wood camp on a hill: the base has edge stones and earth, and nothing goes over its edge., after](a-wood-camp-on-a-hill-the-base-has-edge-stones-and-earth-and-my4ve1cy.webp) |
+
+**A hut on a slope: the bank of earth is soft and has the texture of the yard.**
+
+| Before | After |
+| --- | --- |
+| ![A hut on a slope: the bank of earth is soft and has the texture of the yard., before](a-hut-on-a-slope-the-bank-of-earth-is-soft-and-has-the-textu-my4ve6sz-before.webp) | ![A hut on a slope: the bank of earth is soft and has the texture of the yard., after](a-hut-on-a-slope-the-bank-of-earth-is-soft-and-has-the-textu-my4ve6sz.webp) |
