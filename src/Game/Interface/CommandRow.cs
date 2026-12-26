@@ -11,6 +11,9 @@ internal sealed partial class CommandRow : HBoxContainer
     /// <summary>The room of the row in a panel. Each panel of a selection has this width.</summary>
     public const float Room = 414;
 
+    // The line before the last command.
+    private const float AroundLine = 5;
+
     public CommandRow()
     {
         AddThemeConstantOverride("separation", 0);
@@ -20,6 +23,7 @@ internal sealed partial class CommandRow : HBoxContainer
     public void Set(IReadOnlyList<CommandButton> commands, CommandButton? last = null)
     {
         Style.Clear(this);
+        Fit([.. commands, .. last is null ? (CommandButton[])[] : [last]]);
         foreach (var command in commands)
         {
             AddChild(command);
@@ -29,6 +33,21 @@ internal sealed partial class CommandRow : HBoxContainer
         {
             AddChild(new PartLine(true));
             AddChild(last);
+        }
+    }
+
+    // A person with a load has eight commands. They come closer then, because the panel never gets wider.
+    private static void Fit(IReadOnlyList<CommandButton> all)
+    {
+        var room = Room - AroundLine;
+        if (all.Sum(command => command.CustomMinimumSize.X) <= room)
+        {
+            return;
+        }
+        var air = Mathf.Max(0, (room - all.Sum(command => command.Least)) / all.Count);
+        foreach (var command in all)
+        {
+            command.Wide = Mathf.Floor(command.Least + air);
         }
     }
 }
@@ -45,9 +64,14 @@ internal sealed partial class CommandButton : Control, IKeyButton
     private const float High = 50;
     private const float SignSize = 24;
     private const float KeyMost = 24;
+
+    // Below this width, the sign gives way to its key.
+    private const float Narrow = 50;
     private readonly string _verb;
     private readonly Color _ink;
     private readonly Action _press;
+    private readonly Glyph _sign;
+    private bool _isNarrow;
     private bool _isHovered;
     private bool _isDown;
 
@@ -61,10 +85,10 @@ internal sealed partial class CommandButton : Control, IKeyButton
     {
         (_verb, KeyName, _press, _ink) = (verb, key, press, isLoss ? Style.Bad : Style.Ink);
         wide = Mathf.Max(wide, WideOf(verb));
-        CustomMinimumSize = new(wide, High);
         AccessibilityName = verb;
         MouseDefaultCursorShape = CursorShape.PointingHand;
-        AddChild(new Glyph(sign, SignSize, _ink) { Size = Vector2.One * SignSize, Position = new((wide - SignSize) / 2, 4) });
+        AddChild(_sign = new Glyph(sign, SignSize, _ink) { Size = Vector2.One * SignSize });
+        Wide = wide;
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);
     }
@@ -87,6 +111,19 @@ internal sealed partial class CommandButton : Control, IKeyButton
                 field = value;
                 QueueRedraw();
             }
+        }
+    }
+
+    /// <summary>The least room of its verb.</summary>
+    public float Least => Mathf.Ceil(Style.WideOf(_verb, Style.Small)) + 2;
+
+    public float Wide
+    {
+        set
+        {
+            CustomMinimumSize = new(value, High);
+            _isNarrow = value < Narrow;
+            _sign.Position = new(((value - SignSize) / 2) - (_isNarrow ? 4 : 0), 4);
         }
     }
 
@@ -167,7 +204,7 @@ internal sealed partial class CommandButton : Control, IKeyButton
         {
             size--;
         }
-        DrawString(font, new(0, 13), KeyName, HorizontalAlignment.Right, Size.X - 5, size, Style.SoftInk);
+        DrawString(font, new(0, 13), KeyName, HorizontalAlignment.Right, Size.X - (_isNarrow ? 0 : 5), size, Style.SoftInk);
     }
 
     private void Hover(bool on)

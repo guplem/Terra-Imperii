@@ -18,9 +18,9 @@ wait 1.5
 expect near:selected:80
 expect selected:1
 expect is:Adult
-click part:StoryTab
+click part:More
 expect part:Story
-click part:StoryTab
+click part:More
 expect part:Story:0
 pause off
 back
@@ -44,6 +44,7 @@ back
 # One click on the lock fixes the person in the job, and the next one opens it.
 catch worker 240
 expect locked:0
+click part:More
 click part:Lock
 expect locked:1
 move 640,300

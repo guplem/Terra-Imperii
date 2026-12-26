@@ -42,6 +42,7 @@ public sealed class KeeperWordTests
         Assert.StartsWith("The pantry", now.Why, StringComparison.Ordinal);
         _town.Until(() => _town.World.TryGet<Errand>(keeper, out var errand) && errand is { Kind: ErrandKind.Fetch, From: 0 }, 1_000);
         Assert.Matches("^Brings 8 loaves, 2 .* home$", PersonNow.Of(_town.World, _texts, keeper.Id).Doing);
+        Assert.Equal("Brings a basket home", PersonNow.Of(_town.World, _texts, keeper.Id).Brief);
         Assert.StartsWith("8 loaves, 2 ", PersonWords.Hands(_town.World, _texts, keeper.Id), StringComparison.Ordinal);
     }
 
