@@ -39,6 +39,7 @@ def build(m):
     m.marker("StockFlour_2x2x1", 3.5, 2.5)
     m.marker("StockWater_2x2x1", 2.4, 2.5)
     m.marker("StockBread_3x1x2", 3.85, -1.1, turn=90)
+    m.marker("StockWood_3x1x1_posts", 0.61, 2.12)
     m.marker("SiteWood", 2.407, -4.770, 0)  # the scaffold stands at the right
     m.marker("SiteStone", -0.243, -4.770, 0)
 

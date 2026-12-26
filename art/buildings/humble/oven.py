@@ -30,11 +30,11 @@ def build(m):
     m.marker("Corner1", -4, -4, 0)
     m.marker("Corner2", 4, 4, 0)
     m.marker("Smoke", OX, OY + 0.35, FOOT + 1.62)
-    m.marker("StockFlour_2x2x1", 1.05, 1.65, 0.02)
+    m.marker("StockFlour_2x2x1", 1.2, 1.8, 0.02)
     m.marker("StockWater_2x2x1", 2.35, 1.65, 0.02)
     m.marker("StockBread_2x1x2", 2.6, -1.7, 0.02)
     m.marker("StockWood_3x1x1_posts", -2.6, -2.3, 0)
-    m.marker("SiteWood_2x1x2", 2.6, -4.9, 0)
+    m.marker("SiteWood_3x1x2", 2.6, -4.9, 0)
     m.marker("SiteClay_4x1x1", -1.6, -4.8, 0)
     _site(m.stages)
 

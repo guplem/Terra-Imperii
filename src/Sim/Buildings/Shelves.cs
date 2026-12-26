@@ -57,6 +57,9 @@ public static class ShelfRules
     /// <summary>More pots in one store would keep nothing more.</summary>
     public static readonly int MostPots = (FreshFoodInPots - FreshFood) / GoodKinds.Of(Good.Pot).KeepsFresh;
 
+    /// <summary>What a store takes of the clay. It is enough for five ovens, and more of it only dries there.</summary>
+    public const int MostClay = 40;
+
     /// <summary>The most of a place with the numbers of the city.</summary>
     internal static int UsualMost(World world, Entity place, Good good)
     {
@@ -64,6 +67,7 @@ public static class ShelfRules
         var isStore = (kind.IsFresh || kind.KeepsFresh > 0) && Storage.IsStore(world, place);
         return Math.Min(Storage.Capacity(world, place, good), kind.IsFresh && (isStore || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? Fresh(world, place)
             : isStore ? MostPots
+            : good == Good.Clay && Storage.IsStore(world, place) ? MostClay
             : AskRules.Calls(world, place, good));
     }
 

@@ -30,7 +30,7 @@ def build(m):
     m.marker("StockClay_2x1x1", -3.35, -0.05, 0.02)
     m.marker("StockPot_3x2x1", -2.6, -1.85, 0.02)
     m.marker("StockWood_3x1x1_posts", 1.3, -2.3, 0)
-    m.marker("SiteWood_2x1x2", 2.6, -4.9, 0)
+    m.marker("SiteWood_3x1x2", 2.6, -4.9, 0)
     m.marker("SiteStraw_2x1x2", 0.0, -4.8, 0)
     m.marker("SiteClay_3x1x1", -2.8, -4.8, 0)
     _site(m.stages)
