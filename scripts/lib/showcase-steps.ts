@@ -1,5 +1,5 @@
 // The commands that turn the video of the game into the files of the page.
-import type { Item } from "./showcase-item.ts";
+import { clipFadeSeconds, type Item } from "./showcase-item.ts";
 
 export const fadeSeconds = 0.8;
 const sceneFadeSeconds = 0.5;
@@ -61,6 +61,37 @@ export function loopWords(item: Item, movie: string, length: number, to: string,
     ...["-c:v", "libx264", "-preset", "veryslow", "-crf", "21"],
     ...["-maxrate", `${rate}k`, "-bufsize", `${rate * 2}k`],
     ...["-map_metadata", "-1", "-movflags", "+faststart", to],
+  ];
+}
+
+/** A film of a clip. The loop shows its last `seconds`. */
+export type FilmedClip = Omit<FilmedScene, "at">;
+
+/** Puts the clips of a loop one after the other. The result is large and sharp, because `loopWords` makes it small. */
+export function joinWords(clips: readonly FilmedClip[], to: string): string[] {
+  const parts: string[] = [];
+  let end = 0;
+  for (const [i, { seconds }] of clips.entries()) {
+    parts.push(`[${i}:v]setpts=PTS-STARTPTS,fps=30,settb=1/30,format=yuv420p[clip${i}]`);
+    if (i > 0) {
+      const from = i === 1 ? "clip0" : `film${i - 1}`;
+      parts.push(
+        `[${from}][clip${i}]xfade=transition=fade:duration=${clipFadeSeconds}:offset=${(end - clipFadeSeconds).toFixed(3)}[film${i}]`,
+      );
+      end -= clipFadeSeconds;
+    }
+    end += seconds;
+  }
+  const inputs = clips.flatMap(({ file, length, seconds }) => {
+    const start = length - lastFrame - seconds;
+    if (start < 0) throw new Error(`The clip ${file} has only ${length.toFixed(1)} s. It is too short.`);
+    return ["-ss", start.toFixed(3), "-t", `${seconds}`, "-i", file];
+  });
+  const last = clips.length === 1 ? "clip0" : `film${clips.length - 1}`;
+  return [
+    ...inputs,
+    ...["-filter_complex", parts.join(";"), "-map", `[${last}]`],
+    ...["-c:v", "libx264", "-preset", "fast", "-crf", "10", to],
   ];
 }
 

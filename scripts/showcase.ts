@@ -8,13 +8,14 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { outputs, type Item } from "./lib/showcase-item.ts";
+import { outputs, type Clip, type Item } from "./lib/showcase-item.ts";
 import { showcase } from "./lib/showcase-list.ts";
 import { change, contrast, ffmpeg, look, secondsOf } from "./lib/showcase-look.ts";
 import { drawSheet, type Made } from "./lib/showcase-sheet.ts";
 import { publish } from "./lib/showcase-publish.ts";
 import {
   gameWords,
+  joinWords,
   loopWords,
   pictureWords,
   shareWords,
@@ -107,11 +108,23 @@ function filmScenes(item: Item): FilmedScene[] {
   });
 }
 
+/** The games of the clips of a loop, joined to one film. */
+function filmClips(item: Item, clips: readonly Clip[], language?: string): string {
+  const films = clips.map(({ seconds, options, steps }, i) => {
+    const file = film({ ...item, name: `${item.name}-${i}`, options, steps }, language);
+    return { file, length: secondsOf(file), seconds };
+  });
+  const joined = join(work, `${item.name}-${language ?? "all"}-joined.mkv`);
+  ffmpeg(joinWords(films, joined));
+  for (const { file } of films) rmSync(file);
+  return joined;
+}
+
 function make(item: Item): void {
   for (const language of item.languages ?? [undefined]) {
     const id = language === undefined ? item.name : `${item.name}-${language}`;
     const [first, video] = [join(results, `${id}.webp`), join(results, `${id}.mp4`)];
-    const movie = film(item, language);
+    const movie = item.clips === undefined ? film(item, language) : filmClips(item, item.clips, language);
     const length = secondsOf(movie);
     if (item.video === undefined) ffmpeg(pictureWords(item, movie, length - 0.2, first));
     else {
