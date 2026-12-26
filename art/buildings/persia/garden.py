@@ -2,6 +2,8 @@
 
 import math
 
+from kit.mesh import OPEN
+
 from shared import columns, goods, ground, paint, palette as p, plants, roofs, walls
 
 X, Y0, Y1 = 10.2, -9.6, 9.6
@@ -71,7 +73,8 @@ def _trees(b):
             for j, y in enumerate((-6.2, -4.0, -0.4, 2.0)):
                 fruit, leaves = kinds[j if s > 0 else 3 - j]
                 k = b.rng.uniform(0.98, 1.12)
-                b.face([(s * x + math.cos(t) * 0.5, y + math.sin(t) * 0.5, 0.045) for t in (math.tau * n / 7 for n in range(7))], p.SOIL[j % 2])
+                with b.floor_of(OPEN):
+                    b.face([(s * x + math.cos(t) * 0.5, y + math.sin(t) * 0.5, 0.045) for t in (math.tau * n / 7 for n in range(7))], p.SOIL[j % 2])
                 plants.fruit_tree(b, s * x, y, 0.03, k, fruit, leaves, count=3)
         a, c = sorted((s * (WAY + 0.45), s * 9.5))
         for y0, y1 in ((-7.15, -2.65), (-1.45, 3.35)):

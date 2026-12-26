@@ -45,7 +45,7 @@ def _house(b):
         frame.rail(b, [(-X + 0.2, -D + 0.13), (-3.35, -D + 0.13)], 0, 0.7)
         frame.rail(b, [(3.35, -D + 0.13), (X - 0.2, -D + 0.13)], 0, 0.7)
         with b.indoors():
-            furniture.paving(b, -X + 0.27, -D + 0.05, X - 0.27, D - 0.27, 0.006, 1.6, colors=p.GROUND)
+            furniture.paving(b, -X + 0.27, -D + 0.05, X - 0.27, D - 0.27, 0.006, 1.6, colors=p.GROUND, made=furniture.EARTH)
 
 
 def _roof(r):

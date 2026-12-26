@@ -1,11 +1,13 @@
 using Godot;
 using Terra.Game.Farms;
+using Terra.Game.Goods;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Details;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Buildings;
 
@@ -36,8 +38,8 @@ internal sealed partial class BuildingView : Node3D
     private const float InteriorRange = 95;
     private const float SmallRange = 260;
 
-    // On flat ground, a house needs no base: the feet of its walls go into the earth.
-    private const float LeastBase = 0.3f;
+    // On flatter ground, the picture of a building in the hand does not show the earth below it.
+    private const float LeastBank = 0.3f;
 
     // A building that our people find comes softly, as a whole.
     private const float FoundSeconds = 1.6f;
@@ -70,6 +72,7 @@ internal sealed partial class BuildingView : Node3D
     private float _flameShown = -1;
     private float _furnished;
     private bool _isFirst = true;
+    private Dictionary<Good, Transform3D>? _heaps;
 
     public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isForeign = false, bool isNew = false)
     {
@@ -78,13 +81,14 @@ internal sealed partial class BuildingView : Node3D
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
         var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Degrees)), new(middle.X / 1000f, 0, middle.Z / 1000f));
-        Transform = turned with { Origin = turned.Origin + (Vector3.Up * Masonry.Floor(land, turned, Model.Ground)) };
-        var walls = Model.Ground.Grow(-0.35f);
-        if (Masonry.Drop(land, Transform, walls) > LeastBase)
+        Ground = new(land.HeightAt, turned, Model.Yard, Model.Places["Door"].Origin, building.Kind.Stage == 1, new Vector2(building.Kind.Width, building.Kind.Depth) * (Terra.Sim.Terrain.Land.CellSize / 1000f));
+        Transform = Ground.Place;
+        _base.Mesh = Ground.IsStone ? Ground.Stones().Build() : null;
+        AddChild(_yard = Yard(land, paints, building, Ground));
+        if (Model.Yard.Tone is { } tone)
         {
-            _base.Mesh = building.Kind.Stage == 1 ? EarthBank.Of(land, Transform, walls) : Masonry.Base(land, Transform, walls, Model.Places["Door"].Origin);
+            _yard.SetInstanceShaderParameter("own", tone);
         }
-        AddChild(_yard = Yard(land, paints, building));
         _stakes.Mesh = Stakes.Around(Model.Ground);
         (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
         _flame.Mesh = Model.Part("Flame");
@@ -112,6 +116,9 @@ internal sealed partial class BuildingView : Node3D
     public bool IsForeign { get; }
 
     public BuildingModel Model { get; }
+
+    /// <summary>The trodden earth or the stones that carry it.</summary>
+    public SiteGround Ground { get; }
 
     /// <summary>The place, in metres, is between the walls.</summary>
     public bool Holds(Vector2 at) => Building.Holds(new(Mathf.FloorToInt(at.X * 1000), Mathf.FloorToInt(at.Y * 1000)));
@@ -194,6 +201,10 @@ internal sealed partial class BuildingView : Node3D
     public void BecomeGhost(Color answer)
     {
         Show(1000);
+        if (!Ground.IsStone && Ground.Drop > LeastBank)
+        {
+            _base.Mesh = Patch.Of(Ground.Earth());
+        }
 
         // Its paint does not ask where the room ends. It is not in the scene yet, so no light knows it.
         _body.Layers = _interior.Layers = 1;
@@ -273,11 +284,24 @@ internal sealed partial class BuildingView : Node3D
         }
     }
 
-    // The feet of the people keep the ground around a house bare. The floors of the models begin 46 mm over the land, so
-    // this ground stays well below them.
-    private static MeshInstance3D Yard(LandView land, Paints paints, Building building) => new()
+    /// <summary>Where a good of the people who build here lies, on the site.</summary>
+    public Transform3D SitePlace(Good good)
     {
-        Mesh = Patch.Below(land, building, 1.12f, 0.025f),
+        if (_heaps is null)
+        {
+            // The places count for all goods of the work, so a heap never moves when another one is empty.
+            var goods = GoodKinds.All.Where(item => Building.Kind.Cost[item] > 0 || item == good).ToArray();
+            var shelves = goods.Select(item => Model.Stock.Of(item, true)).ToArray();
+            var places = Ground.Beside([.. goods.Select((item, i) => (shelves[i].Place.Origin, Stacks.Half(GoodLooks.Of(item, Building.Builders), shelves[i].Form)))]);
+            _heaps = goods.Select((item, i) => (item, shelves[i].Place with { Origin = places[i] })).ToDictionary();
+        }
+        return _heaps.TryGetValue(good, out var place) ? place : Model.Stock.Of(good, true).Place;
+    }
+
+    // The feet of the people keep the ground around a house bare. It is one thing with the earth that rises to the floor.
+    private static MeshInstance3D Yard(LandView land, Paints paints, Building building, SiteGround ground) => new()
+    {
+        Mesh = Patch.Below(land, building, 1.12f, 0.025f, more: ground.IsStone ? null : ground.Earth(), at: ground.Place),
         MaterialOverride = paints.Yard,
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         TopLevel = true,

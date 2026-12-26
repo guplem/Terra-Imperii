@@ -7,9 +7,26 @@ import zlib
 import bpy
 from mathutils import Matrix, Vector
 
-from . import bake, lamps
-from .mesh import Part
+from . import bake, lamps, palette
+from .mesh import OPEN, PLAIN, Part
 from .settle import settle
+
+
+FOOT = 0.25  # metres: a thing that begins lower stands on the ground
+ROOT = 1.6  # metres: so deep go the poles of the builders, because a house stands on land that can fall this much
+
+
+def _around(points):
+    """The convex outline of the points, which turns left."""
+    sides = []
+    for line in (points, points[::-1]):
+        side = []
+        for p in line:
+            while len(side) > 1 and (side[-1][0] - side[-2][0]) * (p[1] - side[-2][1]) <= (side[-1][1] - side[-2][1]) * (p[0] - side[-2][0]):
+                side.pop()
+            side.append(p)
+        sides += side[:-1]
+    return sides
 
 
 class Model:
@@ -24,7 +41,7 @@ class Model:
         self.flame = Part(self.rng, inside=True)  # each flame of a fire, because each fire can go out
         self.body.flame = self.interior.flame = self.flame
         self.porch = Part(self.rng)  # the lamp at the door. `finish` puts it with the small things that nobody sees from far away
-        self.stages = [Part(self.rng) for _ in range(3)]
+        self.stages = [Part(self.rng, site=True) for _ in range(3)]
         self.markers = {}
         self.pieces = {}  # a road has these in place of the parts of a building
         self.loop = 0.0
@@ -77,6 +94,7 @@ class Model:
                 face.colors = face.colors[::-1]
             part.windows = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z)), w, h) for p, n, w, h in part.windows]
             part.fires = [(Vector((-p.x, p.y, p.z)), in_room) for p, in_room in part.fires]
+            part.yards = [[Vector((-p.x, p.y, p.z)) for p in yard] for yard in part.yards]
             part.lamps = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z))) for p, n in part.lamps]
         self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
 
@@ -97,10 +115,48 @@ class Model:
         bake.paint(self.roof, everything, everything)
         bake.paint(self.interior, open_top, open_top)
         bake.paint(self.flame, open_top, open_top)
+        if not self.pieces:
+            self._plant()
         for stage in self.stages:
             settle(stage)
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
+
+    def _plant(self):
+        """The poles of the builders stand beside the floor of the site, where the land can be lower. So their feet go deep."""
+        line = [face.points for face in self.yard().faces][0]
+        sides = list(zip(line, line[1:] + line[:1]))
+
+        def out(p):
+            return max(((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / math.dist((a.x, a.y), (b.x, b.y)) for a, b in sides)
+
+        for stage in self.stages:
+            solids = {}
+            for face in stage.faces:
+                solids.setdefault(face.solid, []).append(face)
+            for faces in list(solids.values()):
+                points = [p for face in faces for p in face.points]
+                low, high = [p for p in points if p.z < 0.08], [p for p in points if p.z >= 0.08]
+                if not low or max(out(p) for p in low) <= 0.04:
+                    continue
+                if max(p.z for p in points) < 0.2 and max((p - points[0]).length for p in points) < 0.5:
+                    stage.faces = [face for face in stage.faces if face.solid != faces[0].solid]  # a small stone
+                    continue
+                # A pole goes on in its own line, also when it leans. A wide thing goes straight down.
+                way = sum(high, Vector()) / len(high) - sum(low, Vector()) / len(low) if high else Vector((0, 0, 1))
+                is_pole = way.z > max(0.3, way.length * 0.6) and max((p - low[0]).length for p in low) < 0.4
+                down = way * (ROOT / way.z) if is_pole else Vector((0, 0, ROOT))
+                for face in faces:
+                    face.points = [p - down if p.z < 0.08 and (is_pole or out(p) > 0.04) else p for p in face.points]
+
+    def yard(self):
+        """The outline of the ground that belongs to the building: its yards, and each thing that stands on the ground."""
+        feet = [p for part in (self.body, self.interior) for face in part.faces for p in face.points if p.z < FOOT]
+        points = sorted({(round(p.x, 3), round(p.y, 3)) for p in feet + [p for yard in self.body.yards for p in yard]})
+        outline, tone = Part(self.rng), self.body.tone
+        with outline.floor_of(OPEN if tone else PLAIN):
+            outline.face([(x, y, 0) for x, y in _around(points)], tone or palette.EARTH[1])
+        return outline
 
     def parts(self):
         named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior, "Flame": self.flame}
@@ -141,12 +197,12 @@ def add_object(name, part, material):
             points += face.points
         faces.append(corners)
         normals += face.normals
-        colors += face.colors
+        colors += [(*color, face.made) for color in face.colors]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], faces)
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     for slot, color in zip(layer.data, colors):
-        slot.color = (*color, 1.0)
+        slot.color = color
     mesh.normals_split_custom_set([tuple(n) for n in normals])
     mesh.materials.append(material)
     thing = bpy.data.objects.new(name, mesh)
@@ -159,6 +215,8 @@ def export(model, file, sources=""):
     material = painted_material()
     for name, part in model.parts().items():
         add_object(name, part, material)
+    if not model.pieces:
+        add_object("Yard", model.yard(), material)
     for i, (place, out, wide, high) in enumerate(model.body.windows, 1):
         # The game puts light into a window at night. The scale of the marker is the size of the hole.
         empty = bpy.data.objects.new(f"Window{i}", None)

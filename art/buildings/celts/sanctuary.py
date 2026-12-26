@@ -3,6 +3,7 @@
 import math
 
 from kit import props
+from kit.mesh import OPEN
 
 from shared import goods, ground, paint, palette as p, thatch, walls
 
@@ -56,7 +57,8 @@ def _ditch(b):
     """Dark earth outside the wall and a low bank behind it. The model cannot go under the ground."""
     inner, outer = _line(HX + 0.22, HY + 0.22, 2.7, GATE + 0.35), _line(HX + 1.0, HY + 1.0, 3.2, GATE + 0.35)
     for (a, c), (d, e) in zip(zip(inner, inner[1:]), zip(outer, outer[1:])):
-        b.face([(*a, 0.012), (*d, 0.012), (*e, 0.012), (*c, 0.012)], b.pick(p.DARK_EARTH, 0.03))
+        with b.floor_of(OPEN):
+            b.face([(*a, 0.012), (*d, 0.012), (*e, 0.012), (*c, 0.012)], b.pick(p.DARK_EARTH, 0.03))
     ground.bank(b, _line(HX + 1.4, HY + 1.4, 3.4, GATE + 0.35), 0.42, 0.95)
 
 
@@ -103,7 +105,8 @@ def _pit(b):
             b.beam((x + side * 2.0, y - 1.38, 0.15), (x + side * 2.0, y + 1.38, 0.15), 0.24, 0.27, p.OAK, bevel=0.03)
         for i in range(4):
             for j in range(3):
-                b.face([(x - 1.9 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06), (x - 1.9 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06)], b.pick(p.SOOT, 0.06))
+                with b.floor_of(OPEN):
+                    b.face([(x - 1.9 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + j * 0.934, 0.06), (x - 0.95 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06), (x - 1.9 + i * 0.95, y - 1.4 + (j + 1) * 0.934, 0.06)], b.pick(p.SOOT, 0.06))
 
 
 def _oak(b):

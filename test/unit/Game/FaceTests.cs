@@ -15,7 +15,7 @@ public sealed class FaceTests
     private const float Room = 0.15f;
 
     private static readonly Glb Quarry = new("quarry");
-    private static readonly Transform3D Fit = BuildingModel.Fitted(BuildingType.Quarry, Civilization.Rome, Quarry.Box("Body"), Quarry.Box("Roof"), Quarry.Markers);
+    private static readonly Transform3D Fit = BuildingModel.Fitted(BuildingType.Quarry, Civilization.Rome, Quarry.Whole, Quarry.Box("Roof"), Quarry.Markers);
 
     // The engine turns the triangles of a file around.
     private static readonly Faces Whole = new([.. Quarry.Triangles("Body").SelectMany(triangle => triangle.Reverse()).Select(corner => Fit * corner)]);

@@ -3,6 +3,7 @@
 import math
 
 from kit import furniture, props, stages
+from kit.mesh import STONE
 
 from . import palette as p
 
@@ -17,7 +18,8 @@ def red_floor(part, x0, y0, x1, y1, z, size=1.4, chips=0.42):
     for i in range(nx):
         for j in range(ny):
             a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
-            part.face([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], part.pick(p.RED_FLOOR[0], 0.02))
+            with part.floor_of(STONE):
+                part.face([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], part.pick(p.RED_FLOOR[0], 0.02))
     if not chips:
         return
     r, edge, h = part.rng, 0.18, z + 0.007

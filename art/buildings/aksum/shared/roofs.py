@@ -2,6 +2,8 @@
 
 import math
 
+from kit.mesh import EARTH
+
 from . import palette as p, walls
 
 WOOD, EDGE, RISE = 0.13, 0.08, 0.13
@@ -51,7 +53,8 @@ def floor(part, x0, y0, x1, y1, z, color, size=1.7):
 
     for i in range(nx):
         for j in range(ny):
-            part.face([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], part.pick(color, 0.03))
+            with part.floor_of(EARTH):
+                part.face([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], part.pick(color, 0.03))
 
 
 def lean(part, x0, y0, x1, y1, z0, z1, rows=4, cell=0.3, poles=True):

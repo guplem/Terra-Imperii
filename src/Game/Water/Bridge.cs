@@ -47,8 +47,8 @@ internal static class Bridge
                 sculpt.Face(one, two, three);
                 sculpt.Face(one, three, four);
             }
-            var side = new Color(Side, 0);
-            Face(4, 5, 6, 7, new(top, 0));
+            var side = new Color(Side);
+            Face(4, 5, 6, 7, top);
             Face(0, 1, 2, 3, side);
             Face(0, 1, 5, 4, side);
             Face(3, 2, 6, 7, side);

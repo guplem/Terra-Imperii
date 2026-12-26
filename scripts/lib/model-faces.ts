@@ -17,6 +17,48 @@ export function topBelow(places: Float32Array, x: number, z: number, most: numbe
   return top;
 }
 
+/**
+ * The area of the flat faces at the height of the ground that have no texture, in square metres. Such a plate looks like
+ * paper beside the painted land: a floor says what it is made of, and a yard is only an outline.
+ */
+export function plainGround(places: ArrayLike<number>, made: ArrayLike<number>, most = 0.06): number {
+  let sum = 0;
+  for (let i = 0; i < places.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => places[i + k]!);
+    const [low, high] = [Math.min(ay!, by!, cy!), Math.max(ay!, by!, cy!)];
+    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+    if (made[i / 3]! > 0.9 && double > 0 && low > -0.01 && high < most && high - low < 0.03)
+      sum += double / 2;
+  }
+  return sum;
+}
+
+/** How far the lowest things of a model, up to a height, go over the edge of its yard, in metres. The yard has no hollow side. */
+export function overYard(places: ArrayLike<number>, yard: ArrayLike<number>, most: number): number {
+  const pieces: [x: number, z: number][][] = [];
+  for (let i = 0; i < yard.length; i += 9)
+    pieces.push([0, 3, 6].map((k): [number, number] => [yard[i + k]!, yard[i + k + 2]!]));
+  const beside = (corners: [x: number, z: number][], x: number, z: number): number => {
+    const [[ax, az], [bx, bz], [cx, cz]] = corners as [[number, number], [number, number], [number, number]];
+    const side = Math.sign((bx - ax) * (cz - az) - (bz - az) * (cx - ax));
+    return Math.max(
+      ...corners.map(([px, pz], k) => {
+        const [qx, qz] = corners[(k + 1) % 3]!;
+        return (-side * ((qx - px) * (z - pz) - (qz - pz) * (x - px))) / Math.hypot(qx - px, qz - pz);
+      }),
+    );
+  };
+  let farthest = 0;
+  for (let i = 0; i < places.length; i += 3) {
+    if (places[i + 1]! >= most) continue;
+    farthest = Math.max(
+      farthest,
+      Math.min(...pieces.map((piece) => beside(piece, places[i]!, places[i + 2]!))),
+    );
+  }
+  return farthest;
+}
+
 /** The heights of the faces over and under a point that look up and have at least this area, in square metres. */
 export function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
   const found: number[] = [];
