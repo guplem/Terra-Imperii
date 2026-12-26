@@ -61,6 +61,28 @@ public sealed class FightOrderTests
         Assert.All(Click([me.Id, friend.Id], 0)!.Orders, order => Assert.IsType<Perform>(order));
     }
 
+    // A soldier would swim over and have no food there. So the pointer says why, and nobody starts.
+    [Theory]
+    [InlineData(999, Answer.No)]
+    [InlineData(150, Answer.Guard)]
+    public void No_soldier_is_sent_over_a_river_with_no_way_on_foot(int ford, Answer lead)
+    {
+        var arena = new Arena(true, 180, (c, r) => c is >= 30 and <= 33 && (r < ford || r > ford + 4) ? Ground.River : Ground.Grass);
+        var me = arena.Person(44_000, 41_000, 0, Good.Spear);
+        var (foe, friend) = (arena.Puppet(80_000, 41_000, arena.Them), arena.Puppet(80_000, 45_000));
+        arena.Duty(me, DutyKind.Defend, 0, Arena.Point(22, 20));
+        var click = new SmartClick(arena.World);
+        Position ground = new(80_000, 49_000);
+        var fight = lead == Answer.No ? lead : Answer.Fight;
+        Assert.Equal((lead, fight, lead), (click.At([me.Id], 0, ground)!.Answer, click.At([me.Id], foe.Id, ground)!.Answer, click.At([me.Id], friend.Id, ground)!.Answer));
+        Assert.Equal((lead, fight), (click.Attack([me.Id], 0, ground)!.Answer, click.Attack([me.Id], foe.Id, ground)!.Answer));
+        if (lead == Answer.No)
+        {
+            Assert.Equal("refusal.NoWay", click.Attack([me.Id], foe.Id, ground)!.Text);
+            Assert.StartsWith("A soldier needs a way on foot", _texts["refusal.NoWay"]);
+        }
+    }
+
     [Fact]
     public void Only_the_button_attack_begins_a_fight_in_peace()
     {
@@ -188,11 +210,11 @@ public sealed class FightOrderTests
         Assert.Equal(foe.Id, hand.Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
     }
 
-    // A shield pulls the body down. With free hands, a person swims to a place on the ground.
+    // A shield pulls the body down, so nobody comes near. With free hands a person could swim, but not live there as a soldier.
     [Theory]
-    [InlineData(Good.None, "order.advance")]
+    [InlineData(Good.None, "refusal.NoWay")]
     [InlineData(Good.Shield, "order.no-way")]
-    public void An_attack_on_a_place_over_a_river_says_yes_only_to_a_swimmer(Good shield, string text)
+    public void An_attack_on_a_place_over_a_river_says_no(Good shield, string text)
     {
         var arena = new Arena(ground: (c, _) => c is 34 or 35 ? Ground.River : Ground.Grass);
         var me = arena.Person(60_000, 60_000, 0, Good.Spear, shield);
