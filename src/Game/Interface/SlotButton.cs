@@ -130,6 +130,30 @@ internal sealed partial class SlotButton : Control, IKeyButton
         }
     }
 
+    /// <summary>The material that the city never had, or null. The picture is pale and has this material on its corner.</summary>
+    public Texture2D? Lacks
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                GetNodeOrNull("Lacks")?.Free();
+                if (value is not null)
+                {
+                    AddChild(Style.Quiet(new TextureRect
+                    {
+                        Name = "Lacks", Texture = value,
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                        Position = new(3, 3), Size = Vector2.One * Size.X * 0.42f,
+                    }));
+                }
+                QueueRedraw();
+            }
+        }
+    }
+
     /// <summary>Somebody waits for the player there. A small person stands on the corner.</summary>
     public bool HasGuest
     {
@@ -190,7 +214,7 @@ internal sealed partial class SlotButton : Control, IKeyButton
         if (_picture != null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown ? 0.38f : 1));
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown || Lacks is not null ? 0.38f : 1));
         }
         if (_key.Length > 0)
         {

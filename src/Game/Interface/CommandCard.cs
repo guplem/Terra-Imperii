@@ -97,7 +97,8 @@ internal sealed partial class CommandCard : MarblePlate
         }
         foreach (var (design, button) in _designs)
         {
-            button.IsUnknown = KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown || BuildMenu.LacksMaterial(_play.World, design) is not null;
+            button.IsUnknown = KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown;
+            button.Lacks = BuildMenu.LacksMaterial(_play.World, design) is { } material ? _studio.Of(material) : null;
         }
         ResetSize();
         var screen = GetViewportRect().Size;
