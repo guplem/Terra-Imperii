@@ -29,3 +29,9 @@
 | Before | After |
 | --- | --- |
 | ![The sheepfold, before](the-sheepfold-my4veck0-before.webp) | ![The sheepfold, after](the-sheepfold-my4veck0.webp) |
+
+**The wood camp: the yard is one ground, with no plate over its edge**
+
+| Before | After |
+| --- | --- |
+| ![The wood camp: the yard is one ground, with no plate over its edge, before](the-wood-camp-the-yard-is-one-ground-with-no-plate-over-its--my4wi863-before.webp) | ![The wood camp: the yard is one ground, with no plate over its edge, after](the-wood-camp-the-yard-is-one-ground-with-no-plate-over-its--my4wi863.webp) |
