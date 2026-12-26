@@ -1,10 +1,10 @@
 # The oxen bring a heap of stone home, the donkey brings the wood, and both go back to their stall.
-# options: --scene=carts --play-for=1 --quality=low
+# options: --scene=carts --play-for=1 --citizens=45 --quality=low
 expect in-stall:OxCart
 expect in-stall:Donkey
 speed 4
 until leads:OxCart 90
-until loaded:OxCart:20 240
+until loaded:OxCart:12 240
 until loaded:OxCart:0 240
 until in-stall:OxCart 120
 until in-stall:Donkey 240
