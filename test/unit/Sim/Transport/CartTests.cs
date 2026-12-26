@@ -353,7 +353,7 @@ public sealed partial class CartTests
         {
             town.Tree(20 + (i % 20), 10 + (i / 20 * 40));
         }
-        town.Building(BuildingType.WoodCamp, 24, 14, 0, (Good.Tool, 3));
+        town.Building(BuildingType.WoodCamp, 24, 14, 0, (Good.StoneAxe, 3));
         town.Until(() => State(town, cart).Amount > 2, 2_000);
         var copy = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < 1_500; i++)

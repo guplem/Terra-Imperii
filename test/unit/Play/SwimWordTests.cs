@@ -41,7 +41,7 @@ public sealed class SwimWordTests
     public void In_the_water_the_hands_are_busy()
     {
         var me = _town.Puppet(28, 20);
-        _town.World.Set(me, new Hands(Good.None, 0, Good.Tool));
+        _town.World.Set(me, new Hands(Good.None, 0, Good.StoneAxe));
         Assert.Empty(new Handwork(_town.World, English, me.Id).Look(SmallTown.At(31, 20), new(1, 0)).Choices);
     }
 

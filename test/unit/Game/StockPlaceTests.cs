@@ -106,7 +106,7 @@ public sealed class StockPlaceTests
             ["StockWood_2x1x4_posts"] = new(quarter, new(2, 0, 6)),
             ["StockBread_1x1x2"] = new(Basis.Identity, new(2, 0.1f, 6)),
         }, fit), new(-5, -5, 10, 10), Civilization.Rome);
-        var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.Tool, false));
+        var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.StoneAxe, false));
         Assert.True(wood.Place.IsEqualApprox(new(quarter, new(2, 0, 3))), "The place moves with the model, but a log keeps its size.");
         Assert.Equal((true, false), (wood.OnGround, bread.OnGround));
 

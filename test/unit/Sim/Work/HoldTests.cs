@@ -23,7 +23,7 @@ public sealed class HoldTests
     public HoldTests()
     {
         _store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 300), (Good.Wood, 60), (Good.Stone, 60));
-        _camp = _town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.Tool, 3));
+        _camp = _town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.StoneAxe, 3));
         _town.Tree(36, 36);
         _cutters = [.. Enumerable.Range(0, 3).Select(i => _town.Person(30 + i, 28))];
         _town.Person(20, 20);

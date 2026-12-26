@@ -1,0 +1,211 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Asks;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Farming;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Work;
+
+// Where the tools come from, how long they last, and what they bring.
+public sealed class ToolMakingTests
+{
+    private readonly SmallTown _town = new();
+
+    private Good InHand(Entity person) => _town.World.Get<Hands>(person).Tool;
+
+    private Entity Worker(Entity workplace, int c, int r)
+    {
+        var person = _town.Person(c, r);
+        _town.Order(new AssignJob(person.Id, workplace.Id));
+        return person;
+    }
+
+    private (Entity Camp, Entity Cutter) Camp(params (Good, int)[] goods)
+    {
+        var camp = _town.Building(BuildingType.WoodCamp, 20, 20, 0, goods);
+        _town.Tree(26, 26);
+        _town.Tree(27, 28);
+        _town.Tree(29, 26);
+        return (camp, Worker(camp, 22, 25));
+    }
+
+    [Theory]
+    [InlineData(Deed.Chop, Good.None, 40)]
+    [InlineData(Deed.Chop, Good.StoneAxe, 100)]
+    [InlineData(Deed.Chop, Good.StonePick, 40)]
+    [InlineData(Deed.Sow, Good.WoodFieldTools, 70)]
+    [InlineData(Deed.Harvest, Good.StoneFieldTools, 100)]
+    [InlineData(Deed.Gather, Good.None, 100)]
+    public void The_right_tool_and_the_better_one_work_faster(Deed deed, Good tool, int percent)
+    {
+        var person = _town.Person(30, 30);
+        _town.World.Set(person, new Hands(Good.None, 0, tool));
+        Assert.Equal(percent, ActionRules.Work(_town.World, person, new(deed, _town.Tree(31, 30).Id)));
+    }
+
+    [Fact]
+    public void A_cutter_with_no_axe_in_the_city_makes_one_from_a_stone_of_the_store()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 3), (Good.Wood, 3));
+        var (camp, cutter) = Camp();
+        _town.Until(() => InHand(cutter) == Good.StoneAxe, 3_000);
+        Assert.Equal((2, camp.Id), (_town.Stored(store, Good.Stone), _town.World.Get<Hands>(cutter).ToolHome));
+        _town.Until(() => _town.World.TryGet<Doing>(cutter, out var doing) && doing.Act.Deed == Deed.Chop, 600);
+    }
+
+    [Fact]
+    public void With_no_store_the_stone_comes_from_the_ground()
+    {
+        _town.Wild(WildType.LooseStones, 32, 22);
+        var (_, cutter) = Camp();
+        _town.Until(() => InHand(cutter) == Good.StoneAxe, 3_000);
+        Assert.Equal((0, 1), (_town.Total(Good.Stone), _town.Total(Good.StoneAxe)));
+    }
+
+    [Fact]
+    public void With_no_material_the_bare_hands_still_cut_the_tree()
+    {
+        var (camp, _) = Camp();
+        _town.Until(() => _town.Stored(camp, Good.Wood) > 0, 4_000);
+        Assert.Equal(0, _town.Total(Good.StoneAxe));
+    }
+
+    [Fact]
+    public void Nobody_makes_an_axe_when_the_store_has_a_free_one()
+    {
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 3), (Good.StoneAxe, 1));
+        var (_, cutter) = Camp();
+        _town.Person(32, 38);
+        _town.Until(() => InHand(cutter) == Good.StoneAxe, 3_000);
+        Assert.Equal((3, 1), (_town.Total(Good.Stone), _town.Total(Good.StoneAxe)));
+    }
+
+    [Fact]
+    public void A_free_person_makes_an_axe_at_the_bench_and_the_cutter_gets_it()
+    {
+        var bench = _town.Building(BuildingType.ToolBench, 36, 20);
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
+        var (camp, cutter) = Camp((Good.Wood, 0));
+        var helper = _town.Person(34, 26);
+        var atBench = false;
+        _town.Until(
+            () =>
+            {
+                atBench |= _town.World.TryGet<Doing>(helper, out var doing) && doing.Act.Deed == Deed.Carve && doing.Act.Target == bench.Id;
+                return InHand(cutter) == Good.StoneAxe;
+            },
+            6_000);
+
+        // One axe stays ready in the store, and then nobody makes more.
+        _town.Until(() => _town.Stored(store, Good.StoneAxe) == 1, 6_000);
+        _town.Run(3_000);
+        Assert.True(atBench);
+        Assert.Equal((2, 2), (_town.Total(Good.StoneAxe), GoodKinds.Tools.Sum(_town.Total)));
+    }
+
+    [Fact]
+    public void The_player_can_ask_the_bench_for_a_number_of_tools()
+    {
+        var bench = _town.Building(BuildingType.ToolBench, 36, 20);
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
+        _town.Person(34, 26);
+        _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Once, 2));
+        _town.Until(() => _town.Total(Good.StonePick) == 2 && AskRules.Of(_town.World, bench).Count == 0, 6_000);
+    }
+
+    [Fact]
+    public void Always_ready_counts_the_tools_that_the_carriers_brought_to_the_store()
+    {
+        var bench = _town.Building(BuildingType.ToolBench, 36, 20);
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
+        _town.Person(34, 26);
+        _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 2));
+        _town.Until(() => _town.Stored(store, Good.StonePick) == 2, 6_000);
+        _town.Run(3_000);
+        Assert.Equal(2, _town.Total(Good.StonePick));
+    }
+
+    [Fact]
+    public void Better_field_tools_arrive_alone_and_the_old_ones_go_to_the_store()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 40, 0, (Good.StoneFieldTools, 3));
+        var farm = _town.Farm(20, 20, 40);
+        _town.World.Set(farm, new Stock(Amounts.Of((Good.WoodFieldTools, 3))));
+        Entity[] farmers = [Worker(farm, 22, 27), Worker(farm, 23, 27), Worker(farm, 24, 27)];
+        _town.Person(32, 38);
+        _town.Until(() => _town.Stored(store, Good.WoodFieldTools) > 0, 20_000);
+        Assert.Equal((3, 3), (_town.Total(Good.WoodFieldTools), _town.Total(Good.StoneFieldTools)));
+        Assert.Equal(0, _town.Stored(store, Good.StoneFieldTools));
+        Assert.Equal(3, farmers.Length);
+    }
+
+    [Fact]
+    public void An_axe_breaks_after_its_days_of_work_and_not_before()
+    {
+        var (camp, cutter) = Camp((Good.StoneAxe, 1));
+        var life = ToolRules.Life(_town.World, 0, Good.StoneAxe);
+        _town.World.Set(camp, new ToolWear(Amounts.Of((Good.StoneAxe, life - 1))));
+        _town.Until(() => InHand(cutter) == Good.StoneAxe, 600);
+        _town.Until(() => _town.Total(Good.StoneAxe) == 0, 2_000);
+        Assert.Equal(Good.None, InHand(cutter));
+        Assert.InRange(_town.World.Get<ToolWear>(camp).Ticks[Good.StoneAxe], 0, 2_000);
+    }
+
+    [Fact]
+    public void A_better_way_to_fix_the_head_makes_an_axe_last_longer()
+    {
+        _town.Run(1);
+        var before = ToolRules.Life(_town.World, 0, Good.StoneAxe);
+        KnowledgeRules.Teach(_town.World, [Piece.AxeHeads]);
+        Assert.Equal((before * 3 / 2, before), (ToolRules.Life(_town.World, 0, Good.StoneAxe), ToolRules.Life(_town.World, 0, Good.StoneFieldTools)));
+    }
+
+    [Fact]
+    public void A_digger_fetches_the_spade_for_a_long_canal_and_brings_it_back()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.WoodSpade, 1));
+        for (var c = 20; c < 26; c++)
+        {
+            _town.Site(BuildingType.Canal, c, 40);
+        }
+        var digger = _town.Person(32, 38);
+        _town.Until(() => InHand(digger) == Good.WoodSpade, 600);
+        _town.Until(() => _town.World.All<Site>().Count == 0, 6_000);
+        Assert.Equal(Good.WoodSpade, InHand(digger));
+        _town.Until(() => _town.Stored(store, Good.WoodSpade) == 1, 600);
+    }
+
+    [Fact]
+    public void The_first_digger_of_a_long_canal_makes_the_spade()
+    {
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 5));
+        for (var c = 20; c < 36; c++)
+        {
+            _town.Site(BuildingType.Canal, c, 40);
+        }
+        Entity[] diggers = [_town.Person(32, 38), _town.Person(33, 38)];
+        _town.Until(() => _town.World.All<Site>().Count == 0, 9_000);
+        Assert.Equal((4, 1), (_town.Total(Good.Wood), _town.Total(Good.WoodSpade)));
+        Assert.Equal(2, diggers.Length);
+    }
+
+    [Fact]
+    public void A_person_whom_the_player_leads_makes_an_axe_from_the_stone_in_the_hands()
+    {
+        var me = _town.Puppet(20, 20);
+        Assert.Equal(Refusal.HandsEmpty, ActionRules.Check(_town.World, me, Act.MakeTool(Good.StoneAxe)));
+        _town.World.Set(me, new Hands(Good.Stone, 2, Good.None));
+        Assert.Equal(Refusal.WrongPlace, ActionRules.Check(_town.World, me, Act.MakeTool(Good.StoneFieldTools)));
+        _town.Do(me, Act.MakeTool(Good.StoneAxe));
+        Assert.Equal(new Hands(Good.Stone, 1, Good.StoneAxe), _town.World.Get<Hands>(me));
+        Assert.Equal(Refusal.HandsFull, ActionRules.Check(_town.World, me, Act.MakeTool(Good.StonePick)));
+    }
+}

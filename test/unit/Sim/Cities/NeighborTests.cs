@@ -122,7 +122,7 @@ public sealed class NeighborTests
     [Fact]
     public void The_mayor_builds_what_the_city_lacks_and_pays_with_its_own_goods()
     {
-        var (town, city, ours, _) = Neighbors.Two([(Good.Wood, 40), (Good.Stone, 40)], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
+        var (town, city, ours, _) = Neighbors.Two([(Good.Wood, 40), (Good.Stone, 40)], [(Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
         town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
         var most = 0;
@@ -140,7 +140,7 @@ public sealed class NeighborTests
     [Fact]
     public void The_mayor_starts_nothing_that_the_city_cannot_pay_but_always_a_wood_camp()
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)]);
         town.Tree(70, 80);
         var blocked = town.Site(BuildingType.Temple, 80, 66).For(town, city);
         town.Until(() => Has(town, city, BuildingType.WoodCamp), Mayors.Now.Interval);
@@ -325,7 +325,7 @@ public sealed class NeighborTests
     // The only way over the river is far in the north.
     private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null, int river = River, Func<int, int, Ground>? soil = null)
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)],
             ground: (c, r) => c == river && r > 4 ? Ground.River : soil?.Invoke(c, r) ?? Ground.Grass, height: height);
         Hurry(town, city);
         return (town, city);

@@ -67,7 +67,7 @@ public sealed class TerritoryTests
         _town.Building(BuildingType.Hut, 40, 30).For(_town, city);
         var (c, r) = isGuest ? (32, 38) : (10, 30);
         _town.Building(BuildingType.WoodCamp, c, r);
-        _town.Building(BuildingType.Store, 4, 40, 0, (Good.Tool, 3));
+        _town.Building(BuildingType.Store, 4, 40, 0, (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));
         var tree = _town.Tree(36, 34);
         for (var i = 0; i < 3; i++)
         {

@@ -40,7 +40,10 @@ public sealed class VillageTests
         foreach (var city in Ownership.Cities(world))
         {
             int Count(Good good) => Pantry.Count(world, city, good);
-            Assert.Equal((24, 24, 24, 0, 60, 14), (Count(Good.Wood), Count(Good.Stone), Count(Good.Grain), Count(Good.Flour), Count(Good.Bread), Count(Good.Tool)));
+            Assert.Equal((24, 24, 24, 0, 60), (Count(Good.Wood), Count(Good.Stone), Count(Good.Grain), Count(Good.Flour), Count(Good.Bread)));
+
+            // One axe and two field tools. People make all others.
+            Assert.Equal((1, 2, 3), (Count(Good.StoneAxe), Count(Good.WoodFieldTools), GoodKinds.Tools.Sum(Count)));
 
             // The stone brings water and bread, also with no quarry. A temple must wait for one.
             int Stones(BuildingType type) => Culture.PeopleOf(world, city).Of(type).Cost[Good.Stone];

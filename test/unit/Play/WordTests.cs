@@ -100,7 +100,7 @@ public sealed partial class WordTests
     public void Everybody_and_every_building_has_a_sentence_at_each_moment()
     {
         var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Stone : Ground.Grass);
-        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 12), (Good.Flour, 3));
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 12), (Good.StonePick, 12), (Good.StoneFieldTools, 12), (Good.Flour, 3));
         town.Farm(12, 34, 16);
         town.Building(BuildingType.Quarry, 30, 54);
         town.Building(BuildingType.WoodCamp, 40, 34);

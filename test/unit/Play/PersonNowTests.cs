@@ -190,11 +190,11 @@ public sealed partial class PersonNowTests
         var quarry = _town.Building(BuildingType.Quarry, 30, 30);
         var site = _town.Site(BuildingType.Hut, 10, 10);
         var me = _town.Person(20, 20);
-        World.Set(me, new Hands(Good.None, 0, Good.Tool, quarry.Id));
+        World.Set(me, new Hands(Good.None, 0, Good.StonePick, quarry.Id));
         Assert.Equal("Brings the tool back", Now(Does(me, new(ErrandKind.Build, site.Id), Act.WalkTo(quarry))).Doing);
         World.Set(me, new Job(quarry.Id, false));
         World.Set(me, Hands.Empty);
-        var now = Now(Does(me, new(ErrandKind.Craft, quarry.Id), Act.Take(quarry, Good.Tool, 1)));
+        var now = Now(Does(me, new(ErrandKind.Craft, quarry.Id), Act.Take(quarry, Good.StonePick, 1)));
         Assert.Equal(("Goes to fetch the tool", "digs stone"), (now.Doing, now.Then));
     }
 
@@ -260,7 +260,7 @@ public sealed partial class PersonNowTests
     {
         var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Stone : Ground.Grass);
         town.WaitUntil(season * Settlers.Day);
-        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 12), (Good.Flour, 3), (Good.Bread, 90));
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 12), (Good.StonePick, 12), (Good.StoneFieldTools, 12), (Good.Flour, 3), (Good.Bread, 90));
         town.Farm(12, 34, 16);
         town.Building(BuildingType.Quarry, 30, 54);
         town.Building(BuildingType.WoodCamp, 40, 34);

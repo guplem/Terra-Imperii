@@ -215,11 +215,11 @@ public sealed class VisitTests
         var (town, temple) = Around(BuildingType.Temple, 1);
         var person = town.World.All<Needs>()[0].Entity;
         var quarry = town.Building(BuildingType.Quarry, 26, 62);
-        town.World.Set(person, new Hands(Good.Wood, 1, Good.Tool, quarry.Id));
+        town.World.Set(person, new Hands(Good.Wood, 1, Good.StonePick, quarry.Id));
         town.Order(new GoOut(person.Id, temple.Id));
         town.Until(() => town.Does(person) == Deed.Pray, 2_000);
         Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
-        Assert.Equal((1, 1), (town.Total(Good.Wood), town.Stored(quarry, Good.Tool)));
+        Assert.Equal((1, 1), (town.Total(Good.Wood), town.Stored(quarry, Good.StonePick)));
     }
 
     [Fact]

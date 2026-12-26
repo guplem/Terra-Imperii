@@ -32,7 +32,7 @@ public sealed class GoodPhotoTests
     // sign must be broad and high. A thin axe that lies down is not.
     [Theory]
     [InlineData(Good.Flour)]
-    [InlineData(Good.Tool)]
+    [InlineData(Good.StoneAxe)]
     [InlineData(Good.Wool)]
     [InlineData(Good.Clothes)]
     public void A_good_that_is_hard_to_know_has_a_sign_that_fills_its_button(Good good)

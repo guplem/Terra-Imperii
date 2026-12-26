@@ -169,7 +169,7 @@ public sealed class AskTests
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 8, 8);
-        Good[] goods = [Good.Wood, Good.Stone, Good.Grain, Good.Flour, Good.Bread, Good.Straw, Good.Tool];
+        Good[] goods = [Good.Wood, Good.Stone, Good.Grain, Good.Flour, Good.Bread, Good.Straw, Good.StoneAxe];
         foreach (var good in goods.Append(Good.Wood))
         {
             town.Order(new AskFor(store.Id, good, AskForm.Bring, 5));

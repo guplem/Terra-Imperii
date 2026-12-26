@@ -182,7 +182,7 @@ public sealed class HandworkTests
     [Fact]
     public void At_a_workplace_the_key_takes_the_tool_goes_in_works_and_takes_the_goods()
     {
-        var quarry = _town.Building(BuildingType.Quarry, 20, 20, 0, (Good.Tool, 1));
+        var quarry = _town.Building(BuildingType.Quarry, 20, 20, 0, (Good.StonePick, 1));
         var building = _town.World.Get<Building>(quarry)!;
         var me = _town.Puppet(10, 10);
         Go(me, building.Entrance);
@@ -238,7 +238,7 @@ public sealed class HandworkTests
         var work = new Handwork(_town.World, English, me.Id);
         Hand Look() => work.Look(_town.World.Get<Position>(me)!, South);
         Assert.Equal("", Look().Tip);
-        var store = _town.Building(BuildingType.Store, 30, 18, 1, (Good.Bread, 60), (Good.Tool, 3));
+        var store = _town.Building(BuildingType.Store, 30, 18, 1, (Good.Bread, 60), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));
         Assert.Equal("There is an axe in the store, 18 m away", Look().Tip);
         Go(me, _town.World.Get<Building>(store)!.Entrance);
         Assert.Equal("Take an axe", Look().Choices[0].Text);

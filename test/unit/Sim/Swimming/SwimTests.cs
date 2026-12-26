@@ -75,7 +75,7 @@ public sealed class SwimTests
     {
         var town = WithRiver();
         var person = town.Person(20, 30);
-        town.World.Set(person, new Hands(Good.Sword, 1, Good.Tool));
+        town.World.Set(person, new Hands(Good.Sword, 1, Good.StoneAxe));
         Assert.True(Crosses(town, person, 30));
     }
 

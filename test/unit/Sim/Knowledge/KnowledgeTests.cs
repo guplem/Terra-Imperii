@@ -204,7 +204,7 @@ public sealed class KnowledgeTests
     }
 
     [Theory]
-    [InlineData(Piece.AxeHeads, Deed.Chop, 120)]
+    [InlineData(Piece.FrameSaw, Deed.Build, 110)]
     [InlineData(Piece.SeedRows, Deed.Sow, 125)]
     [InlineData(Piece.Mortar, Deed.Build, 120)]
     [InlineData(Piece.Mortar, Deed.Demolish, 100)]

@@ -20,12 +20,12 @@ public sealed class ActionTests
     public void A_player_can_chop_a_tree_carry_the_log_and_store_it_by_hand()
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 1));
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.StoneAxe, 1));
         var store = town.Building(BuildingType.Store, 30, 30);
         var tree = town.Tree(26, 20);
         var me = town.Puppet(24, 24);
         town.Do(me, Act.WalkTo(camp));
-        town.Do(me, Act.Take(camp, Good.Tool, 1));
+        town.Do(me, Act.Take(camp, Good.StoneAxe, 1));
         town.Do(me, Act.WalkTo(tree));
         town.Do(me, Act.Work(Deed.Chop, tree));
         town.Run(Falling.Ticks);
@@ -119,7 +119,7 @@ public sealed class ActionTests
         }
         var me = town.Puppet(30, 30);
         var bare = ChopTime(me, 20);
-        town.World.Set(me, new Hands(Good.None, 0, Good.Tool));
+        town.World.Set(me, new Hands(Good.None, 0, Good.StoneAxe));
         var normal = ChopTime(me, 21);
         town.World.Set(me, Skills.None.After(Skill.Woodcutting, 60_000));
         var master = ChopTime(me, 22);
