@@ -22,7 +22,7 @@ Read `docs/look.md` and `docs/interface.md` first. The thinking and the texts of
 - **The work of a building ends its price,** with a hammer and a time: "1 hour" (`GoodLine.Work`). `GoodLines.Offer` is the line of the build menu: the price, an arrow and the product. Coins will take the same place (#353).
 - **An order of a place** is only its meter (`AskTable`), and a click opens its choices below all orders. The plus for a new one stands beside the workers.
 - **At the pointer,** the player reads a name, one line that says if it is good here, and counts. The worst thing wins the line. The keys show only in the first uses, with `Lesson.Take`.
-- **The top bar has numbers and no words.** A lack is a "!" on the corner of its sign (`BarSign`, `GroupSign`), and the tip says why.
+- **The top bar has numbers and no words.** The food has whole days, or hours below one day, and its tip has the exact number. A lack is a "!" on the corner of its sign (`BarSign`, `GroupSign`), and the tip says why.
 - **A new building** needs one short sentence for the menu, `about.<building>`, of at most seven words.
 - **Each button** has a picture, its key and a tip, and it says why it is not possible. A command of the selection also has a verb, `verb.<command>` in the texts. `CommandLine` in `src/Play/Selections` gives its place, so a new command gets a row there.
 - **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
