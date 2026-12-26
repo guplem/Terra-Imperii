@@ -354,6 +354,7 @@ public sealed class NeighborTests
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
         List<int> messengers = [];
+        Dictionary<int, int> asked = [];
         for (var i = 0; i < Calendar.TicksPerYear; i++)
         {
             world.Tick();
@@ -361,8 +362,12 @@ public sealed class NeighborTests
             {
                 if (journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None } && i % 50 == 0)
                 {
-                    messengers.Add(i);
-                    OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[0]));
+                    // A small city cannot pay each first answer. Then it gives the next one.
+                    if (asked.TryAdd(person.Id, 0))
+                    {
+                        messengers.Add(i);
+                    }
+                    OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[asked[person.Id]++ % journey.Choices.Count]));
                 }
             }
         }

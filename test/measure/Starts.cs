@@ -69,7 +69,7 @@ internal static class Starts
                 }
             }
             // A site that waits for a good is as bad as a city that saves for it.
-            foreach (var (entity, building) in world.All<Building>().Where(item => item.Component.City != Ownership.FirstCity && world.Has<Site>(item.Entity)))
+            foreach (var (entity, building) in world.All<Building>().Where(item => Ownership.Of(world, item.Entity) != Ownership.FirstCity && world.Has<Site>(item.Entity)))
             {
                 if (begun.TryAdd(entity, world.Now) || world.Now - begun[entity] <= saved)
                 {
