@@ -17,3 +17,9 @@
 **The first pick in a new game, by hand**
 
 ![The first pick in a new game, by hand](the-first-pick-in-a-new-game-by-hand-my3w1et2.webp)
+
+**Who leads a person reads what the axe brings**
+
+| Before | After |
+| --- | --- |
+| ![Who leads a person reads what the axe brings, before](who-leads-a-person-reads-what-the-axe-brings-my3w1jyp-before.webp) | ![Who leads a person reads what the axe brings, after](who-leads-a-person-reads-what-the-axe-brings-my3w1jyp.webp) |
