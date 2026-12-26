@@ -14,6 +14,7 @@ using Terra.Play.Pictures;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 using Terra.Sim.Lives;
 
 namespace Terra.Game.Interface;
@@ -95,8 +96,11 @@ internal sealed partial class IconStudio : Node
     /// <summary>Tools of all kinds.</summary>
     public Texture2D OfTools() => Photo("tools", SignShape.Good, _things, () => true, () => _things.Sit(Parts(GoodLook.Built(GoodSigns.CrossedTools)), 0.2f));
 
-    /// <summary>A hand cart with no load.</summary>
-    public Texture2D OfCart() => Photo("cart", SignShape.Good, _things, () => true, () => _things.Sit(Cart(), 0.45f));
+    /// <summary>A cart or an animal with no load.</summary>
+    public Texture2D Of(CarrierType type) => Photo(type, SignShape.Good, _things, () => true, () => _things.Sit(Cart(type), 0.45f));
+
+    /// <summary>The same for the number of a carrier, also when it is gone.</summary>
+    public Texture2D OfCart(Sim.Core.World world, int id) => Of(world.TryGet<Carrier>(new(id), out var carrier) ? carrier.Type : CarrierType.HandCart);
 
     /// <summary>A dog or a cat, from the side.</summary>
     public Texture2D Of(PetKind pet) => Photo(pet, SignShape.Good, _things, () => true, () => _things.Sit(Animal(pet), 0.12f));
@@ -227,13 +231,18 @@ internal sealed partial class IconStudio : Node
         return node;
     }
 
-    private Node3D Cart()
+    private Node3D Cart(CarrierType type)
     {
-        var node = new Node3D();
-        node.AddChild(new MeshInstance3D { Mesh = CartMesh.Body(), MaterialOverride = _paint });
-        foreach (var side in (float[])[-1, 1])
+        var (node, form, kind) = (new Node3D(), CartForm.Of(type), CarrierKinds.Of(type));
+        node.AddChild(new MeshInstance3D { Mesh = form.Body, MaterialOverride = _paint });
+        foreach (var side in form.Wheel is null ? [] : (float[])[-1, 1])
         {
-            node.AddChild(new MeshInstance3D { Mesh = CartMesh.Wheel(), MaterialOverride = _paint, Position = new(side * CartPose.Track, CartMesh.Radius, 0) });
+            node.AddChild(new MeshInstance3D { Mesh = form.Wheel, MaterialOverride = _paint, Position = new(side * form.Track, form.Radius, 0) });
+        }
+        for (var i = 0; i < kind.Animals; i++)
+        {
+            var aside = kind.Animals == 1 ? 0 : ((2 * i) - 1) * OxCartMesh.Pair;
+            node.AddChild(new MeshInstance3D { Mesh = AnimalModel.Of(Team.NameOf(type)).Meshes[0], MaterialOverride = _paint, Position = new(aside, 0, kind.Yoke / 1000f) });
         }
         return node;
     }

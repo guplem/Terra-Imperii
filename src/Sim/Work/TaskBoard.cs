@@ -92,7 +92,7 @@ internal sealed partial class TaskBoard
                 _sources[(int)content.Load].Add(cart);
                 extras.Add((cart, content.Load));
             }
-            else if (!Rests.IsHome(world, cart, content))
+            else if (Rests.IsAstray(world, ways, cart, content))
             {
                 _offers.Add(new(ErrandKind.Park, Good.None) { From = cart, To = new(content.Home) });
             }

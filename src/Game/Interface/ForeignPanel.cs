@@ -57,7 +57,7 @@ internal sealed partial class SelectionPanel
         }
         if (kind.Thing == Thing.Cart)
         {
-            return Card(id, _studio.OfCart(), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", Say(() => Texts["foreign.building", City()]));
+            return Card(id, _studio.OfCart(World, id), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", Say(() => Texts["foreign.building", City()]));
         }
         return kind.IsBuilt
             ? ForeignBuilding(id, World.Get<Building>(new(id)), City(), flag)
@@ -69,7 +69,7 @@ internal sealed partial class SelectionPanel
         string Words(Func<Sim.Core.World, Texts, int, string> words) => World.Has<Carrier>(new(id)) ? words(World, Texts, id) : "";
         var load = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["cart.empty"] : TopBar.Capital(sign.Name)));
         _live.Add(() => load.Set([GoodLines.Cart(World, Texts, new(id))]));
-        return Card(id, _studio.OfCart(), () => Words(CartWords.Name), load, Say(() => Words(CartWords.Doing)));
+        return Card(id, _studio.OfCart(World, id), () => Words(CartWords.Name), load, Say(() => Words(CartWords.Doing)));
     }
 
     // Somebody who looks for a home.

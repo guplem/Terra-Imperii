@@ -23,15 +23,15 @@ internal static class CartMesh
 
     public static ArrayMesh Body()
     {
-        const float half = CartLoad.Wide / 2;
-        const float back = CartLoad.Middle - (CartLoad.Long / 2);
-        const float front = CartLoad.Middle + (CartLoad.Long / 2);
-        const float floor = CartLoad.Floor;
+        var half = CartLoad.Hand.Wide / 2;
+        var back = CartLoad.Hand.Middle - (CartLoad.Hand.Long / 2);
+        var front = CartLoad.Hand.Middle + (CartLoad.Hand.Long / 2);
+        var floor = CartLoad.Hand.Floor;
         var sculpt = new Sculpt();
         for (var i = 0; i < 5; i++)
         {
             // The boards have small gaps and two colors, so the eye sees boards and no plate.
-            var (from, to) = (-half + (i * CartLoad.Wide / 5) + 0.005f, -half + ((i + 1) * CartLoad.Wide / 5) - 0.005f);
+            var (from, to) = (-half + (i * CartLoad.Hand.Wide / 5) + 0.005f, -half + ((i + 1) * CartLoad.Hand.Wide / 5) - 0.005f);
             Box(sculpt, new(from, floor - 0.045f, back), new(to, floor, front), i % 2 == 0 ? Pale : Pale.Darkened(0.07f));
         }
         foreach (var side in (float[])[-1, 1])
@@ -110,7 +110,7 @@ internal static class CartMesh
     private static Vector3 High(float side, float near, float far, float y, float z) => new(Mathf.Max(side * near, side * far), y, z);
 
     // People look below a cart from the ground, so it needs its lower side too.
-    private static void Box(Sculpt sculpt, Vector3 low, Vector3 high, Color color)
+    internal static void Box(Sculpt sculpt, Vector3 low, Vector3 high, Color color)
     {
         Buildings.Masonry.BoxOf(sculpt, low, high, color);
         var under = color.Darkened(0.25f);

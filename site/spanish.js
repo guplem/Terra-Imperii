@@ -146,7 +146,7 @@ window.spanish = {
     "El trigo se convierte en harina, y la harina en pan. La lana, en ropa de abrigo. Puedes ver cada paso, porque siempre hay alguien que lo hace.",
   "build.title": "Construye pieza a pieza",
   "build.text":
-    "Tu gente reúne el material, lo lleva a donde lo necesitas y lo pone en su sitio. Nada aparece por arte de magia.",
+    "Tu gente reúne el material y lo lleva a donde lo necesitas: en brazos, en burro o con un carro de bueyes. Nada aparece por arte de magia.",
   "road.text": "Un camino nuevo acorta cada paseo.",
   "road.alt": "Habitantes entre las cabañas, junto a un camino de piedra",
   "relation.text": "Mira qué piensan de ti y por qué.",

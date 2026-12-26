@@ -34,6 +34,9 @@ public sealed class Puppet
     private readonly Ways _ways = new();
     private Vector2 _rules;
     private Position? _sent;
+
+    // Where the body was when the wheels got their place.
+    private Position? _pulled;
     private Act? _next;
     private Vector2? _goal;
     private float _sinceOrder;
@@ -132,11 +135,12 @@ public sealed class Puppet
     {
         if (Carriers.Led(_world, _me) is not { } cart)
         {
-            Wheels = null;
+            (Wheels, _pulled) = (null, null);
             return;
         }
         var kind = _world.Get<Carrier>(cart).Kind;
-        Wheels = Hitch.Behind(_world, _ways.For(kind.Travel), Wheels ?? _world.Get<Position>(cart), Exact, kind.Pole);
+        Wheels = Hitch.Behind(_world, _ways.For(kind.Travel), Wheels ?? _world.Get<Position>(cart), _pulled ?? _world.Get<Carrier>(cart).Poles, Exact, kind);
+        _pulled = Exact;
     }
 
     private void Step(Vector2 way, float seconds, float most = 1)
@@ -168,7 +172,7 @@ public sealed class Puppet
         {
             return null;
         }
-        return Hitch.Around(wheels, from, Far(from, way), step, _world.Get<Carrier>(cart).Kind.Pole, place => Stride.HasRoom(_world, ways, place));
+        return Hitch.Around(wheels, from, Far(from, way), step, _world.Get<Carrier>(cart).Kind.Apart, place => Stride.HasRoom(_world, ways, place));
     }
 
     private static Position Far(Position from, Vector2 way) => new(from.X + (int)(way.X * Ahead), from.Z + (int)(way.Y * Ahead));

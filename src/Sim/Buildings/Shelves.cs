@@ -83,7 +83,7 @@ public static class ShelfRules
     /// </summary>
     public static bool CanChoose(World world, Entity place, Good good) =>
         good != Good.None && world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && Storage.Capacity(world, place, good) > 0
-            && (building.Kind.ShelfLimit > 0 || Storage.IsOnTable(building.Kind, good) || building.Kind.In[good] > 0 || Storage.IsMade(world, place, good));
+            && (building.Kind.ShelfLimit > 0 || Storage.IsOnTable(building.Kind, good) || building.Kind.In[good] > 0 || building.Kind.Fodder[good] > 0 || Storage.IsMade(world, place, good));
 
     /// <summary>The player fixed the numbers of this good here.</summary>
     internal static bool IsOwn(World world, Entity place, Good good) => world.TryGet<Shelves>(place, out var own) && own.Has(good);

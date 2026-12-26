@@ -145,10 +145,10 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
-    /// <summary>Takes a component away from each entity.</summary>
+    /// <summary>Takes a component away from each entity, or forgets an enum that only a dropped record used.</summary>
     public void Drop(string kind)
     {
-        foreach (var known in Of(kind, false))
+        foreach (var known in Of(kind, null))
         {
             Stores.RemoveAll(store => store.Things[0].Kind == known);
             Kinds.Remove(known);

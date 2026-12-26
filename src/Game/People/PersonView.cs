@@ -49,6 +49,12 @@ public enum Move : byte
     /// <summary>Stands between the poles.</summary>
     HoldPoles,
 
+    /// <summary>Walks beside an animal, with its rope in the right hand.</summary>
+    Lead,
+
+    /// <summary>Stands beside the animal with the rope.</summary>
+    HoldRope,
+
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
     /// <summary>The stance: ready to fight. Most movements of combat begin and end in it.</summary>

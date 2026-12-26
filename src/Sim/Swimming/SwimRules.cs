@@ -84,7 +84,7 @@ public static class SwimRules
     /// <summary>The cost of the ground or of the water under this person. A higher cost is a slower step.</summary>
     internal static int CostAt(World world, Ways ways, Entity person, Cell at)
     {
-        var cost = ways.Cost(world, at);
+        var cost = ways.Ease(world, at);
         return cost > 0 ? cost
             : !ways.IsDeep(world, at) ? CostMap.Flat
             : world.TryGet<Needs>(person, out var needs) && needs.Health < Hurt ? Cost * 3 / 2

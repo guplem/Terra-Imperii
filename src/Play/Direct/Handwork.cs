@@ -103,7 +103,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         if (_led != null)
         {
-            _choices.Add(new(Act.LetGo(), texts["hand.let-go"]));
+            _choices.Add(new(Act.LetGo(), texts[CartWords.Key(world, texts, "hand.let-go", _led)]));
         }
         MakeTools(at);
         if (_body.Ground is { } ground)

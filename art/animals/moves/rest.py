@@ -27,6 +27,9 @@ def lying_of(skeleton):
     breast = skeleton.m.place((0, 0, skeleton.m.breast))[2] / skeleton.tall
     n = {"z": 0.018 - breast, "pitch": 1.5, "roll": 5, "twist": -4, "bend": 5, "side": 5, "low": -4, "top": -2, "head": 3, "ears": 16, "back": 2, "lift": 0}
     n |= folded(skeleton, "FL", 0.02, 0.10, 0.060, 168, 128) | folded(skeleton, "FR", 0.00, 0.15, 0.055, 168, 128)
+    if skeleton.m.works:
+        # The long tail of an ox or a donkey goes back, so that it lies on the ground and not in it.
+        n |= {"lift": 22, "curl": 6}
     return n | folded(skeleton, "HL", 0.075, -0.38, 0.050, -62, out=-6) | folded(skeleton, "HR", 0.060, -0.30, 0.045, -62, out=-6)
 
 

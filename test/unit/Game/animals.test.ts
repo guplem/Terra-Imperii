@@ -24,13 +24,17 @@ const acts = [
     .matchAll(/^\s*([A-Z]\w*)/gm),
 ].map((match) => match[1]!);
 
-// A wild animal does not need the movements of a pet, and a dog does not wash itself.
+// A wild animal does not need the movements of a pet, and a dog does not wash itself. An animal that works never runs.
 const WILD = acts.slice(0, acts.indexOf("Trot"));
 const WAYS = ["Walk", "Trot", "Gallop", "LieDown", "Rest", "StandUp"];
 const DOG = ["Stand", ...WAYS, "SitDown", "Sit", "GetUp", "Greet", "Bark"];
 const CAT = [...DOG.filter((act) => act !== "Bark"), "Wash", "Creep", "Jump"];
+const WORKING = WILD.filter((act) => act !== "Gallop" && act !== "Leap");
 
 function actsOf(name: string): string[] {
+  if (name === "ox.glb" || name === "donkey.glb") {
+    return WORKING;
+  }
   return name === "cat.glb" ? CAT : name.endsWith("dog.glb") ? DOG : WILD;
 }
 
@@ -41,12 +45,23 @@ test.each(files)("%s has a movement for each thing that it does", (name) => {
   expect(Object.keys(JSON.parse(facts.clips!) as object).sort()).toEqual(actsOf(name).sort());
 });
 
-test.each(files)("%s is not heavier than a person", (name) => {
+function trianglesOf(name: string): number[] {
   const file = readGltf(name);
-  const triangles = [0, 1, 2, 3].map((level) => {
+  return [0, 1, 2, 3].map((level) => {
     const node = file.nodes.find((one) => one.mesh !== undefined && one.name.endsWith(`${level}`))!;
     return file.accessors[file.meshes[node.mesh!]!.primitives[0]!.indices]!.count / 3;
   });
+}
+
+test.each(["ox.glb", "donkey.glb"])("%s is not heavier than a doe", (name) => {
+  const doe = trianglesOf("doe.glb");
+  for (const [level, triangles] of trianglesOf(name).entries()) {
+    expect(triangles).toBeLessThanOrEqual(doe[level]!);
+  }
+});
+
+test.each(files)("%s is not heavier than a person", (name) => {
+  const triangles = trianglesOf(name);
   for (const [level, most] of [5200, 2100, 700, 350].entries()) {
     expect(triangles[level]).toBeLessThanOrEqual(most);
   }

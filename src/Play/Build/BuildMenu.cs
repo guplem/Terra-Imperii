@@ -65,6 +65,9 @@ public static class BuildMenu
 
             // Clothes are for a city that has its bread.
             ('F', BuildingType.Weaver),
+
+            // For far places, when the hand cart is too small.
+            ('Z', BuildingType.Stable),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

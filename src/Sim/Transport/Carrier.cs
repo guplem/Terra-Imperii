@@ -65,11 +65,11 @@ public static class Carriers
             var more = world.TryGet<Basket>(person, out var basket) ? Basket.WeightOf(basket.Held) : 0;
             return Body.Pace(citizen, world.Get<Hands>(person), world.Now, more) * CostMap.Flat / cost;
         }
-        // A full cart takes the same share of the speed as a full load on the shoulders.
+        // A full hand cart takes the same share of the speed as a full load on the shoulders.
         var carrier = world.Get<Carrier>(led);
         var share = carrier.Amount == 0 ? 0 : carrier.Amount * 100 / carrier.Kind.Capacity(carrier.Load);
-        var free = Body.Pace(citizen, Hands.Empty, world.Now) * carrier.Kind.Pace / 100;
-        return Math.Max(1, free * (100 - (share * 2 / 5)) / 100 * CostMap.Flat / cost);
+        var free = Body.Pace(citizen, Hands.Empty, world.Now) * carrier.Kind.Pace * Beasts.Pace(world, led) / 10_000;
+        return Math.Max(1, free * (100 - (share * carrier.Kind.Drag / 100)) / 100 * CostMap.Flat / cost);
     }
 
     /// <summary>The units of the good that the person has in the hands or on the carrier.</summary>

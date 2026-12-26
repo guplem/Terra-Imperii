@@ -9,5 +9,11 @@ MOVES = (calm.stand, calm.listen, calm.lower, calm.eat, calm.raise_, gait.walk, 
 HOPS = (hop.stand, hop.listen, hop.lower, hop.eat, hop.raise_, hop.walk, hop.gallop, hop.leap, hop.lie_down, hop.rest, hop.stand_up)
 
 
+# An animal that works only goes at a walk.
+RUNS = (gait.gallop, gait.leap)
+
+
 def all_clips(skeleton):
+    if skeleton.m.works:
+        return [move(skeleton) for move in MOVES if move not in RUNS]
     return [move(skeleton) for move in (HOPS if skeleton.m.hops else pet.moves_of(skeleton) if skeleton.m.pet else MOVES)]

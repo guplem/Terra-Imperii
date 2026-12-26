@@ -28,6 +28,7 @@ public enum BuildingType : byte
     Footbridge,
     GatherersCamp,
     ToolBench,
+    Stable,
 }
 
 /// <summary>
@@ -73,6 +74,9 @@ public enum Role : byte
 
     /// <summary>Free people make tools here for all.</summary>
     Tools,
+
+    /// <summary>Animals that carry and pull eat and sleep here.</summary>
+    Stable,
 }
 
 /// <summary>What a home gives.</summary>
@@ -174,6 +178,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     /// <summary>For a store: the most units of each good.</summary>
     public int ShelfLimit { get; init; }
+
+    /// <summary>The food of the animals that live here, as much as fits.</summary>
+    public Amounts Fodder { get; init; } = Amounts.Empty;
 
     /// <summary>For a market: the most units of each food on its tables. It is a store that sells to families, in a city that knows coins.</summary>
     public int Counter { get; init; }
@@ -345,6 +352,13 @@ public static class BuildingKinds
             Stage = 1,
             Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools)],
             OutputLimit = 4,
+        },
+        // Stable: an open roof with a stall for a donkey and one for two oxen. It has no job: whoever carries takes the animals.
+        new(5, 3, Amounts.Of((Good.Wood, 14), (Good.Stone, 4), (Good.Straw, 2)), 90_000, 1_500)
+        {
+            Role = Role.Stable,
+            Stage = 2,
+            Fodder = Amounts.Of((Good.Straw, 8)),
         },
     ];
 

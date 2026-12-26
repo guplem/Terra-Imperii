@@ -57,10 +57,10 @@ public sealed class NewBuildingTests
     public void A_computer_city_begins_with_the_simple_buildings_and_grows_with_the_better_ones()
     {
         var (world, city) = Play(Builders, 3);
-        Assert.True(Count(world, city, BuildingType.TimberHouse) > 0, "No timber house.");
+        Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
         Assert.True(Count(world, city, BuildingType.FieldChest) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);
-        Assert.True(Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { Beds: 6 })
+        Assert.True(Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { Beds: >= 6 })
             .Any(item => world.Has<Household>(item.Entity)), "Nobody lives in a better home.");
     }
 

@@ -58,6 +58,13 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
         return _map[_map.Index(cell)];
     }
 
+    /// <summary>The same for the speed of somebody who is there.</summary>
+    public int Ease(World world, Cell cell)
+    {
+        Refresh(world);
+        return _map.Ease(_map.Index(cell));
+    }
+
     /// <summary>
     /// A body can go from one cell to a cell beside it. The only way into a building and out of it is the door.
     /// </summary>

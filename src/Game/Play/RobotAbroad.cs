@@ -98,9 +98,9 @@ internal sealed partial class Robot
     // place there where the building fits.
     private Vector2 Abroad(string[] parts)
     {
-        if (parts[0] is "cart" or "wheels")
+        if (parts[0] is "cart" or "wheels" or "team")
         {
-            return CartPlace(parts[0] == "wheels");
+            return CartPlace(parts);
         }
         var world = play.World;
         if (parts[0] is "messenger" or "traveller")

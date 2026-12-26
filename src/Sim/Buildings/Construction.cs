@@ -29,7 +29,7 @@ public static class Construction
         {
             world.Set(entity, new Site(world.Now));
             world.Set(entity, Stock.Empty);
-            MarkTrees(world, entity, building.Covers);
+            MarkTrees(world, entity, cell => Transport.Yard.Clears(building, cell));
         }
         return entity;
     }
@@ -62,6 +62,13 @@ public static class Construction
     /// <summary>From 0 to 1000. The screen picks the stage of the model with it.</summary>
     public static int Progress(World world, Entity site) =>
         world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : 1000;
+
+    /// <summary>The parts of a whole work in <see cref="Share"/>.</summary>
+    public const int Whole = 1_000_000;
+
+    /// <summary>From 0 to <see cref="Whole"/>, in very small steps. The people on a bridge walk with it.</summary>
+    public static int Share(World world, Entity site) =>
+        world.Has<Site>(site) ? (int)(Done(world, site) * (long)Whole / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : Whole;
 
     /// <summary>The goods that still lie on the site. The work has already put the others into the building.</summary>
     public static int Left(World world, Entity site, Good good)
