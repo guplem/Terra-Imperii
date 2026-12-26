@@ -67,6 +67,7 @@ enum Terra.Sim.Actions.Deed
   Pray
   Put
   Rest
+  Shape
   Shear
   Sleep
   Sow
@@ -119,6 +120,7 @@ enum Terra.Sim.Buildings.BuildingType
   BrickHouse
   Canal
   ChoppingPlace
+  ClayPit
   DugWell
   Farm
   FieldChest
@@ -127,6 +129,8 @@ enum Terra.Sim.Buildings.BuildingType
   Hut
   Market
   Mill
+  Oven
+  Potter
   Quarry
   Road
   School
@@ -157,6 +161,7 @@ record Terra.Sim.Buildings.FirstSite
 enum Terra.Sim.Buildings.Role
   Bridge
   Canal
+  Clay
   Farm
   Gather
   Herd
@@ -165,6 +170,7 @@ enum Terra.Sim.Buildings.Role
   Market
   Mill
   None
+  Potter
   Road
   School
   Stable
@@ -231,6 +237,7 @@ enum Terra.Sim.Citizens.Skill
   Herding
   Milling
   None
+  Pottery
   Quarrying
   Weaving
   Woodcutting
@@ -735,11 +742,13 @@ record Terra.Sim.Goods.Amounts
 enum Terra.Sim.Goods.Good
   Berries
   Bread
+  Clay
   Clothes
   Flour
   Grain
   Greens
   None
+  Pot
   Shield
   Sling
   Spear
@@ -1018,6 +1027,7 @@ enum Terra.Sim.Moods.MoodCause
   MarketFar
   NoWork
   Porridge
+  Pots
   Temple
   TempleFar
   Thirsty
@@ -1308,6 +1318,7 @@ record Terra.Sim.Terrain.GameChoices
   Scale Name Terra.Sim.Terrain.LandScale
   Vision Thing Terra.Sim.Sight.Vision
 enum Terra.Sim.Terrain.Ground
+  Clay
   Grass
   River
   Sand

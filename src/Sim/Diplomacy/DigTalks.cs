@@ -35,12 +35,6 @@ internal static class DigTalks
         return null;
     }
 
-    /// <summary>What the two cities talk about: the subject is a zone or a building that digs.</summary>
-    public static Good GoodOf(World world, Journey journey) =>
-        world.TryGet<Deposit>(new(journey.Subject), out var deposit) ? deposit.Good
-        : world.TryGet<Building>(new(journey.Subject), out var building) && building.Kind.Digs != Good.None ? building.Kind.Digs
-        : Good.Stone;
-
     // Each city always wants stone. Clay is for a city that already looked for a place and found none.
     private static bool Needs(World world, int city, Good good) => good == Good.Stone
         || (world.TryGet<Cities.Planning.CityPlan>(new(city), out var plan) && Culture.PeopleOf(world, city).Maker(good) is { } pit && plan.NoPlace.Contains(pit));

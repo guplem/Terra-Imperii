@@ -50,7 +50,7 @@ internal static class WaitWords
         var city = Ownership.Of(world, person);
         if (!Terra.Sim.Deposits.Digging.HasLeft(world, building))
         {
-            return texts["why.wait.dug-out"];
+            return texts["why.wait.dug-out", texts[$"good.{building.Kind.Digs}"]];
         }
         if (EffortWords.Made(building.Type) is { } plenty && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
@@ -68,16 +68,16 @@ internal static class WaitWords
         {
             return Full(world, texts, workplace, recipe.Out);
         }
-        if (WorkFire.LacksWood(world, workplace))
-        {
-            return texts["why.wait.no-fire"];
-        }
         foreach (var good in GoodKinds.All)
         {
             if (Storage.Held(world, workplace, good) < recipe.In[good])
             {
                 return texts["why.wait.lacks", texts[$"good.{good}"]];
             }
+        }
+        if (WorkFire.LacksWood(world, workplace))
+        {
+            return texts["why.wait.no-fire"];
         }
         return null;
     }

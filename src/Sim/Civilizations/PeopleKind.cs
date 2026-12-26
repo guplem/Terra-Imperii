@@ -159,7 +159,7 @@ public sealed class PeopleKind
 
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
     public bool Uses(Good good) => good == Good.Water || GoodKinds.IsTool(good) || GoodKinds.Of(good).Meal is not null
-        || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
+        || (GoodKinds.Of(good) is { IsWorn: true } or { Home: HomeUse.Kept } && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.In[good] > 0));
 
     /// <summary>The most units of the good that one of their buildings takes.</summary>

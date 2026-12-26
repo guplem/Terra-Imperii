@@ -251,7 +251,7 @@ public sealed class RivalTests
     {
         var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [Civilization.Rome], Materials = Materials.Scarce }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
-        foreach (var (_, zone) in world.All<Deposit>().ToArray())
+        foreach (var (_, zone) in world.All<Deposit>().Where(item => item.Component.Good == Good.Stone).ToArray())
         {
             Construction.Found(world, PlaceIn(world, zone), true);
         }

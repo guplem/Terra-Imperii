@@ -51,13 +51,17 @@ public sealed class WorkFireTests
         Assert.True(Storage.Wants(town.World, oven, Good.Wood));
         Assert.False(Storage.Offers(town.World, oven, Good.Wood));
 
-        // In autumn, the logs of the oven are for the homes.
+        // In autumn, the homes get the next logs. In winter, they also get the ones of the oven.
         var autumn = new SmallTown();
         autumn.Run(2 * Calendar.TicksPerDay);
         var cold = autumn.Building(BuildingType.Oven, 20, 20, 0, [.. Dough, (Good.Wood, 2)]);
         var hut = autumn.Building(BuildingType.Hut, 30, 30);
         autumn.World.Set(hut, new Household(4, false, 10, false, false));
         Assert.False(Storage.Wants(autumn.World, cold, Good.Wood));
+        Assert.True(Storage.CanCraft(autumn.World, cold));
+        autumn.Run(Calendar.TicksPerDay);
+        autumn.World.Set(hut, new Household(4, false, 10, false, false));
+        autumn.World.Set(cold, new Stock(Amounts.Of([.. Dough, (Good.Wood, 2)])));
         Assert.True(Storage.Offers(autumn.World, cold, Good.Wood));
         Assert.False(Storage.CanCraft(autumn.World, cold));
     }

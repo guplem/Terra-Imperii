@@ -4,10 +4,13 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests;
@@ -21,8 +24,13 @@ public sealed class GoalTests
     private World World => _town.World;
 
     // What the first half hour of Rome asks for, but the well. It stands in a corner, far from the rest of each test.
-    private void AddFirstSteps(int huts = 4)
+    private void AddFirstSteps(int huts = 4, bool isEgypt = false)
     {
+        if (isEgypt)
+        {
+            // Its bakery needs stone, so the quarry comes before the food.
+            World.Set(World.All<Land>()[0].Entity, new Culture(Civilization.Egypt));
+        }
         _town.Building(BuildingType.GatherersCamp, 58, 58);
         _town.Building(BuildingType.ToolBench, 52, 58);
         _town.Building(BuildingType.Shrine, 58, 50);
@@ -35,7 +43,7 @@ public sealed class GoalTests
     [Fact]
     public void While_people_walk_to_a_far_quarry_the_goals_go_on_with_the_food()
     {
-        AddFirstSteps();
+        AddFirstSteps(isEgypt: true);
         _town.Building(BuildingType.Well, 4, 4);
         Assert.Equal(("Quarry", null), Next());
         var quarry = _town.Site(BuildingType.Quarry, 40, 40);
@@ -49,7 +57,7 @@ public sealed class GoalTests
     [Fact]
     public void After_the_food_the_goals_wait_for_the_quarry()
     {
-        AddFirstSteps();
+        AddFirstSteps(isEgypt: true);
         _town.Building(BuildingType.Well, 4, 4);
         var quarry = _town.Site(BuildingType.Quarry, 40, 40);
         Assert.Equal(("Mill", null), Next());
@@ -97,7 +105,7 @@ public sealed class GoalTests
     {
         AddFirstSteps();
         _town.Building(BuildingType.Well, 4, 4);
-        _town.Building(BuildingType.Quarry, 40, 50);
+        _town.Building(BuildingType.ClayPit, 40, 50);
         _town.Site(BuildingType.Mill, 4, 12);
         Assert.Equal(("Mill", null), Next());
         Assert.Equal("Mill: the site waits for 8 logs and 8 stones", Goals.Words(World, Texts.Load("en"), _goals.Current));
@@ -120,7 +128,7 @@ public sealed class GoalTests
     [Fact]
     public void Food_that_waits_for_stone_does_not_send_the_player_past_the_quarry()
     {
-        AddFirstSteps();
+        AddFirstSteps(isEgypt: true);
         _town.Building(BuildingType.Well, 4, 4);
         _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
         _town.Site(BuildingType.Mill, 4, 12);
@@ -135,7 +143,7 @@ public sealed class GoalTests
     public void On_a_land_to_explore_the_quarry_comes_after_the_food()
     {
         Sights.Begin(World, new Vision(false, true));
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "Mill", "Bakery", "Quarry", "Homes"], Goals.Steps(World).Take(9).Select(goal => goal.Name));
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes"], Goals.Steps(World).Take(11).Select(goal => goal.Name));
     }
 
     // Mud and straw need no more hands than the first families have.
@@ -143,7 +151,7 @@ public sealed class GoalTests
     public void The_first_goals_ask_for_things_that_seven_people_can_do()
     {
         var people = Culture.PeopleOf(World);
-        var first = Goals.Steps(World).TakeWhile(goal => goal.Name != "Quarry").Select(goal => goal.Types[0]).ToArray();
+        var first = Goals.Steps(World).TakeWhile(goal => goal.Name != "ClayPit").Select(goal => goal.Types[0]).ToArray();
         Assert.All(first, type => Assert.Equal((1, 0), (people.Of(type).Stage, BuildMenu.PageWith(type))));
         Assert.InRange(first.Append(people.First(Role.Farm)).Append(people.First(Role.Wood)).Sum(type => people.Of(type).Jobs), 1, 7);
     }
@@ -167,7 +175,46 @@ public sealed class GoalTests
     {
         _town.Building(BuildingType.Well, 4, 4);
         _town.Building(BuildingType.Mill, 4, 12);
+        _town.Building(BuildingType.Oven, 4, 20);
+        FirstLoaves(World);
+    }
+
+    internal static void FirstLoaves(World world) =>
+        world.Set(world.All<Land>()[0].Entity, GoodsLog.Of(world) with { Made = Amounts.Of((Good.Bread, 6)) });
+
+    // An oven alone bakes nothing, so the plate says what it waits for.
+    [Fact]
+    public void After_the_oven_the_goal_is_the_first_bread()
+    {
+        AddFirstSteps();
+        _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.Mill, 4, 12);
+        Assert.Equal(("ClayPit", null), Next());
+        _town.Building(BuildingType.ClayPit, 40, 50);
+        Assert.Equal(("Oven", "ClayPit"), Next());
+        var oven = _town.Building(BuildingType.Oven, 4, 20);
+        Assert.Equal(("FirstBread", "Oven"), Next());
+        Assert.EndsWith("Nobody works here yet.", Words(), StringComparison.Ordinal);
+        World.Set(_town.Person(20, 20), new Job(oven.Id, true));
+        Assert.EndsWith("Waits for flour and water.", Words(), StringComparison.Ordinal);
+        World.Set(oven, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
+        Assert.Contains("No wood for the fire", Words(), StringComparison.Ordinal);
+        FirstLoaves(World);
+        Assert.Equal(("Quarry", "FirstBread"), Next());
+
+        string Words() => Goals.Words(World, Texts.Load("en"), _goals.Current);
+    }
+
+    // A city of an old game has a bakery and no clay.
+    [Fact]
+    public void A_city_with_a_bakery_needs_no_clay_pit()
+    {
+        AddFirstSteps();
+        _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.Mill, 4, 12);
         _town.Building(BuildingType.Bakery, 4, 20);
+        FirstLoaves(World);
+        Assert.Equal(("Quarry", null), Next());
     }
 
     private (string? Next, string? Reached) Next()

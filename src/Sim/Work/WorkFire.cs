@@ -10,7 +10,7 @@ namespace Terra.Sim.Work;
 /// <summary>
 /// The fire of a workplace, such as an oven or a kiln: see <see cref="BuildingKind.LogTicks"/>. It is a <see cref="Hearth"/> as at
 /// home. A log burns by the clock, and the work takes the next one only when the fire is out. The homes come first: while
-/// they lack wood for the winter, no work takes a log, and the logs that lie at a fire are for everybody.
+/// they lack wood for the winter, nobody brings logs to a workplace, and in the winter itself its logs are for the homes.
 /// </summary>
 public static class WorkFire
 {
@@ -27,8 +27,14 @@ public static class WorkFire
         IsNeeded(world.Get<Building>(place).Kind) && !Hearth.IsLit(world, place)
         && (world.Get<Stock>(place).Held[Good.Wood] == 0 || HomesNeedIt(world, Ownership.Of(world, place)));
 
-    /// <summary>From autumn on, all the wood of the city is too little for its homes.</summary>
-    public static bool HomesNeedIt(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > 0;
+    /// <summary>In winter, all the wood of the city is too little for its homes, so no work burns a log.</summary>
+    public static bool HomesNeedIt(World world, int city) => Clock.IsWinter(world.Now) && Pantry.MissingFuel(world, city) > 0;
+
+    /// <summary>
+    /// The homes fill their stacks for the winter, and the city has too little wood for all of them. The logs that lie at a
+    /// fire still burn then, or the city would have no bread for half of the year.
+    /// </summary>
+    internal static bool HomesComeFirst(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > 0;
 
     /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check.</summary>
     internal static void Feed(World world, Entity place, BuildingKind kind)

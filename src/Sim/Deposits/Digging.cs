@@ -25,6 +25,12 @@ public static class Digging
             : good == Good.Stone && land.GroundAt(at.X, at.Z) == Ground.Stone;
     }
 
+    /// <summary>What people dig in this zone or with this building. For all others, and for one that is gone, it is stone.</summary>
+    public static Good GoodOf(World world, Entity zoneOrBuilding) =>
+        world.TryGet<Deposit>(zoneOrBuilding, out var deposit) ? deposit.Good
+        : world.TryGet<Building>(zoneOrBuilding, out var building) && building.Kind.Digs != Good.None ? building.Kind.Digs
+        : Good.Stone;
+
     /// <summary>The first problem of a building that digs, or none for all others.</summary>
     internal static Refusal Check(World world, Land land, Building building)
     {

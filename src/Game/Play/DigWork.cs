@@ -17,10 +17,14 @@ internal static class DigWork
             : act.Deed;
 
     /// <summary>
-    /// What the body does. A canal is earth: a spade lifts it, and without a spade the hands do. All other digging breaks rock.
+    /// What the body does. A canal is earth, and clay is soft: a spade lifts it, and without a spade the hands do. All other digging breaks rock.
     /// </summary>
     public static Move MotionOf(SimWorld world, Entity person, Act act) =>
-        Seen(world, act) is var deed && deed == Deed.Dig && act.Deed != Deed.Dig
+        Seen(world, act) is var deed && deed == Deed.Dig && IsSoft(world, act)
             ? Motions.HasNo(world, person.Id, ToolUse.Spade) ? Move.Gather : Move.Shovel
             : Motions.Of(deed, Motions.HasNo(world, person.Id, ToolUse.Axe));
+
+    /// <summary>The pick of a quarry has no place here.</summary>
+    public static bool IsSoft(SimWorld world, Act act) => act.Deed != Deed.Dig
+        || (world.TryGet<Building>(new(act.Target), out var building) && building.Kind.Tool == ToolUse.Spade);
 }

@@ -203,7 +203,7 @@ public sealed class HandworkTests
     [InlineData(BuildingType.Bakery, "Bake bread")]
     public void Each_workshop_has_its_work(BuildingType type, string words)
     {
-        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type, Civilization.Rome).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type, Civilization.Rome).Recipe!.In[good]))]);
+        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type, Civilization.Rome).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type, Civilization.Rome).Recipe!.In[good])), (Good.Wood, 1)]);
         var me = _town.Puppet(10, 10);
         Go(me, _town.World.Get<Building>(place)!.Door);
         Assert.Equal(words, Look(me).Choices[0].Text);

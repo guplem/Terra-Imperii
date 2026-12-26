@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -60,7 +61,7 @@ internal static class Messages
             Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
             Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
-            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, DigTalks.GoodOf(world, journey)),
+            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, Digging.GoodOf(world, new(journey.Subject))),
             Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
             _ => null,
         };

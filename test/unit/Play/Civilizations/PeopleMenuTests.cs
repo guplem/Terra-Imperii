@@ -68,7 +68,7 @@ public sealed class PeopleMenuTests
     public void The_goals_ask_for_stone_after_the_well_and_then_for_the_place_where_these_people_cook()
     {
         Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "Quarry", "Mill", "Bakery", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
         var english = Texts.Load("en");
         Assert.Equal("Your city needs this too: Market (B, twice Tab, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
@@ -102,7 +102,7 @@ public sealed class PeopleMenuTests
     {
         static string Bread(World world, Texts texts) => AchievementWords.City(world, texts, Branch.Crafts)[1].Text;
         Assert.EndsWith(": farm, market.", Bread(World, Texts.Load("en")), StringComparison.Ordinal);
-        Assert.EndsWith(": campo pequeño, molino, panadería.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
-        Assert.EndsWith(": small field, mill, bakery.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
+        Assert.EndsWith(": campo pequeño, molino, horno de barro.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
+        Assert.EndsWith(": small field, mill, clay oven.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
     }
 }

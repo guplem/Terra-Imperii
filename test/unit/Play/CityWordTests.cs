@@ -112,7 +112,11 @@ public sealed class CityWordTests
                 continue;
             }
             Assert.Equal(i, goals.Current);
-            for (var copy = 0; copy < goal.Count; copy++)
+            if (goal.Makes != Good.None)
+            {
+                GoalTests.FirstLoaves(town.World);
+            }
+            for (var copy = 0; copy < goal.Count && goal.Types.Count > 0; copy++)
             {
                 town.Building(goal.Types[^1], 5 + (i * 7), 20 + (copy * 8));
             }

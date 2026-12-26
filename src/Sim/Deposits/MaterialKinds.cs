@@ -36,6 +36,11 @@ internal sealed class MaterialKind
     /// </summary>
     public IReadOnlyList<ZoneSize> FarZones { get; init; } = [];
 
+    /// <summary>
+    /// The later zones stay at least half of their wished way from the start, because the first fields want the same ground.
+    /// </summary>
+    public bool LeavesTheFields { get; init; }
+
     /// <summary>The units under 100 corners of the richest ground.</summary>
     public required int Yield { get; init; }
 
@@ -85,12 +90,14 @@ internal static class MaterialKinds
             new(800, 45_000, 0, 16, 4_000, 120_000),
             new(500, 100_000, 0, 30, 4_000, int.MaxValue),
         ],
-        Zones = [new(320, 110, 75, 35), new(900, 250, 100, 35), new(900, 400, 100, 35)],
+        // Smaller than the stone, because the fields also want the flat ground at the river, and a city needs less clay.
+        Zones = [new(320, 110, 75, 35), new(500, 250, 100, 35), new(600, 400, 100, 35)],
         FarZones =
         [
-            new(1_200, 600, 100, 40), new(1_200, 800, 100, 40), new(1_400, 1_000, 100, 40),
-            new(1_400, 1_100, 100, 40), new(1_600, 1_300, 100, 40), new(1_600, 1_500, 100, 40),
+            new(800, 600, 100, 40), new(800, 800, 100, 40), new(1_000, 1_000, 100, 40),
+            new(1_000, 1_100, 100, 40), new(1_200, 1_300, 100, 40), new(1_200, 1_500, 100, 40),
         ],
+        LeavesTheFields = true,
         Yield = 500,
     };
 

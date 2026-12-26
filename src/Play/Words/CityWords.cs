@@ -184,6 +184,7 @@ public static class CityWords
     private static BuildingType? Maker(World world, Good good) => good switch
     {
         Good.Stone => Culture.PeopleOf(world).First(Role.Stone),
+        Good.Clay => Culture.PeopleOf(world).First(Role.Clay),
         Good.Wood => Culture.PeopleOf(world).First(Role.Wood),
         _ => null,
     };

@@ -57,7 +57,7 @@ internal static class Replies
             Purpose.OfferPeace => [Choice.Accept],
 
             // Who has a place to dig lets the others dig too. Who shares a zone gives some of what lies there.
-            Purpose.AskToDig => isAngry ? [Choice.Refuse] : DigRights.HasPlace(world, city, DigTalks.GoodOf(world, journey)) ? [Choice.Accept] : [Choice.GiveGift, Choice.Refuse],
+            Purpose.AskToDig => isAngry ? [Choice.Refuse] : DigRights.HasPlace(world, city, Digging.GoodOf(world, new(journey.Subject))) ? [Choice.Accept] : [Choice.GiveGift, Choice.Refuse],
             Purpose.AskToShare => isAngry ? [Choice.Refuse] : [Choice.GiveGift, Choice.Refuse],
 
             // A hot city that does not like them gives a hard answer once. Before the doors close, everybody is careful.
