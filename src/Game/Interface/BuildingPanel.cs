@@ -80,24 +80,24 @@ internal sealed partial class SelectionPanel
         return table;
     }
 
-    private List<(string, string)> Problems(Entity place)
+    private List<(string, string, bool)> Problems(Entity place)
     {
-        List<(string, string)> problems = [];
+        List<(string, string, bool)> problems = [];
         if (!World.TryGet<Building>(place, out var building))
         {
             return problems;
         }
         if (DigWords.IsAlmostEmpty(World, building))
         {
-            problems.Add((Texts["dig.left-short.brief"], DigWords.Left(World, Texts, building) ?? ""));
+            problems.Add((Texts["dig.left-short.brief"], DigWords.Left(World, Texts, building) ?? "", false));
         }
         if (LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false } land)
         {
-            problems.Add((land.Brief, land.Text));
+            problems.Add((land.Brief, land.Text, false));
         }
         if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
         {
-            problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells)));
+            problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells), false));
         }
         return problems;
     }

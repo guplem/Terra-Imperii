@@ -343,7 +343,7 @@
   "work.lock.help": "Click to lock this person in the job.",
   "work.unlock": "Open the lock",
   "work.unlock.help": "Then this person can go to more important work again.",
-  "kin.title": "Home and family",
+  "kin.title": "Family",
   "now.goal.help": "Click to see the place",
 
   "doing.idle": "Rests for a moment",
@@ -2647,5 +2647,9 @@
   "workers.free": "Free job",
   "workers.free.help": "Select somebody, and then right-click this place.",
   "panel.more": "More",
-  "panel.less": "Less"
+  "panel.less": "Less",
+  "brief.brings": "Brings {0}",
+  "brief.goes-build": "Goes to build",
+  "brief.builds": "Builds",
+  "mood.leaving.brief": "Thinks of leaving"
 }

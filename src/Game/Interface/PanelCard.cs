@@ -4,6 +4,7 @@ using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -13,7 +14,8 @@ namespace Terra.Game.Interface;
 /// <param name="More">The whole sentence, for a tip.</param>
 /// <param name="Helper">The place that can help, or 0.</param>
 /// <param name="Lacks">Goods behind the words.</param>
-internal sealed record Now(string Words, Level Level = Level.Good, string More = "", int Helper = 0, IReadOnlyList<GoodSign>? Lacks = null);
+/// <param name="HelperName">Its name, when it is no building of ours.</param>
+internal sealed record Now(string Words, Level Level = Level.Good, string More = "", int Helper = 0, IReadOnlyList<GoodSign>? Lacks = null, string HelperName = "");
 
 /// <summary>The frame of each panel of a selection: the head with its line, the parts below it, and the rest behind the arrow.</summary>
 internal sealed partial class SelectionPanel
@@ -22,6 +24,7 @@ internal sealed partial class SelectionPanel
     private const float PictureSide = 66;
     private const float AfterPicture = 12;
     private const float MoreSide = 26;
+    private const float AgeWide = 34;
     private const float GoodSide = 24;
 
     // The top bar and a little land stay free above an open panel.
@@ -42,12 +45,23 @@ internal sealed partial class SelectionPanel
     /// <param name="beside">A small part of the head at the right, such as the mood.</param>
     /// <param name="more">What the arrow opens, or null for no arrow.</param>
     /// <param name="parts">All that stands below the head.</param>
-    private VBoxContainer Card(int id, Texture2D picture, Func<string> title, Func<Now> now, Control? beside, Func<Control>? more, params Control[] parts)
+    private VBoxContainer Card(int id, Texture2D picture, Func<string> title, Func<Now> now, Control? beside, Func<Control>? more, params Control[] parts) =>
+        Card(id, picture, title, now, beside, more, null, parts);
+
+    /// <param name="after">A small number behind the name, such as the age.</param>
+    private VBoxContainer Card(int id, Texture2D picture, Func<string> title, Func<Now> now, Control? beside, Func<Control>? more, Label? after, params Control[] parts)
     {
         var room = Wide - PictureSide - AfterPicture - (more is null ? 0 : MoreSide + AfterPicture) - (beside is null ? 0 : beside.GetCombinedMinimumSize().X + AfterPicture);
 
         // An Egyptian child has a long name, with the name of the father. It gets a second line, and not a wider panel.
-        var name = Live(Style.Paragraph("", room, Style.Part, Style.TerracottaDark, true), title);
+        // A short one is no wider than its letters, so the age stands right behind it.
+        var called = title();
+        var wide = after is null ? room : Mathf.Min(Mathf.Ceil(Style.Title.GetStringSize(called, fontSize: Style.Part).X) + 1, room - AgeWide);
+        Control name = Live(Style.Paragraph(called, wide, Style.Part, Style.TerracottaDark, true), title);
+        if (after is not null)
+        {
+            name = Style.Row(Style.Near, name, after);
+        }
         var words = Style.Column(1, name, Line(now, room));
         (words.SizeFlagsHorizontal, words.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
         var head = Style.Row((int)AfterPicture, new Tile(picture, () => _play.GoTo([id]), PictureSide) { Name = "Picture" }, words);
@@ -143,8 +157,10 @@ internal sealed partial class SelectionPanel
                 return;
             }
             (helper, lacks) = (state.Helper, goods);
-            line.LinkTo(World.TryGet<Building>(new(helper), out var place)
-                ? StateLine.Link(_studio.Of(place), BuildingWords.Name(World, Texts, place), () => Visit(state.Helper)) : null);
+            var name = World.TryGet<Building>(new(helper), out var place) ? BuildingWords.Name(World, Texts, place) : state.HelperName;
+            var goal = state.Helper;
+            line.LinkTo(goal != 0 && name.Length > 0
+                ? StateLine.Link(PictureOf(goal), name, state.HelperName.Length > 0 ? () => _play.GoTo([goal]) : () => Visit(goal)) : null);
             line.Count([.. (state.Lacks ?? []).Select(sign => Style.Row(Style.Tight, TopBar.Picture(_studio.Of(sign.Good), GoodSide), Style.Text(sign.Number, Style.Lead, Style.Care)))]);
         });
         return line;
@@ -196,7 +212,7 @@ internal sealed partial class SelectionPanel
     }
 
     // Only what is wrong: a red triangle and at most four words. The whole sentence is in the tip.
-    private HBoxContainer Reasons(Func<IReadOnlyList<(string Words, string More)>> find)
+    private HBoxContainer Reasons(Func<IReadOnlyList<(string Words, string More, bool IsDanger)>> find)
     {
         var row = Style.Row(Style.Apart);
         var before = "";
@@ -211,13 +227,23 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(row);
-            foreach (var (words, more) in reasons)
+            foreach (var (words, more, isDanger) in reasons)
             {
-                row.AddChild(TipLayer.For(Style.Row(6, new Glyph(Sign.Down, 13, Style.Bad), Style.Text(words)), () => new(more)));
+                row.AddChild(TipLayer.For(Style.Row(6, new Glyph(isDanger ? Sign.Danger : Sign.Down, isDanger ? 17 : 13, Style.Bad), Style.Text(words)), () => new(more)));
             }
         });
         return row;
     }
+
+    private Texture2D? PictureOf(int thing) =>
+        World.TryGet<Building>(new(thing), out var building) ? _studio.Of(building)
+        : World.TryGet<Pile>(new(thing), out var pile) ? _studio.Of(pile.Good)
+        : World.TryGet<Sim.Wilds.Wild>(new(thing), out var wild) ? _studio.Of(wild.Kind.Good)
+        : World.Has<Sim.Terrain.Tree>(new(thing)) ? _studio.Of(Good.Wood)
+        : World.TryGet<Terra.Sim.Farming.Plot>(new(thing), out var plot) && World.TryGet<Building>(new(plot.Farm), out var farm) ? _studio.Of(farm)
+        : World.TryGet<Terra.Sim.Lives.Grave>(new(thing), out var grave) ? _studio.Of(grave)
+        : World.Has<Terra.Sim.Transport.Carrier>(new(thing)) ? _studio.OfCart()
+        : null;
 
     // A sentence below the head, for a thing that has only a sentence.
     private Label Say(Func<string?> text) => Until(Style.Paragraph("", Wide, Style.Body), text);

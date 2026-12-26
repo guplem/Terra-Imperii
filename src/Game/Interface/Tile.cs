@@ -87,6 +87,9 @@ internal sealed partial class Tile : Control
         }
     }
 
+    /// <summary>How many of the thing, when it is more than one.</summary>
+    public string Number { get; init; } = "";
+
     /// <summary>A small picture on the other corner, such as the good that a carrier brings.</summary>
     public Texture2D? Corner
     {
@@ -134,6 +137,12 @@ internal sealed partial class Tile : Control
         DrawStyleBox(Style.Box(fill, canPress && _isHovered ? Style.Terracotta : Style.Line), at);
         var shift = _isDown ? 1.5f : 0;
         DrawTextureRect(_picture, new Rect2(Inset, Inset + shift, Size.X - (2 * Inset), Size.Y - (2 * Inset)), false);
+        if (Number.Length > 0)
+        {
+            var wide = Style.WideOf(Number, Style.Mark) + 6;
+            DrawStyleBox(Style.Box(Style.StoneLight, Style.Line), new Rect2(Size.X - wide - 1, Size.Y - 17, wide, 16));
+            DrawString(GetThemeDefaultFont(), new(Size.X - wide + 2, Size.Y - 4), Number, HorizontalAlignment.Left, -1, Style.Mark, Style.Ink);
+        }
         if (Corner is not null)
         {
             var place = new Rect2(-2, Size.Y - CornerSize + 2, CornerSize, CornerSize);

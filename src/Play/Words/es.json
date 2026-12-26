@@ -343,7 +343,7 @@
   "work.lock.help": "Haz clic para fijar a esta persona en el puesto.",
   "work.unlock": "Abrir el candado",
   "work.unlock.help": "Entonces esta persona puede volver a ir a un trabajo más importante.",
-  "kin.title": "Casa y familia",
+  "kin.title": "Familia",
   "now.goal.help": "Haz clic para ver el lugar",
 
   "doing.idle": "Descansa un momento",
@@ -2647,5 +2647,9 @@
   "workers.free": "Puesto libre",
   "workers.free.help": "Selecciona a alguien y haz clic derecho en este lugar.",
   "panel.more": "Más",
-  "panel.less": "Menos"
+  "panel.less": "Menos",
+  "brief.brings": "Lleva {0}",
+  "brief.goes-build": "Va a construir",
+  "brief.builds": "Construye",
+  "mood.leaving.brief": "Piensa en irse"
 }
