@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![A workshop that waits: the line leads to the mill, before](a-workshop-that-waits-the-line-leads-to-the-mill-my3pv3hd-before.webp) | ![A workshop that waits: the line leads to the mill, after](a-workshop-that-waits-the-line-leads-to-the-mill-my3pv3hd.webp) |
+
+**A wood camp**
+
+| Before | After |
+| --- | --- |
+| ![A wood camp, before](a-wood-camp-my3pvbuc-before.webp) | ![A wood camp, after](a-wood-camp-my3pvbuc.webp) |
