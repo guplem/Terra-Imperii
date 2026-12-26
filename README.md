@@ -2,7 +2,7 @@
 
 # Terra Imperii
 
-**Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
+**Build a calm Roman city where every citizen has a name and a life of their own.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
 
 [**See the trailer and more pictures**](https://triunitystudios.com/Terra-Imperii/) (in English and Spanish / en inglés y español)
 

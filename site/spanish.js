@@ -1,11 +1,11 @@
 // The Spanish texts of the page. Each key is a data-t, data-alt or data-label of index.html, or a text of page.js.
 window.spanish = {
-  "page.title": "Terra Imperii: una ciudad romana en calma, con personas de verdad",
+  "page.title": "Terra Imperii: una ciudad romana en calma y llena de vida",
   "page.about":
-    "Construye una ciudad romana en calma, donde cada habitante es una persona de verdad. Un juego gratis para Windows y Linux.",
+    "Construye una ciudad romana en calma, donde cada habitante tiene nombre y vida propia. Un juego gratis para Windows y Linux.",
   soon: "Próximamente",
   skip: "Ir a la instalación",
-  promise: "Construye una ciudad romana en calma, donde cada habitante es una persona de verdad.",
+  promise: "Construye una ciudad romana en calma, donde cada habitante tiene nombre y vida propia.",
   install: "Instalar gratis",
   watch: "Ver el tráiler",
   systems: "Para Windows y Linux. Sin cuenta y sin anuncios.",
@@ -60,7 +60,7 @@ window.spanish = {
     "Un mensajero espera en la puerta del almacén. Una página muestra sus palabras y tres respuestas.",
   "defend.title": "Defiende tu hogar",
   "defend.text":
-    "Si las palabras no bastan, llama a tu gente y dirígela. También puedes ceder, y los soldados se vuelven a casa.",
+    "Si las palabras no bastan, llama a tu gente y dirígela. También puedes ceder, y sus soldados se vuelven a casa.",
   "pets.text": "Muchas familias tienen un perro o un gato.",
   "pets.alt":
     "En un camino entre cabañas de paja, una mujer se arrodilla y pone la mano en la cabeza de un perro oscuro con collar rojo.",
@@ -83,9 +83,9 @@ window.spanish = {
   "neighbor.title": "Vecinos con ideas propias",
   "neighbor.text":
     "Hasta cinco pueblos viven cerca de ti. Comercian, discuten, hacen amigos y tardan en olvidar una promesa rota.",
-  "peoples.title": "Muchos pueblos",
+  "peoples.title": "Muchas culturas",
   "peoples.text":
-    "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada pueblo vive, construye y trabaja a su manera.",
+    "Del antiguo Egipto a Malí y los aztecas: 3500 años de ciudades, antes de las armas de fuego. Cada cultura vive, construye y trabaja a su manera.",
   "war.title": "La guerra es una herramienta",
   "war.text":
     "Primero se habla y se comercia. Si quieres un ejército, fórmalo. Si prefieres la paz, sigue hablando y nunca tendrás que luchar.",
@@ -112,7 +112,7 @@ window.spanish = {
   "computer.title": "Qué necesita tu ordenador",
   "computer.system": "Windows 10 u 11, o Linux, de 64 bits (x64)",
   "computer.card":
-    "Una tarjeta gráfica con Vulkan. Basta un portátil reciente sin tarjeta aparte: hacemos el juego en uno.",
+    "Gráficos con Vulkan. Basta la gráfica integrada de un portátil reciente: hacemos el juego en uno.",
   "computer.memory": "8 GB de memoria y 1 GB libre en el disco",
   "computer.mouse": "Ratón y teclado",
   free: "Gratis. Nadie puede venderlo.",
@@ -135,7 +135,7 @@ window.spanish = {
   "trailer.large": "Pantalla completa",
   "ways.title": "Dos formas de jugar",
   "ways.text":
-    "Dirige solo la ciudad, o toma el control de cualquier persona y haz tú el trabajo. Cambia cuando quieras.",
+    "Dirige la ciudad desde arriba, o toma el control de cualquier persona y haz tú el trabajo. Cambia cuando quieras.",
   "play.title": "Juega a tu manera",
   "play.text":
     "Planea la ciudad desde arriba o ponte en la piel de cualquiera de sus habitantes. Es el mismo juego, y cambias cuando quieras.",
