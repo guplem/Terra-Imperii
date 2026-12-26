@@ -1634,7 +1634,7 @@
   "setup.neighbor.surprise.help": "El ordenador dirige otra ciudad. Sabrás quiénes son al conocerlos.",
   "setup.skill": "Nivel",
   "setup.skill.Normal": "Normal",
-  "setup.skill.Normal.help": "Planean como un jugador que conoce el juego. No reciben bienes gratis con ninguna habilidad.",
+  "setup.skill.Normal.help": "Planean como un jugador que conoce el juego. No reciben bienes gratis en ningún nivel.",
   "setup.skill.Hard": "Difícil",
   "setup.skill.Hard.help": "Miran algunas estaciones por delante, olvidan poco y crecen rápido.",
   "setup.skill.VeryHard": "Muy difícil",

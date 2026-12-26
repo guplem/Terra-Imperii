@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Game.Saves;
 using Terra.Play.Achievements;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
@@ -73,6 +74,8 @@ internal sealed partial class AchievementPage : HBoxContainer
             column.AddChild(Style.Sentence(line.Text, words, Style.Small, Style.SoftInk));
         }
         column.CustomMinimumSize = new(words, 0);
-        return TipLayer.For(Style.Row(10, new Medal(MedalSize, line.IsDone), column), () => new(line.Name, line.State.Length > 0 ? $"{line.Text}\n{line.State}" : line.Text));
+        var row = Style.Row(10, new Medal(MedalSize, line.IsDone), column);
+        (row.MouseFilter, row.FocusMode) = (MouseFilterEnum.Pass, FocusModeEnum.All);
+        return ChoiceStrip.Explain(row, () => new(line.Name, line.State.Length > 0 ? $"{line.Text}\n{line.State}" : line.Text));
     }
 }

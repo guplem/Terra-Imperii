@@ -26,6 +26,7 @@ internal sealed partial class SetupRow : VBoxContainer
     private readonly StoneButton? _option;
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
+    private readonly Label _problem = null!;
     private readonly Func<string>? _name;
     private int? _room;
 
@@ -70,7 +71,7 @@ internal sealed partial class SetupRow : VBoxContainer
                     Turn(step);
                 }
             };
-            _option.MouseEntered += () => TipLayer.Show(() => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)), _option);
+            ChoiceStrip.Explain(_option, () => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)));
             _flags = Style.Row(5);
             var inside = Style.Quiet(new MarginContainer());
             inside.AddThemeConstantOverride("margin_left", 8);
@@ -84,6 +85,11 @@ internal sealed partial class SetupRow : VBoxContainer
             options = Style.Row(2, Arrow("before", Sign.Left, -1), middle, Arrow("next", Sign.Right, 1));
         }
         AddChild(ChoiceStrip.Line(topic, options, width));
+
+        // It says how many fit, so it needs a whole line.
+        _problem = Style.Paragraph("", width, Style.Small, Style.Bad);
+        _problem.Visible = false;
+        AddChild(_problem);
     }
 
     /// <summary>The player chose another option.</summary>
@@ -107,8 +113,8 @@ internal sealed partial class SetupRow : VBoxContainer
             step.IsActive = option == _setup[_choice.Key];
         }
         _only.Text = _setup.NameOf(_choice, _texts);
-        _whose.Text = problem ?? _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
-        _whose.AddThemeColorOverride("font_color", problem is null ? Style.SoftInk : Style.Bad);
+        _whose.Text = _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
+        (_problem.Text, _problem.Visible) = (problem ?? "", problem is not null);
         _flag?.Flag = flag;
     }
 

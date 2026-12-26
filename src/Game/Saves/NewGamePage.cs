@@ -84,6 +84,16 @@ internal abstract partial class MenuLayer
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
 
         MapStyle? hand = null;
+
+        // The way to the right goes to the chosen step, because Enter would take another one.
+        void Join()
+        {
+            var beside = rows.Except([ofSize]).Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
+            if (beside.IsInsideTree())
+            {
+                cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
+            }
+        }
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
@@ -128,6 +138,7 @@ internal abstract partial class MenuLayer
                 row.Refresh(CityFlag.Of(place));
                 row.Show(place < setup.NeighborCount, map.Room is null || place < map.Room);
             }
+            Join();
         }
         map.Finished += Show;
         rows.ForEach(row => row.Changed += Show);
@@ -160,8 +171,6 @@ internal abstract partial class MenuLayer
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);
-        var beside = rows.Except([ofSize]).Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
-        cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();
 
         // Later than the page, which gives the keyboard to its first button.

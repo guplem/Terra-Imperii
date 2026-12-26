@@ -32,9 +32,26 @@ internal sealed partial class ChoiceStrip : PanelContainer
         step.AddThemeFontOverride("font", ThemeDB.GetDefaultTheme().DefaultFont);
         if (tip is not null)
         {
-            step.MouseEntered += () => TipLayer.Show(step.Disabled && step.Why.Length > 0 ? () => new(step.Why) : tip, step);
+            Explain(step, () => step.Disabled && step.Why.Length > 0 ? new(step.Why) : tip());
         }
         return step;
+    }
+
+    /// <summary>A tip for the mouse and for the keyboard. It stands above or below, so the other choices stay visible.</summary>
+    public static T Explain<T>(T part, Func<Tip> tip)
+        where T : Control
+    {
+        part.MouseEntered += () => TipLayer.Show(tip, part, true);
+        part.MouseExited += () => TipLayer.Show(null, part);
+        part.FocusEntered += () =>
+        {
+            if (MenuLayer.IsByKey)
+            {
+                TipLayer.Show(tip, part, true);
+            }
+        };
+        part.FocusExited += () => TipLayer.Show(null, part);
+        return part;
     }
 
     /// <summary>A line of a page: its topic at the left, and the choice at the right.</summary>
