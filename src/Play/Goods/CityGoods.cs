@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Transport;
 
 namespace Terra.Play.Goods;
@@ -51,6 +52,13 @@ public static class CityGoods
         {
             hands[(int)held.Load] += held.Amount;
             hands[(int)held.Tool] += 1;
+        }
+        foreach (var (_, basket) in world.Ours<Basket>())
+        {
+            foreach (var good in GoodKinds.All)
+            {
+                hands[(int)good] += basket.Held[good];
+            }
         }
         return [.. Enumerable.Range(0, GoodKinds.Count).Select(good => new Holding(stored[good], workshops[good], ground[good], hands[good]))];
     }

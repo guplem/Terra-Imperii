@@ -10,10 +10,10 @@ namespace Terra.Sim.Work;
 /// </summary>
 internal static class LightWork
 {
-    /// <summary>In metres. A longer walk each day is worse than the wrong person.</summary>
+    /// <summary>In cells. A longer walk each day is worse than the wrong person.</summary>
     private const int Wish = 40;
 
-    /// <summary>How much farther this person seems for the job, in metres.</summary>
+    /// <summary>How much farther this person seems for the job, in cells.</summary>
     public static int Reluctance(World world, Entity person, Role role)
     {
         var isLight = role is Role.School or Role.Weaver;

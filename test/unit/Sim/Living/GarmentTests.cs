@@ -81,7 +81,7 @@ public sealed class GarmentTests
         const int villages = 16;
         int Hours(bool hasClothes, int village)
         {
-            var (town, _) = Hamlet(2, 4, (Good.Bread, 80), (Good.Wood, 40), (Good.Tool, 8));
+            var (town, _) = Hamlet(2, 4, (Good.Bread, 200), (Good.Wood, 14), (Good.Tool, 8));
             town.WaitUntil((3 * Day) - 200);
             var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.Tool, 3));
             for (var i = 0; i < 200; i++)

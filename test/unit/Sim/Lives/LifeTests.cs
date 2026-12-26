@@ -42,13 +42,13 @@ public sealed class LifeTests
         var news = town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.Wedding).Component;
         Assert.Equal((woman.Id, 1), (news.Place, news.Count));
 
-        // A family that comes can have a child too.
+        // The wood is enough for the fire of this home, and too little for a new family: only this couple can have a child.
         for (var i = 0; !EventsOf(town, woman).Contains(LifeEvent.HadChild); i++)
         {
             Assert.True(i < 12 * Day);
             if (i % 600 == 0)
             {
-                town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
+                town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 5))));
             }
             town.World.Set(woman, new Mood(10, MoodReasons.None));
             town.World.Set(man, new Mood(10, MoodReasons.None));

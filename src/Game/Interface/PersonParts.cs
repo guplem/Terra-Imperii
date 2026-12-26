@@ -7,6 +7,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
@@ -42,9 +43,11 @@ internal sealed partial class SelectionPanel
                 return;
             }
             var cart = Carriers.Led(World, entity) is { } led && World.TryGet<Carrier>(led, out var its) ? its : null;
-            var (good, amount) = cart is null ? (hands.Load, hands.Amount) : (cart.Load, cart.Amount);
+            var basket = Basket.Of(World, entity);
+            var isBasket = cart is null && basket.Total > 0;
+            var (good, amount) = isBasket ? (GoodKinds.All.First(kind => basket[kind] > 0), 0) : cart is null ? (hands.Load, hands.Amount) : (cart.Load, cart.Amount);
             var most = Body.MostWeight(citizen, World.Now);
-            var now = $"{hands}|{cart}|{most}";
+            var now = $"{hands}|{basket}|{cart}|{most}";
             if (now == before)
             {
                 return;
@@ -53,13 +56,13 @@ internal sealed partial class SelectionPanel
             Style.Clear(slots);
 
             // Who pulls a cart has the load there, and the cart takes the place of the tool.
-            var load = good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];
+            var load = isBasket ? KeeperWords.Units(Texts, basket) : good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];
             var tool = cart is not null ? Texts["now.cart"] : hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
             slots.AddChild(TipLayer.For(new Tile(good == Good.None ? null : _studio.Of(good), side: Slot) { Name = "Load" }, () => new(TopBar.Capital(load), Texts[cart is null ? "hands.load.help" : "hands.cart.help"])));
             slots.AddChild(TipLayer.For(new Tile(cart is not null ? _studio.OfCart() : hands.Tool == Good.None ? null : _studio.Of(hands.Tool), side: Slot) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
             text.Text = TopBar.Capital(load);
             text.AddThemeColorOverride("font_color", good == Good.None ? Style.SoftInk : Style.Ink);
-            weight.Text = cart is null ? Texts["hands.weight", hands.Weight, most] : Texts["hands.on-cart"];
+            weight.Text = cart is null ? Texts["hands.weight", hands.Weight + Basket.WeightOf(basket), most] : Texts["hands.on-cart"];
         });
         return Titled("hands.title", Style.Row(Style.Near, slots, Style.Column(0, text, weight)));
     }

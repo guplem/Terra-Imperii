@@ -93,6 +93,10 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
                 : errand.Good == Good.Wood && world.Has<Household>(into) && Clock.IsWinter(world.Now) && !Hearth.IsLit(world, into) ? texts["then.fire"]
                 : "";
         }
+        if (errand.Kind == ErrandKind.Fetch)
+        {
+            return errand.From != 0 ? texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)] : "";
+        }
         if (errand.Kind == ErrandKind.Gather)
         {
             return world.TryGet<Wild>(new(errand.To), out var source) && WildWords.PlaceFor(world, source.Kind.Good, world.Get<Position>(new(errand.To))!) is { } place
