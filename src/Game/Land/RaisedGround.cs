@@ -8,15 +8,19 @@ internal sealed class RaisedGround
 {
     private const float Cell = SimLand.CellSize / 1000f;
 
-    private readonly Dictionary<Cell, List<(int Owner, Func<float, float, float?> HeightAt)>> _grounds = [];
-    private readonly Dictionary<int, Cell[]> _cells = [];
+    private readonly Dictionary<Cell, List<(object Owner, Func<float, float, float?> HeightAt)>> _grounds = [];
+    private readonly Dictionary<object, Cell[]> _cells = [];
 
-    /// <param name="owner">The number of the building.</param>
+    /// <summary>Another number after each change, because a thing can lie on this ground.</summary>
+    public int Changes { get; private set; }
+
+    /// <param name="owner">The building.</param>
     /// <param name="cells">The cells that a part of its ground can cover.</param>
     /// <param name="heightAt">The height at a place in metres, or null beside it.</param>
-    public void Add(int owner, IEnumerable<Cell> cells, Func<float, float, float?> heightAt)
+    public void Add(object owner, IEnumerable<Cell> cells, Func<float, float, float?> heightAt)
     {
         Remove(owner);
+        Changes++;
         foreach (var cell in _cells[owner] = [.. cells])
         {
             if (!_grounds.TryGetValue(cell, out var here))
@@ -27,13 +31,14 @@ internal sealed class RaisedGround
         }
     }
 
-    public void Remove(int owner)
+    public void Remove(object owner)
     {
         if (_cells.Remove(owner, out var cells))
         {
+            Changes++;
             foreach (var cell in cells)
             {
-                _grounds[cell].RemoveAll(ground => ground.Owner == owner);
+                _grounds[cell].RemoveAll(ground => ground.Owner.Equals(owner));
             }
         }
     }

@@ -13,7 +13,7 @@ from mathutils import Matrix, Vector
 from .bar import is_flat, rings_along
 
 # What a floor is made of. The file keeps it in the alpha of the color, and `Buildings/floors.gdshaderinc` draws it.
-PLAIN, EARTH, STONE = 1.0, 0.75, 0.5
+PLAIN, EARTH, STONE, OPEN = 1.0, 0.75, 0.5, 0.25
 
 
 class Face:

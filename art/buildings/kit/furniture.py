@@ -3,7 +3,7 @@
 import math
 
 from . import palette as c
-from .mesh import EARTH, STONE
+from .mesh import EARTH, OPEN, STONE
 
 
 def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=None, gap=0.0, made=STONE):
@@ -43,12 +43,13 @@ def _soft(points, times=2):
 
 
 def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=EARTH):
-    """Beaten earth. In a room, or with soft=0 inside walls, it is a floor and ends exactly at the points.
+    """Beaten earth. In a room, or with soft=0 inside the walls of a yard, it is a floor and ends exactly at the points.
 
     Under the open sky it is a yard: only its form goes into the file, with some stones at its edge. The game draws the
     trodden earth there, because a plate would look like paper on uneven land. `floor` says it when the usual answer is wrong.
     """
     r, rough = part.rng, 0.03 if soft else 0.0
+    made = OPEN if made == EARTH and not part.inside else made
     is_floor = part.inside or z > 0.1 or (soft == 0 and not part.site) if floor is None else floor
     points = [tuple(p) for p in _soft(points, soft)]
     x, y = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)

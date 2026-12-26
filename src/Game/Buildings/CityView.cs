@@ -83,7 +83,6 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     {
         foreach (var gone in _views.Keys.Where(id => !world.Has<Building>(new(id))).ToList())
         {
-            land.Raised.Remove(gone);
             if (_isVeiled && _views[gone].IsForeign && !_watched.Contains(gone))
             {
                 _views[gone].BecomeForgotten();
@@ -124,7 +123,10 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                     view.BecomeFound();
                 }
                 AddChild(view);
-                land.Raised.Add(entity.Id, view.Ground.Cells, view.Ground.HeightAt);
+                land.Raised.Add(view, view.Ground.Cells, view.Ground.HeightAt);
+
+                // A building that people take down keeps its ground until the player does not see it anymore.
+                view.TreeExited += () => land.Raised.Remove(view);
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst && !world.IsForeign(entity.Id))
                 {

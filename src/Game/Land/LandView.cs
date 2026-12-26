@@ -76,11 +76,21 @@ public sealed partial class LandView : Node3D
     /// <summary>What a foot stands on: the ground, the earth or the base of a building, the bed of a canal, or the floor of a bridge.</summary>
     public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? Mathf.Max(_ditches.FloorAt(x, z, _relief.HeightAt(x, z)), Raised.HeightAt(x, z) ?? float.MinValue);
 
+    /// <summary>The same as <see cref="FloorAt"/>, without the holes that people dig. A thing lies on it, and a camera stays over it.</summary>
+    public float GroundAt(float x, float z) => Mathf.Max(_relief.HeightAt(x, z), FloorAt(x, z));
+
     /// <summary>The ground that people heaped up below their buildings.</summary>
     internal RaisedGround Raised { get; } = new();
 
     /// <summary>The ground below the wheels of a cart, for its middle at this place.</summary>
-    public Func<float, float, float> BelowWheels(Vector2 middle) => _ditches.BelowWheels(middle);
+    public Func<float, float, float> BelowWheels(Vector2 middle)
+    {
+        var land = _ditches.BelowWheels(middle);
+        var isOver = Raised.HeightAt(middle.X, middle.Y) is not null;
+
+        // One wheel never jumps up a wall while its cart passes beside it.
+        return (x, z) => land(x, z) is var low && Raised.HeightAt(x, z) is { } high && (isOver || high < low + 0.4f) ? Mathf.Max(low, high) : low;
+    }
 
     /// <summary>The height of the water around a foot, also in a canal. Without water, it is the ground or lower.</summary>
     public float WaterAround(float x, float z) => _ditches.WaterAt(x, z) ?? SurfaceAt(x, z);

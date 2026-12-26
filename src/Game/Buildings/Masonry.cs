@@ -91,10 +91,12 @@ internal static class Masonry
         int At(float x, float away) => sculpt.Add(new Vector3(from.X + (along.X * x), 0.004f, from.Y + (along.Y * x)) + (way * away), Vector3.Up, color);
         color = color.Lerp(Earth with { A = 1 }, Dust);
         var (a, b) = (Mathf.Max(start, 0), Mathf.Min(end, length));
-        var (c, d) = (At(Mathf.Min(b, length - Edge), -Edge), At(Mathf.Max(a, Edge), -Edge));
-        var (e, f) = (At(a, 0), At(b, 0));
-        sculpt.Face(e, f, c);
-        sculpt.Face(e, c, d);
+        List<int> around = [At(a, 0), At(b, 0)];
+        around.AddRange(((float[])[b, length - Edge, Edge, a]).Where(x => x >= a && x <= b).Distinct().Select(x => At(x, -Mathf.Min(Edge, Mathf.Min(x, length - x)))));
+        for (var i = 2; i < around.Count; i++)
+        {
+            sculpt.Face(around[0], around[i - 1], around[i]);
+        }
     }
 
     private static void Block(Sculpt sculpt, Vector2 from, Vector2 along, Vector3 way, float start, float end, float high, float low, float proud, Color color)

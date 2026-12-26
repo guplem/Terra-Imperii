@@ -151,8 +151,8 @@ The land is never flat, and the things around a building need one floor. `Game/B
 
 - **Trodden earth** rises softly from the land to the floor. The first buildings (stage 1) always have it, and all others have it while their land drops less than 0.45 m.
 - **A base of stones** (`Masonry`) carries the other buildings on a slope. Its top is earth, and its edge stones close it on each side.
-- **The feet:** `LandView.FloorAt` knows this ground through `RaisedGround`. Use it for each thing that stands there.
-- **The texture:** `trodden` in `Land/common.gdshaderinc` draws the earth of yards, bases and rooms, so it is one ground. `SiteGroundTests` finds a floor or a foot that goes over the edge, for each building that a player can have.
+- **The feet:** `LandView.FloorAt` knows this ground through `RaisedGround`. Use it for each thing that stands there. `GroundAt` is the same without the holes of a canal. `SiteGround.Beside` moves the goods of builders off the edge.
+- **The texture:** `trodden` in `Land/common.gdshaderinc` draws the earth of yards, bases and rooms, so it is one ground. `SiteGroundTests` finds a floor or a foot lower than 0.25 m that goes over the edge, for each building that a player can have.
 
 ## Bridges and other floors over the ground
 

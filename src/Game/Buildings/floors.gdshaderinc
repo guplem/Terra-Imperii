@@ -13,6 +13,9 @@ vec3 floored(vec3 paint, float made, vec2 across, vec2 down) {
 		vec4 grains = textureGrad(noise_map, place.xz / 0.6, across / 0.6, down / 0.6);
 		return paint * (0.86 + 0.16 * veins.g + 0.12 * grains.r);
 	}
+	if (made < 0.1) {
+		return paint;
+	}
 	vec3 earth = trodden(paint, place.xz, across, down);
 	if (made > 0.6) {
 		// In a room, people sweep the floor.

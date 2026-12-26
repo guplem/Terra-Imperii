@@ -120,6 +120,50 @@ public sealed class SiteGroundTests
         Assert.Null(ground.HeightAt(2, form.Square.End.Y + 0.5f));
     }
 
+    // The usual place of the goods of builders goes a little into the ground.
+    [Theory]
+    [MemberData(nameof(AllBuildings))]
+    public void No_heap_of_the_builders_lies_half_on_the_base(BuildingType type, Civilization builders)
+    {
+        var (model, _, _, stock) = StockPlaceTests.Read(type, builders);
+        var ground = new SiteGround((_, z) => -0.25f * z, Transform3D.Identity, FormOf(type, builders), new ModelPlaces(model.Markers, StockPlaceTests.Read(type, builders).Fit)["Door"].Origin, false);
+        foreach (var (good, _) in StockPlaceTests.Limits(type, builders, true))
+        {
+            var shelf = stock.Of(good, true);
+            var half = Stacks.Half(GoodLooks.Of(good, builders), shelf.Form);
+            var place = ground.Beside(shelf.Place, half).Origin;
+            for (var i = 0; i < 25; i++)
+            {
+                var (x, z) = (place.X + (half.X * ((i % 5 / 2f) - 1)), place.Z + (half.Y * ((i / 5 / 2f) - 1)));
+                Assert.False(ground.HeightAt(x, z) > (-0.25f * z) + 0.3f, $"{good} lies on the edge at {x}, {z}.");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(4.3f, 5.1f)]
+    [InlineData(7.7f, 6.2f)]
+    [InlineData(11.05f, 9.4f)]
+    [InlineData(5.9f, 12.3f)]
+    public void The_edge_stones_never_cover_each_other(float wide, float deep)
+    {
+        var stones = Masonry.Base(new(-wide / 2, -deep / 2, wide, deep), 0, (_, _) => -1);
+        var area = stones.Faces.Chunk(3).Select(face => face.Select(point => stones.Points[point]).ToArray())
+            .Where(face => face.All(point => Mathf.Abs(point.Y - 0.004f) < 0.0005f)).Sum(face => (face[1] - face[0]).Cross(face[2] - face[0]).Length() / 2);
+
+        // The small joints between two stones are open.
+        var ring = (wide * deep) - ((wide - 0.6f) * (deep - 0.6f));
+        Assert.InRange(area, ring * 0.9f, ring * 1.001f);
+    }
+
+    [Fact]
+    public void A_sharp_hill_never_comes_through_the_floor()
+    {
+        // The land has its corners at each two metres, and this corner is a peak.
+        static float Land(float x, float z) => Mathf.Max(0, 1 - (new Vector2(x - 42, z - 60).Length() * 0.5f));
+        Assert.All((bool[])[true, false], isOfEarth => Assert.InRange(new SiteGround(Land, Turned, FormOf(BuildingType.Hut, Civilization.Rome), new(0, 0, 3), isOfEarth).Floor, 1.01f, 1.2f));
+    }
+
     [Fact]
     public void A_foot_finds_the_highest_ground_and_forgets_a_building_that_is_gone()
     {
@@ -129,7 +173,9 @@ public sealed class SiteGroundTests
         Assert.Equal(5, raised.HeightAt(5, 5));
         Assert.Null(raised.HeightAt(7.5f, 5));
         Assert.Null(raised.HeightAt(50, 5));
+        var before = raised.Changes;
         raised.Remove(2);
+        Assert.NotEqual(before, raised.Changes);
         Assert.Equal(3, raised.HeightAt(5, 5));
         raised.Remove(1);
         Assert.Null(raised.HeightAt(5, 5));

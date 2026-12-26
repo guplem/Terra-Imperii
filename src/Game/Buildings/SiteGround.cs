@@ -47,7 +47,7 @@ internal sealed class SiteGround
         (_land, _form, _door) = (land, form, door.X);
         var flat = turned with { Origin = turned.Origin with { Y = 0 } };
         float At(Vector2 place) => HighAt(flat, place);
-        var all = Places(form.Square).ToList();
+        var all = Places(form.Square).Concat(Corners(flat, form.Square)).ToList();
         var own = all.Where(form.Holds).Concat(form.Rim).Select(At).ToList();
         (Floor, Drop) = (own.Max() + OverLand, own.Max() - own.Min());
         IsStone = !isOfEarth && Drop > LeastStone;
@@ -102,8 +102,7 @@ internal sealed class SiteGround
         var at = new Vector2(place.X, place.Z);
         if (IsStone)
         {
-            return _form.Square.HasPoint(at) ? Floor
-                : _steps.Where(step => Mathf.Abs(at.X - _door) < Masonry.HalfStair && at.Y >= step.Near && at.Y < step.Near + Masonry.Tread).Select(step => (float?)(Floor + step.High)).FirstOrDefault();
+            return _form.Square.HasPoint(at) ? Floor : StepAt(at);
         }
         var outside = _form.Outside(at, out var near, out var share);
         if (outside <= 0)
@@ -115,6 +114,58 @@ internal sealed class SiteGround
         var part = outside / Mathf.Lerp(from.DistanceTo(one.Foot), to.DistanceTo(other.Foot), share);
         var low = Mathf.Lerp(one.High, other.High, share);
         return part >= 1 ? null : Floor + (low * (part < Bend ? part / Bend * Fall : Mathf.Lerp(Fall, 1, (part - Bend) / (1 - Bend))));
+    }
+
+    /// <summary>
+    /// The place for the goods of people who build, on the site. A stack cannot lie half on the floor and half on the land,
+    /// so it goes before the ground and beside the steps.
+    /// </summary>
+    /// <param name="stack">The usual place on the site.</param>
+    /// <param name="half">Half of the ground below the stack.</param>
+    public Transform3D Beside(Transform3D stack, Vector2 half)
+    {
+        const float air = 0.1f;
+        const float farthest = 1.8f;
+        var at = stack.Origin;
+        if (_steps.Count > 0 && Mathf.Abs(at.X - _door) < Masonry.HalfStair + half.X + air)
+        {
+            at.X = _door + ((Masonry.HalfStair + half.X + air) * (at.X < _door ? -1 : 1));
+        }
+        while (at.Z < stack.Origin.Z + farthest && IsHigh(at.X - half.X, at.Z - half.Y, at.X + half.X))
+        {
+            at.Z += air;
+        }
+        return stack with { Origin = at };
+    }
+
+    // The ground is much higher than the land at one of these places before the building.
+    private bool IsHigh(float left, float z, float right)
+    {
+        for (var i = 0; i <= 4; i++)
+        {
+            var place = Place * new Vector3(Mathf.Lerp(left, right, i / 4f), 0, z);
+            if (HeightAt(place.X, place.Z) - _land(place.X, place.Z) > 0.2f)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Each foot asks in each picture, so it makes no garbage.
+    private float? StepAt(Vector2 at)
+    {
+        if (Mathf.Abs(at.X - _door) < Masonry.HalfStair)
+        {
+            for (var i = 0; i < _steps.Count; i++)
+            {
+                if (at.Y >= _steps[i].Near && at.Y < _steps[i].Near + Masonry.Tread)
+                {
+                    return Floor + _steps[i].High;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>The trodden earth in the space of the site. The alpha of a color says how far a point is inside, as in `Patch`.</summary>
@@ -163,6 +214,25 @@ internal sealed class SiteGround
     {
         var place = site * new Vector3(at.X, 0, at.Y);
         return _land(place.X, place.Z);
+    }
+
+    // The highest points of the land are at the corners of its flat pieces.
+    private static IEnumerable<Vector2> Corners(Transform3D site, Rect2 ground)
+    {
+        const float cell = SimLand.CellSize / 1000f;
+        var reach = ground.Size.Length();
+        var (middle, back) = (site * new Vector3(ground.GetCenter().X, 0, ground.GetCenter().Y), site.AffineInverse());
+        for (var x = Mathf.Ceil((middle.X - reach) / cell) * cell; x < middle.X + reach; x += cell)
+        {
+            for (var z = Mathf.Ceil((middle.Z - reach) / cell) * cell; z < middle.Z + reach; z += cell)
+            {
+                var place = back * new Vector3(x, 0, z);
+                if (ground.HasPoint(new(place.X, place.Z)))
+                {
+                    yield return new(place.X, place.Z);
+                }
+            }
+        }
     }
 
     private static IEnumerable<Vector2> Places(Rect2 ground)
