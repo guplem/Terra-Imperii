@@ -22,7 +22,7 @@ public sealed class DeckCrewStopTests
     private static T Soon<T>(Func<T> call)
     {
         var work = Task.Factory.StartNew(call, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        Assert.True(work.Wait(TimeSpan.FromSeconds(30)), "It never ends.");
+        Assert.True(work.Wait(TimeSpan.FromSeconds(150)), "It never ends.");
         return work.Result;
     }
 

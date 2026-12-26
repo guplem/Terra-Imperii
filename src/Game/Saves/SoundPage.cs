@@ -25,11 +25,13 @@ internal abstract partial class MenuLayer
             Loudness("Nature", choice => choice.Nature, (choice, loud) => choice with { Nature = loud }, () => Sounds.Play(Sound.Blackbird)),
             Style.Row(
                 Style.Near,
-                new StoneButton("menu.music", Texts["menu.music", IsOn(SoundSwitch.IsMusicOff)], () => Mute("menu.music", SoundSwitch.TurnMusic), Style.Name),
-                new StoneButton("menu.sound", Texts["menu.sound", IsOn(SoundSwitch.IsAllOff)], () => Mute("menu.sound", SoundSwitch.TurnAll), Style.Name)),
-            Help("sounds.help"),
+                Switch("menu.music", SoundSwitch.IsMusicOff, SoundSwitch.TurnMusic),
+                Switch("menu.sound", SoundSwitch.IsAllOff, SoundSwitch.TurnAll)),
         ]);
     }
+
+    private StoneButton Switch(string key, bool isOff, Action turn) =>
+        ChoiceStrip.Explain(new StoneButton(key, Texts[key, IsOn(isOff)], () => Mute(key, turn), Style.Name), () => new(Texts["menu.sounds"], Texts["sounds.help"]));
 
     private static string IsOn(bool isOff) => Texts[isOff ? "menu.off" : "menu.on"];
 
