@@ -36,3 +36,13 @@ click part:NewBringStone
 wait 0.3
 expect part:AskBringStone
 shot asks-bring.png
+# The people come, make the spears, and the line goes away with the last one.
+click TrainingGround
+click part:AskNew
+wait 0.3
+click part:NewMakeSpear
+wait 0.3
+key Space
+speed 8
+until doing:Carve 200
+until part:AskMakeSpear:0 400

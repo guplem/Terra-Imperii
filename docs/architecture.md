@@ -57,6 +57,16 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
 
+## What the player asks a place for
+
+`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls carriers. `BuildingKind.Recipes` says what people can make. A building with one recipe has no list, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that carriers bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
+
+- **Keep** has no number of its own: it is the most of the shelf.
+- **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.
+- **The arms** in the hands of soldiers keep their place, so nobody makes others for them (`AskRules.RoomToMake`).
+
+`Play/Asks/AskRows` makes the lines of the panel, and `Game/Interface/AskTable` draws them. A new workshop with several goods is only a row with several recipes.
+
 ## Pick-up points and carriers
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
@@ -297,7 +307,7 @@ Three rules keep the systems few:
 
 - **Same work, better building:** another type with the same `Role` and a higher `Stage`. See "Add a building".
 - **Same work, other look:** the same type and the same good, with another model and word. Maize is `Grain` with the word and the form of maize.
-- **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipe = ... } }`.
+- **Same work, other way:** the same type, and its entry changes the shared row. This people grinds and cooks in the market: `{ BuildingType.Market, shared => shared with { Jobs = 1, Recipes = [...] } }`.
 - **New work:** a new type with a new `Role`, or a new good. The others do not have it, and their files do not change.
 
 `PeopleKind.FoodChain` finds the roles from the field to the meal in the recipes. The mayor, the goals, the notices and the achievements ask it, and never for a mill or a bakery. `PeopleTests` says what each people needs: a building for each of these roles: home, store, wood, stone, farm, water and road. `test/unit/Sim/Civilizations/MaizePeople.cs` is a whole example.

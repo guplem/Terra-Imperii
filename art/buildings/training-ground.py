@@ -39,7 +39,7 @@ def build(m):
         (2.45, 2.95, 0.03, 166),
         (-0.8, -1.45, 0.03, 90), (0.8, -1.45, 0.03, -90),
         (HORSE[0], HORSE[1] - 0.85, 0.03, 180), (1.9, -4.45, 0.03, 90),
-        *((x, BENCH[1] + 0.72, 0.03, 0) for x in (-4.7, -3.95, -3.2, -2.45)),  # who makes the arms
+        *((x, BENCH[1] + 0.62, 0.03, 0) for x in (-4.7, -3.95, -3.2, -2.45)),  # who makes the arms
     )  # fmt: skip
     m.marker("Store", 0.1, 2.15, 0.03)
     m.marker("StockSpear_1x6x1_blocks2", -4.0, 3.35, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
@@ -194,7 +194,7 @@ def _workbench(b):
     x, y = BENCH
     furniture.table(b, x, y, 0.02, w=2.9, d=0.66, h=0.8, color=c.PALE_WOOD[0])
     top = 0.82
-    for dy, turn in ((-0.24, 1.5), (-0.17, -1.0)):
+    for dy, turn in ((0.14, 1.5), (0.2, -1.0)):
         with b.placed(x - 0.2, y + dy, top + 0.022, turn=turn):
             b.rod((-0.95, 0, 0), (0.95, 0, 0), 0.02, c.PALE_WOOD, sides=6)
     with b.placed(x + 1.1, y - 0.06, top + 0.02, tilt=90, scale=0.6):
