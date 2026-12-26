@@ -26,6 +26,9 @@ public sealed record Goal(string Name, int Count, params Role[] Roles)
     /// <summary>The buildings of this city for these roles, the simplest first. Each one counts.</summary>
     public IReadOnlyList<BuildingType> Types { get; init; } = [];
 
+    /// <summary>Only buildings of this stage or a later one count. A shrine is no answer to a wish for a rich life.</summary>
+    public int LeastStage { get; init; }
+
     /// <summary>Its own text names a role that these people lack, so a general one takes its place.</summary>
     public bool IsGeneral { get; init; }
 }
@@ -47,6 +50,16 @@ public static class Goals
         new("Bakery", 1, Role.Kitchen) { Names = [Role.Mill, Role.Water, Role.Kitchen] },
     ];
 
+    // The first half hour of people who begin with mud and straw. Each one is a good that the next ones need, or a joy.
+    private static readonly Goal[] OfHands =
+    [
+        new("Straw", 1, Role.Gather),
+        new("NewHome", 4, Role.Home),
+        new("Tools", 1, Role.Tools),
+        new("Well", 1, Role.Water),
+        new("Shrine", 1, Role.Temple),
+    ];
+
     private static readonly Goal Well = new("Well", 1, Role.Water);
     private static readonly Goal Quarry = new("Quarry", 1, Role.Stone);
 
@@ -55,7 +68,7 @@ public static class Goals
         // A hut needs no stone, so it comes before the store.
         new("Homes", 5, Role.Home),
         new("Store", 2, Role.Store), new(Winter, 0), new(School, 1, Role.School),
-        new("GoodLife", 1, Role.Temple, Role.Market),
+        new("GoodLife", 1, Role.Temple, Role.Market) { LeastStage = 3 },
     ];
 
     private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> OnAMap = [];
@@ -76,14 +89,14 @@ public static class Goals
         var food = people.FoodChain.Where(role => role != Role.Farm)
             .Select(role => OfFood.FirstOrDefault(goal => goal.Roles.Contains(role)) ?? new($"{people.First(role)}", 1, role) { IsGeneral = true });
         List<Goal> steps = [];
-        foreach (var goal in isStoneFirst ? [Well, Quarry, .. food, .. OfLife] : (Goal[])[Well, .. food, Quarry, .. OfLife])
+        foreach (var goal in (Goal[])[.. people.All(Role.Gather).Count > 0 ? OfHands : [Well], .. isStoneFirst ? [Quarry, .. food] : (Goal[])[.. food, Quarry], .. OfLife])
         {
             Role[] roles = [.. goal.Roles.Where(HasOne)];
 
             // A place that cooks and also makes the life good is one goal and not two.
             if (goal.Name == Winter || (roles.Length > 0 && !steps.Any(step => roles.All(step.Roles.Contains))))
             {
-                steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(people.All)], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
+                steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(role => people.All(role).Where(type => people.Of(type).Stage >= goal.LeastStage))], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
             }
         }
         return steps;
@@ -99,6 +112,9 @@ public static class Goals
 
     public static bool IsWood(World world, int step) => Steps(world)[step].Name == Winter;
 
+    /// <summary>The second half of the first autumn. Nobody begins something new then, because each log is for the winter.</summary>
+    private static bool IsLateAutumn(World world) => world.Now is >= 5 * Calendar.TicksPerDay / 2 and < 3 * Calendar.TicksPerDay;
+
     /// <summary>It is too late for the goal of the wood, but the homes still need their logs more than a school.</summary>
     internal static bool IsFirstWinter(World world) => world.Now is >= 3 * Calendar.TicksPerDay and < Calendar.TicksPerYear;
 
@@ -110,6 +126,7 @@ public static class Goals
     /// </summary>
     internal static bool IsLater(World world, int step) => Steps(world)[step] is { Types.Count: > 0 } goal
         && ((goal.Name == School && world.Now < Calendar.TicksPerDay)
+            || (IsLateAutumn(world) && Sites(world, goal).Length == 0)
             || goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown));
 
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
@@ -147,7 +164,7 @@ public static class Goals
     }
 
     private static (Entity Entity, Building Component)[] Sites(World world, Goal goal) =>
-        [.. world.Ours<Building>().Where(item => goal.Roles.Contains(item.Component.Role) && world.Has<Site>(item.Entity))];
+        [.. world.Ours<Building>().Where(item => Counts(goal, item.Component) && world.Has<Site>(item.Entity))];
 
     /// <summary>What the player should do now for this goal: place it, wait for it, or bring people to it.</summary>
     public static string Words(World world, Texts texts, int step)
@@ -159,15 +176,17 @@ public static class Goals
             var camps = world.Ours<Building>().Where(item => item.Component.Role == Role.Wood).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
-            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world)];
+            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world), texts.PathTo(Culture.PeopleOf(world).First(Role.Wood))];
         }
         var sites = Sites(world, goal);
         if (sites.Length == 0)
         {
             // With only the market learned, the text must not send the player to a temple that is closed.
             var people = Culture.PeopleOf(world);
-            BuildingType[] open = [.. goal.Names.Select(people.First).Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
-            return goal.IsGeneral ? General(texts, [.. goal.Roles.Select(people.First)]) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open) : texts[$"goal.{goal.Name}", goal.Count, Ready(world, goal)];
+            BuildingType First(Role role) => goal.Types.FirstOrDefault(type => BuildingKinds.RoleOf(type) == role, people.First(role));
+            BuildingType[] open = [.. goal.Names.Select(First).Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
+            return goal.IsGeneral ? General(texts, [.. goal.Roles.Select(First)]) : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open)
+                : texts[$"goal.{goal.Name}", [goal.Count, Ready(world, goal), .. goal.Roles.Select(role => texts.PathTo(First(role)))]];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
@@ -200,8 +219,7 @@ public static class Goals
     // Any of these buildings, with the page of the menu and the key of the first one.
     private static string General(Texts texts, BuildingType[] types)
     {
-        var isLater = BuildMenu.Pages[0].Entries.All(entry => entry.Design != types[0]);
-        return texts[isLater ? "goal.general.later" : "goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.KeyOf(KeyActions.Of(types[0])!)];
+        return texts["goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.PathTo(types[0])];
     }
 
     /// <summary>How much of the goal is done, from 0 to 1.</summary>
@@ -216,7 +234,10 @@ public static class Goals
         Math.Max(0, Pantry.Wood(world) - world.Ours<Site>().Sum(item => Storage.Room(world, item.Entity, Good.Wood)));
 
     private static int Ready(World world, Goal goal) =>
-        world.Ours<Building>().Count(item => goal.Roles.Contains(item.Component.Role) && Storage.IsReady(world, item.Entity));
+        world.Ours<Building>().Count(item => Counts(goal, item.Component) && Storage.IsReady(world, item.Entity));
+
+    // What the city learned from others counts too, so this asks for the role and not for a building of the own people.
+    private static bool Counts(Goal goal, Building building) => goal.Roles.Contains(building.Role) && building.Kind.Stage >= goal.LeastStage;
 }
 
 /// <summary>

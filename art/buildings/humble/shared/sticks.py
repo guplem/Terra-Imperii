@@ -28,7 +28,7 @@ def fork(part, x, y, top, size=0.085, turn=0.0, color=None, bend=0.03):
     dx, dy = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     for side in (-1, 1):
         a = (x, y, top - 0.12)
-        part.bar([a, (x + dx * side * 0.12, y + dy * side * 0.12, top + 0.02), (x + dx * side * 0.14, y + dy * side * 0.14, top + 0.17)], [size * 0.75, size * 0.6, size * 0.45], color or c.BARK, sides=5)
+        part.bar([a, (x + dx * side * 0.12, y + dy * side * 0.12, top + 0.0), (x + dx * side * 0.135, y + dy * side * 0.135, top + 0.09)], [size * 0.75, size * 0.6, size * 0.45], color or c.BARK, sides=5)
 
 
 def tie(part, place, way, size, turns=3):
@@ -64,4 +64,4 @@ def stones(part, spots, size=0.3, color=None):
     r = part.rng
     for spot in spots:
         big = (spot[2] if len(spot) > 2 else size) * r.uniform(0.85, 1.15)
-        part.lump(spot[0], spot[1], -0.03, (big, big * r.uniform(0.75, 1), big * 0.62), color or p.FIELD_STONE, sides=6, small=True)
+        part.lump(spot[0], spot[1], -0.03, (big, big * r.uniform(0.75, 1), big * 0.62), color or p.FIELD_STONE, sides=7, rough=0.1, smooth=big > 0.35)

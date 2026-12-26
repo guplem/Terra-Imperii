@@ -7,7 +7,7 @@ from kit import furniture, palette as c, stages
 from shared import palette as p, sticks, straw, yard
 
 Y = 1.55  # the figure
-H = 1.95
+H = 2.28
 
 
 def roof(part):
@@ -76,17 +76,23 @@ def _frame(b, beams=True):
 
 
 def _figure(b):
+    # It is as tall as a person on its stone, so its face shows below the straw.
+    with b.placed(0, Y * (1 - 1.06), 0, scale=1.06):
+        _carved(b)
+
+
+def _carved(b):
     """A trunk with a face: a calm brow, a long nose, and hands on the belly. Red earth colors its cheeks."""
     b.lump(0, Y, -0.03, (1.05, 0.85, 0.3), p.FIELD_STONE, sides=9, rough=0.1)
-    b.lathe(0, Y, 0.2, [(0.24, 0), (0.225, 0.5), (0.25, 0.8), (0.155, 0.94), (0.19, 1.05), (0.2, 1.25), (0.15, 1.4), (0.05, 1.46)], c.DARK_WOOD[1], sides=10, wobble=0.02)
+    b.lathe(0, Y, 0.2, [(0.24, 0), (0.225, 0.5), (0.25, 0.8), (0.155, 0.94), (0.19, 1.05), (0.2, 1.25), (0.15, 1.4), (0.05, 1.46)], c.WOOD[2], sides=10, wobble=0.02)
     y = Y - 0.19
-    b.box(0, y + 0.0, 1.26, 0.055, 0.07, 0.17, c.WOOD, bevel=0.0, bottom=True)
-    b.box(0, y - 0.0, 1.425, 0.25, 0.06, 0.04, c.WOOD, bevel=0.0, bottom=True)
+    b.box(0, y + 0.0, 1.26, 0.055, 0.07, 0.17, c.PALE_WOOD, bevel=0.0, bottom=True)
+    b.box(0, y - 0.0, 1.425, 0.25, 0.06, 0.04, c.DARK_WOOD, bevel=0.0, bottom=True)
     b.box(0, y + 0.02, 1.2, 0.11, 0.04, 0.022, c.SOOT, bevel=0.0, bottom=True)
     for s in (-1, 1):
         b.box(s * 0.072, y + 0.012, 1.36, 0.05, 0.04, 0.03, p.LIME, bevel=0.0, bottom=True)
         b.box(s * 0.1, y + 0.03, 1.27, 0.06, 0.04, 0.05, p.OCHRE_RED, bevel=0.0, bottom=True)
-        b.bar([(s * 0.23, Y - 0.02, 1.02), (s * 0.27, Y - 0.12, 0.8), (s * 0.06, Y - 0.27, 0.72)], [0.05, 0.048, 0.04], c.WOOD, sides=5)
+        b.bar([(s * 0.23, Y - 0.02, 1.02), (s * 0.27, Y - 0.12, 0.8), (s * 0.06, Y - 0.27, 0.72)], [0.05, 0.048, 0.04], c.PALE_WOOD, sides=5)
     # A crown of leaves.
     b.bar([(math.cos(a) * 0.185, Y + math.sin(a) * 0.185, 1.52) for a in (math.tau * k / 9 for k in range(9))], [0.04, 0.055, 0.045] * 3, c.LEAF[1], sides=5, closed=True)
 

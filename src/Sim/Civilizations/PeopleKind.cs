@@ -26,6 +26,19 @@ public sealed class BuildingList : IEnumerable<BuildingType>
     internal BuildingKind? Find(BuildingType type) => _kinds.GetValueOrDefault(type);
 }
 
+/// <summary>
+/// What the first people of a city bring with them. The homes, the store and the farm of the first village are always the
+/// simplest ones of the people.
+/// </summary>
+/// <param name="inTheStore">The goods in the first store.</param>
+public sealed class FirstGoods(Amounts inTheStore)
+{
+    public Amounts InTheStore => inTheStore;
+
+    /// <summary>The food in each of the first homes.</summary>
+    public Amounts InEachHome { get; init; } = Amounts.Empty;
+}
+
 /// <summary>One people as the rules see it. It is data: its look and its words are in <c>Terra.Play.Civilizations</c>.</summary>
 public sealed class PeopleKind
 {
@@ -73,6 +86,14 @@ public sealed class PeopleKind
 
     /// <summary>What they can find alone. A piece that is not here comes only from another city.</summary>
     public IReadOnlyList<BookRow> Book { get; }
+
+    /// <summary>
+    /// The goods of the first day. Without a row of its own, a people has stone for a well and for the way from the grain to the
+    /// bread, also on a land where nobody finds a place for a quarry. The tools are the least that starts the work: people make
+    /// all others. A good that they cannot use stays away.
+    /// </summary>
+    public FirstGoods Start { get; init; } = new(Amounts.Of(
+        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)));
 
     /// <summary>Where they go in their free time.</summary>
     public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;

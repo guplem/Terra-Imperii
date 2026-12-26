@@ -6,6 +6,7 @@ from kit import palette as c, stages
 
 from shared import palette as p, sticks, straw, yard
 
+DEEP = tuple(v * 0.62 for v in c.WATER)  # the water is far down, in the shade
 R = 0.82
 H = 1.95
 
@@ -57,10 +58,10 @@ def _ring(b):
             a = math.tau * (k + row * 0.5) / count + r.uniform(-0.06, 0.06)
             wide = size * r.uniform(0.9, 1.12)
             with b.placed(math.cos(a) * R, math.sin(a) * R, z, turn=math.degrees(a) + 90):
-                b.lump(0, 0, 0, (wide, wide * 0.8, 0.34 * r.uniform(0.92, 1.1)), p.FIELD_STONE, sides=7, small=True)
+                b.lump(0, 0, 0, (wide, wide * 0.8, 0.34 * r.uniform(0.92, 1.1)), p.FIELD_STONE, sides=7, rough=0.09, smooth=True)
     b.lathe(0, 0, 0.0, [(0.72, 0.0), (0.7, 0.42)], p.WET, sides=12, top=False)
     b.lathe(0, 0, 0.0, [(0.62, 0.42), (0.62, 0.05)][::-1], p.WET, sides=12, top=False)
-    b.lathe(0, 0, 0.2, [(0.66, 0), (0.05, 0.004)], c.WATER, sides=12)
+    b.lathe(0, 0, 0.06, [(0.66, 0), (0.05, 0.004)], DEEP, sides=12)
 
 
 def _posts(b):
@@ -88,10 +89,10 @@ def _bucket(b, x, y, z):
 
 def _hat(part):
     with part.placed(0, 0.1, 0):
-        thatch = straw.Roof(part, 1.15, 0.72, H + 0.12, 0.72, eave=0.3, ridge=0.4, points=30, layers=3, power=0.62, sag=0.04)
+        thatch = straw.Roof(part, 1.15, 0.72, H + 0.22, 0.72, eave=0.34, ridge=0.4, points=30, layers=3, power=0.62, sag=0.04)
         thatch.draw()
         for x in (-0.85, 0.85):
-            sticks.branch(part, (x, -0.8, H + 0.0), (x, 0.8, H + 0.02), 0.045, c.WOOD, bend=0.01, sides=5, parts=2)
+            sticks.branch(part, (x, -0.8, H + 0.1), (x, 0.8, H + 0.1), 0.045, c.WOOD, bend=0.01, sides=5, parts=2)
 
 
 def _around(b):

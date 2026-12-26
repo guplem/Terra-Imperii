@@ -10,9 +10,15 @@ from . import palette as p, sticks
 def bare_ground(b, points, z=0.02, pebbles=6, keep=()):
     """A soft patch of earth. The pebbles stay away from the places in `keep`: (x, y, radius)."""
     line = [tuple(q) for q in furniture._soft(points)]
-    furniture.ground(b, line, z, soft=0, rings=2)
     r = b.rng
     x, y = sum(q[0] for q in line) / len(line), sum(q[1] for q in line) / len(line)
+    tone, before = b.pick(c.EARTH, 0.0), None
+    for k, high in ((1.0, 0.004), (0.9, z), (0.45, z), (0.0, z)):  # a thin edge, so no line of shadow shows around it
+        now = [(x + (q[0] - x) * k * r.uniform(0.98, 1.02), y + (q[1] - y) * k * r.uniform(0.98, 1.02), high) for q in line]
+        for i in range(len(line) if before else 0):
+            j = (i + 1) % len(line)
+            b.face([before[i], before[j], now[j], now[i]] if k else [before[i], before[j], (x, y, z)], b.pick(tone, 0.008))
+        before = now
     for _ in range(pebbles * 4):
         q, k, size = r.choice(line), r.uniform(0.55, 0.97), r.uniform(0.08, 0.17)
         spot = (x + (q[0] - x) * k, y + (q[1] - y) * k)

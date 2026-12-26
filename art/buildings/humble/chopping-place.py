@@ -84,14 +84,14 @@ def _leaves(part):
             # Bark is bent as it was around the trunk.
             rings = [[(x + u * half, y, _z(y) + lift * (1.5 if y == a else 1) + bend) for u, bend in ((-1, 0.0), (0, 0.07), (1, 0.0), (0.0, 0.03))] for y in (a, b)]
             part.loft(rings, lambda ring, side, shade=shade: shade if side < 2 else tuple(v * 0.7 for v in shade), smooth=False, bottom=True)
-    for k in range(15):
+    for k in range(17):
         x, y = r.uniform(X0 - 0.1, X1 + 0.1), top + (end - top) * (0.12 + 0.8 * (k % 5) / 4) + r.uniform(-0.1, 0.1)
-        with part.placed(x, y, _z(y) + 0.06, turn=r.uniform(-30, 30), tilt=0):
+        with part.placed(x, y, _z(y) + 0.13, turn=r.uniform(-30, 30), tilt=0):
             with part.placed(roll=0, tilt=math.degrees(math.atan(slope))):
-                part.lump(0, 0, 0, (r.uniform(0.5, 0.75), r.uniform(0.5, 0.8), 0.2), c.LEAF if k % 4 else p.MOSS, sides=7, rough=0.3, small=True)
+                part.lump(0, 0, 0, (r.uniform(0.6, 0.85), r.uniform(0.6, 0.9), 0.2), c.LEAF if k % 4 else p.MOSS, sides=7, rough=0.3, small=True)
     # Two poles hold the leaves in the wind.
     for y in (1.0, 2.0):
-        sticks.branch(part, (X0 - 0.35, y, _z(y) + 0.24), (X1 + 0.35, y, _z(y) + 0.25), 0.04, c.BARK, bend=0.012, sides=5)
+        sticks.branch(part, (X0 - 0.35, y, _z(y) + 0.3), (X1 + 0.35, y, _z(y) + 0.31), 0.04, c.BARK, bend=0.012, sides=5)
 
 
 def _trunk(b):
@@ -124,10 +124,8 @@ def _things(b, i):
     # A dry bed of leaves for the noon rest, a bag of hide, and wood for the fire in the corner.
     i.lump(-1.75, 1.45, 0.02, (1.25, 1.0, 0.16), p.OLD, sides=9, rough=0.14)
     i.box(-1.75, 1.5, 0.12, 0.8, 0.6, 0.06, p.HIDE, bevel=0.03, jitter=0.04)
-    i.lathe(-2.35, 0.55, H_BAG, [(0.05, 0), (0.13, 0.08), (0.11, 0.24), (0.04, 0.32)], p.HIDE, sides=7)
+    i.lathe(-2.35, 0.55, 1.2, [(0.05, 0), (0.13, 0.08), (0.11, 0.24), (0.04, 0.32)], p.HIDE, sides=7)
     i.box(-0.75, 1.25, 0.02, 0.5, 1.05, 0.03, p.OLD, bevel=0.0)
     for k in range(4):
         b.rod((-2.4 + k * 0.02, -0.15 + k * 0.17, 0.09), (-1.85 + k * 0.03, -0.1 + k * 0.17, 0.09), 0.07, c.BARK, sides=6, end_color=c.PALE_WOOD)
 
-
-H_BAG = 1.2

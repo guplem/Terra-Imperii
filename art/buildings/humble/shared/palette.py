@@ -18,5 +18,5 @@ ROPE = rgb("C9AE78")
 HIDE = [rgb(code) for code in ("9C6B44", "86583A", "B1825A")]
 LIME = rgb("EDE3CC")  # white earth, for the signs that a hand paints on the mud
 OCHRE_RED = rgb("A8492F")
-FIELD_STONE = [rgb(code) for code in ("B9AC95", "A79A85", "C6BAA3", "998D7B")]
+FIELD_STONE = [rgb(code) for code in ("C2B296", "B3A387", "CFC0A4", "A5957B")]
 FLINT = [rgb(code) for code in ("77706A", "8A8178", "635C58")]

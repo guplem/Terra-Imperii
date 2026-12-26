@@ -28,6 +28,13 @@ public enum BuildingType : byte
     Footbridge,
     GatherersCamp,
     ToolBench,
+
+    // The first stage of Rome: mud, branches and straw.
+    Shelter,
+    FieldChest,
+    ChoppingPlace,
+    DugWell,
+    Shrine,
 }
 
 /// <summary>
@@ -175,6 +182,12 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>For a store: the most units of each good.</summary>
     public int ShelfLimit { get; init; }
 
+    /// <summary>For a store: the most units of a good that builders use. With 0, it is the same as for the others.</summary>
+    public int BuildersShelfLimit { get; init; }
+
+    /// <summary>For a store: the most units of this good. A place for logs is only free ground, but food needs a dry floor.</summary>
+    public int ShelfLimitOf(Good good) => BuildersShelfLimit > 0 && GoodKinds.Of(good).Group == GoodGroup.Building ? BuildersShelfLimit : ShelfLimit;
+
     /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
     public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
 
@@ -209,7 +222,7 @@ public static class BuildingKinds
         new(5, 4, Amounts.Of((Good.Wood, 4)), 30_000, 3_000)
         {
             Role = Role.Wood,
-            Stage = 1,
+            Stage = 2,
             Jobs = 3,
             Skill = Skill.Woodcutting,
             Tool = ToolUse.Axe,
@@ -343,6 +356,48 @@ public static class BuildingKinds
             Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools)],
             OutputLimit = 4,
         },
+        // Shelter: a long roof of straw on forked trunks. The logs and the stones lie beside it.
+        new(5, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4)), 45_000, 2_500)
+        {
+            Role = Role.Store,
+            Stage = 1,
+            Jobs = 2,
+            ShelfLimit = 30,
+            BuildersShelfLimit = 80,
+        },
+        // FieldChest: a chest of woven sticks beside the field
+        new(3, 3, Amounts.Of((Good.Wood, 2)), 15_000, 2_500)
+        {
+            Role = Role.Farm,
+            Stage = 1,
+            Jobs = 2,
+            Skill = Skill.Farming,
+            Tool = ToolUse.Field,
+            Gathers = Good.Grain,
+            OutputLimit = 15,
+        },
+        // ChoppingPlace: a block, a trunk on crossed branches, and a roof of bark
+        new(3, 3, Amounts.Of((Good.Wood, 2)), 15_000, 3_000)
+        {
+            Role = Role.Wood,
+            Stage = 1,
+            Jobs = 2,
+            Skill = Skill.Woodcutting,
+            Tool = ToolUse.Axe,
+            Gathers = Good.Wood,
+            OutputLimit = 20,
+        },
+        // DugWell: a hole with a ring of field stones
+        new(2, 2, Amounts.Of((Good.Wood, 2), (Good.Stone, 4)), 40_000, 1_000)
+        {
+            Role = Role.Water,
+            Stage = 1,
+            Jobs = 1,
+            Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000)],
+            OutputLimit = 8,
+        },
+        // Shrine: a figure of oak below a roof of straw, and a stone for the gifts
+        new(4, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4), (Good.Stone, 4)), 60_000, 2_000) { Role = Role.Temple, Stage = 1, Reach = 60 },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

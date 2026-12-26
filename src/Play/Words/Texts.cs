@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Terra.Play.Build;
 using Terra.Play.Keys;
+using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 
 namespace Terra.Play.Words;
@@ -9,7 +11,7 @@ namespace Terra.Play.Words;
 /// <summary>
 /// All the words of the screen in one language. Each language is one file beside this one, and a folder with one more file
 /// for each people. So a new people changes no file of the others. The name of an action, such as
-/// <c>[Build]</c>, becomes the key that the player chose for it.
+/// <c>[Build]</c>, becomes the key that the player chose for it. <c>[ToHut]</c> becomes all keys to the hut in the menu.
 /// </summary>
 public sealed partial class Texts
 {
@@ -62,6 +64,13 @@ public sealed partial class Texts
     /// <summary>The key of an action, as the player reads it.</summary>
     public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
 
+    /// <summary>The keys from the city to this building in the menu, such as "B, Tab, then W".</summary>
+    public string PathTo(BuildingType type) => PathTo(type, name => name);
+
+    // Each page of the menu is one more key.
+    private string PathTo(BuildingType type, Func<string, string> safe) =>
+        WithKeys(Find($"menu.path.{BuildMenu.PageWith(type)}")!, safe).Replace("{0}", safe(KeyOf(KeyActions.Of(type)!)), StringComparison.Ordinal);
+
     /// <summary>The name of a key, as the player reads it.</summary>
     public string NameOf(string key) => KeyNames.Shown(this, key, Printed);
 
@@ -81,7 +90,8 @@ public sealed partial class Texts
     private static partial Regex Name();
 
     private string WithKeys(string text, Func<string, string> safe) => !text.Contains('[', StringComparison.Ordinal) ? text
-        : Name().Replace(text, match => KeyActions.Named(match.Groups[1].Value) is { } action ? safe(KeyOf(action)) : match.Value);
+        : Name().Replace(text, match => match.Groups[1].Value is var name && KeyActions.Named(name) is { } action ? safe(KeyOf(action))
+            : name.StartsWith("To", StringComparison.Ordinal) && Enum.TryParse<BuildingType>(name[2..], out var type) ? PathTo(type, safe) : match.Value);
 
     /// <summary>The language of a computer, such as "es_ES". Every language that we do not have becomes English.</summary>
     public static string Choose(string locale)

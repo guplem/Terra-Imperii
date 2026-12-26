@@ -9,7 +9,12 @@ internal static class Rome
     public static readonly CivilizationKind Kind = new(
         new Dictionary<BuildingType, string>
         {
-            [BuildingType.Hut] = "hut",
+            [BuildingType.Hut] = "humble/hut",
+            [BuildingType.Shelter] = "humble/shelter",
+            [BuildingType.FieldChest] = "humble/field",
+            [BuildingType.ChoppingPlace] = "humble/chopping-place",
+            [BuildingType.DugWell] = "humble/well",
+            [BuildingType.Shrine] = "humble/shrine",
             [BuildingType.Store] = "store",
             [BuildingType.WoodCamp] = "wood-camp",
             [BuildingType.Quarry] = "quarry",
