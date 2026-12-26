@@ -13,6 +13,7 @@ internal static class Masonry
     private const float Step = 0.24f;
     private const float HighestStep = 0.37f;
     private const float Edge = 0.3f; // the width of the stones at the edge of the floor
+    private const float Dust = 0.22f; // feet carry the earth over them
 
     /// <summary>The way from one step to the next one.</summary>
     public const float Tread = 0.36f;
@@ -75,7 +76,7 @@ internal static class Masonry
                     Block(sculpt, from, along, way, at + 0.02f, end - 0.02f, high - (row == 0 ? -0.004f : 0.015f), low + 0.015f, out1, color);
                     if (row == 0)
                     {
-                        EdgeStone(sculpt, from, along, way, at + 0.02f, end - 0.02f, length, color.Lightened(0.1f));
+                        EdgeStone(sculpt, from, along, way, at + 0.02f, end - 0.02f, length, color);
                     }
                 }
                 at = end;
@@ -88,6 +89,7 @@ internal static class Masonry
     private static void EdgeStone(Sculpt sculpt, Vector2 from, Vector2 along, Vector3 way, float start, float end, float length, Color color)
     {
         int At(float x, float away) => sculpt.Add(new Vector3(from.X + (along.X * x), 0.004f, from.Y + (along.Y * x)) + (way * away), Vector3.Up, color);
+        color = color.Lerp(Earth with { A = 1 }, Dust);
         var (a, b) = (Mathf.Max(start, 0), Mathf.Min(end, length));
         var (c, d) = (At(Mathf.Min(b, length - Edge), -Edge), At(Mathf.Max(a, Edge), -Edge));
         var (e, f) = (At(a, 0), At(b, 0));

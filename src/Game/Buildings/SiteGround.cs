@@ -133,8 +133,11 @@ internal sealed class SiteGround
             var (bend, foot, high, way) = _earth[i];
             var end = foot + (way * End);
             Add(_form.Rim[i], -Under, 1);
-            Add(bend, high * Fall, 1);
-            Add(foot, high, 0.8f);
+
+            // Low earth has a rough edge over the grass or over a field. A high bank has no holes.
+            var bank = Mathf.SmoothStep(0.12f, 0.35f, -high);
+            Add(bend, high * Fall, Mathf.Lerp(0.74f, 1, bank));
+            Add(foot, high, Mathf.Lerp(0.5f, 0.8f, bank));
             Add(end, HighAt(Place, end) - Floor + 0.02f, 0.1f);
         }
         const int rings = 4;
