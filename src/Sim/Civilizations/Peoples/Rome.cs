@@ -28,10 +28,13 @@ internal static class Rome
             BuildingType.Footbridge,
             BuildingType.GatherersCamp,
             BuildingType.ToolBench,
+            BuildingType.Stable,
         ],
 
         // Towns that were neighbors of Rome.
         ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"],
         RomanBook.Rows,
-        CarrierType.HandCart);
+        CarrierType.HandCart,
+        CarrierType.Donkey,
+        CarrierType.OxCart);
 }

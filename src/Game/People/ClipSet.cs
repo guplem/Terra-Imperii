@@ -5,7 +5,7 @@ internal sealed class ClipSet
 {
     // The file has a name such as `CutRightSpear` only where a spear or a bow needs other arms.
     private static readonly string[] Weapons = [string.Empty, "Spear", "Bow"];
-    private static readonly string[] Walks = ["Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull"];
+    private static readonly string[] Walks = ["Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull", "Lead"];
     private readonly Dictionary<string, Clip> _byKind = [];
     private readonly Clip[,] _moves = new Clip[Enum.GetValues<Move>().Length, Weapons.Length];
 

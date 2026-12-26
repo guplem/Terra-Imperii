@@ -78,7 +78,7 @@ public static class Storage
         {
             return GoodKinds.Of(good).Crop is null ? kind.OutputLimit : Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
-        return IsOutput(kind, good) ? kind.OutputLimit : kind.In[good] * Batches;
+        return IsOutput(kind, good) ? kind.OutputLimit : (kind.In[good] * Batches) + kind.Fodder[good];
     }
 
     public static int Room(World world, Entity entity, Good good) =>

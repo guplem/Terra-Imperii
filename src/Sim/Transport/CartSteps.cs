@@ -60,6 +60,12 @@ internal static class CartSteps
     /// <summary>The way home of an empty cart, or null when it is there.</summary>
     private static Act? Park(World world, Ways ways, Entity person, Entity cart, Carrier carrier)
     {
+        if (Yard.Of(world, carrier) is { } yard && ways.For(carrier.Kind.Travel) is var roads && yard.IsFree(world, roads))
+        {
+            var at = world.Get<Position>(person);
+            var next = yard.Next(world, roads, at, world.Get<Position>(cart));
+            return yard.IsAt(at) || !roads.CanReach(world, Cell.Of(at), Cell.Of(next)) ? null : Act.WalkTo(next);
+        }
         if (Rests.IsHome(world, cart, carrier)
             || Rests.Find(world, ways, world.Get<Building>(new(carrier.Home)), carrier.Kind.Travel, cart) is not { } place
             || !ways.For(carrier.Kind.Travel).CanReach(world, Cell.Of(world.Get<Position>(person)), place))

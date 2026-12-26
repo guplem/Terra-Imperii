@@ -87,12 +87,13 @@ public static class Supply
     /// <summary>What a city wants to have of a good for its buildings when each site has its goods, without a choice of the player.</summary>
     public static int Usual(World world, int city, Good good) => ForHomes(world, city, good) + SpareOf(world, city, good);
 
-    // For straw, it is twice what the largest building of these people takes.
+    // For straw, it is twice what the largest building of these people takes, and what the animals eat.
     private static int SpareOf(World world, int city, Good good) => good switch
     {
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
-        _ => 2 * Culture.PeopleOf(world, city).MostCost(good),
+        _ => (2 * Culture.PeopleOf(world, city).MostCost(good))
+            + Ownership.All<Building>(world, city).Sum(item => item.Component.Role == Role.Stable ? item.Component.Kind.Fodder[good] : 0),
     };
 
     // The wood of one winter. It is not a wish of the player, because people die without it.

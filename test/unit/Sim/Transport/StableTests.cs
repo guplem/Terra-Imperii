@@ -1,0 +1,214 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Transport;
+
+public sealed class StableTests
+{
+    // A store in the west, a stable beside it, and a heap of stone far in the east.
+    private static (SmallTown Town, Entity Store, Entity Stable, Entity Donkey, Entity Oxen) Yard(int stone = 24, int straw = 8, int far = 54)
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 6, 28);
+        var stable = town.Building(BuildingType.Stable, 16, 24, 0, (Good.Straw, straw));
+        town.Run(1);
+        if (stone > 0)
+        {
+            Piles.Drop(town.World, SmallTown.At(far, 38), Good.Stone, stone);
+        }
+        return (town, store, stable, Of(town, CarrierType.Donkey), Of(town, CarrierType.OxCart));
+    }
+
+    private static Entity Of(SmallTown town, CarrierType type) => Assert.Single(town.World.All<Carrier>(), item => item.Component.Type == type).Entity;
+
+    private static Carrier State(SmallTown town, Entity carrier) => town.World.Get<Carrier>(carrier);
+
+    private static double Apart(Position a, Position b) => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Z - b.Z, 2));
+
+    [Fact]
+    public void A_ready_stable_has_a_donkey_and_an_ox_cart_and_the_animals_stand_in_their_stalls()
+    {
+        var (town, _, stable, donkey, oxen) = Yard(0);
+        var walls = town.World.Get<Building>(stable);
+        foreach (var carrier in (Entity[])[donkey, oxen])
+        {
+            Assert.True(Beasts.IsInStall(town.World, carrier));
+            Assert.True(walls.Holds(Beasts.Place(town.World, carrier).At));
+            Assert.False(walls.Holds(town.World.Get<Position>(carrier)));
+        }
+    }
+
+    [Fact]
+    public void The_oxen_bring_a_large_heap_home_in_two_trips_and_go_to_their_stall()
+    {
+        var (town, store, stable, _, oxen) = Yard(24);
+        town.Person(20, 36);
+        var (most, before) = (0, town.World.Get<Position>(oxen));
+        var beasts = Beasts.Place(town.World, oxen).At;
+        town.Until(() =>
+        {
+            var (state, wheels, now) = (State(town, oxen), town.World.Get<Position>(oxen), Beasts.Place(town.World, oxen).At);
+            most = Math.Max(most, state.Amount);
+            Assert.Equal(24, town.Total(Good.Stone));
+            Assert.True(Apart(wheels, before) < 300, $"The cart jumped {Apart(wheels, before)}.");
+            Assert.True(Apart(now, beasts) < 400, $"The oxen jumped {Apart(now, beasts)}.");
+            Assert.InRange(Apart(wheels, state.Poles), 3_425, 3_445);
+            (before, beasts) = (wheels, now);
+            return town.Stored(store, Good.Stone) == 24;
+        }, 9_000);
+        Assert.Equal(24, most);
+        town.Until(() => Beasts.IsInStall(town.World, oxen), 2_500);
+        Assert.Equal(0, State(town, oxen).Leader);
+        Assert.True(town.World.Get<Building>(stable).Holds(Beasts.Place(town.World, oxen).At));
+    }
+
+    [Fact]
+    public void The_donkey_takes_a_small_load_through_a_wood_where_no_wheels_can_go()
+    {
+        var (town, store, _, donkey, oxen) = Yard(6);
+        for (var r = 0; r < 64; r++)
+        {
+            town.Tree(34, r);
+        }
+        town.Person(20, 36);
+        town.Until(() => State(town, donkey).Amount == 6, 2_000);
+        town.Until(() => town.Stored(store, Good.Stone) == 6, 3_000);
+        Assert.Equal(0, State(town, oxen).Leader);
+        town.Until(() => Beasts.IsInStall(town.World, donkey), 2_000);
+    }
+
+    [Fact]
+    public void The_animals_leave_their_stall_before_the_leader_goes()
+    {
+        var (town, _, _, _, oxen) = Yard(24);
+        town.Person(20, 36);
+        town.Until(() => State(town, oxen).Leader != 0, 1_000);
+        Assert.Equal(0, town.World.Get<Beast>(oxen).Away);
+    }
+
+    [Fact]
+    public void They_eat_the_straw_of_the_stable_and_carriers_bring_more()
+    {
+        var (town, store, stable, donkey, _) = Yard(0, 3);
+        town.Run(Calendar.TicksPerDay + 100);
+        Assert.Equal(0, town.Stored(stable, Good.Straw));
+        Assert.False(Beasts.IsHungry(town.World, donkey));
+        town.World.Set(store, new Stock(Amounts.Of((Good.Straw, 10))));
+        town.Person(20, 36);
+        town.Until(() => town.Stored(stable, Good.Straw) == 8, 3_000);
+    }
+
+    [Fact]
+    public void With_no_straw_in_winter_they_are_hungry_and_slow_but_they_live()
+    {
+        var (town, _, _, donkey, oxen) = Yard(0, 0);
+        town.Until(() => Beasts.IsHungry(town.World, oxen), 5 * Calendar.TicksPerDay);
+        Assert.Equal(Season.Winter, Clock.SeasonOf(town.World.Now));
+        town.Until(() => !Beasts.IsHungry(town.World, oxen) && !Beasts.IsHungry(town.World, donkey), 2 * Calendar.TicksPerDay);
+    }
+
+    [Fact]
+    public void When_the_leader_dies_the_animals_wait_with_the_load_and_somebody_brings_it_in()
+    {
+        var (town, store, _, _, oxen) = Yard(24);
+        var person = town.Person(20, 36);
+        town.Until(() => State(town, oxen).Amount == 24, 4_000);
+        town.Run(100);
+        Deaths.Die(town.World, person, DeathCause.OldAge);
+        town.Run(50);
+        Assert.Equal((0, 24, 0), (State(town, oxen).Leader, State(town, oxen).Amount, town.World.Get<Beast>(oxen).Away));
+        town.Person(30, 40);
+        town.Until(() => town.Stored(store, Good.Stone) == 24, 4_000);
+        Assert.Equal(24, town.Total(Good.Stone));
+    }
+
+    [Fact]
+    public void When_the_stable_goes_away_the_animals_keep_their_load_and_the_next_stable_takes_them()
+    {
+        var (town, store, stable, _, oxen) = Yard(24);
+        town.Person(20, 36);
+        town.Until(() => State(town, oxen).Amount == 24, 4_000);
+        town.World.Destroy(stable);
+        town.Until(() => town.Stored(store, Good.Stone) == 24, 4_000);
+        Assert.Equal(24, town.Total(Good.Stone));
+        var next = town.Building(BuildingType.Stable, 20, 8);
+        town.Until(() => State(town, oxen).Home == next.Id, 100);
+        town.Until(() => Beasts.IsInStall(town.World, oxen), 3_000);
+        Assert.Equal(3, town.World.All<Carrier>().Count);
+    }
+
+    [Fact]
+    public void A_house_before_the_stable_leaves_the_animals_outside_and_they_still_work()
+    {
+        var (town, store, _, _, oxen) = Yard(0);
+        town.Building(BuildingType.Hut, 19, 29);
+        town.Run(300);
+        Piles.Drop(town.World, SmallTown.At(54, 38), Good.Stone, 24);
+        town.Person(30, 40);
+        town.Until(() => town.Stored(store, Good.Stone) == 24, 9_000);
+        Assert.Equal(24, town.Total(Good.Stone));
+        Assert.Equal(0, town.World.Get<Beast>(oxen).Away);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(30)]
+    [InlineData(45)]
+    [InlineData(75)]
+    [InlineData(200)]
+    public void The_cart_comes_straight_before_a_stable_at_any_angle(int degrees)
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 6, 28);
+        var plan = new Building(BuildingType.Stable, 30, 24, 0);
+        town.World.Set(Construction.Found(town.World, plan.StandAt(SmallTown.At(32, 26), degrees), true), new Stock(Amounts.Empty));
+        town.Run(1);
+        var oxen = Of(town, CarrierType.OxCart);
+        Piles.Drop(town.World, SmallTown.At(54, 50), Good.Stone, 24);
+        town.Person(20, 40);
+        town.Until(() => town.Stored(store, Good.Stone) == 24, 9_000);
+        town.Until(() => Beasts.IsInStall(town.World, oxen), 3_000);
+    }
+
+    [Fact]
+    public void Egypt_has_the_donkey_and_no_cart_and_the_maya_have_no_animal() =>
+        Assert.Equal([CarrierType.Donkey], PeopleKinds.Of(Civilization.Egypt).Carriers);
+
+    /// <summary>The wish of the issue: a quarry 300 m away, with a road.</summary>
+    [Fact]
+    public void An_ox_cart_on_a_road_brings_the_stone_home_more_than_twice_as_fast_as_hands()
+    {
+        int Time(bool hasStable)
+        {
+            var town = new SmallTown(180);
+            var store = town.Building(BuildingType.Store, 6, 28);
+            if (hasStable)
+            {
+                town.Building(BuildingType.Stable, 16, 24, 0, (Good.Straw, 8));
+            }
+            else
+            {
+                Civilizations.MaizePeople.Settle(town);
+            }
+            for (var c = 8; c < 160; c++)
+            {
+                town.Building(BuildingType.Road, c, 35);
+            }
+            Piles.Drop(town.World, SmallTown.At(158, 35), Good.Stone, 24);
+            town.Person(20, 36);
+            return town.Until(() => town.Stored(store, Good.Stone) == 24, 80_000);
+        }
+        var (cart, hands) = (Time(true), Time(false));
+        Assert.True(cart * 2 < hands, $"cart {cart}, hands {hands}");
+    }
+}

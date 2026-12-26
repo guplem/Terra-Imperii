@@ -16,7 +16,7 @@ from moves import daily  # noqa: E402
 CLIPS = daily.clips()
 WALKS = [clip for clip in CLIPS if clip.facts.get("kind") in ("Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull")]
 BRISK = [clip for clip in CLIPS if clip.facts.get("kind", "").startswith("Brisk")]
-STANDS = [clip for clip in CLIPS if clip.facts.get("kind", clip.name) in ("Idle", "IdleFold", "Talk", "IdleTool", "HoldArms", "HoldShoulder", "HoldPoles")]
+STANDS = [clip for clip in CLIPS if clip.facts.get("kind", clip.name) in ("Idle", "IdleFold", "Talk", "IdleTool", "HoldArms", "HoldShoulder", "HoldPoles", "HoldRope")]
 
 
 def figure(clip):

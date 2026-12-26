@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -34,6 +35,10 @@ public sealed class TransportSystem(Ways ways) : ISystem
         foreach (var (entity, carrier) in world.All<Carrier>())
         {
             var leader = new Entity(carrier.Leader);
+            if (world.TryGet<Beast>(entity, out var beast) && Tend(world, entity, carrier, beast))
+            {
+                continue;
+            }
             if (carrier.Leader == 0)
             {
                 MakeRoom(world, entity, carrier);
@@ -44,10 +49,61 @@ public sealed class TransportSystem(Ways ways) : ISystem
             }
             else if (world.Get<Position>(leader) is var at && at != carrier.Poles)
             {
-                world.Set(entity, Hitch.Behind(world, ways.For(carrier.Kind.Travel), world.Get<Position>(entity), at, carrier.Kind.Pole));
+                world.Set(entity, Hitch.Behind(world, ways.For(carrier.Kind.Travel), world.Get<Position>(entity), carrier.Poles, at, carrier.Kind));
                 world.Set(entity, carrier with { Poles = at });
             }
         }
+    }
+
+    // The animals go to their stall when nobody leads them, and back when somebody comes for them. It is true when nothing
+    // else can move the carrier in this tick.
+    private bool Tend(World world, Entity entity, Carrier carrier, Beast beast)
+    {
+        var wheels = world.Get<Position>(entity);
+        if (carrier.Leader != 0 || Yard.Of(world, carrier) is not { } yard || !yard.IsFree(world, ways.For(carrier.Kind.Travel)))
+        {
+            if (beast.Away > 0)
+            {
+                world.Set(entity, beast with { Away = Math.Max(0, beast.Away - Beasts.Step) });
+            }
+            return false;
+        }
+        if (!yard.Holds(wheels, carrier.Poles))
+        {
+            if (!yard.IsAlmost(wheels, carrier.Poles))
+            {
+                return false;
+            }
+            // The animals are still below the yoke and put the cart straight.
+            world.Set(entity, Toward(wheels, yard.Wheels));
+            world.Set(entity, carrier with { Poles = Toward(carrier.Poles, yard.Leader) });
+            return true;
+        }
+        var away = IsCalled(world, entity) ? Math.Max(0, beast.Away - Beasts.Step) : Math.Min(yard.Length, beast.Away + Beasts.Step);
+        if (away != beast.Away)
+        {
+            world.Set(entity, beast with { Away = away });
+        }
+        else if (away == yard.Length && world.Now % Interval == 0)
+        {
+            Beasts.Eat(world, entity, carrier, beast);
+        }
+        return true;
+    }
+
+    private static Position Toward(Position from, Position to) => Reach.Near(from, to, Push) ? to : Hitch.Toward(from, to, Push);
+
+    private static bool IsCalled(World world, Entity carrier)
+    {
+        var all = world.All<Doing>();
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].Component.Act is { Deed: Deed.TakePoles } act && act.Target == carrier.Id)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Each ready building of the row has one. A carrier whose home is gone is the first choice.
@@ -69,7 +125,13 @@ public sealed class TransportSystem(Ways ways) : ISystem
                     return;
                 }
             }
-            if (Rests.Find(world, ways, building, kind.Travel) is { } place)
+            if (Yard.Of(building, kind) is { } yard && yard.IsFree(world, ways.For(kind.Travel)))
+            {
+                // The animals live in the stable from its first day, as the sheep in their fold.
+                var beast = Create(world, city, type, entity, yard.Wheels, yard.Leader);
+                world.Set(beast, world.Get<Beast>(beast) with { Away = yard.Length });
+            }
+            else if (Rests.Find(world, ways, building, kind.Travel) is { } place)
             {
                 Create(world, city, type, entity, building, place);
             }
@@ -85,10 +147,20 @@ public sealed class TransportSystem(Ways ways) : ISystem
     {
         var (east, south) = (building.Entrance.C - place.C, building.Entrance.R - place.R);
         var toDoor = Math.Abs(east) >= Math.Abs(south) ? new Cell(place.C + Math.Sign(east), place.R) : new Cell(place.C, place.R + Math.Sign(south));
+        Create(world, city, type, home, Hitch.Follow(toDoor.Center, place.Center, CarrierKinds.Of(type).Apart), place.Center);
+    }
+
+    private static Entity Create(World world, int city, CarrierType type, Entity home, Position wheels, Position poles)
+    {
         var entity = world.Create();
-        world.Set(entity, Hitch.Follow(toDoor.Center, place.Center, CarrierKinds.Of(type).Pole));
-        world.Set(entity, new Carrier(type, home.Id, 0, Good.None, 0, place.Center));
+        world.Set(entity, wheels);
+        world.Set(entity, new Carrier(type, home.Id, 0, Good.None, 0, poles));
+        if (CarrierKinds.Of(type).Puller == Puller.Animal)
+        {
+            world.Set(entity, new Beast(0, world.Now + Calendar.TicksPerDay));
+        }
         Ownership.Give(world, entity, city);
+        return entity;
     }
 
     // A house can go up where a cart stands. People pull it out through the door, so nothing is lost. They also pull it out
@@ -114,7 +186,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
                 return;
             }
             var poles = Hitch.Toward(carrier.Poles, goal, Push);
-            world.Set(entity, Hitch.Follow(wheels, poles, carrier.Kind.Pole));
+            world.Set(entity, Hitch.Follow(wheels, carrier.Poles, poles, carrier.Kind));
             world.Set(entity, carrier with { Poles = poles });
             return;
         }
