@@ -41,7 +41,7 @@ def build(m):
 
 def _site(parts):
     one, two, three = parts
-    stages.marked(one, -2.6, -2.4, 2.6, 2.6, pile=False)
+    stages.marked(one, -2.6, -2.4, 2.6, 2.6, pile=False, earth=False)
     for x in (-1.0, 1.0):
         for y in (Y - 0.75, Y + 0.75):
             yard.hole(one, x, y)

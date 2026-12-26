@@ -156,7 +156,7 @@ def _site(parts):
     """First the marks and the pit with the mud, then woven sticks with the first mud, then the poles of the roof."""
     one, two, three = parts
     line = [(q.x, q.y) for q in mud.outline(W, D, 14, ROUND)]
-    stages.marked(one, -W, -D, W, D, pile=False)
+    stages.marked(one, -W, -D, W, D, pile=False, earth=False)
     for x, y in line[1:]:
         one.lathe(x, y, 0.02, [(0.24, 0), (0.18, 0.09), (0.1, 0.09), (0.08, 0.02)], c.EARTH[0], sides=7, smooth=False)
     # Water, earth and straw: feet mix the mud here.

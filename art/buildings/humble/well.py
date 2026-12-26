@@ -33,7 +33,7 @@ def build(m):
 def _site(parts):
     """First the hole with its earth, then the ring of stones, then the posts."""
     one, two, three = parts
-    stages.marked(one, -1.45, -1.45, 1.45, 1.45, pile=False)
+    stages.marked(one, -1.45, -1.45, 1.45, 1.45, pile=False, earth=False)
     one.lathe(0, 0, 0.02, [(0.95, 0), (0.85, 0.13), (0.7, 0.13), (0.62, 0.02)], c.EARTH[0], sides=12, smooth=False, top=False, wobble=0.05)
     one.lathe(0, 0, 0.02, [(0.66, 0), (0.1, 0.012)], c.SOOT, sides=12)
     one.lump(-1.35, 1.0, 0, (1.0, 0.9, 0.5), c.EARTH, sides=8)

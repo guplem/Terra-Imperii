@@ -56,7 +56,7 @@ def build(m):
 def _site(parts):
     """First the marks, then the posts and the floor of the chest, then its walls and the poles of the roof."""
     one, two, three = parts
-    stages.marked(one, -2.0, -1.2, 2.0, 2.0, pile=False)
+    stages.marked(one, -2.0, -1.2, 2.0, 2.0, pile=False, earth=False)
     for x in (X - W, X + W):
         for y in (Y - D, Y + D):
             yard.hole(one, x, y)
@@ -74,7 +74,7 @@ def _site(parts):
 
 
 def _ground(b):
-    yard.field_stones(b, [(-2.6, -2.2), (-0.8, -2.8), (1.4, -2.75), (2.75, -1.8), (2.8, 1.2), (2.3, 2.6), (-0.6, 2.75), (-2.5, 2.4), (-2.8, 0.2)], 6, keep=[(X, Y, 1.5), (0, -1.6, 0.9), (2.05, -1.1, 0.8)])
+    yard.field_stones(b, [(-2.6, -2.2), (-0.8, -2.8), (1.4, -2.75), (2.75, -1.8), (2.8, 1.2), (2.3, 2.6), (-0.6, 2.75), (-2.5, 2.4), (-2.8, 0.2)], 6, keep=[(0.8, -2.3, 1.4), (X, Y, 1.5), (0, -1.6, 0.9), (2.05, -1.1, 0.8)])
 
 
 def _frame(b, beams=True):

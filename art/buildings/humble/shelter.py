@@ -51,7 +51,7 @@ def build(m):
 def _site(parts):
     """First the marks and the holes, then the trunks and the floor, then the poles of the roof."""
     one, two, three = parts
-    stages.marked(one, POSTS[0], FRONT, POSTS[2], BACK, pile=False)
+    stages.marked(one, POSTS[0], FRONT, POSTS[2], BACK, pile=False, earth=False)
     for x in POSTS:
         for y in (FRONT, BACK):
             yard.hole(one, x, y)

@@ -363,10 +363,7 @@ public sealed class NeighborTests
                 if (journey is { Host: Ownership.FirstCity, Stage: Stage.Wait, Answer: Choice.None } && i % 50 == 0)
                 {
                     // A small city cannot pay each first answer. Then it gives the next one.
-                    if (asked.TryAdd(person.Id, 0))
-                    {
-                        messengers.Add(i);
-                    }
+                    messengers.AddRange(asked.TryAdd(person.Id, 0) ? [i] : []);
                     OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[asked[person.Id]++ % journey.Choices.Count]));
                 }
             }
