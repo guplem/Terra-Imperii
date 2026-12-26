@@ -77,6 +77,16 @@ public sealed class BuildingNowTests
         Assert.Equal("no way", GoodMeters.SiteWork(_town.World, English, site, null).Text);
     }
 
+    // The city has 20 stones, so "the city lacks 8" would be false.
+    [Fact]
+    public void A_site_behind_older_ones_does_not_say_that_the_city_lacks_goods()
+    {
+        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20), (Good.Stone, 20));
+        _town.Site(BuildingType.Temple, 60, 20);
+        var now = Now(_town.Site(BuildingType.Bakery, 20, 20));
+        Assert.Equal(("Still missing", Good.Stone, "8"), (now.Words, now.Lacks.Single().Good, now.Lacks.Single().Number));
+    }
+
     [Fact]
     public void A_home_with_no_food_is_in_danger_and_an_empty_one_waits()
     {

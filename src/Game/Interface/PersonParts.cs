@@ -164,6 +164,9 @@ internal sealed partial class SelectionPanel
                 row.AddChild(TipLayer.For(Style.Text($"+{family.Count - room}", Style.Body, Style.SoftInk), () => new(Texts["kin"], rest)));
             }
         });
+
+        // A small family keeps the room of a large one, so the work never moves.
+        row.CustomMinimumSize = new((5 * Tile.Side) + 20, 0);
         return Titled("kin.title", row);
     }
 

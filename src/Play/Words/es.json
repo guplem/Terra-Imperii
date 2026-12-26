@@ -40,10 +40,8 @@
   "mood.is.very-bad": "muy malo",
   "mood.title": "Ánimo: {0}",
   "mood.help": "Es la suma de estas razones. Con mal ánimo, la gente trabaja más despacio y al final se va.",
-  "mood.none": "Todavía no hay razones",
   "mood.leaving.help": "Se irá con su familia si su ánimo no mejora pronto. Mira las razones de abajo.",
   "kin": "Familia",
-  "kin.none": "No tiene familia aquí",
   "kin.Husband": "Marido",
   "kin.Wife": "Esposa",
   "kin.Mother": "Madre",
@@ -328,7 +326,6 @@
   "hands.title": "Lleva",
   "hands.no-tool": "sin herramienta",
   "hands.weight": "{0} de {1} kg",
-  "hands.on-cart": "en el carro",
   "hands.cart.help": "La carga del carro",
   "hands.load.help": "La carga que lleva en las manos",
   "hands.tool.help": "La herramienta o el escudo",
@@ -344,7 +341,6 @@
   "work.unlock": "Abrir el candado",
   "work.unlock.help": "Entonces esta persona puede volver a ir a un trabajo más importante.",
   "kin.title": "Familia",
-  "now.goal.help": "Haz clic para ver el lugar",
 
   "doing.idle": "Descansa un momento",
   "doing.sent": "Va a donde le has dicho",
@@ -2651,5 +2647,6 @@
   "brief.brings": "Lleva {0}",
   "brief.goes-build": "Va a construir",
   "brief.builds": "Construye",
-  "mood.leaving.brief": "Piensa en irse"
+  "mood.leaving.brief": "Piensa en irse",
+  "brief.site-behind": "Todavía falta"
 }
