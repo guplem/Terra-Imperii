@@ -107,6 +107,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Neighbors(world, Add);
         Soldiers(world, Add);
         Fading(world, Add);
+        Waiting(world, Add);
         return all;
     }
 
@@ -234,6 +235,16 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (few.Length > 0)
         {
             add(NoticeKind.FewTrees, Severity.Info, few[0].Component.Middle, few[0].Wood.Logs, few[0].Entity.Id);
+        }
+    }
+
+    // Nobody fetches the goods, so the work there stands still.
+    private static void Waiting(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var full = PickUps.Watch(world, Ownership.FirstCity).Where(item => world.Now - item.Since >= BadDay).ToArray();
+        if (full.Length > 0)
+        {
+            add(NoticeKind.GoodsWait, Severity.Info, world.Get<Building>(full[0].Place).Middle, full.Length, full[0].Place.Id);
         }
     }
 

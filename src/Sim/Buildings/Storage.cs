@@ -64,7 +64,7 @@ public static class Storage
         }
         if (kind.Gathers != Good.None && kind.Gathers == good)
         {
-            return Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
+            return GoodKinds.Of(good).Crop is null ? kind.OutputLimit : Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
         return IsOutput(kind, good) ? kind.OutputLimit : (kind.Recipe?.In[good] ?? 0) * Batches;
     }

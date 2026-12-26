@@ -360,12 +360,16 @@ public sealed partial class Crowd : Node3D
         };
         if (_tools[(int)tool] is { } tools)
         {
-            var joint = person.Joints[Bones.Tool];
+            var joint = view.IsToolInBelt ? InBelt(person.Joints[Bones.Hips]) : person.Joints[Bones.Tool];
             var way = turn * joint.Turn;
             var grip = joint.Place - Vector3.Transform(Vector3.UnitY * view.Slip, joint.Turn);
             tools.Add(person, place + Vector3.Transform(grip * person.Scale, turn), tool == Tool.Bucket ? Hanging(way) : way, size);
         }
     }
+
+    // The head is over the belt and the handle hangs down, a little behind the left hip.
+    private static Joint InBelt(Joint hips) =>
+        new(hips.Place + Vector3.Transform(new(0.07f, -0.11f, -0.165f), hips.Turn), hips.Turn * Spin.CreateFromYawPitchRoll(MathF.PI / 2, 0, 0.12f));
 
     private void AddLoad(Person person, Vector3 place, Spin turn)
     {

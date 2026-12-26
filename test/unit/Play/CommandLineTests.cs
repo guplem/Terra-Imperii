@@ -19,7 +19,7 @@ public sealed class CommandLineTests
     [Fact]
     public void What_takes_something_away_stands_alone_at_the_end()
     {
-        var line = Of(_town.Building(BuildingType.Store, 20, 20).Id);
+        var line = Of(_town.Building(BuildingType.Hut, 20, 20).Id);
         Assert.Equal([Command.BuildAnother, Command.Replace, Command.Center], line.Commands);
         Assert.Equal(Command.Demolish, line.Last);
         Assert.True(CommandLine.IsLoss(Command.Demolish));

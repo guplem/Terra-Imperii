@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
@@ -61,7 +62,9 @@ public static class BuildingWords
         }
         if (Storage.IsStore(world, entity))
         {
-            return texts[IsFull(world, entity) ? "state.store-full" : "state.Store"];
+            return IsFull(world, entity) ? texts["state.store-full"]
+                : HireSystem.Workers(world, entity).Count == 0 && StoreWork.Wanted(world, entity) == 0 && Ownership.All<Citizen>(world, Ownership.FirstCity).Count < StoreWork.FirstAt
+                    ? texts["state.store-small", StoreWork.FirstAt] : texts["state.Store"];
         }
         if (world.TryGet<Channel>(entity, out var channel) && !channel.HasWater)
         {

@@ -6,6 +6,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
@@ -30,6 +31,8 @@ internal sealed partial class Robot
         return what switch
         {
             "worker" => person => world.Has<Job>(person) && Does(person, errand => errand.Kind is ErrandKind.Craft or ErrandKind.Chop),
+            "log-cutter" => person => world.Get<Hands>(person) is { HasToolInBelt: true, Load: Good.Wood },
+            "store-carrier" => person => world.TryGet<Job>(person, out var job) && Storage.IsStore(world, new(job.Workplace)) && Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 }),
             "site-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Site>(new(errand.To))),
             "home-carrier" => person => Does(person, errand => errand is { Kind: ErrandKind.Haul, From: 0 } && world.Has<Sim.Homes.Household>(new(errand.To))),
             "freezing" => person => world.TryGet<Needs>(person, out var needs) && needs.Warmth < VeryCold && !Clock.IsNight(world.Now) && !world.Has<Sim.Families.Leaving>(person),

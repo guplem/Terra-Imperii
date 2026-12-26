@@ -31,14 +31,13 @@ public sealed class ActionTests
         town.Run(Falling.Ticks);
         var pile = town.World.All<Pile>().Single().Entity;
         town.Do(me, Act.WalkTo(pile));
-        // An axe in one hand leaves no room for a log, which needs two.
-        Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Take(pile, Good.Wood, 1)));
-        town.Do(me, Act.Drop(Good.Tool, 1));
+        // A log needs both hands, so the axe goes into the belt.
         town.Do(me, Act.Take(pile, Good.Wood, 1));
+        Assert.True(town.World.Get<Hands>(me).HasToolInBelt);
         town.Do(me, Act.WalkTo(store));
         town.Do(me, Act.Put(store, Good.Wood, 1));
         Assert.Equal(1, town.Stored(store, Good.Wood));
-        Assert.Equal(Hands.Empty, town.World.Get<Hands>(me));
+        Assert.Equal((Good.None, true, false), (town.World.Get<Hands>(me).Load, town.World.Get<Hands>(me).HasTool, town.World.Get<Hands>(me).HasToolInBelt));
         Assert.True(town.World.Get<Skills>(me).Level(Skill.Woodcutting) > 0);
     }
 

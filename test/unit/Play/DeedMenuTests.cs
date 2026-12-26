@@ -132,12 +132,12 @@ public sealed class DeedMenuTests
     {
         var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9));
         Open(store);
-        Assert.Equal("Go to the store", Row("first").Title);
+        Assert.Equal("Go to the store", Row("wait").Title);
 
         // The grey row becomes possible in the moment of the click. The player did not read that.
         _town.World.Set(new(_me), new Hands(Good.Wood, 1, Good.None));
         Assert.Null(Choose("put"));
-        Assert.Equal(("Go to the store", false), (Row("first").Title, Row("first").IsOff));
+        Assert.Equal(("Go to the store", false), (Row("wait").Title, Row("wait").IsOff));
         Assert.False(Row("put").IsOff);
         Assert.Equal("order.carry", Choose("put")!.Response!.Text);
     }
