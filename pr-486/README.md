@@ -47,3 +47,9 @@
 | Before | After |
 | --- | --- |
 | ![A store on a slope: all goods stand level on the base, before](a-store-on-a-slope-all-goods-stand-level-on-the-base-my4wijdq-before.webp) | ![A store on a slope: all goods stand level on the base, after](a-store-on-a-slope-all-goods-stand-level-on-the-base-my4wijdq.webp) |
+
+**A quarry keeps the color of its rock**
+
+| Before | After |
+| --- | --- |
+| ![A quarry keeps the color of its rock, before](a-quarry-keeps-the-color-of-its-rock-my4wiowu-before.webp) | ![A quarry keeps the color of its rock, after](a-quarry-keeps-the-color-of-its-rock-my4wiowu.webp) |
