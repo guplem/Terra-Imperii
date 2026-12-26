@@ -17,3 +17,9 @@
 | Before | After |
 | --- | --- |
 | ![A wood camp, before](a-wood-camp-my3pvbuc-before.webp) | ![A wood camp, after](a-wood-camp-my3pvbuc.webp) |
+
+**Spanish, 1280x720, very large letters**
+
+| Before | After |
+| --- | --- |
+| ![Spanish, 1280x720, very large letters, before](spanish-1280x720-very-large-letters-my3pvjuw-before.webp) | ![Spanish, 1280x720, very large letters, after](spanish-1280x720-very-large-letters-my3pvjuw.webp) |
