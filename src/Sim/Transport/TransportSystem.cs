@@ -85,12 +85,17 @@ public sealed class TransportSystem(Ways ways) : ISystem
             world.Set(entity, carrier with { Poles = Toward(carrier.Poles, yard.Leader) });
             return true;
         }
+        if (beast.Away == yard.Length && world.Now % Interval != 0)
+        {
+            // They rest. The question for a call is a new list of all actions, so they hear it a moment later.
+            return true;
+        }
         var away = IsCalled(world, entity) ? Math.Max(0, beast.Away - Beasts.Step) : Math.Min(yard.Length, beast.Away + Beasts.Step);
         if (away != beast.Away)
         {
             world.Set(entity, beast with { Away = away });
         }
-        else if (away == yard.Length && world.Now % Interval == 0)
+        else if (away == yard.Length)
         {
             Beasts.Eat(world, entity, carrier, beast);
         }
