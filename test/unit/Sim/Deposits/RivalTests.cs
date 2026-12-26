@@ -32,7 +32,7 @@ public sealed class RivalTests
         {
             town.Deposit(2, behind, heart: SmallTown.At(116, 30));
         }
-        town.Building(BuildingType.Store, 14, 50, 0, (Good.Stone, 60), (Good.Bread, 60), (Good.Wood, 60));
+        town.Building(BuildingType.Store, 14, 50, 0, (Good.Stone, 60), (Good.Bread, 60), (Good.Wood, 60), (Good.StonePick, 9));
         town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 40), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 70)).For(town, city);
         town.Building(BuildingType.Well, 20, 50);
         town.Building(BuildingType.Well, 94, 50).For(town, city);

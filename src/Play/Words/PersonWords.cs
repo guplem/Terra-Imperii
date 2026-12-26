@@ -67,7 +67,7 @@ public static class PersonWords
         var hands = world.Get<Hands>(new(person));
         var load = isTool || hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
         var tool = hands.HasShield ? texts["units.Shield", 1]
-            : hands.HasTool ? texts[$"tool.{ToolOf(world, person)?.ToString() ?? "any"}"] : "";
+            : hands.HasTool ? ToolWords.One(texts, hands.Tool) : "";
         return (load, tool) switch
         {
             ("", "") => texts["hands.empty"],
@@ -149,6 +149,10 @@ public static class PersonWords
         {
             return texts[isOnTheWay || act.Deed == Deed.Take ? $"goes.{errand.Kind}" : $"does.{errand.Kind}"];
         }
+        if (errand.Kind == ErrandKind.MakeTool)
+        {
+            return errand.From != 0 ? texts["doing.fetch", texts[$"good.{GoodKinds.Of(errand.Good).Tool!.From}"]] : texts[isOnTheWay ? "goes.MakeTool" : "does.MakeTool", ToolWords.One(texts, errand.Good)];
+        }
         return FetchesTool(world, entity, errand, act) ? texts["doing.fetch-tool"] : Work(world, texts, errand, isOnTheWay);
     }
 
@@ -160,7 +164,7 @@ public static class PersonWords
 
     // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
     internal static bool FetchesTool(World world, Entity person, Errand errand, Act act) =>
-        errand.Kind is not (ErrandKind.Mourn or ErrandKind.Haul or ErrandKind.Park) and < ErrandKind.Eat && !ReturnsTool(world, person)
+        errand.Kind is not (ErrandKind.Mourn or ErrandKind.MakeTool or ErrandKind.Haul or ErrandKind.Park) and < ErrandKind.Eat && !ReturnsTool(world, person)
         && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To));
 
     internal static string Work(World world, Texts texts, Errand errand, bool isOnTheWay)
@@ -190,15 +194,6 @@ public static class PersonWords
         var isHost = visit.At != 0 && Visits.Open(world, person, new(visit.At)) is { } pastime && visit.Number < pastime.Hosts;
         return isOnTheWay ? $"goes.{visit.Deed}" : isHost ? $"does.{visit.Deed}.host" : $"does.{visit.Deed}";
     }
-
-    // A tool belongs to the workplace that gave it. Else it is the one of the job. A tool from a store is
-    // for no special work.
-    public static BuildingType? ToolOf(World world, int person) =>
-        world.TryGet<Building>(new(world.Get<Hands>(new(person)).ToolHome is var home and not 0 ? home
-            : world.TryGet<Job>(new(person), out var job) ? job.Workplace : 0), out var building)
-            && building.Kind.NeedsTool
-                ? building.Type
-                : null;
 
     private static string Haul(World world, Texts texts, int person, Errand errand)
     {

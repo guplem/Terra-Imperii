@@ -176,7 +176,7 @@ public sealed class HistoryTests
     }
 
     // For the save, before it presses the bytes together. Each sample counts each good, so more goods need more.
-    private const int MostBytes = 45_000;
+    private const int MostBytes = 56_000;
 
     private static Amounts Many { get; } = Amounts.Of([.. Goods.Select(good => (good, 900_000))]);
 

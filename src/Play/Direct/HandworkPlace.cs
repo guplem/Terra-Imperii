@@ -13,14 +13,14 @@ namespace Terra.Play.Direct;
 public sealed partial class Handwork
 {
     // The nearest place with a tool for this work: its own workplace, or a store.
-    private string WhereIs(BuildingType home)
+    private string WhereIs(ToolUse use)
     {
         var place = world.Ours<Building>()
-            .Where(item => (item.Component.Role == BuildingKinds.RoleOf(home) || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
-                && world.TryGet<Stock>(item.Entity, out var stock) && stock.Held[Good.Tool] > 0)
+            .Where(item => (item.Component.Kind.Tool == use || Storage.IsStore(world, item.Entity)) && Storage.IsReady(world, item.Entity)
+                && world.TryGet<Stock>(item.Entity, out var stock) && GoodKinds.ToolsFor(use).Any(tool => stock.Held[tool] > 0))
             .Select(item => (item.Component.Type, Far: Apart(item.Component.Entrance.Center)))
             .OrderBy(item => item.Far).Take(1).ToArray();
-        return place is [var (type, far)] ? texts["hand.tool-at", texts[$"tool.{home}"], texts[$"in.{type}"], far] : "";
+        return place is [var (type, far)] ? texts["hand.tool-at", texts[$"tool.{use}"], texts[$"in.{type}"], far] : "";
     }
 
     // All work of a building starts at its door, but the wall can be nearer.

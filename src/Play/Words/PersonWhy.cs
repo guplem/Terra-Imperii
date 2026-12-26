@@ -69,6 +69,7 @@ public static class PersonWhy
         ErrandKind.Build => world.Has<Site>(new(errand.To)) ? texts["why.Build", Construction.Progress(world, new(errand.To)) / 10] : texts["why.Build", 100],
         ErrandKind.Chop => !world.Has<Tree>(new(errand.To)) ? texts["why.falls"] : world.Has<Felling>(new(errand.To)) ? texts["why.fell"] : OfStock(world, texts, person, Good.Wood),
         ErrandKind.Craft => world.TryGet<Building>(new(errand.To), out var workshop) ? OfCraft(world, texts, person, workshop) : "",
+        ErrandKind.MakeTool => texts["why.MakeTool", texts[$"tool.{ToolRules.UseOf(errand.Good)}"]],
         ErrandKind.Gather => world.TryGet<Wild>(new(errand.To), out var wild) ? OfWild(world, texts, person, wild.Kind.Good) : "",
         ErrandKind.Mourn => world.Has<Grave>(new(errand.To)) ? texts["why.Mourn", StoryWords.NameOn(world, texts, errand.To)] : "",
         ErrandKind.Eat => OfBody(world, texts, needs => needs.Food, person, "hungry"),
@@ -86,7 +87,7 @@ public static class PersonWhy
     private static string OfLoad(World world, Texts texts, Entity person, Errand errand)
     {
         var into = new Entity(errand.To);
-        if (errand.Good == Good.Tool && errand.To != 0 && errand.To == world.Get<Hands>(person)!.ToolHome)
+        if (GoodKinds.IsTool(errand.Good) && errand.To != 0 && errand.To == world.Get<Hands>(person)!.ToolHome)
         {
             return texts["why.tool-home"];
         }

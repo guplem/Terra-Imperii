@@ -33,8 +33,16 @@ public static class ShelfRows
         var kind = building.Kind;
         var now = AskRules.Now(world, place);
         List<(int Order, ShelfRow Row)> rows = [];
+        if (kind.NeedsTool)
+        {
+            rows.Add((2, ToolWords.Row(world, texts, place)));
+        }
         foreach (var good in GoodKinds.All)
         {
+            if (kind.NeedsTool && GoodKinds.IsTool(good))
+            {
+                continue;
+            }
             var room = Storage.Capacity(world, place, good);
             if (room == 0 && stock.Held[good] == 0)
             {

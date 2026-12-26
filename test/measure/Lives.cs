@@ -9,6 +9,7 @@ using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
@@ -33,8 +34,8 @@ internal static class Lives
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
-        Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Oldest of all | Days with little food, % | Farmers then, % | Stones dug | Most in a year | Least left in a zone, % | Empty zones | First question about stone, year |");
-        Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
+        Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Oldest of all | Days with little food, % | Farmers then, % | Stones dug | Most in a year | Least left in a zone, % | Empty zones | First question about stone, year | Tools made | Tools broken |");
+        Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         foreach (var isGood in (bool[])[true, false])
         {
             var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors, scale)).ToArray();
@@ -87,7 +88,7 @@ internal static class Lives
             + $"{Sum(log => log.DiedOfHunger)} | {Sum(log => log.DiedOfThirst)} | {Sum(log => log.DiedOfCold)} | {Mean(life => life.MostLogs)} | {Mean(life => life.MeanLogs)} | "
             + $"{Mean(life => life.OldestPile / (double)Calendar.TicksPerDay, "0.0")} | {lives.Select(life => life.OldestPile / (double)Calendar.TicksPerDay).DefaultIfEmpty(0).Max().ToString("0.0", CultureInfo.InvariantCulture)} | {Mean(life => life.HungryShare)} | {(places == 0 ? "" : $"{lives.Sum(life => life.Farmers) * 100 / places}")} | "
             + $"{Mean(life => life.Dug)} | {lives.Select(life => life.MostInAYear).DefaultIfEmpty(0).Max()} | {Mean(life => life.LeastLeft)} | {lives.Sum(life => life.EmptyZones)} | "
-            + $"{string.Join(' ', lives.Where(life => life.FirstQuestion > 0).Select(life => (life.FirstQuestion / (double)Calendar.TicksPerYear).ToString("0.0", CultureInfo.InvariantCulture)))} |");
+            + $"{string.Join(' ', lives.Where(life => life.FirstQuestion > 0).Select(life => (life.FirstQuestion / (double)Calendar.TicksPerYear).ToString("0.0", CultureInfo.InvariantCulture)))} | {Mean(life => life.ToolsMade, "0.0")} | {Mean(life => life.ToolsBroken, "0.0")} |");
     }
 
     /// <summary>What the program saw of one city.</summary>
@@ -131,6 +132,11 @@ internal static class Lives
         /// <summary>The tick when this city first asked for a place to dig, or 0.</summary>
         public long FirstQuestion { get; private set; }
 
+        /// <summary>The game keeps the goods only of the first city.</summary>
+        public int ToolsMade { get; private set; }
+
+        public int ToolsBroken { get; private set; }
+
         private void SeeGround(World world)
         {
             var zones = Ownership.All<Building>(world, city).Select(item => Digging.Under(world, item.Component)?.Deposit).OfType<Deposit>().ToArray();
@@ -163,6 +169,10 @@ internal static class Lives
             if (People == 0)
             {
                 return;
+            }
+            if (city == Ownership.FirstCity && GoodsLog.Of(world) is var log)
+            {
+                (ToolsMade, ToolsBroken) = (GoodKinds.Tools.Sum(tool => log.Made[tool]), GoodKinds.Tools.Sum(tool => log.Used[tool]));
             }
             _all++;
             if (world.Now > Beginning)
