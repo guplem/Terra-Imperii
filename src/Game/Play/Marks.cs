@@ -3,6 +3,7 @@ using Terra.Game.Buildings;
 using Terra.Game.Land;
 using Terra.Game.Pets;
 using Terra.Game.Transport;
+using Terra.Play.Diplomacy;
 using Terra.Play.Fights;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
@@ -14,7 +15,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// The marks on the ground: a soft ring around each selected thing, a weak one below the pointer, and a ring that
-/// closes where the player gave an order.
+/// closes where the player gave an order. A thing of another city has a wider mark in the color of that city.
 /// </summary>
 internal sealed partial class Marks : Node3D
 {
@@ -30,6 +31,10 @@ internal sealed partial class Marks : Node3D
     // The colors of the copies of a mesh are linear light. Without this, the red is a pale brown.
     private static readonly Color Foe = new Color(0.95f, 0.25f, 0.16f, 0.95f).SrgbToLinear();
 
+    // A foreign mark is a little see-through below the pointer, and full after a click.
+    private const float TheirsHovered = 0.8f;
+    private const float Wide = 0.17f;
+    private const float TheirsWide = 0.27f;
     private const float Lift = 0.13f;
 
     // A cat that lies is only a hand high, so its ring lies lower. Else it would cut through the body.
@@ -94,6 +99,10 @@ internal sealed partial class Marks : Node3D
                 // The rule of the ring is the same as for our people. A bright one is the target of the selection.
                 Ring(figure.Place, radius * (targets.Contains(figure.Id) ? 1.25f : 1), targets.Contains(figure.Id) || figure.Id == Hover ? Foe : Foe with { A = 0.7f });
             }
+            else if ((_play.Selection.Has(figure.Id) || figure.Id == Hover) && Theirs(figure.Id) is { } theirs)
+            {
+                Ring(figure.Place, radius * 1.1f, theirs.SrgbToLinear());
+            }
             else if (_play.Selection.Has(figure.Id))
             {
                 Ring(figure.Place, radius, active.Contains(figure.Id) ? Selected : Selected with { A = 0.35f });
@@ -117,7 +126,7 @@ internal sealed partial class Marks : Node3D
             // The place of the picture: the rules move a cart only ten times in a second.
             if (id == Hover || _play.Selection.Has(id))
             {
-                Ring(place.Origin, 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
+                Ring(place.Origin, 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
             }
         }
         foreach (var id in _play.Selection.Items.Append(Hover).Concat(Touched).Where(id => id != 0).Distinct())
@@ -126,12 +135,15 @@ internal sealed partial class Marks : Node3D
             if (kind.Thing is Thing.Tree or Thing.Wild or Thing.Pile or Thing.Stone or Thing.Grave || kind is { IsBuilt: true, Role: Role.Road or Role.Canal })
             {
                 var at = world.Get<Position>(new(id));
-                Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, _play.Selection.Has(id) ? Selected : Hovered);
+                Ring(new(at.X / 1000f, 0, at.Z / 1000f), 1.25f, Theirs(id)?.SrgbToLinear() ?? (_play.Selection.Has(id) ? Selected : Hovered));
             }
         }
         _rings.VisibleInstanceCount = count;
         Outlines(active);
     }
+
+    // The color of the city that owns a thing. Null for ours.
+    private Color? Theirs(int id) => NeighborNews.FlagOfThing(_play.World, id) is { } flag ? new Color(flag.Border) { A = _play.Selection.Has(id) ? 1 : TheirsHovered } : null;
 
     private void Outlines(HashSet<int> active)
     {
@@ -146,12 +158,12 @@ internal sealed partial class Marks : Node3D
         {
             if (!_outlines.TryGetValue(id, out var outline))
             {
-                outline = new MeshInstance3D { Mesh = _play.City.Views.TryGetValue(id, out var view) ? Outline(view.Model.Ground, view.Transform, _land.SurfaceAt) : Outline(_play.City.Bridges[id]), MaterialOverride = _band };
+                outline = new MeshInstance3D { Mesh = _play.City.Views.TryGetValue(id, out var view) ? Outline(view.Model.Ground, view.Transform, _land.SurfaceAt, view.IsForeign ? TheirsWide : Wide) : Outline(_play.City.Bridges[id]), MaterialOverride = _band };
                 _outlines[id] = outline;
                 AddChild(outline);
             }
             var isSelected = _play.Selection.Has(id);
-            outline.SetInstanceShaderParameter("tint", doomed.Contains(id) ? Refused : isSelected ? Selected : Hovered);
+            outline.SetInstanceShaderParameter("tint", doomed.Contains(id) ? Refused : Theirs(id) ?? (isSelected ? Selected : Hovered));
             outline.SetInstanceShaderParameter("strength", !isSelected || active.Contains(id) ? 1f : 0.4f);
         }
     }
@@ -194,13 +206,12 @@ internal sealed partial class Marks : Node3D
         var ground = new Rect2(from, Vector2.Zero).Expand(to).Grow(0.9f);
         var middle = (from + to) / 2;
         var water = _land.WaterAt(middle.X, middle.Y);
-        return Outline(ground, Transform3D.Identity, (x, z) => Mathf.Max(_land.HeightAt(x, z), water));
+        return Outline(ground, Transform3D.Identity, (x, z) => Mathf.Max(_land.HeightAt(x, z), water), Wide);
     }
 
     // A band around the site of a building, with round corners. It lies on the land.
-    private static ArrayMesh Outline(Rect2 site, Transform3D at, Func<float, float, float> height)
+    private static ArrayMesh Outline(Rect2 site, Transform3D at, Func<float, float, float> height, float wide)
     {
-        const float wide = 0.17f;
         const float round = 1.1f;
         var ground = site.Grow(0.55f);
         List<Vector2> path = [];

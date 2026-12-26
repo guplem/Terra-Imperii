@@ -1,11 +1,13 @@
+using Terra.Play.Civilizations;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
 namespace Terra.Play.Cities;
 
 /// <summary>
 /// The flag of a city: a color, a form and a light figure. Each neighbor has another one of all three, so a player who
-/// sees colors badly still knows who it is. The screen draws the same flag on the houses, the map and the panels.
+/// sees colors badly still knows who it is. The screen draws the same flag on the banners, the map and the panels.
 /// </summary>
 /// <param name="Cloth">The color.</param>
 /// <param name="Border">The same color, lighter, for the line on the ground.</param>
@@ -51,8 +53,10 @@ public sealed record CityFlag(
     /// <summary>The place of a neighbor in the list, or -1 for the city of the player.</summary>
     public static int PlaceOf(World world, int city) => Ownership.Cities(world).ToList().IndexOf(city) - 1;
 
-    /// <summary>The flag of a neighbor.</summary>
-    public static CityFlag Of(World world, int city) => Of(Math.Max(0, PlaceOf(world, city)));
+    /// <summary>The flag of a city. Our own one has the color of its people.</summary>
+    public static CityFlag Of(World world, int city) => PlaceOf(world, city) is >= 0 and var place
+        ? Of(place)
+        : Ours(CivilizationKinds.Filled(Culture.Of(world, city)).Palette!.Band);
 
     private static double Tails(double row) => 1 - (0.28 * (1 - Math.Abs((row * 2) - 1)));
 
