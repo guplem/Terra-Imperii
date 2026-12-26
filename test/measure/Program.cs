@@ -2,6 +2,7 @@
 // and the size of a save after them.
 // Compare only runs on the same machine.
 // `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
+// With `--coins=1` the city has coins (#353), with 2 the player also opens each store for families, and with -1 the same player builds the same markets without coins. Then a second table shows the chest and the purses in each year.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
 using System.Globalization;
@@ -20,6 +21,7 @@ const int OrderPause = 300;
 // With the warm-up, a whole day: in the evening everybody goes home at the same time.
 var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
+Player.Coins = Option("coins", 0);
 if (Option("seeds", 0) is var seeds and > 0)
 {
     Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
@@ -42,6 +44,10 @@ foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
     // To build the city takes longer than to run it, so all runs start from one.
     var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null, Option("neighbors", 1), Option("their-people", 0));
+    if (Player.Coins > 0)
+    {
+        Terra.Sim.Money.CoinRules.Allow(city);
+    }
     var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }

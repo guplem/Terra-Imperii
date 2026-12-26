@@ -122,6 +122,25 @@ public sealed class ManyCityWordTests
     }
 
     [Fact]
+    public void A_thing_of_a_neighbor_has_the_flag_of_its_city_and_ours_has_none()
+    {
+        var (town, veii, caere) = Three();
+        var (ours, theirs, others) = (town.Settler(20, 60), town.Settler(21, 60).For(town, veii), town.Settler(22, 60).For(town, caere));
+        Assert.Null(NeighborNews.FlagOfThing(town.World, ours.Id));
+        Assert.Equal((CityFlag.Of(0), CityFlag.Of(1)), (NeighborNews.FlagOfThing(town.World, theirs.Id), NeighborNews.FlagOfThing(town.World, others.Id)));
+        Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
+        Assert.Equal(CityFlag.Unknown, NeighborNews.FlagOfThing(town.World, theirs.Id));
+    }
+
+    [Fact]
+    public void Our_own_city_has_a_flag_that_no_neighbor_has()
+    {
+        var (town, _, _) = Three();
+        var ours = CityFlag.Of(town.World, Ownership.FirstCity);
+        Assert.DoesNotContain(ours.Cloth, Enumerable.Range(0, CityFlag.Count).Select(place => CityFlag.Of(place).Cloth));
+    }
+
+    [Fact]
     public void The_news_about_our_houses_on_foreign_land_name_the_city()
     {
         var (town, _, caere) = Three();

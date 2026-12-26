@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.People;
 using Terra.Play.Asks;
 using Terra.Play.Goods;
+using Terra.Play.Money;
 using Terra.Play.Panels;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -28,6 +29,10 @@ internal sealed partial class SelectionPanel
         if (kind.Thing != Thing.Building)
         {
             parts.Add(Progress(entity, kind.Thing == Thing.Site));
+            if (kind.Thing == Thing.Site)
+            {
+                parts.Add(SiteCoins(entity));
+            }
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
             Asks(parts, entity, false);
         }
@@ -42,8 +47,14 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
-            var plus = Asks(parts, entity, building.Kind.Jobs > 0);
+            var plus = Asks(parts, entity, Sim.Money.Shops.Jobs(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
+            parts.Add(Coins(entity));
+            if (building.Kind.Jobs == 0 && Sim.Money.Shops.Jobs(World, entity) is var sellers and > 0)
+            {
+                // A market needs only its seller, so there is no choice of more or less work.
+                parts.Add(Workers(entity, sellers, 0));
+            }
             if (building.Kind.Jobs is var jobs and > 0)
             {
                 var effort = new EffortPicker(_play, kind.Type);
@@ -57,6 +68,41 @@ internal sealed partial class SelectionPanel
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
             () => BuildingNow.Of(World, Texts, id) is var now ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper, now.Lacks) : new(""),
             null, () => More(entity), [.. parts]);
+    }
+
+    // What the site cost until now, and what is still to go.
+    private CoinRow SiteCoins(Entity site)
+    {
+        var row = new CoinRow(() => World.Has<Building>(site) && CoinWords.Site(World, Texts, site, _play.Work.Left(World, site)) is { Number.Length: > 0 } coins ? new(coins.Number, "", coins.Words) : null, Texts["site.coins"]) { Name = "SiteCoins" };
+        _live.Add(row.Refresh);
+        return row;
+    }
+
+    // What the people of the place cost and what it sold. A store has the choice to sell beside it.
+    private HBoxContainer Coins(Entity place)
+    {
+        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Place(World, Texts, place, IsFar(place)) : null, Texts["till.title"]) { Name = "Till" };
+        var row = Style.Row(Style.Near, count);
+        _live.Add(count.Refresh);
+        if (Sim.Money.Shops.CanChoose(World, place))
+        {
+            var steps = new Steps();
+            bool? shown = null;
+            _live.Add(() =>
+            {
+                if (_play.SellsAt(place.Id) is var sells && sells != shown)
+                {
+                    shown = sells;
+                    steps.Set([Of("No", false), Of("Yes", true)], sells ? 1 : 0);
+                }
+            });
+            row.AddChild(Push());
+            row.AddChild(steps);
+        }
+        _live.Add(() => row.Visible = count.Visible || row.GetChildCount() > 1);
+        return row;
+
+        Step Of(string word, bool sells) => new(Texts[$"shop.{word}"], () => _play.Sell(place.Id, sells), $"Sell{word}", () => new(Texts[$"shop.{word}"], Texts[$"shop.{word}.help"]));
     }
 
     // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
@@ -86,7 +132,7 @@ internal sealed partial class SelectionPanel
     private Meter Progress(Entity place, bool isSite)
     {
         var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: isSite) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
-            ? new(Texts["work"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}".TrimEnd() : "")
+            ? new(Texts["work"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}\n{line.CoinsMore}".TrimEnd() : "")
             : new(Texts["work"]));
         _live.Add(() =>
         {
@@ -107,12 +153,19 @@ internal sealed partial class SelectionPanel
         return table;
     }
 
+    // The good trees near the camp are gone.
+    private bool IsFar(Entity place) => World.TryGet<Building>(place, out var building) && LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false };
+
     private List<(string, string, bool)> Problems(Entity place)
     {
         List<(string, string, bool)> problems = [];
         if (!World.TryGet<Building>(place, out var building))
         {
             return problems;
+        }
+        if (CoinWords.Closed(World, Texts, place) is { } closed)
+        {
+            problems.Add((closed.Words, closed.More, false));
         }
         if (DigWords.IsAlmostEmpty(World, building))
         {
@@ -200,11 +253,13 @@ internal sealed partial class SelectionPanel
     private ShelfList Shelves(Entity building, bool hasAll)
     {
         var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
-            ? string.Join('\n', new[] { row.Rule, row.Note, Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
+            ? string.Join('\n', new[] { row.Rule, row.Note, Price(row.Good), Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
         {
             Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
         });
         _live.Add(list.Refresh);
         return list;
+
+        string Price(Good good) => Sim.Money.Shops.Sells(World, building) ? CoinWords.Price(World, Texts, good) : "";
     }
 }

@@ -117,7 +117,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 // A new site has only its stakes. All else stood there before somebody looked.
                 var isFound = _isVeiled && !_isFirst && world.IsForeign(entity.Id)
                     && !(watched.Contains(entity.Id) && world.TryGet<Site>(entity, out var site) && world.Now - site.Since < NewSite);
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id) ? CityFlag.Of(world, Ownership.Of(world, entity)) : null, !_isFirst && !isFound);
+                _views[entity.Id] = view = new(land, paints, building, CityFlag.Of(world, Ownership.Of(world, entity)), world.IsForeign(entity.Id), !_isFirst && !isFound);
                 if (isFound)
                 {
                     view.BecomeFound();

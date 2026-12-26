@@ -19,6 +19,7 @@ internal sealed class Paints
         Theirs = Make("res://Buildings/fading.gdshader");
         Theirs.SetShaderParameter("is_theirs", true);
         Fire = Make("res://Buildings/fire.gdshader");
+        Banner = Make("res://Buildings/banner.gdshader");
         Ghost = Make("res://Buildings/ghost.gdshader");
         Yard = Make("res://Farms/soil.gdshader");
         Yard.SetShaderParameter("rows", 0f);
@@ -36,6 +37,9 @@ internal sealed class Paints
 
     /// <summary>The flames of a fire.</summary>
     public ShaderMaterial Fire { get; }
+
+    /// <summary>A cloth on a wall, which moves a little in the wind.</summary>
+    public ShaderMaterial Banner { get; }
 
     public ShaderMaterial Ghost { get; }
 

@@ -53,7 +53,7 @@ public static class ShelfRules
 
     /// <summary>The most of a place with the numbers of the city.</summary>
     internal static int UsualMost(World world, Entity place, Good good) =>
-        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && Storage.IsStore(world, place) ? FreshFood : AskRules.Calls(world, place, good));
+        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && (Storage.IsStore(world, place) || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? FreshFood : AskRules.Calls(world, place, good));
 
     public static Shelf Of(World world, Entity place, Good good) =>
         Of(world, place, good, world.TryGet<Shelves>(place, out var own) ? own : null);
@@ -72,6 +72,7 @@ public static class ShelfRules
         var least = !world.Has<Site>(place) && Storage.IsMade(world, place, good) ? 0
             : isOwn ? Math.Max(own!.Least[good], need)
             : Storage.IsStore(world, place) ? Supply.Part(world, place, good)
+            : Storage.IsOnTable(world.Get<Building>(place).Kind, good) ? most / 2
             : most;
         return new(Math.Min(least, most), most, room, isOwn);
     }
@@ -82,7 +83,7 @@ public static class ShelfRules
     /// </summary>
     public static bool CanChoose(World world, Entity place, Good good) =>
         good != Good.None && world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && Storage.Capacity(world, place, good) > 0
-            && (building.Kind.ShelfLimit > 0 || building.Kind.In[good] > 0 || Storage.IsMade(world, place, good));
+            && (building.Kind.ShelfLimit > 0 || Storage.IsOnTable(building.Kind, good) || building.Kind.In[good] > 0 || Storage.IsMade(world, place, good));
 
     /// <summary>The player fixed the numbers of this good here.</summary>
     internal static bool IsOwn(World world, Entity place, Good good) => world.TryGet<Shelves>(place, out var own) && own.Has(good);

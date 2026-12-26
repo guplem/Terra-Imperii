@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Paths;
@@ -31,6 +32,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             if (Cell.Of(world.Get<Position>(person)) == Cell.Of(leaving.Exit) || world.Now - leaving.Since > Calendar.TicksPerDay)
             {
                 Deaths.DropAll(world, person, world.Get<Position>(person));
+                Purses.TakeAway(world, person);
                 world.Destroy(person);
             }
         }

@@ -108,6 +108,10 @@ internal static class SignArt
         [Sign.Done] = """<path fill="none" stroke="{a}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M4.2 12.8 9.6 18.2 20 6"/>""",
         [Sign.Up] = Triangle(12, 11.5f, 1.250f, false),
         [Sign.Down] = Triangle(12, 12.5f, 1.250f, true),
+        [Sign.Coin] = """
+            <circle cx="12" cy="12" r="11" fill="{a}"/><circle cx="12" cy="12" r="8.8" fill="{c}"/><path fill="{b}" d="M12 3.2A8.8 8.8 0 0 0 5.4 17.8C5 10.5 9 5.4 17.4 5A8.7 8.7 0 0 0 12 3.2Z"/>
+            <path fill="{a}" d="M12 5.6 18.2 10.6H5.8ZM7.4 11.4h2.6v4.4H7.4ZM14 11.4h2.6v4.4H14ZM6.2 16.4h11.6v2H6.2Z"/>
+            """,
         [Sign.Wish] = """
             <path fill="{a}" stroke="{a}" stroke-width="1.6" stroke-linejoin="round" d="M12 1.8 15 8.8 22.6 9.5 16.9 14.5 18.6 22 12 18 5.4 22 7.1 14.5 1.4 9.5 9 8.8Z"/><path fill="{b}" d="M12 3.3V12.6L9.7 9.9ZM12 12.6 7.9 14.1 3.2 10.2ZM12 12.6V17L6.5 20.4ZM12 12.6 14.3 9.9 20.8 10.2Z"/>
             """,

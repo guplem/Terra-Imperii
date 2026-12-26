@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Money;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
@@ -15,7 +16,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Living;
 
 /// <summary>Decides when a person stops the work to eat, drink, sleep, get warm or dress.</summary>
-internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs, Foraging foraging)
+internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs, Foraging foraging, Terms terms)
 {
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
     private const int EveningFood = 700;
@@ -203,7 +204,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             return isBedtime || needs.Warmth > least ? null : new(ErrandKind.Warm, home.Id);
         }
         return ledger.Coming(home, Good.Wood) == 0
-            && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source
+            && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person)), home) is { } source
                 ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, LogsInHurry))
                 : null;
     }
@@ -265,14 +266,19 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return errand;
     }
 
-    // The nearest own store, workshop, farm or pile with the good.
-    private Entity? Find(Entity person, Good good, Cell here)
+    // The nearest own store, workshop, farm or pile with the good. In a city with coins, a family takes the wood where it buys,
+    // and a hungry person on the way eats at a place that sells when one is near.
+    private Entity? Find(Entity person, Good good, Cell here, Entity? home = null)
     {
+        if (home is null && terms.OnTheWay(ways, person, here, good, shop => ledger.Available(shop, good) > 0) is { } shop)
+        {
+            return shop;
+        }
         var sources = Places(Ownership.Of(world, person));
         var closest = new Closest(world, ways, here);
         foreach (var source in sources)
         {
-            if (source.Good == good && ledger.Available(source.From, good) > 0)
+            if (source.Good == good && ledger.Available(source.From, good) > 0 && (home is not { } family || terms.MayTake(family, source.From, good)))
             {
                 closest.See(source.From, source.At);
             }

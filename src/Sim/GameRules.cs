@@ -15,6 +15,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
@@ -39,8 +40,8 @@ public static class GameRules
         [
             new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
             new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new AskSystem(), new HireSystem(ways),
-            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
-            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new ForestSystem(ways),
+            new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoneySystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
+            new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new WageSystem(), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new ForestSystem(ways),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),
             new WaySystem(ways),
         ];

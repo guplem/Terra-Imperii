@@ -12,6 +12,9 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
+    /// <summary>More than each call and each way: a second person for a site, while the chest is nearly empty.</summary>
+    private const int DailyFirst = 30_000;
+
     // The cutters bring these logs to the stack of their camp, and the carriers find them there. What has no room in the
     // stack is for everybody.
     private bool GoesToCamp(Position logs, int amount)
@@ -27,6 +30,9 @@ internal sealed partial class TaskBoard
         _camps[camp] = (_camps[camp].Middle, _camps[camp].Room - amount);
         return true;
     }
+
+    // With a nearly empty chest, the daily work comes first. Each site keeps one person, so none of them stops.
+    private int Waits(Offer offer) => _isShort && offer.Kind != ErrandKind.Park && _world.Has<Site>(offer.To) && _ledger.HasHelp(offer.To) ? DailyFirst : 0;
 
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
@@ -52,8 +58,11 @@ internal sealed partial class TaskBoard
         : _ledger.Room(offer.To, offer.Good);
 
     // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
-    private int Available(Offer offer, Entity from) => _ledger.Available(from, offer.Good)
-        - (offer.IsForStore && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+    // The tables of a market are for families, so no other place takes from them, and two markets never exchange their bread.
+    private int Available(Offer offer, Entity from) => IsTable(from, offer.Good) && !_world.Has<Household>(offer.To) ? 0 : _ledger.Available(from, offer.Good)
+        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+
+    private bool IsTable(Entity place, Good good) => _world.TryGet<Building>(place, out var building) && Storage.IsOnTable(building.Kind, good) && Money.Shops.Jobs(_world, place) > building.Kind.Jobs;
 
     // The wish of the player waits for a hungry or a cold home.
     private int Hurry(Offer offer)

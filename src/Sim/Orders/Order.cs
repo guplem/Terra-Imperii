@@ -95,6 +95,9 @@ public sealed record FixShelf(int Place, Good Good, int Least, int Most, bool Is
 /// <summary>Gives the numbers of a good back to the city.</summary>
 public sealed record FreeShelf(int Place, Good Good, bool IsForAll = false) : Order;
 
+/// <summary>Opens a store for families, or closes it. They pay there, in a city with coins.</summary>
+public sealed record SellHere(int Store, bool IsOn) : Order;
+
 /// <summary>Asks a place to make or to bring goods. A second one for the same good changes the line that is there.</summary>
 /// <param name="Place">A workplace with several recipes, or any place that carriers can fill.</param>
 /// <param name="Good">The good.</param>

@@ -85,7 +85,7 @@ public static class Visits
     }
 
     /// <summary>A free place for one more visitor, or null. The first one comes to look, and the next one shows something.</summary>
-    internal static int? Place(World world, Entity person, Entity building, Pastime pastime)
+    internal static int? Place(World world, Entity person, Entity building, Pastime pastime, bool isHost = false)
     {
         Span<bool> taken = stackalloc bool[pastime.Places];
         var (hosts, guests) = (0, 0);
@@ -97,7 +97,7 @@ public static class Visits
                 _ = visit.Number < pastime.Hosts ? hosts++ : guests++;
             }
         }
-        var first = hosts < guests ? 0 : pastime.Hosts;
+        var first = isHost || hosts < guests ? 0 : pastime.Hosts;
         return Next(taken, first, pastime.Places) ?? Next(taken, 0, first);
     }
 
@@ -122,8 +122,12 @@ public static class Visits
 
     /// <summary>Something else began, or somebody else decides about this person now.</summary>
     internal static bool IsOver(World world, Entity person) =>
-        world.Has<Errand>(person) || world.Has<Controlled>(person) || world.Has<Stay>(person) || world.Has<Journey>(person)
+        (world.TryGet<Errand>(person, out var errand) && !IsAtTable(world, person, errand)) || world.Has<Controlled>(person) || world.Has<Stay>(person) || world.Has<Journey>(person)
         || world.Has<Traveller>(person) || world.Has<Leaving>(person) || world.Has<Flight>(person);
+
+    /// <summary>A seller behind the table has a place there as a visitor who shows something, but it is work.</summary>
+    internal static bool IsAtTable(World world, Entity person, Errand errand) =>
+        errand.Kind == ErrandKind.Sell && world.TryGet<Visit>(person, out var visit) && visit.At == errand.To;
 
     private static int? Next(ReadOnlySpan<bool> taken, int from, int to)
     {

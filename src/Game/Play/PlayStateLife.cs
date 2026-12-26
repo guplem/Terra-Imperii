@@ -60,6 +60,17 @@ internal sealed partial class PlayState
         Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
     }
 
+    /// <summary>This store sells to families.</summary>
+    public bool SellsAt(int store) => Terra.Play.Money.CoinWords.SellsAt(world, clock.Waiting, store);
+
+    public void Sell(int store, bool sells)
+    {
+        if (sells != SellsAt(store))
+        {
+            Give([new SellHere(store, sells)]);
+        }
+    }
+
     /// <summary>Who chose the job of this person.</summary>
     public JobHold HoldOf(int person) => JobWords.Of(world, clock.Waiting, person);
 

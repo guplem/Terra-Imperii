@@ -91,7 +91,7 @@ public sealed class NoticeBoardTests
     [
         NoticeKind.Birth, NoticeKind.Wedding, NoticeKind.FamilyCame, NoticeKind.DiedOfAge, NoticeKind.GiftCame, NoticeKind.TradeWaits, NoticeKind.DoorsOpened,
         NoticeKind.MatterSolved, NoticeKind.Learned, NoticeKind.NewIdea, NoticeKind.DealAgreed, NoticeKind.DealDone, NoticeKind.DealLapsed,
-        NoticeKind.PartLapsed, NoticeKind.ViewShared, NoticeKind.ViewEnded, NoticeKind.SoldiersLeft,
+        NoticeKind.PartLapsed, NoticeKind.ViewShared, NoticeKind.ViewEnded, NoticeKind.SoldiersLeft, NoticeKind.PayBegins, NoticeKind.SaleBegins,
     ];
 
     [Theory]

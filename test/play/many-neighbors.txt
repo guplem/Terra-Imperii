@@ -38,3 +38,20 @@ until gift 60
 click part:GiftBread
 speed 30
 until trust:1 400
+
+# Below the pointer and in the panel, the player reads whose a house is. Our own store has no such sign.
+speed 1
+key Esc
+view their-house 40 30 40
+move their-house
+wait 0.5
+expect part:Owner
+click their-house
+expect part:OwnerBand
+key Esc
+view Store 40 30 40
+move Store
+wait 0.5
+expect part:Owner:0
+click Store
+expect part:OwnerBand:0

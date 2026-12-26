@@ -1,3 +1,4 @@
+using Terra.Play.Money;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -76,14 +77,14 @@ public static class GoodLines
         }
         if (!world.Has<Site>(building))
         {
-            return new(texts["work.took"], []) { Work = WorkWords.Took(texts, work), WorkMore = WorkWords.Parts(texts, work.Done) };
+            return new GoodLine(texts["work.took"], []) { Work = WorkWords.Took(texts, work), WorkMore = WorkWords.Parts(texts, work.Done) }.With(CoinWords.Site(world, texts, building, null));
         }
         var still = left();
-        return new(texts["work"], [])
+        return new GoodLine(texts["work"], [])
         {
             Work = WorkWords.Site(texts, work.Done, still),
             WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2 is { Total: > 0 }).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
-        };
+        }.With(CoinWords.Site(world, texts, building, still));
     }
 
     /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>

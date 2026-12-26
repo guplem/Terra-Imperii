@@ -7,6 +7,7 @@ using Terra.Play.Keys;
 using Terra.Play.Knowledge;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
+using Terra.Play.Money;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -160,15 +161,17 @@ internal sealed partial class CommandCard : MarblePlate
         }
         var missing = BuildMenu.Missing(_play.World, design, copies);
         var kind = BuildMenu.KindOf(_play.World, design);
+        var cost = work ?? CostEstimates.Least(kind);
+        var dear = CoinWords.TooDear(_play.World, Texts, cost);
         var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
-            missing.Total > 0 && unknown is null ? Texts["missing.wait"] : "",
+            unknown is not null ? "" : string.Join('\n', new[] { missing.Total > 0 ? Texts["missing.wait"] : null, dear }.OfType<string>()),
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {
-            Goods = new([GoodLines.Offer(Texts, kind, copies, missing, work)]),
+            Goods = new([CoinWords.Priced(_play.World, Texts, GoodLines.Offer(Texts, kind, copies, missing, work), cost, work is null)]),
         };
     }
 }

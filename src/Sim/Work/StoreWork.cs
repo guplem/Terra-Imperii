@@ -24,12 +24,12 @@ public static class StoreWork
     /// <summary>One adult in so many always stays without a job, also in a large city.</summary>
     internal const int FreeShare = 8;
 
-    /// <summary>The carriers that the city wants in this store now. The player can give more people to it.</summary>
+    /// <summary>The carriers that the city wants in this store now, with the seller of a store that sells. The player can give more people to it.</summary>
     public static int Wanted(World world, Entity store)
     {
         var city = Ownership.Of(world, store);
         var stores = Ready(world, city);
-        return stores.IndexOf(store) is >= 0 and var number ? Part(All(world, city), number, stores.Count) : 0;
+        return stores.IndexOf(store) is >= 0 and var number ? Part(All(world, city), number, stores.Count) + (world.Has<Money.Selling>(store) ? 1 : 0) : 0;
     }
 
     internal static List<Entity> Ready(World world, int city) =>
