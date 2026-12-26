@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -148,6 +149,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                     else
                     {
                         Storage.Change(world, target, act.Good, put);
+                        AskRules.Arrived(world, person, target, act.Good, put);
                     }
                     GoodsLog.Put(world, Ownership.Of(world, person), target, act.Good, put);
                 }
@@ -209,7 +211,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
         var needed = world.TryGet<Tree>(target, out var tree)
             ? Timber.Work(tree)
-            : world.Get<Building>(target).Kind.Recipe!.Work;
+            : AskRules.Now(world, target)!.Work;
         if (done < needed)
         {
             world.Set(target, new WorkDone(done));
@@ -227,12 +229,13 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return false;
         }
         world.Remove<WorkDone>(target);
-        var recipe = world.Get<Building>(target).Kind.Recipe!;
+        var recipe = AskRules.Now(world, target)!;
         var made = act.Deed == Deed.Shear ? Flocks.Shear(world, target) : Gains.Batch(world, Ownership.Of(world, target), recipe);
         made = act.Deed == Deed.Dig ? Digging.Take(world, world.Get<Building>(target), made) : made;
         world.Set(target, new Stock(world.Get<Stock>(target).Held.Minus(recipe.In).With(recipe.Out, made)));
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
+        AskRules.Made(world, target, recipe.Out, made);
         if (act.Deed == Deed.Teach)
         {
             Schools.EndLesson(world, target, person);

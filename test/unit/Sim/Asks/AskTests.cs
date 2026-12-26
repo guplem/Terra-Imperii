@@ -1,5 +1,6 @@
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -39,11 +40,9 @@ public sealed class AskTests
         town.Run(1);
         Assert.Equal(new AskLine(Good.Spear, AskForm.Once, 8, 0), Line(town, ground));
 
-        town.Until(() => Line(town, ground)?.Done == 3, 2 * Day);
-        Assert.Equal((3, 0), (town.Stored(ground, Good.Spear), town.Stored(ground, Good.Sling)));
-
-        town.Until(() => Line(town, ground)?.Good == Good.Sling, 4 * Day);
-        Assert.Equal((8, 0), (town.Stored(ground, Good.Spear), town.Stored(ground, Good.Sling)));
+        // The second line may work while the wood for the first one is on the way.
+        town.Until(() => Line(town, ground) is { Good: Good.Spear, Done: 3 }, 2 * Day);
+        Assert.Equal(3, town.Stored(ground, Good.Spear));
         town.Until(() => Line(town, ground) == null, 2 * Day);
         Assert.Equal((8, 2), (town.Stored(ground, Good.Spear), town.Stored(ground, Good.Sling)));
         Assert.Equal(40, town.Total(Good.Wood) + 8);
@@ -111,7 +110,7 @@ public sealed class AskTests
         town.World.Set(ground, new Stock(Amounts.Of((Good.Spear, 4), (Good.Sling, 3), (Good.Shield, 4), (Good.Sword, 4))));
         town.Until(() => town.Stored(ground, Good.Sling) == 4, Day);
         town.Run(Day / 2);
-        Assert.Equal(new[] { 4, 4, 4, 4 }, new[] { Good.Spear, Good.Sling, Good.Shield, Good.Sword }.Select(arm => town.Stored(ground, arm)));
+        Assert.All(GoodKinds.All.Where(GoodKinds.IsArm), arm => Assert.Equal(4, town.Stored(ground, arm)));
         Assert.Equal(40, town.Total(Good.Wood));
     }
 
@@ -184,7 +183,7 @@ public sealed class AskTests
     public void Another_city_asks_only_its_own_places()
     {
         var (town, ground, store) = Yard();
-        town.World.Set(ground, new Cities.Owner(7));
+        town.World.Set(ground, new Owner(7));
         OrderSystem.Give(town.World, new AskFor(ground.Id, Good.Spear, AskForm.Once, 2), city: 7);
         OrderSystem.Give(town.World, new AskFor(store.Id, Good.Stone, AskForm.Bring, 2), city: 7);
         town.Run(1);

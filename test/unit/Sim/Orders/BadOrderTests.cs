@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
@@ -147,6 +148,16 @@ public sealed class BadOrderTests
         { "least of water in a store", new FixShelf(Store, Good.Water, 1, 2) },
         { "least in a place that is gone", new FixShelf(Far, Good.Wood, 1, 2) },
         { "least of a person", new FixShelf(Person, Good.Wood, 1, 2) },
+        { "work for an unknown good", new AskFor(Store, (Good)200, AskForm.Bring, 2) },
+        { "work of an unknown form", new AskFor(Store, Good.Wood, (AskForm)77, 2) },
+        { "work for no unit", new AskFor(Store, Good.Wood, AskForm.Bring, 0) },
+        { "work without an end", new AskFor(Store, Good.Wood, AskForm.Bring, int.MaxValue) },
+        { "work of a store that makes nothing", new AskFor(Store, Good.Wood, AskForm.Once, 2) },
+        { "water for a store", new AskFor(Store, Good.Water, AskForm.Bring, 2) },
+        { "work of a place that is gone", new AskFor(Far, Good.Wood, AskForm.Bring, 2) },
+        { "work of a person", new AskFor(Person, Good.Wood, AskForm.Bring, 2) },
+        { "end of an unknown good", new StopAsking(Store, (Good)200, true) },
+        { "end of a line that is not there", new StopAsking(Store, Good.Wood, true) },
         { "numbers of an unknown good back", new FreeShelf(Store, (Good)200) },
         { "numbers of a place that is gone back", new FreeShelf(Far, Good.Wood) },
         { "mark on nobody", new Remember(Far, true) },

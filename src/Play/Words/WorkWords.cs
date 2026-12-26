@@ -42,6 +42,12 @@ public static class WorkWords
     /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people". It is null when nobody can reach the place.</summary>
     public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.for-two", Near(texts, cost.Total)];
 
+    /// <summary>The time of a piece of work with the people who are there now.</summary>
+    /// <param name="texts">The words.</param>
+    /// <param name="ticks">The work of one normal adult.</param>
+    /// <param name="people">The people who work there.</param>
+    public static string With(Texts texts, int ticks, int people) => texts["work.with", Near(texts, ticks * People / people), people];
+
     /// <summary>The least that a building costs, for a menu that knows no place yet.</summary>
     public static string From(Texts texts, CostEstimate cost) => texts["work.for-two", IsShort(cost.Total) ? Time(texts, cost.Total) : texts["work.from", Time(texts, cost.Total)]];
 

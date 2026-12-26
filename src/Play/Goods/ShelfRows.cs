@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Words;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -29,7 +30,8 @@ public static class ShelfRows
             return [];
         }
         var isStore = Storage.IsStore(world, place);
-        var recipe = building.Kind.Recipe;
+        var kind = building.Kind;
+        var now = AskRules.Now(world, place);
         List<(int Order, ShelfRow Row)> rows = [];
         foreach (var good in GoodKinds.All)
         {
@@ -39,7 +41,7 @@ public static class ShelfRows
                 continue;
             }
             var shelf = ShelfRules.Of(world, place, good, Waiting(world, waiting, place, good));
-            var (isNeeded, isMade) = (recipe?.In[good] > 0, Storage.IsMade(world, place, good));
+            var (isNeeded, isMade) = (kind.In[good] > 0, Storage.IsMade(world, place, good));
             var canChoose = ShelfRules.CanChoose(world, place, good);
             rows.Add((isNeeded ? 0 : isMade ? 1 : 2, new(good, texts[$"good.{good}"], stock.Held[good], shelf.Least, shelf.Most, room)
             {
@@ -47,9 +49,9 @@ public static class ShelfRows
                 IsOwn = shelf.IsOwn,
                 CanChoose = canChoose,
                 HasLeast = !isMade,
-                Step = Math.Max(room <= SmallRoom ? 1 : LargeStep, isMade && recipe is not null ? Gains.Batch(world, Ownership.FirstCity, recipe) : 1),
-                Floor = recipe?.In[good] ?? 0,
-                IsMissing = isNeeded && stock.Held[good] < recipe!.In[good],
+                Step = Math.Max(room <= SmallRoom ? 1 : LargeStep, isMade && kind.RecipeFor(good) is { } recipe ? Gains.Batch(world, Ownership.FirstCity, recipe) : 1),
+                Floor = kind.In[good],
+                IsMissing = stock.Held[good] < (kind.Recipe ?? now)?.In[good],
                 IsUsed = !isStore || stock.Held[good] > 0 || shelf.Least > 0 || shelf.IsOwn,
                 Rule = Rule(texts, shelf, isMade, isStore),
                 Note = isStore && good == Good.Wood && shelf.IsOwn && Supply.IsOnlyForHomes(world, Ownership.FirstCity) ? texts["shelf.homes-first"] : "",

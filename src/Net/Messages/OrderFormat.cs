@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
@@ -137,6 +138,12 @@ internal static class OrderFormat
             case FixJob fix:
                 Start(to, 31, fix.Person, fix.IsFixed ? 1 : 0);
                 break;
+            case AskFor ask:
+                Start(to, 34, ask.Place, (int)ask.Good, (int)ask.Form, ask.Amount);
+                break;
+            case StopAsking stop:
+                Start(to, 35, stop.Place, (int)stop.Good, stop.IsBring ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -180,6 +187,8 @@ internal static class OrderFormat
             31 => new FixJob(from.Int(), from.Count(1) == 1),
             32 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
             33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
+            34 => new AskFor(from.Int(), Known<Good>(from), Known<AskForm>(from), from.Int()),
+            35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

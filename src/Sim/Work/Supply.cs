@@ -229,10 +229,9 @@ public static class Supply
         foreach (var role in people.FoodChain)
         {
             var kind = people.Of(people.First(role));
-            var good = kind.Recipe?.Out ?? kind.Gathers;
-            foreach (var (store, _) in Ownership.All<Shelves>(world, city))
+            foreach (var (store, shelves) in Ownership.All<Shelves>(world, city))
             {
-                if (good != Good.None && Storage.IsStore(world, store) && Storage.Wants(world, store, good))
+                if (Storage.IsStore(world, store) && GoodKinds.All.Any(good => shelves.Has(good) && kind.Makes(good) && Storage.Wants(world, store, good)))
                 {
                     return true;
                 }

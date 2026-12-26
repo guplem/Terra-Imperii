@@ -2,6 +2,7 @@ using System.Numerics;
 using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -153,7 +154,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             Deed.Build when world.Has<Site>(target) => Construction.Progress(world, target) / 1000f,
             Deed.Demolish when world.Has<Demolition>(target) => Demolishing.Progress(world, target) / 1000f,
             Deed.Chop when world.TryGet<Tree>(target, out var tree) => (float)done / Timber.Work(tree),
-            _ when world.TryGet<Building>(target, out var building) && building.Kind.Recipe is { } recipe => (float)done / recipe.Work,
+            _ when AskRules.Now(world, target) is { } recipe => (float)done / recipe.Work,
             _ => null,
         };
     }
@@ -261,13 +262,17 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Work(thing, Deed.Demolish, texts["hand.Demolish", Percent(Demolishing.Progress(world, thing))], true);
         }
-        else if (kind.Recipe is { } recipe)
+        else if (AskRules.Now(world, thing) is { } recipe)
         {
-            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
+            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}", texts[$"good.{recipe.Out}"]];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
             if (building.Role == Role.School)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
+            }
+            else if (building.Role == Role.Training)
+            {
+                Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
             }
         }
         else if (building.Role == Role.Training)

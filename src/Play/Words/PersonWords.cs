@@ -3,6 +3,7 @@ using Terra.Play.Civilizations;
 using Terra.Play.Diplomacy;
 using Terra.Play.Fights;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -174,7 +175,7 @@ public static class PersonWords
 
         // An Egyptian villa in a Roman city is still a villa.
         var words = world.TryGet<Building>(new(errand.To), out var place) && errand.Kind == ErrandKind.Build ? texts.In(place.Builders) : texts;
-        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}"];
+        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}", AskRules.Now(world, new(errand.To)) is { } recipe ? texts[$"good.{recipe.Out}"] : ""];
     }
 
     // Without a visit, the player leads this body.

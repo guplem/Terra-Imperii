@@ -19,7 +19,7 @@ internal static class Motions
     {
         Deed.Chop when hasNoAxe => Move.Hammer,
         Deed.Chop => Move.Chop,
-        Deed.Build or Deed.Demolish => Move.Hammer,
+        Deed.Build or Deed.Demolish or Deed.Carve => Move.Hammer,
         Deed.Sow => Move.Sow,
         Deed.Harvest or Deed.Shear => Move.Harvest,
         Deed.Gather => Move.Gather,

@@ -105,7 +105,7 @@ public sealed class ZoneTests
         PeopleKinds.Add(potters, new(
             new()
             {
-                { BuildingType.Quarry, shared => shared with { Recipe = shared.Recipe! with { Out = Good.Flour } } },
+                { BuildingType.Quarry, shared => shared with { Recipes = [shared.Recipe! with { Out = Good.Flour }] } },
                 BuildingType.Store,
             },
             ["Clay Field"], []));

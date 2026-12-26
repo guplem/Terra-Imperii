@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -44,6 +45,9 @@ internal sealed partial class TaskBoard
 
     /// <summary>A store below a number of the player calls for goods, but after the sites and the homes.</summary>
     private const int OwnShelf = 400;
+
+    /// <summary>The player asked for these goods. It is louder than a site, and not as loud as a hungry or a cold home.</summary>
+    private const int Asked = 500;
 
     /// <summary>Goods from the ground go to a store with little of them, when it is not much farther than the nearest one.</summary>
     private const int LowShelf = 300;
@@ -108,7 +112,7 @@ internal sealed partial class TaskBoard
         }
         foreach (var (into, good) in needs)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into) });
+            _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into), Asked = AskRules.LeftToBring(world, into, good) });
         }
         FromTheLand(needs);
         foreach (var (from, good) in extras)
@@ -273,7 +277,8 @@ internal sealed partial class TaskBoard
             }
         }
         // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - (offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.OwnLeast(_world, offer.To, offer.Good)))
+        offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _world.Has<Site>(offer.To) ? OldestSite : 0)
+            : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.OwnLeast(_world, offer.To, offer.Good)))
             : NeedFirst + Patience(offer.To) + Hurry(offer));
         return best != int.MaxValue;
     }
@@ -338,10 +343,11 @@ internal sealed partial class TaskBoard
             _stores.Add(building);
         }
         var held = _world.Get<Stock>(building).Held;
+        var hasAsks = _world.Has<AskList>(building);
         foreach (var good in GoodKinds.All)
         {
             var isNeeded = Storage.Wants(_world, building, good);
-            if (isNeeded)
+            if (isNeeded || (hasAsks && AskRules.LeftToBring(_world, building, good) > 0))
             {
                 needs.Add((building, good));
             }

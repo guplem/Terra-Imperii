@@ -125,7 +125,40 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The workers take a tool here. Without one, they work slowly.</summary>
     public bool NeedsTool { get; init; }
 
-    public Recipe? Recipe { get; init; }
+    /// <summary>What people can make in it. With several, the lines of the player or the city say what comes now: see <c>AskRules</c>.</summary>
+    public IReadOnlyList<Recipe> Recipes
+    {
+        get => _recipes;
+        init
+        {
+            _recipes = [.. value];
+            In = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, value.Select(recipe => recipe.In[good]).DefaultIfEmpty().Max()));
+        }
+    }
+
+    private readonly Recipe[] _recipes = [];
+
+    /// <summary>The one recipe, or null for a building with none or with several. <c>AskRules.Now</c> gives the one of this moment.</summary>
+    public Recipe? Recipe => _recipes.Length == 1 ? _recipes[0] : null;
+
+    /// <summary>The materials for one batch. With several recipes, it is the most that one of them takes of each good.</summary>
+    public Amounts In { get; private init; } = Amounts.Empty;
+
+    /// <summary>How its people make this good, or null.</summary>
+    public Recipe? RecipeFor(Good good)
+    {
+        foreach (var recipe in _recipes)
+        {
+            if (recipe.Out == good)
+            {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Its people make the good in it, or bring it from the land.</summary>
+    public bool Makes(Good good) => good != Good.None && (Gathers == good || RecipeFor(good) is not null);
 
     /// <summary>The good that the workers bring here from outside, such as the grain of the fields.</summary>
     public Good Gathers { get; init; }
@@ -185,7 +218,7 @@ public static class BuildingKinds
             Jobs = 3,
             Skill = Skill.Quarrying,
             NeedsTool = true,
-            Recipe = new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000),
+            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000)],
             OutputLimit = 12,
         },
         // Farm
@@ -206,7 +239,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Milling,
-            Recipe = new(Deed.Grind, Amounts.Of((Good.Grain, 1)), Good.Flour, 1, 20_000),
+            Recipes = [new(Deed.Grind, Amounts.Of((Good.Grain, 1)), Good.Flour, 1, 20_000)],
             OutputLimit = 12,
         },
         // Bakery
@@ -216,7 +249,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Baking,
-            Recipe = new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000),
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
             OutputLimit = 36,
         },
         // Well
@@ -225,7 +258,7 @@ public static class BuildingKinds
             Role = Role.Water,
             Stage = 2,
             Jobs = 1,
-            Recipe = new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000),
+            Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000)],
             OutputLimit = 8,
         },
         // Road: one cell
@@ -242,7 +275,7 @@ public static class BuildingKinds
             Role = Role.School,
             Stage = 2,
             Jobs = 1,
-            Recipe = new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000),
+            Recipes = [new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000)],
         },
         // TrainingGround: a yard with a fence, posts and wooden swords
         new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
@@ -251,6 +284,14 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 4,
             Skill = Skill.Fighting,
+
+            // The arms of wood and wool. A sword needs iron.
+            Recipes =
+            [
+                new(Deed.Carve, Amounts.Of((Good.Wood, 1)), Good.Spear, 1, 60_000),
+                new(Deed.Carve, Amounts.Of((Good.Wool, 1)), Good.Sling, 1, 40_000),
+                new(Deed.Carve, Amounts.Of((Good.Wood, 1), (Good.Wool, 1)), Good.Shield, 1, 90_000),
+            ],
         },
         // Sheepfold: one batch is the wool of one sheep, and only in spring.
         new(7, 6, Amounts.Of((Good.Wood, 10)), 50_000, 2_500)
@@ -259,7 +300,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Herding,
-            Recipe = new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000),
+            Recipes = [new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000)],
             OutputLimit = 40,
         },
         // Weaver
@@ -269,7 +310,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Weaving,
-            Recipe = new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000),
+            Recipes = [new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000)],
             OutputLimit = 12,
         },
         // Canal: one cell. It takes no goods, only the work to dig it.

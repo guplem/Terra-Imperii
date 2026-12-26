@@ -137,7 +137,7 @@ public sealed class GoodsSheet
     // the sign does not go on and off with each loaf. A gift that ends is no lack: the city must have a place that makes it.
     private bool EndsSoon(World world, Good good, int used, long ticks) => GoodKinds.Of(good).Home == HomeUse.EachDay && _known[(int)good]
         && (Of(good).Total == 0 || (long)Of(good).Total * ticks * 4 < (long)used * Day * (_isShort[(int)good] ? 3 : 2))
-        && world.Ours<Building>().Any(item => (item.Component.Kind.Recipe?.Out == good || item.Component.Kind.Gathers == good) && !world.Has<Site>(item.Entity));
+        && world.Ours<Building>().Any(item => item.Component.Kind.Makes(good) && !world.Has<Site>(item.Entity));
 
     // The log of a moment in the past, and how long ago it was. A young city has only its first sample.
     private static (GoodsLog Log, long Ticks) Before(World world, int ticks)

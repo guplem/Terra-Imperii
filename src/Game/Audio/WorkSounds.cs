@@ -42,6 +42,7 @@ public static class WorkSounds
         [Deed.Dig] = [new(Sound.Pick, new())],
         [Deed.Build] = Hammering,
         [Deed.Demolish] = Hammering,
+        [Deed.Carve] = Hammering,
 
         // The blade is through the grain at 0, and the swish is strongest just before its end.
         [Deed.Harvest] = [new(Sound.Sickle, new(0, 0.28f))],
