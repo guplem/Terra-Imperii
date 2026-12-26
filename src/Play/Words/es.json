@@ -2648,5 +2648,6 @@
   "brief.goes-build": "Va a construir",
   "brief.builds": "Construye",
   "mood.leaving.brief": "Piensa en irse",
-  "brief.site-behind": "Todavía falta"
+  "brief.site-behind": "Todavía falta",
+  "brief.ill": "Mala salud: {0} %"
 }

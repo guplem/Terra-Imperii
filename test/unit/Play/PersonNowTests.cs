@@ -60,7 +60,7 @@ public sealed partial class PersonNowTests
         // The tile beside the line leads to the site, so the panel does not say it again.
         Assert.Equal("Brings 2 stones", now.Brief);
         now = Now(Does(me, new(ErrandKind.Build, site.Id), Act.WalkTo(site)));
-        Assert.Equal(("Goes to build", site.Id), (now.Brief, now.Goal));
+        Assert.Equal(("Goes to build", site.Id, "Well"), (now.Brief, now.Goal, now.Link));
     }
 
     [Fact]

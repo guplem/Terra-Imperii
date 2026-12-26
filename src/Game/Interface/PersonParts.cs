@@ -73,14 +73,14 @@ internal sealed partial class SelectionPanel
             string Job() => World.Has<Citizen>(entity) ? PersonWords.Job(World, Texts, id) : "";
             if (!World.TryGet<Building>(new(workplace), out var building))
             {
-                place.AddChild(TipLayer.For(new Tile(EmptyTile.Person), () => new(Job())));
+                place.AddChild(TipLayer.For(new Tile(EmptyTile.Thing), () => new(Job())));
                 return;
             }
             place.AddChild(new Tile(_studio.Of(building), () => Visit(workplace))
             {
                 Name = "Workplace",
                 Flag = FlagOf(now.Item2),
-                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(text => text.Length > 0))),
+                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
             });
         });
         return Titled("work.title", place);

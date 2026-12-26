@@ -5,6 +5,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Transport;
 
 namespace Terra.Game.Interface;
 
@@ -53,7 +54,7 @@ internal sealed partial class SelectionPanel
             tick = World.Now;
             var now = PersonNow.Of(World, Texts, id);
             var lines = new[] { $"{now.Doing}{(now.Metres > NearGoal ? $" ({Texts["now.metres", now.Metres]})" : "")}", now.Why, now.Then.Length > 0 ? Texts["then", now.Then] : "" };
-            return shown = new(now.Brief, More: string.Join('\n', lines.Where(line => line.Length > 0)), Helper: now.Goal, HelperName: TopBar.Capital(now.Place));
+            return shown = new(now.Brief, More: string.Join('\n', lines.Where(line => line.Length > 0)), Helper: now.Goal, HelperName: TopBar.Capital(now.Link));
         };
     }
 
@@ -84,7 +85,7 @@ internal sealed partial class SelectionPanel
         return row;
     }
 
-    private HBoxContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);
+    private HFlowContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);
 
     // Behind the arrow: why the person does this, the mood with all reasons, the work with its lock, the body and the life.
     private VBoxContainer Life(int id)
@@ -95,7 +96,7 @@ internal sealed partial class SelectionPanel
             ? string.Join(" · ", new[]
             {
                 PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? Texts["work.skill", Texts[$"skill.{best.Skill}"], best.Level / 10] : "",
-                Texts["hands.weight", World.Get<Hands>(entity).Weight, Body.MostWeight(citizen, World.Now)],
+                Carriers.Led(World, entity) is null ? Texts["hands.weight", World.Get<Hands>(entity).Weight, Body.MostWeight(citizen, World.Now)] : "",
             }.Where(part => part.Length > 0)) : "");
         TipLayer.For(body, () => World.TryGet<Citizen>(entity, out var citizen)
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])

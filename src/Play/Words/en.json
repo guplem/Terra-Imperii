@@ -2648,5 +2648,6 @@
   "brief.goes-build": "Goes to build",
   "brief.builds": "Builds",
   "mood.leaving.brief": "Thinks of leaving",
-  "brief.site-behind": "Still missing"
+  "brief.site-behind": "Still missing",
+  "brief.ill": "Bad health: {0} %"
 }

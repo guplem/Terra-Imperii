@@ -14,7 +14,7 @@ namespace Terra.Game.Interface;
 /// <param name="More">The whole sentence, for a tip.</param>
 /// <param name="Helper">The place that can help, or 0.</param>
 /// <param name="Lacks">Goods behind the words.</param>
-/// <param name="HelperName">Its name, when it is no building of ours.</param>
+/// <param name="HelperName">Its name, when it is another one than that of the building.</param>
 internal sealed record Now(string Words, Level Level = Level.Good, string More = "", int Helper = 0, IReadOnlyList<GoodSign>? Lacks = null, string HelperName = "");
 
 /// <summary>The frame of each panel of a selection: the head with its line, the parts below it, and the rest behind the arrow.</summary>
@@ -157,7 +157,7 @@ internal sealed partial class SelectionPanel
                 return;
             }
             (helper, lacks) = (state.Helper, goods);
-            var name = World.TryGet<Building>(new(helper), out var place) ? BuildingWords.Name(World, Texts, place) : state.HelperName;
+            var name = state.HelperName.Length > 0 ? state.HelperName : World.TryGet<Building>(new(helper), out var place) ? BuildingWords.Name(World, Texts, place) : "";
             var goal = state.Helper;
             line.LinkTo(goal != 0 && name.Length > 0
                 ? StateLine.Link(PictureOf(goal), name, state.HelperName.Length > 0 ? () => _play.GoTo([goal]) : () => Visit(goal)) : null);
@@ -212,9 +212,12 @@ internal sealed partial class SelectionPanel
     }
 
     // Only what is wrong: a red triangle and at most four words. The whole sentence is in the tip.
-    private HBoxContainer Reasons(Func<IReadOnlyList<(string Words, string More, bool IsDanger)>> find)
+    private HFlowContainer Reasons(Func<IReadOnlyList<(string Words, string More, bool IsDanger)>> find)
     {
-        var row = Style.Row(Style.Apart);
+        // Two long ones in Spanish need two lines.
+        var row = Style.Quiet(new HFlowContainer());
+        row.AddThemeConstantOverride("h_separation", Style.Apart);
+        row.AddThemeConstantOverride("v_separation", 0);
         var before = "";
         _live.Add(() =>
         {

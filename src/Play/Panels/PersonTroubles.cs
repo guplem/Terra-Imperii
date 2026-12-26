@@ -3,7 +3,9 @@ using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Swimming;
 
 namespace Terra.Play.Panels;
 
@@ -38,7 +40,11 @@ public static class PersonTroubles
         }
         else if (health.Length > 0)
         {
-            troubles.Add(new(health, health, true));
+            troubles.Add(new(texts["brief.ill", world.Get<Needs>(entity).Health / 10], health, true));
+        }
+        if (world.TryGet<Wet>(entity, out var wet) && wet.IsWhole && Clock.IsWinter(world.Now))
+        {
+            troubles.Add(new(texts["need.wet"], NeedWords.Wetness(world, texts, person)));
         }
         var hasHome = FamilyWords.HomeOf(world, person) != 0;
         if (!hasHome)

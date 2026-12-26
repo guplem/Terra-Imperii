@@ -41,6 +41,6 @@ public sealed class PersonTroubleTests
         _town.World.Set(me, Needs.Fresh with { Health = 300 });
         _town.World.Set(me, new Mood(-9, new([new(MoodCause.Ill, -9)])));
         var trouble = Assert.Single(PersonTroubles.Of(_town.World, English, me.Id));
-        Assert.Equal(("The health is bad: 30 %", true), (trouble.Words, trouble.IsDanger));
+        Assert.Equal(("Bad health: 30 %", true), (trouble.Words, trouble.IsDanger));
     }
 }
