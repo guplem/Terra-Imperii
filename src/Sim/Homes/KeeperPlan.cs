@@ -11,9 +11,6 @@ namespace Terra.Sim.Homes;
 /// <summary>What the keeper of a home fetches, and where. One walk brings all that the place has and the arms can carry.</summary>
 internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs)
 {
-    /// <summary>A keeper with a job goes in the last part of the day. Before that, the helpers bring what the home needs.</summary>
-    private const int Evening = Clock.NightStart * 3 / 4;
-
     /// <summary>One log burns for a long time, so nobody walks for a single one.</summary>
     private const int FewLogs = 2;
 
@@ -26,7 +23,10 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     private static readonly Good[] ForHomes = [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Home != HomeUse.None)
         .OrderByDescending(good => GoodKinds.Of(good).Meal?.Mood ?? int.MinValue)];
 
-    /// <summary>The next walk for the own home, or null. It promises nothing yet.</summary>
+    /// <summary>
+    /// The next walk for the own home, or null. It promises nothing yet. A keeper with a job asks only while the own
+    /// workplace has nothing to do, so no workplace waits for it.
+    /// </summary>
     public Errand? Find(Entity person)
     {
         if (Keepers.HomeOf(world, person) is not { } home || !world.TryGet<Household>(home, out var household))
@@ -34,8 +34,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             return null;
         }
         var held = world.Get<Stock>(home).Held;
-        if (Loudest(home, household, held) is not { } loud
-            || (!Keepers.HasTime(world, person) && Clock.TimeOfDay(world.Now) < Evening && Pantry.Hurry(world, home, loud) < Pantry.Hungry))
+        if (Loudest(home, household, held) is not { } loud)
         {
             return null;
         }

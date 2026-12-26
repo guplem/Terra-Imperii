@@ -150,13 +150,13 @@ public sealed class KeeperTests
     {
         var (town, _) = Hamlet(2, 3, (Good.Bread, 200), (Good.Wood, 40));
         town.WaitUntil((3 * Day) + 50);
-        var people = town.People();
         foreach (var (home, keeper) in town.World.All<Keeper>().ToArray())
         {
             town.World.Destroy(new(keeper.Person));
         }
         town.WaitUntil((4 * Day) - 10);
-        Assert.Equal(people - 2, town.People());
+        var log = Terra.Sim.Families.CityLog.Of(town.World);
+        Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold));
         Assert.All(town.World.All<Household>(), item => Assert.NotEqual(0, Keeper(town, item.Entity)));
         Assert.All(town.World.All<Terra.Sim.Living.Needs>(), item => Assert.True(item.Component.Warmth > 400, $"{item}"));
     }
