@@ -115,22 +115,39 @@ class Model:
         bake.paint(self.roof, everything, everything)
         bake.paint(self.interior, open_top, open_top)
         bake.paint(self.flame, open_top, open_top)
+        if not self.pieces:
+            self._plant()
         for stage in self.stages:
             settle(stage)
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
-        if not self.pieces:
-            self._plant()
 
     def _plant(self):
         """The poles of the builders stand beside the floor of the site, where the land can be lower. So their feet go deep."""
         line = [face.points for face in self.yard().faces][0]
         sides = list(zip(line, line[1:] + line[:1]))
-        for face in (face for stage in self.stages for face in stage.faces):
-            for i, p in enumerate(face.points):
-                out = max(((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / math.dist((a.x, a.y), (b.x, b.y)) for a, b in sides)
-                if p.z < 0.08 and out > 0.04:
-                    face.points[i] = Vector((p.x, p.y, p.z - ROOT))
+
+        def out(p):
+            return max(((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / math.dist((a.x, a.y), (b.x, b.y)) for a, b in sides)
+
+        for stage in self.stages:
+            solids = {}
+            for face in stage.faces:
+                solids.setdefault(face.solid, []).append(face)
+            for faces in list(solids.values()):
+                points = [p for face in faces for p in face.points]
+                low, high = [p for p in points if p.z < 0.08], [p for p in points if p.z >= 0.08]
+                if not low or max(out(p) for p in low) <= 0.04:
+                    continue
+                if max(p.z for p in points) < 0.2 and max((p - points[0]).length for p in points) < 0.5:
+                    stage.faces = [face for face in stage.faces if face.solid != faces[0].solid]  # a small stone
+                    continue
+                # A pole goes on in its own line, also when it leans. A wide thing goes straight down.
+                way = sum(high, Vector()) / len(high) - sum(low, Vector()) / len(low) if high else Vector((0, 0, 1))
+                is_pole = way.z > max(0.3, way.length * 0.6) and max((p - low[0]).length for p in low) < 0.4
+                down = way * (ROOT / way.z) if is_pole else Vector((0, 0, ROOT))
+                for face in faces:
+                    face.points = [p - down if p.z < 0.08 and (is_pole or out(p) > 0.04) else p for p in face.points]
 
     def yard(self):
         """The outline of the ground that belongs to the building: its yards, and each thing that stands on the ground."""
