@@ -145,6 +145,15 @@ A `Building` stands on the grid with one of four turns. A building at another an
 - **The hand:** `Play/Build/TurnHand` changes a tap or a hold of the key into degrees, and it snaps to the house next to it.
 - **The computer:** `Leaning` turns the houses of the first village and of the computer cities a little.
 
+## The ground of a building
+
+The land is never flat, and the things around a building need one floor. `Game/Buildings/SiteGround` makes that floor from the outline `Yard` of the model, the places of the goods and the places of work (`YardForm`). A new building needs nothing.
+
+- **Trodden earth** rises softly from the land to the floor. The first buildings (stage 1) always have it, and all others have it while their land drops less than 0.45 m.
+- **A base of stones** (`Masonry`) carries the other buildings on a slope. Its top is earth, and its edge stones close it on each side.
+- **The feet:** `LandView.FloorAt` knows this ground through `RaisedGround`. Use it for each thing that stands there.
+- **The texture:** `trodden` in `Land/common.gdshaderinc` draws the earth of yards, bases and rooms, so it is one ground. `SiteGroundTests` finds a floor or a foot that goes over the edge, for each building that a player can have.
+
 ## Bridges and other floors over the ground
 
 A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `Length` in the world. No rule asks for the type, so a new kind of bridge is a new row with a model. `Crossings.Plan` finds the banks from any cell before the water. The order, the plan at the pointer and the tests all use it.
