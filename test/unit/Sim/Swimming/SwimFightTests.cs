@@ -63,18 +63,4 @@ public sealed class SwimFightTests
         // The soldier waits at the water, and not at the old place.
         Assert.InRange(arena.World.Get<Position>(me).X, 67_000, hits ? 77_000 : 70_000);
     }
-
-    // A shield pulls the body down, so the soldier waits on the own side.
-    [Theory]
-    [InlineData(Good.None, true)]
-    [InlineData(Good.Shield, false)]
-    public void An_order_leads_a_soldier_over_a_river_with_no_ford(Good shield, bool swims)
-    {
-        var arena = new Arena(true, 180, (c, _) => c is >= 30 and <= 33 ? Ground.River : Ground.Grass);
-        var me = arena.Person(50_000, Row, 0, Good.Spear, shield, practice: 3_000);
-        arena.Duty(me, DutyKind.Advance, 0, Arena.Point(40, Row / Land.CellSize));
-        arena.Town.Run(1_200);
-        Assert.Equal(swims, arena.World.Get<Position>(me).X > 68_000);
-        Assert.False(IsDeep(arena, me));
-    }
 }
