@@ -208,7 +208,7 @@ public sealed class BridgeTests
         {
             town.Person(20 + i, 24);
         }
-        town.Building(BuildingType.Store, 18, 26, 0, (Good.Wood, 40));
+        town.Building(BuildingType.Store, 18, 26, 0, (Good.Wood, 40), (Good.Straw, 20));
         town.Order(new PlaceBridge(BuildingType.Footbridge, new(26, 20), 1));
         town.Run(1);
         var site = town.World.All<Site>().Single().Entity;

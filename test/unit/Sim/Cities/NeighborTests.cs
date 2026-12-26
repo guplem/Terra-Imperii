@@ -246,7 +246,7 @@ public sealed class NeighborTests
         town.Run(500);
         Hurry(town, city);
         town.Tree(40, 40);
-        Assert.Equal(BuildingType.WoodCamp, CampOf(town, city).Type);
+        Assert.Equal(BuildingType.ChoppingPlace, CampOf(town, city).Type);
     }
 
     // The trees stand on this bank, and all the ground around them is too steep for a camp. The way around the river is short
@@ -341,8 +341,8 @@ public sealed class NeighborTests
 
     private static Building CampOf(SmallTown town, int city)
     {
-        town.Until(() => Has(town, city, BuildingType.WoodCamp), 500);
-        return Ownership.All<Building>(town.World, city).Select(item => item.Component).First(building => building.Type == BuildingType.WoodCamp);
+        town.Until(() => Ownership.All<Building>(town.World, city).Any(item => item.Component.Role == Role.Wood), 500);
+        return Ownership.All<Building>(town.World, city).Select(item => item.Component).First(building => building.Role == Role.Wood);
     }
 
     // With the fog, the neighbor must first find us. In land 8 that takes longer than in most lands. The year stays as calm

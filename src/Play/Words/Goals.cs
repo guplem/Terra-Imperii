@@ -54,8 +54,8 @@ public static class Goals
     private static readonly Goal[] OfHands =
     [
         new("Straw", 1, Role.Gather),
-        new("NewHome", 4, Role.Home),
         new("Tools", 1, Role.Tools),
+        new("NewHome", 4, Role.Home),
         new("Well", 1, Role.Water),
         new("Shrine", 1, Role.Temple),
     ];
@@ -94,7 +94,7 @@ public static class Goals
             Role[] roles = [.. goal.Roles.Where(HasOne)];
 
             // A place that cooks and also makes the life good is one goal and not two.
-            if (goal.Name == Winter || (roles.Length > 0 && !steps.Any(step => roles.All(step.Roles.Contains))))
+            if (goal.Name == Winter || (roles.Length > 0 && !steps.Any(step => roles.All(step.Roles.Contains) && step.Count >= goal.Count && step.Types.All(type => people.Of(type).Stage >= goal.LeastStage))))
             {
                 steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(role => people.All(role).Where(type => people.Of(type).Stage >= goal.LeastStage))], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
             }

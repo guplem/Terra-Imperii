@@ -40,21 +40,21 @@ public sealed class LearnedBuildingTests
     [Fact]
     public void The_menu_gets_one_more_page_after_the_first_building_of_others()
     {
-        Assert.Empty(BuildMenu.PageOf(World, 2).Entries);
+        Assert.Empty(BuildMenu.PageOf(World, 3).Entries);
         Assert.Equal("menu.page.help", BuildMenu.PagesHelp(World));
-        Assert.Equal(0, BuildMenu.Next(World, 2));
+        Assert.Equal(0, BuildMenu.Next(World, 3));
         Teach(Piece.WalledGarden, Piece.Bricks);
 
         Assert.True(English.Has(BuildMenu.PagesHelp(World)) && BuildMenu.PagesHelp(World) != "menu.page.help");
 
         // The bricks are Roman, so they stay on the page of the city.
-        Assert.Equal([Villa], BuildMenu.PageOf(World, 2).Entries.Select(entry => entry.Design));
-        Assert.Equal(2, BuildMenu.Next(World, 2));
-        Assert.Equal(KeyTime.ThirdPage, KeyActions.Of(Villa)!.At);
+        Assert.Equal([Villa], BuildMenu.PageOf(World, 3).Entries.Select(entry => entry.Design));
+        Assert.Equal(3, BuildMenu.Next(World, 3));
+        Assert.Equal(KeyTime.FourthPage, KeyActions.Of(Villa)!.At);
 
         // One page has 11 places. With more buildings, the menu needs another page.
-        Assert.Equal(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null), BuildMenu.Pages[2].Entries.Select(entry => entry.Design));
-        Assert.DoesNotContain(BuildMenu.Pages[2].Entries, entry => entry.Key == BuildMenu.Keys[^1]);
+        Assert.Equal(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null), BuildMenu.Pages[3].Entries.Select(entry => entry.Design));
+        Assert.DoesNotContain(BuildMenu.Pages[3].Entries, entry => entry.Key == BuildMenu.Keys[^1]);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class LearnedBuildingTests
         KeyAction villa = KeyActions.Of(Villa)!, house = KeyActions.Of(new Design(BuildingType.BrickHouse, Civilization.Rome))!;
         Assert.True(KeyActions.IsFor(villa, Civilization.Rome) && KeyActions.IsFor(house, Civilization.Egypt));
         Assert.False(KeyActions.IsFor(villa, Civilization.Egypt) || KeyActions.IsFor(house, Civilization.Rome));
-        Assert.All(KeyActions.All.Where(action => action.At != KeyTime.ThirdPage), action => Assert.True(KeyActions.IsFor(action, Civilization.Rome)));
+        Assert.All(KeyActions.All.Where(action => action.At != KeyTime.FourthPage), action => Assert.True(KeyActions.IsFor(action, Civilization.Rome)));
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public sealed class LearnedBuildingTests
         Assert.Equal("House", BuildingWords.Name(World, English, Culture.Plan(World, new(BuildingType.Hut, Civilization.Egypt), 30, 30, 0)));
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            Assert.All(BuildMenu.Pages[2].Entries, entry => Assert.True(texts.Has(BuildingWords.KeyOf(entry.Design)), BuildingWords.KeyOf(entry.Design)));
-            Assert.All(BuildMenu.Pages[2].Entries, entry => Assert.Equal(
+            Assert.All(BuildMenu.Pages[3].Entries, entry => Assert.True(texts.Has(BuildingWords.KeyOf(entry.Design)), BuildingWords.KeyOf(entry.Design)));
+            Assert.All(BuildMenu.Pages[3].Entries, entry => Assert.Equal(
                 texts[BuildingWords.KeyOf(entry.Design)], texts[$"{BuildingWords.KeyOf(entry.Design)}.inside"], ignoreCase: true));
         }
     }

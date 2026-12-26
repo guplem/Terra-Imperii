@@ -115,7 +115,8 @@ public sealed class BuildTests
         Piles.Drop(_town.World, SmallTown.At(10, 10), Good.Wood, 2);
         var site = _town.Site(BuildingType.Hut, 40, 20);
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 1))));
-        Assert.Equal(Amounts.Of((Good.Wood, 1)), BuildMenu.Missing(_town.World, BuildingType.Hut));
+        Assert.Equal(Amounts.Of((Good.Straw, 6)), BuildMenu.Missing(_town.World, BuildingType.Hut));
+        Assert.Equal(Amounts.Of((Good.Wood, 1), (Good.Stone, 8)), BuildMenu.Missing(_town.World, BuildingType.Mill));
         Assert.Equal(Amounts.Of((Good.Flour, 2), (Good.Wood, 7)), CityGoods.Free(_town.World));
         var count = CityGoods.Count(_town.World);
         Assert.Equal(new Holding(5, 0, 2, 0), count[(int)Good.Wood]);

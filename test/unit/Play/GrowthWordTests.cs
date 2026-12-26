@@ -39,9 +39,9 @@ public sealed class GrowthWordTests
         }
         var lines = GrowthWords.Families(town.World, English);
         Assert.Equal(
-            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Build a farm", "Little wood to welcome more people: 3 of 8 logs. Build a wood camp", "People are unhappy. What hurts most: the lack of work. Give people work"],
+            ["No home has two free beds. Build a hut", $"Little food: for {CityWords.Days(English, Pantry())} days with the new family, and 3.5 are needed. Plough a small field", "Little wood to welcome more people: 3 of 8 logs. Build a chopping place", "People are unhappy. What hurts most: the lack of work. Give people work"],
             Missing(lines));
-        Assert.Equal([BuildingType.Hut, BuildingType.Farm, BuildingType.WoodCamp, null], lines.Select(line => line.Help!.Build));
+        Assert.Equal([BuildingType.Hut, BuildingType.FieldChest, BuildingType.ChoppingPlace, null], lines.Select(line => line.Help!.Build));
         Assert.Equal(4, lines[^1].People.Count);
 
         // The repair follows what the city has already.
@@ -86,7 +86,7 @@ public sealed class GrowthWordTests
         {
             town.World.Set(town.Person(20 + i, 26), new Job(farm.Id, false));
         }
-        Says("Build another farm", BuildingType.Farm);
+        Says("Plough another small field", BuildingType.FieldChest);
 
         // Flour for everybody waits for an oven.
         town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 8))));
@@ -160,13 +160,13 @@ public sealed class GrowthWordTests
 
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]
-    [InlineData(MoodCause.Hungry, 1, "hunger. Build a farm", BuildingType.Farm)]
+    [InlineData(MoodCause.Hungry, 1, "hunger. Plough a small field", BuildingType.FieldChest)]
     [InlineData(MoodCause.Hungry, 80, "hunger. The city has enough. Leave more people free to carry it", null)]
-    [InlineData(MoodCause.Porridge, 80, "meals without bread. Build a farm", BuildingType.Farm)]
-    [InlineData(MoodCause.Cold, 1, "the cold. Build a wood camp", BuildingType.WoodCamp)]
+    [InlineData(MoodCause.Porridge, 80, "meals without bread. Plough a small field", BuildingType.FieldChest)]
+    [InlineData(MoodCause.Cold, 1, "the cold. Build a chopping place", BuildingType.ChoppingPlace)]
     [InlineData(MoodCause.Cold, 80, "the cold. The city has enough. Leave more people free to carry it", null)]
-    [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well on blue ground near the homes", BuildingType.Well)]
-    [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well on blue ground near the homes", BuildingType.Well)]
+    [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well on blue ground near the homes", BuildingType.DugWell)]
+    [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well on blue ground near the homes", BuildingType.DugWell)]
     [InlineData(MoodCause.Homeless, 80, "the lack of a home. Build a hut", BuildingType.Hut)]
     [InlineData(MoodCause.LongWalk, 80, "the long walk to work. Build a hut near the work", BuildingType.Hut)]
     [InlineData(MoodCause.Tired, 80, "too little sleep. Build a hut near the work", BuildingType.Hut)]
@@ -335,18 +335,19 @@ public sealed class GrowthWordTests
     public void A_site_says_whether_the_goods_are_missing_or_only_not_there_yet()
     {
         var town = new SmallTown();
+        var step = Enumerable.Range(0, Goals.Steps(town.World).Count).Single(i => Goals.Steps(town.World)[i].Name == "Well");
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
         var site = town.Site(BuildingType.Well, 40, 28);
         var need = BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost[Good.Stone];
         Assert.Equal($"The city has all of it: {need} stones. Somebody brings it soon", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, 0));
+        Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
         Assert.Equal("On the way: 2 stones. The city has the rest too", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal("Well: 2 stones on the way, and the city has the rest too", Goals.Words(town.World, English, 0));
+        Assert.Equal("Well: 2 stones on the way, and the city has the rest too", Goals.Words(town.World, English, step));
         town.World.Set(town.Person(31, 34), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, need));
         Assert.Equal($"On the way: {need} stones", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, 0));
+        Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, step));
 
         // The last two stones are in the hands of the carrier, and two sites cannot have the same ones.
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, need - 2))));

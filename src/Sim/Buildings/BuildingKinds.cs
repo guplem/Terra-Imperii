@@ -179,6 +179,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The most units of each finished good. The work stops at this number.</summary>
     public int OutputLimit { get; init; }
 
+    /// <summary>For a farm: the most plots of its field.</summary>
+    public int MostPlots { get; init; } = Farming.Farms.MostCells;
+
     /// <summary>For a store: the most units of each good.</summary>
     public int ShelfLimit { get; init; }
 
@@ -374,6 +377,7 @@ public static class BuildingKinds
             Skill = Skill.Farming,
             Tool = ToolUse.Field,
             Gathers = Good.Grain,
+            MostPlots = 40, // Two people cannot work more.
             OutputLimit = 15,
         },
         // ChoppingPlace: a block, a trunk on crossed branches, and a roof of bark

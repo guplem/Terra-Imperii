@@ -125,7 +125,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         for (var from = 12; from < Farthest && fields.Count < ComparedFields; from += 8)
         {
             if (Near(type, _middle, from, Farthest, farthest).FirstOrDefault() is { } place
-                && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
+                && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { } field && field.Count >= Math.Min(LeastField, place.Kind.MostPlots * 3 / 4) && field.All(IsFree)
                 && Farms.Check(world, place, field, city, true) == Refusal.None)
             {
                 fields.Add((place, new(place.Column, place.Row, place.Turn, field, type),

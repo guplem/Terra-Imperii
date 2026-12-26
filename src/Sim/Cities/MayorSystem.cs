@@ -159,7 +159,8 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
         {
             var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
             var usual = 1 + (people / mayor.PeoplePerFarm) + more;
-            return Has(Role.Farm) < usual || (mayor.SoilPerPerson > 0 && Has(Role.Farm) < Soil.MostFarms * usual
+            var has = Soil.Farms(_people, _buildings.Select(item => item.Building));
+            return has < usual || (mayor.SoilPerPerson > 0 && has < Soil.MostFarms * usual
                 && _buildings.Sum(item => Soil.Feeds(world, mayor, item.Entity)) <= people + (more * mayor.PeoplePerFarm));
         }
 
@@ -178,7 +179,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             for (var from = 12; from < Farthest && CanPay(_people.First(Role.Farm)); from += 8)
             {
                 if (Near(_people.First(Role.Farm), middle, from, Farthest, farthest) is { } place
-                    && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { Count: >= LeastField } field && field.All(IsFree)
+                    && Farms.Suggest(world, place, FieldCells, city: city, asKnown: true) is { } field && field.Count >= Math.Min(LeastField, place.Kind.MostPlots * 3 / 4) && field.All(IsFree)
                     && Farms.Check(world, place, field, city, true) == Refusal.None)
                 {
                     if (Found(place, new PlaceFarm(place.Column, place.Row, place.Turn, field, place.Type)))

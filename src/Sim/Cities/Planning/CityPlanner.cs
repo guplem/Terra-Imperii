@@ -12,6 +12,7 @@ using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
@@ -20,7 +21,7 @@ namespace Terra.Sim.Cities.Planning;
 /// Chooses the next order of a city. It gives points to each wish, follows the one on top, and saves its goods for it. A
 /// smaller wish comes first only when it takes nothing away from the large one.
 /// </summary>
-internal sealed class CityPlanner
+internal sealed partial class CityPlanner
 {
     /// <summary>A building that fitted nowhere can fit later, because trees fall and people take things down.</summary>
     private const int SearchAgain = Calendar.TicksPerDay;
@@ -209,7 +210,7 @@ internal sealed class CityPlanner
         {
             foreach (var simplest in WishTypes.Of(_people, wish))
             {
-                var has = _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
+                var has = wish.Want == Want.Field ? Soil.Farms(_people, _prospect.Buildings.Select(item => item.Building)) : _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
                 if (!IsMissing(wish, has) || Best(simplest, plan) is not { } type
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
@@ -313,9 +314,12 @@ internal sealed class CityPlanner
 
     // The goods are here, or somebody here makes them.
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
-        && (cost == 0 || Spare(good) >= cost
+        && (cost == 0 || Spare(good) >= cost || IsWild(good)
             || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
                 && makers.All(type => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type) && Digging.HasLeft(_world, item.Building))))));
+
+    // Nobody makes straw. When a site waits for it, the free hands gather it from the land. So the city does not wait before.
+    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0;
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
     private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });
@@ -329,55 +333,7 @@ internal sealed class CityPlanner
     private bool CanPay(BuildingType type, Amounts kept)
     {
         var cost = _people.Of(type).Cost;
-        return GoodKinds.All.All(good => cost[good] == 0 || Spare(good) >= cost[good] + kept[good]
+        return GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= cost[good] + kept[good]
             + (good == Good.Wood && BuildingKinds.RoleOf(type) != Role.Wood ? _plans.WoodReserve : 0));
     }
-
-    /// <summary>Nothing is missing, so the city makes better what it has: old camps go, paths become roads, and huts become houses.</summary>
-    private void Improve()
-    {
-        Order? order = Empty.Count > 0 ? new Demolish(Empty[0].Id) : Road();
-        order ??= BetterHome();
-        if (order != null)
-        {
-            OrderSystem.Give(_world, order, 0, _city);
-        }
-    }
-
-    // The goods for one of each building that the city will still want. Without a quarry, its stones never come back.
-    private Amounts Later => _later ??= _plans.Wishes.Where(wish => wish.Want != Want.Beds).SelectMany(wish => WishTypes.Of(_people, wish)).Distinct()
-        .Where(type => Knows(type) && !HasAny(type))
-        .Aggregate(Amounts.Empty, (all, type) => GoodKinds.All.Aggregate(all, (sum, good) => sum.With(good, sum[good] + _people.Of(type).Cost[good])));
-
-    private Amounts? _later;
-
-    // One road at a time, and only of stones that no house needs.
-    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
-        || _prospect.Buildings.Any(item => item.Building.Role == Role.Road && !Storage.IsReady(_world, item.Entity))
-            ? null
-            : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
-
-    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
-    private Replace? BetterHome()
-    {
-        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
-        {
-            return null;
-        }
-        foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
-        {
-            var old = _prospect.Buildings.FirstOrDefault(item => item.Building.Kind.Home is { } home && home.Comfort < _people.Of(better).Home!.Comfort
-                && _prospect.Beds - _prospect.People >= home.Beds && Storage.IsReady(_world, item.Entity)
-                && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None).Entity;
-            if (old != default)
-            {
-                return new Replace(old.Id, better);
-            }
-        }
-        return null;
-    }
-
-    /// <summary>In a better home, people are happier. But a city without a quarry keeps its stones for the wells.</summary>
-    private bool CanSpare(BuildingType home) => _plans.BetterHomesFrom > 0 && _people.Of(home).Cost is var cost
-        && GoodKinds.All.All(good => cost[good] == 0 || Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
 }
