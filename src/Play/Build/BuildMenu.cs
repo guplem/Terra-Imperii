@@ -74,6 +74,9 @@ public static class BuildMenu
             ('E', BuildingType.Market),
             ('D', BuildingType.TrainingGround),
             ('F', BuildingType.Temple),
+
+            // For far places, when the hand cart is too small.
+            ('Z', BuildingType.Stable),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

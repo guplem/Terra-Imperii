@@ -115,6 +115,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>For a store: the most units of this good. A place for logs is only free ground, but food needs a dry floor.</summary>
     public int ShelfLimitOf(Good good) => BuildersShelfLimit > 0 && GoodKinds.Of(good).Group == GoodGroup.Building ? BuildersShelfLimit : ShelfLimit;
 
+    /// <summary>The food of the animals that live here, as much as fits.</summary>
+    public Amounts Fodder { get; init; } = Amounts.Empty;
+
     /// <summary>For a market: the most units of each food on its tables. It is a store that sells to families, in a city that knows coins.</summary>
     public int Counter { get; init; }
 

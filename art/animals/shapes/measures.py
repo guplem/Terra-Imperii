@@ -67,6 +67,9 @@ class Measures:
     chin: bool = False  # a thick neck begins at the chin, so there the skin must follow the head, and the breast must not follow the neck
     apart: float = 0.060  # at this distance from the middle, the skin belongs only to the front leg of its side
     grain: float = 1.0  # smaller squares of the skin when it is more than 1
+    works: bool = False  # an ox or a donkey never runs: its model has no gallop and no leap
+    pace: tuple = (1.45, 0.63, 1.0, 1.0)  # of the walk: seconds of one turn, share of it that a foot stands, height and length of the steps
+    far: tuple = (220, 90)  # triangles of the trunk in the two levels of far
     moved: dict = field(default_factory=dict)  # bones that need another place
     forms: dict = field(default_factory=dict)  # tables that replace those of `beast.py`, such as "HEAD"
 

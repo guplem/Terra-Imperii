@@ -152,7 +152,7 @@ public sealed class CoinTests
         var town = new CoinTown();
         town.UntilSale();
         town.Town.Until(() => { town.Bake(); CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return CoinRules.Of(town.World)!.Percent < 100; }, Calendar.TicksPerDay);
-        // A hut of mud is ready fast, so it begins when the chest is empty.
+        // The site comes only now. Else the hut can be ready before the chest has a coin for it.
         var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); return !town.World.Has<Site>(site); }, 4 * Calendar.TicksPerDay);
         Assert.True(town.World.All<Needs>().Count >= 12);

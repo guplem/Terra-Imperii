@@ -61,9 +61,9 @@ public static class PersonWords
     /// <param name="isTool">Only the tool or the shield.</param>
     public static string Hands(World world, Texts texts, int person, bool isTool = false)
     {
-        if (!isTool && Carriers.Led(world, new(person)) != null)
+        if (!isTool && Carriers.Led(world, new(person)) is { } led)
         {
-            return texts["hands.cart"];
+            return texts[CartWords.Key(world, texts, "hands.cart", led)];
         }
         if (!isTool && Sim.Homes.Basket.Of(world, new(person)) is { Total: > 0 } basket)
         {
@@ -144,7 +144,7 @@ public static class PersonWords
         if (errand.Kind == ErrandKind.Haul)
         {
             var haul = Haul(world, texts, person, errand);
-            return errand.By == 0 ? haul : texts["doing.with-cart", haul];
+            return errand.By == 0 ? haul : texts[CartWords.Key(world, texts, "doing.with-cart", new(errand.By)), haul];
         }
         if (errand.Kind == ErrandKind.Fetch)
         {
@@ -152,7 +152,7 @@ public static class PersonWords
         }
         if (errand.Kind == ErrandKind.Park)
         {
-            return texts["goes.Park"];
+            return texts[CartWords.Key(world, texts, "goes.Park", new(errand.By))];
         }
         if (errand.Kind >= ErrandKind.Eat)
         {

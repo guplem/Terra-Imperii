@@ -28,6 +28,7 @@ public enum BuildingType : byte
     Footbridge,
     GatherersCamp,
     ToolBench,
+    Stable,
 
     // The first stage of Rome: mud, branches and straw.
     Shelter,
@@ -80,6 +81,9 @@ public enum Role : byte
 
     /// <summary>Free people make tools here for all.</summary>
     Tools,
+
+    /// <summary>Animals that carry and pull eat and sleep here.</summary>
+    Stable,
 }
 
 public static class BuildingKinds
@@ -233,6 +237,13 @@ public static class BuildingKinds
             Stage = 1,
             Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools)],
             OutputLimit = 4,
+        },
+        // Stable: an open roof with a stall for a donkey and one for two oxen. It has no job: whoever carries takes the animals.
+        new(5, 3, Amounts.Of((Good.Wood, 14), (Good.Stone, 4), (Good.Straw, 2)), 90_000, 1_500)
+        {
+            Role = Role.Stable,
+            Stage = 2,
+            Fodder = Amounts.Of((Good.Straw, 8)),
         },
         // Shelter: a long roof of straw on forked trunks. The logs and the stones lie beside it.
         new(5, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4)), 45_000, 2_500)

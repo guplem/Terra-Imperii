@@ -36,12 +36,15 @@ internal static class Rome
             BuildingType.Footbridge,
             BuildingType.GatherersCamp,
             BuildingType.ToolBench,
+            BuildingType.Stable,
         },
 
         // Towns that were neighbors of Rome.
         ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"],
         RomanBook.Rows,
-        CarrierType.HandCart)
+        CarrierType.HandCart,
+        CarrierType.Donkey,
+        CarrierType.OxCart)
     {
         // Some loaves lie in the homes, because the shelter is small.
         Start = new(Amounts.Of((Good.Wood, 16), (Good.Straw, 12), (Good.Stone, 6), (Good.Grain, 24), (Good.Bread, 30), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)))

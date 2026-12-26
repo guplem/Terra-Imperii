@@ -10,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
+using Terra.Sim.Transport;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 
@@ -117,6 +118,10 @@ public static class BuildingWords
                 : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? new("state.sheep-dry")
                 : SheepOf(world, texts, entity, flock);
         }
+        if (building.Role == Role.Stable)
+        {
+            return new(StableKey(world, entity));
+        }
         if (building.Kind.Recipes.Count > 1)
         {
             // What each line waits for stands at the line.
@@ -195,6 +200,14 @@ public static class BuildingWords
         }
         var made = texts[$"units.{recipe.Out}", Gains.Batch(world, Ownership.FirstCity, recipe)];
         return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
+    }
+
+    private static string StableKey(World world, Entity stable)
+    {
+        var own = Ownership.All<Carrier>(world, Ownership.Of(world, stable)).Where(item => item.Component.Home == stable.Id && world.Has<Beast>(item.Entity)).ToArray();
+        return own.Any(item => Beasts.IsHungry(world, item.Entity)) ? "state.stable-hungry"
+            : own.Any(item => Beasts.IsShutOut(world, item.Entity)) ? "state.stable-shut"
+            : own.Length > 0 && own.All(item => Beasts.IsInStall(world, item.Entity)) ? "state.stable-home" : "state.Stable";
     }
 
     private static string Sheep(World world, Texts texts, Entity fold, Flock flock) => SheepOf(world, texts, fold, flock).In(texts);

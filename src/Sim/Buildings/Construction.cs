@@ -29,7 +29,7 @@ public static class Construction
         {
             world.Set(entity, new Site(world.Now));
             world.Set(entity, Stock.Empty);
-            MarkTrees(world, entity, building.Covers);
+            MarkTrees(world, entity, cell => Transport.Yard.Clears(building, cell));
         }
         return entity;
     }

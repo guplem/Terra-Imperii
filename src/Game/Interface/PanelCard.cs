@@ -245,7 +245,7 @@ internal sealed partial class SelectionPanel
         : World.Has<Sim.Terrain.Tree>(new(thing)) ? _studio.Of(Good.Wood)
         : World.TryGet<Terra.Sim.Farming.Plot>(new(thing), out var plot) && World.TryGet<Building>(new(plot.Farm), out var farm) ? _studio.Of(farm)
         : World.TryGet<Terra.Sim.Lives.Grave>(new(thing), out var grave) ? _studio.Of(grave)
-        : World.Has<Terra.Sim.Transport.Carrier>(new(thing)) ? _studio.OfCart()
+        : World.Has<Terra.Sim.Transport.Carrier>(new(thing)) ? _studio.OfCart(World, thing)
         : null;
 
     // A sentence below the head, for a thing that has only a sentence.

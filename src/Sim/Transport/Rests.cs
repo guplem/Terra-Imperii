@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -19,16 +20,28 @@ public static class Rests
         {
             return true;
         }
+        if (Yard.Of(home, carrier.Kind) is { } yard && yard.IsAt(carrier.Poles))
+        {
+            return true;
+        }
         var wheels = Cell.Of(world.Get<Position>(entity));
         var box = home.Bounds;
         return wheels.C >= box.Column - 2 && wheels.R >= box.Row - 2 && wheels.C <= box.Column + box.Columns + 1 && wheels.R <= box.Row + box.Rows + 1
             && Apart(wheels, home.Entrance) > 1;
     }
 
+    /// <summary>An empty carrier must go home. Beside an open stable, its place is only the one before the stall.</summary>
+    public static bool IsAstray(World world, Ways ways, Entity entity, Carrier carrier) => carrier.Load == Good.None
+        && (Yard.Of(world, carrier) is { } yard && yard.IsFree(world, ways.For(carrier.Kind.Travel)) ? !yard.IsAt(carrier.Poles) : !IsHome(world, entity, carrier));
+
     /// <summary>The cart can roll home from where it stands.</summary>
     internal static bool CanPark(World world, Ways ways, Entity entity) =>
         world.TryGet<Carrier>(entity, out var carrier) && carrier.Leader == 0 && world.TryGet<Building>(new(carrier.Home), out var home)
-        && Find(world, ways, home, carrier.Kind.Travel, entity) is { } place && ways.For(carrier.Kind.Travel).CanReach(world, Cell.Of(carrier.Poles), place);
+        && (Outside(world, ways, home, carrier.Kind) ?? Find(world, ways, home, carrier.Kind.Travel, entity)) is { } place && ways.For(carrier.Kind.Travel).CanReach(world, Cell.Of(carrier.Poles), place);
+
+    // The place of the leader before a stable, or null when it is closed or the carrier has no stall.
+    private static Cell? Outside(World world, Ways ways, Building home, CarrierKind kind) =>
+        Yard.Of(home, kind) is { } yard && yard.IsFree(world, ways.For(kind.Travel)) ? Cell.Of(yard.Leader) : null;
 
     /// <summary>The free place for the poles that is nearest to the door, or null when there is no room.</summary>
     internal static Cell? Find(World world, Ways ways, Building home, Travel travel, Entity self = default)

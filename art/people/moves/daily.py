@@ -16,6 +16,7 @@ from .stand import SEATS, STANDS, fold, sit, stand, talk
 RUN = 4.911 * SCALE
 UP = np.array((0, 0, 1.0))
 POLE = (0.30, 0.04, 0.80)  # to the side, to the back and to the top, from the feet
+ROPE = (-0.36, -0.14, 0.98)  # the same for the right hand with the rope of an animal
 
 
 def carry_arms(pose, sway=0.0):
@@ -56,6 +57,11 @@ def hold_poles(pose):
         pose.hold(side, (POLE[0] * sign, POLE[1], POLE[2]), (0, -1, 0), reach=(0.12 * sign, 0.1, -1), elbow=(0.5 * sign, 1, 0))
 
 
+def hold_rope(pose):
+    """The right hand has the rope of an animal that walks at the right side. `TeamView` in the game ties the rope to the same place."""
+    pose.hold("R", ROPE, (-0.55, 0.15, 0.80), reach=(-0.35, -0.80, 0.15), elbow=(-0.55, 0.9, -0.6))
+
+
 def _with(base, seconds, change):
     pose_at, _ = library(base, seconds, change)
     return pose_at
@@ -94,7 +100,11 @@ def _carrying(way):
         pose.head(1, 0)
         hold_poles(pose)
 
-    return tool, shoulder, arms, pull
+    def lead(pose, share):
+        way(pose, share)
+        hold_rope(pose)
+
+    return tool, shoulder, arms, pull, lead
 
 
 def walks():
@@ -103,9 +113,9 @@ def walks():
         # The seconds give each pose a moment of the library, so that no foot is between two of them.
         for start, seconds, row in (("", 40 / 30, gait), ("Brisk", 20 / 30, brisk(gait))):
             loaded = _loaded(row)
-            tool, *_ = _carrying(walk(row))
-            _, shoulder, arms, pull = _carrying(walk(loaded))
-            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded), ("Pull", pull, loaded)):
+            tool, *_, lead = _carrying(walk(row))
+            _, shoulder, arms, pull, _ = _carrying(walk(loaded))
+            for name, change, ours in (("Walk", walk(row), row), ("WalkTool", tool, row), ("CarryShoulder", shoulder, loaded), ("CarryArms", arms, loaded), ("Pull", pull, loaded), ("Lead", lead, row)):
                 clips.append(make(start + name, seconds, _with("Walk_Loop", seconds, change), stride=STEP * ours.ground).of(who))
     return clips + [make("Run", 0.72, _with("Jog_Fwd_Loop", 0.72, run(gait)), stride=RUN * gait.step).of(who) for who, gait in RUNS.items()]
 
@@ -131,7 +141,7 @@ def idles():
         clips.append(make("Idle", 3.0, _with("Idle_Loop", 3.0, stand(who))).of(who))
         clips.append(make("IdleFold", 3.0, _with("Idle_FoldArms_Loop" if who == "Man" else "Idle_Loop", 3.0, fold(who))).of(who))
         clips.append(make("Talk", 2.93, _with("Idle_Talking_Loop", 2.93, talk(who))).of(who))
-        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder), ("HoldPoles", hold_poles)):
+        for name, change in (("IdleTool", tool_on_shoulder), ("HoldArms", carry_arms), ("HoldShoulder", shoulder), ("HoldPoles", hold_poles), ("HoldRope", hold_rope)):
             clips.append(make(name, 3.0, holding(who, change)).of(who))
     return [*clips, make("ShieldArm", 0.1, holding("Man", shield))]
 

@@ -1,0 +1,1432 @@
+enum Terra.Sim.Achievements.Achievement
+  AllCrafts
+  BrickHomes
+  City
+  CityOfBrick
+  FirstCamp
+  FirstChild
+  FreshWater
+  FullStores
+  GoodLife
+  Grandparent
+  HappyCity
+  HappyPeople
+  Master
+  Newcomers
+  OwnBread
+  PavedRoads
+  RoofForAll
+  SafeYear
+  TenChildren
+  Town
+  Village
+enum Terra.Sim.Achievements.Branch
+  Crafts
+  Families
+  Welfare
+record Terra.Sim.Achievements.Earned
+  Achievement Name Terra.Sim.Achievements.Achievement
+  At Number
+record Terra.Sim.Achievements.SafeTime
+  Losses Number
+  Since Number
+record Terra.Sim.Achievements.Won
+  At Number
+  Branch Name Terra.Sim.Achievements.Branch
+record Terra.Sim.Actions.Act
+  Amount Number
+  Deed Name Terra.Sim.Actions.Deed
+  Good Name Terra.Sim.Goods.Good
+  Place Thing Terra.Sim.Core.Position
+  Target Number
+enum Terra.Sim.Actions.Deed
+  Bake
+  Browse
+  Build
+  Carve
+  Chop
+  Demolish
+  Dig
+  Dodge
+  DrawWater
+  Dress
+  Drink
+  Eat
+  Enter
+  Gather
+  Grind
+  Guard
+  Harvest
+  Herd
+  Kindle
+  Learn
+  LetGo
+  MakeTool
+  Mourn
+  Play
+  Pray
+  Put
+  Rest
+  Shear
+  Sleep
+  Sow
+  Stride
+  Strike
+  Take
+  TakePoles
+  Talk
+  Teach
+  Train
+  Wait
+  Walk
+  Weave
+record Terra.Sim.Actions.Doing
+  Act Thing Terra.Sim.Actions.Act
+  Since Number
+  Until Number
+record Terra.Sim.Actions.Stay
+  Until Number
+enum Terra.Sim.Asks.AskForm
+  Always
+  Bring
+  Keep
+  Once
+record Terra.Sim.Asks.AskLine
+  Amount Number
+  Done Number
+  Form Name Terra.Sim.Asks.AskForm
+  Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Asks.AskLines
+  _items List Thing Terra.Sim.Asks.AskLine
+record Terra.Sim.Asks.AskList
+  Lines Thing Terra.Sim.Asks.AskLines
+record Terra.Sim.Asks.Making
+  Calls Thing Terra.Sim.Goods.Amounts
+  Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Borders.Heir
+  First Number
+record Terra.Sim.Buildings.Barred
+record Terra.Sim.Buildings.Building
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Column Number
+  Length Number
+  Row Number
+  Slant Thing Terra.Sim.Buildings.Slant
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
+enum Terra.Sim.Buildings.BuildingType
+  Bakery
+  BrickHouse
+  Canal
+  Farm
+  Footbridge
+  GatherersCamp
+  Hut
+  Market
+  Mill
+  Quarry
+  Road
+  School
+  Sheepfold
+  Stable
+  Store
+  Temple
+  ToolBench
+  TrainingGround
+  Weaver
+  Well
+  WoodCamp
+record Terra.Sim.Buildings.Deck
+  BankRise Number
+  Most Number
+  Ramp Number
+  Rise Number
+  TakesWheels Number
+record Terra.Sim.Buildings.Demolition
+  Next Thing Terra.Sim.Buildings.Building
+  Since Number
+record Terra.Sim.Buildings.Felling
+  Site Number
+record Terra.Sim.Buildings.FirstSite
+  Since Number
+enum Terra.Sim.Buildings.Role
+  Bridge
+  Canal
+  Farm
+  Gather
+  Herd
+  Home
+  Kitchen
+  Market
+  Mill
+  None
+  Road
+  School
+  Stable
+  Stone
+  Store
+  Temple
+  Tools
+  Training
+  Water
+  Weaver
+  Wood
+record Terra.Sim.Buildings.Shelves
+  Least Thing Terra.Sim.Goods.Amounts
+  Most Thing Terra.Sim.Goods.Amounts
+  Own Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Buildings.Site
+  Since Number
+record Terra.Sim.Buildings.Slant
+  Degrees Number
+  East Number
+  South Number
+record Terra.Sim.Cities.City
+  Middle Thing Terra.Sim.Core.Position
+  Name Text
+record Terra.Sim.Cities.Leadership
+  Skill Name Terra.Sim.Cities.RivalSkill
+record Terra.Sim.Cities.NeighborSite+Plan
+  Nearest Number
+  Pull Number
+  Wished Number
+record Terra.Sim.Cities.Owner
+  City Number
+record Terra.Sim.Cities.Planning.CityPlan
+  Goal Name Terra.Sim.Buildings.BuildingType
+  NoPlace Thing Terra.Sim.Cities.Planning.TypeList
+  NoPlaceUntil Number
+  Since Number
+record Terra.Sim.Cities.Planning.TypeList
+  _types List Name Terra.Sim.Buildings.BuildingType
+enum Terra.Sim.Cities.RivalSkill
+  Easy
+  Hard
+  Normal
+  VeryHard
+record Terra.Sim.Citizens.Citizen
+  Born Number
+  Fitness Number
+  Sex Name Terra.Sim.Citizens.Sex
+  Speed Number
+  Strength Number
+record Terra.Sim.Citizens.Hands
+  Amount Number
+  Load Name Terra.Sim.Goods.Good
+  Tool Name Terra.Sim.Goods.Good
+  ToolHome Number
+enum Terra.Sim.Citizens.Sex
+  Female
+  Male
+enum Terra.Sim.Citizens.Skill
+  Baking
+  Building
+  Farming
+  Fighting
+  Herding
+  Milling
+  None
+  Quarrying
+  Weaving
+  Woodcutting
+record Terra.Sim.Citizens.Skills
+  _practice Amounts Terra.Sim.Citizens.Skill
+enum Terra.Sim.Civilizations.Civilization
+  Egypt
+  Rome
+record Terra.Sim.Civilizations.Culture
+  Civilization Name Terra.Sim.Civilizations.Civilization
+record Terra.Sim.Civilizations.PeopleList
+  _items List Name Terra.Sim.Civilizations.Civilization
+record Terra.Sim.Combat.Aggressor
+  Last Number
+  Victim Number
+enum Terra.Sim.Combat.Attack
+  CutDown 2
+  CutDownSpear 6
+  CutLeft 1
+  CutLeftSpear 5
+  CutRight 0
+  CutRightSpear 4
+  DrawBow 8
+  Sling 9
+  Thrust 3
+  ThrustSpear 7
+record Terra.Sim.Combat.Duty
+  Kind Name Terra.Sim.Combat.DutyKind
+  Leg Number
+  Route Thing Terra.Sim.Terrain.CellList
+  Seen Number
+  Since Number
+  Target Number
+enum Terra.Sim.Combat.DutyKind
+  Advance
+  Attack
+  Defend
+  Escort
+  Follow
+  Patrol
+record Terra.Sim.Combat.Fighter
+  At Number
+  Breath Number
+  BusyUntil Number
+record Terra.Sim.Combat.Flight
+  Since Number
+record Terra.Sim.Combat.Shot
+  City Number
+  Left Number
+  Power Number
+  Shooter Number
+  Target Number
+  X Number
+  Z Number
+record Terra.Sim.Combat.Wound
+  Since Number
+record Terra.Sim.Core.Position
+  X Number
+  Z Number
+enum Terra.Sim.Core.Refusal
+  BanksTooDifferent
+  BlocksAnEntrance
+  CanalNeedsWater
+  DugOut
+  EnoughDeals
+  FieldInParts
+  Gone
+  GoodsInTheWay
+  GraveInTheWay
+  HandsEmpty
+  HandsFull
+  InDeepWater
+  LeavesTheCity
+  ListFull
+  Malformed
+  MessengerOnTheWay
+  NeedsStone
+  NoGroundWater
+  NoJobs
+  NoRoom
+  NoWayIn
+  NobodyCanGo
+  None
+  NotFertile
+  NotKnown
+  NotMet
+  NotOfThisPeople
+  NotOurs
+  NotReady
+  NotSeen
+  NothingThere
+  NothingToCross
+  OnlyWayOver
+  OutOfBreath
+  OutsideTheMap
+  SomethingInTheWay
+  TooCold
+  TooFar
+  TooFarFromTheFarm
+  TooHeavyToSwim
+  TooLarge
+  TooSteep
+  TooWide
+  TooYoung
+  TreesInTheWay
+  UnderControl
+  Water
+  WaterCannotClimb
+  WrongPlace
+record Terra.Sim.Core.WorkDone
+  Amount Number
+record Terra.Sim.Costs.CostEstimate
+  Build Number
+  Carry Thing Terra.Sim.Goods.Amounts
+  Clear Number
+record Terra.Sim.Costs.SiteWork
+  Done Thing Terra.Sim.Costs.CostEstimate
+  Planned Thing Terra.Sim.Costs.CostEstimate
+record Terra.Sim.Deals.Deal
+  From Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
+  IsCut Number
+  Since Number
+  State Name Terra.Sim.Deals.DealState
+  To Number
+enum Terra.Sim.Deals.DealKind
+  Goods
+  Knowledge
+  Land
+  Peace
+  People
+  Trade
+  Tribute
+  View
+record Terra.Sim.Deals.DealPart
+  Kind Name Terra.Sim.Deals.DealKind
+  Load Thing Terra.Sim.Diplomacy.Load
+  Loads Number
+  Piece Name Terra.Sim.Knowledge.Piece
+  Place Number
+record Terra.Sim.Deals.DealParts
+  _items List Thing Terra.Sim.Deals.DealPart
+record Terra.Sim.Deals.DealReply
+  About Thing Terra.Sim.Deals.DealParts
+  At Number
+  City Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
+  Listener Number
+  Why Name Terra.Sim.Deals.Objection
+enum Terra.Sim.Deals.DealState
+  Agreed
+  Offered
+record Terra.Sim.Deals.Grant
+  From Number
+  Middle Thing Terra.Sim.Core.Position
+  To Number
+record Terra.Sim.Deals.LastProposal
+  At Number
+  From Number
+  To Number
+enum Terra.Sim.Deals.Objection
+  Distrust
+  NoHome
+  None
+  TooLittle
+  Useless
+  WeCannot
+  YouCannot
+record Terra.Sim.Deals.OldWrong
+  Before Thing Terra.Sim.Diplomacy.Grievance
+  Deal Number
+  Wrong Number
+record Terra.Sim.Deals.Promise
+  Deal Number
+  Due Number
+  Giver Number
+  Land Number
+  Left Number
+  Next Number
+  Part Thing Terra.Sim.Deals.DealPart
+  Taker Number
+record Terra.Sim.Deposits.Deposit
+  Good Name Terra.Sim.Goods.Good
+  Heart Thing Terra.Sim.Core.Position
+  Left Number
+  Whole Number
+  Zone Number
+record Terra.Sim.Deposits.DigRight
+  City Number
+  Zone Number
+enum Terra.Sim.Deposits.Materials
+  Endless
+  Plenty
+  Scarce
+record Terra.Sim.Diplomacy.Agreement
+  Brings Thing Terra.Sim.Diplomacy.Load
+  Carrier Number
+  Carriers Number
+  Done Number
+  IsAgreed Number
+  Missed Number
+  Next Number
+  Owed Number
+  Partner Number
+  Pause Name Terra.Sim.Diplomacy.Pause
+  Reason Number
+  Takes Thing Terra.Sim.Diplomacy.Load
+record Terra.Sim.Diplomacy.Character
+  Care Number
+  Greed Number
+  Heat Number
+enum Terra.Sim.Diplomacy.Choice
+  Accept
+  Apologize
+  GiveGift
+  None
+  Pay
+  Refuse
+  SendAway
+  TakeAway
+  Welcome
+record Terra.Sim.Diplomacy.Grievance
+  Asked Number
+  At Thing Terra.Sim.Core.Position
+  Cause Name Terra.Sim.Diplomacy.GrievanceCause
+  IsBuilt Number
+  Offender Number
+  Place Number
+  Points Number
+  Since Number
+  Talks Name Terra.Sim.Diplomacy.Talks
+  Victim Number
+  Zone Name Terra.Sim.Diplomacy.Zone
+enum Terra.Sim.Diplomacy.GrievanceCause
+  BrokenDeal
+  Building
+  Trees
+  Violence
+record Terra.Sim.Diplomacy.Journey
+  Answer Name Terra.Sim.Diplomacy.Choice
+  Gets Thing Terra.Sim.Diplomacy.Load
+  Gives Thing Terra.Sim.Diplomacy.Load
+  Host Number
+  IsClosed Number
+  Loads Number
+  Purpose Name Terra.Sim.Diplomacy.Purpose
+  Since Number
+  Stage Name Terra.Sim.Diplomacy.Stage
+  Subject Number
+  Tone Name Terra.Sim.Diplomacy.Trait
+  Topic Name Terra.Sim.Diplomacy.Topic
+record Terra.Sim.Diplomacy.Load
+  Amount Number
+  Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Diplomacy.Lookout
+  City Number
+  IsSearch Number
+  Place Thing Terra.Sim.Core.Position
+record Terra.Sim.Diplomacy.Militia
+  City Number
+enum Terra.Sim.Diplomacy.Pause
+  NobodyCanGo
+  None
+  TheyNeedTheirs
+  WeNeedOurs
+  Winter
+enum Terra.Sim.Diplomacy.Purpose
+  AskForFood
+  AskForWood
+  AskToDig
+  AskToShare
+  BringGift
+  Complain
+  ComplainOfDeal
+  ComplainOfTrees
+  ComplainOfViolence
+  Greet
+  Look
+  OfferPeace
+  OfferTrade
+  OfferView
+  Propose
+  Settle
+  Teach
+  Threaten
+  ThreatenForHarm
+  Trade
+  Visit
+  Warn
+  WarnOfTrees
+record Terra.Sim.Diplomacy.Raid
+  City Number
+  Count Number
+  Since Number
+  Stage Name Terra.Sim.Diplomacy.RaidStage
+  Subject Number
+  Victim Number
+enum Terra.Sim.Diplomacy.RaidStage
+  Gather
+  March
+  Plan
+record Terra.Sim.Diplomacy.Relation
+  Excuses Number
+  From Number
+  Ignored Number
+  LastMessage Number
+  NextAsk Number
+  NextDig Number
+  NextOffer Number
+  NextPresent Number
+  Reasons Thing Terra.Sim.Diplomacy.RelationReasons
+  Since Number
+  Stance Name Terra.Sim.Diplomacy.Stance
+  Talks Number
+  To Number
+  Topic Name Terra.Sim.Diplomacy.Topic
+  Unanswered Number
+enum Terra.Sim.Diplomacy.RelationCause
+  Agreements
+  Apology
+  Attacked
+  BrokenAgreement
+  BrokenDeal
+  BrokenPromise
+  BuildsClose
+  Defiance
+  EmptyApology
+  EndedAgreement
+  Exchanges
+  Gift
+  HeardOfBrokenDeal
+  Helped
+  IgnoredMessenger
+  Insult
+  KeptAgreement
+  KeptDeal
+  Killed
+  LandReturned
+  Larger
+  Paid
+  RefusedHelp
+  RefusedPeace
+  RefusedToTalk
+  SentAway
+  Threat
+  Visits
+  War
+  Welcome
+record Terra.Sim.Diplomacy.RelationMark
+  Fear Number
+  Grievances Number
+  Trade Number
+  Trust Number
+record Terra.Sim.Diplomacy.RelationMarks
+  _items List Thing Terra.Sim.Diplomacy.RelationMark
+enum Terra.Sim.Diplomacy.RelationPart
+  Fear
+  Trade
+  Trust
+record Terra.Sim.Diplomacy.RelationPast
+  From Number
+  Marks Thing Terra.Sim.Diplomacy.RelationMarks
+  To Number
+record Terra.Sim.Diplomacy.RelationReason
+  Cause Name Terra.Sim.Diplomacy.RelationCause
+  Part Name Terra.Sim.Diplomacy.RelationPart
+  Tenths Number
+record Terra.Sim.Diplomacy.RelationReasons
+  _items List Thing Terra.Sim.Diplomacy.RelationReason
+record Terra.Sim.Diplomacy.SharedView
+  From Number
+  To Number
+  Until Number
+enum Terra.Sim.Diplomacy.Stage
+  Collect
+  Deliver
+  Go
+  Load
+  Return
+  Wait
+enum Terra.Sim.Diplomacy.Stance
+  Closed
+  Open
+record Terra.Sim.Diplomacy.StoreNews
+  All Thing Terra.Sim.Goods.Amounts
+  City Number
+  FoodDays Number
+  FuelDays Number
+  Held Thing Terra.Sim.Goods.Amounts
+  Of Number
+  Seen Number
+  WantedWood Number
+  Wood Number
+record Terra.Sim.Diplomacy.Tale
+  At Thing Terra.Sim.Core.Position
+  IsDeath Number
+  Offender Number
+enum Terra.Sim.Diplomacy.Talks
+  Apologized
+  Failed
+  None
+  Promised
+  Refused
+  Settled
+enum Terra.Sim.Diplomacy.Topic
+  Border
+  Daily
+  Friends
+  Growth
+  Harvest
+  Newborn
+  None
+  Road
+  Winter
+enum Terra.Sim.Diplomacy.Trait
+  Careful
+  Greedy
+  Hot
+  None
+  Open
+  Patient
+  Proud
+record Terra.Sim.Diplomacy.War
+  First Number
+  Second Number
+  Since Number
+enum Terra.Sim.Diplomacy.Zone
+  Center
+  East
+  North
+  NorthEast
+  NorthWest
+  South
+  SouthEast
+  SouthWest
+  West
+record Terra.Sim.Families.CityLog
+  Arrived Number
+  Born Number
+  DiedInCombat Number
+  DiedOfAge Number
+  DiedOfCold Number
+  DiedOfHunger Number
+  DiedOfThirst Number
+  Left Number
+record Terra.Sim.Families.EmptyBeds
+  Arrived Number
+  Next Number
+  Since Number
+record Terra.Sim.Families.Family
+  Father Number
+  LastBirth Number
+  Mother Number
+  Partner Number
+record Terra.Sim.Families.Grief
+  Since Number
+enum Terra.Sim.Families.GrowthPart
+  Beds
+  Couple
+  Food
+  Mood
+  Wood
+record Terra.Sim.Families.Leaving
+  Exit Thing Terra.Sim.Core.Position
+  Since Number
+record Terra.Sim.Families.Traveller
+  Came Number
+  Exit Thing Terra.Sim.Core.Position
+  Reason Name Terra.Sim.Families.GrowthPart
+  Stood Number
+record Terra.Sim.Farming.Field
+  Cells Thing Terra.Sim.Terrain.CellList
+  FirstPlot Number
+record Terra.Sim.Farming.Plot
+  Farm Number
+  Fertility Number
+  Kept Number
+  SownAt Number
+  Water Number
+record Terra.Sim.Forests.Falling
+  AlongX Number
+  AlongZ Number
+  City Number
+record Terra.Sim.Forests.Laid
+  AlongX Number
+  AlongZ Number
+record Terra.Sim.Forests.Rotten
+record Terra.Sim.Forests.Sapling
+  Kind Name Terra.Sim.Terrain.TreeKind
+  Since Number
+  SizePermille Number
+  Turn Number
+record Terra.Sim.Forests.Stump
+  Kind Name Terra.Sim.Terrain.TreeKind
+  Since Number
+  SizePermille Number
+  Turn Number
+record Terra.Sim.Goods.Amounts
+  _of Amounts Terra.Sim.Goods.Good
+enum Terra.Sim.Goods.Good
+  Berries
+  Bread
+  Clothes
+  Flour
+  Grain
+  Greens
+  None
+  Shield
+  Sling
+  Spear
+  Stone
+  StoneAxe
+  StoneFieldTools
+  StonePick
+  Straw
+  Sword
+  Water
+  Wood
+  WoodFieldTools
+  WoodSpade
+  Wool
+record Terra.Sim.Goods.Pile
+  Amount Number
+  Good Name Terra.Sim.Goods.Good
+  Since Number
+record Terra.Sim.Goods.Stock
+  Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Herding.Flock
+  At Thing Terra.Sim.Core.Position
+  Count Number
+  DrankAt Number
+  Fleece Number
+  Shorn Number
+  ShornIn Number
+  Stop Thing Terra.Sim.Core.Position
+  Until Number
+record Terra.Sim.History.CityHistory
+  Marks Thing Terra.Sim.History.Marks
+  Samples Thing Terra.Sim.History.Samples
+record Terra.Sim.History.GoodsLog
+  Given Thing Terra.Sim.Goods.Amounts
+  Got Thing Terra.Sim.Goods.Amounts
+  Made Thing Terra.Sim.Goods.Amounts
+  Used Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.History.Mark
+  At Number
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Count Number
+  Kind Name Terra.Sim.History.MarkKind
+  Type Name Terra.Sim.Buildings.BuildingType
+  Until Number
+enum Terra.Sim.History.MarkKind
+  Built
+  HardWinter
+  Hunger
+record Terra.Sim.History.Marks
+  _items List Thing Terra.Sim.History.Mark
+record Terra.Sim.History.Sample
+  Adults Number
+  At Number
+  Children Number
+  FoodDays Number
+  Free Number
+  FuelDays Number
+  Goods Thing Terra.Sim.History.GoodsLog
+  Idle Number
+  Log Thing Terra.Sim.Families.CityLog
+  Mood Number
+  Old Number
+  Reasons Thing Terra.Sim.Moods.MoodReasons
+  Stock Thing Terra.Sim.Goods.Amounts
+  Workers Number
+record Terra.Sim.History.Samples
+  _items List Thing Terra.Sim.History.Sample
+record Terra.Sim.Homes.Basket
+  Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Homes.Hearth
+  LitUntil Number
+record Terra.Sim.Homes.Household
+  EatsGrain Number
+  HasMarket Number
+  HasTemple Number
+  People Number
+  WaterMetres Number
+record Terra.Sim.Homes.Keeper
+  Chosen Number
+  Person Number
+record Terra.Sim.Homes.Resident
+  Home Number
+record Terra.Sim.Homes.Table
+  Last Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Knowledge.CityKnowledge
+  City Number
+  Pieces Thing Terra.Sim.Knowledge.Learnings
+  Study Name Terra.Sim.Knowledge.Piece
+  TradeAt Number
+record Terra.Sim.Knowledge.Finder
+  Father Number
+  Person Number
+  Sex Name Terra.Sim.Citizens.Sex
+record Terra.Sim.Knowledge.Holders
+  _people Numbers
+record Terra.Sim.Knowledge.Learning
+  At Number
+  By Name Terra.Sim.Knowledge.Way
+  Finder Thing Terra.Sim.Knowledge.Finder
+  Holders Thing Terra.Sim.Knowledge.Holders
+  LostAt Number
+  Piece Name Terra.Sim.Knowledge.Piece
+  Progress Number
+record Terra.Sim.Knowledge.Learnings
+  _items List Thing Terra.Sim.Knowledge.Learning
+enum Terra.Sim.Knowledge.Piece
+  Accounts 19
+  Arch 9
+  AxeHeads 11
+  Bricks 8
+  Calendar 5
+  Crane 10
+  DomeOven 13
+  FrameSaw 12
+  GreatStoneTemples 23
+  Herbs 20
+  Millstones 14
+  Mortar 7
+  None 0
+  PapyrusSheets 24
+  Plough 3
+  SeedRows 1
+  Shaduf 21
+  Sickle 2
+  ThreshingFloor 4
+  WalledGarden 22
+  WaterWheel 15
+  Wedges 6
+  Weights 18
+  WellPulley 16
+  Writing 17
+enum Terra.Sim.Knowledge.Way
+  Idea
+  Old
+  Practice
+  School
+  Trade
+record Terra.Sim.Lives.Farewell
+  Grave Number
+  Place Number
+  Since Number
+record Terra.Sim.Lives.Grave
+  Born Number
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Cause Name Terra.Sim.Living.DeathCause
+  Died Number
+  Laid Number
+  Mother Number
+  Name Thing Terra.Sim.Lives.Named
+  Partner Number
+  Place Thing Terra.Sim.Core.Position
+  WasRemembered Number
+  Yard Number
+record Terra.Sim.Lives.Life
+  Lines Thing Terra.Sim.Lives.LifeLines
+  Rest Thing Terra.Sim.Lives.LifeLines
+enum Terra.Sim.Lives.LifeEvent
+  Born
+  Called
+  Came
+  HadChild
+  LostChild
+  LostParent
+  LostPartner
+  Married
+  Worked
+record Terra.Sim.Lives.LifeLine
+  At Number
+  Days Number
+  Event Name Terra.Sim.Lives.LifeEvent
+  Last Number
+  Other Thing Terra.Sim.Lives.Named
+  Place Name Terra.Sim.Buildings.BuildingType
+  Skill Name Terra.Sim.Citizens.Skill
+  Who Thing Terra.Sim.Lives.Named
+record Terra.Sim.Lives.LifeLines
+  _lines List Thing Terra.Sim.Lives.LifeLine
+record Terra.Sim.Lives.Named
+  Father Number
+  Id Number
+  Sex Name Terra.Sim.Citizens.Sex
+record Terra.Sim.Lives.Remembered
+enum Terra.Sim.Living.DeathCause
+  Cold
+  Combat
+  Hunger
+  OldAge
+  Thirst
+record Terra.Sim.Living.Garment
+  Until Number
+record Terra.Sim.Living.Needs
+  Food Number
+  Health Number
+  LastMeal Name Terra.Sim.Goods.Good
+  Sleep Number
+  Warmth Number
+  Water Number
+record Terra.Sim.Money.Chest
+  City Number
+  Coins Number
+  Families Number
+  Gone Number
+  Number Number
+  PaySince Number
+  Percent Number
+  SaleSince Number
+  Shops Number
+  ShopsSince Number
+  Struck Number
+  Today Thing Terra.Sim.Money.CoinDay
+  Yesterday Thing Terra.Sim.Money.CoinDay
+record Terra.Sim.Money.CoinDay
+  Built Number
+  Carried Number
+  Due Number
+  Food Number
+  Fuel Number
+  Given Number
+  Made Number
+  Percent Number
+  Struck Number
+record Terra.Sim.Money.NearShops
+  Asked Number
+  First Number
+  Second Number
+  Third Number
+record Terra.Sim.Money.Pay
+  At Number
+  Coins Number
+record Terra.Sim.Money.Purse
+  Before Thing Terra.Sim.Money.PurseDay
+  Coins Number
+  Number Number
+  Today Thing Terra.Sim.Money.PurseDay
+record Terra.Sim.Money.PurseDay
+  Earned Number
+  Given Number
+  Spent Number
+record Terra.Sim.Money.Selling
+record Terra.Sim.Money.SitePay
+  Paid Number
+record Terra.Sim.Money.Stint
+  IsFirst Number
+  Kind Name Terra.Sim.Work.ErrandKind
+  Since Number
+  Site Number
+  To Number
+record Terra.Sim.Money.Till
+  Before Thing Terra.Sim.Money.TillDay
+  Number Number
+  Today Thing Terra.Sim.Money.TillDay
+record Terra.Sim.Money.TillDay
+  Cost Number
+  Sold Number
+  Units Number
+record Terra.Sim.Moods.Mood
+  IdleSince Number
+  LowSince Number
+  Reasons Thing Terra.Sim.Moods.MoodReasons
+  Value Number
+enum Terra.Sim.Moods.MoodCause
+  Berries
+  Bread
+  CityBread
+  Cold
+  DifferentFoods
+  GoodHome
+  Greens
+  Grief
+  Homeless
+  Hungry
+  Ill
+  LessPay
+  LongWalk
+  Market
+  MarketFar
+  NoWork
+  Porridge
+  Temple
+  TempleFar
+  Thirsty
+  Tired
+  WarmHome
+  WaterFar
+  WaterNear
+  WithFamily
+  WorkNear
+record Terra.Sim.Moods.MoodReason
+  Cause Name Terra.Sim.Moods.MoodCause
+  Value Number
+record Terra.Sim.Moods.MoodReasons
+  _items List Thing Terra.Sim.Moods.MoodReason
+record Terra.Sim.Notices.Notice
+  At Thing Terra.Sim.Core.Position
+  Count Number
+  Kind Name Terra.Sim.Notices.NoticeKind
+  Place Number
+  Severity Name Terra.Sim.Notices.Severity
+  Since Number
+  Until Number
+enum Terra.Sim.Notices.NoticeKind
+  Birth
+  DealAgreed
+  DealDone
+  DealLapsed
+  DealRefused
+  DiedInCombat
+  DiedOfAge
+  DiedOfCold
+  DiedOfHunger
+  DiedOfThirst
+  DoorsClosed
+  DoorsOpened
+  DryFields
+  DryYear
+  FamilyCame
+  FamilyLeft
+  FewClothes
+  FewTrees
+  Forgotten
+  Freezing
+  GiftCame
+  GoodsWait
+  HomesFull
+  KnowledgeFades
+  Learned
+  LessPay
+  LittleFood
+  LittleFuel
+  LittleLeftToDig
+  MatterSolved
+  MessengerWaits
+  NewIdea
+  NoFamilies
+  NoHome
+  NoTrees
+  NothingLeftToDig
+  OnForeignLand
+  PartLapsed
+  PayBegins
+  SaleBegins
+  SoldiersCome
+  SoldiersGather
+  SoldiersLeft
+  TheyBrokeADeal
+  Thirsty
+  TradeMissed
+  TradeStopped
+  TradeWaits
+  Unhappy
+  ViewEnded
+  ViewShared
+  WaterFar
+  WeBrokeADeal
+  Wedding
+enum Terra.Sim.Notices.Severity
+  Danger
+  Info
+  Warning
+record Terra.Sim.Orders.AnswerMessenger
+  Choice Name Terra.Sim.Diplomacy.Choice
+  Messenger Number
+record Terra.Sim.Orders.AskFor
+  Amount Number
+  Form Name Terra.Sim.Asks.AskForm
+  Good Name Terra.Sim.Goods.Good
+  Place Number
+record Terra.Sim.Orders.AssignJob
+  IsFixed Number
+  Person Number
+  Workplace Number
+record Terra.Sim.Orders.CancelSite
+  Site Number
+record Terra.Sim.Orders.ChooseEffort
+  Effort Name Terra.Sim.Work.Effort
+  Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.ChooseKeeper
+  Home Number
+  Person Number
+record Terra.Sim.Orders.Demolish
+  Building Number
+record Terra.Sim.Orders.EndAgreement
+  Agreement Number
+record Terra.Sim.Orders.EndDeal
+  Deal Number
+record Terra.Sim.Orders.EndDuty
+  Person Number
+record Terra.Sim.Orders.FixJob
+  IsFixed Number
+  Person Number
+record Terra.Sim.Orders.FixShelf
+  Good Name Terra.Sim.Goods.Good
+  IsForAll Number
+  Least Number
+  Most Number
+  Place Number
+record Terra.Sim.Orders.FreeShelf
+  Good Name Terra.Sim.Goods.Good
+  IsForAll Number
+  Place Number
+record Terra.Sim.Orders.GiveIn
+  City Number
+record Terra.Sim.Orders.GoFirst
+  IsOn Number
+  Site Number
+record Terra.Sim.Orders.GoOut
+  Building Number
+  Person Number
+record Terra.Sim.Orders.LeaveJob
+  Person Number
+record Terra.Sim.Orders.PendingOrder
+  City Number
+  Order Thing Terra.Sim.Orders.Order
+  Tick Number
+record Terra.Sim.Orders.Perform
+  Act Thing Terra.Sim.Actions.Act
+  Person Number
+record Terra.Sim.Orders.PlaceBridge
+  From Thing Terra.Sim.Terrain.Cell
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceBuilding
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Column Number
+  Row Number
+  Slant Thing Terra.Sim.Buildings.Slant
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceCanal
+  Cells Thing Terra.Sim.Terrain.CellList
+record Terra.Sim.Orders.PlaceFarm
+  Column Number
+  Field Thing Terra.Sim.Terrain.CellList
+  Row Number
+  Slant Thing Terra.Sim.Buildings.Slant
+  Turn Number
+  Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.PlaceRoad
+  Cells Thing Terra.Sim.Terrain.CellList
+record Terra.Sim.Orders.ProposeDeal
+  City Number
+  Gets Thing Terra.Sim.Deals.DealParts
+  Gives Thing Terra.Sim.Deals.DealParts
+record Terra.Sim.Orders.RefusedOrder
+  Order Thing Terra.Sim.Orders.Order
+  Reason Name Terra.Sim.Core.Refusal
+  Tick Number
+record Terra.Sim.Orders.ReleaseControl
+  Person Number
+record Terra.Sim.Orders.Remember
+  IsOn Number
+  Person Number
+record Terra.Sim.Orders.Replace
+  Builders Name Terra.Sim.Civilizations.Civilization
+  Building Number
+  Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.SellHere
+  IsOn Number
+  Store Number
+record Terra.Sim.Orders.Send
+  Errand Thing Terra.Sim.Work.Errand
+  Person Number
+record Terra.Sim.Orders.SendGift
+  Amount Number
+  City Number
+  Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Orders.Sent
+  Kind Name Terra.Sim.Work.ErrandKind
+  To Number
+record Terra.Sim.Orders.StartDuty
+  Kind Name Terra.Sim.Combat.DutyKind
+  Person Number
+  Route Thing Terra.Sim.Terrain.CellList
+  Target Number
+record Terra.Sim.Orders.StopAsking
+  Good Name Terra.Sim.Goods.Good
+  IsBring Number
+  Place Number
+record Terra.Sim.Orders.Study
+  Piece Name Terra.Sim.Knowledge.Piece
+record Terra.Sim.Orders.TakeControl
+  Person Number
+record Terra.Sim.Pastimes.Joy
+  At Number
+  Cause Name Terra.Sim.Moods.MoodCause
+  Metres Number
+record Terra.Sim.Pastimes.JoyList
+  _items List Thing Terra.Sim.Pastimes.Joy
+record Terra.Sim.Pastimes.Joys
+  Visits Thing Terra.Sim.Pastimes.JoyList
+record Terra.Sim.Pastimes.Pastime
+  At Name Terra.Sim.Buildings.Role
+  Cause Name Terra.Sim.Moods.MoodCause
+  Deed Name Terra.Sim.Actions.Deed
+  FarCause Name Terra.Sim.Moods.MoodCause
+  Hosts Number
+  Joy Number
+  Places Number
+  Weight Number
+record Terra.Sim.Pastimes.Visit
+  At Number
+  ByOrder Number
+  Deed Name Terra.Sim.Actions.Deed
+  Number Number
+  Rounds Number
+  Spot Thing Terra.Sim.Core.Position
+record Terra.Sim.Paths.Detour
+  Goal Thing Terra.Sim.Terrain.Cell
+  Since Number
+record Terra.Sim.Paths.OldCost
+  Before Number
+  Cell Number
+record Terra.Sim.Paths.OldCosts
+  _cells List Thing Terra.Sim.Paths.OldCost
+record Terra.Sim.Paths.WayNews
+  Costs Thing Terra.Sim.Paths.OldCosts
+  Tick Number
+record Terra.Sim.Paths.Waypoint
+  At Thing Terra.Sim.Terrain.Cell
+  Goal Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Sight.KnownBuilding
+  Building Thing Terra.Sim.Buildings.Building
+  City Number
+  First Number
+  Id Number
+  IsReady Number
+  Told Name Terra.Sim.Sight.Teller
+record Terra.Sim.Sight.SightMap
+  Columns Number
+  Rows Number
+  _buildings List Thing Terra.Sim.Sight.KnownBuilding
+  _parts List Thing Terra.Sim.Sight.SightPart
+record Terra.Sim.Sight.SightPart
+  Looks Numbers
+enum Terra.Sim.Sight.Teller
+  Eyes
+  Friend
+  Guest
+  Messenger
+  Scout
+  Trader
+record Terra.Sim.Sight.Vision
+  HasFog Number
+  IsMapKnown Number
+record Terra.Sim.Swimming.Swim
+  From Thing Terra.Sim.Terrain.Cell
+  Goal Thing Terra.Sim.Terrain.Cell
+  IsOnTheWay Number
+  To Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Swimming.Wet
+  IsWhole Number
+  Until Number
+record Terra.Sim.Terrain.Cell
+  C Number
+  R Number
+record Terra.Sim.Terrain.CellList
+  _cells List Thing Terra.Sim.Terrain.Cell
+record Terra.Sim.Terrain.GameChoices
+  Materials Name Terra.Sim.Deposits.Materials
+  NeighborSkill Name Terra.Sim.Cities.RivalSkill
+  NeighborTrait Name Terra.Sim.Diplomacy.Trait
+  Neighbors Thing Terra.Sim.Civilizations.PeopleList
+  Number Number
+  People Name Terra.Sim.Civilizations.Civilization
+  Place Text
+  Scale Name Terra.Sim.Terrain.LandScale
+  Vision Thing Terra.Sim.Sight.Vision
+enum Terra.Sim.Terrain.Ground
+  Grass
+  River
+  Sand
+  Sea
+  Stone
+record Terra.Sim.Terrain.Land
+  Columns Number
+  Rows Number
+  Start Thing Terra.Sim.Core.Position
+  _digest Text
+  _fresh Numbers
+  _ground List Name Terra.Sim.Terrain.Ground
+  _height Numbers
+  _rich Numbers
+  _water Numbers
+  _zone Numbers
+enum Terra.Sim.Terrain.LandScale
+  Large
+  Small
+  VeryLarge
+record Terra.Sim.Terrain.StoneOutcrop
+  SizePermille Number
+  Turn Number
+record Terra.Sim.Terrain.Tree
+  Kind Name Terra.Sim.Terrain.TreeKind
+  SizePermille Number
+  Turn Number
+enum Terra.Sim.Terrain.TreeKind
+  Broadleaf
+  Pine
+record Terra.Sim.Trails.WornGround
+  Patches List Thing Terra.Sim.Trails.WornPatch
+record Terra.Sim.Trails.WornPatch
+  Number Number
+  Wear Numbers
+record Terra.Sim.Transport.Beast
+  Away Number
+  FedUntil Number
+record Terra.Sim.Transport.Carrier
+  Amount Number
+  Home Number
+  Leader Number
+  Load Name Terra.Sim.Goods.Good
+  Poles Thing Terra.Sim.Core.Position
+  Type Name Terra.Sim.Transport.CarrierType
+enum Terra.Sim.Transport.CarrierType
+  Donkey
+  HandCart
+  OxCart
+record Terra.Sim.Water.Channel
+  HasWater Number
+  Level Number
+record Terra.Sim.Water.Climate
+  Autumn Number
+  DryYears Number
+  Seed Number
+  Spring Number
+  Summer Number
+  Winter Number
+enum Terra.Sim.Water.Filling
+  Always
+  Flow
+record Terra.Sim.Water.WaterPlaceKind
+  Filling Name Terra.Sim.Water.Filling
+  Full Number
+  Reach Number
+record Terra.Sim.Wilds.Wild
+  Left Number
+  Picked Number
+  SizePermille Number
+  Turn Number
+  Type Name Terra.Sim.Wilds.WildType
+enum Terra.Sim.Wilds.WildType
+  BerryBush
+  FruitTree
+  Greens
+  HighGrass
+  LooseStones
+  Reeds
+record Terra.Sim.Work.BareCamp
+record Terra.Sim.Work.Controlled
+enum Terra.Sim.Work.Effort
+  Less
+  More
+  Normal
+record Terra.Sim.Work.Errand
+  Amount Number
+  By Number
+  From Number
+  Good Name Terra.Sim.Goods.Good
+  Kind Name Terra.Sim.Work.ErrandKind
+  List Thing Terra.Sim.Goods.Amounts
+  To Number
+enum Terra.Sim.Work.ErrandKind
+  Build
+  Chop
+  Craft
+  Demolish
+  Dress
+  Drink
+  Eat
+  Fetch
+  Gather
+  Harvest
+  Haul
+  Herd
+  Learn
+  MakeTool
+  Mourn
+  Park
+  Sell
+  Sleep
+  Sow
+  Train
+  Warm
+record Terra.Sim.Work.Full
+  Since Number
+record Terra.Sim.Work.Job
+  ByOrder Number
+  IsFixed Number
+  Until Number
+  Workplace Number
+record Terra.Sim.Work.ToolWear
+  Ticks Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Work.WorkChoice
+  Effort Name Terra.Sim.Work.Effort
+  Type Name Terra.Sim.Buildings.BuildingType
