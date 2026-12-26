@@ -41,3 +41,9 @@
 | Before | After |
 | --- | --- |
 | ![The sheepfold on gentle land, before](the-sheepfold-on-gentle-land-my4widqp-before.webp) | ![The sheepfold on gentle land, after](the-sheepfold-on-gentle-land-my4widqp.webp) |
+
+**A store on a slope: all goods stand level on the base**
+
+| Before | After |
+| --- | --- |
+| ![A store on a slope: all goods stand level on the base, before](a-store-on-a-slope-all-goods-stand-level-on-the-base-my4wijdq-before.webp) | ![A store on a slope: all goods stand level on the base, after](a-store-on-a-slope-all-goods-stand-level-on-the-base-my4wijdq.webp) |
