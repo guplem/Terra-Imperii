@@ -51,6 +51,10 @@ internal sealed partial class SelectionPanel
     private VBoxContainer GraveOf(int id)
     {
         var grave = World.Get<Grave>(new(id));
-        return Style.Column(8, Card(id, _studio.Of(grave), () => StoryWords.NameOn(World, Texts, id), () => new(StoryWords.Years(Texts, grave)), null, null), StoryTitle(id, _live), Story(id, Wide, _live));
+        var years = TipLayer.For(Style.Text($"{grave.Age}", Style.Small, Style.SoftInk), () => new(StoryWords.Years(Texts, grave)));
+        years.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return Style.Column(
+            8, Card(id, _studio.Of(grave), () => StoryWords.NameOn(World, Texts, id), () => new(StoryWords.Died(Texts, grave), More: StoryWords.Years(Texts, grave)), null, null, years),
+            StoryTitle(id, _live), Story(id, Wide, _live));
     }
 }

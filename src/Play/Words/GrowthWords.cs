@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Knowledge;
+using Terra.Play.Panels;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -26,7 +27,11 @@ namespace Terra.Play.Words;
 /// <param name="Text">The condition with its numbers. A missing one also says how to repair it.</param>
 /// <param name="Help">What a click on it does, as with a notice. A done one has nothing to repair, and a couple that rests has not either.</param>
 /// <param name="People">The people who show the problem, for a click. It is empty when a place or a building helps.</param>
-public sealed record GrowthLine(GrowthPart Part, bool IsMet, string Text, Notice? Help, IReadOnlyList<int> People);
+public sealed record GrowthLine(GrowthPart Part, bool IsMet, string Text, Notice? Help, IReadOnlyList<int> People)
+{
+    /// <summary>What the city has and what it needs. A mood has no number.</summary>
+    public MeterState Meter { get; init; } = new(0, 1);
+}
 
 /// <summary>Why the city grows or stands still. The conditions come from the rules, so both always agree.</summary>
 public static class GrowthWords
@@ -76,6 +81,22 @@ public static class GrowthWords
     }
 
     private static GrowthLine Line(World world, Texts texts, GrowthNeed need, string who)
+    {
+        return Said(world, texts, need, who) with
+        {
+            Meter = need.Part switch
+            {
+                GrowthPart.Mood => new(need.IsMet ? 1 : 0, 1, IsShort: !need.IsMet, Words: ""),
+                GrowthPart.Food => Counted(CityWords.Days(texts, need.Now), CityWords.Days(texts, need.Wanted)),
+                _ => Counted($"{Math.Max(0, need.Now)}", $"{need.Wanted}"),
+            },
+        };
+
+        // Who has enough needs no limit any more: "34 of 1 couples" would only confuse.
+        MeterState Counted(string now, string wanted) => new(Math.Max(0, need.Now), need.Wanted, IsShort: !need.IsMet, Words: need.IsMet ? now : $"{now}/{wanted}");
+    }
+
+    private static GrowthLine Said(World world, Texts texts, GrowthNeed need, string who)
     {
         var isFood = need.Part == GrowthPart.Food;
         var (now, wanted) = isFood ? (CityWords.Days(texts, need.Now), CityWords.Days(texts, need.Wanted)) : ($"{Math.Max(0, need.Now)}", $"{need.Wanted}");

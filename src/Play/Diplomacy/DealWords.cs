@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Knowledge;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -19,7 +20,11 @@ namespace Terra.Play.Diplomacy;
 /// <param name="Gets">What we get.</param>
 /// <param name="IsBreach">To end it now is to break our word.</param>
 /// <param name="Cost">What it costs to end it now.</param>
-public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, bool IsBreach, string Cost);
+public sealed record DealLine(int Id, IReadOnlyList<string> Gives, IReadOnlyList<string> Gets, bool IsBreach, string Cost)
+{
+    /// <summary>The same parts, only with their names. The rest is for a tip.</summary>
+    public (IReadOnlyList<string> Gives, IReadOnlyList<string> Gets) Names { get; init; } = ([], []);
+}
 
 /// <summary>One thing that the player can put into a deal.</summary>
 /// <param name="Part">The part. A good has one load.</param>
@@ -45,10 +50,14 @@ public static class DealWords
         {
             var promises = DealRules.PromisesOf(world, item.Entity).Select(promise => promise.Promise).ToArray();
             IReadOnlyList<string> Of(int giver) => [.. promises.Where(promise => promise.Giver == giver).Select(promise => Left(world, texts, promise))];
+            IReadOnlyList<string> NamesOf(int giver) => [.. promises.Where(promise => promise.Giver == giver).Select(promise => TopCase(Name(world, texts, promise.Part, giver)))];
             var isBreach = DealRules.IsBreach(world, item.Entity, Ownership.FirstCity);
             return new DealLine(
                 item.Entity.Id, Of(Ownership.FirstCity), Of(city), isBreach,
-                isBreach ? Cost(world, texts, item.Deal.Has(DealKind.Peace)) : texts["deal.let-go.help"]);
+                isBreach ? Cost(world, texts, item.Deal.Has(DealKind.Peace)) : texts["deal.let-go.help"])
+            {
+                Names = (NamesOf(Ownership.FirstCity), NamesOf(city)),
+            };
         }),
     ];
 
@@ -92,7 +101,7 @@ public static class DealWords
         // First our own houses on their land, because they are the reason of most quarrels.
         var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity).Where(house => Sights.Of(world, Ownership.FirstCity, house) != Sim.Sight.View.Unknown)).Take(MostPlaces);
         all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
-        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)).Count == 0).ThenBy(piece => piece).Take(MostLessons).Select((piece, i) => Option(DealPart.Teach(piece), $"Teach{i}")));
+        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)).Count == 0).ThenBy(piece => piece).Take(MostLessons).Select(piece => Option(DealPart.Teach(piece), $"Teach{piece}")));
         all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
         var others = draft?.Side(isGift).Items.Where(part => part.Kind != DealKind.Trade && !all.Any(option => draft.Chosen(isGift, option.Part) == part)) ?? [];
         all.AddRange(others.Select((part, i) => Option(part.Kind == DealKind.Tribute ? DealPart.Goods(part.Load.Good, 1) : part, $"Other{i}")));
@@ -124,17 +133,36 @@ public static class DealWords
         return texts[$"deal.hint.{verdict.Why}", verdict.About is { } part ? Name(world, texts, part, GiverOf(verdict.Why, draft.City)) : ""];
     }
 
+    /// <summary>The line below the title: why no messenger can go, or what they will probably say.</summary>
+    public static PageNow Now(World world, Texts texts, DealDraft draft)
+    {
+        var (hint, obstacle) = (Hint(world, texts, draft), ObstacleKey(world, draft));
+        var isKnown = !draft.IsEmpty && !IsSecret(world);
+        var name = draft.Limit is not null ? "limit" : obstacle ?? (draft.IsEmpty ? "empty" : isKnown ? $"{draft.Opinion(world).Why}" : "unknown");
+        var isGood = draft.Limit is null && (obstacle is null || draft.IsEmpty) && (!isKnown || draft.Opinion(world).Why == Objection.None);
+        return new(texts[$"brief.deal.{name}"], isGood ? Level.Good : Level.Low, draft.Limit is null ? Obstacle(world, texts, draft) ?? hint : hint);
+    }
+
     /// <summary>They will probably say yes, or null when nobody can know it.</summary>
     public static bool? IsLikely(World world, DealDraft draft) => IsSecret(world) ? null : draft.Opinion(world).Why == Objection.None;
 
     /// <summary>Why no messenger can go with the deal now, or null.</summary>
-    public static string? Obstacle(World world, Texts texts, DealDraft draft) =>
-        !Sights.Knows(world, Ownership.FirstCity, draft.City) ? texts["refusal.NotMet"]
-            : DealTalks.Open(world, Ownership.FirstCity, draft.City) != null ? texts["refusal.MessengerOnTheWay"]
-            : Rows(world, texts, draft.City).Count >= DealRules.Most ? texts["refusal.EnoughDeals"]
-            : draft.IsEmpty ? texts["deal.hint.empty"]
-            : DealTalks.Check(world, Ownership.FirstCity, draft.City, draft.Gives) != Refusal.None ? texts["choice.not-enough"]
-            : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
+    public static string? Obstacle(World world, Texts texts, DealDraft draft) => ObstacleKey(world, draft) switch
+    {
+        null => null,
+        "empty" => texts["deal.hint.empty"],
+        "lacks" => texts["choice.not-enough"],
+        "nobody" => texts["page.gifts.nobody"],
+        var refusal => texts[$"refusal.{refusal}"],
+    };
+
+    private static string? ObstacleKey(World world, DealDraft draft) =>
+        !Sights.Knows(world, Ownership.FirstCity, draft.City) ? "NotMet"
+            : DealTalks.Open(world, Ownership.FirstCity, draft.City) != null ? "MessengerOnTheWay"
+            : DealRules.Between(world, draft.City, Ownership.FirstCity).Count(item => item.Deal.State == DealState.Agreed) >= DealRules.Most ? "EnoughDeals"
+            : draft.IsEmpty ? "empty"
+            : DealTalks.Check(world, Ownership.FirstCity, draft.City, draft.Gives) != Refusal.None ? "lacks"
+            : Envoys.CanGo(world, Ownership.FirstCity) ? null : "nobody";
 
     /// <summary>What it would cost to break the new deal, or null when we promise nothing in it. A trade can end at any time.</summary>
     public static string? Cost(World world, Texts texts, DealDraft draft) =>

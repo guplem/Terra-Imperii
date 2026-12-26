@@ -93,6 +93,9 @@ internal sealed partial class Tile : Control
     /// <summary>How many of the thing, when it is more than one.</summary>
     public string Number { get; init; } = "";
 
+    /// <summary>It is a choice, and it is on: it is gold.</summary>
+    public bool IsChosen { get; init; }
+
     /// <summary>A small picture on the other corner, such as the good that a carrier brings.</summary>
     public Texture2D? Corner
     {
@@ -142,8 +145,8 @@ internal sealed partial class Tile : Control
             return;
         }
         var canPress = _press is not null;
-        var fill = _isDown ? Style.StoneDown : canPress ? new Color(Style.StoneLight, _isHovered ? 1 : 0.45f) : new Color(Style.Niche, 0.6f);
-        DrawStyleBox(Style.Box(fill, canPress && _isHovered ? Style.Terracotta : Style.Line), at);
+        var fill = _isDown ? Style.StoneDown : IsChosen ? Style.StoneActive : canPress ? new Color(Style.StoneLight, _isHovered ? 1 : 0.45f) : new Color(Style.Niche, 0.6f);
+        DrawStyleBox(Style.Box(fill, IsChosen || (canPress && _isHovered) ? Style.Terracotta : Style.Line), at);
         var shift = _isDown ? 1.5f : 0;
         DrawTextureRect(_picture, new Rect2(Inset, Inset + shift, Size.X - (2 * Inset), Size.Y - (2 * Inset)), false);
         if (Number.Length > 0)

@@ -12,6 +12,9 @@ expect effort:WoodCamp:Less
 key L
 click part:LifeWork
 expect effort:Farm:Normal
+# The page shows the tiles first. The arrow has the choice of each kind of work.
+click part:PageMore
+wait 0.5
 click part:EffortFarmMore
 expect effort:Farm:More
 click part:EffortWoodCampNormal

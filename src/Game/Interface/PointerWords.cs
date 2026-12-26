@@ -67,6 +67,9 @@ internal sealed partial class PointerWords : Control
     /// <summary>The page over the city, or null. A key can open it below a mouse that stands still.</summary>
     public MarblePlate? Cover { get; set; }
 
+    /// <summary>The menu of buildings. The plate goes to the left of it, so the player can still choose another one.</summary>
+    public MarblePlate? Menu { get; set; }
+
     private Texts Texts => _play.Texts;
 
     public override void _Process(double delta)
@@ -76,7 +79,15 @@ internal sealed partial class PointerWords : Control
         if (_plate.IsOpen)
         {
             _plate.ResetSize();
-            _plate.Position = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);
+            var place = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);
+            if (Menu is { IsOpen: true } menu && new Rect2(place, _plate.Size).Intersects(menu.GetRect().Grow(6)))
+            {
+                place = Style.Inside(new(Mathf.Min(place.X, menu.Position.X - _plate.Size.X - 8), place.Y), _plate.Size, Size);
+
+                // Beside a mouse that is near the menu there is no room, so the plate stands above it.
+                place.Y = new Rect2(place, _plate.Size).HasPoint(_controls.Mouse) ? Mathf.Max(8, _controls.Mouse.Y - _plate.Size.Y - 18) : place.Y;
+            }
+            _plate.Position = place;
         }
         Rising((float)delta);
     }
