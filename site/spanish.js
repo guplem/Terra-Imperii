@@ -64,7 +64,7 @@ window.spanish = {
   "neighbors.text":
     "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en los tejados, en el mapa y en su página, así que siempre sabes quién viene de visita.",
   "neighbors.alt":
-    "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, unas banderas pequeñas dicen cómo se lleva este pueblo con los demás. Detrás de la página, sus casas llevan las mismas banderas.",
+    "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, cuatro barras muestran la confianza, el miedo, el comercio y los agravios, y tres regalos esperan un clic. Detrás de la página, sus casas llevan las mismas banderas.",
   "gather.title": "La tierra te alimenta primero",
   "gather.text":
     "Antes del primer campo hay bayas, comida silvestre, paja y piedras pequeñas. Un clic envía a alguien con una cesta. El arbusto se queda vacío, y el verano siguiente vuelve a estar lleno.",
@@ -117,21 +117,21 @@ window.spanish = {
   "achievements.text":
     "Gente feliz, familias grandes o buenos talleres: completa una rama de logros y ganas. No hay prisa, y tu ciudad sigue adelante. Tus medallas te acompañan en cada ciudad nueva.",
   "achievements.alt":
-    "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla y los demás dicen qué falta.",
+    "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla y los demás muestran con una barra cuánto llevas.",
   "life.title": "Mira vivir a tu ciudad",
   "life.text":
-    "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. Una frase sobre cada gráfico dice lo que significa, y así ves un problema cuando aún hay tiempo.",
+    "Una página cuenta cómo cambian tu gente, su comida, su trabajo y su ánimo. La página dice primero lo que va mal, y así ves un problema cuando aún hay tiempo.",
   "life.alt":
-    "La página sobre la vida de la ciudad, con gráficos de la comida, el pan, el grano y la madera, y una frase sobre cada uno.",
+    "La página sobre la vida de la ciudad, con un gráfico de los días de comida en un año. Debajo, una fila de dibujos cambia al pan, la fruta, el grano o la madera.",
   "knowledge.title": "Tu gente aprende",
   "knowledge.text":
     "Los panaderos descubren un horno mejor mientras trabajan, un pueblo amigo comparte lo que sabe y una escuela enseña lo que tú deseas. Así llegan la casa de ladrillo, el mercado y el templo.",
   "knowledge.alt":
-    "La página de los conocimientos, con cuatro familias: tierra, piedra, manos y gente. El ladrillo cocido tiene una estrella, y la página dice qué permite construir y cómo aprenderlo.",
+    "La página de los conocimientos, con lo que la ciudad puede aprender ahora. El ladrillo cocido tiene una estrella, y la página dice qué permite construir y cuánto cuestan las clases.",
   "person.alt":
     "Una mujer siembra un campo junto al río. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
   "grave.alt":
-    "Una persona está junto a una tumba en la hierba, fuera del pueblo, entre otras tumbas. El panel muestra el nombre, la edad y la historia de esa vida.",
+    "Seis tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
   "calm.title": "Calma",
   "calm.text":
