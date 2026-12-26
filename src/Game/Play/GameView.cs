@@ -243,6 +243,11 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             yield return step;
         }
+        if (Arguments.Value("signs") is { } goods)
+        {
+            AddChild(new CanvasLayer { Layer = 50 });
+            GetChild(-1).AddChild(new SignSheet(studio.Result, goods));
+        }
         _play.Answered += (answer, _, _) =>
         {
             // One horn is enough when a player tries a few places.

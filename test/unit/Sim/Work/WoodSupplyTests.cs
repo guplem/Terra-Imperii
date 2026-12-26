@@ -112,7 +112,7 @@ public sealed class WoodSupplyTests
     {
         var town = new SmallTown();
         town.WaitUntil(taker == "home" ? 2 * Day : Day);
-        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 3));
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.StoneAxe, 3));
         town.Tree(20, 30);
         Piles.Drop(town.World, SmallTown.At(26, 20), Good.Wood, 4);
         for (var i = 0; i < 4; i++)

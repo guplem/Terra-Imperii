@@ -1,0 +1,23 @@
+# The player leads a person with empty hands to a tree, reads that an axe is in the store, takes it, and cuts faster.
+key Space
+wheel -4
+wait 1
+click free-hands
+key T
+expect leading
+wait 1.2
+walk my-tree 1.1
+expect offer:Chop
+walk door:Store 0.5
+until offer:Take:StoneAxe 5
+key E
+until hands:StoneAxe 5
+walk my-tree 1.1
+until offer:Chop 5
+key E
+until busy 5
+wait 1.2
+# Bare hands need two and a half times as long.
+until falls 40
+key Esc
+expect leading:0

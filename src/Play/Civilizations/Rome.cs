@@ -26,6 +26,7 @@ internal static class Rome
             [BuildingType.Sheepfold] = "sheepfold",
             [BuildingType.Weaver] = "weaver",
             [BuildingType.GatherersCamp] = "gatherers-camp",
+            [BuildingType.ToolBench] = "tool-bench",
         },
         new(
             NameRule.RomanFamily,

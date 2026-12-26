@@ -205,7 +205,7 @@ public sealed class DutyTests
     {
         var ground = _arena.Ground((Good.Sword, 1), (Good.Shield, 1));
         var person = _arena.Person(40_000, 40_000);
-        World.Set(person, new Hands(Good.None, 0, Good.Tool));
+        World.Set(person, new Hands(Good.None, 0, Good.StoneAxe));
         _arena.Duty(person, DutyKind.Defend, 0, Arena.Point(30, 30));
         _arena.Town.Until(() => World.Get<Hands>(person) is { Weapon: Good.Sword, HasShield: true }, 90 * Second);
         Assert.Equal((0, 0), (_arena.Town.Stored(ground, Good.Sword), _arena.Town.Stored(ground, Good.Shield)));

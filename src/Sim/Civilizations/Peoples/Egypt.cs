@@ -31,6 +31,7 @@ internal static class Egypt
             BuildingType.Sheepfold,
             BuildingType.Weaver,
             BuildingType.Footbridge,
+            BuildingType.ToolBench,
         },
 
         // The handbook knows donkeys and no cart for goods, so they carry by hand until the donkeys come (#61).

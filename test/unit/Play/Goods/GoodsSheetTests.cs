@@ -110,9 +110,9 @@ public sealed class GoodsSheetTests
     [Fact]
     public void The_number_of_a_group_counts_only_things_that_are_alike()
     {
-        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Tool, 9), (Good.Clothes, 5), (Good.Flour, 7), (Good.Wood, 12));
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Clothes, 5), (Good.Flour, 7), (Good.Wood, 12));
         _sheet.Look(World);
-        Assert.Equal([null, 12, 0, null, 9, 0], Enum.GetValues<BarGroup>().Select(_sheet.NumberOf));
+        Assert.Equal([null, 12, 0, null, 27, 0], Enum.GetValues<BarGroup>().Select(_sheet.NumberOf));
     }
 
     [Fact]

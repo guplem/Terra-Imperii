@@ -200,7 +200,7 @@ internal sealed partial class SelectionPanel
     private ShelfList Shelves(Entity building, bool hasAll)
     {
         var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
-            ? string.Join('\n', new[] { row.Rule, row.Note, Texts["shelf.click"] }.Where(text => text.Length > 0)) : "")
+            ? string.Join('\n', new[] { row.Rule, row.Note, Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
         {
             Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
         });

@@ -46,7 +46,7 @@ public static class Haulage
             return isFree(from) && CanUse(world, ways, here, loaded, null, end) ? haul with { From = 0, Amount = most, By = from.Id } : null;
         }
         // A tool has a home, and a cart with one of them is a strange sight.
-        if (haul.Good == Good.Tool || most <= haul.Amount)
+        if (GoodKinds.IsTool(haul.Good) || most <= haul.Amount)
         {
             return null;
         }

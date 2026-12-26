@@ -224,9 +224,10 @@ internal static class GrownCity
         }
         (Good, int)[] goods = type switch
         {
-            BuildingType.Store => [(Good.Wood, 60), (Good.Stone, 60), (Good.Grain, 40), (Good.Flour, 20), (Good.Bread, 80), (Good.Tool, 10)],
+            BuildingType.Store => [(Good.Wood, 60), (Good.Stone, 60), (Good.Grain, 40), (Good.Flour, 20), (Good.Bread, 80), (Good.StoneAxe, 10), (Good.StonePick, 10), (Good.StoneFieldTools, 10)],
             BuildingType.Hut or BuildingType.BrickHouse => [(Good.Bread, 10)],
-            BuildingType.Farm or BuildingType.WoodCamp => [(Good.Tool, 3)],
+            BuildingType.Farm => [(Good.StoneFieldTools, 3)],
+            BuildingType.WoodCamp => [(Good.StoneAxe, 3)],
             BuildingType.Mill => [(Good.Grain, 4)],
             BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12)],
             _ => [],

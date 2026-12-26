@@ -137,7 +137,7 @@ public sealed class PeopleKind
     public IReadOnlyList<BuildingType> Makers(Good good) => _makers[(int)good] ??= Chain(good);
 
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
-    public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
+    public bool Uses(Good good) => good == Good.Water || GoodKinds.IsTool(good) || GoodKinds.Of(good).Meal is not null
         || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.In[good] > 0));
 

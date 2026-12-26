@@ -46,6 +46,7 @@ internal sealed partial class Chips : MultiMeshInstance3D
         {
             Move.Chop => (new Color("d9b27a"), ForBlow),
             Move.DigStone => (new Color("b9b2a6"), ForBlow),
+            Move.Shovel => (new Color("7a5a3c"), ForBlow),
             _ => (new Color("c49a63"), 3),
         };
         var front = new Vector3(Mathf.Sin(blow.Direction), 0, Mathf.Cos(blow.Direction));

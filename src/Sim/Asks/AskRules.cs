@@ -75,6 +75,11 @@ public static class AskRules
     public static int RoomToMake(World world, Entity place, Good good)
     {
         var room = Storage.Room(world, place, good);
+        if (GoodKinds.IsTool(good) && ShelfRules.IsOwn(world, place, good))
+        {
+            // The carriers bring the tools away, so the number of the player counts all that are ready in the city.
+            return Math.Min(room, ShelfRules.Of(world, place, good).Most - ToolNeeds.Free(world, Ownership.Of(world, place), good));
+        }
         if (!GoodKinds.IsArm(good) || room <= 0)
         {
             return room;
@@ -164,7 +169,7 @@ public static class AskRules
     /// <summary>Somebody put these units there. A worker who brings back the tool of the place brings nothing new.</summary>
     internal static void Arrived(World world, Entity person, Entity place, Good good, int amount)
     {
-        if (world.Has<AskList>(place) && !(good == Good.Tool && world.Get<Hands>(person).ToolHome == place.Id))
+        if (world.Has<AskList>(place) && !(GoodKinds.IsTool(good) && world.Get<Hands>(person).ToolHome == place.Id))
         {
             Count(world, place, good, true, amount);
         }
@@ -211,7 +216,7 @@ public static class AskRules
         }
     }
 
-    // The lines of the player. With none, the arms that the city lost, and of all other goods as much as fits: first what is lowest.
+    // The lines of the player. With none, the tools that the workers lack, the arms that the city lost, and of all other goods as much as fits: first what is lowest.
     private static IEnumerable<(Good Good, int Units)> Wanted(World world, Entity place, BuildingKind kind)
     {
         var lines = Of(world, place).Where(line => !line.IsBring).ToArray();
@@ -221,9 +226,10 @@ public static class AskRules
         }
         var city = Ownership.Of(world, place);
         var arms = Grounds(world, city).Count() * Storage.Rack;
-        return kind.Recipes.Select(recipe => recipe.Out).Select(good => GoodKinds.IsArm(good)
+        return kind.Recipes.Select(recipe => recipe.Out).Where(good => !GoodKinds.IsTool(good)).Select(good => GoodKinds.IsArm(good)
                 ? (Good: good, Held: Storage.Owned(world, city, good), Least: arms)
                 : (Good: good, Held: Storage.Held(world, place, good), Least: Storage.Limit(world, place, good)))
+            .Concat(ToolNeeds.Of(world, city, kind))
             .Where(item => item.Held < item.Least).OrderBy(item => item.Held * 1_000 / item.Least).ThenBy(item => item.Good).Select(item => (item.Good, item.Least - item.Held));
     }
 

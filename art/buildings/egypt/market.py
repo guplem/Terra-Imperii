@@ -45,20 +45,21 @@ def build(m):
     m.work(*seats)
     m.marker("Store", 0.2, 3.3, 0.025)
     # The city has these goods, and the game lays them here. An empty table says that there is none.
-    for stall, good, aside in (
+    for stall, good, aside, *back in (
         (stalls[0], "StockBread_2x1x1", -0.7),
         (stalls[0], "StockGrain_1x1x2", 0.33),
         (stalls[0], "StockFlour_1x1x2", 0.98),
-        (stalls[3], "StockTool_1x2x3", -0.5),
+        (stalls[3], "StockStoneAxe_1x1x3", -0.5, -0.19),
+        (stalls[3], "StockStoneFieldTools_1x1x3", -0.5, 0.19),
         (stalls[3], "StockWater_2x1x1", 0.58),
     ):
-        _on_table(m, stall, good, aside)
+        _on_table(m, stall, good, aside, *back)
 
 
-def _on_table(m, stall, good, aside):
-    """A place for a good of the city on the table, this far from its middle."""
+def _on_table(m, stall, good, aside, back=0.0):
+    """A place for a good of the city on the table, this far from its middle to the side and to the back."""
     x, y, turn, *_ = stall
-    a, before = math.radians(turn), -0.45
+    a, before = math.radians(turn), back - 0.45
     m.marker(good, x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, HIGH, turn)
 
 

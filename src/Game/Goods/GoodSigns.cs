@@ -7,10 +7,9 @@ namespace Terra.Game.Goods;
 /// Goods for a small button, where the piece of the world says too little. Each one has a clear outline, looks to the
 /// camera of the photo and is thick enough for a picture of 24 pixels.
 /// </summary>
-internal static class GoodSigns
+internal static partial class GoodSigns
 {
     private static readonly Color Rope = new("7d4f2b");
-    private static readonly Color Iron = new("7f8a95");
 
     // The camera stands a little to the right of the front.
     private static readonly Basis Front = new(Vector3.Up, 0.6f);
@@ -36,17 +35,6 @@ internal static class GoodSigns
             }
         }
         Seed(sculpt, new(0, 0.47f, 0.33f), new(0, 0.6f, 0.31f), gold);
-    }
-
-    /// <summary>An axe and a hammer across each other: tools of all kinds, and not only the axe.</summary>
-    public static void CrossedTools(Sculpt sculpt)
-    {
-        var (wood, light) = (new Color("8a5429"), new Color("dfe5ea"));
-        Bar(sculpt, new(0.33f, 0, 0), new(-0.27f, 0.8f, 0), 0.045f, wood);
-        var hammer = new Basis(Vector3.Back, 0.64f);
-        Block(sculpt, new Transform3D(Front * hammer, Front * new Vector3(-0.27f, 0.8f, 0)), new(0.2f, 0.095f, 0.09f), Iron);
-        Bar(sculpt, new(-0.33f, 0, 0.1f), new(0.31f, 0.86f, 0.1f), 0.045f, wood.Lightened(0.15f));
-        Plate(sculpt, 0.12f, 0.06f, Iron, light, [new(0.16f, 0.78f), new(0.29f, 0.62f), new(0.5f, 0.5f), new(0.52f, 0.68f), new(0.44f, 0.86f), new(0.3f, 0.98f)]);
     }
 
     /// <summary>A ball of spun wool with its loose end. A white bundle looked like a cheese.</summary>

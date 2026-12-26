@@ -51,7 +51,7 @@ public sealed class PromiseTests
     public void A_quarry_stops_when_its_yard_is_full()
     {
         var town = new SmallTown(ground: (_, _) => Ground.Stone);
-        var quarry = town.Building(BuildingType.Quarry, 20, 20, 0, (Good.Stone, 11), (Good.Tool, 1));
+        var quarry = town.Building(BuildingType.Quarry, 20, 20, 0, (Good.Stone, 11), (Good.StonePick, 1));
         town.Order(new AssignJob(town.Person(22, 24).Id, quarry.Id));
         town.Run(1_400);
         Assert.Equal(12, town.Stored(quarry, Good.Stone));

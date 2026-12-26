@@ -109,7 +109,7 @@ public sealed class PeopleTests
     [InlineData(60, 1)]
     public void The_mayor_pays_each_good_of_a_price(int bread, int farms)
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, bread)]);
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, bread)]);
         Culture.Settle(town.World, MaizePeople.GrainEaters, city);
         town.World.Set(new Entity(city), new Leadership(RivalSkill.VeryHard));
         town.Tree(70, 80);

@@ -1,12 +1,11 @@
 using Terra.Game.Goods;
 using Terra.Game.People;
-using Terra.Play.Words;
 using Terra.Sim.Actions;
-using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -15,9 +14,9 @@ namespace Terra.Game.Play;
 internal static class Motions
 {
     /// <summary>What the body does at each work. Without an axe, a person hits the tree with a stone.</summary>
-    public static Move Of(Deed deed, bool hasNoAxe = false) => deed switch
+    public static Move Of(Deed deed, bool hasNoTool = false) => deed switch
     {
-        Deed.Chop when hasNoAxe => Move.Hammer,
+        Deed.Chop when hasNoTool => Move.Hammer,
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
@@ -27,7 +26,7 @@ internal static class Motions
         Deed.Grind => Move.Grind,
 
         // Both hands move a blade along the wood, to and fro.
-        Deed.Bake or Deed.Weave or Deed.Carve => Move.Knead,
+        Deed.Bake or Deed.Weave or Deed.Carve or Deed.MakeTool => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,
@@ -62,32 +61,31 @@ internal static class Motions
         {
             return hands.Weapon == Good.Sword ? Tool.Gladius : Tool.Spear;
         }
-        if (motion == Move.Harvest && !hands.HasTool && DeedOf(world, person) == Deed.Harvest)
+        if (motion == Move.Harvest && DeedOf(world, person) == Deed.Shear)
         {
-            // The hands pull the grain, and this is slow too. The shears for the wool are always there.
-            return Tool.None;
+            // The shears are always at the sheepfold.
+            return Tool.Sickle;
         }
-        var home = hands.HasTool ? PersonWords.ToolOf(world, person.Id) : null;
-        if (home is null && (!hands.HasTool || motion is Move.Chop or Move.DigStone or Move.Harvest))
+        return hands.Tool switch
         {
-            // A tool from a store is what the work needs.
-            return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
-        }
-        return (home is { } type ? BuildingKinds.RoleOf(type) : Role.None) switch
-        {
-            Role.Stone => Tool.Pick,
-            Role.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            Role.Wood => Tool.Axe,
-            _ => Tool.Hammer,
+            // Without a pick, a stone breaks the stone. In the grain, bare hands pull.
+            Good.None => motion == Move.DigStone ? Tool.Stone : Tool.None,
+            Good.StoneAxe => Tool.Axe,
+            Good.StonePick => Tool.Pick,
+            Good.WoodSpade => Tool.Spade,
+            Good.WoodFieldTools or Good.StoneFieldTools when motion == Move.Sow => Tool.None,
+            Good.WoodFieldTools => motion == Move.Harvest ? Tool.WoodSickle : Tool.WoodHoe,
+            Good.StoneFieldTools => motion == Move.Harvest ? Tool.Sickle : Tool.Hoe,
+            _ => Tool.None,
         };
     }
 
-    /// <summary>The hands have no tool. The work is slow then, and the picture shows why.</summary>
-    public static bool HasNoAxe(SimWorld world, int person) => !(world.TryGet<Hands>(new(person), out var hands) && hands.HasTool);
+    /// <summary>The hands do not have the tool for this work. The work is slow then, and the picture shows why.</summary>
+    public static bool HasNo(SimWorld world, int person, ToolUse use) => !(world.TryGet<Hands>(new(person), out var hands) && ToolRules.UseOf(hands.Tool) == use);
 
     /// <summary>The person cuts a tree with a stone in the hand.</summary>
     public static bool HasStone(SimWorld world, Entity person) =>
-        DeedOf(world, person) == Deed.Chop && HasNoAxe(world, person.Id);
+        DeedOf(world, person) == Deed.Chop && HasNo(world, person.Id, ToolUse.Axe);
 
     private static Deed? DeedOf(SimWorld world, Entity person) => world.TryGet<Doing>(person, out var doing) ? doing.Act.Deed : null;
 

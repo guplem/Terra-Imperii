@@ -21,7 +21,7 @@ public sealed class TownTests
     private static (SmallTown Town, Entity Store) ManyTrades(int people = 16)
     {
         var town = new SmallTown(ground: (c, r) => c > 46 && r > 46 ? Ground.Stone : Ground.Grass);
-        var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Tool, 10));
+        var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.StoneAxe, 10), (Good.StonePick, 10), (Good.StoneFieldTools, 10));
         town.Building(BuildingType.WoodCamp, 18, 14);
         town.Building(BuildingType.Quarry, 48, 48);
         town.Building(BuildingType.Mill, 34, 22);
@@ -73,7 +73,7 @@ public sealed class TownTests
             standing += world.All<Falling>().Sum(tree => Fells.Logs(world.Get<Stump>(tree.Entity)));
             var built = world.Has<Site>(site) ? 0 : BuildingKinds.Of(BuildingType.Hut, Civilization.Rome).Cost[Good.Wood];
             Assert.Equal(logs, standing + town.Total(Good.Wood) + built);
-            Assert.Equal(10, town.Total(Good.Tool));
+            Assert.Equal((10, 10, 10), (town.Total(Good.StoneAxe), town.Total(Good.StonePick), town.Total(Good.StoneFieldTools)));
             // Six loaves come from one sack of flour, and one sack of flour from one of grain.
             var grain = town.Total(Good.Grain) + town.Total(Good.Flour);
             Assert.Equal(harvested * 6, (grain * 6) + town.Total(Good.Bread));
@@ -113,17 +113,17 @@ public sealed class TownTests
     public void Workers_take_the_tool_at_the_workplace_and_leave_it_there_when_the_work_stops()
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.Tool, 3));
+        var camp = town.Building(BuildingType.WoodCamp, 30, 30, 0, (Good.StoneAxe, 3));
         var tree = town.Tree(36, 36);
         var person = town.Person(20, 30);
         town.Order(new AssignJob(person.Id, camp.Id));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Chop, 600);
         Assert.True(town.World.Get<Hands>(person).HasTool);
-        Assert.Equal(2, town.Stored(camp, Good.Tool));
+        Assert.Equal(2, town.Stored(camp, Good.StoneAxe));
         town.Until(() => !town.World.Has<Tree>(tree), 600);
         town.Run(Falling.Ticks);
         Assert.Equal(4, town.World.All<Pile>().Single().Component.Amount);
-        town.Until(() => town.Stored(camp, Good.Tool) == 3, 600);
+        town.Until(() => town.Stored(camp, Good.StoneAxe) == 3, 600);
         Assert.False(town.World.Get<Hands>(person).HasTool);
     }
 
@@ -132,7 +132,7 @@ public sealed class TownTests
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 30, 30);
-        var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.StoneAxe, 3));
         var tree = town.Tree(46, 46);
         var cutter = town.Person(41, 43);
         town.Person(32, 34);

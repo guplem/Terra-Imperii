@@ -20,7 +20,7 @@ public sealed class StoreWorkTests
     private static (SmallTown Town, Entity Camp, Entity Cutter) CampWithLogs(int stacked, int onGround)
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 3), (Good.Wood, stacked));
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.StoneAxe, 3), (Good.Wood, stacked));
         town.Tree(20, 32);
         if (onGround > 0)
         {
@@ -62,10 +62,10 @@ public sealed class StoreWorkTests
         Assert.Equal((30, 1), (town.Stored(camp, Good.Wood), town.World.All<Tree>().Count));
 
         // With some logs there and no lack of wood, the cutters carry for others.
-        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 14))));
+        town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 14))));
         town.Run(1_500);
         Assert.Single(town.World.All<Tree>());
-        town.World.Set(camp, new Stock(Amounts.Of((Good.Tool, 3), (Good.Wood, 4))));
+        town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 4))));
         town.Until(() => town.World.All<Tree>().Count == 0, 3_000);
     }
 

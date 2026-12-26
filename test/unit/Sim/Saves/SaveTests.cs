@@ -50,7 +50,7 @@ public sealed partial class SaveTests
     internal static SmallTown Town()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.Tool, 8));
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.StoneAxe, 8), (Good.StonePick, 8), (Good.StoneFieldTools, 8));
         town.Farm(20, 34, 20);
         for (var i = 0; i < 20; i++)
         {
@@ -272,10 +272,10 @@ public sealed partial class SaveTests
         world.Set(world.Create(), new Stock(Amounts.Of((Good.Wood, 5), (Good.Stone, 2))));
         var saved = SavedWorld.Of(SaveFile.Payload(world));
         saved.RenameValue(typeof(BuildingType).FullName!, "Mill", "Bakery");
-        saved.RenameValue(typeof(Good).FullName!, "Wood", "Tool");
+        saved.RenameValue(typeof(Good).FullName!, "Wood", "StoneAxe");
         var built = saved.Build([]);
         Assert.Equal(BuildingType.Bakery, built.All<Building>().Single().Component.Type);
-        Assert.Equal(Amounts.Of((Good.Tool, 5), (Good.Stone, 2)), built.All<Stock>().Single().Component.Held);
+        Assert.Equal(Amounts.Of((Good.StoneAxe, 5), (Good.Stone, 2)), built.All<Stock>().Single().Component.Held);
         Assert.Empty(saved.Unknown);
 
         // A name that the rules do not have is an error, and never a wrong building.

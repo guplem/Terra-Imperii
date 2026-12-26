@@ -75,6 +75,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Farm, Has(BuildingType.Farm) < 1 + (people / 18)),
             (BuildingType.Mill, Has(BuildingType.Mill) < 1 + (people / 90)),
             (BuildingType.Bakery, Has(BuildingType.Bakery) < 1 + (people / 45)),
+            (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Store, Has(BuildingType.Store) < 1 + (people / 45)),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, people > 40 && Has(BuildingType.Market) == 0),

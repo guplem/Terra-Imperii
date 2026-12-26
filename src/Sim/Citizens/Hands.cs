@@ -6,12 +6,12 @@ namespace Terra.Sim.Citizens;
 /// <param name="Load">The good of the load, or None.</param>
 /// <param name="Amount">The units of the load.</param>
 /// <param name="Tool">The tool or the shield, or None.</param>
-/// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool from a store.</param>
+/// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool of nobody.</param>
 public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
 {
     public static Hands Empty { get; } = new(Good.None, 0, Good.None);
 
-    public bool HasTool => Tool == Good.Tool;
+    public bool HasTool => GoodKinds.IsTool(Tool);
 
     public bool HasShield => GoodKinds.IsShield(Tool);
 
@@ -52,7 +52,7 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
     }
 
     // These have their own place, beside the load.
-    private static bool IsAside(Good good) => good == Good.Tool || GoodKinds.IsShield(good);
+    private static bool IsAside(Good good) => GoodKinds.IsTool(good) || GoodKinds.IsShield(good);
 
     public Hands With(Good good, int change)
     {

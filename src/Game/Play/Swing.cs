@@ -20,6 +20,7 @@ internal static class Swing
     {
         Move.Chop => 1.5f,
         Move.DigStone => 1.68f,
+        Move.Shovel => 2.4f,
         Move.Hammer => 0.84f,
         _ => 0,
     };
@@ -48,7 +49,7 @@ internal static class Swing
     /// <summary>How far down the eyes look to see the hands at this work, in radians.</summary>
     public static float Tilt(Move motion) => motion switch
     {
-        Move.Harvest or Move.Gather or Move.DigStone => 0.72f,
+        Move.Harvest or Move.Gather or Move.DigStone or Move.Shovel => 0.72f,
         Move.Hoe or Move.Sow or Move.Hammer or Move.Knead => 0.45f,
         _ => 0.3f,
     };

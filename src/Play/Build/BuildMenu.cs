@@ -47,6 +47,7 @@ public static class BuildMenu
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
             ('C', BuildingType.GatherersCamp),
+            ('V', BuildingType.ToolBench),
         ]),
         new("City",
         [

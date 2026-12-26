@@ -21,7 +21,7 @@ public static class CarrierWords
 
     /// <summary>The good that this carrier brings now, or none.</summary>
     public static Good Brings(World world, Entity carrier) =>
-        world.TryGet<Errand>(carrier, out var errand) && errand is { Kind: ErrandKind.Haul, To: not 0 } && errand.Good != Good.Tool && world.Has<Building>(new(errand.To)) ? errand.Good : Good.None;
+        world.TryGet<Errand>(carrier, out var errand) && errand is { Kind: ErrandKind.Haul, To: not 0 } && !GoodKinds.IsTool(errand.Good) && world.Has<Building>(new(errand.To)) ? errand.Good : Good.None;
 
     private static string Now(World world, Texts texts, Entity carrier) =>
         Brings(world, carrier) != Good.None && world.TryGet<Errand>(carrier, out var errand)

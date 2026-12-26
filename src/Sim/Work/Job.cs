@@ -40,6 +40,9 @@ public enum ErrandKind : byte
     Gather,
     Demolish,
 
+    /// <summary>Fetch a log or a stone, and make a simple tool of it by hand.</summary>
+    MakeTool,
+
     /// <summary>Sit in a lesson of a school.</summary>
     Learn,
 
@@ -82,8 +85,8 @@ public enum ErrandKind : byte
 /// </summary>
 /// <param name="Kind">The kind of errand.</param>
 /// <param name="To">The entity where the work is, or where the goods go.</param>
-/// <param name="From">For a haul or a meal: where the goods are, or 0 when they are already in the hands.</param>
-/// <param name="Good">For a haul or a meal. For a tree: wood, when the same person then carries the first load of it.</param>
+/// <param name="From">For a haul or a meal: where the goods are, or 0 when they are already in the hands. For a canal: where the spade is. For a new tool: where its material is.</param>
+/// <param name="Good">For a haul, a meal or a tool. For a tree: wood, when the same person then carries the first load of it.</param>
 /// <param name="Amount">For a haul or a meal: the units.</param>
 /// <param name="By">For a haul: the cart that carries the goods, or 0 for the hands. With no From, the goods are on the cart already.</param>
 public sealed record Errand(ErrandKind Kind, int To, int From = 0, Good Good = Good.None, int Amount = 0, int By = 0)

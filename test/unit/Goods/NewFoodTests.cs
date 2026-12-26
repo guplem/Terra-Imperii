@@ -60,7 +60,7 @@ public sealed class NewFoodTests
     [Fact]
     public void People_harvest_a_new_food_and_store_it_and_eat_it()
     {
-        var (town, store) = Settlers.Hamlet(3, 5, (Good.Barley, 20), (Good.Tool, 4));
+        var (town, store) = Settlers.Hamlet(3, 5, (Good.Barley, 20), (Good.StoneAxe, 4), (Good.StonePick, 4), (Good.StoneFieldTools, 4));
         var world = town.World;
         Culture.Settle(world, Civilization.Egypt);
         var farm = Construction.Found(world, Culture.Plan(world, BuildingType.Farm, 40, 14, 0), true);

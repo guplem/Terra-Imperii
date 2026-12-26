@@ -69,7 +69,7 @@ public sealed class ShelfRowTests
         Assert.Equal((false, 6, "The work stops at 36."), (bread.HasLeast, bread.Step, bread.Rule));
         Assert.True(Row(bakery, Good.Flour).IsMissing);
         Assert.Equal("0 of 4, 1 to 4", Read(ShelfRows.Move(Row(bakery, Good.Flour), false, 0)));
-        Assert.False(Row(_town.Building(BuildingType.Quarry, 40, 40), Good.Tool).CanChoose);
+        Assert.False(Row(_town.Building(BuildingType.Quarry, 40, 40), Good.StonePick).CanChoose);
         Assert.Empty(ShelfRows.Of(_town.World, English, [], _town.Building(BuildingType.Hut, 30, 40)));
         Assert.Empty(ShelfRows.Of(_town.World, English, [], _town.Site(BuildingType.Store, 50, 50)));
     }

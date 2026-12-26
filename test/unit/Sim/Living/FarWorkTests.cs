@@ -112,7 +112,7 @@ public sealed class FarWorkTests
         town.Until(() => town.World.Get<Hands>(digger).HasTool, 200);
         town.Until(() => town.World.TryGet<Errand>(digger, out var errand) && errand.Kind == ErrandKind.Eat, Day);
         Assert.False(town.World.Get<Hands>(digger).HasTool);
-        Assert.Equal(1, town.Stored(new(quarry), Good.Tool));
+        Assert.Equal(1, town.Stored(new(quarry), Good.StonePick));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class FarWorkTests
         var town = new SmallTown(size, (c, _) => c >= quarry ? Ground.Stone : Ground.Grass);
         town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, loaves));
         town.Building(BuildingType.Well, 18, 10);
-        var place = town.Building(BuildingType.Quarry, quarry, 10, 0, (Good.Tool, 1));
+        var place = town.Building(BuildingType.Quarry, quarry, 10, 0, (Good.StonePick, 1));
         var digger = town.Settler(at, 18, needs: needs);
         town.World.Set(digger, new Job(place.Id, true, true));
         return (town, digger);

@@ -14,8 +14,12 @@ public enum Good : byte
     Bread,
     Water,
 
-    /// <summary>The screen draws it as the tool of the work: an axe, a pick or a sickle.</summary>
-    Tool,
+    // The tools. Each kind with its material is one good, and its row says what it does.
+    StoneAxe,
+    StonePick,
+    WoodSpade,
+    WoodFieldTools,
+    StoneFieldTools,
 
     // The arms. A weapon is the load of one hand, and a shield takes the place of the tool.
     Spear,
@@ -138,6 +142,9 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public Arm Arm { get; init; }
 
+    /// <summary>Null for a good that is no tool.</summary>
+    public ToolKind? Tool { get; init; }
+
     /// <summary>It comes only for some time in the year. A store takes a little of it, and then people do other work.</summary>
     public bool IsFresh => Home == HomeUse.Fresh;
 
@@ -169,8 +176,12 @@ public static class GoodKinds
         // Water: a jar
         new(12, 1, 2, false) { Group = GoodGroup.Food },
 
-        // Tool
-        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15 },
+        // The tools. An axe and a pick begin with a head of stone, because wood cuts no tree and breaks no rock.
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Axe, Good.Stone, 100, 8) },
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Pick, Good.Stone, 100, 8) },
+        new(3, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spade, Good.Wood, 70, 4) },
+        new(3, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Field, Good.Wood, 70, 4) },
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Field, Good.Stone, 100, 8) { IsByHand = false } },
 
         // Spear, sword, sling and shield: only a training ground keeps the arms.
         new(2, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
@@ -211,6 +222,14 @@ public static class GoodKinds
 
     public static ImmutableArray<Good> Shields { get; } = [.. All.Where(IsShield)];
 
+    /// <summary>The tools, the best one of each use first.</summary>
+    public static ImmutableArray<Good> Tools { get; } = [.. All.Where(IsTool).OrderByDescending(good => Of(good).Tool!.Speed).ThenBy(good => good)];
+
+    private static readonly ImmutableArray<Good>[] ByUse = [.. Enum.GetValues<ToolUse>().Select(use => Tools.Where(tool => Of(tool).Tool!.Use == use).ToImmutableArray())];
+
+    /// <summary>The tools for this work, the best one first.</summary>
+    public static ImmutableArray<Good> ToolsFor(ToolUse use) => ByUse[(int)use];
+
     public static GoodKind Of(Good good) => Kinds[(int)good];
 
     /// <summary>What the farms of a people grow.</summary>
@@ -231,6 +250,8 @@ public static class GoodKinds
         }
         return shared;
     }
+
+    public static bool IsTool(Good good) => Of(good).Tool is not null;
 
     /// <summary>A weapon or a shield.</summary>
     public static bool IsArm(Good good) => Of(good).Arm != Arm.None;

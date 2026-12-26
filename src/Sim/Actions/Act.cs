@@ -34,6 +34,9 @@ public enum Deed : byte
 
     /// <summary>Takes a thing of the land by hand: berries, straw or small stones.</summary>
     Gather,
+
+    /// <summary>Makes a simple tool from what is in the hands, at any place.</summary>
+    MakeTool,
     Dig,
     Grind,
     Bake,
@@ -129,6 +132,9 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
     public static Act Guard(Position toward, int ticks) => new(Deed.Guard, Amount: ticks, Place: toward);
 
     public static Act Dodge(Position toward) => new(Deed.Dodge, Place: toward);
+
+    /// <summary>Makes the tool from the load in the hands.</summary>
+    public static Act MakeTool(Good tool) => new(Deed.MakeTool, Good: tool, Amount: 1);
 
     /// <summary>Some time at a market, in a temple or at the own fire.</summary>
     public static Act Visit(Deed deed, Entity building, int ticks) => new(deed, building.Id, Amount: ticks);

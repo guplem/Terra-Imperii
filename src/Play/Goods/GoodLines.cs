@@ -163,7 +163,11 @@ public static class GoodLines
         bool IsMade(Good good) => place.Kind.Makes(good);
         Add("goods.needs", GoodKinds.All.Where(IsNeeded));
         Add("goods.makes", GoodKinds.All.Where(good => !IsNeeded(good) && IsMade(good)), recipe is { Out: Good.None } ? texts["goods.lessons"] : "");
-        Add("goods.keeps", GoodKinds.All.Where(good => !IsNeeded(good) && !IsMade(good) && (held[good] > 0 || Limit(good) > 0)));
+
+        // A place for tools has several kinds with one place for all, so an empty kind says nothing beside another one.
+        var hasTool = GoodKinds.Tools.Any(tool => held[tool] > 0);
+        bool IsEmptyKind(Good good) => GoodKinds.Of(good).Tool is { } tool && held[good] == 0 && (hasTool || !tool.IsByHand);
+        Add("goods.keeps", GoodKinds.All.Where(good => !IsNeeded(good) && !IsMade(good) && !IsEmptyKind(good) && (held[good] > 0 || Limit(good) > 0)));
         if (Spring(world, texts, building) is { } spring)
         {
             lines.Add(spring);

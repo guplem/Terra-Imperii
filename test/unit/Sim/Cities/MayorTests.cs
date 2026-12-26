@@ -18,7 +18,7 @@ namespace Terra.Sim.Tests.Cities;
 // Our city is on a small land, and a mayor can lead it too.
 public sealed class MayorTests
 {
-    private static readonly (Good, int)[] Rich = [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)];
+    private static readonly (Good, int)[] Rich = [(Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)];
 
     private static World Play(Func<int, Mayor?>? leaders, int ticks, (Good, int)[]? ours = null, Action<World>? prepare = null)
     {

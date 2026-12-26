@@ -113,7 +113,7 @@ test("each kind of person has each of its own animations", () => {
 // The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.
 test("a tool hits at the start of its animation", () => {
   const clips = JSON.parse(facts.clips!) as Record<string, { hit?: number }>;
-  for (const name of ["Chop", "DigStone", "Hammer", "Hoe"]) {
+  for (const name of ["Chop", "DigStone", "Shovel", "Hammer", "Hoe"]) {
     const { hit } = clips[name]!;
     expect(hit).toBeDefined();
     expect(Math.min(hit!, 1 - hit!)).toBeLessThan(0.035);

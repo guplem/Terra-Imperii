@@ -46,7 +46,7 @@ public sealed class DigWordTests
     public void After_some_work_the_panel_says_for_how_many_years_the_ground_is_enough()
     {
         var (town, west) = Land(1_000);
-        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.Tool, 5));
+        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.StonePick, 5));
         town.World.Set(town.Person(10, 34), new Job(quarry.Id, true));
         town.Run(Calendar.TicksPerDay + 200);
         var dug = 1_000 - town.World.Get<Deposit>(west).Left;

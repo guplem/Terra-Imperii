@@ -121,11 +121,11 @@ public sealed class NeedTests
         town.Building(BuildingType.Hut, 40, 30);
         town.WaitUntil(Clock.NightStart + 300);
         var person = town.Settler(28, 38);
-        town.World.Set(person, new Hands(Good.None, 0, Good.Tool, camp.Id));
+        town.World.Set(person, new Hands(Good.None, 0, Good.StoneAxe, camp.Id));
         town.World.Set(person, new Job(camp.Id, true));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 900);
         Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
-        Assert.Equal(1, town.Stored(camp, Good.Tool));
+        Assert.Equal(1, town.Stored(camp, Good.StoneAxe));
     }
 
     [Fact]

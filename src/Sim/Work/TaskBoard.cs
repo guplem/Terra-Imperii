@@ -141,7 +141,7 @@ internal sealed partial class TaskBoard
             foreach (var offer in _offers)
             {
                 Prepare(offer);
-                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult))
+                if (!offer.IsOpen || (offer.Kind is ErrandKind.Park or ErrandKind.Craft && !isAdult))
                 {
                     continue;
                 }
@@ -163,7 +163,7 @@ internal sealed partial class TaskBoard
             }
             if (best == null)
             {
-                return null;
+                return isAdult ? FirstPick(person) : null;
             }
             if (Accept(best, person) is { } errand)
             {
@@ -221,6 +221,12 @@ internal sealed partial class TaskBoard
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
             (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
+            return;
+        }
+        if (offer.Kind == ErrandKind.Craft)
+        {
+            offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
+            (offer.Start, offer.Base) = (Reach(offer.To), -GatherFirst);
             return;
         }
         if (offer.Kind == ErrandKind.Gather)
@@ -320,6 +326,10 @@ internal sealed partial class TaskBoard
         {
             return Promise(new(ErrandKind.Park, offer.To.Id, By: offer.From.Id), person);
         }
+        if (IsDitch(offer))
+        {
+            return Promise(Digging(offer, person), person);
+        }
         if (offer.Kind != ErrandKind.Haul)
         {
             return Promise(new(offer.Kind, offer.To.Id), person);
@@ -344,7 +354,17 @@ internal sealed partial class TaskBoard
         {
             _stores.Add(building);
         }
+        var kind = _world.Get<Building>(building).Kind;
         var held = _world.Get<Stock>(building).Held;
+        if (kind.Jobs == 0 && kind.Recipes.Count > 0 && Storage.CanCraft(_world, building))
+        {
+            // Nobody has a job at the bench, so the next free person makes the tool.
+            _offers.Add(new(ErrandKind.Craft, Good.None) { To = building });
+        }
+        if (kind.NeedsTool && Storage.IsReady(_world, building) && _ledger.OldTools(building) is { Amount: > 0 } old)
+        {
+            _offers.Add(new(ErrandKind.Haul, old.Tool) { From = building, Keeps = _ledger.Available(building, old.Tool) - old.Amount });
+        }
         var hasAsks = _world.Has<AskList>(building);
         foreach (var good in GoodKinds.All)
         {

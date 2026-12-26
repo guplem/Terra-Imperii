@@ -31,9 +31,6 @@ public static class ActionRules
     internal const int SowTicks = 30;
     internal const int HarvestTicks = 40;
 
-    // In percent of the normal work.
-    private const int BareHands = 40;
-
     /// <summary>Starts the action, or says why it is not possible. It ends the action of this moment.</summary>
     public static Refusal Start(World world, Entity person, Act act)
     {
@@ -88,6 +85,8 @@ public static class ActionRules
                 return Fighting.Check(world, person, act, from);
             case Deed.Put when act.Target == 0:
                 return Holds(world, person, act);
+            case Deed.MakeTool:
+                return CheckMakeTool(world, person, act.Good);
             case Deed.Herd:
                 return Flocks.CheckHerd(world, person, target, from);
             case >= Deed.Browse:
@@ -143,22 +142,17 @@ public static class ActionRules
         work = work * Gains.Percent(world, Ownership.Of(world, person), Gains.OfWork(act.Deed)) / 100
             * (act.Deed == Deed.Teach ? Schools.Pupils(world, new(act.Target)).Count : 1);
         work = act.Deed is Deed.Dig or Deed.DrawWater ? work * LandGifts.Percent(world, world.Get<Building>(new(act.Target))) / 100 : work;
-        var needsTool = act.Deed is Deed.Chop or Deed.Dig or Deed.Sow or Deed.Harvest;
-        return Math.Max(1, needsTool && !HasToolFor(world, person, skill) ? work * BareHands / 100 : work);
+        return Math.Max(1, work * ToolRules.Speed(world.Get<Hands>(person).Tool, ToolRules.UseOf(world, act)) / 100);
     }
 
-    /// <summary>The tool of another trade does not help: an axe breaks no stone.</summary>
-    internal static bool HasToolFor(World world, Entity person, Skill skill)
-    {
-        var hands = world.Get<Hands>(person);
-        return hands.HasTool
-            && (!world.TryGet<Building>(new(hands.ToolHome), out var home) || home.Kind.Skill == skill);
-    }
+    /// <summary>The hands have a tool for this work. The tool of another trade does not help: an axe breaks no stone.</summary>
+    internal static bool HasToolFor(World world, Entity person, Act act) =>
+        ToolRules.UseOf(world, act) is not ToolUse.None and var use && ToolRules.UseOf(world.Get<Hands>(person).Tool) == use;
 
     internal static Skill SkillOf(World world, Act act) => act.Deed switch
     {
         Deed.Chop => Skill.Woodcutting,
-        Deed.Build or Deed.Demolish or Deed.Carve => Skill.Building,
+        Deed.Build or Deed.Demolish or Deed.Carve or Deed.MakeTool => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
         Deed.Learn => Skill.None,
         >= Deed.Dig and < Deed.Eat when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
@@ -188,6 +182,7 @@ public static class ActionRules
             Deed.Sow => SowTicks * 100 / Work(world, person, act),
             Deed.Harvest => HarvestTicks * 100 / Work(world, person, act),
             Deed.Gather => WildRules.Ticks(world, new(act.Target)) * 100 / Work(world, person, act),
+            Deed.MakeTool => ToolRules.HandWork / Work(world, person, act),
             Deed.Learn => Schools.SitTicks,
             Deed.Train => Drills.Ticks,
             Deed.Mourn => Graves.Ticks,
@@ -218,6 +213,15 @@ public static class ActionRules
 
     private static Refusal Holds(World world, Entity person, Act act) =>
         act.Amount > 0 && Carriers.Holds(world, person, act.Good) > 0 ? Refusal.None : Refusal.HandsEmpty;
+
+    private static Refusal CheckMakeTool(World world, Entity person, Good tool)
+    {
+        var hands = world.Get<Hands>(person);
+        return GoodKinds.Of(tool).Tool is not { IsByHand: true } kind ? Refusal.WrongPlace
+            : !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Refusal.TooYoung
+            : hands.Tool != Good.None ? Refusal.HandsFull
+            : hands.Load != kind.From ? Refusal.HandsEmpty : Refusal.None;
+    }
 
     private static Refusal CheckTake(World world, Entity person, Act act, Entity from)
     {

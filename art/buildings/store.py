@@ -40,7 +40,8 @@ def build(m):
     m.marker("StockGrain_6x3x2_each3", -3.024, 3.211, FLOOR, 90)
     m.marker("StockFlour_6x3x2_each3", -3.024, -0.812, FLOOR, 90)
     m.marker("StockBread_4x2x2", 3.035, 0.658, FLOOR, 90)
-    m.marker("StockTool_1x5x16", 3.153, -2.459, FLOOR)
+    for n, tool in enumerate(("StoneAxe", "StonePick", "WoodSpade", "WoodFieldTools", "StoneFieldTools")):
+        m.marker(f"Stock{tool}_1x1x16", 3.153, -2.459 + (n - 2) * 0.5, FLOOR)
     m.marker("StockWool_2x2x2_each10", 3.153, 2.894, FLOOR)
     m.marker("StockClothes_2x2x2_each10", 1.8, -2.4, FLOOR)
     m.marker("StockStraw_1x3x6_each5", -0.88, -1.9, FLOOR)

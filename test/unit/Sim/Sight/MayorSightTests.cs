@@ -31,7 +31,7 @@ public sealed class MayorSightTests
     [Fact]
     public void The_mayor_builds_on_land_that_only_the_own_city_knows()
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 9), (Good.Bread, 60)]);
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)]);
         town.Tree(80, 80);
         town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
@@ -50,7 +50,7 @@ public sealed class MayorSightTests
     [InlineData(true)]
     public void The_mayor_chooses_a_forest_that_the_own_city_knows(bool hasFog)
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)]);
         town.Tree(88, 84);
         for (var i = 0; i < 56; i++)
         {
@@ -71,7 +71,7 @@ public sealed class MayorSightTests
     {
         var town = new SmallTown(110, (c, _) => c >= stone && c < stone + 12 ? Ground.Stone : Ground.Grass);
         var city = town.City(90, 55);
-        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60), (Good.Tool, 9)).For(town, city);
+        town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Bread, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9)).For(town, city);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
         town.Farm(80, 60, 60).For(town, city);
         town.Building(BuildingType.WoodCamp, 98, 66).For(town, city);
@@ -116,7 +116,7 @@ public sealed class MayorSightTests
     // A neighbor with a forest far in the south, which it saw never.
     private static (SmallTown Town, int City) FarForest(int trees = 56)
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)]);
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)]);
         for (var i = 0; i < trees; i++)
         {
             town.Tree(84 + (i % 8), 101 + (i / 8));
@@ -141,7 +141,7 @@ public sealed class MayorSightTests
     // A river from north to south, with the only way over it in the north. The neighbor lives on its west bank.
     private static (SmallTown Town, int City) ByTheRiver(Func<int, int, int>? height = null)
     {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)],
             ground: (c, r) => c == 98 && r > 4 ? Ground.River : Ground.Grass, height: height);
         return (town, city);
     }
@@ -196,7 +196,7 @@ public sealed class MayorSightTests
     public void No_farm_begins_over_the_river_while_somebody_looks_at_the_own_bank()
     {
         const int river = 46;
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)],
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)],
             ground: (c, r) => r == river && c > 4 ? Ground.River : r > river && c > 62 ? Ground.Sand : Ground.Grass);
         town.Building(BuildingType.WoodCamp, 98, 66).For(town, city);
         for (var i = 0; i < 9; i++)
@@ -283,7 +283,7 @@ public sealed class MayorSightTests
             var town = new SmallTown(110, (c, r) => r > 94 ? Ground.Stone : Ground.Grass);
             var city = town.City(90, 55);
             town.Building(BuildingType.Store, 14, 50);
-            town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.Tool, 9), (Good.Bread, 60)).For(town, city);
+            town.Building(BuildingType.Store, 88, 50, 0, (Good.Wood, 60), (Good.StoneAxe, 9), (Good.StonePick, 9), (Good.StoneFieldTools, 9), (Good.Bread, 60)).For(town, city);
             town.Building(BuildingType.Well, 94, 50).For(town, city);
             town.Farm(78, 40, 40).For(town, city);
             for (var i = 0; i < 3; i++)

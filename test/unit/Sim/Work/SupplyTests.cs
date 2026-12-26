@@ -29,7 +29,7 @@ public sealed class SupplyTests
     {
         var town = new SmallTown(ground: (_, r) => r is 54 or 55 ? Ground.River : Ground.Grass);
         var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, logs));
-        var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        var camp = town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.StoneAxe, 3));
         for (var i = 0; i < 80; i++)
         {
             town.Tree(38 + (i % 10), 46 + (i / 10));
@@ -88,7 +88,7 @@ public sealed class SupplyTests
     {
         var town = new SmallTown(ground: (c, r) => c > 40 && r > 40 ? Ground.Stone : Ground.Grass);
         town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60));
-        town.Building(BuildingType.Quarry, 44, 44, 0, (Good.Tool, 3));
+        town.Building(BuildingType.Quarry, 44, 44, 0, (Good.StonePick, 3));
         for (var i = 0; i < 4; i++)
         {
             town.Person(40 + i, 38);

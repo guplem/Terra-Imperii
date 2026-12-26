@@ -91,14 +91,18 @@ internal static class GoodLooks
         [Good.Bread] = Basket(GoodMeshes.RomanBread),
         [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
 
-        // It has its own place in the hands, and it is no load.
-        [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.CrossedTools, Tilt = 0.2f },
+        // They have their own place in the hands, and they are no load.
+        [Good.StoneAxe] = Tool(ToolMeshes.Axe, GoodSigns.StoneAxe),
+        [Good.StonePick] = Tool(ToolMeshes.Pick, GoodSigns.StonePick),
+        [Good.WoodSpade] = Tool(ToolMeshes.Spade, GoodSigns.WoodSpade),
+        [Good.WoodFieldTools] = Tool(ToolMeshes.WoodField, GoodSigns.WoodFieldTools),
+        [Good.StoneFieldTools] = Tool(ToolMeshes.StoneField, GoodSigns.StoneFieldTools),
 
         // The arms of a soldier. The body holds them, so they are no load either.
-        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f },
-        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
-        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
-        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
+        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f, Photo = GoodSigns.Spears, Tilt = 0.2f },
+        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sword, Tilt = 0.2f },
+        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sling, Tilt = 0.2f },
+        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool) { Tilt = 1.2f },
 
         [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
         [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, Photo = GoodSigns.Tunic, Tilt = 0.2f },
@@ -116,6 +120,9 @@ internal static class GoodLooks
     public static GoodLook Of(Good good, Civilization people) => Own.TryGetValue((people, good), out var own) ? own
         : Shared.TryGetValue(good, out var look) ? look
         : throw new NotSupportedException($"{good} has no look. Give it a row in {nameof(GoodLooks)}.");
+
+    private static GoodLook Tool(Action<Sculpt> draw, Action<Sculpt> photo) =>
+        new(draw, ToolMeshes.Room, new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.04f, Photo = photo, Tilt = 0.2f };
 
     /// <summary>A sack of any crop or meal.</summary>
     /// <param name="content">The color of what the open neck shows.</param>

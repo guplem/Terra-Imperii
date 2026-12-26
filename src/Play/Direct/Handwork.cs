@@ -18,6 +18,7 @@ using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
 using Terra.Sim.Wilds;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Direct;
 
@@ -49,7 +50,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private string _tip = "";
 
     // The work that lacked its tool. In the store, this tool comes first.
-    private BuildingType? _lacks;
+    private ToolUse _lacks;
     private Position _at = new(0, 0);
 
     private Hands Hands => world.Get<Hands>(_me);
@@ -63,7 +64,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             return new([], texts["hand.deep"], false);
         }
         (_at, _why, _isFull, _tip) = (at, IsStoppedByWater(at, front) ? texts["refusal.TooHeavyToSwim"] : "", false, "");
-        _lacks = Hands.HasTool ? null : _lacks;
+        _lacks = Hands.HasTool ? ToolUse.None : _lacks;
         _choices.Clear();
         _led = Carriers.Led(world, _me);
         var around = Around(front).ToArray();
@@ -104,6 +105,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             _choices.Add(new(Act.LetGo(), texts["hand.let-go"]));
         }
+        MakeTools(at);
         if (_body.Ground is { } ground)
         {
             _choices.Add(ground);
@@ -168,7 +170,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         foreach (var (entity, pile) in world.Ours<Pile>())
         {
             // Who lays the axe down wants the log, not the axe again.
-            Add(entity, pile.Good == Good.Tool ? Seen : 0);
+            Add(entity, GoodKinds.IsTool(pile.Good) ? Seen : 0);
         }
         foreach (var cart in FreeCarts)
         {
@@ -202,7 +204,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         else if (world.TryGet<Tree>(thing, out _))
         {
-            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", Culture.PeopleOf(world).First(Role.Wood)));
+            Offer(Act.Work(Deed.Chop, thing), WithTool("hand.Chop", ToolUse.Axe));
         }
         else if (world.TryGet<Wild>(thing, out var wild))
         {
@@ -216,7 +218,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             var isRipe = plot.Stage(world) == PlotStage.Ripe;
             var deed = isRipe ? Deed.Harvest : Deed.Sow;
-            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", Culture.PeopleOf(world).First(Role.Farm)), isRipe || plot.IsBare ? null : texts["hand.grows"]);
+            Offer(Act.Work(deed, thing), WithTool($"hand.{deed}", ToolUse.Field), isRipe || plot.IsBare ? null : texts["hand.grows"]);
         }
         else if (world.TryGet<Building>(thing, out var building))
         {
@@ -233,13 +235,13 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Put(thing, building, hands.Load, hands.Amount);
         }
-        if (isReady && kind.NeedsTool && !hands.HasTool && world.Get<Stock>(thing).Held[Good.Tool] > 0)
+        if (isReady && kind.NeedsTool && !hands.HasTool && GoodKinds.ToolsFor(kind.Tool).FirstOrDefault(tool => Storage.Held(world, thing, tool) > 0) is not Good.None and var best)
         {
-            Offer(Act.Take(thing, Good.Tool, 1), texts["hand.take", texts[$"tool.{building.Type}"]]);
+            Offer(Act.Take(thing, best, 1), texts["hand.take", ToolWords.One(texts, best)]);
         }
         if (world.Has<Site>(thing))
         {
-            Work(thing, Deed.Build, texts["hand.Build", Percent(Construction.Progress(world, thing))], Construction.CanBuild(world, thing));
+            Work(thing, Deed.Build, WithTool("hand.Build", ToolRules.UseOf(world, Act.Work(Deed.Build, thing)), Percent(Construction.Progress(world, thing))), Construction.CanBuild(world, thing));
         }
         else if (world.Has<Demolition>(thing))
         {
@@ -247,7 +249,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         }
         else if (AskRules.Now(world, thing) is { } recipe)
         {
-            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}", texts[$"good.{recipe.Out}"]];
+            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", kind.Tool) : texts[$"hand.{recipe.Deed}", texts[$"good.{recipe.Out}"]];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
             if (building.Role == Role.School)
             {
@@ -290,8 +292,8 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         var wanted = world.Ours<Building>().Select(item => item.Entity).Where(place => place != thing).ToArray();
         return GoodKinds.All.Where(good => stock.Held[good] > 0 && (Storage.Offers(world, thing, good) || IsForSoldier(thing, good)) && (Hands.Load == Good.None || GoodKinds.IsShield(good)))
             .OrderByDescending(good => _body.IsHungry && IsFood(good))
-            .ThenByDescending(good => good == Good.Tool && _lacks is not null)
-            .ThenByDescending(good => good != Good.Tool && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
+            .ThenByDescending(good => ToolRules.UseOf(good) != ToolUse.None && ToolRules.UseOf(good) == _lacks)
+            .ThenByDescending(good => !GoodKinds.IsTool(good) && wanted.Any(place => Storage.Wants(world, place, good) && Storage.Room(world, place, good) > 0))
             .ThenByDescending(good => stock.Held[good]);
     }
 
@@ -316,7 +318,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     {
         // A hungry person takes one meal, not the food of the city.
         var act = Act.Take(from, good, _body.IsHungry && IsFood(good) ? Math.Max(1, world.Get<Needs>(_me).Appetite(good)) : All);
-        var words = good == Good.Tool ? texts[$"tool.{_lacks?.ToString() ?? "any"}"] : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
+        var words = GoodKinds.IsTool(good) ? ToolWords.One(texts, good) : Units(good, Math.Max(1, ActionRules.Units(world, _me, act)));
         Offer(act, texts["hand.take", words]);
     }
 
@@ -361,23 +363,37 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     // Only the first reason counts: it is about the thing in front.
     private void Explain(string why) => _why = _why.Length == 0 && _choices.Count == 0 ? why : _why;
 
-    private string WithTool(string key, BuildingType home)
+    // With the best tool, there is nothing to say. With a simple one, the line says how much it already brings.
+    private string WithTool(string key, ToolUse use, params object[] values)
     {
-        var hands = Hands;
-        var isRight = hands.HasTool && (hands.ToolHome == 0 || (PersonWords.ToolOf(world, person) is { } mine && BuildingKinds.RoleOf(mine) == BuildingKinds.RoleOf(home)));
-        if (isRight)
+        var words = texts[key, values];
+        if (use == ToolUse.None)
         {
-            return texts[key];
+            return words;
         }
-        if (_tip.Length == 0 && !hands.HasTool)
+        var tool = Hands.Tool;
+        if (ToolRules.UseOf(tool) == use)
         {
-            _tip = WhereIs(home);
-            _lacks = home;
+            return texts["hand.fast", words, ToolRules.Speed(tool, use) / (float)ToolKind.BareHands, ToolWords.One(texts, tool)];
         }
-        return texts["hand.slow", texts[key], texts[$"tool.{home}"]];
+        if (_tip.Length == 0 && !Hands.HasTool)
+        {
+            _tip = WhereIs(use);
+            _lacks = use;
+        }
+        return texts["hand.slow", words, texts[$"tool.{use}"]];
+    }
+
+    // At any place, from the log or the stones in the hands.
+    private void MakeTools(Position at)
+    {
+        foreach (var tool in GoodKinds.Tools.Where(tool => ActionRules.Check(world, _me, Act.MakeTool(tool), at) == Refusal.None))
+        {
+            _choices.Add(new(Act.MakeTool(tool), texts["hand.MakeTool", ToolWords.One(texts, tool)]));
+        }
     }
 
     private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
 
-    private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
+    private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : ToolWords.One(texts, Hands.Tool);
 }

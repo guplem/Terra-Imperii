@@ -72,19 +72,19 @@ public sealed class GoodLineTests
         var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 3), (Good.Bread, 12));
         Assert.Equal(["Needs: Flour 3 of 4, !Water 0 of 4", "Makes: Bread 12 of 36"], Inside(bakery));
         Assert.Equal("Needs: flour 3 of 4, water 0 of 4", GoodLines.Inside(World, English, bakery)[0].Name);
-        var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.Tool, 1), (Good.Wood, 2));
-        Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, Tool 1 of 3"], Inside(quarry));
-        Assert.Equal(["Makes: Grain 0 of 40", "Keeps: Tool 0 of 3"], Inside(_town.Farm(10, 40, 16)));
+        var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.StonePick, 1), (Good.Wood, 2));
+        Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 3"], Inside(quarry));
+        Assert.Equal(["Makes: Grain 0 of 40", "Keeps: WoodFieldTools 0 of 3"], Inside(_town.Farm(10, 40, 16)));
         Assert.Equal(["Needs: !Wood 0 of 4, !Bread 0 of 12", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
     }
 
     [Fact]
     public void A_store_shows_only_what_lies_there_and_says_when_it_is_empty()
     {
-        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Flour, 3), (Good.Bread, 80), (Good.Grain, 5), (Good.Tool, 2));
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Flour, 3), (Good.Bread, 80), (Good.Grain, 5), (Good.StoneAxe, 2), (Good.StonePick, 2), (Good.StoneFieldTools, 2));
 
         // The groups have the order of the bar at the top.
-        Assert.Equal(["Inside: Grain 5 of 80, Bread 80 of 80", ": Wood 12 of 80, Flour 3 of 80", ": Tool 2 of 80"], Inside(store));
+        Assert.Equal(["Inside: Grain 5 of 80, Bread 80 of 80", ": Wood 12 of 80, Flour 3 of 80", ": StoneAxe 2 of 16, StonePick 2 of 16, StoneFieldTools 2 of 16"], Inside(store));
         World.Set(store, Stock.Empty);
         Assert.Equal(["Inside:  | nothing yet"], Inside(store));
         Assert.Empty(Inside(_town.Building(BuildingType.Temple, 40, 20)));
@@ -154,8 +154,8 @@ public sealed class GoodLineTests
     [Fact]
     public void A_long_price_keeps_each_good()
     {
-        Good[] goods = [Good.Wood, Good.Stone, Good.Grain, Good.Tool, Good.Wool, Good.Clothes];
-        var line = GoodLines.Costs(English, Amounts.Of([.. goods.Select(good => (good, 40))]), Amounts.Of((Good.Tool, 40)));
+        Good[] goods = [Good.Wood, Good.Stone, Good.Grain, Good.StoneAxe, Good.Wool, Good.Clothes];
+        var line = GoodLines.Costs(English, Amounts.Of([.. goods.Select(good => (good, 40))]), Amounts.Of((Good.StoneAxe, 40)));
         Assert.Equal(goods, line.Signs.Select(sign => sign.Good));
         Assert.Equal("0/40", line.Signs[3].Number);
     }

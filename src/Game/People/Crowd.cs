@@ -122,6 +122,7 @@ public sealed partial class Crowd : Node3D
                 Move.Chop => new Vector3(0, 0.255f, 0.158f),
                 // The front of the head: the pick breaks a wall of rock, and its lower end is nearer to the body.
                 Move.DigStone => new Vector3(0, 0.340f, 0.100f),
+                Move.Shovel => new Vector3(0, 0, 0.62f),
                 _ => new Vector3(0, 0.200f, 0.073f),
             };
             var (pose, joints) = (new Pose(), new Joint[Bones.Count]);

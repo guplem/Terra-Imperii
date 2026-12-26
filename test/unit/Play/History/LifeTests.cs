@@ -236,7 +236,7 @@ public sealed class LifeTests
     [Fact]
     public void No_sentence_shows_a_key()
     {
-        var (town, store) = Hamlet(3, 5, (Good.Bread, 20), (Good.Tool, 3));
+        var (town, store) = Hamlet(3, 5, (Good.Bread, 20), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));
         var site = town.Site(BuildingType.WoodCamp, 45, 20);
         Texts[] languages = [.. Texts.Languages.Select(Texts.Load)];
         var said = new HashSet<string>();

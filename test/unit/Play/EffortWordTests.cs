@@ -174,7 +174,7 @@ public sealed class EffortWordTests
     {
         _town.WaitUntil(Calendar.TicksPerDay);
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 80), (Good.Bread, 80));
-        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.StoneAxe, 3));
         for (var i = 0; i < 80; i++)
         {
             _town.Tree(38 + (i % 10), 46 + (i / 10));

@@ -70,7 +70,7 @@ public sealed class PetPlayTests
     [Fact]
     public void Real_work_comes_before_a_pet_and_a_pet_before_a_tool_on_the_ground()
     {
-        Choice work = new(new Order(Deed.Chop), "Chop"), lay = new(Order.Drop(Good.Tool, 1), "Lay down"), pet = new(new Order(Deed.Wait), "Stroke", _pet.Id);
+        Choice work = new(new Order(Deed.Chop), "Chop"), lay = new(Order.Drop(Good.StoneAxe, 1), "Lay down"), pet = new(new Order(Deed.Wait), "Stroke", _pet.Id);
         Assert.Equal([work, pet], new Hand([work], "", true).With(pet).Choices);
         var free = new Hand([lay], "Too far", false, "A tip").With(pet);
         Assert.Equal([pet, lay], free.Choices);

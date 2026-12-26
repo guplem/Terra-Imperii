@@ -33,7 +33,7 @@ internal sealed partial class GroupSign : Control
             BarGroup.Food => null,
             BarGroup.Wood => studio.Of(Good.Wood),
             BarGroup.Stone => studio.Of(Good.Stone),
-            BarGroup.Tools => studio.Of(Good.Tool),
+            BarGroup.Tools => studio.OfTools(),
             BarGroup.Arms => studio.Of(Good.Sword),
             _ => studio.OfMaterials(),
         })

@@ -13,7 +13,7 @@ public sealed class CityTests
 {
     private static SmallTown City()
     {
-        var (town, store) = Hamlet(6, 5, (Good.Bread, 60), (Good.Grain, 40), (Good.Wood, 60), (Good.Tool, 12));
+        var (town, store) = Hamlet(6, 5, (Good.Bread, 60), (Good.Grain, 40), (Good.Wood, 60), (Good.StoneAxe, 12), (Good.StonePick, 12), (Good.StoneFieldTools, 12));
         town.Farm(12, 20, 60);
         town.Building(BuildingType.Mill, 38, 24);
         town.Building(BuildingType.Bakery, 42, 30);
@@ -58,7 +58,7 @@ public sealed class CityTests
             var gained = fed.Where(item => town.World.Has<Needs>(item.Entity))
                 .Sum(item => Math.Max(0, town.NeedsOf(item.Entity).Food - item.Component.Food + 5) / 10 * 10);
             Assert.InRange(gained - ((bread - town.Total(Good.Bread)) * 150) - ((grain - town.Total(Good.Grain)) * 500), -9, 9);
-            Assert.Equal(12, town.Total(Good.Tool));
+            Assert.Equal((12, 12, 12), (town.Total(Good.StoneAxe), town.Total(Good.StonePick), town.Total(Good.StoneFieldTools)));
         }
         Assert.True(town.Total(Good.Bread) < 60);
         Assert.Equal(town.World.StateHash(), loaded.StateHash());

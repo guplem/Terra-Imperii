@@ -77,10 +77,14 @@ public static class Gains
             Gain.Barn => (First(Role.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
             Gain.Lessons => (DayOfWork * Schools.Seats, First(Role.School).Recipe!.Work),
+            Gain.FieldToolLife or Gain.ToolLife => (GoodKinds.Of(gain == Gain.ToolLife ? Good.StoneAxe : Good.StoneFieldTools).Tool!.Days, 1),
             _ => (0, 1),
         };
         return (int)((long)number * percent / (100L * work));
     }
+
+    /// <summary>What makes a tool of this kind last longer.</summary>
+    internal static Gain OfTool(ToolUse use) => use == ToolUse.Field ? Gain.FieldToolLife : Gain.ToolLife;
 
     internal static Gain OfWork(Deed deed) => deed switch
     {

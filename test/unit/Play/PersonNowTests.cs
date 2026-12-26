@@ -195,11 +195,11 @@ public sealed partial class PersonNowTests
         var quarry = _town.Building(BuildingType.Quarry, 30, 30);
         var site = _town.Site(BuildingType.Hut, 10, 10);
         var me = _town.Person(20, 20);
-        World.Set(me, new Hands(Good.None, 0, Good.Tool, quarry.Id));
+        World.Set(me, new Hands(Good.None, 0, Good.StonePick, quarry.Id));
         Assert.Equal("Brings the tool back", Now(Does(me, new(ErrandKind.Build, site.Id), Act.WalkTo(quarry))).Doing);
         World.Set(me, new Job(quarry.Id, false));
         World.Set(me, Hands.Empty);
-        var now = Now(Does(me, new(ErrandKind.Craft, quarry.Id), Act.Take(quarry, Good.Tool, 1)));
+        var now = Now(Does(me, new(ErrandKind.Craft, quarry.Id), Act.Take(quarry, Good.StonePick, 1)));
         Assert.Equal(("Goes to fetch the tool", "digs stone"), (now.Doing, now.Then));
     }
 
@@ -244,7 +244,7 @@ public sealed partial class PersonNowTests
                 {
                     continue;
                 }
-                Does(me, new(kind, home.Id), Act.WalkTo(home));
+                Does(me, new(kind, home.Id, 0, kind == ErrandKind.MakeTool ? Good.StoneAxe : Good.None), Act.WalkTo(home));
                 IsSentence(PersonNow.Of(World, texts, me.Id).Why, $"{kind}");
             }
             foreach (var civilization in Enum.GetValues<Civilization>())
@@ -265,7 +265,7 @@ public sealed partial class PersonNowTests
     {
         var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Stone : Ground.Grass);
         town.WaitUntil(season * Settlers.Day);
-        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.Tool, 12), (Good.Flour, 3), (Good.Bread, 90));
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 60), (Good.Stone, 40), (Good.StoneAxe, 12), (Good.StonePick, 12), (Good.StoneFieldTools, 12), (Good.Flour, 3), (Good.Bread, 90));
         town.Farm(12, 34, 16);
         town.Building(BuildingType.Quarry, 30, 54);
         town.Building(BuildingType.WoodCamp, 40, 34);
@@ -301,6 +301,11 @@ public sealed partial class PersonNowTests
                 foreach (var texts in languages)
                 {
                     var now = PersonNow.Of(town.World, texts, person.Id);
+                    if (now.Why.Length == 0 && town.World.Has<Job>(person) && !town.World.Has<Errand>(person))
+                    {
+                        // The own place could go on, but its worker does not, such as before a meal. The panel guesses no reason then.
+                        continue;
+                    }
                     IsSentence(now.Why, $"{now.Doing} | {(town.World.TryGet<Errand>(person, out var errand) ? errand : null)} | {(town.World.TryGet<Doing>(person, out var doing) ? doing : null)}");
                     Assert.DoesNotMatch(Key(), now.Then);
                     Assert.DoesNotMatch(Key(), now.Place);

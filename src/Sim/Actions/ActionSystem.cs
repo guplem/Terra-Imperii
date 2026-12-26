@@ -66,6 +66,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
     {
         world.Remove<Doing>(person);
         Practice(world, person, doing);
+        ToolRules.Wear(world, person, doing);
     }
 
     private static void Remain(World world, Entity person)
@@ -118,9 +119,11 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     Storage.Change(world, target, act.Good, -taken);
                 }
-                var isWorkplace = world.TryGet<Building>(target, out var place) && place.Kind.NeedsTool;
+                // A spade for a canal goes back to the store that gave it.
+                var isHome = world.TryGet<Building>(target, out var place)
+                    && (place.Kind.NeedsTool || (world.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Build or ErrandKind.Demolish && errand.From == target.Id));
                 Carriers.Change(world, person, act.Good, taken);
-                if (act.Good == Good.Tool && isWorkplace && Carriers.Led(world, person) == null)
+                if (GoodKinds.IsTool(act.Good) && isHome && Carriers.Led(world, person) == null)
                 {
                     world.Set(person, world.Get<Hands>(person) with { ToolHome = target.Id });
                 }
@@ -167,6 +170,12 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 break;
             case Deed.Gather:
                 WildRules.Take(world, person, target);
+                break;
+            case Deed.MakeTool:
+                var (from, maker) = (GoodKinds.Of(act.Good).Tool!.From, Ownership.Of(world, person));
+                world.Set(person, world.Get<Hands>(person).With(from, -1).With(act.Good, 1) with { ToolHome = ToolRules.HomeOfNew(world, person, act.Good) });
+                GoodsLog.Use(world, maker, from, 1);
+                GoodsLog.Make(world, maker, act.Good, 1);
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.

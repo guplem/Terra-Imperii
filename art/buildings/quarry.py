@@ -20,7 +20,7 @@ def build(m):
     m.work(*CUTTERS, (3.9, -2.6, 0.02, 90), (-0.6, -2.15, 0.02, 180), (-4.1, -1.55, 0.02))
     m.marker("Store", 1.7, -3.2, 0.02)
     m.marker("StockStone_3x2x2", 0.2, -3.25, 0.02)
-    m.marker("StockTool_1x1x3", -2.4, -3.3, 0.02)
+    m.marker("StockStonePick_1x1x3", -2.4, -3.3, 0.02)
     _site(m.stages)
 
 

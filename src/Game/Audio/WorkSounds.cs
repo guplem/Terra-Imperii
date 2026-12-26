@@ -36,6 +36,9 @@ public static class WorkSounds
 
     private static readonly IReadOnlyList<Cue> WithStone = [new(Sound.StoneOnTrunk, new())];
 
+    /// <summary>The spade throws the earth to the side, and it lands as a soft weight.</summary>
+    public static IReadOnlyList<Cue> InEarth { get; } = [new(Sound.SackDown, new(0.62f))];
+
     private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InMotion = new()
     {
         [Deed.Chop] = [new(Sound.Axe, new())],
@@ -54,6 +57,9 @@ public static class WorkSounds
 
         // The hands land on the dough. The weight of the body follows in the same sound.
         [Deed.Bake] = [new(Sound.Dough, new(0.53f))],
+
+        // A small stone takes a chip from the wood or from the other stone.
+        [Deed.MakeTool] = [new(Sound.StoneOnTrunk, new(0.53f))],
         [Deed.DrawWater] = [new(Sound.Rope, new(0.04f, Times: 2))],
     };
 

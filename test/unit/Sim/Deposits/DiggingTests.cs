@@ -35,7 +35,7 @@ public sealed class DiggingTests
     public void People_walk_to_two_quarries_and_the_one_on_rich_ground_gives_more()
     {
         var town = Between(1_000, 1_000);
-        Entity[] quarries = [.. ((int[])[6, 52]).Select(c => town.Building(BuildingType.Quarry, c, 28, 0, (Good.Tool, 1)))];
+        Entity[] quarries = [.. ((int[])[6, 52]).Select(c => town.Building(BuildingType.Quarry, c, 28, 0, (Good.StonePick, 1)))];
         foreach (var quarry in quarries)
         {
             var person = town.Person(32, 32);
@@ -55,7 +55,7 @@ public sealed class DiggingTests
     public void A_zone_gets_empty_after_a_notice_and_the_people_find_other_work()
     {
         var town = Between(20, 1_000);
-        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.Tool, 3));
+        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.StonePick, 3));
         var store = town.Building(BuildingType.Store, 24, 28, 0, (Good.Bread, 80), (Good.Wood, 30));
         town.Building(BuildingType.Well, 32, 28);
         for (var i = 0; i < 4; i++)
@@ -74,7 +74,7 @@ public sealed class DiggingTests
         Assert.Equal(Refusal.DugOut, Placement.Check(town.World, new(BuildingType.Quarry, 6, 40, 0), Ownership.FirstCity));
 
         // The city goes on: it still wants stone, and another quarry gets the people.
-        var next = town.Building(BuildingType.Quarry, 50, 28, 0, (Good.Tool, 3));
+        var next = town.Building(BuildingType.Quarry, 50, 28, 0, (Good.StonePick, 3));
         town.Until(() => town.World.All<Job>().Any(item => item.Component.Workplace == next.Id), 3_000);
         town.Until(() => town.Stored(store, Good.Stone) > 20, 20_000);
         Assert.DoesNotContain(town.World.All<Doing>(), item => item.Component.Act.Deed == Deed.Dig && item.Component.Act.Target == quarry.Id);
@@ -96,7 +96,7 @@ public sealed class DiggingTests
     {
         var town = Between(5, 5);
         town.World.Set(town.World.All<Land>().Single().Entity, new GameChoices { Materials = Materials.Endless });
-        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.Tool, 1));
+        var quarry = town.Building(BuildingType.Quarry, 6, 28, 0, (Good.StonePick, 1));
         town.World.Set(town.Person(10, 34), new Job(quarry.Id, true));
         town.Until(() => town.Total(Good.Stone) > 9, 20_000);
         Assert.Equal(5, Left(town, 1));

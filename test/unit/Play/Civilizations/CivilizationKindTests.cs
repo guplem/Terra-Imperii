@@ -29,7 +29,7 @@ public sealed class CivilizationKindTests
             Civilization.Rome => [],
             Civilization.Egypt =>
             [
-                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
+                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver", "model.ToolBench",
                 "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.FinestLinen",
