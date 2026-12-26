@@ -54,7 +54,7 @@ internal static class WaitWords
         }
         if (building.Role is Role.Wood or Role.Stone && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return EffortWords.EnoughOf(world, texts, building.Role == Role.Wood ? Good.Wood : Good.Stone, "why.wait.plenty");
+            return EffortWords.EnoughOf(world, texts, building.Role == Role.Wood ? Good.Wood : Good.Stone, "why.wait.plenty").In(texts);
         }
         if (world.TryGet<Field>(workplace, out var field))
         {
