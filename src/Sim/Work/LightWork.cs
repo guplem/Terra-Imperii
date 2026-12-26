@@ -16,7 +16,7 @@ internal static class LightWork
     /// <summary>How much farther this person seems for the job, in cells.</summary>
     public static int Reluctance(World world, Entity person, Role role)
     {
-        var isLight = role is Role.School or Role.Weaver or Role.Water;
+        var isLight = role is Role.School or Role.Weaver or Role.Water or Role.Market;
         return (Keepers.HomeOf(world, person) != null && role != Role.Store ? Wish : 0) + (!Keepers.IsOld(world, person) ? 0 : isLight ? -Wish : role != Role.Store ? Wish : 0);
     }
 }

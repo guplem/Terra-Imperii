@@ -41,6 +41,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Figure _idle = new("00");
     private readonly List<SlotButton> _speeds = [];
     private readonly Glyph _face = new(Sign.Happy, SignSide);
+    private readonly ChestPlate _chest;
     private readonly NeighborFlags _neighbors;
     private SlotButton? _life;
     private SlotButton? _knowledge;
@@ -57,6 +58,7 @@ internal sealed partial class TopBar : HFlowContainer
         AddChild(_goods = new(play, studio, list));
         AddChild(TimePlate());
         AddChild(PeoplePlate());
+        AddChild(_chest = new(play));
         AddChild(HealthPlate());
         AddChild(_neighbors = new(play));
         PlaceEnds();
@@ -97,6 +99,7 @@ internal sealed partial class TopBar : HFlowContainer
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         var idle = CityWords.Idle(world).Count;
         _idle.Say($"{idle}", idle == 0 ? Style.SoftInk : null);
+        _chest.Refresh();
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
         _knowledge!.IsActive = _play.IsKnowledgeOpen;

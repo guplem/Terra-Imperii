@@ -27,6 +27,7 @@ internal sealed partial class GoodTable : Container
     private readonly List<HBoxContainer> _signs = [];
     private readonly List<Label> _words = [];
     private readonly List<Label> _work = [];
+    private readonly List<Label> _coins = [];
 
     // Each part with its place. A part with the same place stays when another one comes or goes.
     private readonly Dictionary<string, Control> _parts = [];
@@ -85,6 +86,10 @@ internal sealed partial class GoodTable : Container
         {
             Fit(work, line.Work, _width - HammerSide - BetweenParts);
         }
+        foreach (var (line, coins) in lines.Where(line => line.Coins.Length > 0).Zip(_coins))
+        {
+            coins.Text = line.Coins;
+        }
     }
 
     public override Vector2 _GetMinimumSize() => Place(false);
@@ -98,7 +103,7 @@ internal sealed partial class GoodTable : Container
     }
 
     private static string Shape(GoodLine line) =>
-        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.MakesWords}|{line.Words.Length > 0}|{line.Work.Length > 0}";
+        $"{line.Title}|{string.Join(',', line.Signs.Select(sign => sign.Good))}|{string.Join(',', line.Into.Select(sign => sign.Good))}|{line.MakesWords}|{line.Words.Length > 0}|{line.Work.Length > 0}|{line.Coins.Length > 0}";
 
     private void Build()
     {
@@ -108,6 +113,7 @@ internal sealed partial class GoodTable : Container
         _signs.Clear();
         _words.Clear();
         _work.Clear();
+        _coins.Clear();
         T Keep<T>(string place, Func<T> make)
             where T : Control
         {
@@ -139,6 +145,12 @@ internal sealed partial class GoodTable : Container
                     var work = Keep($"{row} work", () => Work(row));
                     _work.Add(work.GetChild<Label>(1));
                     parts.Add(work);
+                }
+                if (line.Coins.Length > 0)
+                {
+                    var coins = Keep($"{row} coins", () => Work(row, true));
+                    _coins.Add(coins.GetChild<Label>(1));
+                    parts.Add(coins);
                 }
             }
             Show(line.Signs, false);
@@ -194,12 +206,12 @@ internal sealed partial class GoodTable : Container
         return _tip is null ? words : TipLayer.For(words, () => _tip(null));
     }
 
-    // The hammer says that it is work and no good.
-    private HBoxContainer Work(int row)
+    // The hammer says that it is work and no good, and the coin says what the work costs.
+    private HBoxContainer Work(int row, bool isCoins = false)
     {
-        var part = Style.Row(BetweenParts, new Glyph(Interface.Sign.Build, HammerSide, Style.SoftInk), Style.Text("", Style.Body));
-        part.Name = $"Work{row}";
-        string Parts() => _lines.ElementAtOrDefault(row)?.WorkMore ?? "";
+        var part = Style.Row(BetweenParts, new Glyph(isCoins ? Interface.Sign.Coin : Interface.Sign.Build, HammerSide, Style.SoftInk), Style.Text("", Style.Body));
+        part.Name = $"{(isCoins ? "Coins" : "Work")}{row}";
+        string Parts() => _lines.ElementAtOrDefault(row) is not { } line ? "" : isCoins ? line.CoinsMore : line.WorkMore;
         return _workTip is null ? part : TipLayer.For(part, () => _workTip(Parts()));
     }
 

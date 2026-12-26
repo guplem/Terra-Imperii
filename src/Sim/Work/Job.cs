@@ -52,6 +52,9 @@ public enum ErrandKind : byte
     /// <summary>Lead the sheep of a sheepfold to the grass and home.</summary>
     Herd,
 
+    /// <summary>Stand behind the table of a store or a market, and sell to families.</summary>
+    Sell,
+
     /// <summary>Bring an empty cart home. The target is its building.</summary>
     Park,
 

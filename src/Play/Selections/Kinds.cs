@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Money;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -66,7 +67,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
         }
         if (world.TryGet<Building>(entity, out var building))
         {
-            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), building.Kind.Jobs > 0, building.Builders);
+            return new(world.Has<Site>(entity) ? Thing.Site : world.Has<Demolition>(entity) ? Thing.Demolition : Thing.Building, building.Type, world.IsForeign(id), Shops.Jobs(world, entity) > 0, building.Builders);
         }
         return world.Has<Pile>(entity) || world.Has<Carrier>(entity)
             ? new(world.Has<Pile>(entity) ? Thing.Pile : Thing.Cart, default, world.IsForeign(id))

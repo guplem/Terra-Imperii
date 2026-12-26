@@ -147,6 +147,9 @@ internal static class OrderFormat
             case ChooseKeeper keeper:
                 Start(to, 36, keeper.Home, keeper.Person);
                 break;
+            case SellHere sell:
+                Start(to, 37, sell.Store, sell.IsOn ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -193,6 +196,7 @@ internal static class OrderFormat
             34 => new AskFor(from.Int(), Known<Good>(from), Known<AskForm>(from), from.Int()),
             35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
             36 => new ChooseKeeper(from.Int(), from.Int()),
+            37 => new SellHere(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

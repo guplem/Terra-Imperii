@@ -5,6 +5,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 
@@ -114,8 +115,11 @@ public sealed class LifeSystem : ISystem
             {
                 if (Math.Abs(his - age) <= MostAgeApart && !Family.AreKin(world, woman, man))
                 {
-                    world.Set(woman, Family.Of(world, woman) with { Partner = man.Id });
-                    world.Set(man, Family.Of(world, man) with { Partner = woman.Id });
+                    Purses.Marry(world, woman, man, () =>
+                    {
+                        world.Set(woman, Family.Of(world, woman) with { Partner = man.Id });
+                        world.Set(man, Family.Of(world, man) with { Partner = woman.Id });
+                    });
                     LifeBook.Married(world, woman, man);
                     News.Report(world, NoticeKind.Wedding, Severity.Info, world.Get<Position>(woman), woman.Id, city: city);
                     return;

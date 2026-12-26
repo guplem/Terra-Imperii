@@ -5,6 +5,7 @@ using Terra.Play.Build;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Orders;
+using Terra.Play.Money;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -183,6 +184,8 @@ internal sealed partial class PointerWords : Control
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
 
+        var work = _play.Work.Of(_play.World, draft);
+
         // One line says if it is good here. The worst thing wins, because the player must know it before the click.
         var (words, level) = !draft.Fits ? (Texts[Response.KeyOf(draft.Reason)], Level.Bad)
             : _placer.HasNoWay ? (Texts["place.no-way"], Level.Low)
@@ -190,6 +193,7 @@ internal sealed partial class PointerWords : Control
             : draft.Bad.Count > 0 ? (Texts["place.partly", draft.Bad.Count], Level.Low)
             : _ground is { IsGood: false } bad ? (bad.Text, Level.Low)
             : Placer.HasDrag(type) && !_placer.IsDragging ? (Texts[$"shape.{type}"], Level.Good)
+            : CoinWords.TooDear(_play.World, Texts, work) is { } dear ? (dear, Level.Low)
             : _trees > 0 ? (Texts["place.trees", _trees], Level.Good)
             : (_ground?.Text ?? Texts["place.fits"], Level.Good);
         Style.Say(_state, words, MostWide);
@@ -197,10 +201,9 @@ internal sealed partial class PointerWords : Control
 
         // The price of this plan, because a longer bridge needs more.
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
-        var work = _play.Work.Of(_play.World, draft);
         var hasWork = draft.Copies != 0 && work is not null;
-        _price.Set([GoodLines.Costs(
-            Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? WorkWords.Brief(Texts, work!.Total) : "")]);
+        var price = GoodLines.Costs(Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? WorkWords.Brief(Texts, work!.Total) : "");
+        _price.Set([hasWork ? CoinWords.Priced(_play.World, Texts, price, work!, false) : price]);
         Style.Say(_help, Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"], MostWide);
     }
 

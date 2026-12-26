@@ -83,7 +83,7 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
 
     private Entity? Place(Entity person, Cell at)
     {
-        if (Pantry.OwnHome(world, person, Good.Wood) is { } home && HasRoom(home) && ways.CanReach(world, at, Reach.Goal(world, home)))
+        if (Pantry.OwnHome(world, person, Good.Wood) is { } home && !new Money.Terms(world).Buys(home, Good.Wood) && HasRoom(home) && ways.CanReach(world, at, Reach.Goal(world, home)))
         {
             return home;
         }
