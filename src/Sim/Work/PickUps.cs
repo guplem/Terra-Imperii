@@ -37,10 +37,19 @@ public static class PickUps
 
     private static bool IsFull(World world, int city, Entity place, Building building)
     {
-        var (recipe, gathers) = (building.Kind.Recipe, building.Kind.Gathers);
-        var good = recipe?.Out ?? gathers;
-        return good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place) && Storage.Held(world, place, good) > 0
-            && Storage.Room(world, place, good) < (recipe is null ? 1 : Gains.Batch(world, city, recipe))
-            && StoreWork.Ready(world, city).Exists(store => Storage.Room(world, store, good) > 0);
+        var kind = building.Kind;
+        for (var i = 0; i < kind.Recipes.Count; i++)
+        {
+            if (IsFull(world, city, place, kind.Recipes[i].Out, Gains.Batch(world, city, kind.Recipes[i])))
+            {
+                return true;
+            }
+        }
+        return IsFull(world, city, place, kind.Gathers, 1);
     }
+
+    private static bool IsFull(World world, int city, Entity place, Good good, int batch) =>
+        good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place) && Storage.Held(world, place, good) > 0
+            && Storage.Room(world, place, good) < batch
+            && StoreWork.Ready(world, city).Exists(store => Storage.Room(world, store, good) > 0);
 }

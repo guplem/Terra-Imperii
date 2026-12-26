@@ -38,6 +38,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **Read a good from its row (`GoodKinds.Of`), and not by its name.** Only a rule about one special thing names it: the wood of the fire and the sites, the stone, the water, the tool, the wool of the sheep, and the numbers of each weapon in `Combat/Weapons.cs`. The row is a class and not a record, because each record is a part of the saves.
 - **Before version 1.0, do no extra work for old saves** (`docs/product.md`). A change may end them, when the game then says that the save is too old.
 - **The work follows `Work/Supply.cs`.** It says what is low and what is plenty. `Openings` gives the hands, the camps and quarries stop, and the advice reads the same answer. A new workplace needs its line in `Supply.Of`.
+- **Ask `AskRules.Now` what a workshop makes,** and not its row: a building can have several recipes. `Kind.Recipe` is null then.
 - **Each place has a least and a most of each good:** `ShelfRules.Of`. Never add another number for what a place wants or takes.
 - **Kinds are data.** A civilization, a unit, a building and a good are entries in a table. The screen and the texts need them too: `docs/architecture.md` lists each place.
 - **Ask for the `Role` of a building, and never for one `BuildingType`.** A role can have many buildings, such as three homes. `building.Role`, `people.All(role)` and `people.First(role)` answer. Only the tables name a building, and `RoleTests` finds each other place.

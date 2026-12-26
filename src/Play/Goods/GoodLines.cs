@@ -94,6 +94,10 @@ public static class GoodLines
             return null;
         }
         var title = texts["goods.makes"];
+        if (kind.Recipes.Count > 1)
+        {
+            return new(title, [.. kind.Recipes.Select(made => new GoodSign(made.Out, texts[$"good.{made.Out}"], ""))]) { Name = name };
+        }
         if (kind.Recipe is not { } recipe)
         {
             // The number depends on the field or on the trees.
@@ -155,8 +159,8 @@ public static class GoodLines
                 lines.Add(new(texts[title], signs) { Words = words });
             }
         }
-        bool IsNeeded(Good good) => recipe?.In[good] > 0;
-        bool IsMade(Good good) => recipe?.Out == good || place.Kind.Gathers == good;
+        bool IsNeeded(Good good) => place.Kind.In[good] > 0;
+        bool IsMade(Good good) => place.Kind.Makes(good);
         Add("goods.needs", GoodKinds.All.Where(IsNeeded));
         Add("goods.makes", GoodKinds.All.Where(good => !IsNeeded(good) && IsMade(good)), recipe is { Out: Good.None } ? texts["goods.lessons"] : "");
         Add("goods.keeps", GoodKinds.All.Where(good => !IsNeeded(good) && !IsMade(good) && (held[good] > 0 || Limit(good) > 0)));

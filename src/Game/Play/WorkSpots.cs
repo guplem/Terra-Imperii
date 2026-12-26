@@ -12,6 +12,10 @@ namespace Terra.Game.Play;
 /// <summary>Where a person stands in a building.</summary>
 internal sealed class WorkSpots(GameClock clock)
 {
+    // A training ground has first the places for practice, and then those at its table. A test counts them.
+    internal const int BeforeTheTable = 10;
+    internal const int AtTheTable = 4;
+
     /// <summary>Each worker of a workshop has an own place.</summary>
     public Transform3D Of(BuildingView view, Entity person, Act act)
     {
@@ -24,6 +28,11 @@ internal sealed class WorkSpots(GameClock clock)
         {
             // The first place is for the teacher.
             return view.Model.Work(1 + Schools.Pupils(clock.Shown, new(act.Target)).TakeWhile(pupil => pupil != person).Count());
+        }
+        if (deed == Deed.Carve)
+        {
+            // The table is behind the places of those who practice.
+            return view.Model.Work(BeforeTheTable + (NumberOf(person, new(act.Target)) % AtTheTable));
         }
         if (deed == Deed.Eat)
         {

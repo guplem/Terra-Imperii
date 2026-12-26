@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.Panels;
 using Terra.Play.Selections;
@@ -28,6 +29,7 @@ internal sealed partial class SelectionPanel
         {
             parts.Add(Progress(entity, kind.Thing == Thing.Site));
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
+            Asks(parts, entity, false);
         }
         else if (HomeWords.IsHome(World, id))
         {
@@ -40,19 +42,44 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
+            var plus = Asks(parts, entity, building.Kind.Jobs > 0);
             parts.Add(Reasons(() => Problems(entity)));
             if (building.Kind.Jobs is var jobs and > 0)
             {
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
                 var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
-                parts.Add(Style.Row(Style.Near, Workers(entity, jobs), Push(), hammer, effort));
+                var workers = Workers(entity, jobs, plus is null ? 0 : AskTable.PlusSide + Style.Near);
+                parts.Add(plus is null ? Style.Row(Style.Near, workers, Push(), hammer, effort) : Style.Row(Style.Near, workers, plus, Push(), hammer, effort));
             }
         }
         return Card(
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
             () => BuildingNow.Of(World, Texts, id) is var now ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper, now.Lacks) : new(""),
             null, () => More(entity), [.. parts]);
+    }
+
+    // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
+    // meters above them go away. The way to a new order stands beside the workers, or alone when nobody works here.
+    private Tile? Asks(List<Control> parts, Entity place, bool hasWorkers)
+    {
+        if (AskRows.Choices(World, [], place).Count == 0)
+        {
+            return null;
+        }
+        var asks = new AskTable(_play, _studio, place, Wide);
+        Control[] meters = [.. parts];
+        _live.Add(() =>
+        {
+            asks.Refresh();
+            Array.ForEach(meters, meter => meter.Visible = !asks.IsWide);
+        });
+        parts.Add(asks);
+        if (!hasWorkers)
+        {
+            parts.Add(Style.Row(0, asks.Plus));
+        }
+        return asks.Plus;
     }
 
     // The bar with the hammer: how far the work is, and the time to go.
@@ -133,7 +160,7 @@ internal sealed partial class SelectionPanel
     }
 
     // One face for each worker, and an empty tile for each open job.
-    private HBoxContainer Workers(Entity building, int jobs)
+    private HBoxContainer Workers(Entity building, int jobs, float taken)
     {
         var row = Style.Row(5);
         var before = "";
@@ -147,7 +174,7 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(row);
-            var side = SideFor(Math.Max(jobs, workers.Count), Wide - StepsWide);
+            var side = SideFor(Math.Max(jobs, workers.Count), Wide - StepsWide - taken);
             foreach (var (worker, number) in workers.Select((worker, number) => (worker, number)))
             {
                 var face = Face(worker.Id, side);

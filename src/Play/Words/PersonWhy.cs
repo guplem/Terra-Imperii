@@ -2,6 +2,7 @@ using Terra.Play.Goods;
 using Terra.Play.Cities;
 using Terra.Play.Stories;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -93,6 +94,10 @@ public static class PersonWhy
         {
             return texts["why.no-room"];
         }
+        if (AskRules.Of(world, into).Any(line => line.IsBring && line.Good == errand.Good))
+        {
+            return texts["why.asked"];
+        }
         if (world.Has<Site>(into))
         {
             return Storage.Room(world, into, errand.Good) is > 0 and var room ? texts["why.site", texts[$"units.{errand.Good}", room]] : "";
@@ -144,7 +149,7 @@ public static class PersonWhy
         : world.TryGet<Needs>(person, out var needs) && needs.Food < Needs.Low ? texts["why.hungry"]
         : texts["why.Gather", texts[$"units.{good}", CityGoods.Of(world, Ownership.Of(world, person))[good]]];
 
-    private static string OfCraft(World world, Texts texts, Entity person, Building workshop) => workshop.Kind.Recipe?.Deed switch
+    private static string OfCraft(World world, Texts texts, Entity person, Building workshop) => AskRules.Of(world, new(world.Get<Errand>(person).To)).Any(line => !line.IsBring) ? texts["why.asked"] : workshop.Kind.Recipe?.Deed switch
     {
         Deed.Dig => OfStock(world, texts, person, Good.Stone),
         Deed.Bake => texts["why.Craft.Bakery", CityWords.Days(texts, Pantry.FoodDays(world, 0, Ownership.Of(world, person)))],

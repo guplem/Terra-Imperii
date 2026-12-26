@@ -48,6 +48,9 @@ public enum Deed : byte
     Shear,
     Weave,
 
+    /// <summary>Makes a thing of wood by hand at a bench, such as the shaft of a spear.</summary>
+    Carve,
+
     /// <summary>Watches the sheep on the grass. The target is the sheepfold, and the person stands near the flock.</summary>
     Herd,
 

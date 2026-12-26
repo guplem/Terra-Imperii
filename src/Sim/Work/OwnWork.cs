@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -58,13 +59,14 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         }
         if (building.Role == Role.Training)
         {
-            return Drills.Wants(world, person) && Drills.HasPlace(world, workplace, person) ? Promise(new(ErrandKind.Train, workplace.Id)) : null;
+            // Work comes before practice, and so do the materials for it.
+            return Storage.CanCraft(world, workplace) ? Promise(new(ErrandKind.Craft, workplace.Id)) : AskRules.WaitsForCarriers(world, workplace) ? null : Drills.Wants(world, person) && Drills.HasPlace(world, workplace, person) ? Promise(new(ErrandKind.Train, workplace.Id)) : null;
         }
         if (building.Role == Role.Herd && !Storage.CanCraft(world, workplace))
         {
             return Flocks.NeedsShepherd(world, workplace) ? Promise(new(ErrandKind.Herd, workplace.Id)) : null;
         }
-        if (building.Kind.Recipe != null)
+        if (building.Kind.Recipes.Count > 0)
         {
             return Storage.CanCraft(world, workplace) && (building.Role != Role.School || Schools.MayBegin(world, workplace)) ? Promise(new(ErrandKind.Craft, workplace.Id)) : null;
         }

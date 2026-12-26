@@ -111,6 +111,10 @@ internal static partial class Demo
             }
             // The last one, so all others keep their place in the pictures.
             Order(rules, [(BuildingType.School, 34, 14, 0)]);
+            if (Arguments.Value("also") is { } more)
+            {
+                Order(rules, [(Enum.Parse<BuildingType>(more), -12, 8, 0)]);
+            }
             Finish(rules);
         }
         if (scene == "crossing")

@@ -61,7 +61,7 @@ public static class Gains
 
         // Another people can make the good in another place. When nobody makes it, the shared row is the measure.
         Recipe Making(Good good, Role shared) =>
-            (PeopleKinds.Of(people).Maker(good) is { } maker ? BuildingKinds.Of(maker, people).Recipe : null) ?? BuildingKinds.Shared(BuildingKinds.Simplest(shared)).Recipe!;
+            (PeopleKinds.Of(people).Maker(good) is { } maker ? BuildingKinds.Of(maker, people).RecipeFor(good) : null) ?? BuildingKinds.Shared(BuildingKinds.Simplest(shared)).RecipeFor(good)!;
         // The division comes last, so that the text and the rule agree.
         var (number, work) = gain switch
         {
