@@ -134,7 +134,7 @@ public static class Storage
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || kind.Counter > 0 || IsOutput(kind, good) || IsEmptyHome(world, entity)
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || Shops.IsCounter(world, entity) || IsOutput(kind, good) || IsEmptyHome(world, entity)
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
