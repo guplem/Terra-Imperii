@@ -28,7 +28,7 @@ internal sealed partial class ChoiceStrip : PanelContainer
     /// <param name="tip">What it changes, in one sentence.</param>
     public static StoneButton Step(string key, string words, Action take, bool isNow, Func<Tip>? tip = null)
     {
-        var step = new StoneButton(key, words, take, Style.Lead, ButtonKind.Quiet) { IsActive = isNow, IsTight = true };
+        var step = new StoneButton(key, words, take, Style.Lead, ButtonKind.Step) { IsActive = isNow, IsTight = true };
         step.AddThemeFontOverride("font", ThemeDB.GetDefaultTheme().DefaultFont);
         if (tip is not null)
         {

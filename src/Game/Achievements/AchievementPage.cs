@@ -72,7 +72,7 @@ internal sealed partial class AchievementPage : HBoxContainer
         {
             column.AddChild(Style.Sentence(line.Text, words, Style.Small, Style.SoftInk));
         }
-        column.CustomMinimumSize = new(words, MedalSize);
+        column.CustomMinimumSize = new(words, 0);
         return TipLayer.For(Style.Row(10, new Medal(MedalSize, line.IsDone), column), () => new(line.Name, line.State.Length > 0 ? $"{line.Text}\n{line.State}" : line.Text));
     }
 }

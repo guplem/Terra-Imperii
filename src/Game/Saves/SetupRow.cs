@@ -138,9 +138,9 @@ internal sealed partial class SetupRow : VBoxContainer
             CustomMinimumSize = new(ArrowSide, ArrowSide),
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
         };
-        var glyph = new Glyph(sign, 15, Style.TerracottaDark);
+        var glyph = new Glyph(sign, 12, Style.TerracottaDark);
         glyph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        (glyph.OffsetLeft, glyph.OffsetTop, glyph.OffsetRight, glyph.OffsetBottom) = (10, 10, -10, -10);
+        (glyph.OffsetLeft, glyph.OffsetTop, glyph.OffsetRight, glyph.OffsetBottom) = (8, 8, -8, -8);
         button.AddChild(glyph);
         return button;
     }
