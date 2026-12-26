@@ -11,6 +11,9 @@ internal sealed partial class CostMap
     // Beside a wall or a tree, a long cart would touch it in a turn. So the wheels come there only to load, or on a road.
     private const int Tight = 28;
 
+    /// <summary>The cost for the speed. The ground beside a wall is no slower, only a worse way.</summary>
+    public int Ease(int cell) => _travel == Travel.Wheels && _cost[cell] == Tight && _land[cell] > 0 ? Math.Min(Tight, (int)_land[cell]) : this[cell];
+
     private void KeepAir(World world, byte[] next, Entity without)
     {
         void Around(int left, int top, int right, int bottom, int air = 1)

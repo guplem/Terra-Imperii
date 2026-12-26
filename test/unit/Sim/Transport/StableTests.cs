@@ -243,4 +243,50 @@ public sealed class StableTests
         Assert.InRange(wheels.Ahead - door.Ahead, 2_600, 3_600);
         Assert.InRange(Math.Abs(wheels.Aside - door.Aside), 0, 2_100);
     }
+
+    [Fact]
+    public void In_a_narrow_street_the_oxen_still_find_their_stall()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 6, 28);
+        var stable = town.Building(BuildingType.Stable, 16, 24, 0, (Good.Straw, 8));
+
+        // Three free cells between the two fronts.
+        town.Building(BuildingType.Store, 15, 30);
+        Piles.Drop(town.World, SmallTown.At(54, 38), Good.Stone, 24);
+        town.Run(1);
+        town.Person(20, 28);
+        var oxen = Of(town, CarrierType.OxCart);
+        town.Until(() => State(town, oxen).Amount > 0, 9_000);
+        town.Until(() => State(town, oxen) is { Leader: 0, Amount: 0 } && Beasts.IsInStall(town.World, oxen), 12_000);
+        Assert.True(town.World.Get<Building>(stable).Holds(Beasts.Place(town.World, oxen).At));
+    }
+
+    [Fact]
+    public void Somebody_brings_a_donkey_home_that_stands_beside_the_stable()
+    {
+        var (town, _, _, donkey, _) = Yard(0);
+        town.Person(30, 40);
+        var state = State(town, donkey);
+        town.World.Set(donkey, new Beast(0, town.World.Now + 6_000));
+        var beside = new Position(state.Poles.X + 4_000, state.Poles.Z);
+        town.World.Set(donkey, new Position(beside.X - 1_600, beside.Z - 400));
+        town.World.Set(donkey, state with { Poles = beside });
+        town.Until(() => Beasts.IsInStall(town.World, donkey), 3_000);
+    }
+
+    [Fact]
+    public void The_ox_cart_comes_out_of_a_new_house_with_all_its_wheels()
+    {
+        var (town, _, _, _, oxen) = Yard(0);
+        town.World.Set(oxen, new Beast(0, town.World.Now + 6_000));
+        var house = new Building(BuildingType.Store, 34, 40, 0);
+        var middle = house.Middle;
+        town.World.Set(oxen, middle);
+        town.World.Set(oxen, State(town, oxen) with { Poles = new(middle.X + 3_200, middle.Z + 1_250) });
+        Construction.Found(town.World, house, true);
+        town.Run(200);
+        Assert.False(house.Holds(town.World.Get<Position>(oxen)));
+        Assert.False(house.Holds(State(town, oxen).Poles));
+    }
 }

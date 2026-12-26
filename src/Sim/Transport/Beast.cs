@@ -40,7 +40,7 @@ public static class Beasts
         var (carrier, wheels) = (world.Get<Carrier>(entity), world.Get<Position>(entity));
         var yoke = Hitch.At(wheels, carrier.Poles, carrier.Kind, carrier.Kind.Yoke, 0);
         var front = Hitch.At(wheels, carrier.Poles, carrier.Kind, carrier.Kind.Yoke + 1_000, 0);
-        return world.TryGet<Beast>(entity, out var beast) && beast.Away > 0 && Yard.Of(world, carrier) is { } yard
+        return world.TryGet<Beast>(entity, out var beast) && beast.Away > 0 && world.TryGet<Building>(new(carrier.Home), out var home) && Yard.Of(home, carrier.Kind) is { } yard
             ? (Hitch.Toward(yoke, yard.Bed, Math.Min(beast.Away, yard.Length)), beast.Away >= yard.Length ? yard.Rack : front) : (yoke, front);
     }
 

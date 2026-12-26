@@ -71,9 +71,7 @@ internal sealed class Yard
     /// <summary>The carrier stands exactly on its place, so the animals can go in and out.</summary>
     public bool Holds(Position wheels, Position leader) => wheels == Wheels && leader == Leader;
 
-    /// <summary>It is so near to its place that the animals can do the rest.</summary>
-    public bool IsAlmost(Position wheels, Position leader) => Reach.Near(leader, Leader, Near) && Reach.Near(wheels, Wheels, Askew);
-
+    /// <summary>The leader has brought it to its place, and the animals can do the rest.</summary>
     public bool IsAt(Position leader) => Reach.Near(leader, Leader, Near);
 
     /// <summary>Nothing stands on the place of the carrier or between it and the building.</summary>
@@ -94,7 +92,7 @@ internal sealed class Yard
     {
         var (back, side) = Behind(leader);
         var far = Room(world, roads);
-        return far == 0 || (Math.Abs(side) <= Lane && (back >= far / 2 || Reach.Near(wheels, Wheels, (int)Math.Max(Askew, back)))) ? Leader : Back(far);
+        return far == 0 || ((Math.Abs(side) <= Lane || Reach.Near(leader, Back(far), Land.CellSize)) && (back >= far / 2 || Reach.Near(wheels, Wheels, (int)Math.Max(Askew, back)))) ? Leader : Back(far);
     }
 
     // How far the leader is before the place, on the line of the carrier, and to the side of it.

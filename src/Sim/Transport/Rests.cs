@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -28,6 +29,10 @@ public static class Rests
         return wheels.C >= box.Column - 2 && wheels.R >= box.Row - 2 && wheels.C <= box.Column + box.Columns + 1 && wheels.R <= box.Row + box.Rows + 1
             && Apart(wheels, home.Entrance) > 1;
     }
+
+    /// <summary>An empty carrier must go home. Beside an open stable, its place is only the one before the stall.</summary>
+    public static bool IsAstray(World world, Ways ways, Entity entity, Carrier carrier) => carrier.Load == Good.None
+        && (Yard.Of(world, carrier) is { } yard && yard.IsFree(world, ways.For(carrier.Kind.Travel)) ? !yard.IsAt(carrier.Poles) : !IsHome(world, entity, carrier));
 
     /// <summary>The cart can roll home from where it stands.</summary>
     internal static bool CanPark(World world, Ways ways, Entity entity) =>
