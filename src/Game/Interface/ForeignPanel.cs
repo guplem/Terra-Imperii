@@ -21,9 +21,8 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class SelectionPanel
 {
-    private const float SpeechWide = 470;
-    private const float AnswerWide = 300;
-    private const float EffectWide = 130;
+    private const float AnswerWide = 236;
+    private const float EffectWide = 126;
 
     private VBoxContainer Foreign(int id, Kind kind)
     {
@@ -71,40 +70,43 @@ internal sealed partial class SelectionPanel
         Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
             ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]));
 
+    // Who it is, the question, and the answers. Each answer shows what it changes, and its tip says what comes of it.
     private VBoxContainer Messenger(int id)
     {
-        var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), SpeechWide - 104, Style.Lead);
+        var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), Wide, Style.Lead);
         words.AddThemeFontOverride("font", Style.Title);
-        var head = Style.Row(
-            12, new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide),
-            Style.Column(
-                4, Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(Texts["of", PersonWords.Name(World, Texts, id), NeighborNews.CityOf(World, Texts, id)], Style.Name, Style.TerracottaDark, true)), words));
-        var list = Style.Column(7, head);
+        var city = Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(NeighborNews.CityOf(World, Texts, id), Style.Lead));
+        var name = Style.Column(1, Style.Text(PersonWords.Name(World, Texts, id), Style.Part, Style.TerracottaDark, true), city);
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        var picture = new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide) { Name = "Picture", Tip = () => new(PersonWords.Name(World, Texts, id), Texts["messenger.patience"]) };
+        var list = Style.Column(Style.Near, Style.Row((int)AfterPicture, picture, name), words);
         if (MessengerWords.Goods(World, Texts, id) is { Count: > 0 } trade)
         {
             // Beside each other, because a messenger has much to show.
-            list.AddChild(Style.Row(Style.Wide, [.. trade.Select(line => new GoodTable(_studio, SpeechWide / 2, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(line))]));
+            list.AddChild(Style.Row(Style.Wide, [.. trade.Select(line => new GoodTable(_studio, (Wide - Style.Wide) / 2, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(line))]));
         }
+        list.AddChild(new PartLine());
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {
-            Control title = Style.Text(answer.Price?.Title ?? answer.Title, Style.Name, Style.TerracottaDark, true);
+            var isOff = answer.Obstacle is not null;
+            var title = Style.Row(9, Style.Paragraph(answer.Price?.Title ?? answer.Title, answer.Price is null ? AnswerWide : 0, Style.Lead));
+            title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             if (answer.Price is { } price)
             {
-                title = Style.Row(9, title, new GoodTable(_studio, AnswerWide / 2).With(price with { Title = "" }));
+                title.GetChild<Label>(0).AutowrapMode = TextServer.AutowrapMode.Off;
+                title.AddChild(new GoodTable(_studio, AnswerWide / 2).With(price with { Title = "" }));
             }
-            var result = Style.Column(1, title, Style.Paragraph(answer.Obstacle ?? answer.Result, AnswerWide, Style.Small, answer.Obstacle is null ? Style.Ink : Style.Bad));
-            var effects = Style.Column(1);
+            var effects = Style.Column(0);
             effects.CustomMinimumSize = new(EffectWide, 0);
             effects.Alignment = BoxContainer.AlignmentMode.Center;
             foreach (var effect in answer.Effects)
             {
                 var color = effect.IsGood switch { true => Style.Good, false => Style.Bad, _ => Style.SoftInk };
-                effects.AddChild(Style.Row(5, new Glyph(effect.IsMore ? Sign.Up : Sign.Down, 11, color), Style.Text(effect.Text, Style.Body, color)));
+                effects.AddChild(Style.Row(5, new Glyph(effect.IsMore ? Sign.Up : Sign.Down, 11, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text(effect.Text, Style.Small, color)));
             }
-            var button = new WordButton(Style.Row(12, result, effects), () => _play.Reply(id, answer.Choice), answer.Obstacle is not null) { Name = $"Answer{answer.Choice}" };
-            list.AddChild(answer.Price is null ? button : TipLayer.For(button, () => new(answer.Title)));
+            var button = new WordButton(Style.Row(12, title, effects), () => _play.Reply(id, answer.Choice), isOff) { Name = $"Answer{answer.Choice}", AccessibilityName = $"{answer.Title}. {answer.Result}" };
+            list.AddChild(TipLayer.For(button, () => new(answer.Title, answer.Obstacle ?? answer.Result)));
         }
-        list.AddChild(Style.Text(Texts["messenger.patience"], Style.Small, Style.SoftInk));
         return list;
     }
 }

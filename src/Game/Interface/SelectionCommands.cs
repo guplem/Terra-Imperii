@@ -41,13 +41,16 @@ internal sealed partial class SelectionPanel
             _line = shape;
             _commands.Clear();
             var wide = selected.Any(id => Kind.Of(World, id).IsPerson) ? PersonWide : ThingWide;
-            CommandButton Make(Command command) => _commands[command] = new CommandButton(
-                Enum.Parse<Sign>($"{command}"), Texts[command == Command.Center && walks ? "verb.Follow" : $"verb.{command}"], "",
-                () => _play.Do(command), wide, CommandLine.IsLoss(command))
+            CommandButton Make(Command command)
             {
-                Name = $"Command{command}",
-                Tip = () => TipOf(command),
-            };
+                // The same key leads to a place, or stays with somebody who walks.
+                var name = command == Command.Center && walks ? "Follow" : $"{command}";
+                return _commands[command] = new(Enum.Parse<Sign>(name), Texts[$"verb.{name}"], "", () => _play.Do(command), wide, CommandLine.IsLoss(command))
+                {
+                    Name = $"Command{command}",
+                    Tip = () => TipOf(command),
+                };
+            }
             _row.Set([.. line.Commands.Select(Make)], line.Last is { } last ? Make(last) : null);
         }
         foreach (var (command, button) in _commands)

@@ -9,7 +9,8 @@ namespace Terra.Play.Panels;
 /// <param name="IsShort">Something waits for more of it.</param>
 /// <param name="Need">The state of a need of a person. Goods and work have none, and their bar has the color of clay.</param>
 /// <param name="Words">Words in place of the two numbers, such as "4.5 days".</param>
-public sealed record MeterState(int Held, int Most, int Least = 0, bool IsShort = false, Level? Need = null, string? Words = null)
+/// <param name="Zero">Where the bar begins, for a value that can be below zero.</param>
+public sealed record MeterState(int Held, int Most, int Least = 0, bool IsShort = false, Level? Need = null, string? Words = null, int Zero = 0)
 {
     /// <summary>From 0 to 1.</summary>
     public float Share => PartOf(Held);

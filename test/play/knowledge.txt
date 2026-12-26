@@ -19,6 +19,8 @@ expect knowledge:0
 key Esc
 key K
 expect piece:Bricks
+click part:GroupFar
+wait 0.5
 click part:PieceArch
 expect piece:Arch
 expect study:Bricks
@@ -36,6 +38,7 @@ click part:BuildSchool
 expect knowledge:0
 expect mode:Placing
 wait 0.5
+look place:School:4,14
 click place:School:4,14
 until site:School 3
 speed 30
@@ -45,6 +48,8 @@ speed 1
 
 # The news opens the page at the new piece, and one click goes to the people who know it.
 key K
+click part:GroupKnown
+wait 0.5
 click part:PieceBricks
 wait 0.5
 click part:ShowHolders

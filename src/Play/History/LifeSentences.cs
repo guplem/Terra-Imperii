@@ -84,6 +84,21 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         return (text, _state.Face);
     }
 
+    /// <summary>The days of food, and how many more or fewer. Two numbers that look the same are the same for the player.</summary>
+    public ChartHead FoodHead()
+    {
+        var change = past.Change(now => now.FoodDays);
+        var (now, before) = (CityWords.Days(texts, past.Now.FoodDays), CityWords.Days(texts, past.First.FoodDays));
+        return new(now, now == before ? 0 : change, CityWords.Days(texts, Math.Max(10, Math.Abs(change))), _state.Food);
+    }
+
+    /// <summary>The mood is a word and no number, so its change has no number either.</summary>
+    public ChartHead MoodHead()
+    {
+        var change = past.Change(now => now.Mood);
+        return new(MoodWords.Name(texts, past.Now.Mood), Math.Abs(change) < SmallMood ? 0 : change, "", _state.Face);
+    }
+
     /// <summary>The points that a cause gives to the mood of the city, in tenths.</summary>
     public static int Points(Sample sample, MoodCause cause) =>
         sample.People == 0 ? 0 : (sample.Reasons.Items.FirstOrDefault(reason => reason.Cause == cause)?.Value ?? 0) * 10 / sample.People;

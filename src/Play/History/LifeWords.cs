@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
@@ -32,14 +33,23 @@ public static class LifeWords
         return new(
             past.First.At, past.Now.At, LifeCharts.Of(world, texts, page, past), past.Axis(texts), Marks(world, texts, past),
             past.IsLate ? texts["life.begins-here"] : "", title, rows, problems,
-            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && GrowthWords.IsWell(world));
+            page == LifePage.People ? Growth(world, texts) : null, problems.Count == 0 && GrowthWords.IsWell(world))
+        {
+            Now = NowOf(world, texts, page, problems),
+        };
     }
+
+    // The first problem in few words. A click on it does the same as a click on its line.
+    private static PageNow NowOf(World world, Texts texts, LifePage page, IReadOnlyList<LifeRow> problems) =>
+        problems is [{ Brief.Length: > 0 } worst, ..] ? new(worst.Brief, worst.Level, worst.Text)
+        : page == LifePage.People && GrowthWords.StandsStill(world) ? new(texts[$"short.{NoticeKind.NoFamilies}"], Level.Low, GrowthWords.Outlook(world, texts, GrowthWords.Families(world, texts)) ?? texts["growth.stands"])
+        : new("");
 
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
     public static IReadOnlyList<LifeRow> Problems(World world, Texts texts, LifePage page)
     {
         var rows = CityWords.AllNotices(world, texts).Where(notice => Pages(world, notice).Contains(page)).Take(MostProblems)
-            .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, [])).ToArray();
+            .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, []) { Brief = notice.Line }).ToArray();
         var idle = page == LifePage.Work ? CityWords.Idle(world) : [];
         if (rows.Length + idle.Count == 0 && page != LifePage.People && GrowthWords.StandsStill(world))
         {
@@ -48,7 +58,7 @@ public static class LifeWords
             var missing = families.FirstOrDefault(line => !line.IsMet);
             return [new(missing is null ? GrowthWords.Outlook(world, texts, families)! : texts["life.stands", missing.Text], "", Level.Low, missing is { People.Count: 0 } ? missing.Help : null, missing?.People ?? [])];
         }
-        return [.. rows, .. idle.Count == 0 ? [] : (LifeRow[])[new(texts["life.idle", idle.Count], "", Level.Good, null, idle)]];
+        return [.. rows, .. idle.Count == 0 ? [] : (LifeRow[])[new(texts["life.idle", idle.Count], "", Level.Good, null, idle) { Brief = texts["brief.life.idle", idle.Count] }]];
     }
 
     private static GrowthSheet Growth(World world, Texts texts)
@@ -57,7 +67,7 @@ public static class LifeWords
         return new([.. families.Select(Row)], [.. GrowthWords.Births(world, texts).Select(Row)], GrowthWords.Outlook(world, texts, families) ?? texts["growth.stands"]);
 
         static LifeRow Row(GrowthLine line) =>
-            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, IsDone: line.IsMet);
+            new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, IsDone: line.IsMet) { Part = line.Part, Meter = line.Meter };
     }
 
     // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
@@ -90,7 +100,10 @@ public static class LifeWords
                 Many(texts, BuildingWords.Name(world, texts, group.Key.Type, group.Key.Builders), group.Count()),
                 $"{workers}/{places}", group.All(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Bad
                     : group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0) ? Level.Low : Level.Good, null,
-                [.. group.Select(item => item.Entity.Id)], group.Key.Type);
+                [.. group.Select(item => item.Entity.Id)], group.Key.Type)
+            {
+                Meter = new(workers, places, IsShort: group.Any(item => EffortWords.OpenJobs(world, item.Entity) > 0)),
+            };
         }),
     ];
 
@@ -103,7 +116,7 @@ public static class LifeWords
             .. past.Now.Reasons.Items.OrderByDescending(reason => Math.Abs(reason.Value)).ThenBy(reason => reason.Value).Take(MostReasons).OrderBy(reason => reason.Value > 0).Select(reason =>
             {
                 int[] feel = [.. people.Where(item => item.Component.Reasons.Items.Any(own => own.Cause == reason.Cause)).Select(item => item.Entity.Id)];
-                return new LifeRow($"{texts[reason.Key]}: {texts["life.people-count", feel.Length]}", Signed(texts, LifeSentences.Points(past.Now, reason.Cause)), reason.Value < 0 ? Level.Bad : Level.Good, null, feel);
+                return new LifeRow($"{texts[reason.Key]}: {texts["life.people-count", feel.Length]}", Signed(texts, LifeSentences.Points(past.Now, reason.Cause)), reason.Value < 0 ? Level.Bad : Level.Good, null, feel) { Brief = texts[reason.Key] };
             }),
         ];
     }

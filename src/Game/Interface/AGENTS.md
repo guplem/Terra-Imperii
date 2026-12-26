@@ -12,6 +12,7 @@ Read `docs/look.md` and `docs/interface.md` first. The thinking and the texts of
 - **Words over the world** (a message, the pause, the keys of a led body) stand on a `WordStrip`. An outline alone is hard to read over grass. `GoTo` glides out of the way of a panel, and `WordPlace` in `src/Play/Panels` finds the place.
 - **Letters:** use the names of the sizes in `Style`, never a number. The title font has thin lines, so it stays at `Name` or larger. Texts use `Ink`, and less important ones `SoftInk`. Both fonts are files in `Fonts`, and a test finds a letter that they lack. Green, amber and red come from `Style.Of(level)` for a text or a sign, and from `Style.BarOf(level)` for a bar. Use them only for a state, and always with a sign or a form.
 - **A panel of a selection** comes from `Card` in `PanelCard.cs`: the head, the now line, the parts, and what the arrow opens. `BuildingNow` in `src/Play/Panels` gives the now line of a building. A new `state.<name>` gets its few words in `brief.<name>`, or none when all goes well.
+- **A page over the city** (a neighbor, a deal, the knowledge, the life of the city) comes from `PageFrame`: `Head`, `Tell` for the now line, and `Rest` for what the arrow opens. `PageNow` in `src/Play/Panels` is its now line.
 - **A new notice** gets at most five words, `short.<kind>`, for its line (`RuleNotices`). News that asks nothing of the player has none: `NoticeBoard` makes a small sign of it.
 - **Quiet first.** Show what the player needs now. Details go in a tip, which appears under the mouse. A panel never hides the middle of the screen during play.
 - **Buttons in play are quiet.** Only the active one has a strong color. Buttons that belong together share one ground: `SlotStrip`, or the plate itself, with `IsBare`.
@@ -22,7 +23,7 @@ Read `docs/look.md` and `docs/interface.md` first. The thinking and the texts of
 - **Coins are a `CoinRow`:** the coin, what is there, and what came and went yesterday. `CoinWords` in `src/Play/Money` has all numbers and words of the money. Each of them is empty in a city that does not pay, so ask it and not the rules.
 - **An order of a place** is only its meter (`AskTable`), and a click opens its choices below all orders. The plus for a new one stands beside the workers.
 - **At the pointer,** the player reads a name, one line that says if it is good here, and counts. The worst thing wins the line. The keys show only in the first uses, with `Lesson.Take`.
-- **The top bar has numbers and no words.** A lack is a "!" on the corner of its sign (`BarSign`, `GroupSign`), and the tip says why.
+- **The top bar has numbers and no words.** The food has whole days, or hours below one day, and its tip has the exact number. A lack is a "!" on the corner of its sign (`BarSign`, `GroupSign`), and the tip says why.
 - **A new building** needs one short sentence for the menu, `about.<building>`, of at most seven words.
 - **Each button** has a picture, its key and a tip, and it says why it is not possible. A command of the selection also has a verb, `verb.<command>` in the texts. `CommandLine` in `src/Play/Selections` gives its place, so a new command gets a row there.
 - **Let the mouse through** where a panel is empty (`Style.Quiet`). Else the player cannot click the world behind it.
