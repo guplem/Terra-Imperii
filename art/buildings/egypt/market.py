@@ -10,6 +10,9 @@ from shared import columns, goods, ground, palette as e, plants, roofs
 # The top of a mat on a bench.
 HIGH = 0.455
 
+# The low pole of the banner at the way in.
+POLE = (-2.2, -3.45)
+
 
 def build(m):
     b = m.body
@@ -30,6 +33,7 @@ def build(m):
             _cover(m.roof, width, cloth)
             sell(b, m.interior, width)
     _middle(b)
+    b.rod((*POLE, 0), (*POLE, 2.57), 0.055, e.PALM_WOOD, sides=6)
     _site(m.stages, stalls)
     m.marker("Door", 0, -3.9, 0)
     seats = []
@@ -44,6 +48,7 @@ def build(m):
             seats.append((x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, 0.025, turn + 180))
     m.work(*seats)
     m.marker("Store", 0.2, 3.3, 0.025)
+    m.marker("Banner1", POLE[0], POLE[1] - 0.12, 2.45)
     # The city has these goods, and the game lays them here. An empty table says that there is none.
     for stall, good, aside, *back in (
         (stalls[0], "StockBread_2x1x1", -0.7),

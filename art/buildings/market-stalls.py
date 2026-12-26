@@ -7,6 +7,9 @@ from kit import carts, furniture, palette as c, props, stages
 # The top of a table.
 HIGH = 0.885
 
+# The low pole of the banner at the way in.
+POLE = (-2.1, -3.75)
+
 
 def build(m):
     b = m.body
@@ -24,6 +27,7 @@ def build(m):
             _cover(m.roof, width, cloth)
             goods(b, m.interior, width)
     _square(b)
+    b.rod((*POLE, 0), (*POLE, 2.72), 0.06, c.DARK_WOOD, sides=7, radius_b=0.045)
     _site(m.stages, stalls)
     m.marker("Door", 0, -4.0, 0)
     # The sellers behind the tables, and then two guests before each one. The first guests are at different stalls.
@@ -32,6 +36,7 @@ def build(m):
         *(_guest(x, y, turn, side * 0.55) for side in (-1, 1) for x, y, turn, *_ in stalls),
     )
     m.marker("Store", 0, 3.3, 0)
+    m.marker("Banner1", POLE[0], POLE[1] - 0.12, 2.6)
     # The usual place of the stones has a pebble of the ground under it.
     m.marker("SiteStone", 0.35, -4.9, 0)
     # The city has these goods, and the game lays them here. An empty table says that there is none.

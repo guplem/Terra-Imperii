@@ -170,6 +170,23 @@ test.each(names)("%s fits the game", (name) => {
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
 
+// The person asked for few banners, where a real city had them, and none that is higher than its house. (#360)
+test("only the store, the temple, the market and the training ground have a banner", () => {
+  const longest = 1.2;
+  const withBanner = names.filter((name) => "Banner1" in markersOf(name));
+  expect(withBanner.sort()).toEqual([
+    ...["egypt/granary", "egypt/market", "egypt/temple"],
+    ...["market-stalls", "store", "temple", "training-ground"],
+  ]);
+  for (const name of withBanner) {
+    const { markers, pieces } = readModel(readFileSync(join(models, `${name}.glb`)));
+    const places = Object.entries(markers).filter(([marker]) => marker.startsWith("Banner"));
+    expect(places.length).toBeLessThanOrEqual(2);
+    const top = Math.max(pieces["Body"]!.high[1], pieces["Roof"]!.high[1]);
+    for (const [, [, y]] of places) expect(y).toBeWithin(longest + 0.8, top);
+  }
+});
+
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
@@ -265,7 +282,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   const goods = found.filter((marker) => stock.test(marker));
-  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp"].flatMap((kind) => {
+  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap((kind) => {
     const some = found.filter((marker) => marker.startsWith(kind));
     expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
     return some;
@@ -284,7 +301,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const { low, high } = pieces["Body"]!;
   for (const [marker, [x, y, z]] of Object.entries(markers)) {
     // The corners are the site and not a place in the model. The goods stay on the own ground, as `StockPlaceTests` says.
-    if (/^(Corner|Smoke|Stock|Site|Fire|YardFire|Lamp|RoomLamp)/.test(marker)) continue;
+    if (/^(Corner|Smoke|Stock|Site|Fire|YardFire|Lamp|RoomLamp|Banner)/.test(marker)) continue;
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
     expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : (towers[name]?.floor ?? 2));
