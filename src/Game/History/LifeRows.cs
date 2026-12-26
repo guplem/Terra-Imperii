@@ -30,7 +30,8 @@ internal sealed partial class LifePanel
         }
         if (_play.LifePage == LifePage.Work)
         {
-            return sheet.Rows.Count == 0 ? Style.Paragraph(Texts["life.no-workplaces"], Wide, Style.Body, Style.SoftInk) : Workplaces(sheet);
+            // Behind the arrow, each workplace has its name and its choice in place of its tile.
+            return HasRest && sheet.Rows.Count > 0 ? null : sheet.Rows.Count == 0 ? Style.Paragraph(Texts["life.no-workplaces"], Wide, Style.Body, Style.SoftInk) : Workplaces(sheet);
         }
         return _play.LifePage == LifePage.Mood && Shown(sheet) is { Length: > 0 } rows ? Reasons(rows.Length) : null;
     }

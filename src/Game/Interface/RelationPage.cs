@@ -112,6 +112,11 @@ internal sealed partial class RelationPage : PageFrame
         var level = RelationWords.LevelOf(World, city);
         var face = isMet ? TipLayer.For(new Glyph(Style.FaceOf(level), 26, Style.Of(level)), () => new(RelationWords.StanceOf(World, Texts, city).Text)) : null;
         var talk = now.Helper == 0 ? null : StateLine.Link(_studio.OfPerson(World, now.Helper), Texts["verb.Talk"], () => _play.Talk(city));
+        if (talk is not null)
+        {
+            talk.Name = "TalkButton";
+            TipLayer.For(talk, () => new(Texts["page.messenger"], Texts["page.messenger.help"]));
+        }
         return Head(
             new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), isMet ? RelationWords.Name(World, city) : Texts["setup.neighbor"], Line(now, talk),
             _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), face, isMet);
@@ -256,12 +261,7 @@ internal sealed partial class RelationPage : PageFrame
             _play.Visit(city);
         }, "SeeCity", isKnown ? $"{Texts["page.city.help"]} {age}".TrimEnd() : Texts["refusal.NotMet"]);
         go.IsOff = !isKnown;
-        List<CommandButton> all = [.. isMet ? (CommandButton[])[Button("verb.Deals", Sign.Trade, _play.OpenDeals, "DealsButton", deals)] : [], go];
-        if (MessengerWords.Waiting(World, city) is not null)
-        {
-            all.Add(Button("verb.Talk", Sign.Person, () => _play.Talk(city), "TalkButton", Texts["page.messenger.help"]));
-        }
-
+        CommandButton[] all = [.. isMet ? (CommandButton[])[Button("verb.Deals", Sign.Trade, _play.OpenDeals, "DealsButton", deals)] : [], go];
         // The way out of a raid is always there, so a player who wants no fight never needs one.
         row.Set(all, RelationWords.Peace(World, Texts, city) is { } peace ? Button("verb.GiveIn", Sign.PutDown, () => _play.Give([peace.Order]), "GiveInButton", peace.Result, true) : null);
         return row;

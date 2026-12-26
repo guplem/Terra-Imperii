@@ -56,7 +56,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         _selection = new SelectionPanel(play, _studio);
         _commands = new CommandCard(play, _studio);
         _notes = new SideNotes(play, _studio);
-        _words = new PointerWords(play, _studio, controls, placer, height);
+        _words = new PointerWords(play, _studio, controls, placer, height) { Menu = _commands };
         _deeds = new DeedList(play, controls);
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);

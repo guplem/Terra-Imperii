@@ -26,6 +26,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 - **In a panel:** head and now line, then meters, then tiles and steps, then commands. "More" is always at the top right.
 - **Each panel of a selection has the same width,** so nothing jumps between two selections. The bottom row stays in its place.
 - **The right corner has only "Build".** It never moves, and its menu opens there.
+- **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest.
+- **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
 - **What needs the player comes before the news.** It gets a line, and the line stays until the problem is solved. News, such as a wedding, is a small sign with a number. A danger is a red plate.
 
 ## The words

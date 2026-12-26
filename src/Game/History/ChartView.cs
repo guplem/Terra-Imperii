@@ -326,7 +326,7 @@ internal sealed partial class ChartView : Control
         {
             return;
         }
-        foreach (var line in _chart.Lines)
+        foreach (var line in _chart!.Lines)
         {
             Dashes([new(x, 9), new(x + 22, 9)], line.Look, Style.Lines[line.Look]);
             Dot(new(x + 11, 9), line.Look, Style.Lines[line.Look], 3.2f);

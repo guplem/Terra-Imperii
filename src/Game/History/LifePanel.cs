@@ -215,7 +215,7 @@ internal sealed partial class LifePanel : PageFrame
         {
             for (var i = 0; i < sheet.Rows.Count; i++)
             {
-                all.AddChild(Effort(sheet.Rows[i]));
+                all.AddChild(Effort(sheet.Rows[i], i));
             }
         }
         if (_play.LifePage == LifePage.People)
@@ -239,12 +239,19 @@ internal sealed partial class LifePanel : PageFrame
     }
 
     // The same choice as in the panel of the workplace.
-    private HBoxContainer Effort(LifeRow row)
+    private HBoxContainer Effort(LifeRow row, int place)
     {
-        var name = Style.Text(row.Text, Style.Small);
+        var name = Style.Text("", Style.Small);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var picker = new EffortPicker(_play, row.Work!.Value);
-        _live.Add(_ => picker.Refresh());
+        _live.Add(sheet =>
+        {
+            picker.Refresh();
+            if (sheet.Rows.ElementAtOrDefault(place) is { } now)
+            {
+                name.Text = $"{now.Text}  {now.Value}";
+            }
+        });
         return Style.Row(Style.Near, name, picker);
     }
 }
