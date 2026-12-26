@@ -274,7 +274,7 @@ internal sealed partial class PageTab : PanelContainer
     {
     }
 
-    public PageTab(string text, bool isOpen, Action press, int size = Style.Small)
+    public PageTab(string text, bool isOpen, Action press, int size = Style.Small, Control? picture = null)
     {
         _press = press;
         void Paint(bool isLight)
@@ -289,7 +289,8 @@ internal sealed partial class PageTab : PanelContainer
         MouseEntered += () => Paint(true);
         MouseExited += () => Paint(false);
         MouseDefaultCursorShape = CursorShape.PointingHand;
-        AddChild(Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk));
+        var words = Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk);
+        AddChild(picture is null ? words : text.Length == 0 ? picture : Style.Row(5, picture, words));
     }
 
     public override void _GuiInput(InputEvent @event)

@@ -265,15 +265,20 @@ public sealed class DealWordTests
         var draft = new DealDraft(town.City);
         Assert.Equal("Choose what you give and what you want.", DealWords.Hint(town.World, English, draft));
         Assert.Equal("Choose what you give and what you want.", DealWords.Obstacle(town.World, English, draft));
+        Assert.Equal(("What do you want?", Level.Good), Now());
         draft.Change(false, DealPart.Goods(Good.Stone, 1), 1);
         Assert.Equal("They will probably want more for it.", DealWords.Hint(town.World, English, draft));
         Assert.Null(DealWords.Obstacle(town.World, English, draft));
+        Assert.Equal(("They want more", Level.Low), Now());
         draft.Change(true, Wood, 3);
         Assert.Equal("They will probably say yes.", DealWords.Hint(town.World, English, draft));
+        Assert.Equal(("Probably yes", Level.Good), Now());
 
         town.Town.Order(draft.Order);
         town.Run(1);
         Assert.Equal("Our last messenger is not home yet", DealWords.Obstacle(town.World, English, draft));
+        Assert.Equal(("A messenger is away", Level.Low), Now());
+        (string, Level) Now() => (DealWords.Now(town.World, English, draft).Words, DealWords.Now(town.World, English, draft).Level);
         draft.Change(true, Wood, 12);
         Assert.Equal(12, draft.Chosen(true, Wood)!.Loads);
     }

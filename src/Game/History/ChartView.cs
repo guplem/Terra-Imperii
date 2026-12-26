@@ -30,6 +30,7 @@ internal sealed partial class ChartView : Control
     private readonly Texts? _texts;
     private readonly List<Glyph> _faces = [];
     private Chart? _chart;
+    private Chart? _details;
     private LifeSheet? _sheet;
     private float _over = -1;
     private bool _isOverBars;
@@ -46,16 +47,24 @@ internal sealed partial class ChartView : Control
         MouseExited += () => Point(-1);
     }
 
-    private Rect2 Plot => new(Left, Legend + MarkHigh, Size.X - Left - Right, Size.Y - Legend - MarkHigh - Below);
+    // One line needs no legend, because the title names it. Then the chart has its room.
+    private bool HasLegend => _chart!.Lines.Count + _chart.Bars.Count >= 2;
+
+    private float Top => HasLegend ? Legend : 0;
+
+    private Rect2 Plot => new(Left, Top + MarkHigh, Size.X - Left - Right, Size.Y - Top - MarkHigh - Below);
 
     // With both, the bars have the lower part.
     private Rect2 LinePlot => new(Plot.Position, Plot.Size.X, _chart!.Bars.Count == 0 ? Plot.Size.Y : (Plot.Size.Y - Between) * LineShare);
 
     private Rect2 BarPlot => _chart!.Lines.Count == 0 ? Plot : new(Plot.Position.X, LinePlot.End.Y + Between, Plot.Size.X, Plot.End.Y - LinePlot.End.Y - Between);
 
-    public void Show(Chart chart, LifeSheet sheet)
+    /// <param name="chart">What it draws.</param>
+    /// <param name="sheet">The time and the marks.</param>
+    /// <param name="details">What the tip lists, when it is more than the drawing.</param>
+    public void Show(Chart chart, LifeSheet sheet, Chart? details = null)
     {
-        (_chart, _sheet) = (chart, sheet);
+        (_chart, _sheet, _details) = (chart, sheet, details ?? chart);
         if (chart.IsMood && _faces.Count == 0)
         {
             foreach (var level in (Level[])[Level.Good, Level.Low, Level.Bad])
@@ -137,8 +146,8 @@ internal sealed partial class ChartView : Control
         }
         var scale = ChartScale.OfBars(Plot, _chart, _sheet.From, _sheet.To);
         var at = Nearest(scale);
-        var lines = _chart.Lines.Select(line => $"{line.Name}: {Number(line.Points.First(point => point.At == at).Value)}")
-            .Concat(_chart.Bars.Select(bars => $"{bars.Name}: {bars.Steps.FirstOrDefault(step => step.At >= at).Value}"));
+        var lines = _details!.Lines.Select(line => $"{line.Name}: {Number(line.Points.First(point => point.At == at).Value)}")
+            .Concat(_details.Bars.Select(bars => $"{bars.Name}: {bars.Steps.FirstOrDefault(step => step.At >= at).Value}"));
         var over = _over;
         var marks = _sheet.Marks.Where(mark => over >= scale.X(mark.At) - NearMark && over <= scale.X(mark.Until) + NearMark).Select(mark => mark.Text);
         return new(CityWords.Date(_texts!, at), string.Join('\n', lines), string.Join('\n', marks));
@@ -292,7 +301,7 @@ internal sealed partial class ChartView : Control
         foreach (var mark in _sheet!.Marks.OrderBy(mark => mark.Kind == MarkKind.Built).ThenBy(mark => mark.At))
         {
             var (from, to) = (scale.X(mark.At), scale.X(mark.Until));
-            var y = Legend + (MarkHigh / 2);
+            var y = Top + (MarkHigh / 2);
             if (mark.Kind != MarkKind.Built)
             {
                 DrawRect(new Rect2(from, Plot.Position.Y, Mathf.Max(2, to - from), Plot.Size.Y), new Color(MarkSign.ColorOf(mark.Kind), 0.13f));
@@ -310,11 +319,10 @@ internal sealed partial class ChartView : Control
         }
     }
 
-    // One line needs no legend, because the title names it.
     private void DrawLegend()
     {
         var x = 2f;
-        if (_chart!.Lines.Count + _chart.Bars.Count < 2)
+        if (!HasLegend)
         {
             return;
         }

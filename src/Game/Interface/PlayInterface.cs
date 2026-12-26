@@ -61,8 +61,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         _hand = new HandPrompt(play, direct);
         _relation = new RelationPage(play, _studio);
         _deals = new DealPage(play, _studio);
-        _life = new LifePanel(play);
-        _knowledge = new KnowledgePanel(play);
+        _life = new LifePanel(play, _studio);
+        _knowledge = new KnowledgePanel(play, _studio);
     }
 
     public PlayInterface()
