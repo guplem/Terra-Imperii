@@ -66,9 +66,10 @@ public static class Storage
         {
             return world.Get<Building>(entity).Role == Role.Training ? ArmRoom : 0;
         }
-        if (good == Good.Tool)
+        if (kind.NeedsTool && GoodKinds.IsTool(good))
         {
-            return kind.NeedsTool ? kind.Jobs : 0;
+            // The old tools stay until better ones are there, so each material has its own room.
+            return GoodKinds.Of(good).Tool!.Use == kind.Tool ? kind.Jobs : 0;
         }
         if (kind.Gathers != Good.None && kind.Gathers == good)
         {

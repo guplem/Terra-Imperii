@@ -9,7 +9,7 @@ public static class PieceKinds
     public static IReadOnlyList<PieceKind> All { get; } =
     [
         new(Piece.SeedRows, Realm.Earth) { Gain = Gain.Sowing, Percent = 25 },
-        new(Piece.Sickle, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
+        new(Piece.Sickle, Realm.Earth) { Gain = Gain.FieldToolLife, Percent = 50 },
         new(Piece.Plough, Realm.Earth) { Gain = Gain.Sowing, Percent = 25 },
         new(Piece.ThreshingFloor, Realm.Earth) { Gain = Gain.Barn, Percent = 50 },
         new(Piece.Calendar, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
@@ -20,7 +20,7 @@ public static class PieceKinds
         new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome)] },
         new(Piece.Crane, Realm.Stone) { Gain = Gain.Building, Percent = 30 },
 
-        new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.Chopping, Percent = 20 },
+        new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.ToolLife, Percent = 50 },
         new(Piece.FrameSaw, Realm.Hands) { Gain = Gain.Building, Percent = 10 },
         new(Piece.DomeOven, Realm.Hands) { Gain = Gain.Bread, Percent = 20 },
         new(Piece.Millstones, Realm.Hands) { Gain = Gain.Grinding, Percent = 25 },

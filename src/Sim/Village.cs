@@ -24,8 +24,9 @@ public static class Village
 
     // For all peoples. A good that nobody of them can use stays away. The stone pays for a well and for the way from the
     // grain to the bread, also on a land where nobody finds a place for a quarry. A temple must wait for the first quarry.
+    // The tools are the least that starts the work: people make all others.
     private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.Tool, 14));
+        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2));
 
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {

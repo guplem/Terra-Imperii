@@ -200,6 +200,9 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Orders.PlaceBuilding", "Slant", null);
             Add(saved, "Terra.Sim.Orders.PlaceFarm", "Slant", null);
         },
+
+        // 32: the one tool for all became tools of several kinds. An old city has only axes, and its people make the others.
+        saved => saved.RenameValue("Terra.Sim.Goods.Good", "Tool", "StoneAxe"),
     ];
 
     // Not each old save has the kind.

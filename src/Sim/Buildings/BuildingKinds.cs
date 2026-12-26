@@ -27,6 +27,7 @@ public enum BuildingType : byte
     Canal,
     Footbridge,
     GatherersCamp,
+    ToolBench,
 }
 
 /// <summary>
@@ -69,6 +70,9 @@ public enum Role : byte
 
     /// <summary>Its people gather what the land gives.</summary>
     Gather,
+
+    /// <summary>Free people make tools here for all.</summary>
+    Tools,
 }
 
 /// <summary>What a home gives.</summary>
@@ -122,8 +126,10 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     public Skill Skill { get; init; }
 
-    /// <summary>The workers take a tool here. Without one, they work slowly.</summary>
-    public bool NeedsTool { get; init; }
+    /// <summary>The workers take a tool of this kind here. Without one, they work slowly.</summary>
+    public ToolUse Tool { get; init; }
+
+    public bool NeedsTool => Tool != ToolUse.None;
 
     /// <summary>What people can make in it. With several, the lines of the player or the city say what comes now: see <c>AskRules</c>.</summary>
     public IReadOnlyList<Recipe> Recipes
@@ -206,7 +212,7 @@ public static class BuildingKinds
             Stage = 1,
             Jobs = 3,
             Skill = Skill.Woodcutting,
-            NeedsTool = true,
+            Tool = ToolUse.Axe,
             Gathers = Good.Wood,
             OutputLimit = 30,
         },
@@ -217,7 +223,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 3,
             Skill = Skill.Quarrying,
-            NeedsTool = true,
+            Tool = ToolUse.Pick,
             Recipes = [new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000)],
             OutputLimit = 12,
         },
@@ -228,7 +234,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 3,
             Skill = Skill.Farming,
-            NeedsTool = true,
+            Tool = ToolUse.Field,
             Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
             OutputLimit = 40,
         },
@@ -313,8 +319,8 @@ public static class BuildingKinds
             Recipes = [new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000)],
             OutputLimit = 12,
         },
-        // Canal: one cell. It takes no goods, only the work to dig it.
-        new(1, 1, Amounts.Empty, 6_000, 1_000) { Role = Role.Canal, Stage = 1, Open = true },
+        // Canal: one cell. It takes no goods, only the work to dig it. Bare hands need much longer than a spade.
+        new(1, 1, Amounts.Empty, 4_200, 1_000) { Role = Role.Canal, Stage = 1, Open = true },
         // Footbridge: two logs carry the boards of 2 m. Four builders need less than a minute and a half for a river of
         // 12 m. This is the time in which `DeckCrew` can carry each log and board to its place at a brisk walk.
         new(1, 1, Amounts.Of((Good.Wood, 2)), 50_000, 0)
@@ -329,7 +335,17 @@ public static class BuildingKinds
         },
         // GatherersCamp: a roof of straw on posts, with baskets
         new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2 },
+        // ToolBench: a thick log to work on, below a roof of straw. It has no job: a free person comes when a tool is missing.
+        new(3, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 25_000, 2_500)
+        {
+            Role = Role.Tools,
+            Stage = 1,
+            Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools)],
+            OutputLimit = 4,
+        },
     ];
+
+    private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);
 
     /// <summary>The numbers of a building as these people make it.</summary>
     public static BuildingKind Of(BuildingType type, Civilization builders, int length = 0) => PeopleKinds.Of(builders).Of(type, length);

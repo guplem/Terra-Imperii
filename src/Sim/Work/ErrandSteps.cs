@@ -26,6 +26,10 @@ internal static class ErrandSteps
             return CartSteps.Next(world, ways, person, errand);
         }
         var hands = world.Get<Hands>(person);
+        if (errand.Kind == ErrandKind.MakeTool && hands.Tool == errand.Good)
+        {
+            return null;
+        }
         if (PutAway(world, ways, person, errand, hands) is { } first)
         {
             return first;
@@ -33,6 +37,10 @@ internal static class ErrandSteps
         if (errand.Kind == ErrandKind.Haul)
         {
             return Haul(world, ways, person, errand, hands);
+        }
+        if (errand.Kind == ErrandKind.MakeTool)
+        {
+            return MakeTool(world, ways, person, errand, hands);
         }
         var target = new Entity(errand.To);
         if (!world.Has<Position>(target))
@@ -62,6 +70,22 @@ internal static class ErrandSteps
             || Reach.Inside(world, world.Get<Position>(person), target);
         return GoTo(world, ways, person, target)
             ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
+    }
+
+    private static Act? MakeTool(World world, Ways ways, Entity person, Errand errand, Hands hands)
+    {
+        var material = GoodKinds.Of(errand.Good).Tool!.From;
+        if (hands.Load == material)
+        {
+            if (errand.From != 0)
+            {
+                world.Set(person, errand with { From = 0 });
+            }
+            return GoTo(world, ways, person, new(errand.To)) ?? Act.MakeTool(errand.Good);
+        }
+        var source = new Entity(errand.From);
+        return errand.From == 0 ? null
+            : GoTo(world, ways, person, source) ?? (world.Has<Wild>(source) ? Act.Work(Deed.Gather, source) : Act.Take(source, material, 1));
     }
 
     private static Act? Haul(World world, Ways ways, Entity person, Errand errand, Hands hands)
@@ -94,17 +118,17 @@ internal static class ErrandSteps
         // Whoever takes a cart needs both hands for its poles.
         var isByCart = errand.By != 0;
         var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Gather ? world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == hands.Load
+            : errand.Kind == ErrandKind.MakeTool ? GoodKinds.Of(errand.Good).Tool?.From == hands.Load
             : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
         {
             return Act.Drop(hands.Load, hands.Amount);
         }
         var keepsTool = !isByCart && (isHaul
-            ? (errand.Good == Good.Tool && hands.ToolHome == errand.From)
-                || (hands.HasTool && hands.ToolHome == errand.To && errand.To != 0 && errand.Good != Good.Tool)
-                || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (errand.Good != Good.Tool && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
-            : errand.Kind is not (ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Gather)
-                && ActionRules.HasToolFor(world, person, ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))));
+            ? (GoodKinds.IsTool(errand.Good) && hands.ToolHome == errand.From)
+                || (hands.HasTool && hands.ToolHome == errand.To && errand.To != 0 && !GoodKinds.IsTool(errand.Good))
+                || (hands.ToolHome == 0 && (errand.Good == hands.Tool || (!GoodKinds.IsTool(errand.Good) && !GoodKinds.IsShield(errand.Good) && (GoodKinds.Of(errand.Good).Hands < 2 || hands.Load == errand.Good))))
+            : ActionRules.HasToolFor(world, person, new(DeedOf(world, errand), errand.To)));
         return keepsTool ? null : ToolHome(world, ways, person, hands);
     }
 
@@ -122,8 +146,8 @@ internal static class ErrandSteps
             return null;
         }
         var home = new Entity(hands.ToolHome);
-        return world.Has<Building>(home) && Storage.Room(world, home, Good.Tool) > 0
-            ? GoTo(world, ways, person, home) ?? Act.Put(home, Good.Tool, 1)
+        return world.Has<Building>(home) && Storage.Room(world, home, hands.Tool) > 0
+            ? GoTo(world, ways, person, home) ?? Act.Put(home, hands.Tool, 1)
             : Act.Drop(hands.Tool, 1);
     }
 
@@ -131,19 +155,40 @@ internal static class ErrandSteps
     private static bool IsCrop(World world, Good load, int plot) =>
         GoodKinds.Of(load).Crop != null && (!world.TryGet<Plot>(new(plot), out var its) || its.Crop(world) == load);
 
-    // The tool of the workplace, if the work needs one and it is there.
+    // The best tool of the workplace, if the work needs one and it is there. For a canal, it is the spade of the plan.
     private static Act? Tool(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || hands.Tool != Good.None || hands.Free == 0 || !world.TryGet<Job>(person, out var job))
+        if (hands.Tool != Good.None || hands.Free == 0)
+        {
+            return null;
+        }
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish)
+        {
+            var store = new Entity(errand.From);
+            return errand.From != 0 && Storage.Held(world, store, errand.Good) > 0 ? GoTo(world, ways, person, store) ?? Act.Take(store, errand.Good, 1) : null;
+        }
+        if (!world.TryGet<Job>(person, out var job))
         {
             return null;
         }
         var workplace = new Entity(job.Workplace);
         return world.TryGet<Building>(workplace, out var building) && building.Kind.NeedsTool
-            && building.Kind.Skill == ActionRules.SkillOf(world, new(DeedOf(world, errand), errand.To))
-            && world.TryGet<Stock>(workplace, out var stock) && stock.Held[Good.Tool] > 0
-                ? GoTo(world, ways, person, workplace) ?? Act.Take(workplace, Good.Tool, 1)
+            && building.Kind.Tool == ToolRules.UseOf(world, new(DeedOf(world, errand), errand.To))
+            && BestHeld(world, workplace, building.Kind.Tool) is not Good.None and var best
+                ? GoTo(world, ways, person, workplace) ?? Act.Take(workplace, best, 1)
                 : null;
+    }
+
+    private static Good BestHeld(World world, Entity place, ToolUse use)
+    {
+        foreach (var tool in GoodKinds.ToolsFor(use))
+        {
+            if (Storage.Held(world, place, tool) > 0)
+            {
+                return tool;
+            }
+        }
+        return Good.None;
     }
 
     // A walk, or null when the person is already there. A walk with no way ends the errand.

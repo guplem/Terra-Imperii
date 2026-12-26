@@ -38,6 +38,10 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             return null;
         }
+        if (building.Kind.NeedsTool && ToolWork.ForWorker(world, ways, ledger, foraging, person, workplace, building.Kind.Tool) is { } tool)
+        {
+            return Promise(tool);
+        }
         if (building.Role == Role.Wood && FindLogs(person, workplace) is { } logs)
         {
             return logs;

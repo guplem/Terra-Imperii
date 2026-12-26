@@ -305,7 +305,7 @@ internal static class Duties
             return null;
         }
         // The tool leaves the hand for the shield, and the workers find it on the ground.
-        return GoodKinds.IsShield(good) && hands.HasTool ? Act.Drop(Good.Tool, 1)
+        return GoodKinds.IsShield(good) && hands.HasTool ? Act.Drop(hands.Tool, 1)
             : ErrandSteps.GoTo(world, ways, person, best) ?? Act.Take(best, good, 1);
     }
 }

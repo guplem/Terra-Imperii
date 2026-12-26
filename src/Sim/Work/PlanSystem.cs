@@ -267,10 +267,10 @@ internal sealed class Planner
         var here = Terrain.Cell.Of(at);
         var hands = _world.Get<Hands>(person);
         var hasJob = _world.TryGet<Job>(person, out var job);
-        if (hands.Load == Goods.Good.None && hands.ToolHome != 0 && hands.ToolHome != job?.Workplace)
+        if (hands.Load == Goods.Good.None && hands.ToolHome != 0 && hands.ToolHome != job?.Workplace && !HasSpade(hands))
         {
             // Each tool goes back to its own workplace before the next job.
-            return Bring(person, Goods.Good.Tool, hands, here, job);
+            return Bring(person, hands.Tool, hands, here, job);
         }
         var own = hasJob && _own.Find(person, job!) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
@@ -283,15 +283,21 @@ internal sealed class Planner
         {
             return own;
         }
+        if (HasSpade(hands) && Board(person).NextDitch(person, at) is { } ditch)
+        {
+            return ditch;
+        }
         return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : Board(person).Best(person, at, job);
     }
+
+    private static bool HasSpade(Hands hands) => ToolRules.UseOf(hands.Tool) == Goods.ToolUse.Spade;
 
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.
     private Errand Bring(Entity person, Goods.Good good, Hands hands, Terrain.Cell here, Job? job, Entity? home = null)
     {
-        var place = good == Goods.Good.Tool && hands.ToolHome != 0 ? hands.ToolHome : job?.Workplace ?? 0;
+        var place = Goods.GoodKinds.IsTool(good) && hands.ToolHome != 0 ? hands.ToolHome : job?.Workplace ?? 0;
         var into = _world.TryGet<Building>(new(place), out var building)
-            && (good == Goods.Good.Tool || (building.Kind.Gathers == good && (home is null || building.Role != Role.Wood)))
+            && (Goods.GoodKinds.IsTool(good) || (building.Kind.Gathers == good && (home is null || building.Role != Role.Wood)))
             && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(place)
