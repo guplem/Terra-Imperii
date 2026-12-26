@@ -69,6 +69,7 @@ internal sealed partial class CommandCard : MarblePlate
     {
         IsOpen = _play.Mode != Mode.Leading;
         var isMenu = _play.HasMenu;
+        HasWideTips = isMenu;
         if (isMenu)
         {
             // The city can forget the last building of the open page.
@@ -162,7 +163,7 @@ internal sealed partial class CommandCard : MarblePlate
         var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
         return new(
             BuildingWords.Name(Texts, design),
-            Texts[$"tip.{design.Type}"],
+            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
             missing.Total > 0 && unknown is null ? Texts["missing.wait"] : "",
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))

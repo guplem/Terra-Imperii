@@ -93,7 +93,8 @@ internal sealed partial class TopBar : HFlowContainer
         _bed.Show(isBedShort ? Style.Of(_state.Homes) : null, isBedShort);
         _beds.Say($"{_state.Beds}", isBedShort ? Style.Of(_state.Homes) : null);
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
-        _idle.Say($"{CityWords.Idle(world).Count}");
+        var idle = CityWords.Idle(world).Count;
+        _idle.Say($"{idle}", idle == 0 ? Style.SoftInk : null);
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
         _knowledge!.IsActive = _play.IsKnowledgeOpen;

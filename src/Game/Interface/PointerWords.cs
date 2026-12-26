@@ -33,7 +33,7 @@ internal sealed partial class PointerWords : Control
     private readonly DeedLines _deed = new();
     private readonly VBoxContainer _plan;
     private readonly GoodTable _price;
-    private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
+    private readonly Label _help = Style.Sentence("", MostWide, Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
     private (Mode Mode, Portion? Portion, string Help, Foreseen Asks)? _asked;
@@ -190,7 +190,7 @@ internal sealed partial class PointerWords : Control
         var hasWork = draft.Copies != 0 && work is not null;
         _price.Set([GoodLines.Costs(
             Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? WorkWords.Brief(Texts, work!.Total) : "")]);
-        _help.Text = Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"];
+        Style.Say(_help, Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"], MostWide);
     }
 
     // A small plate that rises from the place of the order.

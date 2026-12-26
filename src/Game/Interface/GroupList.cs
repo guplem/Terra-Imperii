@@ -23,6 +23,7 @@ internal sealed partial class GroupList : MarblePlate
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly List<GroupRow> _rows = [];
+    private readonly List<Control> _heads = [];
     private GoodsSheet? _sheet;
     private Control? _sign;
     private Label? _title;
@@ -124,6 +125,11 @@ internal sealed partial class GroupList : MarblePlate
         {
             row.Show(line, _play.Pins);
         }
+        foreach (var head in _heads)
+        {
+            // Without a change, its two columns are empty.
+            head.Visible = lines.Any(line => line.Came > 0 || line.Went > 0);
+        }
         ResetSize();
         if (!_isPlaced)
         {
@@ -150,6 +156,7 @@ internal sealed partial class GroupList : MarblePlate
     {
         Style.Clear(this);
         _rows.Clear();
+        _heads.Clear();
         _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
         var all = Style.Column(Style.Tight, _title);
         if (_group == BarGroup.Food)
@@ -171,7 +178,9 @@ internal sealed partial class GroupList : MarblePlate
             {
                 columns.AddChild(new PartLine(true));
             }
-            var column = Style.Column(0, GroupRow.Head(Texts));
+            var head = GroupRow.Head(Texts);
+            _heads.Add(head);
+            var column = Style.Column(0, head);
             foreach (var line in part)
             {
                 var row = new GroupRow(_studio.Of(line.Good), line.Name, () => _play.Pins.Toggle(line.Good)) { Name = $"Row{line.Good}" };
