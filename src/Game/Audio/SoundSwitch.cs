@@ -12,6 +12,7 @@ namespace Terra.Game.Audio;
 public sealed partial class SoundSwitch(Action<string> say) : Node
 {
     private const string Section = "audio";
+    private const int Lessons = 3;
     private static SoundSwitch? _current;
 
     // A video always has its sound: the person can work in another window meanwhile.
@@ -47,8 +48,14 @@ public sealed partial class SoundSwitch(Action<string> say) : Node
         Apply();
     }
 
-    /// <summary>A city begins, so the player reads which key stops the sound.</summary>
-    public static void Greet() => _current?.Say();
+    /// <summary>A city begins. In the first games, the player reads which key stops the sound. The options have it too.</summary>
+    public static void Greet()
+    {
+        if (_current is not null && Lesson.Take("music", Lessons))
+        {
+            _current.Say();
+        }
+    }
 
     private void Say() => say(_allOff ? "sound.start-all-off" : _musicOff ? "sound.start-music-off" : "sound.start");
 

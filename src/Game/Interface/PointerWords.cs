@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
@@ -29,12 +30,9 @@ internal sealed partial class PointerWords : Control
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "PointerWords", Visible = false });
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
-    private readonly Label _ground = Style.Text("", Style.Body);
-    private readonly Label _left = Style.Text("", Style.Small, Style.SoftInk);
     private readonly DeedLines _deed = new();
     private readonly VBoxContainer _plan;
     private readonly GoodTable _price;
-    private readonly Label _wait = Style.Text("", Style.Small, Style.SoftInk);
     private readonly Label _help = Style.Text("", Style.Small, Style.SoftInk);
     private readonly List<(PanelContainer Plate, Vector2 Place, float Age, float Life)> _answers = [];
 
@@ -42,7 +40,12 @@ internal sealed partial class PointerWords : Control
     private Draft? _counted;
     private (int Source, long Now, Foreseen Words)? _wild;
     private int _trees;
-    private string? _water;
+    private (string Text, bool IsGood)? _ground;
+
+    // The keys show only the first times that the player places something.
+    private const int Lessons = 3;
+    private bool? _teachesKeys;
+    private bool? _teachesWild;
 
     public PointerWords(PlayState play, IconStudio studio, Controls controls, Placer placer, Func<Vector2, float> height)
     {
@@ -50,7 +53,7 @@ internal sealed partial class PointerWords : Control
         _price = new(studio, MostWide);
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _plan = Style.Column(1, _title, _state, _ground, _left, _price, _wait, _help);
+        _plan = Style.Column(3, _title, _state, _price, _help);
         _plate.AddChild(Style.Column(0, _plan, _deed));
         AddChild(_plate);
         play.Answered += Rise;
@@ -93,6 +96,10 @@ internal sealed partial class PointerWords : Control
         var mode = Choosing();
         var seen = _play.Foreseen is { } now && (!now.Deed.IsQuiet || _play.Mode is Mode.Normal or Mode.Menu) ? now : mode?.Asks ?? Growing();
         var draft = seen is null && _play.Mode == Mode.Placing ? _placer.Draft : null;
+        if (_play.Mode != Mode.Placing)
+        {
+            _teachesKeys = null;
+        }
         if (seen is null && draft is null)
         {
             // The plate fades with its last words, and not as an empty box.
@@ -102,17 +109,16 @@ internal sealed partial class PointerWords : Control
         _plan.Visible = !_deed.Visible;
         if (seen is not null)
         {
-            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? (seen == _wild?.Words ? Texts["wild.select"] : ""));
+            _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? (seen == _wild?.Words && TeachesWild() ? Texts["wild.select"] : ""));
             return true;
         }
-        (_ground.Text, _left.Text) = ("", "");
+        _teachesKeys ??= Lesson.Take("placing", Lessons);
         Describe(draft!);
-        foreach (var line in (Label[])[_state, _wait, _ground, _left])
-        {
-            line.Visible = line.Text.Length > 0;
-        }
+        _help.Visible = _teachesKeys == true;
         return true;
     }
+
+    private bool TeachesWild() => _teachesWild ??= Lesson.Take("gathering", Lessons);
 
     // A bush looks like the other plants. So it says what it is, also when nobody is selected.
     private Foreseen? Growing()
@@ -125,7 +131,7 @@ internal sealed partial class PointerWords : Control
         }
         if (_wild is not { } known || (known.Source, known.Now) != (source.Id, _play.World.Now))
         {
-            known = (source.Id, _play.World.Now, new(new(Answer.Carry, Texts[$"wild.{wild.Type}"], WildWords.State(_play.World, Texts, source.Id), Lasts.Once, []), 0));
+            known = (source.Id, _play.World.Now, new(new(Answer.Carry, Texts[$"wild.{wild.Type}"], WildRules.Left(wild, _play.World.Now) > 0 ? "" : WildWords.State(_play.World, Texts, source.Id), Lasts.Once, []), 0));
             _wild = known;
         }
         return known.Words;
@@ -159,31 +165,32 @@ internal sealed partial class PointerWords : Control
         if (draft != _counted)
         {
             (_counted, _trees) = (draft, draft.Trees(_play.World));
-            _water = draft.Fits && draft.Building.Role == Role.Farm ? WaterWords.OfField(_play.World, Texts, draft.Cells) : null;
+            _ground = !draft.Fits ? null
+                : draft.Building.Role == Role.Farm ? WaterWords.Brief(_play.World, Texts, draft.Cells)
+                : LandWord.Of(_play.World, Texts, draft.Building, _play.Wood) is { } land ? (land.Brief, land.IsGood) : null;
         }
         var name = BuildingWords.Name(_play.World, Texts, draft.Building);
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
-        _state.Text = !draft.Fits ? Texts[Response.KeyOf(draft.Reason)]
-            : _placer.HasNoWay ? Texts["place.no-way"]
-            : _placer.Host is { } city ? Texts["place.foreign", RelationWords.Name(_play.World, city)]
-            : draft.Bad.Count > 0 ? Texts["place.partly", draft.Bad.Count]
-            : Placer.HasDrag(type) && !_placer.IsDragging ? Texts[$"shape.{type}"]
-            : _trees > 0 ? Texts["place.trees", _trees]
-            : Texts["place.fits"];
-        _state.AddThemeColorOverride("font_color", !draft.Fits ? Style.Bad : _placer.Host is null && !_placer.HasNoWay ? Style.Good : Style.Care);
-        var land = draft.Fits ? LandWord.Of(_play.World, Texts, draft.Building, _play.Wood) : null;
-        _ground.Text = land?.Text ?? "";
-        _ground.AddThemeColorOverride("font_color", land?.IsGood == false ? Style.Care : Style.Good);
-        _left.Text = draft.Fits ? DigWords.Left(_play.World, Texts, draft.Building) ?? "" : "";
+
+        // One line says if it is good here. The worst thing wins, because the player must know it before the click.
+        var (words, level) = !draft.Fits ? (Texts[Response.KeyOf(draft.Reason)], Level.Bad)
+            : _placer.HasNoWay ? (Texts["place.no-way"], Level.Low)
+            : _placer.Host is { } city ? (Texts["place.foreign", RelationWords.Name(_play.World, city)], Level.Low)
+            : draft.Bad.Count > 0 ? (Texts["place.partly", draft.Bad.Count], Level.Low)
+            : Placer.HasDrag(type) && !_placer.IsDragging ? (Texts[$"shape.{type}"], Level.Good)
+            : _ground is { IsGood: false } bad ? (bad.Text, Level.Low)
+            : _trees > 0 ? (Texts["place.trees", _trees], Level.Good)
+            : (_ground?.Text ?? Texts["place.fits"], Level.Good);
+        Style.Say(_state, words, MostWide);
+        _state.AddThemeColorOverride("font_color", Style.Of(level));
 
         // The price of this plan, because a longer bridge needs more.
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
-        var missing = BuildMenu.Missing(_play.World, cost);
         var work = _play.Work.Of(_play.World, draft);
-        _price.Set([GoodLines.Costs(Texts, cost, missing, work: draft.Copies == 0 || (work is null && (!draft.Fits || _placer.HasNoWay)) ? "" : WorkWords.About(Texts, work))]);
-        var parts = WorkWords.Parts(Texts, work);
-        _wait.Text = string.Join('\n', new[] { parts, missing.Total > 0 ? Texts["missing.wait"] : "" }.Where(text => text.Length > 0));
-        _help.Text = (_water is null ? "" : $"{_water}\n") + Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"];
+        var hasWork = draft.Copies != 0 && work is not null;
+        _price.Set([GoodLines.Costs(
+            Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? WorkWords.Brief(Texts, work!.Total) : "")]);
+        _help.Text = Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"];
     }
 
     // A small plate that rises from the place of the order.

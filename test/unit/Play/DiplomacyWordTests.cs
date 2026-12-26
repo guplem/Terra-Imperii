@@ -158,7 +158,7 @@ public sealed class DiplomacyWordTests
         var pay = MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Pay);
         Assert.Contains("8 logs", pay.Title, StringComparison.Ordinal);
         Assert.NotNull(pay.Obstacle);
-        Assert.Equal(("Pay", "7 of 8", true), (pay.Price!.Title, pay.Price.Signs[0].Number, pay.Price.Signs[0].IsMissing));
+        Assert.Equal(("Pay", "7/8", true), (pay.Price!.Title, pay.Price.Signs[0].Number, pay.Price.Signs[0].IsMissing));
         Assert.Null(MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Refuse).Price);
     }
 

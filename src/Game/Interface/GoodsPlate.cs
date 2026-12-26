@@ -22,6 +22,9 @@ internal sealed partial class GoodsPlate : MarblePlate
     private readonly List<(Good Good, GroupSign Sign, Figure Number)> _pins = [];
     private readonly HBoxContainer _row = Style.Row(Style.Wide / 2);
     private readonly HBoxContainer _pinned = Style.Row(Style.Wide / 2);
+
+    // It keeps its room while nothing changes.
+    private readonly Glyph _trend = new(Sign.Up, 11) { SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = Colors.Transparent };
     private string _shown = "";
     private CityState? _state;
 
@@ -39,7 +42,7 @@ internal sealed partial class GoodsPlate : MarblePlate
         {
             var sign = new GroupSign(studio, group);
             var number = group switch { BarGroup.Food => new Figure(Texts["top.days", "00"]), BarGroup.Materials => null, _ => new Figure("000") };
-            var part = Style.Row(4, number is null ? [sign] : [sign, number]);
+            var part = Style.Row(4, number is null ? [sign] : group == BarGroup.Food ? [sign, number, _trend] : [sign, number]);
             part.Name = $"Bar{group}";
             if (BarGroups.IsAlone(group))
             {
@@ -79,6 +82,9 @@ internal sealed partial class GoodsPlate : MarblePlate
                 group == BarGroup.Food ? Texts["top.days", CityWords.Days(Texts, state.FoodDays)] : $"{_sheet.NumberOf(group)}",
                 level != Level.Good ? Style.Of(level) : BarGroups.IsAlone(group) && shortOne != Good.None ? Style.Care : null);
         }
+        var trend = FoodTrend.Of(_play.World, state.FoodDays);
+        _trend.Modulate = trend == 0 ? Colors.Transparent : Colors.White;
+        (_trend.Sign, _trend.Color) = trend < 0 ? (Sign.Down, Style.Bad) : (Sign.Up, Style.Good);
         if (_shown != _play.Pins.State)
         {
             _shown = _play.Pins.State;

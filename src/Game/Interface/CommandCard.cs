@@ -162,12 +162,12 @@ internal sealed partial class CommandCard : MarblePlate
         var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
         return new(
             BuildingWords.Name(Texts, design),
-            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
+            Texts[$"tip.{design.Type}"],
             missing.Total > 0 && unknown is null ? Texts["missing.wait"] : "",
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {
-            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing, work) }.OfType<GoodLine>()]),
+            Goods = new([GoodLines.Offer(Texts, kind, copies, missing, work)]),
         };
     }
 }

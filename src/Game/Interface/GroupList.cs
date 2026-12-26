@@ -19,7 +19,6 @@ internal sealed partial class GroupList : MarblePlate
     /// <summary>With more goods than this, the list gets one more column, so it never fills the screen.</summary>
     private const int MostInColumn = 11;
     private const float Around = 8;
-    private const float HelpWide = 330;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -153,6 +152,11 @@ internal sealed partial class GroupList : MarblePlate
         _rows.Clear();
         _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
         var all = Style.Column(Style.Tight, _title);
+        if (_group == BarGroup.Food)
+        {
+            // The mouse on the title is on the list too.
+            TipLayer.For(_title, () => new(_title.Text, Texts["top.food.help"])).MouseFilter = MouseFilterEnum.Pass;
+        }
         if (lines.Count == 0)
         {
             all.AddChild(Style.Text(Texts["bar.empty"], Style.Body, Style.SoftInk));
@@ -191,11 +195,6 @@ internal sealed partial class GroupList : MarblePlate
             }
         }
         all.AddChild(columns);
-        if (_group == BarGroup.Food)
-        {
-            all.AddChild(Style.Sentence(Texts["top.food.help"], Mathf.Max(HelpWide, columns.GetCombinedMinimumSize().X)));
-        }
-        all.AddChild(Style.Text(Texts["bar.pin.help"], Style.Small, Style.SoftInk));
         AddChild(all);
     }
 
