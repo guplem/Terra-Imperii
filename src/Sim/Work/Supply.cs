@@ -99,6 +99,9 @@ public static class Supply
     private static int ForHomes(World world, int city, Good good) =>
         Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : good == Good.Stone ? 1 : 0);
 
+    /// <summary>There is more wood than two winters need, so a log can become a tool. A field without a tool is slow, but a cold home kills.</summary>
+    internal static bool HasLogForATool(World world, int city) => Spare(world, city, Good.Wood) > 2 * ForHomes(world, city, Good.Wood);
+
     /// <summary>
     /// What the city works for: the sum of the least numbers of its stores. The stores with numbers of the city share what the
     /// player did not ask for in another store. When the player fixed all stores, only these numbers count, on top of the wood of the homes.

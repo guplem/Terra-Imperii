@@ -34,7 +34,7 @@ internal static class ToolWork
     public static Errand? ByHand(World world, Ways ways, Ledger ledger, Foraging foraging, Entity place, int city, ToolUse use)
     {
         var tool = GoodKinds.ToolsFor(use).FirstOrDefault(tool => GoodKinds.Of(tool).Tool!.IsByHand);
-        if (tool == Good.None)
+        if (tool == Good.None || (GoodKinds.Of(tool).Tool!.From == Good.Wood && !Supply.HasLogForATool(world, city)))
         {
             return null;
         }

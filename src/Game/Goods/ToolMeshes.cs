@@ -24,7 +24,7 @@ internal static class ToolMeshes
     public static void Axe(Sculpt sculpt)
     {
         Stick(sculpt, new(-0.46f, 0.1f), new(0.44f, 0.1f));
-        Flat(sculpt, Flint, Edge, [new(0.26f, 0.12f), new(0.2f, -0.13f), new(0.32f, -0.17f), new(0.45f, -0.13f), new(0.39f, 0.12f)]);
+        Flat(sculpt, Flint, Edge, [new(0.25f, 0.14f), new(0.2f, -0.13f), new(0.32f, -0.17f), new(0.45f, -0.13f), new(0.4f, 0.14f)]);
         Bind(sculpt, new(0.325f, 0.1f));
     }
 
@@ -32,7 +32,7 @@ internal static class ToolMeshes
     public static void Pick(Sculpt sculpt)
     {
         Stick(sculpt, new(-0.46f, 0), new(0.46f, 0));
-        Flat(sculpt, Edge, Flint, [new(0.43f, 0), new(0.4f, 0.1f), new(0.27f, 0.18f), new(0.33f, 0.07f), new(0.34f, 0), new(0.33f, -0.07f), new(0.27f, -0.18f), new(0.4f, -0.1f)]);
+        Flat(sculpt, Edge, Flint, [new(0.43f, 0), new(0.4f, 0.1f), new(0.27f, 0.18f), new(0.31f, 0.07f), new(0.3f, 0), new(0.31f, -0.07f), new(0.27f, -0.18f), new(0.4f, -0.1f)]);
         Bind(sculpt, new(0.38f, 0));
     }
 

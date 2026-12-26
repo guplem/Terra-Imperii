@@ -19,7 +19,7 @@ internal static partial class GoodSigns
     private static readonly Color Cord = new("f0dcae");
 
     // From the lower left to the upper right.
-    private static readonly Basis Leaning = new(Vector3.Back, -0.62f);
+    private static readonly Transform3D Leaning = new(new Basis(Vector3.Back, -0.62f), new(-0.3f, 0, 0));
 
     /// <summary>One axe with a broad head of stone.</summary>
     public static void StoneAxe(Sculpt sculpt)
@@ -70,7 +70,7 @@ internal static partial class GoodSigns
     {
         foreach (var side in (float[])[-1, 1])
         {
-            var (near, turn) = (side * 0.05f, new Basis(Vector3.Back, side * 0.5f));
+            var (near, turn) = (side * 0.05f, new Basis(Vector3.Back, side * 0.6f));
             Vector3 At(float across, float up) => turn * new Vector3(across, up - 0.45f, 0);
             Bar(sculpt, At(0, -0.1f) with { Z = near }, At(0, 0.72f) with { Z = near }, 0.042f, Grip.Lightened(side > 0 ? 0.15f : 0));
             Bar(sculpt, At(0, 0.68f) with { Z = near }, At(0, 0.75f) with { Z = near }, 0.062f, new("b07a2e"));

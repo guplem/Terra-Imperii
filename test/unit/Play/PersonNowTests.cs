@@ -244,7 +244,7 @@ public sealed partial class PersonNowTests
                 {
                     continue;
                 }
-                Does(me, new(kind, home.Id), Act.WalkTo(home));
+                Does(me, new(kind, home.Id, 0, kind == ErrandKind.MakeTool ? Good.StoneAxe : Good.None), Act.WalkTo(home));
                 IsSentence(PersonNow.Of(World, texts, me.Id).Why, $"{kind}");
             }
             foreach (var civilization in Enum.GetValues<Civilization>())
