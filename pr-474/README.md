@@ -1,0 +1,7 @@
+# Pull request 474
+
+**The page of a new game**
+
+| Before | After |
+| --- | --- |
+| ![The page of a new game, before](the-page-of-a-new-game-my481q9x-before.webp) | ![The page of a new game, after](the-page-of-a-new-game-my481q9x.webp) |
