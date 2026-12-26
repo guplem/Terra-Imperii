@@ -3,6 +3,7 @@
 // Compare only runs on the same machine.
 // `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
+// `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
 using System.Globalization;
 using Terra.Measure;
 using Terra.Play.Sight;
@@ -23,6 +24,11 @@ if (Option("seeds", 0) is var seeds and > 0)
 {
     Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
         (Terra.Sim.Deposits.Materials)Option("materials", 0), Option("neighbors", 1), (Terra.Sim.Terrain.LandScale)Option("land", 0));
+    return;
+}
+if (Option("starts", 0) is var starts and > 0)
+{
+    Starts.Print(starts, Option("years", 5));
     return;
 }
 if (Option("costs", 0) is var games and > 0)
