@@ -4,7 +4,7 @@ using Terra.Game.Land;
 namespace Terra.Game.Buildings;
 
 /// <summary>
-/// The ground below a building of mud and straw on a slope: earth that people heaped up and trod down. It is round and wide
+/// The ground below a building of mud, straw or clay on a slope: earth that people heaped up and trod down. It is round and wide
 /// at its foot, and no stone is cut for it. Later buildings stand on the stones of <see cref="Masonry"/>.
 /// </summary>
 internal static class EarthBank

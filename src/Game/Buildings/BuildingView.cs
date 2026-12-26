@@ -6,6 +6,7 @@ using Terra.Play.Build;
 using Terra.Play.Details;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Buildings;
 
@@ -82,7 +83,9 @@ internal sealed partial class BuildingView : Node3D
         var walls = Model.Ground.Grow(-0.35f);
         if (Masonry.Drop(land, Transform, walls) > LeastBase)
         {
-            _base.Mesh = building.Kind.Stage == 1 ? EarthBank.Of(land, Transform, walls) : Masonry.Base(land, Transform, walls, Model.Places["Door"].Origin);
+            // Nobody cuts stones for a building of mud, straw or clay.
+            var isOfEarth = building.Kind.Stage == 1 || building.Kind.Cost[Good.Clay] > 0;
+            _base.Mesh = isOfEarth ? EarthBank.Of(land, Transform, walls) : Masonry.Base(land, Transform, walls, Model.Places["Door"].Origin);
         }
         AddChild(_yard = Yard(land, paints, building));
         _stakes.Mesh = Stakes.Around(Model.Ground);
