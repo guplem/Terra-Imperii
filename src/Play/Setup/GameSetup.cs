@@ -131,13 +131,13 @@ public sealed class GameSetup
     /// <summary>The name of the option of this moment.</summary>
     public string NameOf(SetupChoice choice, Texts texts) => NameOf(choice, this[choice.Key], texts);
 
-    public string NameOf(SetupChoice choice, string option, Texts texts) =>
+    public static string NameOf(SetupChoice choice, string option, Texts texts) =>
         ((string[])[Own(choice, option), $"{choice.Words}.{option}"]).FirstOrDefault(texts.Has) is { } key ? texts[key] : option;
 
     /// <summary>One sentence about the option of this moment.</summary>
     public string HelpOf(SetupChoice choice, Texts texts) => HelpOf(choice, this[choice.Key], texts);
 
-    public string HelpOf(SetupChoice choice, string option, Texts texts) =>
+    public static string HelpOf(SetupChoice choice, string option, Texts texts) =>
         texts[((string[])[$"{Own(choice, option)}.help", $"{choice.Words}.{option}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];
 
     private static string Own(SetupChoice choice, string option) => $"setup.{choice.Topic}.{option}";

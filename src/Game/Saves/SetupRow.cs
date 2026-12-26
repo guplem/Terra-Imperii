@@ -55,7 +55,7 @@ internal sealed partial class SetupRow : VBoxContainer
         Control options = _only;
         if (choice.Options.Count is > 1 and <= ChoiceStrip.Most)
         {
-            _steps = [.. choice.Options.Select(option => ChoiceStrip.Step($"menu.setup.{choice.Key}.{option}", setup.NameOf(choice, option, texts), () => Take(option), false, () => new(setup.NameOf(choice, option, texts), setup.HelpOf(choice, option, texts))))];
+            _steps = [.. choice.Options.Select(option => ChoiceStrip.Step($"menu.setup.{choice.Key}.{option}", GameSetup.NameOf(choice, option, texts), () => Take(option), false, () => new(GameSetup.NameOf(choice, option, texts), GameSetup.HelpOf(choice, option, texts))))];
             options = new ChoiceStrip(_steps);
         }
         else if (choice.Options.Count > 1)
