@@ -60,7 +60,9 @@ public static class GoodMeters
             var isWood = item.Good == Good.Wood;
             var isShort = isWood ? level != Level.Good : hasPeople && !hasFood;
             var more = isWood ? $"{fire}. {texts["fire.help"]}" : $"{(hasPeople ? $"{HomeWords.Food(world, texts, home.Id)}. " : "")}{texts["home.pantry.help"]}";
-            return new GoodMeter(item.Good, texts[$"good.{item.Good}"], new(item.Held, Math.Max(item.Most, item.Held), IsShort: isShort, Words: item.Held > item.Most ? $"{item.Held}" : null), more);
+            more = item.Held < item.Most ? $"{texts["home.wanted", texts[$"units.{item.Good}", item.Most - item.Held]]}. {more}" : more;
+            var least = hasPeople && item.Most > 0 ? ShelfRules.Of(world, home, item.Good).Least : 0;
+            return new GoodMeter(item.Good, texts[$"good.{item.Good}"], new(item.Held, Math.Max(item.Most, item.Held), least < item.Most ? least : 0, IsShort: isShort, Words: item.Held > item.Most ? $"{item.Held}" : null), more);
         })];
     }
 }

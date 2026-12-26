@@ -53,6 +53,7 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
         {
             Send send => (int[])[send.Errand.To, send.Errand.From],
             AssignJob job => [job.Workplace],
+            ChooseKeeper keeper => [keeper.Home],
             GoOut visit => [visit.Building],
             _ => [],
         }).Where(id => id != 0).Distinct(),
@@ -82,6 +83,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.demolish"] = (Lasts.Once, (words, _, target) => (words.Named("deed.demolish", target), words.Say("deed.demolish.then"))),
         ["order.work"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
+        ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
         ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
         ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
         ["order.mourn"] = (Lasts.Once, (words, response, _) => (words.Say("deed.mourn"), words.Say("deed.mourn.then", response))),
@@ -182,6 +184,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         Send send => send.Person,
         Perform perform => perform.Person,
         AssignJob assign => assign.Person,
+        ChooseKeeper keeper => keeper.Person,
         GoOut visit => visit.Person,
         StartDuty duty => duty.Person,
         _ => 0,

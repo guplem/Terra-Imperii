@@ -106,8 +106,10 @@ public sealed class PetPlayTests
     [Fact]
     public void A_right_click_on_a_pet_sends_the_people_there()
     {
-        var ground = _world.Get<Position>(new(_owner));
+        // The owner can stand at a door now, where nobody can be sent.
+        var owner = _world.Get<Position>(new(_owner));
         var click = new SmartClick(_world);
+        var ground = new[] { 0, 6_000, -6_000, 12_000 }.Select(far => owner with { Z = owner.Z + far }).First(at => click.At([_owner], 0, at)!.Orders.Count > 0);
         var response = click.At([_owner], _pet.Id, ground);
         Assert.Equal(click.At([_owner], 0, ground)!.Orders, response!.Orders);
         Assert.NotEmpty(response.Orders);

@@ -7,6 +7,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
@@ -37,13 +38,24 @@ internal sealed partial class SelectionPanel
             }
             var cart = Carriers.Led(World, entity) is { } led && World.TryGet<Carrier>(led, out var its) ? its : null;
             var (good, amount) = cart is null ? (hands.Load, hands.Amount) : (cart.Load, cart.Amount);
-            var now = $"{hands}|{cart}";
+            var basket = Basket.Of(World, entity);
+            var now = $"{hands}|{basket}|{cart}";
             if (now == before)
             {
                 return;
             }
             before = now;
             Style.Clear(slots);
+
+            // The basket for the home needs both arms: one tile for each good in it, and no tool.
+            if (cart is null && basket.Total > 0)
+            {
+                foreach (var kind in GoodKinds.All.Where(kind => basket[kind] > 0))
+                {
+                    slots.AddChild(TipLayer.For(new Tile(_studio.Of(kind)) { Name = $"Basket{kind}", Number = basket[kind] > 1 ? $"{basket[kind]}" : "" }, () => new(TopBar.Capital(Texts[$"units.{kind}", basket[kind]]), Texts["hands.basket.help"])));
+                }
+                return;
+            }
 
             // Who pulls a cart has the load there, and the cart takes the place of the tool.
             var load = good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];

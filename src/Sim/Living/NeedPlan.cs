@@ -45,7 +45,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         var hands = world.Get<Hands>(person);
         var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
         var isFuel = now is { Good: Good.Wood } && home != default && now.To == home.Id;
-        if (now?.Kind == ErrandKind.Haul && (hands.Holds(now.Good) > 0 || isFuel))
+        if ((now?.Kind == ErrandKind.Haul && (hands.Holds(now.Good) > 0 || isFuel)) || (now?.Kind == ErrandKind.Fetch && isFuel) || world.Has<Basket>(person))
         {
             // Goods in the hands go to their place first. Only thirst cannot wait, and a drink needs no free hand.
             // The way to the wood counts too: else a cold person turns back to bed at the door of the store, for ever.
@@ -268,11 +268,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // The nearest own store, workshop, farm or pile with the good.
     private Entity? Find(Entity person, Good good, Cell here)
     {
-        var city = Ownership.Of(world, person);
-        if (!_sources.TryGetValue(city, out var sources))
-        {
-            _sources[city] = sources = Sources(city);
-        }
+        var sources = Places(Ownership.Of(world, person));
         var closest = new Closest(world, ways, here);
         foreach (var source in sources)
         {
@@ -283,6 +279,10 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         }
         return closest.Best()?.Place;
     }
+
+    /// <summary>Where the goods for the people of this city lie, outside the homes. One look for the whole tick.</summary>
+    internal List<(Entity From, Good Good, Cell At)> Places(int city) =>
+        _sources.TryGetValue(city, out var sources) ? sources : _sources[city] = Sources(city);
 
     private List<(Entity, Good, Cell)> Sources(int city)
     {

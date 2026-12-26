@@ -121,6 +121,12 @@ internal sealed partial class Robot
             var house = world.All<Building>().First(item => item.Component.Type == BuildingType.Hut && Ownership.Of(world, item.Entity) == play.Neighbor).Component.Middle;
             return new(house.X / 1000f, house.Z / 1000f);
         }
+        if (parts[0] == "own-home")
+        {
+            // The home of the selected person.
+            var own = world.Get<Building>(new(world.Get<Sim.Homes.Resident>(new(play.Selection.Items[0])).Home)).Middle;
+            return new(own.X / 1000f, own.Z / 1000f);
+        }
         var middle = Ownership.Middle(world, play.Neighbor ?? throw new InvalidOperationException("No neighbor."));
         if (parts[0] == "their-tree")
         {

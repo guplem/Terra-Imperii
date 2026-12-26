@@ -134,6 +134,10 @@ public static class Pantry
         {
             food += (long)hands.Holds(hands.Load) * Needs.FoodIn(hands.Load);
         }
+        foreach (var (_, basket) in Ownership.All<Basket>(world, city))
+        {
+            food += Needs.FoodIn(basket.Held);
+        }
         foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
         {
             food += (long)carrier.Holds(carrier.Load) * Needs.FoodIn(carrier.Load);
@@ -157,6 +161,10 @@ public static class Pantry
         foreach (var (_, hands) in Ownership.All<Hands>(world, city))
         {
             all += hands.Holds(good);
+        }
+        foreach (var (_, basket) in Ownership.All<Basket>(world, city))
+        {
+            all += basket.Held[good];
         }
         foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
         {

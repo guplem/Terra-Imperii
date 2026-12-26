@@ -49,9 +49,10 @@ public static class PersonWords
         {
             return texts["job.soldier"];
         }
+        var isKeeper = Sim.Homes.Keepers.HomeOf(world, entity) != null;
         return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
-            ? texts[$"job.{workplace.Type}"]
-            : texts["job.free"];
+            ? isKeeper ? texts["job.and-keeper", texts[$"job.{workplace.Type}"]] : texts[$"job.{workplace.Type}"]
+            : texts[isKeeper ? "job.keeper" : "job.free"];
     }
 
     /// <param name="world">The world.</param>
@@ -63,6 +64,10 @@ public static class PersonWords
         if (!isTool && Carriers.Led(world, new(person)) != null)
         {
             return texts["hands.cart"];
+        }
+        if (!isTool && Sim.Homes.Basket.Of(world, new(person)) is { Total: > 0 } basket)
+        {
+            return KeeperWords.Units(texts, basket);
         }
         var hands = world.Get<Hands>(new(person));
         var load = isTool || hands.Load == Good.None ? "" : texts[$"units.{hands.Load}", hands.Amount];
@@ -141,6 +146,10 @@ public static class PersonWords
             var haul = Haul(world, texts, person, errand);
             return errand.By == 0 ? haul : texts["doing.with-cart", haul];
         }
+        if (errand.Kind == ErrandKind.Fetch)
+        {
+            return KeeperWords.Doing(world, texts, entity, errand);
+        }
         if (errand.Kind == ErrandKind.Park)
         {
             return texts["goes.Park"];
@@ -164,7 +173,7 @@ public static class PersonWords
 
     // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
     internal static bool FetchesTool(World world, Entity person, Errand errand, Act act) =>
-        errand.Kind is not (ErrandKind.Mourn or ErrandKind.MakeTool or ErrandKind.Haul or ErrandKind.Park) and < ErrandKind.Eat && !ReturnsTool(world, person)
+        errand.Kind is not (ErrandKind.Mourn or ErrandKind.MakeTool or ErrandKind.Haul or ErrandKind.Park or ErrandKind.Fetch) and < ErrandKind.Eat && !ReturnsTool(world, person)
         && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To));
 
     internal static string Work(World world, Texts texts, Errand errand, bool isOnTheWay)

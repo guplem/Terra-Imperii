@@ -160,7 +160,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     private static Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
-        return people.MinBy(person => Apart(world.Get<Position>(person), middle));
+        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.Building.Role));
     }
 
     private static int Apart(Position a, Position b) =>

@@ -98,6 +98,10 @@ public sealed class GrowthWordTests
         {
             town.World.Set(place, Stock.Empty);
         }
+        foreach (var (plot, plant) in town.World.All<Plot>())
+        {
+            town.World.Set(plot, plant with { SownAt = 10 });
+        }
         Assert.EndsWith(". Give people work in the farm", WithoutFarmers());
         foreach (var (plot, plant) in town.World.All<Plot>())
         {

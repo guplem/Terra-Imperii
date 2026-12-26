@@ -4,8 +4,11 @@ using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Transport;
 using Terra.Sim.Wilds;
+using Terra.Sim.Work;
 
 namespace Terra.Game.Play;
 
@@ -36,10 +39,27 @@ internal sealed partial class PeopleView
         { Deed: Deed.Eat or Deed.Drink } => Load.None,
         { Deed: Deed.Kindle } => Load.Log,
 
+        // The keeper of a home has the basket on both ways.
+        _ when BasketOf(person) is { } basket => basket,
+
         // The basket is there from the first berry.
         { Deed: Deed.Gather } when clock.Shown.TryGet<Wild>(new(act.Target), out var wild) => Motions.LoadOf(wild.Kind.Good, Culture.OfThing(clock.Shown, person)),
         _ => Motions.LoadOf(
             act != null && (motion == Move.Take || (pulls && motion == Move.Put)) ? act.Good : clock.Shown.Get<Hands>(person).Load,
             Culture.OfThing(clock.Shown, person)),
     };
+
+    // Null for who fetches nothing for the home. One kind of good looks as in the arms of each other person.
+    private Load? BasketOf(Entity person)
+    {
+        var goods = Basket.Of(clock.Shown, person);
+        if (goods.Total == 0)
+        {
+            return clock.Shown.TryGet<Errand>(person, out var errand) && errand is { Kind: ErrandKind.Fetch, From: not 0 } ? Load.EmptyBasket : null;
+        }
+        var kinds = GoodKinds.All.Where(good => goods[good] > 0).ToArray();
+        return kinds.Length == 1 ? Motions.LoadOf(kinds[0], Culture.OfThing(clock.Shown, person))
+            : goods[Good.Wood] > 0 ? Load.HomeWood
+            : kinds.Any(good => GoodKinds.Of(good).Home == HomeUse.WorseTimes) ? Load.HomeGrain : Load.HomeFood;
+    }
 }

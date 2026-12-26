@@ -61,7 +61,6 @@ enum Terra.Sim.Actions.Deed
   Kindle
   Learn
   LetGo
-  MakeTool
   Mourn
   Play
   Pray
@@ -130,7 +129,6 @@ enum Terra.Sim.Buildings.BuildingType
   Sheepfold
   Store
   Temple
-  ToolBench
   TrainingGround
   Weaver
   Well
@@ -164,7 +162,6 @@ enum Terra.Sim.Buildings.Role
   Stone
   Store
   Temple
-  Tools
   Training
   Water
   Weaver
@@ -737,15 +734,11 @@ enum Terra.Sim.Goods.Good
   Sling
   Spear
   Stone
-  StoneAxe
-  StoneFieldTools
-  StonePick
   Straw
   Sword
+  Tool
   Water
   Wood
-  WoodFieldTools
-  WoodSpade
   Wool
 record Terra.Sim.Goods.Pile
   Amount Number
@@ -800,6 +793,8 @@ record Terra.Sim.History.Sample
   Workers Number
 record Terra.Sim.History.Samples
   _items List Thing Terra.Sim.History.Sample
+record Terra.Sim.Homes.Basket
+  Held Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Homes.Hearth
   LitUntil Number
 record Terra.Sim.Homes.Household
@@ -808,6 +803,9 @@ record Terra.Sim.Homes.Household
   HasTemple Number
   People Number
   WaterMetres Number
+record Terra.Sim.Homes.Keeper
+  Chosen Number
+  Person Number
 record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.Table
@@ -1041,6 +1039,9 @@ record Terra.Sim.Orders.CancelSite
 record Terra.Sim.Orders.ChooseEffort
   Effort Name Terra.Sim.Work.Effort
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.ChooseKeeper
+  Home Number
+  Person Number
 record Terra.Sim.Orders.Demolish
   Building Number
 record Terra.Sim.Orders.EndAgreement
@@ -1326,6 +1327,7 @@ record Terra.Sim.Work.Errand
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
+  List Thing Terra.Sim.Goods.Amounts
   To Number
 enum Terra.Sim.Work.ErrandKind
   Build
@@ -1335,12 +1337,12 @@ enum Terra.Sim.Work.ErrandKind
   Dress
   Drink
   Eat
+  Fetch
   Gather
   Harvest
   Haul
   Herd
   Learn
-  MakeTool
   Mourn
   Park
   Sleep
@@ -1354,8 +1356,6 @@ record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
   Workplace Number
-record Terra.Sim.Work.ToolWear
-  Ticks Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Work.WorkChoice
   Effort Name Terra.Sim.Work.Effort
   Type Name Terra.Sim.Buildings.BuildingType

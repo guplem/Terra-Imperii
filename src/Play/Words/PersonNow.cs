@@ -65,6 +65,11 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
             var isWalk = IsWalk(act.Act);
             return doing == PersonWords.Work(world, texts, errand, isWalk) ? texts[isWalk ? "brief.goes-build" : "brief.builds"] : null;
         }
+        if (errand.Kind == ErrandKind.Fetch)
+        {
+            // The tiles of the basket say what is in it.
+            return doing == KeeperWords.Doing(world, texts, person, errand) ? texts["brief.basket"] : null;
+        }
         var load = errand.Kind == ErrandKind.Haul ? texts[$"units.{errand.Good}", Carriers.Holds(world, person, errand.Good)] : "";
         return load.Length > 0 && doing.StartsWith(texts["doing.bring", load, ""], StringComparison.Ordinal) ? texts["brief.brings", load] : null;
     }
@@ -118,6 +123,10 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
                 : !isHeld ? errand.To == 0 || !world.Has<Building>(into) ? "" : texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)]
                 : errand.Good == Good.Wood && world.Has<Household>(into) && Clock.IsWinter(world.Now) && !Hearth.IsLit(world, into) ? texts["then.fire"]
                 : "";
+        }
+        if (errand.Kind == ErrandKind.Fetch)
+        {
+            return errand.From != 0 ? texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)] : "";
         }
         if (errand.Kind == ErrandKind.Gather)
         {

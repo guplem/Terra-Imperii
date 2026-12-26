@@ -56,7 +56,7 @@ internal sealed class WalkPlan(World world, Ways ways, Springs springs, NeedPlan
         }
         var here = Cell.Of(world.Get<Position>(person));
         // A carrier only has to arrive, because full hands go home before the meal.
-        var stay = work.Kind == ErrandKind.Haul ? 0 : Math.Clamp(Clock.NightStart - Clock.TimeOfDay(world.Now) - way, 0, GoodWork);
+        var stay = work.Kind is ErrandKind.Haul or ErrandKind.Fetch ? 0 : Math.Clamp(Clock.NightStart - Clock.TimeOfDay(world.Now) - way, 0, GoodWork);
         var water = body.Water >= EnoughWater ? Lasts.ForGoodWork : Look(body.Water, NeedSystem.Thirst, way, stay);
         if (water != Lasts.ForGoodWork && springs.Nearest(world, here, Ownership.Of(world, person)) is { } spring && IsWorth(water, person, here, spring.At, way))
         {

@@ -167,6 +167,7 @@ internal sealed class SmallTown
 
     public static int TotalOf(World world, Good good) =>
         world.All<Hands>().Sum(item => item.Component.Holds(good))
+        + world.All<Terra.Sim.Homes.Basket>().Sum(item => item.Component.Held[good])
         + world.All<Stock>().Sum(item => item.Component.Held[good])
         + world.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount)
         + world.All<Carrier>().Sum(item => item.Component.Holds(good));

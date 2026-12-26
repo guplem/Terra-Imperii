@@ -39,6 +39,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             hasMoved |= Settle(homes, unit, hasMoved);
         }
         Describe(world, city, homes);
+        Keepers.Choose(world, city);
     }
 
     /// <summary>The straight way between two buildings, in metres.</summary>
@@ -90,6 +91,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             {
                 world.Remove<Household>(home);
                 world.Remove<Table>(home);
+                world.Remove<Keeper>(home);
             }
         }
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
@@ -100,6 +102,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             {
                 world.Remove<Household>(home);
                 world.Remove<Table>(home);
+                world.Remove<Keeper>(home);
                 continue;
             }
             var isKnown = world.TryGet<Household>(home, out var known);

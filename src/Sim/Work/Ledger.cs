@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Transport;
 using Terra.Sim.Wilds;
 
@@ -29,7 +30,7 @@ internal sealed class Ledger
         {
             if (ordered?.Contains(person.Id) != true)
             {
-                Add(errand, world.Get<Hands>(person));
+                Add(errand, world.Get<Hands>(person), Basket.Of(world, person));
             }
         }
         foreach (var (person, hands) in world.All<Hands>())
@@ -43,8 +44,13 @@ internal sealed class Ledger
         }
     }
 
-    public void Add(Errand errand, Hands hands)
+    public void Add(Errand errand, Hands hands, Amounts? basket = null)
     {
+        if (errand.List is { } list)
+        {
+            AddList(errand, list, basket ?? Amounts.Empty);
+            return;
+        }
         if (errand.By != 0)
         {
             _claims[errand.By] = Claims(errand.By) + 1;
@@ -90,6 +96,22 @@ internal sealed class Ledger
         if (from != 0)
         {
             _leaving[(from, good)] = _leaving.GetValueOrDefault((from, good)) + amount;
+        }
+    }
+
+    private void AddList(Errand errand, Amounts list, Amounts basket)
+    {
+        foreach (var good in GoodKinds.All)
+        {
+            if (list[good] == 0)
+            {
+                continue;
+            }
+            _coming[(errand.To, good)] = Coming(new(errand.To), good) + list[good];
+            if (errand.From != 0)
+            {
+                _leaving[(errand.From, good)] = _leaving.GetValueOrDefault((errand.From, good)) + Math.Max(0, list[good] - basket[good]);
+            }
         }
     }
 
