@@ -47,7 +47,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var length = Swing.Cycle(motion);
-        foreach (var cue in length > 0 ? WorkSounds.Strokes(DigWork.Seen(world, doing.Act), Motions.HasStone(world, person)) : [])
+        foreach (var cue in length > 0 ? motion == Move.Shovel ? WorkSounds.InEarth : motion == Move.Gather && doing.Act.Deed != Deed.Gather ? [] : WorkSounds.Strokes(DigWork.Seen(world, doing.Act), Motions.HasStone(world, person)) : [])
         {
             if (cue.Beat.Falls(before / length, now / length, length, clock.Speed) && heard.Strokes.Next(clock.Speed))
             {

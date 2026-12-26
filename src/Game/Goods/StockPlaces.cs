@@ -53,7 +53,7 @@ internal sealed partial class StockPlaces
     /// The goods that a market shows, when the city has them. Arms are not for sale. Each market has a marker for each one,
     /// and a test finds a missing one.
     /// </summary>
-    public static IReadOnlyList<Good> OnStalls { get; } = [Good.Bread, Good.Grain, Good.Flour, Good.Tool, Good.Water];
+    public static IReadOnlyList<Good> OnStalls { get; } = [Good.Bread, Good.Grain, Good.Flour, Good.StoneAxe, Good.StoneFieldTools, Good.Water];
 
     public bool Has(Good good) => _shelves.ContainsKey((good, false));
 

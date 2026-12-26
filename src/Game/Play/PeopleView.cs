@@ -133,7 +133,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     }
 
     /// <summary>Where the body that the player leads stands for this action, or null when any place is good.</summary>
-    public Vector2? StandFor(Act act, Vector2 from, bool isAtEyes) => _strokes.For(act, from, HeightOf(Led?.Person ?? 0), isAtEyes, Motions.HasNoAxe(clock.Shown, Led?.Person ?? 0)) is { } stance
+    public Vector2? StandFor(Act act, Vector2 from, bool isAtEyes) => _strokes.For(act, from, HeightOf(Led?.Person ?? 0), isAtEyes, Motions.HasNo(clock.Shown, Led?.Person ?? 0, ToolUse.Axe)) is { } stance
         ? new(stance.Place.X, stance.Place.Y)
         : null;
 
@@ -185,7 +185,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         var deed = doing is { } work ? DigWork.Seen(world, work.Act) : Deed.Wait;
         var home = pace > 0.05f || does is not null ? null : _homes.Place(person, doing?.Act, now, led is not null);
-        var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? Motions.Of(deed, Motions.HasNoAxe(world, person.Id));
+        var motion = pace > 0.05f ? Move.Walk : does ?? home?.Motion ?? (doing is { } seen ? DigWork.MotionOf(world, person, seen.Act) : Move.Idle);
 
         if ((clock.IsHeld || _settles > 0) && motion is Move.Take or Move.Put or Move.Sow or Move.Harvest or Move.Gather)
         {
@@ -372,7 +372,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             var middle = Metres(tree);
             from = middle + (from - middle).Rotated((SoftNoise.Hash(person.Id, act.Target, 353) - 0.5f) * 1.6f);
         }
-        return _strokes.For(act, from, HeightOf(person.Id), led is { IsAtEyes: true }, Motions.HasNoAxe(clock.Shown, person.Id));
+        return _strokes.For(act, from, HeightOf(person.Id), led is { IsAtEyes: true }, Motions.HasNo(clock.Shown, person.Id, ToolUse.Axe));
     }
 
     private float HeightOf(int person) => _bodies.GetValueOrDefault(person)?.Look?.Height ?? 1.7f;

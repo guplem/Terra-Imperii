@@ -33,6 +33,12 @@ public sealed class GoodPhotoTests
     [Theory]
     [InlineData(Good.Flour)]
     [InlineData(Good.StoneAxe)]
+    [InlineData(Good.StonePick)]
+    [InlineData(Good.WoodSpade)]
+    [InlineData(Good.WoodFieldTools)]
+    [InlineData(Good.StoneFieldTools)]
+    [InlineData(Good.Spear)]
+    [InlineData(Good.Sling)]
     [InlineData(Good.Wool)]
     [InlineData(Good.Clothes)]
     public void A_good_that_is_hard_to_know_has_a_sign_that_fills_its_button(Good good)

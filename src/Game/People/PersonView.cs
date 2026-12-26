@@ -18,6 +18,9 @@ public enum Move : byte
     Sleep,
     Chop,
     DigStone,
+
+    /// <summary>With a spade, in a canal.</summary>
+    Shovel,
     Hammer,
     Hoe,
     Sow,
@@ -137,6 +140,11 @@ public enum Tool : byte
 
     /// <summary>An archer gets it with no other tool.</summary>
     Arrow,
+    Spade,
+
+    /// <summary>The first tools of the field are only of wood. The names without it have a stone edge.</summary>
+    WoodHoe,
+    WoodSickle,
 }
 
 /// <summary>What the left hand holds. It stays in the hand in each movement.</summary>
@@ -205,6 +213,6 @@ public readonly record struct PersonView(
     bool IsToolInBelt = false)
 {
     /// <summary>The hands work at one place before the body.</summary>
-    public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow
+    public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Shovel or Move.Hammer or Move.Hoe or Move.Sow
         or Move.Harvest or Move.Gather or Move.DrawWater or Move.Knead or Move.Grind;
 }

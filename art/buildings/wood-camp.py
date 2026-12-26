@@ -16,7 +16,7 @@ def build(m):
     m.marker("Door", 0.2, -3.6, 0)
     m.work((-1.55, -1.75, 0.02, 200), (1.2, -0.1, 0.02), (1.2, -2.85, 0.02, 180), (-2.3, 1.1, 0.02))
     m.marker("Store", 2.65, 0.55, 0.02)
-    m.marker("StockTool_1x1x3", -0.55, 0.75, 0.02)
+    m.marker("StockStoneAxe_1x1x3", -0.55, 0.75, 0.02)
     m.marker("StockWood_7x1x5_posts", 2.65, 2.0, 0.14, 90)
     m.marker("SiteWood", 3.6, -4.5, 0)
     _site(m.stages)

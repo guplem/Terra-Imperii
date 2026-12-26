@@ -18,7 +18,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     private const float Tick = 0.1f;
     private const float StreetLong = 26;
     private const float MeetLong = 14;
-    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow, Move.Swim, Move.Tread];
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Shovel, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow, Move.Swim, Move.Tread];
     private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
@@ -131,9 +131,10 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     {
         Move.Chop => (Tool.Axe, Load.None),
         Move.DigStone => (Tool.Pick, Load.None),
+        Move.Shovel => (Tool.Spade, Load.None),
         Move.Hammer => (Tool.Hammer, Load.None),
-        Move.Hoe => (Tool.Hoe, Load.None),
-        Move.Harvest => (Tool.Sickle, Load.None),
+        Move.Hoe => (number % 2 == 0 ? Tool.Hoe : Tool.WoodHoe, Load.None),
+        Move.Harvest => (number % 2 == 0 ? Tool.Sickle : Tool.WoodSickle, Load.None),
         Move.Sow => (Tool.None, Load.Basket),
         Move.Take or Move.Put => (Tool.None, number % 2 == 0 ? Load.Block : Load.Log),
         Move.Walk => (number % 14) switch
@@ -141,6 +142,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
             < 6 => (Tool.None, (Load)(1 + (number % 6))),
             6 => (Tool.Axe, Load.None),
             7 => (Tool.Hoe, Load.None),
+            9 => (Tool.Spade, Load.None),
             8 => (Tool.Bucket, Load.None),
             _ => (Tool.None, Load.None),
         },

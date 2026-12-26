@@ -92,10 +92,6 @@ internal static class GoodMeshes
         }
     }
 
-    public static void Tool(Sculpt sculpt) =>
-        // It lies flat, so that the next one can lie on it.
-        Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));
-
     public static void Basket(Sculpt sculpt, Action<Sculpt> content)
     {
         var (straw, dark) = (new Color("c89a56"), new Color("8f6632"));

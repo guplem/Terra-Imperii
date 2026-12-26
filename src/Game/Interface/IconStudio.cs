@@ -89,6 +89,9 @@ internal sealed partial class IconStudio : Node
     /// <summary>A crate for all that people build with and make things from.</summary>
     public Texture2D OfMaterials() => Photo("materials", SignShape.Good, _things, () => true, () => _things.Sit(Parts(GoodLook.Built(GoodSigns.Crate)), 0.35f));
 
+    /// <summary>Tools of all kinds.</summary>
+    public Texture2D OfTools() => Photo("tools", SignShape.Good, _things, () => true, () => _things.Sit(Parts(GoodLook.Built(GoodSigns.CrossedTools)), 0.2f));
+
     /// <summary>A hand cart with no load.</summary>
     public Texture2D OfCart() => Photo("cart", SignShape.Good, _things, () => true, () => _things.Sit(Cart(), 0.45f));
 
