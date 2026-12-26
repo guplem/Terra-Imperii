@@ -11,6 +11,7 @@ expect study:Weights
 click part:BuildSchool
 expect mode:Placing
 wait 0.5
+look place:School:4,14
 click place:School:4,14
 until site:School 3
 speed 30
