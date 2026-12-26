@@ -93,6 +93,8 @@
   "short.LittleFuel.one": "Falta {0} tronco este invierno",
   "short.NoTrees": "Leñadores sin árboles",
   "short.FewTrees": "Quedan pocos árboles cerca",
+  "short.GoodsWait": "{0} lugares esperan transportistas",
+  "short.GoodsWait.one": "Bienes esperan transportistas",
   "short.NoHome": "{0} sin casa",
   "short.Unhappy": "{0} piensan en irse",
   "short.Unhappy.one": "{0} piensa en irse",
