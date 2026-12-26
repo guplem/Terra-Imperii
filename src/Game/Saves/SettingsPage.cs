@@ -45,22 +45,20 @@ internal abstract partial class MenuLayer
     }
 
     /// <summary>One of a few choices. The one of this moment has the color.</summary>
-    private static StoneButton Pick(string key, string words, Action take, bool isNow, string why = "") =>
-        new(key, words, take, Style.Name) { IsActive = isNow, Disabled = why.Length > 0, Why = why };
-
-    /// <summary>A topic with its choices in one row, and a sentence about it.</summary>
-    private VBoxContainer Group(string title, Control help, params StoneButton[] choices)
+    private static StoneButton Pick(string key, string words, Action take, bool isNow, string why = "", string help = "")
     {
-        var row = Style.Row(Style.Near);
-        foreach (var choice in choices)
-        {
-            choice.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            choice.SizeFlagsStretchRatio = 1;
-            row.AddChild(choice);
-        }
-        row.CustomMinimumSize = new(ChoicesWidth, 0);
-        row.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        return Style.Column(5, Style.Text(Texts[title], Style.Lead), row, help);
+        var step = ChoiceStrip.Step(key, words, take, isNow, why.Length > 0 || help.Length > 0 ? () => new(words, help) : null);
+        (step.Disabled, step.Why) = (why.Length > 0, why);
+        return step;
+    }
+
+    /// <summary>A topic at the left, and its choices on a strip at the right. The tip of the topic says more.</summary>
+    private HBoxContainer Group(string title, string help, params StoneButton[] choices)
+    {
+        var topic = TipLayer.For(Style.Text(Texts[title], Style.Lead), () => new(Texts[title], Texts[help]));
+        var line = ChoiceStrip.Line(topic, new ChoiceStrip(choices), ChoicesWidth);
+        line.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        return line;
     }
 
     private Label Help(string key) => Style.Sentence(Texts[key], SettingsWidth, Style.Body, Style.SoftInk);

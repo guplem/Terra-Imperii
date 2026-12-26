@@ -17,10 +17,10 @@ public sealed class LandFactTests
 
     // Measured in the real lands, in a circle of 200 m around the first huts.
     [Theory]
-    [InlineData("latium", "Wide fields · Some wood near you · The river is near · Stone is near")]
-    [InlineData("alexandria", "Some good fields · Little wood near you · The river is near · Stone is near")]
-    [InlineData("athens", "Some good fields · Much wood near you · The river is near · Stone is near")]
-    [InlineData("naples", "Some good fields · Some wood near you · The river is near · Stone is near")]
+    [InlineData("latium", "Wide fields · Some wood · River near · Stone near")]
+    [InlineData("alexandria", "Good fields · Little wood · River near · Stone near")]
+    [InlineData("athens", "Good fields · Much wood · River near · Stone near")]
+    [InlineData("naples", "Good fields · Some wood · River near · Stone near")]
     public void The_facts_come_from_the_land(string place, string facts) => Assert.Equal(facts, FactsOf(place));
 
     // Each real land has a small zone of stone near the start, so only an empty land shows the other levels.

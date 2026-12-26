@@ -228,7 +228,7 @@ export const showcase: readonly Item[] = [
       "wait 0.3",
       "wheel -20",
       "wait 0.3",
-      "click menu.setup.sight.next",
+      "click menu.setup.sight.all",
       "wheel 40",
       "click menu.place.athens",
       "wait 12",
