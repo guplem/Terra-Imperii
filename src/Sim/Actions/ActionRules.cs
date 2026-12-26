@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -157,7 +158,7 @@ public static class ActionRules
     internal static Skill SkillOf(World world, Act act) => act.Deed switch
     {
         Deed.Chop => Skill.Woodcutting,
-        Deed.Build or Deed.Demolish => Skill.Building,
+        Deed.Build or Deed.Demolish or Deed.Carve => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
         Deed.Learn => Skill.None,
         >= Deed.Dig and < Deed.Eat when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
@@ -279,7 +280,7 @@ public static class ActionRules
 
     private static Refusal CheckCraft(World world, Position from, Deed deed, Entity target)
     {
-        if (!Reach.Inside(world, from, target) || world.Get<Building>(target).Kind.Recipe?.Deed != deed)
+        if (!Reach.Inside(world, from, target) || AskRules.Now(world, target)?.Deed != deed)
         {
             return Refusal.WrongPlace;
         }

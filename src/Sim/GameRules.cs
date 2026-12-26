@@ -1,5 +1,6 @@
 using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Cities;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
@@ -37,7 +38,7 @@ public static class GameRules
         return
         [
             new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
-            new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new HireSystem(ways),
+            new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new AskSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new ForestSystem(ways),
             new AchievementSystem(), new HistorySystem(), new SightSystem(), new TrailSystem(ways),

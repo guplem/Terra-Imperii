@@ -43,6 +43,7 @@ enum Terra.Sim.Actions.Deed
   Bake
   Browse
   Build
+  Carve
   Chop
   Demolish
   Dig
@@ -84,6 +85,23 @@ record Terra.Sim.Actions.Doing
   Until Number
 record Terra.Sim.Actions.Stay
   Until Number
+enum Terra.Sim.Asks.AskForm
+  Always
+  Bring
+  Keep
+  Once
+record Terra.Sim.Asks.AskLine
+  Amount Number
+  Done Number
+  Form Name Terra.Sim.Asks.AskForm
+  Good Name Terra.Sim.Goods.Good
+record Terra.Sim.Asks.AskLines
+  _items List Thing Terra.Sim.Asks.AskLine
+record Terra.Sim.Asks.AskList
+  Lines Thing Terra.Sim.Asks.AskLines
+record Terra.Sim.Asks.Making
+  Calls Thing Terra.Sim.Goods.Amounts
+  Good Name Terra.Sim.Goods.Good
 record Terra.Sim.Borders.Heir
   First Number
 record Terra.Sim.Buildings.Barred
@@ -276,6 +294,7 @@ enum Terra.Sim.Core.Refusal
   HandsFull
   InDeepWater
   LeavesTheCity
+  ListFull
   Malformed
   MessengerOnTheWay
   NeedsStone
@@ -1006,6 +1025,11 @@ enum Terra.Sim.Notices.Severity
 record Terra.Sim.Orders.AnswerMessenger
   Choice Name Terra.Sim.Diplomacy.Choice
   Messenger Number
+record Terra.Sim.Orders.AskFor
+  Amount Number
+  Form Name Terra.Sim.Asks.AskForm
+  Good Name Terra.Sim.Goods.Good
+  Place Number
 record Terra.Sim.Orders.AssignJob
   IsFixed Number
   Person Number
@@ -1110,6 +1134,10 @@ record Terra.Sim.Orders.StartDuty
   Person Number
   Route Thing Terra.Sim.Terrain.CellList
   Target Number
+record Terra.Sim.Orders.StopAsking
+  Good Name Terra.Sim.Goods.Good
+  IsBring Number
+  Place Number
 record Terra.Sim.Orders.Study
   Piece Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Orders.TakeControl

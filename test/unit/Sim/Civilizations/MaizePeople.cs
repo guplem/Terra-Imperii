@@ -54,7 +54,7 @@ internal static class MaizePeople
                 {
                     Jobs = 1,
                     Skill = Skill.Baking,
-                    Recipe = new(Deed.Bake, Amounts.Of((Good.Grain, 1), (Good.Water, 1)), Good.Bread, 5, 40_000),
+                    Recipes = [new(Deed.Bake, Amounts.Of((Good.Grain, 1), (Good.Water, 1)), Good.Bread, 5, 40_000)],
                     OutputLimit = 30,
                 }
             },

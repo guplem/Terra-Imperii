@@ -67,7 +67,7 @@ const people: Record<string, number> = {
   school: 9,
   baths: 13,
   theater: 44,
-  "training-ground": 12,
+  "training-ground": 14,
   // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
   ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9 },
 };

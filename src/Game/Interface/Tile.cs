@@ -10,6 +10,9 @@ internal enum EmptyTile
 
     /// <summary>An open job or a free bed.</summary>
     Person,
+
+    /// <summary>One more line of a list. A click begins it.</summary>
+    New,
 }
 
 /// <summary>
@@ -49,8 +52,8 @@ internal sealed partial class Tile : Control
         MouseExited += () => Hover(false);
     }
 
-    public Tile(EmptyTile empty, float side = Side)
-        : this(null, null, side) => _empty = empty;
+    public Tile(EmptyTile empty, float side = Side, Action? press = null)
+        : this(null, press, side) => _empty = empty;
 
     public Tile()
         : this(null)
@@ -119,7 +122,13 @@ internal sealed partial class Tile : Control
         var at = new Rect2(Vector2.Zero, Size).Grow(-1);
         if (_picture is null)
         {
-            DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), new Color(Style.Bronze, 0.3f)), at);
+            DrawStyleBox(Style.Box(new Color(Style.MarbleShade, _isDown ? 0.9f : 0.45f), _press is not null && _isHovered ? Style.Terracotta : new Color(Style.Bronze, 0.3f)), at);
+            if (_empty == EmptyTile.New)
+            {
+                var (middle, arm) = (Size / 2, Size.X * 0.2f);
+                DrawLine(middle - new Vector2(arm, 0), middle + new Vector2(arm, 0), Style.SoftInk, 2, true);
+                DrawLine(middle - new Vector2(0, arm), middle + new Vector2(0, arm), Style.SoftInk, 2, true);
+            }
             if (_empty == EmptyTile.Person)
             {
                 // The shoulders and the head of nobody.

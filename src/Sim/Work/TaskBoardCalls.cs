@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -30,6 +31,10 @@ internal sealed partial class TaskBoard
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
     {
+        if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good))
+        {
+            return OwnShelfFar;
+        }
         var isOwn = ShelfRules.IsOwn(_world, store, good);
         if (!_shares.TryGetValue(good, out var share))
         {
@@ -41,9 +46,9 @@ internal sealed partial class TaskBoard
         return lack <= 0 ? 0 : isOwn ? OwnShelfFar : LowShelf * lack / least;
     }
 
-    // A store asks only for its least, so two stores never fill each other to the top.
+    // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
-        ? Math.Min(_ledger.Room(offer.To, offer.Good), ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good] - _ledger.Coming(offer.To, offer.Good))
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
         : _ledger.Room(offer.To, offer.Good);
 
     // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
@@ -54,7 +59,7 @@ internal sealed partial class TaskBoard
     private int Hurry(Offer offer)
     {
         var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
-        return _hasFirst && hurry >= Pantry.Hungry ? hurry + FirstOfAll : hurry;
+        return hurry < Pantry.Hungry ? hurry : hurry + (_hasFirst ? FirstOfAll : _hasAskedSite ? OldestSite + Asked : 0);
     }
 
     // An old site or an old demolition calls louder than a new one.
@@ -109,6 +114,9 @@ internal sealed partial class TaskBoard
 
         /// <summary>The player asked for the good in this store.</summary>
         public bool IsForStore { get; init; }
+
+        /// <summary>The units that the player asked for, and that did not arrive.</summary>
+        public int Asked { get; init; }
 
         /// <summary>The units that stay at the source.</summary>
         public int Keeps { get; init; }

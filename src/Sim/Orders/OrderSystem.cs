@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -71,6 +72,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
             GoFirst first => Has(first.Site),
             FixShelf fix => Has(fix.Place),
             FreeShelf free => Has(free.Place),
+            AskFor ask => Has(ask.Place),
+            StopAsking stop => Has(stop.Place),
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
@@ -137,6 +140,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ChooseEffort choose => Choose(world, city, choose),
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
+        AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
+        StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };

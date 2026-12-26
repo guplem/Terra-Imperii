@@ -2,6 +2,7 @@ using System.Numerics;
 using Terra.Play.Cities;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -19,23 +20,6 @@ using Terra.Sim.Transport;
 using Terra.Sim.Wilds;
 
 namespace Terra.Play.Direct;
-
-/// <summary>One thing that the action key can do now.</summary>
-/// <param name="Act">For the rules.</param>
-/// <param name="Text">For the player, such as "Take 2 logs".</param>
-/// <param name="Pet">The number of a pet to stroke, or 0. The rules do not know it, so the act says nothing then.</param>
-public sealed record Choice(Act Act, string Text, int Pet = 0);
-
-/// <summary>What the hands of the body can do at this place.</summary>
-/// <param name="Choices">The most sensible one is the first.</param>
-/// <param name="Why">Why the thing in front gives no choice, or an empty text.</param>
-/// <param name="IsSure">False when the first choice only lays the tool down. The player must choose it.</param>
-/// <param name="Tip">Where the right tool is, or an empty text.</param>
-public sealed record Hand(IReadOnlyList<Choice> Choices, string Why, bool IsSure, string Tip = "")
-{
-    /// <summary>The same hand with a pet in front of it. The work comes first, and then the pet before a load or a tool on the ground.</summary>
-    public Hand With(Choice pet) => IsSure ? this with { Choices = [.. Choices, pet] } : new([pet, .. Choices], "", true, Tip);
-}
 
 /// <summary>
 /// Looks at the things around a body under direct control. The thing in front comes first. The rules say what is
@@ -153,7 +137,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             Deed.Build when world.Has<Site>(target) => Construction.Progress(world, target) / 1000f,
             Deed.Demolish when world.Has<Demolition>(target) => Demolishing.Progress(world, target) / 1000f,
             Deed.Chop when world.TryGet<Tree>(target, out var tree) => (float)done / Timber.Work(tree),
-            _ when world.TryGet<Building>(target, out var building) && building.Kind.Recipe is { } recipe => (float)done / recipe.Work,
+            _ when AskRules.Now(world, target) is { } recipe => (float)done / recipe.Work,
             _ => null,
         };
     }
@@ -261,13 +245,17 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Work(thing, Deed.Demolish, texts["hand.Demolish", Percent(Demolishing.Progress(world, thing))], true);
         }
-        else if (kind.Recipe is { } recipe)
+        else if (AskRules.Now(world, thing) is { } recipe)
         {
-            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}"];
+            var words = kind.NeedsTool ? WithTool($"hand.{recipe.Deed}", building.Type) : texts[$"hand.{recipe.Deed}", texts[$"good.{recipe.Out}"]];
             Work(thing, recipe.Deed, words, Storage.CanCraft(world, thing));
             if (building.Role == Role.School)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
+            }
+            else if (building.Role == Role.Training)
+            {
+                Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
             }
         }
         else if (building.Role == Role.Training)
@@ -392,8 +380,4 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
 
     private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
-
-    private string Units(Good good, int amount) => texts[$"units.{good}", amount];
-
-    private static int Percent(int permille) => permille / 10;
 }

@@ -244,7 +244,7 @@ public sealed partial class PersonNowTests
             }
             foreach (var civilization in Enum.GetValues<Civilization>())
             {
-                foreach (var type in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Quarry && BuildingKinds.Of(type, civilization) is { Recipe: not null, Jobs: > 0 }))
+                foreach (var type in Enum.GetValues<BuildingType>().Where(type => type != BuildingType.Quarry && BuildingKinds.Of(type, civilization) is { Recipes.Count: > 0, Jobs: > 0 }))
                 {
                     Assert.NotEqual($"why.Craft.{type}", texts[$"why.Craft.{type}"]);
                 }
