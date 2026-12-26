@@ -15,3 +15,7 @@
 **After two hours**
 
 ![After two hours](after-two-hours-my4ceimq.webp)
+
+**At night, with an open roof**
+
+![At night, with an open roof](at-night-with-an-open-roof-my4cenxj.webp)
