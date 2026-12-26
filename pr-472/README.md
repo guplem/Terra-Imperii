@@ -7,3 +7,7 @@
 **After 30 minutes**
 
 ![After 30 minutes](after-30-minutes-my4ce9fc.webp)
+
+**After one hour**
+
+![After one hour](after-one-hour-my4cedy4.webp)
