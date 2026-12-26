@@ -13,6 +13,7 @@ from .settle import settle
 
 
 FOOT = 0.25  # metres: a thing that begins lower stands on the ground
+ROOT = 1.6  # metres: so deep go the poles of the builders, because a house stands on land that can fall this much
 
 
 def _around(points):
@@ -118,6 +119,18 @@ class Model:
             settle(stage)
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
+        if not self.pieces:
+            self._plant()
+
+    def _plant(self):
+        """The poles of the builders stand beside the floor of the site, where the land can be lower. So their feet go deep."""
+        line = [face.points for face in self.yard().faces][0]
+        sides = list(zip(line, line[1:] + line[:1]))
+        for face in (face for stage in self.stages for face in stage.faces):
+            for i, p in enumerate(face.points):
+                out = max(((p.x - a.x) * (b.y - a.y) - (p.y - a.y) * (b.x - a.x)) / math.dist((a.x, a.y), (b.x, b.y)) for a, b in sides)
+                if p.z < 0.08 and out > 0.04:
+                    face.points[i] = Vector((p.x, p.y, p.z - ROOT))
 
     def yard(self):
         """The outline of the ground that belongs to the building: its yards, and each thing that stands on the ground."""
