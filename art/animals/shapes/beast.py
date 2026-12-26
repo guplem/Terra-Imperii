@@ -283,7 +283,7 @@ class Beast:
 
     def make(self):
         choose = self.skin.by_level
-        self._shell(choose(0, 0, 220, 90))
+        self._shell(choose(0, 0, *self.m.far))
         heads = choose([0, 0.4, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.4, 7.75, 8], [0, 1, 2, 3, 4, 5.5, 7, 8], [0, 1.5, 3, 5, 8], [0, 2, 8])
         self.loft(self.head, heads, choose(16, 8, 6, 4), head=True, far=1.25, ends=(True, True))
         for leg, tube in self.legs.items():
