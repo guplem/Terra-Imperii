@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { allModels, buildScript, sourceFiles } from "../../../scripts/lib/model-sets.ts";
 import {
+  facesOf,
   modelNames,
   pickModels,
   readModel,
@@ -10,7 +11,7 @@ import {
   trianglesOf,
   type Model,
 } from "../../../scripts/lib/models.ts";
-import { topBelow } from "../../../scripts/lib/model-faces.ts";
+import { plainGround, topBelow } from "../../../scripts/lib/model-faces.ts";
 import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -185,6 +186,24 @@ test("only the store, the temple, the market and the training ground have a bann
     expect(places.length).toBeLessThanOrEqual(2);
     const top = Math.max(pieces["Body"]!.high[1], pieces["Roof"]!.high[1]);
     for (const [, [, y]] of places) expect(y).toBeWithin(longest + 0.8, top);
+  }
+});
+
+// The person did not like the flat plates below the buildings. (#479)
+test("a plate with no texture counts, and a floor of earth or a thing over the ground does not", () => {
+  const plate = (y: number): number[] => [0, y, 0, 0, y, 2, 2, y, 0];
+  expect(plainGround(plate(0.02), [1, 1, 1])).toBeCloseTo(2);
+  expect(plainGround(plate(0.02), [0.75, 0.75, 0.75])).toBe(0);
+  expect(plainGround(plate(0.4), [1, 1, 1])).toBe(0);
+  expect(plainGround(plate(0.02).reverse(), [1, 1, 1])).toBe(0);
+});
+
+test.each(names)("no flat plate lies below %s", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  for (const part of ["Body", "Interior", "Stage1", "Stage2", "Stage3"]) {
+    const { places, made } = facesOf(bytes, [part]);
+    // The tops of some flat stones are no plate.
+    expect(plainGround(places, made)).toBeLessThan(1.5);
   }
 });
 
