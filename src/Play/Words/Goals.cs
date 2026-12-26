@@ -113,7 +113,7 @@ public static class Goals
     public static bool IsWood(World world, int step) => Steps(world)[step].Name == Winter;
 
     /// <summary>The second half of the first autumn. Nobody begins something new then, because each log is for the winter.</summary>
-    private static bool IsLateAutumn(World world) => world.Now is >= 5 * Calendar.TicksPerDay / 2 and < 3 * Calendar.TicksPerDay;
+    public static bool IsLateAutumn(World world) => world.Now is >= 5 * Calendar.TicksPerDay / 2 and < 3 * Calendar.TicksPerDay;
 
     /// <summary>It is too late for the goal of the wood, but the homes still need their logs more than a school.</summary>
     internal static bool IsFirstWinter(World world) => world.Now is >= 3 * Calendar.TicksPerDay and < Calendar.TicksPerYear;

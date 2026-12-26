@@ -42,7 +42,7 @@ internal static class Starts
             Console.WriteLine($"| {ready.Type} | {ready.All[ready.All.Length / 2]} | {ready.All.Length} |");
         }
         Console.WriteLine();
-        Console.WriteLine($"The longest time that a neighbor saved for one building in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
+        Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
     }
 
     private static Game Play(ulong seed, int years)
@@ -52,6 +52,7 @@ internal static class Starts
         List<Moment> moments = [];
         Dictionary<BuildingType, int> ready = [];
         var (saved, savedFor) = (0L, default(BuildingType));
+        Dictionary<Entity, long> begun = [];
         while (world.Now <= Math.Max(Moments[^1] * Minute, (long)years * Calendar.TicksPerYear))
         {
             player.Tick(world);
@@ -66,6 +67,15 @@ internal static class Starts
                 {
                     (saved, savedFor) = (world.Now - plan.Since, plan.Goal);
                 }
+            }
+            // A site that waits for a good is as bad as a city that saves for it.
+            foreach (var (entity, building) in world.All<Building>().Where(item => item.Component.City != Ownership.FirstCity && world.Has<Site>(item.Entity)))
+            {
+                if (begun.TryAdd(entity, world.Now) || world.Now - begun[entity] <= saved)
+                {
+                    continue;
+                }
+                (saved, savedFor) = (world.Now - begun[entity], building.Type);
             }
             if (world.Now > Moments[^1] * Minute)
             {

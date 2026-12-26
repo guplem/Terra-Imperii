@@ -80,6 +80,14 @@ public sealed class BuildTests
     }
 
     [Fact]
+    public void A_long_drag_of_a_small_field_does_not_make_a_strip()
+    {
+        var cells = Draft.Farm(_town.World, BuildingType.FieldChest, SmallTown.At(20, 24), SmallTown.At(48, 24)).Cells;
+        Assert.Equal(40, cells.Count);
+        Assert.InRange(cells.GroupBy(cell => cell.C).Average(column => column.Count()), 4, 9);
+    }
+
+    [Fact]
     public void A_longer_drag_gives_a_larger_field()
     {
         int Size(int c) => Draft.Farm(_town.World, BuildingType.Farm, SmallTown.At(24, 24), SmallTown.At(c, 24)).Cells.Count;

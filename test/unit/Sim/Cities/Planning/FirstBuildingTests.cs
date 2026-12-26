@@ -36,10 +36,17 @@ public sealed class FirstBuildingTests
         Assert.Equal(BuildingType.Temple, Assert.Single(Improve(60)).Type);
         Assert.Empty(Improve(60, isYoung: true));
 
-        static Replace[] Improve(int stone, bool isYoung = false)
+        // Without a quarry, a mill could take the stone while people take the shrine down.
+        Assert.Empty(Improve(60, hasQuarry: false));
+
+        static Replace[] Improve(int stone, bool isYoung = false, bool hasQuarry = true)
         {
             var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stone)], []).Town;
             town.Building(BuildingType.Shrine, 40, 40);
+            if (hasQuarry)
+            {
+                town.Building(BuildingType.Quarry, 40, 50);
+            }
             if (isYoung)
             {
                 KnowledgeSystem.Begin(town.World);

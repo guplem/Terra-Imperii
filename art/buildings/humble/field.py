@@ -1,4 +1,4 @@
-"""The first farm: a large chest of woven sticks with a small roof of straw, a plough, and a man of straw against the birds."""
+"""The first farm: a large chest of woven sticks under a small roof of split wood, a plough, and a man of straw against the birds."""
 
 import math
 
@@ -8,21 +8,36 @@ from shared import palette as p, sticks, straw, yard
 
 X, Y = 0.55, 1.1  # the middle of the chest
 W, D = 1.12, 0.82
-H = 2.1
+H, LOW = 2.1, 1.5  # the roof falls to the back
 
 
-def roof(part):
-    return straw.Roof(part, 1.25, 0.9, H + 0.1, 0.95, eave=0.36, ridge=0.5, points=32, layers=3, power=0.5, sag=0.05, brow=0.12)
+def _z(y):
+    return H + (LOW - H) * (y - Y + D) / (2 * D)
+
+
+def _roof(part):
+    """Boards that an axe split from a trunk. The upper ones lie over the gaps, and two poles with ropes hold them."""
+    r = part.rng
+    front, back = Y - D - 0.42, Y + D + 0.36
+    for layer in range(2):
+        count = 7 - layer
+        for k in range(count):
+            x = X + (k - (count - 1) / 2) * 0.42 + r.uniform(-0.03, 0.03)
+            y0, y1 = front + r.uniform(-0.1, 0.08), back + r.uniform(-0.08, 0.12)
+            up = 0.1 + 0.075 * layer + r.uniform(0, 0.012)
+            part.beam((x, y0, _z(y0) + up), (x + r.uniform(-0.05, 0.05), y1, _z(y1) + up), r.uniform(0.29, 0.35), 0.06, part.pick(c.PALE_WOOD if r.random() < 0.6 else c.WOOD, 0.08))
+    for y in (Y - 0.45, Y + 0.6):
+        sticks.branch(part, (X - 1.55, y, _z(y) + 0.25), (X + 1.55, y, _z(y) + 0.26), 0.045, c.BARK, bend=0.012, sides=6)
+        for x in (X - 1.2, X + 1.2):
+            sticks.tie(part, (x, y, _z(y) + 0.25), (1, 0, 0), 0.06, turns=2)
+    straw.bundle(part, X + 0.75, Y - 0.1, _z(Y - 0.1) + 0.2, 0.7, turn=20)
 
 
 def build(m):
     b = m.body
     _ground(b)
     _frame(b)
-    with m.roof.placed(X, Y, 0):
-        thatch = roof(m.roof)
-        thatch.draw()
-        thatch.ropes((35, 145, 212, 328))
+    _roof(m.roof)
     _chest(b, m.interior)
     _plough(b)
     _scarecrow(b)
@@ -54,8 +69,8 @@ def _site(parts):
     straw.bundle(two, -1.2, 0.8, 0.02, 0.8)
     straw.bundle(two, -1.55, 0.6, 0.02, 0.75, turn=50)
     _sides(three)
-    with three.placed(X, Y, 0):
-        roof(three).poles(three, count=8)
+    for x in (X - 1.15, X, X + 1.15):
+        sticks.branch(three, (x, Y - D - 0.3, _z(Y - D - 0.3) + 0.03), (x, Y + D + 0.25, _z(Y + D + 0.25) + 0.03), 0.045, c.WOOD, bend=0.01, sides=5)
 
 
 def _ground(b):
@@ -65,10 +80,10 @@ def _ground(b):
 def _frame(b, beams=True):
     for x in (X - W, X + W):
         for y in (Y - D, Y + D):
-            sticks.fork(b, x, y, H - 0.06, 0.07, turn=90, bend=0.015)
+            sticks.fork(b, x, y, _z(y) - 0.06, 0.07, turn=90, bend=0.015)
     if beams:
         for y in (Y - D, Y + D):
-            sticks.branch(b, (X - W - 0.2, y, H), (X + W + 0.2, y, H + 0.02), 0.055, bend=0.01, sides=6)
+            sticks.branch(b, (X - W - 0.2, y, _z(y)), (X + W + 0.2, y, _z(y) + 0.02), 0.055, bend=0.01, sides=6)
 
 
 def _bottom(b):

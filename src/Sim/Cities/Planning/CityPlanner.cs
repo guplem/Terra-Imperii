@@ -315,11 +315,15 @@ internal sealed partial class CityPlanner
     // The goods are here, or somebody here makes them.
     private bool CanSaveFor(BuildingType type) => GoodKinds.All.All(good => _people.Of(type).Cost[good] is var cost
         && (cost == 0 || Spare(good) >= cost || IsWild(good)
-            || (good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
-                && makers.All(type => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type) && Digging.HasLeft(_world, item.Building))))));
+            || HasMaker(good)));
+
+    private bool HasMaker(Good good) => good == Good.Wood ? _prospect.Camps.Any() : _people.Makers(good) is { Count: > 0 } makers
+        && makers.All(type => _prospect.Buildings.Any(item => _people.Alike(type).Contains(item.Building.Type) && Digging.HasLeft(_world, item.Building)));
 
     // Nobody makes straw. When a site waits for it, the free hands gather it from the land. So the city does not wait before.
-    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0;
+    // What it promised to another city must stay.
+    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0
+        && DealRules.Owed(_world, _city, good, DealParts.None, true) == 0;
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
     private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });

@@ -1,5 +1,6 @@
 {
   "civilization.Egypt": "Egipto",
+  "hint.wood-camp@Egypt": "Tu gente necesita madera. Pon un campamento de leñadores junto a un bosque ([ToWoodCamp]).",
   "notice.help.Hut@Egypt": "Construye una casa",
   "building.Hut@Egypt": "Casa",
   "building.BrickHouse@Egypt": "Villa",

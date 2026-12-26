@@ -62,7 +62,10 @@ internal sealed partial class CityPlanner
             foreach (var better in _people.Alike(old.Type).Reverse().Where(type => _people.Of(type).Reach > old.Kind.Reach && Knows(type)))
             {
                 var cost = _people.Of(better).Cost;
-                if (GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))
+                // Others can take the goods while people take the old one down, so somebody here must be able to bring more.
+                // A city gives a new camp to its woodcutters when the trees are gone, so the wood is no question.
+                if (GoodKinds.All.All(good => cost[good] == 0 || good == Good.Wood || IsWild(good) || HasMaker(good))
+                    && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))
                     && Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
                 {
                     return new Replace(entity.Id, better);

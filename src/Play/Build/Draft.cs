@@ -23,6 +23,9 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     private const int UsualField = 40;
     private const int LeastField = 16;
 
+    // The plots side by side in a field that the player draws.
+    private const int Across = 7;
+
     /// <summary>A road or a canal: many sites of one cell, and no front.</summary>
     public bool IsLine => Building.Kind is { Open: true, Deck: null };
 
@@ -127,7 +130,14 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
         var building = Leaning(Centered(world, type, start, turn), start, Toward(east, south, turn, lean));
         var goal = Cell.Of(spot);
         var length = Math.Max(Math.Abs(goal.C - building.Entrance.C), Math.Abs(goal.R - building.Entrance.R));
-        var count = Math.Clamp(length * 7, LeastField, Farms.MostCells);
+        var most = building.Kind.MostPlots;
+        var count = Math.Clamp(length * Across, LeastField, most);
+        if (length * Across > most)
+        {
+            // The field is as long as it can be. A line to a pointer far away would make it one plot wide.
+            var door = building.Entrance;
+            goal = new(door.C + ((goal.C - door.C) * most / (length * Across)), door.R + ((goal.R - door.R) * most / (length * Across)));
+        }
         return WithField(world, building, Farms.Suggest(world, building, count, goal));
     }
 

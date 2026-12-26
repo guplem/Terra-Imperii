@@ -47,7 +47,8 @@ public sealed class VillageTests
 
             // The stone brings water and bread, also with no quarry. A temple must wait for one.
             int Stones(BuildingType type) => Culture.PeopleOf(world, city).Of(type).Cost[Good.Stone];
-            // Rome begins with less: its free hands gather the small stones of the land.
+            // Rome begins with less. It has the stones of its first well, and free hands gather the others.
+            Assert.InRange(Stones(Culture.PeopleOf(world, city).First(Role.Water)), 1, Count(Good.Stone));
             Assert.InRange(Culture.PeopleOf(world, city).FoodChain.Append(Role.Water).Select(Culture.PeopleOf(world, city).First).Sum(Stones), 1, people == Civilization.Rome ? 24 : Count(Good.Stone));
             Assert.True(Stones(BuildingType.Temple) > Count(Good.Stone));
             Assert.Equal(0, Stones(BuildingType.Quarry));
