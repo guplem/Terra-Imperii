@@ -5,3 +5,9 @@
 | Before | After |
 | --- | --- |
 | ![A store: its fullest goods, its carriers with their load, before](a-store-its-fullest-goods-its-carriers-with-their-load-my3puv4l-before.webp) | ![A store: its fullest goods, its carriers with their load, after](a-store-its-fullest-goods-its-carriers-with-their-load-my3puv4l.webp) |
+
+**A workshop that waits: the line leads to the mill**
+
+| Before | After |
+| --- | --- |
+| ![A workshop that waits: the line leads to the mill, before](a-workshop-that-waits-the-line-leads-to-the-mill-my3pv3hd-before.webp) | ![A workshop that waits: the line leads to the mill, after](a-workshop-that-waits-the-line-leads-to-the-mill-my3pv3hd.webp) |
