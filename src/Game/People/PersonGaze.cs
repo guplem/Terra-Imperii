@@ -15,7 +15,7 @@ internal sealed partial class Person
 
     /// <summary>The movement leaves the head free. A person who sleeps, fights, eats, lifts or has a load beside the head keeps the head of the animation.</summary>
     public bool IsHeadFree => !_clip.Fights && !(OnShoulder && _to.Load != Load.None)
-        && (_to.IsAtWork || _to.Move is Move.Idle or Move.IdleFold or Move.Walk or Move.Pull or Move.HoldPoles or Move.Talk or Move.Sit);
+        && (_to.IsAtWork || _to.Move is Move.Idle or Move.IdleFold or Move.Walk or Move.Pull or Move.HoldPoles or Move.Lead or Move.HoldRope or Move.Talk or Move.Sit);
 
     /// <summary>The middle between the eyes, in metres, from the last picture.</summary>
     public Vector3 Eyes => Place + new Vector3(0, ((Joints[Bones.Head].Place is { Y: > 0 } head ? head.Y : 1.43f) + ClipLooks.Eyes.Y) * Scale, 0);

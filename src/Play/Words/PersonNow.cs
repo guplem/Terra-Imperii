@@ -101,7 +101,7 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         : world.TryGet<Building>(new(thing), out var building) && world.Has<Site>(new(thing)) ? texts["now.site", BuildingWords.Name(world, texts, building)]
         : building is not null ? BuildingWords.Name(world, texts, building)
         : world.TryGet<Pile>(new(thing), out var pile) ? texts["now.pile", texts[$"good.{pile.Good}"]]
-        : world.Has<Carrier>(new(thing)) ? texts["now.cart"]
+        : world.Has<Carrier>(new(thing)) ? CartWords.Name(world, texts, thing)
         : world.Has<Grave>(new(thing)) ? StoryWords.NameOn(world, texts, thing)
         : world.Has<Tree>(new(thing)) ? texts["tree"]
         : world.TryGet<Wild>(new(thing), out var wild) ? texts[$"wild.{wild.Type}"]

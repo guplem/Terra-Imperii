@@ -67,6 +67,14 @@ internal sealed partial class HerdView : Node3D
 
     public void Set(int index, AnimalView view) => _bodies[index].View = view;
 
+    /// <summary>The place of a thing on the body, such as a saddle, for the bone that carries it.</summary>
+    public Transform3D Seat(int index, int bone)
+    {
+        var (view, (shift, turn)) = (_bodies[index].View, _bodies[index].Moved(bone));
+        var body = new Transform3D(new Basis(Godot.Vector3.Up, view.Heading).Scaled(Godot.Vector3.One * view.Size), new(view.Place.X, view.Place.Y, view.Place.Z));
+        return body * new Transform3D(new Basis(new Quaternion(turn.X, turn.Y, turn.Z, turn.W)), new(shift.X, shift.Y, shift.Z));
+    }
+
     public override void _Process(double delta)
     {
         if (GetViewport().GetCamera3D() is not { } camera)

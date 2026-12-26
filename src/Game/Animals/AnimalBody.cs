@@ -70,6 +70,17 @@ internal sealed class AnimalBody
         }
     }
 
+    /// <summary>
+    /// How this bone moved from the rest pose, in the space of the animal: for a thing that is tied to it. It is of the last
+    /// picture, and before the first one the animal is at rest.
+    /// </summary>
+    public (Vector3 Shift, Quaternion Turn) Moved(int bone)
+    {
+        var joint = _joints[bone];
+        return _act is null ? (Vector3.Zero, Quaternion.Identity)
+            : (joint.Place - Vector3.Transform(Model.Rests[bone], joint.Turn) + new Vector3(0, (Place.Y - View.Place.Y) / View.Size, 0), joint.Turn);
+    }
+
     private int Bone(string leg, string part) => Model.Bone($"{leg[0]}{part}{leg[1]}");
 
     private void Read(float step)

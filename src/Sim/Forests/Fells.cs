@@ -61,7 +61,7 @@ public static class Fells
         }
         GoodsLog.Make(world, falling.City, Good.Wood, logs);
         var cell = Cell.Of(world.Get<Position>(entity));
-        if (IsUsed(world, cell))
+        if (IsUsed(world, cell) || world.All<Building>().Any(item => Transport.Yard.Clears(item.Component, cell)))
         {
             world.Destroy(entity);
         }
@@ -78,7 +78,7 @@ public static class Fells
 
     /// <summary>A new building takes its ground, and people take the young trees out of its yard. A road or a square has no yard.</summary>
     internal static void Clear(World world, Building building) =>
-        Clear(world, building.Covers, building.Kind.Open ? building.Covers : cell => IsNear(building, cell));
+        Clear(world, cell => Transport.Yard.Clears(building, cell), building.Kind.Open ? building.Covers : cell => IsNear(building, cell));
 
     /// <summary>A field takes this ground. People take the stumps and the young trees out.</summary>
     internal static void Clear(World world, Func<Cell, bool> covers) => Clear(world, covers, covers);

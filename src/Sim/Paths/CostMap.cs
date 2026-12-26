@@ -257,6 +257,10 @@ internal sealed partial class CostMap
             }
         }
         CloseSlants(next);
+        if (_travel == Travel.Wheels)
+        {
+            KeepAir(world, next, without);
+        }
         List<OldCost> changed = [];
         for (var i = 0; i < next.Length; i++)
         {
@@ -367,31 +371,5 @@ internal sealed partial class CostMap
             }
         }
         return false;
-    }
-
-    private static byte LandCost(Land land, int c, int r, Travel travel)
-    {
-        if (land.StepCost(c, r) == 0)
-        {
-            return 0;
-        }
-        var low = int.MaxValue;
-        var high = int.MinValue;
-        var wet = false;
-        for (var i = 0; i < 4; i++)
-        {
-            var (column, row) = (c + (i % 2), r + (i / 2));
-            var height = land.CornerHeight(column, row);
-            var water = land.CornerWater(column, row);
-            low = Math.Min(low, height);
-            high = Math.Max(high, height);
-            wet |= water != Land.NoWater && water > height;
-        }
-        if (travel == Travel.Wheels)
-        {
-            return wet || high - low > SteepestRoll ? (byte)0 : (byte)Math.Min(Highest, Rolling + ((high - low) * 20 / Land.CellSize));
-        }
-        // Each 10% of slope makes the walk one tenth slower.
-        return (byte)Math.Min(Highest, (wet ? Ford : Flat) + ((high - low) * 10 / Land.CellSize));
     }
 }

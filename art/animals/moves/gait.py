@@ -31,10 +31,12 @@ def wave(share, shift=0.0, turns=1):
     return float(np.sin(2 * np.pi * (share * turns + shift)))
 
 
-def walk(skeleton, name="Walk", seconds=1.45, stride=1.14, low=6.0, nod=3.5):
+def walk(skeleton, name="Walk", seconds=None, stride=1.14, low=6.0, nod=3.5):
     """Four single steps: left back, left front, right back, right front. Three or two feet always stand."""
     legs, tall = skeleton.m.legs, skeleton.tall
-    stride *= legs
+    pace, stands, high, long = skeleton.m.pace
+    seconds = seconds or pace
+    stride *= legs * long
     lands = {"HL": 0.0, "FL": 0.25, "HR": 0.5, "FR": 0.75}
 
     def at(t):
@@ -47,7 +49,7 @@ def walk(skeleton, name="Walk", seconds=1.45, stride=1.14, low=6.0, nod=3.5):
         }  # fmt: skip
         for leg in LEGS:
             front = leg[0] == "F"
-            foot = step(u - lands[leg], 0.63, stride, 0.085 if front else 0.070, 40 if front else 32, 62, reach=-0.01 if front else 0.0)
+            foot = step(u - lands[leg], stands, stride, (0.085 if front else 0.070) * high, 40 if front else 32, 62, reach=-0.01 if front else 0.0)
             n |= {f"{leg}.{key}": value for key, value in foot.items()}
             n[f"{leg}.x"] = -0.014 * (1 if leg[1] == "L" else -1)
         return build(skeleton, n)

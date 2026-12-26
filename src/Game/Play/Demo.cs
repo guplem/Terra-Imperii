@@ -24,6 +24,7 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
+/// `--scene=carts` adds a stable and heaps far away for its animals,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
@@ -78,7 +79,7 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "hamlet", "town", "crossing" or null.</param>
+    /// <param name="scene">"village", "hamlet", "carts", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
@@ -86,14 +87,14 @@ internal static partial class Demo
     {
         AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
-        if (scene is "village" or "hamlet" or "town")
+        if (scene is "village" or "hamlet" or "town" or "carts")
         {
             rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Type == BuildingType.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
         }
-        if (scene == "hamlet")
+        if (scene is "hamlet" or "carts")
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             Finish(rules);
@@ -105,6 +106,12 @@ internal static partial class Demo
             {
                 rules.Set(building, new Stock(Amounts.Of((Good.Wood, 3), (Good.Stone, 2), (Good.StoneAxe, 1), (Good.StonePick, 1), (Good.WoodSpade, 1), (Good.WoodFieldTools, 1), (Good.StoneFieldTools, 1))));
             }
+        }
+        if (scene == "carts")
+        {
+            DemoCarts.Order(rules, LeanOf(0));
+            Finish(rules);
+            DemoCarts.Fill(rules);
         }
         if (scene == "town")
         {

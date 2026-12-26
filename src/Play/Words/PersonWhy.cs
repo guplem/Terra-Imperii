@@ -76,6 +76,7 @@ public static class PersonWhy
         ErrandKind.Drink => OfBody(world, texts, needs => needs.Water, person, "thirsty"),
         ErrandKind.Sleep => texts[Clock.IsNight(world.Now) ? "why.night" : world.Has<Wound>(person) ? "why.wound" : "why.tired"],
         ErrandKind.Warm => texts[world.TryGet<Needs>(person, out var body) && body.Warmth > Chilly ? "why.Warm.more" : "why.Warm"],
+        ErrandKind.Park => texts[CartWords.Key(world, texts, "why.Park", new(errand.By))],
         _ => texts[$"why.{errand.Kind}"],
     };
 

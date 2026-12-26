@@ -377,7 +377,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
     // Somebody who turns back with a cart first goes around it. It stays apart, because its question about the ground is
     // new memory, and most walkers have no cart.
     private static Position? Turn(World world, Ways roads, Entity person, Entity cart, Position to, int cost) =>
-        Hitch.Around(world.Get<Position>(cart), world.Get<Position>(person), to, Carriers.Pace(world, person, cost), world.Get<Carrier>(cart).Kind.Pole, at => roads.Cost(world, Cell.Of(at)) > 0);
+        Hitch.Around(world.Get<Position>(cart), world.Get<Position>(person), to, Carriers.Pace(world, person, cost), world.Get<Carrier>(cart).Kind.Apart, at => roads.Cost(world, Cell.Of(at)) > 0);
 
     /// <summary>One step in a straight line. It is true at the end of the line.</summary>
     private static bool Step(World world, Entity person, Position to, int cost)

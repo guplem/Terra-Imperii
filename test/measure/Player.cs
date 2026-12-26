@@ -98,6 +98,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Market, Coins != 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
+            (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),
         ];
         // While the city has no stone for one thing, the player builds the next one that needs none.
         var stone = Pantry.Count(world, Ownership.FirstCity, Sim.Goods.Good.Stone);

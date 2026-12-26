@@ -57,7 +57,7 @@ public sealed partial class SmartClick
                 ? new(Answer.Carry, "order.carry", [new Send(person, new(ErrandKind.Haul, store.Id, 0, carrier.Load, carrier.Amount, cart.Id))])
                 : Response.No("order.no-store");
         }
-        return Rests.IsHome(world, cart, carrier) || !world.Has<Building>(new(carrier.Home))
+        return !Rests.IsAstray(world, _ways, cart, carrier) || !world.Has<Building>(new(carrier.Home))
             ? Go([person], carrier.Poles, Cell.Of(carrier.Poles))
             : new(Answer.Carry, "order.cart-home", [new Send(person, new(ErrandKind.Park, carrier.Home, By: cart.Id))]);
     }

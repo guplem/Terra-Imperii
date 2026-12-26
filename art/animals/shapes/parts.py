@@ -82,6 +82,36 @@ def mouth(beast, color=rgb("3A2823"), back=0.74, angle=58, front=0.975):
         beast.skin.patch(hole, head, FIXED, rgb("120C0B"))
 
 
+def head_place(points, beast):
+    """Where some points are on the head: `along` it from the poll (0) to the nose (1), `high` over its axis, and `near`,
+    which is 1 on the head and 0 away from it.
+    """
+    from_poll = points - beast.rest["Head"]
+    along = from_poll @ HEAD_WAY / beast.head_long
+    high = from_poll @ unit(np.array((0, -0.51, 0.86))) / beast.head_long
+    away = np.linalg.norm(from_poll - HEAD_WAY * np.clip(along, 0, 1)[:, None] * beast.head_long, axis=1) / beast.head_long
+    return along, high, np.clip((0.75 - away) / 0.30, 0, 1)
+
+
+def halter(beast, along=0.66, wide=0.085, color=rgb("4A2F22")):
+    """A leather band around the nose, and a strap on each cheek up to the ears. From far the coat paints it."""
+    if beast.level > 1:
+        return
+    head = lambda *_: {"Head": 1.0}  # noqa: E731
+    out = 0.006 * beast.tall
+    sides = beast.skin.by_level(14, 8)
+    rings = [[on_head(beast, a, 360 * i / sides, out)[0] for i in range(sides)] for a in (along - wide / 2, along + wide / 2)]
+    ahead = np.mean(rings[1], axis=0) - np.mean(rings[0], axis=0)
+    middle = np.mean(rings[0], axis=0)
+    flip = np.dot(np.cross(rings[0][1] - rings[0][0], ahead), rings[0][0] - middle) < 0
+    beast.skin.loft(rings, head, FIXED, color, flip=flip)
+    for sign in (1, -1):
+        rows = [[on_head(beast, a, (angle + edge) * sign, out)[0] for a, angle in zip(np.linspace(along, 0.04, 6), (100, 108, 116, 124, 132, 140))] for edge in (-7, 7)]
+        normal = on_head(beast, along, 100 * sign)[1]
+        turned = np.dot(np.cross(rows[0][1] - rows[0][0], rows[1][0] - rows[0][0]), normal) < 0
+        beast.skin.loft(rows, head, FIXED, color, closed=False, flip=turned)
+
+
 def ear(beast, long=0.195, wide=0.056, out=(0.84, 0.16, 0.60), inside=rgb("D9BFA2"), outside=rgb("8F6440"), tip=None, face=(0.62, -0.90, -0.10), outline=(0.46, 0.60, 1.0, 0.95, 0.52, 0.04)):
     """A leaf with a hollow. Its bone turns it. `tip` is another color at the end. `face` is the way that the hollow
     looks, on the left side, and `outline` are the half widths from the root to the end.

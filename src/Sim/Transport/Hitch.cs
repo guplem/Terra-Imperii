@@ -26,18 +26,57 @@ public static class Hitch
     public static Position Follow(Position wheels, Position leader, int pole) => Toward(leader, wheels, pole);
 
     /// <summary>
+    /// The same for a leader who walks beside the animal. The wheels roll straight on in the direction of the carrier, until
+    /// the leader has the old place beside it again.
+    /// </summary>
+    /// <param name="wheels">The place of the wheels before the step.</param>
+    /// <param name="from">The leader before the step.</param>
+    /// <param name="leader">The leader after it.</param>
+    /// <param name="kind">The row of the carrier.</param>
+    public static Position Follow(Position wheels, Position from, Position leader, CarrierKind kind)
+    {
+        if (kind.Side == 0)
+        {
+            return Follow(wheels, leader, kind.Pole);
+        }
+        var (x, z) = Way(wheels, from, kind);
+        long ux = leader.X - wheels.X, uz = leader.Z - wheels.Z;
+        long apart = kind.Apart;
+        var along = ((ux * x) + (uz * z)) / Unit;
+        var rest = (along * along) - (ux * ux) - (uz * uz) + (apart * apart);
+        var roll = rest <= 0 ? 0 : along - WholeMath.Root(rest);
+        return Toward(leader, new(wheels.X + (int)(x * roll / Unit), wheels.Z + (int)(z * roll / Unit)), kind.Apart);
+    }
+
+    /// <summary>A point of the carrier: so far before the wheels, and so far to the left.</summary>
+    public static Position At(Position wheels, Position leader, CarrierKind kind, int ahead, int left)
+    {
+        var (x, z) = Way(wheels, leader, kind);
+        return new(wheels.X + (int)(((x * ahead) + (z * left)) / Unit), wheels.Z + (int)(((z * ahead) - (x * left)) / Unit));
+    }
+
+    // The direction of the carrier, one unit long. The leader is always at the same place beside it.
+    private static (long X, long Z) Way(Position wheels, Position leader, CarrierKind kind)
+    {
+        long dx = leader.X - wheels.X, dz = leader.Z - wheels.Z;
+        var (x, z) = ((kind.Pole * dx) - (kind.Side * dz), (kind.Pole * dz) + (kind.Side * dx));
+        var length = Math.Max(1, WholeMath.Root((x * x) + (z * z)));
+        return (x * Unit / length, z * Unit / length);
+    }
+
+    /// <summary>
     /// The same, but the wheels go along a wall and not through its corner. A cart that hangs too far behind its leader
     /// comes free, because a bad corner must never hold it for ever.
     /// </summary>
-    public static Position Behind(World world, Ways roads, Position wheels, Position leader, int pole)
+    public static Position Behind(World world, Ways roads, Position wheels, Position from, Position leader, CarrierKind kind)
     {
-        var goal = Follow(wheels, leader, pole);
+        var goal = Follow(wheels, from, leader, kind);
         if (roads.IsOpenToWalls(world, Cell.Of(wheels), Cell.Of(goal), false) && !roads.IsBehindWall(world, wheels, goal))
         {
             return goal;
         }
         var place = Stride.Slide(world, roads, wheels, goal, false, false);
-        return Reach.Near(place, leader, pole * Loose / 100) ? place : goal;
+        return Reach.Near(place, leader, kind.Apart * Loose / 100) ? place : goal;
     }
 
     /// <summary>
