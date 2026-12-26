@@ -16,6 +16,10 @@ public static class Demolishing
     public static int Progress(World world, Entity building) =>
         world.Has<Demolition>(building) ? (int)(Done(world, building) * 1000L / Work(world, building)) : 0;
 
+    /// <summary>From 0 to <see cref="Construction.Whole"/>, in very small steps.</summary>
+    public static int Share(World world, Entity building) =>
+        world.Has<Demolition>(building) ? (int)(Done(world, building) * (long)Construction.Whole / Work(world, building)) : 0;
+
     /// <summary>
     /// The new building in the place of the old one. The entrance stays, so that the roads still fit.
     /// </summary>

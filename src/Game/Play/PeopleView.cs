@@ -267,7 +267,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         Transport.Porter? porter = led is null && pulls && _teams.TryGetValue(person.Id, out var team) ? Transport.Porter.Of(world, person, team, Moment) : null;
         var builder = _deckWays.Of(
-            person.Id, led is not null, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place, motion == Move.Idle, body.Motion == Move.Walk, step * speed);
+            person.Id, led is not null, motion == Move.Hammer ? doing?.Act.Target ?? 0 : 0, body.At ?? place, place, motion == Move.Idle, body.Motion == Move.Walk, HeightOf(person.Id) / Person.ModelHeight, step * speed);
         if (builder is { } figure)
         {
             (body.Shift, high, motion, pace, face) = (figure.Place - place, figure.High ?? land.FloorAt(figure.Place.X, figure.Place.Y), figure.Motion, figure.Pace, figure.Face);

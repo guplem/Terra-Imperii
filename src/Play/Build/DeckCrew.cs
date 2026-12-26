@@ -51,7 +51,6 @@ public sealed class DeckCrew
     }
 
     public DeckPlan Plan { get; }
-
     public IReadOnlyList<DeckItem> Items => Plan.Items;
 
     public IReadOnlyCollection<int> People => _people.Keys;
@@ -68,7 +67,7 @@ public sealed class DeckCrew
     public DeckBody At(int person)
     {
         var worker = _people[person];
-        return worker.Body with { Feet = worker.Feet };
+        return worker.Body with { Feet = worker.Feet + worker.Reach };
     }
 
     /// <summary>The seconds of the work that is left for the people who are here.</summary>
@@ -105,8 +104,8 @@ public sealed class DeckCrew
         return copy.IsDone ? (passed, true) : (last, false);
     }
 
-    /// <summary>Somebody comes to work, from a place on the bank or on the floor.</summary>
-    public void Join(int person, Vector2 feet)
+    /// <summary>Somebody comes to work, from a place on the bank or on the floor. The size is a part of the usual height.</summary>
+    public void Join(int person, Vector2 feet, float size = 1)
     {
         if (_people.TryGetValue(person, out var known))
         {
@@ -114,7 +113,7 @@ public sealed class DeckCrew
             known.Leaves = false;
             return;
         }
-        _people[person] = new() { Number = person, Feet = feet };
+        _people[person] = new() { Number = person, Size = size, Feet = feet };
         _left = null;
     }
 
@@ -226,7 +225,8 @@ public sealed class DeckCrew
         var (haul, index, job, own) = _of[item];
         if (job is not null && _state.At[job.Number] > 0)
         {
-            return _state.At[job.Number] >= job.Seconds ? Plan.Rest(item) : job.PoseAt(own, _state.At[job.Number]);
+            return _state.At[job.Number] >= job.Seconds ? Plan.Rest(item)
+                : DeckHold.Lower(job.PoseAt(own, _state.At[job.Number]), _people.GetValueOrDefault(_state.Holder[job.Number])?.Size ?? 1);
         }
         return _state.IsOut(haul) ? haul.PoseAt(index, _state.At[haul.Number]) : null;
     }
@@ -281,6 +281,7 @@ public sealed class DeckCrew
         foreach (var (person, worker) in _people.ToArray())
         {
             Move(person, worker, worker.Leaves ? real : work);
+            worker.Stretch(worker.Leaves ? real : work);
         }
 
         // Somebody left the work, and now each one waits for that piece: the last one takes the own piece back.
@@ -323,7 +324,7 @@ public sealed class DeckCrew
                     worker.Go(new(0, Bank), _hasPiles);
                     continue;
                 }
-                job = _state.Next(worker);
+                job = _state.Next(worker, _people.Values);
                 if (job is null)
                 {
                     var spot = Rest(person, worker);
@@ -385,7 +386,7 @@ public sealed class DeckCrew
 
     // A person with no job waits too, when there is no other one.
     private bool IsStuck(DeckWorker worker) => !worker.IsOnTheWay && !worker.Returns
-        && (worker.Job is { } job ? !_state.CanGoOn(job) : !worker.Leaves && _state.Next(worker) is null);
+        && (worker.Job is { } job ? !_state.CanGoOn(job) : !worker.Leaves && _state.Next(worker, _people.Values) is null);
 
     // A place where nobody works now: near the end of the floor, before the load, or on the bank.
     private Vector2 Rest(int person, DeckWorker worker)

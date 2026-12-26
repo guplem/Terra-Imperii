@@ -55,8 +55,9 @@ internal sealed class DeckWays(CityView city)
     /// <param name="rules">The place in the rules.</param>
     /// <param name="waits">The person does nothing now in the rules.</param>
     /// <param name="walked">The body walked in the last picture.</param>
+    /// <param name="size">The height of the body, as a part of the usual one.</param>
     /// <param name="seconds">The time since the last picture, or 0 in a pause.</param>
-    public DeckFigure? Of(int person, bool isLed, int target, Vector2 at, Vector2 rules, bool waits, bool walked, float seconds)
+    public DeckFigure? Of(int person, bool isLed, int target, Vector2 at, Vector2 rules, bool waits, bool walked, float size, float seconds)
     {
         if (isLed)
         {
@@ -75,7 +76,7 @@ internal sealed class DeckWays(CityView city)
             }
             _on[person] = bridge;
             _trails.Remove(person);
-            bridge.Join(person, at);
+            bridge.Join(person, at, size);
         }
         else if (!_on.TryGetValue(person, out bridge))
         {

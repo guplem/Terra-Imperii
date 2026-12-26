@@ -77,13 +77,16 @@ internal sealed class DeckState
     }
 
     /// <summary>The first job that nobody has and that this person can begin.</summary>
-    public DeckJob? Next(DeckWorker worker)
+    /// <param name="worker">The person.</param>
+    /// <param name="people">All people here. A child takes a log only when no grown person is here.</param>
+    public DeckJob? Next(DeckWorker worker, IEnumerable<DeckWorker> people)
     {
+        var onlyLight = worker.IsSmall && people.Any(other => !other.IsSmall && !other.Leaves);
         var jobs = _plan.Jobs;
         for (var i = 0; i < jobs.Count; i++)
         {
             var job = jobs[_isDown ? jobs.Count - 1 - i : i];
-            if (!IsDone[job.Number] && Holder[job.Number] == 0 && IsFree(job, worker))
+            if (!IsDone[job.Number] && Holder[job.Number] == 0 && !(onlyLight && job.IsHeavy) && IsFree(job, worker))
             {
                 return job;
             }
