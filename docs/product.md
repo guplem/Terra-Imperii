@@ -145,7 +145,10 @@ A job has a target. The target is a place or another entity. [P]
 ## From the hut to the rich city
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
-- For now, the 24 logs and 24 stones of the start pay for a wood camp, a quarry, a well, a mill and a bakery. A neighbor begins with the same. [A] (#305)
+- Rome begins with three huts of mud and straw, an open shelter and a small field. The goods of the start pay for the first small buildings, and all else comes from the hands: straw, small stones and logs. A neighbor of the same people begins with the same. Each people has its own first goods. [A] (#340)
+- The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
+- The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
+- A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
 - The goals do not stop at a site that only waits. The quarry comes directly after the well, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)

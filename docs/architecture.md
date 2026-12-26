@@ -332,9 +332,10 @@ What the parts do:
 **Each building has a role, a stage and its materials.** They are columns of its row:
 
 - **`Role`** says what it is for the city, such as `Home`, `Store` or `Farm`. The rules, the texts and the planner of the computer cities ask for the role: `building.Role`, `people.All(role)` and `people.First(role)`. So a role can have many buildings, and a second farm is only a row. `RoleTests` refuses a rule that names one building.
-- **`Stage`** is a label from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village and the goals use the simplest one, and a computer city takes the best one that it can pay.
+- **`Stage`** is a label from 1 to 5. In Rome: straw and mud, timber and clay, brick, cut stone and iron, the rich city. It opens nothing. It only puts the simplest building of a role first. The first village, the first page of the menu and the goals use the simplest one, and a computer city takes the best one that it can pay.
 - **`Cost`** has the materials. The people must make each good of it, or `PeopleTests` fails.
-- A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres.
+- A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres. A farm has `MostPlots`. A store has `ShelfLimit`, and `BuildersShelfLimit` for the goods of the builders.
+- The goods of the start are no part of a row. `PeopleKind.Start` has them, for the store and for each first home.
 
 **One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. It needs a role of its own. Only a farm can have another crop, and then it does not count for the food.
 
@@ -386,7 +387,7 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
 
 - **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(Role.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
-- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces only its homes: a simple temple stays \*.
+- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces its homes, and a building by one with a larger `Reach`, such as a shrine by a temple. The other old buildings stay \*.
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
 - **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.

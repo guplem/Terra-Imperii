@@ -4,8 +4,7 @@ key Space
 view shore:0 34 25 42
 wait 1
 key B
-key Tab
-key A
+key X
 expect mode:Placing
 drag shore:0 shore:1
 expect mode:Normal

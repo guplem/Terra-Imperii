@@ -3,13 +3,13 @@
 view ground:80,15 120 0 60
 wait 1
 key B
-key Tab
 key R
 expect mode:Placing
 drag bank:114,30 ground:62,24
 expect mode:Normal
 until site:Canal:5 5
 key B
+key Tab
 key R
 drag ground:75,-14 ground:75,12
 until site:Road:5 5

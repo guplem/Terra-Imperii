@@ -15,6 +15,6 @@ key Esc
 key B
 key E
 wait 1
-click place:Well:10,-10
+click place:DugWell:10,-10
 key Space
-until site:Well 5
+until site:DugWell 5

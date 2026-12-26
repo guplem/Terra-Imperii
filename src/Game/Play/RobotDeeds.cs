@@ -56,7 +56,7 @@ internal sealed partial class Robot
         "whole" => Part(play.Deeds.IsOpen ? "Deeds" : "PointerWords") is { } plate && GetViewport().GetVisibleRect().Encloses(plate.GetGlobalRect()),
         "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
-        "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Enum.Parse<BuildingType>(parts[1]),
+        "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Meant(parts[1]),
         "locked" => (play.HoldOf(play.Selection.Items[0]) == JobHold.Fixed) == (number > 0),
         _ => null,
     };
@@ -73,5 +73,13 @@ internal sealed partial class Robot
         var said = play.Foreseen is { Deed: var deed } ? $"{deed.Title}. {deed.Result}" : "";
         GD.Print($"ROBOT   the pointer says: {said}");
         return said.Contains(words, StringComparison.Ordinal);
+    }
+
+    // `Store` is also the shelter of a young city, until it has a store.
+    private BuildingType Meant(string name)
+    {
+        var type = Enum.Parse<BuildingType>(name);
+        var ours = play.World.Ours<Building>().Select(item => item.Component).ToArray();
+        return ours.Any(building => building.Type == type) ? type : ours.FirstOrDefault(building => building.Role == BuildingKinds.RoleOf(type))?.Type ?? type;
     }
 }

@@ -19,6 +19,7 @@ expect part:GoodBread
 key Esc
 look place:Bakery:30,40
 key B
+key Tab
 move button:X
 wait 1
 expect part:Tip

@@ -74,16 +74,16 @@ internal sealed class Player(bool isGood)
         var camps = buildings.Count(item => item.Building.Role == Role.Wood && _woods.HasTree(world, item.Entity));
         (BuildingType Type, bool IsMissing)[] wishes =
         [
-            (isTown ? BuildingType.WoodCamp : BuildingType.ChoppingPlace, camps < 1 + (people / 40)),
+            (isTown ? BuildingType.WoodCamp : BuildingType.ChoppingPlace, camps < (isTown ? 2 : 1) + (people / 40)),
             (BuildingType.GatherersCamp, All(Role.Gather) == 0),
             (isTown ? BuildingType.Well : BuildingType.DugWell, All(Role.Water) < 1 + (people / 30)),
             (BuildingType.Quarry, Has(BuildingType.Quarry) == 0),
-            (isTown ? BuildingType.Farm : BuildingType.FieldChest, All(Role.Farm) < 1 + (people / 18)),
+            (isTown ? BuildingType.Farm : BuildingType.FieldChest, (isTown ? Soil.Farms(Culture.PeopleOf(world), buildings.Select(item => item.Building)) : All(Role.Farm)) < 1 + (people / 18)),
             (BuildingType.Mill, Has(BuildingType.Mill) < 1 + (people / 90)),
             (BuildingType.Bakery, Has(BuildingType.Bakery) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
-            (BuildingType.Store, All(Role.Store) < 1 + (people / 45)),
+            (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),

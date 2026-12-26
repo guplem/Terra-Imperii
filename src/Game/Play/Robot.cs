@@ -347,7 +347,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
-                return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
+                return Door(world.Ours<Building>().Where(item => item.Component.Type == Meant(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
             case "shore":
@@ -373,7 +373,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case var who when who is "small-child" or "told" or "grave" || Who(who) is not null:
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
-                var type = Enum.Parse<BuildingType>(parts[0]);
+                var type = Meant(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
     }

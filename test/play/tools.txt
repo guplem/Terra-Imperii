@@ -8,7 +8,7 @@ expect leading
 wait 1.2
 walk my-tree 1.1
 expect offer:Chop
-walk door:Store 0.5
+walk door:Shelter 0.5
 until offer:Take:StoneAxe 5
 key E
 until hands:StoneAxe 5

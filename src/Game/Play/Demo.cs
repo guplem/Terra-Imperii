@@ -42,7 +42,7 @@ internal static partial class Demo
 
     // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
     private static readonly Amounts Saved = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
+        (Good.Wood, 40), (Good.Straw, 30), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
 
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
@@ -92,9 +92,9 @@ internal static partial class Demo
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             Finish(rules);
-            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store))
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Role == Role.Store))
             {
-                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 100), (Good.Stone, 60), (Good.Grain, 100), (Good.Bread, 100), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 80), (Good.Stone, 60), (Good.Grain, 30), (Good.Bread, 30), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
             }
             foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.ToolBench))
             {
