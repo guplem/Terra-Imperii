@@ -5,3 +5,9 @@
 | Before | After |
 | --- | --- |
 | ![The page of a new game, before](the-page-of-a-new-game-my481q9x-before.webp) | ![The page of a new game, after](the-page-of-a-new-game-my481q9x.webp) |
+
+**The options**
+
+| Before | After |
+| --- | --- |
+| ![The options, before](the-options-my481xro-before.webp) | ![The options, after](the-options-my481xro.webp) |
