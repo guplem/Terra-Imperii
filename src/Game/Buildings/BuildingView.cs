@@ -194,6 +194,9 @@ internal sealed partial class BuildingView : Node3D
     public void BecomeGhost(Color answer)
     {
         Show(1000);
+
+        // Its paint does not ask where the room ends. It is not in the scene yet, so no light knows it.
+        _body.Layers = _interior.Layers = 1;
         foreach (var part in GetChildren().OfType<MeshInstance3D>())
         {
             part.Visible = part == _body || part == _roof || part == _base;
