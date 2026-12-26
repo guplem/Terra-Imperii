@@ -163,6 +163,16 @@ public enum Load : byte
     StoneBasket,
     Straw,
 
+    /// <summary>The basket of a home keeper on the way to the store.</summary>
+    EmptyBasket,
+
+    /// <summary>The same basket with bread, leaves and berries.</summary>
+    HomeFood,
+    HomeGrain,
+
+    /// <summary>The same basket with firewood and food.</summary>
+    HomeWood,
+
     /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
     LongInArms,
 

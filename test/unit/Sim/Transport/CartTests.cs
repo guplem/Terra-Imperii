@@ -159,6 +159,7 @@ public sealed partial class CartTests
     {
         var (town, store, cart, _) = Yard();
         var home = town.Building(BuildingType.Hut, 40, 10, 0, (Good.Bread, 20), (Good.Wood, 10));
+        town.Building(BuildingType.Well, 34, 14);
         var person = town.Settler(12, 36);
         town.World.Set(person, new Resident(home.Id));
         town.Until(() => State(town, cart).Amount == 8, 2_000);

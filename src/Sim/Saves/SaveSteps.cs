@@ -200,6 +200,9 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Orders.PlaceBuilding", "Slant", null);
             Add(saved, "Terra.Sim.Orders.PlaceFarm", "Slant", null);
         },
+
+        // 32: a walk for the home has a list of goods. Before, each walk had one good.
+        saved => Add(saved, "Terra.Sim.Work.Errand", "List", null),
     ];
 
     // Not each old save has the kind.

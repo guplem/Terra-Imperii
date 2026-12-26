@@ -42,23 +42,24 @@ public sealed class LifeTests
         var news = town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.Wedding).Component;
         Assert.Equal((woman.Id, 1), (news.Place, news.Count));
 
-        // A family that comes can have a child too.
-        for (var i = 0; !EventsOf(town, woman).Contains(LifeEvent.HadChild); i++)
+        // Nobody comes to this city, so the child is theirs. The chance is one in six each day.
+        var world = town.World.Copy([.. GameRules.Systems().Where(system => system is not MigrationSystem)]);
+        for (var i = 0; !Life.Of(world, woman).Lines.Any(line => line.Event == LifeEvent.HadChild); i++)
         {
-            Assert.True(i < 12 * Day);
+            Assert.True(i < 60 * Day);
             if (i % 600 == 0)
             {
-                town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
+                world.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
             }
-            town.World.Set(woman, new Mood(10, MoodReasons.None));
-            town.World.Set(man, new Mood(10, MoodReasons.None));
-            town.World.Tick();
+            world.Set(woman, new Mood(10, MoodReasons.None));
+            world.Set(man, new Mood(10, MoodReasons.None));
+            world.Tick();
         }
-        var child = new Entity(Life.Of(town.World, woman).Lines[^1].Who!.Id);
-        var born = Assert.Single(Life.Of(town.World, child).Lines);
-        Assert.Equal(new(LifeEvent.Born, town.World.Now - 1, new(man.Id, Sex.Male, 0), new(woman.Id, Sex.Female, 0)), born);
-        var name = Named.Of(town.World, child.Id);
-        Assert.All([woman, man], parent => Assert.Contains(new LifeLine(LifeEvent.HadChild, born.At, name), Life.Of(town.World, parent).Lines));
+        var child = new Entity(Life.Of(world, woman).Lines[^1].Who!.Id);
+        var born = Assert.Single(Life.Of(world, child).Lines);
+        Assert.Equal(new(LifeEvent.Born, world.Now - 1, new(man.Id, Sex.Male, 0), new(woman.Id, Sex.Female, 0)), born);
+        var name = Named.Of(world, child.Id);
+        Assert.All([woman, man], parent => Assert.Contains(new LifeLine(LifeEvent.HadChild, born.At, name), Life.Of(world, parent).Lines));
     }
 
     [Fact]

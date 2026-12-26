@@ -96,7 +96,7 @@ internal sealed partial class SelectionPanel
             ? string.Join(" · ", new[]
             {
                 PersonWords.BestSkill(World, id) is { Level: >= SomeSkill } best ? Texts["work.skill", Texts[$"skill.{best.Skill}"], best.Level / 10] : "",
-                Carriers.Led(World, entity) is null ? Texts["hands.weight", World.Get<Hands>(entity).Weight, Body.MostWeight(citizen, World.Now)] : "",
+                Carriers.Led(World, entity) is null ? Texts["hands.weight", World.Get<Hands>(entity).Weight + Terra.Sim.Homes.Basket.WeightOf(Terra.Sim.Homes.Basket.Of(World, entity)), Body.MostWeight(citizen, World.Now)] : "",
             }.Where(part => part.Length > 0)) : "");
         TipLayer.For(body, () => World.TryGet<Citizen>(entity, out var citizen)
             ? new(Texts["body"], Texts["body.values", citizen.Strength, citizen.Speed, citizen.Fitness, Body.MostWeight(citizen, World.Now)], Texts[PersonWords.BestSkill(World, id)?.Skill == Skill.Fighting ? "skill.help.Fighting" : "skill.help"])

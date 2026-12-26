@@ -55,6 +55,9 @@ public enum ErrandKind : byte
     /// <summary>Go to a grave and stand there for a moment.</summary>
     Mourn,
 
+    /// <summary>The keeper of a home fetches several goods for the family in one basket.</summary>
+    Fetch,
+
     // For the body, and not for the work.
 
     /// <summary>Take food at one place and eat it.</summary>
@@ -85,7 +88,10 @@ public enum ErrandKind : byte
 /// <param name="By">For a haul: the cart that carries the goods, or 0 for the hands. With no From, the goods are on the cart already.</param>
 public sealed record Errand(ErrandKind Kind, int To, int From = 0, Good Good = Good.None, int Amount = 0, int By = 0)
 {
+    /// <summary>For a walk with the basket: all goods of it. <see cref="Good"/> is the one that started the walk.</summary>
+    public Amounts? List { get; init; }
+
     // The text of the state hash. It names the cart only when there is one, so work by hand has the same hash as before.
     public override string ToString() =>
-        $"Errand {{ Kind = {Kind}, To = {To}, From = {From}, Good = {Good}, Amount = {Amount}{(By == 0 ? "" : $", By = {By}")} }}";
+        $"Errand {{ Kind = {Kind}, To = {To}, From = {From}, Good = {Good}, Amount = {Amount}{(By == 0 ? "" : $", By = {By}")}{(List is null ? "" : $", List = {List}")} }}";
 }

@@ -144,6 +144,9 @@ internal static class OrderFormat
             case StopAsking stop:
                 Start(to, 35, stop.Place, (int)stop.Good, stop.IsBring ? 1 : 0);
                 break;
+            case ChooseKeeper keeper:
+                Start(to, 36, keeper.Home, keeper.Person);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -189,6 +192,7 @@ internal static class OrderFormat
             33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
             34 => new AskFor(from.Int(), Known<Good>(from), Known<AskForm>(from), from.Int()),
             35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
+            36 => new ChooseKeeper(from.Int(), from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

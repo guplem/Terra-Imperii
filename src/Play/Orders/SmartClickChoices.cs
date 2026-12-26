@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -30,6 +31,7 @@ public sealed partial class SmartClick
     public const int MostChoices = 6;
     public const string First = "first";
     public const string AlwaysKey = "always";
+    public const string KeepKey = "keep";
     public const string TakeKey = "take";
     public const string PutKey = "put";
     public const string WaitKey = "wait";
@@ -70,6 +72,11 @@ public sealed partial class SmartClick
             {
                 var pile = world.Get<Pile>(entity);
                 choices.Add(new("home", Bring(selected, new(thing, pile.Good, pile.Amount), home.Id)));
+            }
+            if (HomeWords.IsHome(world, thing) && adults.Where(id => FamilyWords.HomeOf(world, id) == thing).ToArray() is [var keeper, ..] own
+                && !own.Any(id => KeeperWords.Of(world, thing) == id && KeeperWords.IsChosen(world, thing)))
+            {
+                choices.Add(new(KeepKey, new(Answer.Work, "order.keep-home", [new ChooseKeeper(thing, keeper)])));
             }
             if (Offers(thing).Count > 0)
             {
