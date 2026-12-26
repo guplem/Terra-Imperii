@@ -59,3 +59,9 @@
 | Before | After |
 | --- | --- |
 | ![The first huts on a slope, before](the-first-huts-on-a-slope-my4wiu1k-before.webp) | ![The first huts on a slope, after](the-first-huts-on-a-slope-my4wiu1k.webp) |
+
+**A building site on a slope: the scaffold stands on the land**
+
+| Before | After |
+| --- | --- |
+| ![A building site on a slope: the scaffold stands on the land, before](a-building-site-on-a-slope-the-scaffold-stands-on-the-land-my4xpi1k-before.webp) | ![A building site on a slope: the scaffold stands on the land, after](a-building-site-on-a-slope-the-scaffold-stands-on-the-land-my4xpi1k.webp) |
