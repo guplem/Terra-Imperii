@@ -212,8 +212,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
             "doing" => At(parts[1]).Any(),
-            // The selected person does this now, such as `does:Eat`.
-            "does" => play.Selection.Items is [var one] && At(parts[1]).Any(entity => entity.Id == one),
+            "does" => play.Selection.Items is [var one] && At(parts[1]).Any(entity => entity.Id == one), // `does:Eat`: the selected person
             // So many people look at the goods of a market now.
             "guests" => At(nameof(Deed.Browse)).Count() >= number,
             "parent" => Parents().Any(),
