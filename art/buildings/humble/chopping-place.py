@@ -123,7 +123,7 @@ def _chop(b):
 def _things(b, i):
     # A dry bed of leaves for the noon rest, a bag of hide, and wood for the fire in the corner.
     i.lump(-1.75, 1.45, 0.02, (1.25, 1.0, 0.16), p.OLD, sides=9, rough=0.14)
-    i.box(-1.75, 1.5, 0.12, 0.8, 0.6, 0.06, p.HIDE, bevel=0.03, jitter=0.04)
+    i.box(-1.75, 1.5, 0.14, 0.8, 0.6, 0.085, p.HIDE, bevel=0.03, jitter=0.04)
     i.lathe(-2.35, 0.55, 1.2, [(0.05, 0), (0.13, 0.08), (0.11, 0.24), (0.04, 0.32)], p.HIDE, sides=7)
     i.box(-0.75, 1.25, 0.02, 0.5, 1.05, 0.03, p.OLD, bevel=0.0)
     for k in range(4):

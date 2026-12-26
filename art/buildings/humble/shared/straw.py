@@ -22,9 +22,10 @@ def _soft_noise(r, count):
 class Roof:
     """A round roof over a room with soft corners. The ridge lies along x, and it hangs a little in its middle."""
 
-    def __init__(self, part, wide, deep, z, rise, eave=0.5, ridge=0.36, points=42, layers=5, sag=0.08, y=0.0, power=0.6):
+    def __init__(self, part, wide, deep, z, rise, eave=0.5, ridge=0.36, points=42, layers=5, sag=0.08, y=0.0, power=0.6, brow=0.0):
         self.part, self.wide, self.deep, self.z, self.rise, self.y = part, wide, deep, z, rise, y
         self.eave, self.ridge, self.points, self.layers, self.sag, self.power = eave, wide * ridge, points, layers, sag, power
+        self.brow = brow  # the straw rises over the door, like a brow over an eye
         self.low = z - eave * rise / deep * 0.8
         r = part.rng
         self.waves = [(r.uniform(0.02, 0.05), k, r.uniform(0, 6.28)) for k in (2, 3, 5)]
@@ -42,7 +43,8 @@ class Roof:
         full = 0.13 * math.sin(math.pi * t) * self.rise
         wave = self._wave(a) * (1 - t)
         hang = -self.sag * math.cos(min(1.0, abs(px * half_x) / max(0.1, self.ridge)) * math.pi / 2) * t
-        return Vector((px * half_x * (1 + wave * 0.3), self.y + py * half_y * (1 + wave * 0.3), self.low + (self.z + self.rise - self.low) * t + full + wave + hang))
+        brow = self.brow * (1 - t) ** 2 * math.exp(-((px * half_x / 0.8) ** 2)) if sa < 0 else 0.0
+        return Vector((px * half_x * (1 + wave * 0.3), self.y + py * half_y * (1 + wave * 0.3), self.low + (self.z + self.rise - self.low) * t + full + wave + hang + brow))
 
     def draw(self):
         part, r, n = self.part, self.part.rng, self.points

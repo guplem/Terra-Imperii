@@ -31,7 +31,10 @@ internal sealed class Player(bool isGood)
     private const int Reserve = 6;
 
     private static readonly BuildingType[] FirstWishes =
-        [BuildingType.WoodCamp, BuildingType.Well, BuildingType.Mill, BuildingType.Bakery, BuildingType.Quarry];
+        [BuildingType.ChoppingPlace, BuildingType.GatherersCamp, BuildingType.DugWell, BuildingType.Mill, BuildingType.Bakery, BuildingType.Quarry];
+
+    // A village is small, and then its places get larger.
+    private const int TownPeople = 22;
 
     // The school teaches what opens these, in this order.
     private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.Temple];
@@ -61,31 +64,35 @@ internal sealed class Player(bool isGood)
     private BuildingType? Good(World world, IReadOnlyList<(Entity Entity, Building Building)> buildings, int people)
     {
         int Has(BuildingType type) => buildings.Count(item => item.Building.Type == type);
+        int All(Role role) => buildings.Count(item => item.Building.Role == role);
+        var isTown = people >= TownPeople;
         if (buildings.Any(item => !Storage.IsReady(world, item.Entity)))
         {
             return null;
         }
         var beds = buildings.Sum(item => item.Building.Kind.Home?.Beds ?? 0);
-        var camps = buildings.Count(item => item.Building.Type == BuildingType.WoodCamp && _woods.HasTree(world, item.Entity));
+        var camps = buildings.Count(item => item.Building.Role == Role.Wood && _woods.HasTree(world, item.Entity));
         (BuildingType Type, bool IsMissing)[] wishes =
         [
-            (BuildingType.WoodCamp, camps < 1 + (people / 40)),
-            (BuildingType.Well, Has(BuildingType.Well) < 1 + (people / 30)),
+            (isTown ? BuildingType.WoodCamp : BuildingType.ChoppingPlace, camps < 1 + (people / 40)),
+            (BuildingType.GatherersCamp, All(Role.Gather) == 0),
+            (isTown ? BuildingType.Well : BuildingType.DugWell, All(Role.Water) < 1 + (people / 30)),
             (BuildingType.Quarry, Has(BuildingType.Quarry) == 0),
-            (BuildingType.Farm, Has(BuildingType.Farm) < 1 + (people / 18)),
+            (isTown ? BuildingType.Farm : BuildingType.FieldChest, All(Role.Farm) < 1 + (people / 18)),
             (BuildingType.Mill, Has(BuildingType.Mill) < 1 + (people / 90)),
             (BuildingType.Bakery, Has(BuildingType.Bakery) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
-            (BuildingType.Store, Has(BuildingType.Store) < 1 + (people / 45)),
+            (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
+            (BuildingType.Store, All(Role.Store) < 1 + (people / 45)),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
         ];
-        // While the city has no stone for one thing, the player builds the next one that needs none.
-        var stone = Pantry.Count(world, Ownership.FirstCity, Sim.Goods.Good.Stone);
+        // While the city has no stone or straw for one thing, the player builds the next one that needs none.
+        bool HasAllBut(Amounts cost) => GoodKinds.All.All(good => good == Sim.Goods.Good.Wood || cost[good] == 0 || Pantry.Count(world, Ownership.FirstCity, good) >= cost[good]);
         Amounts Cost(BuildingType type) => Culture.PeopleOf(world).Of(type).Cost;
-        var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type) && Cost(item.Type)[Sim.Goods.Good.Stone] <= stone
+        var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type) && HasAllBut(Cost(item.Type))
             && KnowledgeRules.Lacks(world, item.Type) is null);
         return next.IsMissing && Pantry.Wood(world) >= Cost(next.Type)[Sim.Goods.Good.Wood] + Reserve ? next.Type : null;
     }
@@ -100,7 +107,7 @@ internal sealed class Player(bool isGood)
                 return type;
             }
         }
-        return people > 30 && Has(BuildingType.Farm) < 2 ? BuildingType.Farm
+        return people > 30 && Has(BuildingType.Farm) < 1 ? BuildingType.Farm
             : Has(BuildingType.Hut) < MostHuts ? BuildingType.Hut
             : null;
     }
@@ -111,18 +118,21 @@ internal sealed class Player(bool isGood)
         var place = type switch
         {
             BuildingType.Quarry => Quarry(world, middle),
-            BuildingType.WoodCamp => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
+            BuildingType.WoodCamp or BuildingType.ChoppingPlace => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
             _ => GrownCity.Find(world, middle, type),
         };
         if (place is null)
         {
             return false;
         }
-        OrderSystem.Give(world, type == BuildingType.Farm
-            ? new PlaceFarm(place.Column, place.Row, place.Turn, Farms.Suggest(world, place, FieldCells), place.Type)
+        OrderSystem.Give(world, BuildingKinds.RoleOf(type) == Role.Farm
+            ? new PlaceFarm(place.Column, place.Row, place.Turn, Farms.Suggest(world, place, CellsOf(type)), place.Type)
             : new PlaceBuilding(type, place.Column, place.Row, place.Turn));
-        return type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField;
+        return BuildingKinds.RoleOf(type) != Role.Farm || Farms.Suggest(world, place, CellsOf(type)).Count >= LeastField;
     }
+
+    // Two people work a small field.
+    private static int CellsOf(BuildingType type) => type == BuildingType.FieldChest ? FieldCells / 2 : FieldCells;
 
     // A person looks for the nearest group of trees, and not for one tree.
     private static Cell? Forest(World world, Cell middle)

@@ -122,7 +122,7 @@ internal sealed class CityPlanner
             return;
         }
         var effort = _prospect.FoodDays < _plans.MoreFoodBelow ? Effort.More : Effort.Normal;
-        foreach (var type in _people.FoodChain.Append(Role.Water).SelectMany(_people.All).Where(type => (_people.MakesFood(type) || BuildingKinds.RoleOf(type) == Role.Water) && _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
+        foreach (var type in _people.FoodChain.Append(Role.Water).Select(_people.First).Where(type => _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
         {
             OrderSystem.Give(_world, new ChooseEffort(type, effort), 0, _city);
         }

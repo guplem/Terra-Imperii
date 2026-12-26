@@ -24,6 +24,7 @@ const names = all.filter(
 );
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
+  ...["humble/hut", "humble/field", "humble/chopping-place", "humble/well", "humble/shrine"],
   ...["egypt/house", "egypt/market", "egypt/well"],
   ...["celts/house", "celts/well"],
   ...["carthage/house", "carthage/market"],
@@ -36,7 +37,7 @@ const small = [
   ...["aksum/hut", "aksum/town-house", "aksum/tusk-camp"],
 ];
 const roomless = [
-  ...["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
+  ...["well", "humble/well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
   ...["aksum/reservoir", "maya/reservoir"],
 ];
 const withRooms = names.filter((name) => !roomless.includes(name));
@@ -44,7 +45,7 @@ const markersOf = (name: string): Model["markers"] =>
   readModel(readFileSync(join(models, `${name}.glb`))).markers;
 const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
 const sleepers: Record<string, number> = {
-  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
+  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2, "humble/hut": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
   ...{ "carthage/house": 2, "carthage/mansion": 3 },
   ...{ "greece/house": 2, "greece/porch-house": 3 },
@@ -69,7 +70,7 @@ const people: Record<string, number> = {
   theater: 44,
   "training-ground": 14,
   // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
-  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9 },
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9, "humble/shrine": 9 },
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.

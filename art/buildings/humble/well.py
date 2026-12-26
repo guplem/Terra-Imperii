@@ -21,7 +21,7 @@ def build(m):
     _around(b)
     m.marker("Door", 0, -2.6, 0, 180)
     m.work((0, -1.25, 0.03, 180), (1.6, -1.35, 0.03, 200))
-    m.marker("Store", -1.55, -1.35, 0.03)
+    m.marker("Store", -0.85, -1.75, 0.03)
     m.marker("Corner1", -2.15, -2.15, 0)
     m.marker("Corner2", 2.15, 2.15, 0)
     m.marker("StockWater_8x1x1_bend138", 0, 0, 0.03)
@@ -98,7 +98,7 @@ def _hat(part):
 def _around(b):
     # A flat stone to stand on, a hollow trunk for the animals, and grass where the water falls.
     b.lump(0, -1.22, -0.05, (0.95, 0.6, 0.11), p.FIELD_STONE, sides=8, rough=0.1)
-    with b.placed(-0.1, 1.72, 0, turn=4):
+    with b.placed(-1.82, -0.5, 0, turn=94, scale=0.8):
         b.bar([(-0.85, 0, 0.17), (0.85, 0, 0.17)], 0.2, c.BARK, sides=9)
         b.face([(-0.72, -0.12, 0.372), (0.72, -0.12, 0.372), (0.72, 0.12, 0.372), (-0.72, 0.12, 0.372)], c.WATER)
         for y in (-0.135, 0.135):
@@ -106,7 +106,7 @@ def _around(b):
         for x in (-0.76, 0.76):
             b.box(x, 0, 0.3, 0.08, 0.26, 0.1, c.PALE_WOOD, bevel=0.0)
     r = b.rng
-    for x, y in ((-1.75, 1.35), (1.7, 1.45), (1.95, 0.75), (-1.95, 0.6)):
+    for x, y in ((-1.75, 1.35), (1.7, 1.45), (1.95, 0.75), (0.3, 1.9)):
         for _ in range(5):
             u, v = x + r.uniform(-0.14, 0.14), y + r.uniform(-0.14, 0.14)
             b.rod((u, v, 0), (u + r.uniform(-0.12, 0.12), v + r.uniform(-0.12, 0.12), r.uniform(0.25, 0.5)), 0.03, c.LEAF, sides=3, radius_b=0.004)

@@ -21,6 +21,8 @@ internal static class Doors
         [(BuildingType.BrickHouse, Civilization.Rome)] = -2_080,
         [(BuildingType.Sheepfold, Civilization.Rome)] = 90,
         [(BuildingType.Weaver, Civilization.Rome)] = -2_250,
+        [(BuildingType.Shelter, Civilization.Rome)] = 1_000,
+        [(BuildingType.ChoppingPlace, Civilization.Rome)] = -200,
         [(BuildingType.Hut, Civilization.Egypt)] = 290,
         [(BuildingType.WoodCamp, Civilization.Egypt)] = 450,
         [(BuildingType.Quarry, Civilization.Egypt)] = 320,

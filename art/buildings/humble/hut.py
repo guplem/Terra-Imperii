@@ -6,19 +6,20 @@ from kit import furniture, palette as c, props, stages
 
 from shared import mud, palette as p, sticks, straw, yard
 
-W, D, H = 2.62, 2.12, 2.16
+W, D, H = 2.72, 2.24, 2.24
 GATE = 1.1
+ROUND = 0.45  # the beds need the corners
 COUNT = 24
 
 
 def wall(part):
-    line = mud.Wall(part, W, D, H, count=COUNT, gate=GATE).line
+    line = mud.Wall(part, W, D, H, count=COUNT, power=ROUND, gate=GATE).line
     holes = [(0, 0, 0.0, 1.98, "gate"), *((side, side, 1.12, 1.58, "window") for side in (mud.side_at(line, W, 0.2), mud.side_at(line, -W, 0.2)))]
-    return mud.Wall(part, W, D, H, count=COUNT, gate=GATE, holes=holes)
+    return mud.Wall(part, W, D, H, count=COUNT, power=ROUND, gate=GATE, holes=holes)
 
 
 def roof(part):
-    return straw.Roof(part, W, D, H + 0.1, 1.85, eave=0.62, ridge=0.34)
+    return straw.Roof(part, W, D, H + 0.1, 1.85, eave=0.56, ridge=0.34, brow=0.3)
 
 
 def build(m):
@@ -50,10 +51,12 @@ def build(m):
     m.marker("Seat1", -0.9, -1.35, 0.05, 148.5)
     m.marker("Seat2", 1.05, -1.3, 0.05, 217.2)
     m.marker("StockWood_2x1x4_posts", -3.3, -0.918, 0, 90)
-    m.marker("StockBread_1x1x2_each12", -1.55, -1.1, 0.05)
+    m.marker("StockBread_1x1x2_each12", -1.55, -1.15, 0.05)
     m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
-    m.marker("StockBerries_1x1x1_each7", 0.62, 0.68, 0.05)
+    m.marker("StockBerries_1x1x1_each7", 0.5, 0.68, 0.05)
     m.marker("StockGreens_1x1x1_each7", -0.55, 0.68, 0.05)
+    m.marker("SiteWood_3x1x2", 1.7, -5.25, 0)
+    m.marker("SiteStraw_2x1x3", -1.5, -4.95, 0)
     _site(m.stages)
 
 
@@ -78,11 +81,11 @@ def _door(b):
     sticks.branch(b, (-0.86, y - 0.02, 2.04), (0.88, y - 0.01, 2.07), 0.08, bend=0.012, thin=0.9, sides=7)
     for s in (-1, 1):
         sticks.tie(b, (s * 0.6, y, 2.0), (0.4 * s, 0, 1), 0.105)
-    # The hide is pulled to the side, so the way is free.
-    columns = [(-0.5 + k * 0.075, -0.045 if k % 2 else 0.035) for k in range(6)]
+    # By day it is tied back beside the door, so the way is free.
+    columns = [(-0.5 - k * 0.075, -0.045 if k % 2 else 0.035) for k in range(6)]
     rows = [(1.96, 1.0), (1.4, 0.95), (0.8, 0.8), (0.24, 0.98)]
-    grid = [[(-0.5 + (x + 0.5) * wide, y + 0.06 + out, z + (0.05 if k % 3 == 1 else 0) * (z < 1)) for k, (x, out) in enumerate(columns)] for z, wide in rows]
-    b.sheet([row[::-1] for row in grid], lambda r, k: p.HIDE[(k + r // 2) % 3])
+    grid = [[(-0.74 + (x + 0.5) * wide, y - 0.13 + out - 0.1 * (z < 0.5), z + (0.05 if k % 3 == 1 else 0) * (z < 1)) for k, (x, out) in enumerate(columns)] for z, wide in rows]
+    b.sheet(grid, lambda r, k: p.HIDE[(k + r // 2) % 3])
     # A flat stone for the feet.
     b.lump(0, -D - 0.24, -0.05, (1.15, 0.62, 0.13), p.FIELD_STONE, sides=8, rough=0.1)
 
@@ -99,9 +102,9 @@ def _signs(b, walls):
 
 def _torch(part):
     """A stick with straw and fat at its end. It leans in the ground beside the door."""
-    sticks.branch(part, (1.16, -D - 0.62, -0.05), (1.2, -D - 0.55, 1.5), 0.04, c.WOOD, bend=0.03, sides=5)
-    part.lathe(1.2, -D - 0.55, 1.45, [(0.045, 0), (0.075, 0.08), (0.06, 0.2)], c.SOOT, sides=6)
-    part.light(1.2, -D - 0.55, 1.64)
+    sticks.branch(part, (1.12, -D - 0.42, -0.05), (1.12, -D - 0.2, 1.5), 0.04, c.WOOD, bend=0.03, sides=5)
+    part.lathe(1.12, -D - 0.2, 1.45, [(0.045, 0), (0.075, 0.08), (0.06, 0.2)], c.SOOT, sides=6)
+    part.light(1.12, -D - 0.2, 1.64)
 
 
 def _yard(b):
@@ -152,7 +155,7 @@ def _room(i):
 def _site(parts):
     """First the marks and the pit with the mud, then woven sticks with the first mud, then the poles of the roof."""
     one, two, three = parts
-    line = [(q.x, q.y) for q in mud.outline(W, D, 14)]
+    line = [(q.x, q.y) for q in mud.outline(W, D, 14, ROUND)]
     stages.marked(one, -W, -D, W, D, pile=False)
     for x, y in line[1:]:
         one.lathe(x, y, 0.02, [(0.24, 0), (0.18, 0.09), (0.1, 0.09), (0.08, 0.02)], c.EARTH[0], sides=7, smooth=False)

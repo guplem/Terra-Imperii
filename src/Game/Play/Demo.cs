@@ -42,7 +42,7 @@ internal static partial class Demo
 
     // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
     private static readonly Amounts Saved = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
+        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
 
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
@@ -83,7 +83,7 @@ internal static partial class Demo
         var rules = world.Copy(GameRules.Systems());
         if (scene is "village" or "hamlet" or "town")
         {
-            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Type == BuildingType.Store).Entity, new Stock(Saved));
+            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();

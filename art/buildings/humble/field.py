@@ -8,11 +8,11 @@ from shared import palette as p, sticks, straw, yard
 
 X, Y = 0.55, 1.1  # the middle of the chest
 W, D = 1.12, 0.82
-H = 1.75
+H = 2.1
 
 
 def roof(part):
-    return straw.Roof(part, 1.25, 0.9, H + 0.1, 0.95, eave=0.36, ridge=0.5, points=32, layers=3, power=0.5, sag=0.05)
+    return straw.Roof(part, 1.25, 0.9, H + 0.1, 0.95, eave=0.36, ridge=0.5, points=32, layers=3, power=0.5, sag=0.05, brow=0.12)
 
 
 def build(m):
@@ -22,7 +22,7 @@ def build(m):
     with m.roof.placed(X, Y, 0):
         thatch = roof(m.roof)
         thatch.draw()
-        thatch.ropes((40, 140, 270))
+        thatch.ropes((35, 145, 212, 328))
     _chest(b, m.interior)
     _plough(b)
     _scarecrow(b)
