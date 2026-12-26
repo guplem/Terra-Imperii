@@ -43,7 +43,16 @@ public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnl
         }
 
         // A price in a sentence is long. Here the goods are signs.
-        GoodSign[] lacks = name == "site-waits" ? [.. Signs(texts, SiteWords.Lacks(world, entity, SiteWords.There(world)))] : [];
+        GoodSign[] lacks = [];
+        if (name == "site-waits")
+        {
+            var there = SiteWords.There(world);
+            var goods = SiteWords.Lacks(world, entity, there);
+            lacks = [.. Signs(texts, goods)];
+
+            // The city can have the goods for an older site. Then "the city lacks them" would be false.
+            key = GoodKinds.All.Any(good => goods[good] > 0 && SiteWords.IsBehind(world, entity, good, there, goods)) ? "brief.site-behind" : key;
+        }
         var (helper, missing) = HelperOf(world, entity, name);
         object[] values = missing == Good.None ? state.Values : [texts[$"good.{missing}"]];
         return new(new Saying(key, values).In(texts), Waits.Contains(name) ? Level.Low : Level.Good, helper, lacks);

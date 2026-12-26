@@ -89,7 +89,6 @@ internal sealed partial class SelectionPanel : MarblePlate
         {
             _shape = shape;
             _live.Clear();
-            _mind.Clear();
             Style.Clear(this);
             AddChild(WithCommands(items.Count switch { 0 => Followed(), 1 => One(items[0]), _ => Many(_play.Selection) }));
         }
