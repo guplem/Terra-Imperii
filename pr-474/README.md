@@ -11,3 +11,7 @@
 | Before | After |
 | --- | --- |
 | ![The options, before](the-options-my481xro-before.webp) | ![The options, after](the-options-my481xro.webp) |
+
+**The achievements of a city**
+
+![The achievements of a city](the-achievements-of-a-city-my4824iv.webp)
