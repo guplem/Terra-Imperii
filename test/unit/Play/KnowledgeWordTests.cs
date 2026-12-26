@@ -208,7 +208,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((-1, false), (goals.Current, goals.IsOver));
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         goals.Update(_town.World);
-        Assert.Equal("Your city needs this too: Market (B, Tab, then E).", Goals.Words(_town.World, English, goals.Current));
+        Assert.Equal("Your city needs this too: Market (B, twice Tab, then E).", Goals.Words(_town.World, English, goals.Current));
         KnowledgeRules.Teach(_town.World, [Piece.Arch]);
         Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
 

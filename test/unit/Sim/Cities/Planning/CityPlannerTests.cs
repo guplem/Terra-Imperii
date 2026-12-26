@@ -79,8 +79,8 @@ public sealed class CityPlannerTests
     public void A_city_saves_its_stone_for_the_wish_on_top()
     {
         var town = Town((Good.Wood, 60), (Good.Stone, 20));
-        // Without a quarry, nobody would ever bring the rest.
-        Assert.Equal(BuildingType.Store, Placed(town, Plans(Shelves, Temple)).Type);
+        // Without a quarry, nobody would ever bring the rest. So the gods get a shrine.
+        Assert.Equal(BuildingType.Shrine, Placed(town, Plans(Shelves, Temple)).Type);
         town.Building(BuildingType.Quarry, 60, 20);
         Assert.Empty(Decide(town, Plans(Shelves, Temple)));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
@@ -177,16 +177,16 @@ public sealed class CityPlannerTests
         var plans = With([], moreFood: 500);
         var hungry = Decide(Town((Good.Bread, 1)), plans).Cast<ChooseEffort>().ToArray();
         Assert.All(hungry, order => Assert.Equal(Effort.More, order.Effort));
-        Assert.Contains(hungry, order => order.Type == BuildingType.Farm);
+        Assert.Contains(hungry, order => BuildingKinds.RoleOf(order.Type) == Role.Farm);
         Assert.Empty(Decide(Town((Good.Bread, 80)), plans));
     }
 
     [Fact]
     public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
     {
-        // The temple needs 30 stones, and the house 12.
-        Assert.Empty(Improve(40, LateTemple));
-        Assert.IsType<Replace>(Assert.Single(Improve(44, LateTemple)));
+        // The first holy place is a shrine. It needs 4 stones, and the house 12.
+        Assert.Empty(Improve(14, LateTemple));
+        Assert.IsType<Replace>(Assert.Single(Improve(16, LateTemple)));
         Assert.IsType<Replace>(Assert.Single(Improve(14)));
 
         static Order[] Improve(int stone, params Wish[] wishes)
@@ -369,7 +369,7 @@ public sealed class CityPlannerTests
             town.Tree(40, 70);
         }
         var orders = Decide(town, Plans(new Wish(Role.Store, 50) { PeopleForOne = 1 }, Beds)).OfType<PlaceBuilding>().Select(order => order.Type);
-        Assert.Equal(hasTree ? [] : [BuildingType.Hut], orders);
+        Assert.Equal(hasTree ? [] : [BuildingType.Shelter], orders);
         Assert.Equal(hasTree, town.World.TryGet<CityPlan>(town.World.All<Land>()[0].Entity, out var plan) && plan.IsSaving && plan.Goal == BuildingType.Store);
     }
 

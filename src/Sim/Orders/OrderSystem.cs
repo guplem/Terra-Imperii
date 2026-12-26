@@ -129,7 +129,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
-        StartDuty duty => Duties.Start(world, new(duty.Person), duty),
+        StartDuty duty => Duties.Start(world, new(duty.Person), duty, ways),
         EndDuty duty => Duties.End(world, new(duty.Person)),
         GiveIn give => Raids.GiveIn(world, give.City, city),
         Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),

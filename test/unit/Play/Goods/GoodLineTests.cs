@@ -57,7 +57,7 @@ public sealed class GoodLineTests
     // The menu shows one line: the price with its work, and then what comes out.
     [Theory]
     [InlineData(BuildingType.Bakery, ": Wood 6, Stone 8 > Bread")]
-    [InlineData(BuildingType.Hut, ": Wood 8")]
+    [InlineData(BuildingType.Hut, ": Wood 6, Straw 6")]
     public void The_tip_of_the_menu_has_the_price_and_the_product_in_one_line(BuildingType type, string signs)
     {
         var offer = GoodLines.Offer(English, Kind(type), 1, Amounts.Empty);

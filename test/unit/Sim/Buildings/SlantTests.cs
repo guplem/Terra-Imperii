@@ -101,6 +101,7 @@ public sealed partial class SlantTests
             var hut = At(BuildingType.Hut, new(60_250, 60_500), degrees);
             town.Order(new PlaceBuilding(hut.Type, hut.Column, hut.Row, hut.Turn, Slant: hut.Slant));
             Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 60);
+            Piles.Drop(town.World, SmallTown.At(18, 20), Good.Straw, 60);
             var people = Enumerable.Range(0, 4).Select(i => town.Person(22 + i, 22)).ToArray();
             town.Until(() => town.World.All<Building>().Count == 1 && !town.World.Has<Site>(town.World.All<Building>()[0].Entity), 20_000);
             var home = town.World.All<Building>()[0].Entity;

@@ -7,6 +7,7 @@ wins off
 wait 1
 speed 1
 key B
+key Tab
 key A
 look place:WoodCamp:0,60
 shift-click place:WoodCamp:0,60
@@ -20,24 +21,28 @@ back
 until menu:0 10
 view ground:0,10 60 0 60
 key B
+key Tab
 key D
 look place:Farm:30,30
 drag place:Farm:30,30 740,420
 back
 until menu:0 10
 key B
+key Tab
 key D
 look place:Farm:-40,30
 drag place:Farm:-40,30 740,420
 back
 until menu:0 10
 key B
+key Tab
 key D
 look place:Farm:0,-40
 drag place:Farm:0,-40 740,420
 back
 until menu:0 10
 key B
+key Tab
 key D
 look place:Farm:50,0
 drag place:Farm:50,0 740,420
@@ -107,6 +112,7 @@ pass 14000
 speed 1
 view ground:0,10 90 0 60
 key B
+key Tab
 key A
 look place:WoodCamp:0,74
 shift-click place:WoodCamp:0,74
@@ -150,6 +156,7 @@ speed 400
 pass 7000
 speed 1
 key B
+key Tab
 key A
 look place:WoodCamp:35,60
 shift-click place:WoodCamp:35,60

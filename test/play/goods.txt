@@ -14,11 +14,14 @@ expect part:Tip
 look Store
 click Store
 expect part:GoodStone
+look Hut
+wait 1
 click Hut
 expect part:GoodBread
 key Esc
 look place:Bakery:30,40
 key B
+key Tab
 move button:X
 wait 1
 expect part:Tip

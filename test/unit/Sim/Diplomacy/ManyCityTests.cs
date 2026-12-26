@@ -20,7 +20,7 @@ namespace Terra.Sim.Tests.Diplomacy;
 public sealed partial class ManyCityTests
 {
     private const int Day = Calendar.TicksPerDay;
-    private static readonly (Good, int)[] Fed = [(Good.Bread, 100), (Good.Wood, 60)];
+    private static readonly (Good, int)[] Fed = [(Good.Bread, 100), (Good.Wood, 60), (Good.Straw, 30)];
 
     [GeneratedRegex(@"(?:All<City>\(\)|Ownership\.Cities\([\w.]+\))(?:\.Skip\(1\))?(?:\s*\[|\s*is \[|[^;{}]*\.(?:First|Single|Last)(?:OrDefault)?\()")]
     private static partial Regex OnlyOne();

@@ -36,7 +36,7 @@
     <PropertyGroup>
       <WithBuildings>$(IntermediateOutputPath)BuildingKinds.g.cs</WithBuildings>
       <Buildings>%23nullable enable%0A$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/../../../src/Sim/Buildings/BuildingKinds.cs'))</Buildings>
-      <Buildings>$([System.Text.RegularExpressions.Regex]::Replace($(Buildings), '(enum BuildingType : byte\s*\{[^}]*)\}', '$1    FieldChest,%0A    Shelter,%0A    TimberHouse,%0A}'))</Buildings>
+      <Buildings>$([System.Text.RegularExpressions.Regex]::Replace($(Buildings), '(enum BuildingType : byte\s*\{[^}]*)\}', '$1    SmallFarm,%0A    SmallStore,%0A    TimberHouse,%0A}'))</Buildings>
       <Buildings>$([System.Text.RegularExpressions.Regex]::Replace($(Buildings), '(?m)(BuildingKind\[\] Kinds =[\s\S]*?)^    \]', '$1        $(NewFarm)%0A        $(NewStore)%0A        $(NewHome)%0A    ]'))</Buildings>
     </PropertyGroup>
     <WriteLinesToFile File="$(WithBuildings)" Lines="$([MSBuild]::Escape($(Buildings)))" Overwrite="true" WriteOnlyWhenDifferent="true" />

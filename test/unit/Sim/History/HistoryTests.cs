@@ -35,7 +35,7 @@ public sealed class HistoryTests
     [Fact]
     public void Two_years_of_a_city_are_exactly_what_somebody_counted_each_tick()
     {
-        var (town, _) = Hamlet(6, 5, (Good.Bread, 60), (Good.Grain, 40), (Good.Wood, 60), (Good.Stone, 20), (Good.StoneAxe, 14), (Good.StonePick, 14), (Good.StoneFieldTools, 14));
+        var (town, _) = Hamlet(6, 5, (Good.Bread, 60), (Good.Grain, 40), (Good.Wood, 60), (Good.Straw, 12), (Good.Stone, 20), (Good.StoneAxe, 14), (Good.StonePick, 14), (Good.StoneFieldTools, 14));
         var world = town.World;
         town.Farm(12, 20, 60);
         town.Building(BuildingType.Mill, 38, 24);

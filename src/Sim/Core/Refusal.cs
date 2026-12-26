@@ -102,6 +102,9 @@ public enum Refusal : byte
     /// <summary>Only a person with empty hands swims. See <c>Sim.Swimming</c>.</summary>
     TooHeavyToSwim,
 
+    /// <summary>A soldier needs a way on foot, or food and home are out of reach.</summary>
+    NoWay,
+
     /// <summary>Nobody can work or rest in deep water.</summary>
     InDeepWater,
 

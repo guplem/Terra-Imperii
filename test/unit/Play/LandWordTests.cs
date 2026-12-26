@@ -100,7 +100,7 @@ public sealed class LandWordTests
     }
 
     [Theory]
-    [InlineData(14, "1 home is far from water. Build a well near them")]
+    [InlineData(14, "1 home is far from water. Dig a well near them")]
     [InlineData(150, "1 home is far from water. No well finds water near them. Build the next homes nearer to water")]
     public void Nobody_advises_a_well_where_it_finds_nothing(int column, string words)
     {

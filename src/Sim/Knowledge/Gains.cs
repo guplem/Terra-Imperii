@@ -57,6 +57,8 @@ public static class Gains
     /// </summary>
     public static int Shown(Gain gain, int percent, Civilization people)
     {
+        // A text says "a store" and "a farm", so it means the usual ones and not a shelter or a small field.
+        BuildingKind Best(Role role) => PeopleKinds.Of(people) is var kind && kind.All(role) is [.., var last] ? kind.Of(last) : First(role);
         BuildingKind First(Role role) => PeopleKinds.Of(people).Of(PeopleKinds.Of(people).First(role));
 
         // Another people can make the good in another place. When nobody makes it, the shared row is the measure.
@@ -73,8 +75,8 @@ public static class Gains
             Gain.Grinding => (DayOfWork, Making(Good.Flour, Role.Mill).Work),
             Gain.Water => (DayOfWork, Making(Good.Water, Role.Water).Work),
             Gain.Bread => (Making(Good.Bread, Role.Kitchen).Amount, 1),
-            Gain.Shelves => (First(Role.Store).ShelfLimit, 1),
-            Gain.Barn => (First(Role.Farm).OutputLimit, 1),
+            Gain.Shelves => (Best(Role.Store).ShelfLimit, 1),
+            Gain.Barn => (Best(Role.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
             Gain.Lessons => (DayOfWork * Schools.Seats, First(Role.School).Recipe!.Work),
             Gain.FieldToolLife or Gain.ToolLife => (GoodKinds.Of(gain == Gain.ToolLife ? Good.StoneAxe : Good.StoneFieldTools).Tool!.Days, 1),

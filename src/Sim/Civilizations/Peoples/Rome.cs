@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Transport;
 
@@ -7,8 +8,15 @@ namespace Terra.Sim.Civilizations.Peoples;
 internal static class Rome
 {
     public static readonly PeopleKind Kind = new(
-        [
-            BuildingType.Hut,
+        new()
+        {
+            // Mud, straw and a few poles.
+            { BuildingType.Hut, shared => shared with { Cost = Amounts.Of((Good.Wood, 6), (Good.Straw, 6)) } },
+            BuildingType.Shelter,
+            BuildingType.FieldChest,
+            BuildingType.ChoppingPlace,
+            BuildingType.DugWell,
+            BuildingType.Shrine,
             BuildingType.Store,
             BuildingType.WoodCamp,
             BuildingType.Quarry,
@@ -29,12 +37,19 @@ internal static class Rome
             BuildingType.GatherersCamp,
             BuildingType.ToolBench,
             BuildingType.Stable,
-        ],
+        },
 
         // Towns that were neighbors of Rome.
         ["Gabii", "Tibur", "Veii", "Falerii", "Praeneste", "Lavinium", "Ardea", "Caere"],
         RomanBook.Rows,
         CarrierType.HandCart,
         CarrierType.Donkey,
-        CarrierType.OxCart);
+        CarrierType.OxCart)
+    {
+        // Some loaves lie in the homes, because the shelter is small.
+        Start = new(Amounts.Of((Good.Wood, 16), (Good.Straw, 12), (Good.Stone, 6), (Good.Grain, 24), (Good.Bread, 30), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)))
+        {
+            InEachHome = Amounts.Of((Good.Bread, 10)),
+        },
+    };
 }

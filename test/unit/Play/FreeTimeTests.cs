@@ -64,7 +64,7 @@ public sealed class FreeTimeTests
     }
 
     [Theory]
-    [InlineData(Deed.Pray, "Prays in the temple")]
+    [InlineData(Deed.Pray, "Prays to the gods")]
     [InlineData(Deed.Talk, "Talks with the neighbors")]
     public void A_led_person_has_the_same_words(Deed deed, string words)
     {

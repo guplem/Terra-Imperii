@@ -86,9 +86,9 @@ public sealed class DeedWordTests
     [Fact]
     public void A_site_says_how_many_build_and_how_many_carry()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20), (Good.Straw, 6));
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4))));
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4), (Good.Straw, 2))));
         Assert.Equal(("Build: Hut", "Builds: 1. Carry: 2"), Read(People(3), site));
         Assert.Equal("Builds until the work or the goods end", Ask(People(1), site).Result);
     }

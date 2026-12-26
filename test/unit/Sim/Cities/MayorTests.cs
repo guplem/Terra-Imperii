@@ -39,7 +39,7 @@ public sealed class MayorTests
     }
 
     private static int Camps(World world, int city) =>
-        Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.WoodCamp);
+        Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Wood);
 
     [Fact]
     public void A_mayor_leads_the_first_city_only_when_somebody_asks_for_it()
@@ -206,7 +206,7 @@ public sealed class MayorTests
     }
 
     private static int Farms(World world, int city) =>
-        Ownership.All<Building>(world, city).Count(item => item.Component.Type == BuildingType.Farm);
+        Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Farm);
 
     [Fact]
     public void The_names_of_the_versions_are_different() =>

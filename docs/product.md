@@ -145,8 +145,11 @@ A job has a target. The target is a place or another entity. [P]
 ## From the hut to the rich city
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
-- For now, the 24 logs and 24 stones of the start pay for a wood camp, a quarry, a well, a mill and a bakery. A neighbor begins with the same. [A] (#305)
-- The goals do not stop at a site that only waits. The quarry comes directly after the well, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
+- Rome begins with three huts of mud and straw, an open shelter and a small field. The goods of the start pay for the first small buildings, and all else comes from the hands: straw, small stones and logs. A neighbor of the same people begins with the same. Each people has its own first goods. [A] (#340)
+- The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
+- The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
+- A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
+- The goals do not stop at a site that only waits. The quarry comes directly after the first small buildings, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
@@ -164,7 +167,7 @@ A job has a target. The target is a place or another entity. [P]
 - A long canal gets a spade, because bare hands are slow. Nobody trades tools: a people without stone buys the stone. The tool of a person whom the player leads never breaks. [A] (#338)
 - Small stones are for tools, and people can gather them by hand. Large blocks for a temple need another quarry. [P] (#330, #344)
 - The land gives berries and wild apples, wild food of the spring (leaves, roots and eggs), straw and small stones. The player sees them, and one click sends somebody. Bushes give fruit each year, grass grows again in a day, and stones do not come back. [A] (#330)
-- The gatherers' camp has two people who bring what the city lacks most. No goal asks for it. Without a camp, free people gather only for a site that waits, or when there is almost no food. Wood for the winter comes first. [A] (#330)
+- The gatherers' camp has two people who bring what the city lacks most. The first goal of Rome asks for it, because its huts need straw. Without a camp, free people gather only for a site that waits, or when there is almost no food. Wood for the winter comes first. [A] (#330)
 - Until people cut blocks, the quarry gives small stones. [A] (#330, #344)
 - People melt metal, and make tools and weapons of it in a forge. [P] Ore lies far from the start. [A] (#356)
 - People hunt, and better weapons hunt better. They keep pigs and cattle, and can tame the animals that allow it. [P] Hunters always leave a pair. [A] (#343, #350)
@@ -453,7 +456,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - A tool or a weapon goes on the back of a swimmer. Nobody swims with a shield or a cart, and a child younger than 8 does not swim. [A]
 - A swim is four times slower than a walk on grass. A person swims for a work or a need when the way around is about 100 m longer or more, and only up to 24 m of water. In winter the way around must be much longer. [A]
 - Nobody drowns. A person who has nothing to do in the water goes to the bank. [A]
-- Nobody fights in deep water, but the water protects nobody. A soldier swims on to the bank before a fight. With no shield, an order leads a soldier over a river with no ford. From the bank, stones and long arms meet a swimmer, and other soldiers wait at the edge. [A]
+- Nobody fights in deep water, but the water protects nobody. A soldier swims on to the bank before a fight. An order needs a way on foot, because the food and the bed are on the other side. If there is none, the game says so, and nobody goes. Where a ford is far, a soldier with no shield swims as a short cut. A patrol takes the ford, because it goes for ever. From the bank, stones and long arms meet a swimmer, and other soldiers wait at the edge. [A]
 - After a ford the legs are wet, and after a swim the whole body. It dries in some hours, slower in winter and five times faster at the fire of the home. In winter wet clothes take warmth, but alone they never kill. [A]
 - The work needs a way on foot, because goods must come back. A place that only a swimmer reaches gives a warning before the player builds there. [A]
 - The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. Only grown people build it, because a log is as long as three children. A child can bring boards. [A]

@@ -13,7 +13,7 @@ aim wheels
 choose TakePoles
 key E
 until pulls 5
-walk door:Store 1
+walk door:Shelter 1
 choose Take:Stone
 key E
 until on-cart:Stone 5

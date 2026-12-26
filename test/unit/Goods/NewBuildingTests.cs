@@ -29,14 +29,14 @@ public sealed class NewBuildingTests
 
     static NewBuildingTests()
     {
-        PeopleKinds.Add(Builders, People(_ => true));
-        PeopleKinds.Add(Beginners, People(type => type is not (BuildingType.Farm or BuildingType.Store or BuildingType.Hut or BuildingType.BrickHouse)));
+        PeopleKinds.Add(Builders, People(type => type is not (BuildingType.FieldChest or BuildingType.Shelter)));
+        PeopleKinds.Add(Beginners, People(type => type is not (BuildingType.FieldChest or BuildingType.Shelter or BuildingType.Farm or BuildingType.Store or BuildingType.Hut or BuildingType.BrickHouse)));
     }
 
     private static PeopleKind People(Func<BuildingType, bool> knows)
     {
         BuildingList all = [];
-        foreach (var type in Rome.Kind.Buildings.Concat([BuildingType.FieldChest, BuildingType.Shelter, BuildingType.TimberHouse]).Where(knows))
+        foreach (var type in Rome.Kind.Buildings.Concat([BuildingType.SmallFarm, BuildingType.SmallStore, BuildingType.TimberHouse]).Where(knows))
         {
             all.Add(type);
         }
@@ -48,17 +48,17 @@ public sealed class NewBuildingTests
     {
         var people = PeopleKinds.Of(Builders);
         Assert.Equal([BuildingType.Hut, BuildingType.TimberHouse, BuildingType.BrickHouse], people.All(Role.Home));
-        Assert.Equal([BuildingType.FieldChest, BuildingType.Farm], people.All(Role.Farm));
-        Assert.Equal((BuildingType.Shelter, BuildingType.FieldChest), (people.First(Role.Store), people.First(Role.Farm)));
+        Assert.Equal([BuildingType.SmallFarm, BuildingType.Farm], people.All(Role.Farm));
+        Assert.Equal((BuildingType.SmallStore, BuildingType.SmallFarm), (people.First(Role.Store), people.First(Role.Farm)));
         Assert.Equal([Role.Farm, Role.Mill, Role.Kitchen], people.FoodChain);
     }
 
     [Fact]
     public void A_computer_city_begins_with_the_simple_buildings_and_grows_with_the_better_ones()
     {
-        var (world, city) = Play(Builders, 3);
+        var (world, city) = Play(Builders, 4);
         Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
-        Assert.True(Count(world, city, BuildingType.FieldChest) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
+        Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);
         Assert.True(Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { Beds: >= 6 })
             .Any(item => world.Has<Household>(item.Entity)), "Nobody lives in a better home.");
@@ -70,7 +70,7 @@ public sealed class NewBuildingTests
         var (world, city) = Play(Beginners, 2);
         Assert.True(Ownership.All<Needs>(world, city).Count > 15);
         Assert.True(Count(world, city, BuildingType.TimberHouse) > 3);
-        Assert.Contains(Ownership.All<Building>(world, city), item => item.Component.Type == BuildingType.Shelter && Storage.IsStore(world, item.Entity));
+        Assert.Contains(Ownership.All<Building>(world, city), item => item.Component.Type == BuildingType.SmallStore && Storage.IsStore(world, item.Entity));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class NewBuildingTests
         Culture.Settle(town.World, Builders);
         town.Order(new ChooseEffort(BuildingType.Farm, Effort.More));
         town.Run(1);
-        Assert.Equal(Effort.More, Efforts.Of(town.World, Ownership.FirstCity, BuildingType.FieldChest));
+        Assert.Equal(Effort.More, Efforts.Of(town.World, Ownership.FirstCity, BuildingType.SmallFarm));
         Assert.Equal(Effort.Normal, Efforts.Of(town.World, Ownership.FirstCity, BuildingType.Mill));
     }
 
@@ -88,14 +88,14 @@ public sealed class NewBuildingTests
     public void An_order_and_a_save_keep_the_kind_of_the_farm()
     {
         var town = new SmallTown();
-        var field = Farms.Suggest(town.World, Culture.Plan(town.World, BuildingType.FieldChest, 20, 20, 0), 20);
-        town.Order(new PlaceFarm(20, 20, 0, field, BuildingType.FieldChest));
+        var field = Farms.Suggest(town.World, Culture.Plan(town.World, BuildingType.SmallFarm, 20, 20, 0), 20);
+        town.Order(new PlaceFarm(20, 20, 0, field, BuildingType.SmallFarm));
         var loaded = SaveFile.Read(SaveFile.Write(town.World, new() { Version = "1.0.0" }, []), GameRules.Systems());
 
         // A save has no name for the people of a test, so they come after it.
         Culture.Settle(loaded, Builders);
         loaded.Tick();
-        Assert.Equal(BuildingType.FieldChest, Assert.Single(loaded.All<Building>()).Component.Type);
+        Assert.Equal(BuildingType.SmallFarm, Assert.Single(loaded.All<Building>()).Component.Type);
         Culture.Settle(town.World, Builders);
         town.Run(1);
 

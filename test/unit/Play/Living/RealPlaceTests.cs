@@ -60,6 +60,10 @@ public sealed class RealPlaceTests
         Put(BuildingType.Hut, 9, 9);
         var farm = Put(BuildingType.Farm, -4, 20);
         Farms.AddField(world, farm, Farms.Suggest(world, world.Get<Building>(farm), 60));
+        // A good player also has some more logs by then than the first ones of Rome.
+        var store = world.All<Building>().First(item => item.Component.Role == Role.Store).Entity;
+        var stock = world.Get<Stock>(store);
+        world.Set(store, new Stock(stock.Held.With(Good.Wood, Math.Max(24, stock.Held[Good.Wood]))));
         for (var i = 0; i < 8 * Calendar.TicksPerDay; i++)
         {
             world.Tick();

@@ -1,11 +1,11 @@
+# options: --scene=village
 # The player drags a bridge from bank to bank, the city builds it, and a person walks over it and back. Then the city
 # takes it down again.
 key Space
 view shore:0 34 25 42
 wait 1
 key B
-key Tab
-key A
+key X
 expect mode:Placing
 drag shore:0 shore:1
 expect mode:Normal
