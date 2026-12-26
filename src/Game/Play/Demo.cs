@@ -134,6 +134,11 @@ internal static partial class Demo
         {
             KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
         }
+        foreach (var (market, building) in rules.Ours<Building>().Where(item => Terra.Sim.Money.Shops.Sells(rules, item.Entity)))
+        {
+            // The tables of the scene are full, so the pay begins with the first seller.
+            rules.Set(market, new Stock(Amounts.Of((Good.Bread, building.Kind.Counter))));
+        }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();

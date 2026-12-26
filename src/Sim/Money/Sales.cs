@@ -94,9 +94,16 @@ internal static class Sales
         }
     }
 
-    /// <summary>A carrier of the city brings goods to a home. The family pays at the door.</summary>
+    /// <summary>
+    /// Somebody brings goods to a building. A camp or a farm counts them as made. When a carrier of the city brings them to a
+    /// home, the family pays at the door.
+    /// </summary>
     public static void Deliver(World world, Entity person, Entity home, Good good, int units)
     {
+        if (world.Get<Building>(home).Kind.Gathers == good)
+        {
+            Till.Make(world, home, units);
+        }
         if (GoodKinds.Of(good).HomePrice == 0 || !world.Has<Household>(home) || !CoinRules.Sells(world, Ownership.Of(world, home))
             || (world.TryGet<Resident>(person, out var own) && own.Home == home.Id) || Shops.For(world, home, good) is not { } shop)
         {

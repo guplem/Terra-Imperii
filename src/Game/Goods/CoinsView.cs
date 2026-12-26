@@ -1,8 +1,8 @@
 using Godot;
-using Terra.Game.Land;
+using Terra.Game.Buildings;
 using Terra.Game.People;
-using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Money;
 using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
@@ -10,7 +10,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Goods;
 
 /// <summary>The coins that move near the camera: one rises over a person who gets the pay, and one lies for a moment where a buyer put it.</summary>
-internal sealed partial class CoinsView(SimWorld world, LandView land, Crowd crowd) : MultiMeshInstance3D
+internal sealed partial class CoinsView(SimWorld world, CityView city, Crowd crowd) : MultiMeshInstance3D
 {
     private const int Most = 48;
 
@@ -18,13 +18,13 @@ internal sealed partial class CoinsView(SimWorld world, LandView land, Crowd cro
     private const float Reach = 70;
     private const float High = 2.1f;
     private const float Rise = 0.9f;
-    private const float RiseSeconds = 1.6f;
-    private const float Table = 0.95f;
-    private const float BeforeBuyer = 0.55f;
+    private const float RiseSeconds = 2.2f;
+    private const float OverTable = 0.03f;
+    private const float BeforeBread = 0.36f;
     private const float LieSeconds = 3;
-    private const float RiseSize = 1.5f;
+    private const float RiseSize = 2.2f;
 
-    private readonly List<(Vector3 Place, bool IsPay, float Age)> _coins = [];
+    private readonly List<(int Person, Vector3 Place, bool IsPay, float Age)> _coins = [];
     private long _last = world?.Now ?? 0;
 
     public CoinsView()
@@ -46,17 +46,24 @@ internal sealed partial class CoinsView(SimWorld world, LandView land, Crowd cro
         CustomAabb = new Aabb(Vector3.One * -5000, Vector3.One * 10000);
     }
 
+    /// <summary>A coin moves on the screen now: a pay, or what a buyer put on a table.</summary>
+    public bool Shows(bool isPay) => _coins.Any(coin => coin.IsPay == isPay && coin.Age < 0.5f && GetViewport().GetCamera3D().IsPositionInFrustum(coin.Place));
+
     /// <summary>Looks for new coins after each tick.</summary>
     public void Follow()
     {
         var eye = GetViewport().GetCamera3D().GlobalPosition;
         foreach (var (person, pay) in world.All<Pay>())
         {
-            if (pay.At <= _last || _coins.Count >= Most || crowd.PlaceOf(person.Id) is not { } place || place.DistanceTo(eye) > Reach)
+            // The clock goes on after the rules, so a pay of this tick has the number of the last look.
+            if (pay.At < _last || _coins.Count >= Most || crowd.PlaceOf(person.Id) is not { } place || place.DistanceTo(eye) > Reach)
             {
                 continue;
             }
-            _coins.Add((pay.Coins > 0 ? place + (Vector3.Up * High) : OnTable(person, place), pay.Coins > 0, 0));
+            if ((pay.Coins > 0 ? place + (Vector3.Up * High) : OnTable(person)) is { } at)
+            {
+                _coins.Add((person.Id, at, pay.Coins > 0, 0));
+            }
         }
         _last = world.Now;
     }
@@ -71,17 +78,19 @@ internal sealed partial class CoinsView(SimWorld world, LandView land, Crowd cro
                 _coins.RemoveAt(i);
                 continue;
             }
-            _coins[i] = coin;
+            // A pay goes with its person.
+            _coins[i] = coin.IsPay && crowd.PlaceOf(coin.Person) is { } now ? coin with { Place = now + (Vector3.Up * High) } : coin;
         }
+        var eye = GetViewport().GetCamera3D().GlobalBasis;
         for (var i = 0; i < _coins.Count; i++)
         {
-            Multimesh.SetInstanceTransform(i, At(_coins[i]));
+            Multimesh.SetInstanceTransform(i, At(_coins[i], eye));
         }
         Multimesh.VisibleInstanceCount = _coins.Count;
     }
 
-    // A pay stands on its edge, turns and gets small at the end. A coin on a table lies still.
-    private static Transform3D At((Vector3 Place, bool IsPay, float Age) coin)
+    // A pay shows its face to the camera, swings a little and gets small at the end. A coin on a table lies still.
+    private static Transform3D At((int Person, Vector3 Place, bool IsPay, float Age) coin, Basis eye)
     {
         if (!coin.IsPay)
         {
@@ -89,19 +98,21 @@ internal sealed partial class CoinsView(SimWorld world, LandView land, Crowd cro
         }
         var share = coin.Age / RiseSeconds;
         var size = RiseSize * Mathf.Min(1, Mathf.Min(share, 1 - share) * 6);
-        var turned = new Basis(Vector3.Up, coin.Age * 5) * new Basis(Vector3.Right, Mathf.Pi / 2);
+        var turned = eye * new Basis(Vector3.Up, 0.7f * Mathf.Sin(coin.Age * 5)) * new Basis(Vector3.Right, Mathf.Pi / 2);
         return new(turned.Scaled(Vector3.One * Mathf.Max(0.01f, size)), coin.Place + (Vector3.Up * Rise * share));
     }
 
-    // Between the buyer and the shelf.
-    private Vector3 OnTable(Entity person, Vector3 place)
+    // Before the bread on the stall, or null for a place that has no table, such as a store.
+    private Vector3? OnTable(Entity person)
     {
-        var ahead = Vector2.Zero;
-        if (world.TryGet<Errand>(person, out var errand) && world.TryGet<Building>(new(errand.From != 0 ? errand.From : errand.To), out var shop))
+        if (!world.TryGet<Errand>(person, out var errand)
+            || !city.Views.TryGetValue(errand.From != 0 ? errand.From : errand.To, out var shop) || shop.Building.Kind.Counter == 0 || !shop.Model.Stock.Has(Good.Bread))
         {
-            var middle = shop.Middle;
-            ahead = new Vector2((middle.X / 1000f) - place.X, (middle.Z / 1000f) - place.Z).Normalized() * BeforeBuyer;
+            return null;
         }
-        return new(place.X + ahead.X, land.FloorAt(place.X, place.Z) + Table, place.Z + ahead.Y);
+        var bread = (shop.Transform * shop.Model.Stock.Of(Good.Bread, false).Place).Origin;
+        var middle = shop.Building.Middle;
+        var front = (new Vector3(middle.X / 1000f, 0, middle.Z / 1000f) - bread) with { Y = 0 };
+        return bread + (front.Normalized() * BeforeBread) + (Vector3.Up * OverTable);
     }
 }

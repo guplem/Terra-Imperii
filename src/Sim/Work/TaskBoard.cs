@@ -36,9 +36,6 @@ internal sealed partial class TaskBoard
     /// <summary>Louder than any age and any way. The player chose this site.</summary>
     private const int FirstOfAll = 20_000;
 
-    /// <summary>More than each call and each way: a second person for a site, while the chest is nearly empty.</summary>
-    private const int DailyFirst = 30_000;
-
     /// <summary>After this time in the open, a pile soon calls louder than each other chore, so that nothing lies there for two days.</summary>
     private const int OldPile = Calendar.TicksPerDay * 3 / 4;
     private const int Forgotten = 4_000;

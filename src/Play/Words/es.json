@@ -2763,7 +2763,7 @@
   "site.coins": "Lo que cuesta el trabajo",
   "job.pays": "Paga {0} por un día completo",
   "good.price": "Las familias pagan {0} por unidad",
-  "shop.No": "Solo guarda",
+  "shop.No": "Guarda",
   "shop.No.help": "Tu gente guarda y lleva bienes. Las familias compran en otros lugares.",
   "shop.Yes": "Vende",
   "shop.Yes.help": "Las familias cercanas compran comida y leña. Necesita un vendedor. Lo que guardas con un mínimo no se vende.",
@@ -2777,7 +2777,5 @@
   "notice.SaleBegins": "Las familias compran en el mercado por primera vez. Sus monedas vuelven al cofre.",
   "notice.LessPay": "El cofre está casi vacío. Todos ganan menos, y el trabajo diario va primero.",
   "why.Sell": "Las familias quieren comida y leña, y sus monedas vuelven al cofre",
-  "short.PayBegins": "La ciudad paga el trabajo",
-  "short.SaleBegins": "Las familias compran",
   "short.LessPay": "El cofre está casi vacío"
 }

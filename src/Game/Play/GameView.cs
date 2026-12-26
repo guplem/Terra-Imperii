@@ -118,7 +118,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var crowd = new Crowd(models.Result);
         yield return part;
         AddChild(crowd);
-        AddChild(_coins = new(world, land, crowd));
+        AddChild(_coins = new(world, _city, crowd));
         yield return part;
         if (PeopleDemo.CloudsOf(land) is { } clouds)
         {

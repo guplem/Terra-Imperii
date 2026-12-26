@@ -15,7 +15,6 @@ using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
-using Terra.Sim.Money;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
@@ -107,7 +106,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         {
             case Deed.Take:
                 var taken = ActionRules.Units(world, person, act);
-                Sales.Take(world, person, target, act.Good, taken);
+                Money.Sales.Take(world, person, target, act.Good, taken);
                 GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
                 if (world.Has<Pile>(target))
                 {
@@ -153,12 +152,8 @@ public sealed class ActionSystem(Ways ways) : ISystem
                     }
                     else
                     {
-                        Sales.Deliver(world, person, target, act.Good, put);
+                        Money.Sales.Deliver(world, person, target, act.Good, put);
                         Storage.Change(world, target, act.Good, put);
-                        if (world.Get<Building>(target).Kind.Gathers == act.Good)
-                        {
-                            Till.Make(world, target, put);
-                        }
                         AskRules.Arrived(world, person, target, act.Good, put);
                     }
                     GoodsLog.Put(world, Ownership.Of(world, person), target, act.Good, put);
@@ -252,7 +247,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
         GoodsLog.Use(world, Ownership.Of(world, target), recipe.In);
         GoodsLog.Make(world, Ownership.Of(world, target), recipe.Out, made);
         AskRules.Made(world, target, recipe.Out, made);
-        Till.Make(world, target, made);
+        Money.Till.Make(world, target, made);
         if (act.Deed == Deed.Teach)
         {
             Schools.EndLesson(world, target, person);

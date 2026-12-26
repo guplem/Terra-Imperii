@@ -2763,7 +2763,7 @@
   "site.coins": "What the work costs",
   "job.pays": "Pays {0} for a full day",
   "good.price": "Families pay {0} for one",
-  "shop.No": "Only stores",
+  "shop.No": "Keeps",
   "shop.No.help": "Your people keep and carry goods here. Families buy in other places.",
   "shop.Yes": "Sells",
   "shop.Yes.help": "Families near here buy food and firewood. It needs one seller. What you keep with a least is not for sale.",
@@ -2777,7 +2777,5 @@
   "notice.SaleBegins": "Families buy at the market for the first time. Their coins go back to the chest.",
   "notice.LessPay": "The chest is nearly empty. All earn less, and daily work comes first.",
   "why.Sell": "Families want food and wood, and their coins go back to the chest",
-  "short.PayBegins": "The city pays for work",
-  "short.SaleBegins": "Families buy at the market",
   "short.LessPay": "The chest is nearly empty"
 }

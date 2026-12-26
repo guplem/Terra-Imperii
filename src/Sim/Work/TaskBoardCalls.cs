@@ -12,6 +12,9 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
+    /// <summary>More than each call and each way: a second person for a site, while the chest is nearly empty.</summary>
+    private const int DailyFirst = 30_000;
+
     // The cutters bring these logs to the stack of their camp, and the carriers find them there. What has no room in the
     // stack is for everybody.
     private bool GoesToCamp(Position logs, int amount)
