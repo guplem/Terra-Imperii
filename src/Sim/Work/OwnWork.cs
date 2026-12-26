@@ -46,7 +46,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             return logs;
         }
-        if (building.Role is Role.Wood or Role.Stone && HasPlenty(Ownership.Of(world, workplace), building.Type))
+        if ((Supply.GoodOf(building.Type) is not null || building.Role == Role.Potter) && HasPlenty(Ownership.Of(world, workplace), building.Type))
         {
             // The people of the workplace help to carry.
             return null;

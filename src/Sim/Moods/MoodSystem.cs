@@ -34,6 +34,9 @@ public sealed class MoodSystem : ISystem
     private const int FarWater = 150;
     private const int LongWalk = 100;
 
+    /// <summary>Less than any food or any better home.</summary>
+    private const int PotAtHome = 3;
+
     public void Tick(World world)
     {
         foreach (var (person, needs) in world.All<Needs>())
@@ -116,6 +119,10 @@ public sealed class MoodSystem : ISystem
         if (comfort > 0)
         {
             add(MoodCause.GoodHome, comfort);
+        }
+        if (world.Get<Stock>(home).Held[Good.Pot] > 0)
+        {
+            add(MoodCause.Pots, PotAtHome);
         }
         if (household.WaterMetres <= NearWater)
         {

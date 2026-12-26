@@ -4,6 +4,7 @@
 #include "common.gdshaderinc"
 #include "dug.gdshaderinc"
 #include "fords.gdshaderinc"
+#include "clay.gdshaderinc"
 #include "wet.gdshaderinc"
 #include "gifts.gdshaderinc"
 #ifdef HAS_DITCHES
@@ -111,6 +112,7 @@ void fragment() {
 	rock = mix(rock, meadow_color * 0.95, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
 	rock = dug_rock(rock, color, place.xz, middle.b, small.r, place.y);
 	color = mix(color, rock, stone);
+	color = with_clay(color, place.xz, bent, brush, middle.b, small.r, far);
 
 	// The eye finds a valley and a ridge from far.
 	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));

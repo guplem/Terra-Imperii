@@ -29,6 +29,7 @@ def build(m):
         furniture.paving(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.62, colors=[c.STONE[0], c.STONE[1], c.OCHRE])
     _room(m.interior)
     m.marker("Door", X0 + 6.3, Y0 - 1.0, 0)
+    m.marker("Smoke", OVEN[0] + 0.35, OVEN[1] + 0.75, 4.5)
     m.work((2.25, 0.55, 0.12, 90), (-0.6, 0.95, 0.12, 0), (-2.1, Y0 + 0.75, 0.12, 0))
     m.marker("Store", -2.9, 1.6)
     stages.brick_site(m, stages.Shape(corners, H, 1.85, door=(0, 6.3)))
@@ -38,6 +39,7 @@ def build(m):
     m.marker("StockFlour_2x2x1", 3.5, 2.5)
     m.marker("StockWater_2x2x1", 2.4, 2.5)
     m.marker("StockBread_3x1x2", 3.85, -1.1, turn=90)
+    m.marker("StockWood_3x1x1_posts", 0.61, 2.12)
     m.marker("SiteWood", 2.407, -4.770, 0)  # the scaffold stands at the right
     m.marker("SiteStone", -0.243, -4.770, 0)
 

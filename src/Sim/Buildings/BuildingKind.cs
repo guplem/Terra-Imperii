@@ -121,6 +121,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>For a market: the most units of each food on its tables. It is a store that sells to families, in a city that knows coins.</summary>
     public int Counter { get; init; }
 
+    /// <summary>The work here needs a fire, and one log burns for so many ticks. With 0, there is no fire.</summary>
+    public int LogTicks { get; init; }
+
     /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
     public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
 

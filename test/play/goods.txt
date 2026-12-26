@@ -20,7 +20,9 @@ click Hut
 expect part:GoodBread
 key Esc
 look place:Bakery:30,40
+# The bakery is on the third page.
 key B
+key Tab
 key Tab
 move button:X
 wait 1

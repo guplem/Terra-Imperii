@@ -149,7 +149,7 @@ A job has a target. The target is a place or another entity. [P]
 - The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
 - The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
 - A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
-- The goals do not stop at a site that only waits. The quarry comes directly after the first small buildings, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
+- The goals do not stop at a site that only waits. The clay pit, the mill, the oven and the first bread come directly after the first small buildings, and then the quarry. A people or a land with no clay begins with the quarry, or on a land to explore with the bread. While people build the quarry, the goals go on. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
@@ -175,7 +175,13 @@ A job has a target. The target is a place or another entity. [P]
 - Ground water is near beside a river and in low ground, and some hidden spots have it, also in a desert. Over deep water, a well needs more work, and its water comes slower. A well never runs out. [A]
 - With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]
 - Bread needs flour, water and fire. [P] (#342)
+- The first bread of Rome comes from an oven of clay, with one flour for six loaves. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
+- The homes get their wood first. From autumn on, nobody brings logs to an oven or a kiln while a home lacks wood for the winter. In the winter, a cold home also gets the logs that lie beside an oven. [A] (#342)
+- The bakery stays, as the later kitchen of stone. It burns wood too, and its thick walls make a log last twice as long. A people that has no clay yet keeps its old way to bread. [A] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
+- Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)
+- A potter makes pots from clay and fire. One pot in a store keeps three more units of fresh food, up to four times as much as without pots. A home with a pot is a little more comfortable. A pot never breaks. [A] (#342)
+- Only the material opens clay, pots and the oven, and no knowledge. Until the city has clay, these buildings are pale in the menu, and say where to look. Clay can also come by trade. [A] (#342)
 - Food never rots. A store takes only a little fresh food, and more with pots. [A] (#330, #342)
 - Different foods and a warm meal make people a little happier. A home gets 4 points of mood for each kind of food after the first one, up to three kinds, for two days. No food is a duty. [A] (#330, #349)
 
@@ -238,7 +244,7 @@ A job has a target. The target is a place or another entity. [P]
 - A good that is short takes the place of the picture of its group, with a warning. Food that is ready to eat is short when it is gone in half a day and the city has a place that makes it, a building material when all sites need more than the city can give, and wood when the homes have too little for the winter. [A] (#325)
 - A number in the top bar counts everything that the city has, also what people carry. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
 - Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays, except when something urgent is short. A locked one always stays. [A]
-- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. These are automatic numbers. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. A clay pit stops at twice the clay of the largest building. These are automatic numbers. [A]
 - Each kind of work has one simple choice: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with. [A]
 - The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
 
@@ -260,7 +266,7 @@ A job has a target. The target is a place or another entity. [P]
 - The key K opens the page of the knowledge. It shows the four families, and for one piece what it gives, how to learn it and who knows it. The city knows from the first minute what it can learn. [A]
 - A click on a building that waits for knowledge opens this page at its piece. A click on a message about knowledge does the same. [A]
 - The first steps ask for a school when the city has five homes, two stores and enough wood for the first winter. They do not ask for it in the first spring. A step that only waits for stone does not hold the school back, and after the first winter the wood does not either. The school is a help and never a duty. [A]
-- The first houses, the farm, the well, the mill, the bakery, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
+- The first houses, the farm, the well, the mill, the oven, the bakery, the clay pit, the potter, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough. [A]

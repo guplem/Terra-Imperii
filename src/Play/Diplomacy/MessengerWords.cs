@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -85,9 +86,12 @@ public static class MessengerWords
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
-            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
+            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price), Dug(world, texts, journey)],
         };
     }
+
+    // What the two cities dig in the same place.
+    private static string Dug(World world, Texts texts, Journey journey) => texts[$"good.{Digging.GoodOf(world, new(journey.Subject))}"];
 
     /// <summary>What a trade brings and takes, below the words of the messenger. It is empty for all other messages.</summary>
     public static IReadOnlyList<GoodLine> Goods(World world, Texts texts, int person) =>
@@ -122,7 +126,7 @@ public static class MessengerWords
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
-                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : "")],
+                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)],
                 Effects(texts, Forecast.Of(world, new(person), choice)),
                 Obstacle(world, texts, journey, choice))
             {

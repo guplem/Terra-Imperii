@@ -79,6 +79,27 @@ internal static class PlantForms
         }
     }
 
+    /// <summary>The red heaps of a clay pit, with the marks of the spade.</summary>
+    public static void Clay(MapHand hand, Vector2 middle)
+    {
+        var (sheet, look, isSmall) = (hand.Sheet, hand.Look, hand.Frame.IsSmall);
+        var size = hand.Frame.Sign * (isSmall ? 0.8f : 1.35f);
+        ReadOnlySpan<Vector3> heaps = [new(-9, -2, 11), new(10, 0, 9.5f), new(-1, 8, 8)];
+        foreach (var heap in heaps)
+        {
+            Vector2 At(float x, float y) => middle + ((new Vector2(heap.X, heap.Y) + (new Vector2(x + (SoftNoise.At(heap.X * 5.3f, x * 3, 47) * 0.1f), y) * heap.Z)) * size);
+            Vector2[] form = [At(-1.1f, 0.4f), At(-0.75f, -0.1f), At(-0.25f, -0.5f), At(0.35f, -0.45f), At(0.8f, 0), At(1.1f, 0.4f)];
+            sheet.Fill(form, look.Clay, Solid);
+            sheet.Fill([At(0.2f, 0.4f), At(0.1f, -0.1f), form[3], form[4], form[5]], Vector3.Lerp(look.Clay, look.Ink, 0.35f), 0.85f);
+            sheet.Ink(Lines.Closed(form), isSmall ? 1.2f : 1.7f, look.Ink, 0.95f, 0.25f, 0);
+            if (!isSmall)
+            {
+                sheet.Ink([At(-0.55f, 0.15f), At(-0.4f, -0.2f)], 1.1f, look.Ink, 0.7f, 0.2f);
+                sheet.Ink([At(-0.2f, 0.2f), At(-0.05f, -0.2f)], 1.1f, look.Ink, 0.7f, 0.2f);
+            }
+        }
+    }
+
     private static void Trunk(MapHand hand, Vector2 foot, float height) =>
         hand.Sheet.Ink([foot, foot - new Vector2(0, height)], hand.Frame.IsSmall ? 1.5f : 1.7f, hand.Look.Ink, 0.95f, 0.2f, 0);
 }

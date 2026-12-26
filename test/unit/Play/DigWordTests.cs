@@ -67,7 +67,7 @@ public sealed class DigWordTests
         // The state says it once. What the quarry made, and how fast, is no news any more.
         Assert.Equal((null, null, null), (DigWords.Left(town.World, English, Poor), DigWords.Ground(town.World, English, Poor)?.Text, BuildingWords.Recipe(town.World, English, Poor)));
         Assert.Equal("Makes 1 stone each time", BuildingWords.Recipe(Land(1).Town.World, English, Poor));
-        Assert.StartsWith("The ground is empty. Take the quarry down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
+        Assert.StartsWith("The ground is empty. Take this down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
     }
 
     // The end of a zone is years away, so its message comes once in a year. An empty quarry is a word of each day.
@@ -96,9 +96,9 @@ public sealed class DigWordTests
     }
 
     [Theory]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "The ground under the quarry comes to its end: it has 120 stones. The next zone is 80 m to the east. Open a quarry there", true)]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "The ground under the quarry comes to its end: it has 120 stones. There is no other good place. A neighbor can bring you stone", false)]
-    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "The ground of the quarry is empty. The next zone is 80 m to the east. Open a quarry there", true)]
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "Quarry: the ground comes to its end. It has 120 stones. The next zone is 80 m to the east. Open a quarry there", true)]
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "Quarry: the ground comes to its end. It has 120 stones. There is no other good place. A neighbor can bring you stone", false)]
+    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "Quarry: the ground is empty. The next zone is 80 m to the east. Open a quarry there", true)]
     public async Task The_notice_names_the_next_zone(NoticeKind kind, int count, int other, string text, bool builds)
     {
         var (town, _) = Land(120, other);
@@ -131,8 +131,8 @@ public sealed class DigWordTests
 
     // The rich zone lies where nobody was. The message must not tell it.
     [Theory]
-    [InlineData("en", "The ground of the quarry is empty. We know no other zone. To look for one, select somebody and right-click far away")]
-    [InlineData("es", "El suelo de la cantera está vacío. No conocemos otra zona. Para buscarla, selecciona a alguien y haz clic derecho lejos")]
+    [InlineData("en", "Quarry: the ground is empty. We know no other zone. To look for one, select somebody and right-click far away")]
+    [InlineData("es", "Cantera: el suelo está vacío. No conocemos otra zona. Para buscarla, selecciona a alguien y haz clic derecho lejos")]
     public async Task On_a_map_to_explore_the_notice_says_that_we_must_look_for_the_next_zone(string language, string text)
     {
         var zones = (int c, int r) => c < 16 ? (1, 10) : c >= 118 ? (2, 100) : (0, 0);

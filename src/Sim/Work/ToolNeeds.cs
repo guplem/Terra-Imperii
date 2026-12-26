@@ -49,16 +49,12 @@ public static class ToolNeeds
 
             // The best tool whose material the city can spare. Nobody takes the last stones of a site for a better hoe.
             var best = tools.FirstOrDefault(tool => Supply.Spare(world, city, GoodKinds.Of(tool).Tool!.From) > 0, tools[^1]);
-            if (use == ToolUse.Spade)
-            {
-                yield return (best, Storage.Owned(world, city, best), Spades(world, city));
-                continue;
-            }
             Entity[] places = [.. buildings.Where(item => item.Component.Kind.Tool == use && Storage.IsReady(world, item.Entity)).Select(item => item.Entity)];
             var racks = places.Select(place => Of(world, place, best)).ToArray();
-            if (racks.Sum(rack => rack.Workers) > 0)
+            var least = (racks.Sum(rack => rack.Workers) > 0 ? racks.Sum(rack => rack.Lacks) + 1 : 0) + (use == ToolUse.Spade ? Spades(world, city) : 0);
+            if (least > 0)
             {
-                yield return (best, Free(world, city, best), racks.Sum(rack => rack.Lacks) + 1);
+                yield return (best, Free(world, city, best), least);
             }
         }
     }

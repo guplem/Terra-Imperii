@@ -69,9 +69,9 @@ public sealed class GoodLineTests
     [Fact]
     public void A_workshop_shows_what_it_needs_makes_and_keeps_with_each_limit()
     {
-        var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 3), (Good.Bread, 12));
-        Assert.Equal(["Needs: Flour 3 of 4, !Water 0 of 4", "Makes: Bread 12 of 36"], Inside(bakery));
-        Assert.Equal("Needs: flour 3 of 4, water 0 of 4", GoodLines.Inside(World, English, bakery)[0].Name);
+        var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Wood, 1), (Good.Flour, 3), (Good.Bread, 12));
+        Assert.Equal(["Needs: Wood 1 of 3, Flour 3 of 4, !Water 0 of 4", "Makes: Bread 12 of 36"], Inside(bakery));
+        Assert.Equal("Needs: wood 1 of 3, flour 3 of 4, water 0 of 4", GoodLines.Inside(World, English, bakery)[0].Name);
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.StonePick, 1), (Good.Wood, 2));
         Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 3"], Inside(quarry));
         Assert.Equal(["Makes: Grain 0 of 40", "Keeps: WoodFieldTools 0 of 3"], Inside(_town.Farm(10, 40, 16)));

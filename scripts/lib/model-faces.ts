@@ -21,12 +21,16 @@ export function topBelow(places: Float32Array, x: number, z: number, most: numbe
 export function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
   const found: number[] = [];
   for (let i = 0; i < triangles.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
-    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
+    // One new list for each triangle made this four times slower.
+    const [ax, az, bx] = [triangles[i]!, triangles[i + 2]!, triangles[i + 3]!];
+    const [bz, cx, cz] = [triangles[i + 5]!, triangles[i + 6]!, triangles[i + 8]!];
+    const double = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
     if (double < Math.max(1e-6, area * 2)) continue; // it is small, or it looks down or to a side
-    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / double;
-    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / double;
-    if (u >= 0 && v >= 0 && u + v <= 1) found.push(ay! + (cy! - ay!) * u + (by! - ay!) * v);
+    const u = ((bz - az) * (x - ax) - (bx - ax) * (z - az)) / double;
+    const v = ((z - az) * (cx - ax) - (x - ax) * (cz - az)) / double;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const [ay, by, cy] = [triangles[i + 1]!, triangles[i + 4]!, triangles[i + 7]!];
+    found.push(ay + (cy - ay) * u + (by - ay) * v);
   }
   return found;
 }

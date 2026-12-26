@@ -287,8 +287,8 @@ A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its hear
 2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
 3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
 4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
-5. The mayor and the talks look only for stone today. Search for `Good.Stone` in `MayorSystem.cs`, `DigTalks.cs` and `Messages.cs` \*.
-6. Some texts name only the quarry and its stone \*: `stone.*`, `state.dug-out`, `notice.LittleLeftToDig` and `notice.NothingLeftToDig`.
+5. The talks look at each row of `MaterialKinds`. A city always asks for stone, and for any other material only when it found no own place (`DigTalks.Needs`). A computer city opens a place for the good that its plans lack (`CityPlanner`). The old `MayorSystem` knows only stone, and its rows never change \*.
+6. The words of an empty place and its notice name the good that the building digs.
 
 A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
@@ -350,9 +350,11 @@ What the parts do:
 - A home has `Home` with its beds and its comfort. A temple and a market have `Reach`, in metres. A farm has `MostPlots`. A store has `ShelfLimit`, and `BuildersShelfLimit` for the goods of the builders.
 - The goods of the start are no part of a row. `PeopleKind.Start` has them, for the store and for each first home.
 
-**One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. It needs a role of its own. Only a farm can have another crop, and then it does not count for the food.
+**One role gathers or makes one good.** A clay pit is no `Role.Stone`, because the city counts its stone there. So it has `Role.Clay`. Only a farm can have another crop, and then it does not count for the food.
 
 **A second building for an old role** needs steps 1 to 4 and no change in `src/Sim` outside of the tables. `test/unit/Goods` adds a farm, a store and a home in this way, and a city lives with them. A road and a canal are different: their orders name no building, so the city makes the simplest one \*.
+
+**A building that burns wood** has `LogTicks` in its row: how long one log burns. `WorkFire` does all else: the logs that carriers bring, the fire that goes out, the state "No wood for the fire" and the homes that come first. The model needs the part `Flame` and the marker `Smoke`.
 
 To see all places, search for `BuildingType.Bakery`, and for a new role also for `Role.Kitchen`.
 

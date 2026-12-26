@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -32,7 +33,7 @@ internal sealed class Player(bool isGood)
     private const int Reserve = 6;
 
     private static readonly BuildingType[] FirstWishes =
-        [BuildingType.ChoppingPlace, BuildingType.GatherersCamp, BuildingType.DugWell, BuildingType.Mill, BuildingType.Bakery, BuildingType.Quarry];
+        [BuildingType.ChoppingPlace, BuildingType.GatherersCamp, BuildingType.DugWell, BuildingType.ClayPit, BuildingType.Mill, BuildingType.Oven, BuildingType.Quarry];
 
     // A village is small, and then its places get larger.
     private const int TownPeople = 22;
@@ -94,13 +95,15 @@ internal sealed class Player(bool isGood)
             (isTown ? BuildingType.WoodCamp : BuildingType.ChoppingPlace, camps < (isTown ? 2 : 1) + (people / 40)),
             (BuildingType.GatherersCamp, All(Role.Gather) == 0),
             (isTown ? BuildingType.Well : BuildingType.DugWell, All(Role.Water) < 1 + (people / 30)),
+            (BuildingType.ClayPit, Has(BuildingType.ClayPit) == 0),
             (BuildingType.Quarry, Has(BuildingType.Quarry) == 0),
             (isTown ? BuildingType.Farm : BuildingType.FieldChest, (isTown ? Soil.Farms(Culture.PeopleOf(world), buildings.Select(item => item.Building)) : All(Role.Farm)) < 1 + (people / 18)),
             (BuildingType.Mill, Has(BuildingType.Mill) < 1 + (people / 90)),
-            (BuildingType.Bakery, Has(BuildingType.Bakery) < 1 + (people / 45)),
+            (BuildingType.Oven, All(Role.Kitchen) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
             (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
+            (BuildingType.Potter, people > 25 && Has(BuildingType.Potter) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, Coins != 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
@@ -137,7 +140,7 @@ internal sealed class Player(bool isGood)
         var middle = Cell.Of(Placement.TheLand(world).Start);
         var place = type switch
         {
-            BuildingType.Quarry => Quarry(world, middle),
+            BuildingType.Quarry or BuildingType.ClayPit => Dig(world, middle, type),
             BuildingType.WoodCamp or BuildingType.ChoppingPlace => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
             _ => GrownCity.Find(world, middle, type),
         };
@@ -162,16 +165,17 @@ internal sealed class Player(bool isGood)
             .Where(tree => trees.Count(other => Apart(tree, other) < Grove) >= 20).Select(tree => (Cell?)tree).FirstOrDefault();
     }
 
-    private static Building? Quarry(World world, Cell middle)
+    private static Building? Dig(World world, Cell middle, BuildingType type)
     {
         var land = Placement.TheLand(world);
         var ways = new Ways();
+        var ground = MaterialKinds.Of(Culture.PeopleOf(world).Of(type).Digs)!.Ground;
         return (from r in Enumerable.Range(0, land.Rows / 2)
                 from c in Enumerable.Range(0, land.Columns / 2)
                 let cell = new Cell(c * 2, r * 2)
-                where land.GroundAt(cell.Center.X, cell.Center.Z) == Ground.Stone
+                where land.GroundAt(cell.Center.X, cell.Center.Z) == ground
                 orderby Apart(cell, middle)
-                let place = new Building(BuildingType.Quarry, cell.C, cell.R, 0)
+                let place = new Building(type, cell.C, cell.R, 0)
                 where Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && ways.CanReach(world, middle, place.Entrance)
                 select place).FirstOrDefault();
     }

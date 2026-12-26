@@ -1,7 +1,9 @@
 using Terra.Sim.Buildings;
+using Terra.Play.Cities;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 
@@ -51,6 +53,8 @@ public static class BuildMenu
 
             // The player drags it too, from bank to bank.
             ('X', BuildingType.Footbridge),
+            ('C', BuildingType.ClayPit),
+            ('V', BuildingType.Potter),
         ]),
         new("Town",
         [
@@ -63,7 +67,7 @@ public static class BuildMenu
             ('D', BuildingType.Farm),
             ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
-            ('X', BuildingType.Bakery),
+            ('X', BuildingType.Oven),
             ('C', BuildingType.School),
 
             // Clothes are for a city that has its bread.
@@ -77,6 +81,9 @@ public static class BuildMenu
 
             // For far places, when the hand cart is too small.
             ('Z', BuildingType.Stable),
+
+            // The oven of clay has this key on the page before.
+            ('X', BuildingType.Bakery),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.
@@ -88,7 +95,7 @@ public static class BuildMenu
     {
         Entries = [.. Pages[page].Entries.Where(entry => entry.Design.People is { } people
             ? people != Culture.Of(world) && KnowledgeRules.Check(world, entry.Design, Ownership.FirstCity) == Refusal.None
-            : Culture.PeopleOf(world).Builds(entry.Design.Type))],
+            : Culture.PeopleOf(world).Builds(entry.Design.Type) && LandGives(world, entry.Design.Type))],
     };
 
     /// <summary>The number of the page with this building, or -1.</summary>
@@ -96,6 +103,46 @@ public static class BuildMenu
 
     /// <summary>The key of the text about the pages. It speaks of other peoples only after the city learned from one.</summary>
     public static string PagesHelp(World world) => PageOf(world, Pages.Count - 1).Entries.Count > 0 ? "menu.page.help.learned" : "menu.page.help";
+
+    /// <summary>
+    /// The material that opens this building: the city has none, and no place that digs it. It is null for a material of the
+    /// start, such as stone. The player can build anyway, and the site waits.
+    /// </summary>
+    public static Good? LacksMaterial(World world, Design design)
+    {
+        var cost = KindOf(world, design).Cost;
+        var people = Culture.PeopleOf(world);
+        foreach (var good in GoodKinds.All)
+        {
+            if (cost[good] > 0 && people.Buildings.Any(type => people.Of(type).Digs == good) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+                && !world.Ours<Building>().Any(item => item.Component.Kind.Digs == good && Storage.IsReady(world, item.Entity)))
+            {
+                return good;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// This land can give each material of the building. On a land from an old save, nobody can dig clay, so nothing there may
+    /// ask for it: the bakery is the first kitchen.
+    /// </summary>
+    internal static bool LandGives(World world, BuildingType type)
+    {
+        var (kind, people) = (KindOf(world, new(type)), Culture.PeopleOf(world));
+        if (kind.Digs != Good.None)
+        {
+            return Digging.Exists(world, kind.Digs);
+        }
+        return !GoodKinds.All.Any(good => kind.Cost[good] > 0 && people.Buildings.Any(place => people.Of(place).Digs == good) && !Digging.Exists(world, good));
+    }
+
+    /// <summary>The simplest building of the role that this land can give.</summary>
+    internal static BuildingType First(World world, Role role)
+    {
+        var people = Culture.PeopleOf(world);
+        return people.All(role).Where(type => LandGives(world, type)).Append(people.First(role)).First();
+    }
 
     /// <summary>What the city learned from others. An open menu draws itself again when this changes.</summary>
     public static string Learned(World world) => string.Join(',', PageOf(world, Pages.Count - 1).Entries.Select(entry => entry.Design));

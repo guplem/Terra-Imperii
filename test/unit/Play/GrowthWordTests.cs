@@ -64,11 +64,12 @@ public sealed class GrowthWordTests
     public void The_repair_for_food_names_the_workplace_that_is_missing_and_not_always_the_farm()
     {
         var (town, _) = Hamlet(1, 3, (Good.Bread, 1), (Good.Wood, 40));
+        town.Deposit(1, 100, Good.Clay);
         var farm = town.Farm(12, 20, 20);
         Hire(farm, 0);
         Says("Build a mill", BuildingType.Mill);
         Hire(town.Building(BuildingType.Mill, 44, 20), 1);
-        Says("Build a bakery", BuildingType.Bakery);
+        Says("Build an oven", BuildingType.Oven);
         var site = town.Site(BuildingType.Bakery, 44, 30);
         Assert.Equal(site.Id, Says("Finish the bakery", null));
         town.World.Destroy(site);
@@ -90,7 +91,7 @@ public sealed class GrowthWordTests
 
         // Flour for everybody waits for an oven.
         town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 8))));
-        Says("Build another bakery", BuildingType.Bakery);
+        Says("Build another oven", BuildingType.Oven);
 
         // In winter the ripe grain still waits for people. After that the field sleeps, and a new one gives nothing before the spring.
         town.WaitUntil(3 * Calendar.TicksPerDay);

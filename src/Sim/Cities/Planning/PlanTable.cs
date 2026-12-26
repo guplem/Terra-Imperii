@@ -32,6 +32,7 @@ internal static class PlanTable
         new(Role.School, 47) { From = schoolFrom },
         new(Role.Tools, 46) { From = 16 },
         new(Role.Gather, 66), // It brings the straw of the huts. Only a people with such huts has it.
+        new(Good.Pot, 24) { From = 40 },
         new(Good.Clothes, 22) { From = 55 },
         new(Role.Stable, 20) { From = 60 },
     ];

@@ -50,11 +50,11 @@ internal static class WaitWords
         var city = Ownership.Of(world, person);
         if (!Terra.Sim.Deposits.Digging.HasLeft(world, building))
         {
-            return texts["why.wait.dug-out"];
+            return texts["why.wait.dug-out", texts[$"good.{building.Kind.Digs}"]];
         }
-        if (building.Role is Role.Wood or Role.Stone && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
+        if (EffortWords.Made(building.Type) is { } plenty && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return EffortWords.EnoughOf(world, texts, building.Role == Role.Wood ? Good.Wood : Good.Stone, "why.wait.plenty").In(texts);
+            return EffortWords.EnoughOf(world, texts, plenty, "why.wait.plenty").In(texts);
         }
         if (world.TryGet<Field>(workplace, out var field))
         {
@@ -74,6 +74,10 @@ internal static class WaitWords
             {
                 return texts["why.wait.lacks", texts[$"good.{good}"]];
             }
+        }
+        if (WorkFire.LacksWood(world, workplace))
+        {
+            return texts[BuildingWords.FireKey(world, workplace, "why.wait")];
         }
         return null;
     }

@@ -48,6 +48,7 @@ internal static partial class Demo
     [
         (BuildingType.DugWell, 4, 2, 0), (BuildingType.Shrine, -4, -12, 0), (BuildingType.ToolBench, 12, 8, 0), (BuildingType.Hut, -2, 14, 2),
         (BuildingType.GatherersCamp, 14, -8, 0), (BuildingType.ChoppingPlace, -14, 8, 1), (BuildingType.Hut, 6, 16, 2),
+        (BuildingType.Oven, -14, -4, 0), (BuildingType.Potter, 4, -10, 0), (BuildingType.ClayPit, 0, 0, 0),
     ];
 
     // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
@@ -103,6 +104,11 @@ internal static partial class Demo
                 Order(rules, later.Split(',').Select((type, i) => (Enum.Parse<BuildingType>(type), -12 + (12 * i), 24, 0)));
             }
             Finish(rules);
+            foreach (var (hearth, building) in rules.Ours<Building>().Where(item => Terra.Sim.Work.WorkFire.IsNeeded(item.Component.Kind)))
+            {
+                // Their fires burn in the first minute.
+                rules.Set(hearth, new Stock(building.Kind.In.Times(4).With(Good.Wood, 3)));
+            }
         }
         if (scene is "village" or "hamlet" or "town" or "carts")
         {
@@ -237,7 +243,7 @@ internal static partial class Demo
     {
         foreach (var (type, east, south, turn) in wishes)
         {
-            var draft = type == BuildingType.Quarry ? Quarry(world) : Near(world, type, east, south, turn, lean: LeanOf(east + (3 * south)));
+            var draft = DigGround.Needs(world, type) ? OnMaterial(world, type) : Near(world, type, east, south, turn, lean: LeanOf(east + (3 * south)));
             if (draft is null)
             {
                 Godot.GD.PushWarning($"The scene has no place for {type} near {east}, {south}.");
@@ -248,10 +254,10 @@ internal static partial class Demo
         }
     }
 
-    // The stone is far from the first village, so a wish near the village would find no place.
-    private static Draft? Quarry(SimWorld world)
+    // The stone and the clay are far from the first village, so a wish near the village would find no place.
+    private static Draft? OnMaterial(SimWorld world, BuildingType type)
     {
-        var ground = new DigGround(world);
+        var ground = new DigGround(world, type);
         ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
         return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }

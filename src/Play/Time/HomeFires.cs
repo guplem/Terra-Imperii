@@ -15,7 +15,8 @@ public static class HomeFires
         HashSet<int> homes = [];
         foreach (var (home, _) in world.All<Hearth>())
         {
-            if (Hearth.IsLit(world, home))
+            // An oven has such a fire too: see WorkFires.
+            if (Hearth.IsLit(world, home) && !WorkFires.BurnsLogs(world, home.Id))
             {
                 homes.Add(home.Id);
             }

@@ -86,7 +86,7 @@ internal static class RuleNotices
     {
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
-        var help = Help(world, notice.Kind, next is not null);
+        var help = Help(world, notice.Kind, next is not null, dug?.Kind.Digs ?? Good.Stone);
         var neighbor = RelationWords.Of(world, notice);
         var name = neighbor is { } known ? NeighborNews.InWords(world, texts, known) : "";
         var text = notice.Kind switch
@@ -112,8 +112,10 @@ internal static class RuleNotices
             NoticeKind.TradeMissed or NoticeKind.GiftCame => texts[notice.Key, notice.Count, name],
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig when dug is not null =>
                 string.Join(". ", ((string?[])[
-                    texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? texts[$"units.{dug.Kind.Digs}", notice.Count] : notice.Count],
+                    texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? texts[$"units.{dug.Kind.Digs}", notice.Count] : notice.Count, BuildingWords.Name(world, texts, dug)],
                     DigWords.Next(world, texts, dug, next)]).OfType<string>()),
+            // The place itself is gone.
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => texts[$"short.{notice.Kind}"],
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => texts[notice.Key, name, notice.Count],
             NoticeKind.SoldiersLeft or NoticeKind.MatterSolved => texts[notice.Key, name],
             >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
@@ -201,7 +203,7 @@ internal static class RuleNotices
             .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     // The building that ends the problem, if nobody builds it already and the people know it.
-    private static BuildingType? Help(World world, NoticeKind kind, bool hasNext)
+    private static BuildingType? Help(World world, NoticeKind kind, bool hasNext, Good dug)
     {
         var people = Culture.PeopleOf(world);
         BuildingType? help = kind switch
@@ -209,7 +211,7 @@ internal static class RuleNotices
             NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
             NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
-            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, Good.Stone) ? null : people.First(Role.Stone),
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
             NoticeKind.GoodsWait => IsPlanned(Role.Store) ? null : people.First(Role.Store),

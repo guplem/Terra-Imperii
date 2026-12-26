@@ -69,7 +69,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         Want.Wood => Order(Camp(type)),
         Want.Beds => Order(Best(type, _middle, 5, HomeWalk)),
         Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2) + ((100 - LandGifts.Percent(world, place)) / DeepWater))),
-        _ when Culture.PeopleOf(world, city).Of(type).Digs == Good.Stone => Order(Stone(type)),
+        _ when Culture.PeopleOf(world, city).Of(type).Digs is not Good.None and var good => Order(Pit(type, good)),
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
 
@@ -135,13 +135,14 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         return fields.Count == 0 ? null : fields.OrderByDescending(item => item.Value).Select(item => (item.Place, item.Order)).First();
     }
 
-    // The best stone by the way and by the speed of the work. A zone of somebody else is only for a city that asked. Without
+    // The best stone or clay by the way and by the speed of the work. A zone of somebody else is only for a city that asked. Without
     // a place, the city must trade.
-    private Building? Stone(BuildingType type)
+    private Building? Pit(BuildingType type, Good good)
     {
         var land = Placement.TheLand(world);
-        var open = DigRights.Around(world, city, Good.Stone, territory).Where(zone => zone.IsOpen).ToDictionary(zone => zone.Deposit.Zone, zone => zone.IsOwn);
-        var quarry = Culture.Plan(world, type, 0, 0, 0, city);
+        var ground = MaterialKinds.Of(good).Ground;
+        var open = DigRights.Around(world, city, good, territory).Where(zone => zone.IsOpen).ToDictionary(zone => zone.Deposit.Zone, zone => zone.IsOwn);
+        var pit = Culture.Plan(world, type, 0, 0, 0, city);
         Building? best = null;
         var least = int.MaxValue;
         var far = prospect.People < TownPeople ? NearStone : FarStone;
@@ -149,9 +150,9 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         {
             for (var c = Math.Max(0, _middle.C - far); c < Math.Min(land.Columns, _middle.C + far); c += 3)
             {
-                var place = quarry with { Column = c, Row = r };
+                var place = pit with { Column = c, Row = r };
                 var isAllowed = false;
-                if (land.GroundAt(c * Land.CellSize, r * Land.CellSize) != Ground.Stone
+                if (land.GroundAt(c * Land.CellSize, r * Land.CellSize) != ground
                     || (land.HasZones && !open.TryGetValue(land.ZoneAt(place.Middle.X, place.Middle.Z), out isAllowed)))
                 {
                     continue;
