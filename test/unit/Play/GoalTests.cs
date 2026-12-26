@@ -209,7 +209,15 @@ public sealed class GoalTests
         World.Set(_town.Building(BuildingType.Hut, 30, 50), new Household(4, true, 0, false, false));
         World.Set(_town.Building(BuildingType.Store, 30, 30), new Stock(Amounts.Of((Good.Wood, 2))));
         World.Set(oven, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
-        Assert.Contains("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id), StringComparison.Ordinal);
+        Assert.Equal("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id));
+
+        // The baker leaves for other work then, and nobody may send the player to look for a new one.
+        foreach (var (person, _) in World.All<Job>().ToArray())
+        {
+            World.Remove<Job>(person);
+        }
+        Assert.Equal("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id));
+        Assert.False(EffortWords.LacksPeople(World, oven));
 
         string Words() => Goals.Words(World, Texts.Load("en"), _goals.Current);
     }

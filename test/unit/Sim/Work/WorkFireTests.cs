@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.History;
+using Terra.Sim.Orders;
 using Terra.Sim.Work;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
@@ -121,6 +122,12 @@ public sealed class WorkFireTests
         }
         town.Run(20);
         Assert.Equal((2, 0, 0), (Workers(camp), Workers(pit), Workers(oven)));
+
+        // Who asks for more clay gets it, as with each other work.
+        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.More));
+        town.Until(() => Workers(pit) > 0, 200);
+        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.Normal));
+        town.Until(() => Workers(pit) == 0, 200);
 
         // With enough wood, each place gets its first person again.
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 60))));

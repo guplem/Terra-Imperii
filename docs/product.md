@@ -177,6 +177,7 @@ A job has a target. The target is a place or another entity. [P]
 - Bread needs flour, water and fire. [P] (#342)
 - The first bread of Rome comes from an oven of clay, with one flour for six loaves. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
 - The homes get their wood first. From autumn on, nobody brings logs to an oven or a kiln while a home lacks wood for the winter. In the winter, a cold home also gets the logs that lie beside an oven. [A] (#342)
+- While the homes lack wood for the winter, all places for woodcutters get their people before the first digger of stone or clay and before the first potter. A site that waits for the stone or the clay, and a player who chooses more of this work, still get their digger. Nobody takes a job at an oven or a kiln that gets no log now. [A] (#342)
 - The bakery stays, as the later kitchen of stone. It burns wood too, and its thick walls make a log last twice as long. A people that has no clay yet keeps its old way to bread. [A] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)

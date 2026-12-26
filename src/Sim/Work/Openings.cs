@@ -164,8 +164,8 @@ internal sealed class Openings
         {
             return Rank.FirstOfShort;
         }
-        // A wall and a pot can wait, and a cold home cannot. So the second cutter comes before the first digger.
-        if (isFirst && !place.IsShort && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter) && _lacksFuel.Value)
+        // A wall and a pot can wait, and a cold home cannot. So all cutters come before the first digger, but the player decides.
+        if (isFirst && !place.IsShort && place.Effort != Effort.More && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter) && _lacksFuel.Value)
         {
             return Rank.Usual;
         }
@@ -187,6 +187,6 @@ internal sealed class Openings
             Role.Farm => Supply.HasFieldWork(_world, place.Entity),
 
             // While the homes get all the wood, nobody can work at a fire that is out.
-            _ => Digging.HasLeft(_world, place.Building) && !(WorkFire.LacksWood(_world, place.Entity) && WorkFire.HomesComeFirst(_world, _city)),
+            _ => Digging.HasLeft(_world, place.Building) && !WorkFire.WaitsForHomes(_world, place.Entity),
         };
 }

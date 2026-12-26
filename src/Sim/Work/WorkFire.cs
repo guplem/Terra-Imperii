@@ -36,6 +36,9 @@ public static class WorkFire
     /// </summary>
     public static bool HomesComeFirst(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.LacksFuel(world, city);
 
+    /// <summary>The fire is out, and it gets no log before the homes have theirs. So nobody can work there now.</summary>
+    public static bool WaitsForHomes(World world, Entity place) => LacksWood(world, place) && HomesComeFirst(world, Ownership.Of(world, place));
+
     /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check. A tree has no fire.</summary>
     internal static void Feed(World world, Entity place)
     {
