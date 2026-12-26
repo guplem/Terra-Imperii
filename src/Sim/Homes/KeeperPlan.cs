@@ -34,12 +34,14 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             return null;
         }
         var held = world.Get<Stock>(home).Held;
-        if (Loudest(home, household, held) is not { } loud)
+        var here = Cell.Of(world.Get<Position>(person));
+        // Without a way home, the goods would go out of the store and back into it for ever.
+        if (Loudest(here, home, household, held) is not { } loud || !ways.CanReach(world, here, Actions.Reach.Goal(world, home)))
         {
             return null;
         }
         var places = needs.Places(Cities.Ownership.Of(world, person));
-        if (Place(Cell.Of(world.Get<Position>(person)), home, household, held, loud, places) is not { } from)
+        if (Place(here, home, household, held, loud, places) is not { } from)
         {
             return null;
         }
@@ -108,7 +110,8 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     }
 
     // The good that starts the walk: the wood of a cold home, then the best food that runs out, then the wood for later.
-    private Good? Loudest(Entity home, Household household, Amounts held)
+    // A good that nobody can fetch now never hides another one.
+    private Good? Loudest(Cell here, Entity home, Household household, Amounts held)
     {
         Good? later = null;
         foreach (var good in ForHomes)
@@ -120,13 +123,13 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             }
             if (GoodKinds.Of(good).Home == HomeUse.Winter)
             {
-                if (Pantry.Hurry(world, home, good) >= Pantry.Hungry)
+                if (Pantry.Hurry(world, home, good) >= Pantry.Hungry && HasSome(here, home, good))
                 {
                     return good;
                 }
-                later ??= missing >= FewLogs ? good : null;
+                later ??= missing >= FewLogs && HasSome(here, home, good) ? good : null;
             }
-            else if (later is null or Good.Wood && Pantry.Wants(household, good, held[good] + ledger.Coming(home, good), world.Now) && HasSome(home, good))
+            else if (later is null or Good.Wood && Pantry.Wants(household, good, held[good] + ledger.Coming(home, good), world.Now) && HasSome(here, home, good))
             {
                 later = good;
             }
@@ -134,11 +137,11 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         return later;
     }
 
-    private bool HasSome(Entity home, Good good)
+    private bool HasSome(Cell here, Entity home, Good good)
     {
         foreach (var place in needs.Places(Cities.Ownership.Of(world, home)))
         {
-            if (place.Good == good && ledger.Available(place.From, good) > 0)
+            if (place.Good == good && ledger.Available(place.From, good) > 0 && ways.CanReach(world, here, place.At))
             {
                 return true;
             }

@@ -48,9 +48,10 @@ public static class PersonWords
         {
             return texts["job.soldier"];
         }
+        var isKeeper = Sim.Homes.Keepers.HomeOf(world, entity) != null;
         return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
-            ? texts[$"job.{workplace.Type}"]
-            : texts[Sim.Homes.Keepers.HomeOf(world, entity) is null ? "job.free" : "job.keeper"];
+            ? isKeeper ? texts["job.and-keeper", texts[$"job.{workplace.Type}"]] : texts[$"job.{workplace.Type}"]
+            : texts[isKeeper ? "job.keeper" : "job.free"];
     }
 
     /// <param name="world">The world.</param>

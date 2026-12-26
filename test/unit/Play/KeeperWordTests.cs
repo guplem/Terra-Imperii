@@ -53,7 +53,7 @@ public sealed class KeeperWordTests
         var menu = new DeedMenu(_texts, new(_town.World));
         menu.Open([other.Id], _home.Id, _town.World.Get<Position>(_home));
         var row = menu.Rows.ToList().FindIndex(row => row.Key == SmartClick.KeepKey);
-        Assert.Equal("Keep this home", menu.Rows[row].Title);
+        Assert.Equal("Always keep this home", menu.Rows[row].Title);
         var order = Assert.IsType<ChooseKeeper>(Assert.Single(menu.Choose(row)!.Response!.Orders));
         _town.Order(order);
         _town.Run(2);

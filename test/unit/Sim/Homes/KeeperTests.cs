@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -174,6 +175,45 @@ public sealed class KeeperTests
         Assert.True(LightWork.Reluctance(town.World, keeper, Role.Wood) > LightWork.Reluctance(town.World, young, Role.Wood));
         Assert.Equal(0, LightWork.Reluctance(town.World, young, Role.Weaver));
         Assert.True(LightWork.Reluctance(town.World, old, Role.Wood) > 0 && LightWork.Reluctance(town.World, old, Role.Weaver) < (keeper == old ? 1 : 0));
+    }
+
+    [Fact]
+    public void Without_free_wood_the_keeper_still_brings_food_in_the_cold_season()
+    {
+        var (town, _) = Hamlet(1, 1, (Good.Bread, 60));
+        town.WaitUntil(2 * Day);
+        town.World.Set(Home(town), new Stock(Amounts.Empty));
+        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), 2_000);
+        town.Until(() => town.Stored(Home(town), Good.Bread) > 0, 1_000);
+    }
+
+    [Fact]
+    public void A_home_whose_only_adult_is_led_by_the_player_is_not_left_to_its_keeper()
+    {
+        var (town, _) = Hamlet(1, 1, Shelves);
+        town.Run(1);
+        var home = Home(town);
+        town.Order(new ChooseKeeper(home.Id, Keeper(town, home)));
+        town.Run(1);
+        foreach (var (person, _) in town.World.All<Resident>().ToArray())
+        {
+            town.World.Set(person, new Controlled());
+        }
+        town.Run(200);
+        Assert.Equal(0, Keeper(town, home));
+        Assert.All(GoodKinds.All, good => Assert.False(Keepers.Brings(town.World, home, good)));
+    }
+
+    [Fact]
+    public void A_new_soldier_puts_the_basket_down_before_the_duty()
+    {
+        var (town, _) = Hamlet(1, 1, Shelves);
+        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held.Total > 3), 1_500);
+        var keeper = town.World.All<Basket>()[0].Entity;
+        town.Order(new StartDuty(keeper.Id, Terra.Sim.Combat.DutyKind.Defend, 0, new CellList([Cell.Of(SmallTown.At(20, 20))])));
+        town.Run(3);
+        Assert.False(town.World.Has<Basket>(keeper));
+        Assert.Equal((60, 20), (town.Total(Good.Bread), town.Total(Good.Berries)));
     }
 
     [Fact]

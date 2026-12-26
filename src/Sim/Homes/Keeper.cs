@@ -33,18 +33,18 @@ public static class Keepers
 
     /// <summary>
     /// The keeper has time to bring this good, so nobody else comes for it. A home that is hungry or cold soon is a need
-    /// of the whole city, unless the keeper can go for the food at once.
+    /// of the whole city, unless the keeper is on the way for food now.
     /// </summary>
     internal static bool Brings(World world, Entity home, Good good) =>
-        world.TryGet<Keeper>(home, out var keeper) && new Entity(keeper.Person) is var person && HasTime(world, person)
+        world.TryGet<Keeper>(home, out var keeper) && keeper.Person != 0 && new Entity(keeper.Person) is var person && HasTime(world, person)
         && (Pantry.Hurry(world, home, good) < Pantry.Hungry
-            || (GoodKinds.Of(good).Home != HomeUse.Winter && (!world.TryGet<Errand>(person, out var errand) || errand.Kind == ErrandKind.Fetch)));
+            || (GoodKinds.Of(good).Home != HomeUse.Winter && world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Fetch));
 
-    /// <summary>A free person or a carrier. For all others, the home is a duty of some minutes in the evening.</summary>
+    /// <summary>A free person or a carrier. All others go when their workplace has nothing to do.</summary>
     internal static bool HasTime(World world, Entity person) =>
         !world.Has<Controlled>(person) && (!world.TryGet<Job>(person, out var job) || Storage.IsStore(world, new(job.Workplace)));
 
-    /// <summary>Chooses the keepers of a city again. Who died, is ill or has an order of the player is replaced here.</summary>
+    /// <summary>Chooses the keepers of a city again. Who died, is ill, is a soldier or is led by the player is replaced here.</summary>
     internal static void Choose(World world, int city)
     {
         Dictionary<int, (int Person, int Rank)> best = [];
