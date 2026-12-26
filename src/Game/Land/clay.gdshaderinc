@@ -1,8 +1,8 @@
 // The red ground at the rivers, where people dig clay. Include it after `fords.gdshaderinc` and `dug.gdshaderinc`.
 
-const vec3 CLAY = vec3(0.70, 0.36, 0.23);
-const vec3 WET_CLAY = vec3(0.45, 0.20, 0.13);
-const vec3 DRY_CLAY = vec3(0.79, 0.49, 0.33);
+const vec3 CLAY = vec3(0.62, 0.37, 0.25);
+const vec3 WET_CLAY = vec3(0.44, 0.24, 0.17);
+const vec3 DRY_CLAY = vec3(0.68, 0.48, 0.34);
 
 // Grass keeps some islands on the poor border. Where people dug, the fresh clay is dark and wet.
 vec3 with_clay(vec3 color, vec2 place, vec2 bent, float brush, float large, float small, float far) {

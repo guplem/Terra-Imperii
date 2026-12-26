@@ -308,7 +308,7 @@ public static class BuildingKinds
             Jobs = 2,
             Skill = Skill.Quarrying,
             Tool = ToolUse.Spade,
-            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Clay, 1, 25_000)],
+            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Clay, 1, 12_000)],
             OutputLimit = 12,
         },
         // Potter: an open roof with a table, and a small kiln

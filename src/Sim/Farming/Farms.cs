@@ -70,38 +70,39 @@ public static class Farms
         {
             taken[grave] = true;
         }
-        var open = new PriorityQueue<Cell, long>();
-        var order = 0;
         var (climate, canals) = (Climate.Of(world), WaterPlaces.Canals(world));
-        void See(Cell cell)
+        List<Cell> Grow(params Cell[] from)
         {
-            if (Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
+            var open = new PriorityQueue<Cell, long>();
+            HashSet<Cell> seen = [];
+            void See(Cell cell)
             {
-                return;
+                if (seen.Contains(cell) || Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
+                {
+                    return;
+                }
+                seen.Add(cell);
+                // Close to the farm counts more than a little fertility, so that the field stays compact.
+                var score = toward is { } goal
+                    ? FromLine(land, farm.Entrance, goal, cell)
+                    : Squared(farm.Entrance, cell);
+                // In a dry land, the field grows toward the water.
+                score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
+                open.Enqueue(cell, (score * 100_000) + seen.Count - 1);
             }
-            taken[cell] = true;
-            // Close to the farm counts more than a little fertility, so that the field stays compact.
-            var score = toward is { } goal
-                ? FromLine(land, farm.Entrance, goal, cell)
-                : Squared(farm.Entrance, cell);
-            // In a dry land, the field grows toward the water.
-            score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
-            open.Enqueue(cell, (score * 100_000) + order++);
-        }
-        List<Cell> cells = [];
-        foreach (var cell in Around(farm.Entrance))
-        {
-            See(cell);
-        }
-        while (cells.Count < Math.Min(count, farm.Kind.MostPlots) && open.TryDequeue(out var next, out _))
-        {
-            cells.Add(next);
-            foreach (var cell in Around(next))
+            List<Cell> cells = [];
+            Array.ForEach(from, See);
+            while (cells.Count < Math.Min(count, farm.Kind.MostPlots) && open.TryDequeue(out var next, out _))
             {
-                See(cell);
+                cells.Add(next);
+                Array.ForEach(Around(next), See);
             }
+            return cells;
         }
-        return new(cells);
+        var sides = Around(farm.Entrance);
+        var field = Grow(sides);
+        // Two trees before the door can part it. Then the best side alone is the field.
+        return new(field.Count == 0 || Connected(field.ToDictionary(cell => cell, _ => false), field[0]) ? field : sides.Select(side => Grow(side)).MaxBy(part => part.Count)!);
     }
 
     /// <summary>The field, or the farm without one, touches land that the city does not know. So the soil is not the reason for a small field.</summary>

@@ -330,8 +330,12 @@ internal sealed partial class CityPlanner
 
     // The goods that a deal gives to another city are not for the own houses. Then the winter wood of the homes stays too, and
     // the one of a home that comes next.
-    private int Spare(Good good) => Supply.Spare(_world, _city, good) - (DealRules.Owed(_world, _city, good, DealParts.None, true) is > 0 and var promised
+    private int Spare(Good good) => Supply.Spare(_world, _city, good) - InWorkshops(good) - (DealRules.Owed(_world, _city, good, DealParts.None, true) is > 0 and var promised
         ? promised + (good == Good.Wood ? (_prospect.Homes + 1) * Pantry.LogsPerWinterDay : 0) : 0);
+
+    // Nobody takes them out again: a well that counted on the stones of the bench waited for years.
+    private int InWorkshops(Good good) => _prospect.Buildings.Where(item => item.Building.Kind.Recipes.Any(recipe => recipe.In[good] > 0) && Storage.IsReady(_world, item.Entity))
+        .Sum(item => _world.Get<Stock>(item.Entity).Held[good]);
 
     // A site that waits for goods which the city does not have stops everything else.
     private bool CanPay(BuildingType type, Amounts kept)

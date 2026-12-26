@@ -109,6 +109,24 @@ public class WildTests
         town.Until(() => !town.World.Has<Site>(camp), 6_000);
     }
 
+    // A town takes the ground of its tall grass. Then its next hut must not wait for years.
+    [Fact]
+    public void For_a_site_that_waited_a_day_free_hands_go_far()
+    {
+        var town = new SmallTown(128);
+        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 10));
+        for (var i = 0; i < 3; i++)
+        {
+            town.Wild(WildType.HighGrass, 100 + (2 * i), 26);
+        }
+        town.Person(20, 20);
+        town.Person(21, 20);
+        var camp = town.Site(BuildingType.GatherersCamp, 26, 26);
+        town.Run(Calendar.TicksPerDay - 100);
+        Assert.True(town.World.Has<Site>(camp));
+        town.Until(() => !town.World.Has<Site>(camp), Calendar.TicksPerDay);
+    }
+
     [Fact]
     public void The_people_of_a_camp_stop_when_the_store_has_enough_fresh_food()
     {

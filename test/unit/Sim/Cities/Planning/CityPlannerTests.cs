@@ -89,6 +89,20 @@ public sealed class CityPlannerTests
         Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Stone, 40)), Plans(Shelves, Temple)).Type);
     }
 
+    // The bench keeps its stones. A well that counted on them waited for more than three years.
+    [Fact]
+    public void A_city_does_not_count_on_the_goods_inside_its_workshops()
+    {
+        Order[] With(int stones)
+        {
+            var town = Town((Good.Wood, 60), (Good.Stone, stones));
+            town.Building(BuildingType.ToolBench, 60, 20, 0, (Good.Stone, 10));
+            return Decide(town, Plans(Temple));
+        }
+        Assert.Empty(With(3));
+        Assert.Equal(BuildingType.Shrine, Assert.IsType<PlaceBuilding>(Assert.Single(With(4))).Type);
+    }
+
     [Fact]
     public void A_little_more_need_does_not_change_the_plan_but_a_large_one_does()
     {
