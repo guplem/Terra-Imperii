@@ -1886,7 +1886,7 @@
   "gain.LongLife": "Nadie muere de viejo antes de los {1} años. Sin esto: {0}",
   "gain.Lessons": "En diez minutos de trabajo, una escuela llena da {1} clases, y no {0}",
   "gain.FieldToolLife": "Una hoz y una azada duran {1} días de trabajo, no {0}",
-  "gain.ToolLife": "Un hacha y un pico duran {1} días de trabajo, no {0}",
+  "gain.ToolLife": "Las hachas, los picos y las palas duran {1} días de trabajo, no {0}",
   "piece.SeedRows": "La siembra en hileras",
   "piece.Sickle": "La hoz curva",
   "piece.Plough": "El arado de hierro",

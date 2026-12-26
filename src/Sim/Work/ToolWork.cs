@@ -26,7 +26,7 @@ internal static class ToolWork
             return null;
         }
         var city = Ownership.Of(world, workplace);
-        return GoodKinds.ToolsFor(use).Any(tool => ledger.Available(workplace, tool) > 0) || IsFree(world, ways, ledger, workplace, city, use) || BenchMakes(world, city, use) ? null
+        return GoodKinds.ToolsFor(use).Any(tool => ledger.Available(workplace, tool) > 0) || IsFree(world, ways, ledger, workplace, city, use) || BenchMakes(world, ledger, city, use) ? null
             : ByHand(world, ways, ledger, foraging, workplace, city, use);
     }
 
@@ -79,6 +79,7 @@ internal static class ToolWork
             || Ownership.All<Pile>(world, city).Any(item => GoodKinds.IsTool(item.Component.Good) && Has(item.Entity));
     }
 
-    private static bool BenchMakes(World world, int city, ToolUse use) =>
-        Ownership.All<Asks.Making>(world, city).Any(item => ToolRules.UseOf(item.Component.Good) == use && Storage.IsReady(world, item.Entity));
+    // Somebody works on it now. A bench that waits for a free person must not keep a worker without a tool.
+    private static bool BenchMakes(World world, Ledger ledger, int city, ToolUse use) =>
+        Ownership.All<Asks.Making>(world, city).Any(item => ToolRules.UseOf(item.Component.Good) == use && ledger.Claims(item.Entity.Id) > 0 && Storage.IsReady(world, item.Entity));
 }

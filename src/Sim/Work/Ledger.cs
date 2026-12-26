@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -57,6 +58,10 @@ internal sealed class Ledger
             // The new tool comes, and one unit of its material goes.
             _coming[(errand.To, errand.Good)] = _coming.GetValueOrDefault((errand.To, errand.Good)) + 1;
             Leave(errand.From, GoodKinds.Of(errand.Good).Tool!.From, 1);
+            if (_world.Has<Wild>(new(errand.From)))
+            {
+                _claims[errand.From] = Claims(errand.From) + 1;
+            }
             return;
         }
         if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && hands.Tool != errand.Good)
@@ -115,10 +120,19 @@ internal sealed class Ledger
     /// <summary>The workers of the place for whom no tool is there or on the way.</summary>
     public int LacksTools(Entity place) => Workers(place) - Tools(place, 0);
 
-    /// <summary>The slow tools on the rack that nobody needs, because better ones came. A free job keeps its tool.</summary>
+    /// <summary>The tools on the rack that nobody needs: the slow ones after better ones came, and those of another work. A free job keeps its tool.</summary>
     public (Good Tool, int Amount) OldTools(Entity place)
     {
         var kind = _world.Get<Building>(place).Kind;
+        var held = _world.Get<Stock>(place).Held;
+        foreach (var other in GoodKinds.Tools)
+        {
+            // An old save has axes at a farm, and nobody there needs one.
+            if (held[other] > 0 && ToolRules.UseOf(other) != kind.Tool && Available(place, other) is > 0 and var wrong)
+            {
+                return (other, wrong);
+            }
+        }
         var many = Tools(place, 0) - kind.Jobs;
         for (var i = GoodKinds.ToolsFor(kind.Tool).Length - 1; i >= 0 && many > 0; i--)
         {

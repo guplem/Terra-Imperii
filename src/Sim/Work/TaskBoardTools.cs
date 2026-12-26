@@ -22,9 +22,16 @@ internal sealed partial class TaskBoard
             return null;
         }
         _hasFirstPick = true;
+        foreach (var (_, building) in Ownership.All<Building>(_world, _city))
+        {
+            // With a quarry its workers make their own, and a bench makes all. It also keeps the search below out of a large city.
+            if (building.Role is Role.Stone or Role.Tools)
+            {
+                return null;
+            }
+        }
         return Has(ToolUse.Axe) && !Has(ToolUse.Pick) && Supply.Spare(_world, _city, Good.Stone) > 0
             && !Ownership.All<Errand>(_world, _city).Any(item => item.Component.Kind == ErrandKind.MakeTool && ToolRules.UseOf(item.Component.Good) == ToolUse.Pick)
-            && !Ownership.All<Building>(_world, _city).Any(item => item.Component.Role == Role.Tools)
             && ToolWork.ByHand(_world, _ways, _ledger, _foraging, _stores[0], _city, ToolUse.Pick) is { } make ? Promise(make, person) : null;
     }
 

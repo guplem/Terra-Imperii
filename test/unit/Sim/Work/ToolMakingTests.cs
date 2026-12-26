@@ -71,6 +71,26 @@ public sealed class ToolMakingTests
     }
 
     [Fact]
+    public void Two_workers_never_walk_to_the_same_stone_for_their_tools()
+    {
+        _town.Wild(WildType.LooseStones, 32, 22);
+        _town.Wild(WildType.LooseStones, 34, 24);
+        var (camp, cutter) = Camp();
+        var other = Worker(camp, 23, 25);
+        _town.Until(() => new[] { cutter, other }.All(person => _town.World.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.MakeTool), 200);
+        Assert.NotEqual(_town.World.Get<Errand>(cutter).From, _town.World.Get<Errand>(other).From);
+    }
+
+    [Fact]
+    public void A_tool_of_another_work_leaves_the_rack()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30);
+        _town.Building(BuildingType.Quarry, 14, 14, 0, (Good.StoneAxe, 2));
+        _town.Person(20, 24);
+        _town.Until(() => _town.Stored(store, Good.StoneAxe) == 2, 4_000);
+    }
+
+    [Fact]
     public void With_no_material_the_bare_hands_still_cut_the_tree()
     {
         var (camp, _) = Camp();

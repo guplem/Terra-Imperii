@@ -1886,7 +1886,7 @@
   "gain.LongLife": "Nobody dies of old age before {1}. Without this: {0}",
   "gain.Lessons": "In ten minutes of work, a full school gives {1} lessons, not {0}",
   "gain.FieldToolLife": "A field tool lasts {1} days of work, not {0}",
-  "gain.ToolLife": "An axe and a pick last {1} days of work, not {0}",
+  "gain.ToolLife": "Axes, picks and spades last {1} days of work, not {0}",
   "piece.SeedRows": "Seeds in rows",
   "piece.Sickle": "The curved sickle",
   "piece.Plough": "The iron plough",
