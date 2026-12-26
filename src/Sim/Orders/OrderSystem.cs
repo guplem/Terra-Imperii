@@ -13,7 +13,6 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
-using Terra.Sim.Money;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
@@ -142,7 +141,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ChooseEffort choose => Choose(world, city, choose),
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
-        SellHere sell => Shops.Choose(world, new(sell.Store), sell.IsOn),
+        SellHere sell => Money.Shops.Choose(world, new(sell.Store), sell.IsOn),
         AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
         StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
@@ -251,12 +250,12 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             return Refusal.UnderControl;
         }
-        if (Shops.Jobs(world, workplace) == 0 || world.Has<Demolition>(workplace))
+        if (Money.Shops.Jobs(world, workplace) == 0 || world.Has<Demolition>(workplace))
         {
             return Refusal.NoJobs;
         }
         var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
-        if (others.Length >= Shops.Jobs(world, workplace))
+        if (others.Length >= Money.Shops.Jobs(world, workplace))
         {
             if (HireSystem.Leavers(world, workplace, [person.Id]) is not [var leaver, ..])
             {

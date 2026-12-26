@@ -72,6 +72,11 @@ internal static class Lives
         {
             CoinRules.Allow(world);
         }
+        else if (Player.Coins < 0)
+        {
+            // In the place of the chest, so each person has the same number.
+            world.Create();
+        }
         if (wood != Effort.Normal)
         {
             OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));

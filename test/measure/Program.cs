@@ -2,7 +2,7 @@
 // and the size of a save after them.
 // Compare only runs on the same machine.
 // `bun run measure-rules --seeds=20 [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
-// With `--coins=1` the city has coins (#353), and with 2 the player also opens each store for families. Then a second table shows the chest and the purses in each year.
+// With `--coins=1` the city has coins (#353), with 2 the player also opens each store for families, and with -1 the same player builds the same markets without coins. Then a second table shows the chest and the purses in each year.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 using System.Globalization;
 using Terra.Measure;

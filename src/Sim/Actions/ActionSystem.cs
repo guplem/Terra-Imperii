@@ -220,9 +220,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
             return !Demolishing.Work(world, target, work);
         }
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
-        var needed = world.TryGet<Tree>(target, out var tree)
-            ? Timber.Work(tree)
-            : AskRules.Now(world, target)!.Work;
+        var needed = world.TryGet<Tree>(target, out var tree) ? Timber.Work(tree) : AskRules.Now(world, target)!.Work;
         if (done < needed)
         {
             world.Set(target, new WorkDone(done));
