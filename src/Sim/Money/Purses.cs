@@ -44,12 +44,20 @@ public static class Purses
         Return(world, his);
     }
 
-    /// <summary>The family keeps the coins, or the children divide them. When nobody is left, they go to the city. Call it before the death.</summary>
+    /// <summary>
+    /// The family keeps the coins. After the last one of it, the married children divide them, and without children they go to
+    /// the city. Call it before the death.
+    /// </summary>
     internal static void Bury(World world, Entity person, Action die)
     {
         var (city, left) = (Ownership.Of(world, person), Leftover(world, person));
         die();
         left.People.Remove(person);
+        if (left.People.Count == 0)
+        {
+            left.People.AddRange(world.All<Family>().Where(item => (item.Component.Mother == person.Id || item.Component.Father == person.Id)
+                && world.Has<Citizen>(item.Entity) && !world.Has<Leaving>(item.Entity) && Ownership.Of(world, item.Entity) == city).Select(item => item.Entity));
+        }
         if (left.People.Count == 0)
         {
             CoinRules.Change(world, city, chest => chest with { Coins = chest.Coins + left.Purse.Coins });

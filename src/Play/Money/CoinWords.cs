@@ -14,7 +14,7 @@ namespace Terra.Play.Money;
 
 /// <summary>What the last day of a purse or of a place says: what came, what went and what is there.</summary>
 /// <param name="Coins">What is there, or what a place gave to the chest. A cost has a minus.</param>
-/// <param name="Day">What came and went yesterday, such as "+40 -28", or nothing.</param>
+/// <param name="Day">What came and went yesterday, such as "+40 −28", or nothing.</param>
 /// <param name="More">The same in words.</param>
 public sealed record CoinCount(string Coins, string Day, string More);
 
@@ -34,7 +34,7 @@ public static class CoinWords
     public static bool HasCoins(World world) => CoinRules.Pays(world);
 
     /// <summary>Whole coins, such as 48.</summary>
-    public static long Whole(long hundredths) => (hundredths + (CoinRules.Hundred / 2)) / CoinRules.Hundred;
+    public static int Whole(long hundredths) => (int)(Math.Sign(hundredths) * ((Math.Abs(hundredths) + (CoinRules.Hundred / 2)) / CoinRules.Hundred));
 
     /// <summary>With the name, such as "48 coins".</summary>
     public static string Name(World world, Texts texts, long hundredths) => Own(world, texts)["coins", Whole(hundredths)];
@@ -97,16 +97,23 @@ public static class CoinWords
         {
             return ($"{Whole(paid)}", texts[world.Has<Site>(place) ? "coins.paid" : "coins.took", Name(world, texts, paid)]);
         }
-        var still = Whole(CoinRules.PayFor(left, world.Has<FirstSite>(place)));
+        var still = Whole(Now(world, left, world.Has<FirstSite>(place)));
         return ($"{Whole(paid)} + {still}", texts["coins.site", Name(world, texts, paid), still]);
     }
 
     /// <summary>The coins of a price before the click. Without a place, it is the least that the work can cost.</summary>
-    public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost, bool isLeast) => !HasCoins(world) ? line : line with
+    public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost, bool isLeast)
     {
-        Coins = isLeast ? texts["work.from", Whole(CoinRules.PayFor(cost))] : $"{Whole(CoinRules.PayFor(cost))}",
-        CoinsMore = texts[isLeast ? "coins.from" : "coins.about", Name(world, texts, CoinRules.PayFor(cost))],
-    };
+        if (!HasCoins(world))
+        {
+            return line;
+        }
+        var more = texts[isLeast ? "coins.from" : "coins.about", Name(world, texts, Now(world, cost))];
+        return line with { Coins = isLeast ? texts["work.from", Whole(Now(world, cost))] : $"{Whole(Now(world, cost))}", CoinsMore = more, Name = $"{line.Name}. {more}" };
+    }
+
+    // While the chest is nearly empty, the work costs less too.
+    private static long Now(World world, CostEstimate cost, bool isFirst = false) => CoinRules.PayFor(cost, isFirst) * CoinRules.Of(world)!.Percent / 100;
 
     /// <summary>A home shows so many purses. Its other families show theirs at their people.</summary>
     public const int MostPurses = 3;
@@ -123,8 +130,8 @@ public static class CoinWords
             return null;
         }
         var day = purse.Yesterday(world.Now);
-        var words = texts["purse.day", Whole(day.Earned), Whole(day.Spent), Whole(day.Saved)];
-        return new($"{Whole(purse.Coins)}", $"+{Whole(day.Earned)} -{Whole(day.Spent)}", day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
+        var words = texts["purse.day", Whole(day.Earned), Whole(day.Spent), Signed(Whole(day.Earned) - Whole(day.Spent))];
+        return new($"{Whole(purse.Coins)}", $"+{Whole(day.Earned)} −{Whole(day.Spent)}", day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
     }
 
     /// <summary>Why a home pays nothing, in few words and in one sentence. It is null when it can buy near it.</summary>
@@ -132,7 +139,7 @@ public static class CoinWords
         CoinRules.Sells(world) && !Shops.HasNear(world, new(home)) ? (texts["home.no-shop"], texts["home.no-shop.help", Shops.Near]) : null;
 
     /// <summary>What the people of a place cost yesterday, and for a place that sells also what families paid there. It is null before the first pay.</summary>
-    public static CoinCount? Place(World world, Texts texts, Entity place)
+    public static CoinCount? Place(World world, Texts texts, Entity place, bool isFar = false)
     {
         if (!HasCoins(world) || Shops.Jobs(world, place) == 0 || !Storage.IsReady(world, place))
         {
@@ -141,17 +148,17 @@ public static class CoinWords
         var day = Till.Yesterday(world, place);
         if (Shops.Sells(world, place))
         {
-            return new(Signed(day.Sold - day.Cost), $"+{Whole(day.Sold)} -{Whole(day.Cost)}", texts["till.sold", Whole(day.Sold), Whole(day.Cost), Whole(day.Sold - day.Cost)]);
+            return new(Signed(Whole(day.Sold) - Whole(day.Cost)), $"+{Whole(day.Sold)} −{Whole(day.Cost)}", texts["till.sold", Whole(day.Sold), Whole(day.Cost), Signed(Whole(day.Sold) - Whole(day.Cost))]);
         }
         var lines = texts["till.cost", Name(world, texts, day.Cost)];
         if (day.Units > 0 && MadeIn(world, place) is var good and not Good.None)
         {
-            // Only a camp knows why its good is dear: the trees near it are gone.
-            var each = day.Cost / day.Units;
-            var isFar = good == Good.Wood && each >= DearLog * CoinRules.Hundred;
-            lines += $"\n{texts[isFar ? "till.piece.far" : "till.piece", texts[$"units.{good}", 1], Name(world, texts, Math.Max(CoinRules.Hundred, each))]}";
+            // One loaf costs less than a coin, so the panel says what ten of them cost.
+            var some = day.Cost / day.Units >= CoinRules.Hundred ? 1 : 10;
+            var isDear = isFar && good == Good.Wood && day.Cost / day.Units >= DearLog * CoinRules.Hundred;
+            lines += $"\n{texts[isDear ? "till.piece.far" : "till.piece", texts[$"units.{good}", some], Name(world, texts, day.Cost * some / day.Units)]}";
         }
-        return new(Signed(-day.Cost), "", lines);
+        return new(Signed(-Whole(day.Cost)), "", lines);
     }
 
     /// <summary>Why a place that sells is closed now, in few words and in one sentence, or null.</summary>
@@ -170,7 +177,7 @@ public static class CoinWords
     public static string Price(World world, Texts texts, Good good) =>
         !HasCoins(world) || CoinRules.Price(good) == 0 ? "" : texts["good.price", Name(world, texts, CoinRules.Price(good))];
 
-    private static string Signed(long hundredths) => Whole(Math.Abs(hundredths)) is var coins && coins == 0 ? "0" : hundredths < 0 ? $"-{coins}" : $"{coins}";
+    private static string Signed(int coins) => coins < 0 ? $"−{-coins}" : $"{coins}";
 
     // A place with several goods has no single price of a piece.
     private static Good MadeIn(World world, Entity place) => world.Get<Building>(place).Kind is var kind && kind.Recipe is { Out: not Good.None and var made } ? made : kind.Gathers;

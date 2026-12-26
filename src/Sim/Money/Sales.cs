@@ -33,6 +33,9 @@ internal sealed class Terms(World world)
             && Open(Ownership.Of(world, home)).Contains(from) && Shops.ForSale(world, from, good) > 0;
     }
 
+    /// <summary>The most units that this family may take there. What the player keeps with a least stays.</summary>
+    public int Most(Entity home, Entity from, Good good) => IsSold(home, good) && ShopFor(home, good) is not null ? Shops.ForSale(world, from, good) : int.MaxValue;
+
     /// <summary>The good in the hands of a worker is of the city, and the family would pay for it. So it goes to a store.</summary>
     public bool Buys(Entity home, Good good) => IsSold(home, good) && ShopFor(home, good) is not null;
 
@@ -83,20 +86,20 @@ internal static class Sales
             return;
         }
         var home = world.TryGet<Resident>(person, out var resident) ? resident.Home : 0;
-        if (errand.Kind == ErrandKind.Eat ? from.Id != home && Shops.IsOpen(world, from)
-            : errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && home != 0 && errand.To == home && Shops.For(world, new(home), good) is not null)
+        var eats = errand.Kind == ErrandKind.Eat && from.Id != home && Shops.IsOpen(world, from);
+        if (eats || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && home != 0 && errand.To == home && Shops.For(world, new(home), good) is not null))
         {
-            var paid = Charge(world, person, from, good, Math.Min(units, Math.Max(0, Storage.Held(world, from, good) - Shops.Kept(world, from, good))));
-            if (paid > 0)
-            {
-                world.Set(person, new Pay(world.Now, -paid));
-            }
+            var paid = Charge(world, eats ? [person] : People(world, home), from, good, units);
+            world.Set(person, new Pay(world.Now, -paid));
         }
     }
 
+    /// <summary>The goods in the hands of this person belong to the family: the last coins of the person went to a store.</summary>
+    public static bool HasBought(World world, Entity person) => world.TryGet<Pay>(person, out var last) && last.Coins <= 0;
+
     /// <summary>
     /// Somebody brings goods to a building. A camp or a farm counts them as made. When a carrier of the city brings them to a
-    /// home, the family pays at the door.
+    /// home, the family pays at the door, if it could buy near its home.
     /// </summary>
     public static void Deliver(World world, Entity person, Entity home, Good good, int units)
     {
@@ -105,29 +108,42 @@ internal static class Sales
             Till.Make(world, home, units);
         }
         if (GoodKinds.Of(good).HomePrice == 0 || !world.Has<Household>(home) || !CoinRules.Sells(world, Ownership.Of(world, home))
-            || (world.TryGet<Resident>(person, out var own) && own.Home == home.Id) || Shops.For(world, home, good) is not { } shop)
+            || (world.TryGet<Resident>(person, out var own) && own.Home == home.Id) || !Shops.HasNear(world, home))
         {
             return;
         }
-        foreach (var (other, resident) in world.All<Resident>())
-        {
-            if (resident.Home == home.Id)
-            {
-                Charge(world, other, shop, good, units);
-                return;
-            }
-        }
+        Charge(world, People(world, home.Id), new(world.TryGet<Errand>(person, out var errand) ? errand.From : 0), good, units);
     }
 
-    private static long Charge(World world, Entity person, Entity place, Good good, int units)
+    private static List<Entity> People(World world, int home)
+    {
+        List<Entity> people = [];
+        foreach (var (person, resident) in world.All<Resident>())
+        {
+            if (resident.Home == home)
+            {
+                people.Add(person);
+            }
+        }
+        return people;
+    }
+
+    // Two families can share one home and its shelf. Then each person pays the same part, from the purse of the own family.
+    private static long Charge(World world, List<Entity> people, Entity place, Good good, int units)
     {
         var price = (long)CoinRules.Price(good) * units;
-        if (price == 0)
+        if (price <= 0 || people.Count == 0)
         {
             return 0;
         }
-        var paid = Purses.Spend(world, person, price);
-        CoinRules.Change(world, Ownership.Of(world, person), chest => chest with
+        var (paid, left) = (0L, price);
+        for (var i = 0; i < people.Count; i++)
+        {
+            var part = left / (people.Count - i);
+            paid += Purses.Spend(world, people[i], part);
+            left -= part;
+        }
+        CoinRules.Change(world, Ownership.Of(world, people[0]), chest => chest with
         {
             Coins = chest.Coins + paid,
             Today = GoodKinds.Of(good).Home == HomeUse.Winter

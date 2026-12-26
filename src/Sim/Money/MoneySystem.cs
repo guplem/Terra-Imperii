@@ -142,15 +142,15 @@ public sealed class MoneySystem(Ways ways) : ISystem
         var families = FamilyUnits.All(world, city);
         if (families.Count > chest.Families)
         {
-            var lacks = Math.Max(0, ((long)families.Count * CoinRules.ForFamily * CoinRules.Hundred) - CoinRules.All(world, city));
+            var lacks = Math.Max(0, ((long)families.Count * CoinRules.ForFamily * CoinRules.Hundred) - CoinRules.All(world, city) + Leaves(world, city));
             CoinRules.Change(world, city, now => now with { Coins = now.Coins + lacks, Struck = now.Struck + lacks, Today = now.Today with { Struck = now.Today.Struck + lacks } });
-            foreach (var family in families)
+        }
+        foreach (var family in families)
+        {
+            // Who comes from far away has no coins of this city. A child who marries brings a part.
+            if (chest.Families > 0 && Purses.Of(world, family[0]) is null)
             {
-                // Who comes from far away has no coins of this city. A child who marries brings a part.
-                if (chest.Families > 0 && Purses.Of(world, family[0]) is null)
-                {
-                    Move(world, city, family[0], CoinRules.FirstPurse * CoinRules.Hundred);
-                }
+                Move(world, city, family[0], CoinRules.FirstPurse * CoinRules.Hundred);
             }
         }
         if (families.Count != chest.Families)
@@ -158,6 +158,10 @@ public sealed class MoneySystem(Ways ways) : ISystem
             CoinRules.Change(world, city, now => now with { Families = families.Count });
         }
     }
+
+    // The coins that are on their way out of the city.
+    private static long Leaves(World world, int city) =>
+        Ownership.All<Purse>(world, city).Where(item => world.Has<Leaving>(item.Entity)).Sum(item => item.Component.Coins);
 
     // From the chest into the purse of a family that begins.
     private static void Move(World world, int city, Entity person, long coins)
@@ -171,7 +175,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
     private static void SetPay(World world, int city)
     {
         var chest = CoinRules.Of(world, city)!;
-        var full = Math.Max(chest.Yesterday.Paid * 100 / Math.Max(1, chest.Yesterday.Percent), Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4);
+        var full = Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4);
         var low = full * LowChest / 100;
         var percent = low <= 0 || chest.Coins >= low ? 100 : (int)Math.Max(LeastPay, chest.Coins * 10 / low * 10);
         if (percent == chest.Percent)

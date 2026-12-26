@@ -52,11 +52,16 @@ internal sealed partial class CoinsView(SimWorld world, CityView city, Crowd cro
     /// <summary>Looks for new coins after each tick.</summary>
     public void Follow()
     {
-        var eye = GetViewport().GetCamera3D().GlobalPosition;
+        if (world.All<Pay>().Count == 0 || GetViewport().GetCamera3D() is not { } camera)
+        {
+            _last = world.Now;
+            return;
+        }
+        var eye = camera.GlobalPosition;
         foreach (var (person, pay) in world.All<Pay>())
         {
             // The clock goes on after the rules, so a pay of this tick has the number of the last look.
-            if (pay.At < _last || _coins.Count >= Most || crowd.PlaceOf(person.Id) is not { } place || place.DistanceTo(eye) > Reach)
+            if (pay.At < _last || pay.Coins == 0 || _coins.Count >= Most || crowd.PlaceOf(person.Id) is not { } place || place.DistanceTo(eye) > Reach)
             {
                 continue;
             }
@@ -70,6 +75,10 @@ internal sealed partial class CoinsView(SimWorld world, CityView city, Crowd cro
 
     public override void _Process(double delta)
     {
+        if ((_coins.Count == 0 && Multimesh.VisibleInstanceCount == 0) || GetViewport().GetCamera3D() is not { } camera)
+        {
+            return;
+        }
         for (var i = _coins.Count - 1; i >= 0; i--)
         {
             var coin = _coins[i] with { Age = _coins[i].Age + (float)delta };
@@ -81,7 +90,7 @@ internal sealed partial class CoinsView(SimWorld world, CityView city, Crowd cro
             // A pay goes with its person.
             _coins[i] = coin.IsPay && crowd.PlaceOf(coin.Person) is { } now ? coin with { Place = now + (Vector3.Up * High) } : coin;
         }
-        var eye = GetViewport().GetCamera3D().GlobalBasis;
+        var eye = camera.GlobalBasis;
         for (var i = 0; i < _coins.Count; i++)
         {
             Multimesh.SetInstanceTransform(i, At(_coins[i], eye));

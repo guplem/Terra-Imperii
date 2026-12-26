@@ -296,7 +296,7 @@ internal sealed class Planner
             // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
             var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
             // The family would pay for it, so it goes to the store where they buy.
-            home = home is { } family && _terms.Buys(family, hands.Load) ? null : home;
+            home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
             return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)

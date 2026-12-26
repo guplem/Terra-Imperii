@@ -27,7 +27,7 @@ internal static class SellWork
 
     /// <summary>This person is the one who sells at the workplace.</summary>
     public static bool IsSeller(World world, Entity person, Job job) =>
-        Shops.Sells(world, new(job.Workplace)) && Shops.SellerOf(world, new(job.Workplace)) == person;
+        CoinRules.Pays(world, Cities.Ownership.Of(world, person)) && Shops.Sells(world, new(job.Workplace)) && Shops.SellerOf(world, new(job.Workplace)) == person;
 
     public static Errand? Find(World world, Entity person, Job job, Hands hands) =>
         // In a market where people cook, the cooks also sell.

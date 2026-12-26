@@ -21,9 +21,9 @@ public static class Shops
     /// <summary>The same in the cost of a way over flat grass.</summary>
     internal const int NearCost = Near * 1_000 / Terrain.Land.CellSize * CostMap.Flat;
 
-    /// <summary>The player can open and close this store for families.</summary>
+    /// <summary>The player can open and close this store for families. The first market comes before.</summary>
     public static bool CanChoose(World world, Entity place) =>
-        CoinRules.Of(world, Ownership.Of(world, place)) is not null && Storage.IsStore(world, place);
+        CoinRules.Pays(world, Ownership.Of(world, place)) && Storage.IsStore(world, place);
 
     /// <summary>It is a ready place for families. Without a seller, it is closed.</summary>
     public static bool Sells(World world, Entity place) => (IsCounter(world, place) && Storage.IsReady(world, place)) || (world.Has<Selling>(place) && CanChoose(world, place));

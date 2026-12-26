@@ -58,8 +58,11 @@ internal sealed partial class TaskBoard
         : _ledger.Room(offer.To, offer.Good);
 
     // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
-    private int Available(Offer offer, Entity from) => _ledger.Available(from, offer.Good)
-        - (offer.IsForStore && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+    // The tables of a market are for families, so no other place takes from them, and two markets never exchange their bread.
+    private int Available(Offer offer, Entity from) => IsTable(from, offer.Good) && !_world.Has<Household>(offer.To) ? 0 : _ledger.Available(from, offer.Good)
+        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+
+    private bool IsTable(Entity place, Good good) => _world.TryGet<Building>(place, out var building) && Storage.IsOnTable(building.Kind, good) && Money.Shops.Jobs(_world, place) > building.Kind.Jobs;
 
     // The wish of the player waits for a hungry or a cold home.
     private int Hurry(Offer offer)

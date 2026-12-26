@@ -15,6 +15,9 @@ public sealed record CoinDay(long Made, long Carried, long Built, long Food, lon
 {
     public static CoinDay None { get; } = new(0, 0, 0, 0, 0, 0, 0);
 
+    /// <summary>The normal pay of all this work, also when the chest gave less.</summary>
+    public long Due { get; init; }
+
     public long Paid => Made + Carried + Built;
 
     public long Sold => Food + Fuel;
@@ -115,9 +118,14 @@ public sealed record SitePay(long Paid);
 /// <param name="To">The thing of the errand.</param>
 /// <param name="Site">The site that it is for, or 0.</param>
 /// <param name="Since">The tick when it began, or when the last pay came.</param>
-public sealed record Stint(Work.ErrandKind Kind, int To, int Site, long Since);
+public sealed record Stint(Work.ErrandKind Kind, int To, int Site, long Since)
+{
+    /// <summary>The site had the sign "First" when this work began, so it pays more.</summary>
+    public bool IsFirst { get; init; }
+}
 
-/// <summary>The last coins of a person, for the screen: the pay, or less than zero for what the person put on a table.</summary>
+/// <summary>The last coins of a person, for the screen: the pay, or less than zero for what the person put on a table. It is zero for goods that
+/// an empty purse could not pay.</summary>
 public sealed record Pay(long At, long Coins);
 
 /// <summary>The places near a home that sell to families, the nearest first, or 0. The way there is short.</summary>

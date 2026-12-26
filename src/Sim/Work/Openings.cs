@@ -24,6 +24,12 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>The jobs that people take on their own.</summary>
     public int Jobs => Math.Min(Effort == Effort.Less ? 1 : Places, Effort == Effort.More ? Places : Wanted);
 
+    /// <summary>For a store that sells: its first worker does not carry.</summary>
+    public int Sellers { get; init; }
+
+    /// <summary>The people of a store who carry.</summary>
+    public int Carriers => IsStore ? Math.Max(0, Workers.Count - Sellers) : 0;
+
     /// <summary>All jobs of the place.</summary>
     public required int Places { get; init; }
 
@@ -94,6 +100,7 @@ internal sealed class Openings
                 Places = jobs,
                 Effort = now.Effort,
                 Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) + (world.Has<Money.Selling>(entity) ? 1 : 0) : int.MaxValue,
+                Sellers = world.Has<Money.Selling>(entity) ? 1 : 0,
             });
         }
     }
@@ -102,7 +109,7 @@ internal sealed class Openings
     public bool IsUrgent(Workplace place) => place.IsUrgent && RankOf(place, place.Workers.Count) <= Rank.Food;
 
     /// <summary>The people who work in the stores.</summary>
-    public int Carriers => _all.Sum(place => place.IsStore ? place.Workers.Count : 0);
+    public int Carriers => _all.Sum(place => place.Carriers);
 
     /// <summary>The people who are too many: the player chose less of this work, or another store needs the carriers now.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
@@ -139,7 +146,7 @@ internal sealed class Openings
     {
         if (place.IsStore)
         {
-            return IsFirstCarrier(place) && before == 0 ? Rank.FirstCarrier : Rank.Usual;
+            return IsFirstCarrier(place) && before <= place.Sellers ? Rank.FirstCarrier : Rank.Usual;
         }
         if (place.Supply == SupplyLevel.Plenty || !HasWork(place))
         {
@@ -161,7 +168,7 @@ internal sealed class Openings
             : Rank.Usual;
     }
 
-    private bool IsFirstCarrier(Workplace store) => _all.All(other => other == store || !other.IsStore || other.Workers.Count == 0);
+    private bool IsFirstCarrier(Workplace store) => _all.All(other => other == store || other.Carriers == 0);
 
     // The look at the trees and the plots takes time, and most of the time all jobs are full.
     private bool HasWork(Workplace place) => _hasWork.TryGetValue(place.Entity.Id, out var known)

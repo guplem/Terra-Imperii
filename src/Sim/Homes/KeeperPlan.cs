@@ -63,7 +63,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             {
                 return;
             }
-            var most = Math.Min(Missing(home, household, held, good), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
+            var most = Math.Min(Math.Min(Missing(home, household, held, good), terms.Most(home, from, good)), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
             list = most > 0 ? list.With(good, most) : list;
         }
     }

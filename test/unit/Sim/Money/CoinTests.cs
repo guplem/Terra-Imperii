@@ -199,8 +199,12 @@ public sealed class CoinTests
         Purses.Bury(world, mother, () => world.Destroy(mother));
         Assert.Equal(600, Purses.Of(world, father)!.Coins);
         Purses.Bury(world, father, () => world.Destroy(father));
-        Assert.Equal(600, CoinRules.Of(world)!.Coins);
-        Assert.Equal(950, CoinRules.All(world));
+        Assert.Equal(950, Purses.Of(world, daughter)!.Coins);
+
+        // Without children, the coins go back to the city.
+        Purses.Bury(world, man, () => world.Destroy(man));
+        Purses.Bury(world, daughter, () => world.Destroy(daughter));
+        Assert.Equal(950, CoinRules.Of(world)!.Coins);
     }
 
     [Fact]
@@ -227,6 +231,9 @@ public sealed class CoinTests
     public void The_least_of_the_player_is_not_for_sale()
     {
         var town = new CoinTown();
+        Assert.Equal(Refusal.WrongPlace, Shops.Choose(town.World, town.Store, true));
+        town.UntilSale();
+        town.Bake();
         Shops.Choose(town.World, town.Store, true);
         Assert.Equal(80, Shops.ForSale(town.World, town.Store, Good.Bread));
         ShelfRules.Choose(town.World, town.Store, Good.Bread, (60, 80), false);

@@ -40,7 +40,7 @@ public sealed class WageSystem : ISystem
             Pay(world, person, stint);
             if (goesOn)
             {
-                world.Set(person, stint with { Since = world.Now });
+                world.Set(person, stint with { Since = world.Now, IsFirst = world.Has<FirstSite>(new(stint.Site)) });
             }
             else
             {
@@ -51,7 +51,7 @@ public sealed class WageSystem : ISystem
         {
             if (!world.Has<Stint>(person) && Of(world, person) is var (kind, to) && CoinRules.Pays(world, Ownership.Of(world, person)))
             {
-                world.Set(person, new Stint(kind, to, SiteOf(world, kind, to), world.Now));
+                world.Set(person, new Stint(kind, to, SiteOf(world, kind, to), world.Now) { IsFirst = world.Has<FirstSite>(new(SiteOf(world, kind, to))) });
             }
         }
     }
@@ -65,6 +65,8 @@ public sealed class WageSystem : ISystem
             return world.Has<Duty>(person) || world.Has<Journey>(person) ? (ErrandKind.Train, 0) : null;
         }
         return errand.Kind >= ErrandKind.Eat || errand.Kind is ErrandKind.Fetch or ErrandKind.Mourn or ErrandKind.Learn
+            // A hungry person who picks berries eats them.
+            || (errand.Kind == ErrandKind.Gather && world.TryGet<Living.Needs>(person, out var needs) && needs.Food < Living.Needs.Low)
             || (errand.Kind == ErrandKind.Haul && world.TryGet<Resident>(person, out var resident) && resident.Home == errand.To)
                 ? null
                 : (errand.Kind, errand.To);
@@ -84,8 +86,9 @@ public sealed class WageSystem : ISystem
             return;
         }
         var site = new Entity(stint.Site);
-        var due = CoinRules.PayFor(world.Now - stint.Since, stint.Site != 0 && world.Has<FirstSite>(site)) * chest.Percent / 100;
-        var coins = Math.Min(due, chest.Coins);
+        var full = CoinRules.PayFor(world.Now - stint.Since, stint.IsFirst);
+        CoinRules.Change(world, city, now => now with { Today = now.Today with { Due = now.Today.Due + full } });
+        var coins = Math.Min(full * chest.Percent / 100, chest.Coins);
         if (coins <= 0)
         {
             return;

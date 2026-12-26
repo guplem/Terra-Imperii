@@ -2753,7 +2753,7 @@
   "purse.title": "La bolsa de la familia",
   "purse.day": "Ayer: ganó {0}, gastó {1}, ahorró {2}",
   "purse.given": "La ciudad dio comida y leña por {0}, porque la bolsa estaba vacía.",
-  "home.no-shop": "Ninguna tienda cerca",
+  "home.no-shop": "Nadie vende cerca",
   "home.no-shop.help": "Ningún lugar que venda está a menos de {0} m. Esta casa recibe gratis comida sencilla y leña, y sus monedas no vuelven al cofre.",
   "till.title": "Las monedas de ayer",
   "till.cost": "Su gente costó {0}",

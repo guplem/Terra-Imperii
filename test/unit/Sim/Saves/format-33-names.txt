@@ -947,6 +947,7 @@ record Terra.Sim.Money.Chest
 record Terra.Sim.Money.CoinDay
   Built Number
   Carried Number
+  Due Number
   Food Number
   Fuel Number
   Given Number
@@ -974,6 +975,7 @@ record Terra.Sim.Money.Selling
 record Terra.Sim.Money.SitePay
   Paid Number
 record Terra.Sim.Money.Stint
+  IsFirst Number
   Kind Name Terra.Sim.Work.ErrandKind
   Since Number
   Site Number

@@ -29,7 +29,10 @@ internal sealed partial class SelectionPanel
         if (kind.Thing != Thing.Building)
         {
             parts.Add(Progress(entity, kind.Thing == Thing.Site));
-            parts.Add(SiteCoins(entity));
+            if (kind.Thing == Thing.Site)
+            {
+                parts.Add(SiteCoins(entity));
+            }
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
             Asks(parts, entity, false);
         }
@@ -78,7 +81,7 @@ internal sealed partial class SelectionPanel
     // What the people of the place cost and what it sold. A store has the choice to sell beside it.
     private HBoxContainer Coins(Entity place)
     {
-        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Place(World, Texts, place) : null, Texts["till.title"]) { Name = "Till" };
+        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Place(World, Texts, place, IsFar(place)) : null, Texts["till.title"]) { Name = "Till" };
         var row = Style.Row(Style.Near, count);
         _live.Add(count.Refresh);
         if (Sim.Money.Shops.CanChoose(World, place))
@@ -149,6 +152,9 @@ internal sealed partial class SelectionPanel
         _live.Add(() => table.Set([.. GoodLines.Inside(World, Texts, place).Select(line => line with { Title = "" })]));
         return table;
     }
+
+    // The good trees near the camp are gone.
+    private bool IsFar(Entity place) => World.TryGet<Building>(place, out var building) && LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false };
 
     private List<(string, string, bool)> Problems(Entity place)
     {
@@ -247,11 +253,13 @@ internal sealed partial class SelectionPanel
     private ShelfList Shelves(Entity building, bool hasAll)
     {
         var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
-            ? string.Join('\n', new[] { row.Rule, row.Note, Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
+            ? string.Join('\n', new[] { row.Rule, row.Note, Price(row.Good), Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
         {
             Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
         });
         _live.Add(list.Refresh);
         return list;
+
+        string Price(Good good) => Sim.Money.Shops.Sells(World, building) ? CoinWords.Price(World, Texts, good) : "";
     }
 }
