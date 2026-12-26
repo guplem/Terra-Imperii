@@ -86,12 +86,14 @@ internal sealed partial class TopBar : HFlowContainer
 
         // Only a problem has a color. Else the numbers would shout all the time. A bed that is missing shows at the beds. All
         // else that keeps new families away shows at the people, and their tip says what it is.
-        var isBedShort = _state.Homes != Level.Good;
-        var isAlone = Growth.Families(world).Any(need => !need.IsMet && need.Part != GrowthPart.Beds);
+        var needs = Growth.Families(world);
+        var homes = _state.Homes == Level.Good && needs.Any(need => !need.IsMet && need.Part == GrowthPart.Beds) ? Level.Low : _state.Homes;
+        var isBedShort = homes != Level.Good;
+        var isAlone = needs.Any(need => !need.IsMet && need.Part != GrowthPart.Beds);
         _person.Show(isAlone ? Style.Care : null, isAlone);
         _people.Say($"{_state.People}");
-        _bed.Show(isBedShort ? Style.Of(_state.Homes) : null, isBedShort);
-        _beds.Say($"{_state.Beds}", isBedShort ? Style.Of(_state.Homes) : null);
+        _bed.Show(isBedShort ? Style.Of(homes) : null, isBedShort);
+        _beds.Say($"{_state.Beds}", isBedShort ? Style.Of(homes) : null);
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         var idle = CityWords.Idle(world).Count;
         _idle.Say($"{idle}", idle == 0 ? Style.SoftInk : null);

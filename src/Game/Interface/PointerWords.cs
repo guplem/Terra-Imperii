@@ -177,8 +177,8 @@ internal sealed partial class PointerWords : Control
             : _placer.HasNoWay ? (Texts["place.no-way"], Level.Low)
             : _placer.Host is { } city ? (Texts["place.foreign", RelationWords.Name(_play.World, city)], Level.Low)
             : draft.Bad.Count > 0 ? (Texts["place.partly", draft.Bad.Count], Level.Low)
-            : Placer.HasDrag(type) && !_placer.IsDragging ? (Texts[$"shape.{type}"], Level.Good)
             : _ground is { IsGood: false } bad ? (bad.Text, Level.Low)
+            : Placer.HasDrag(type) && !_placer.IsDragging ? (Texts[$"shape.{type}"], Level.Good)
             : _trees > 0 ? (Texts["place.trees", _trees], Level.Good)
             : (_ground?.Text ?? Texts["place.fits"], Level.Good);
         Style.Say(_state, words, MostWide);

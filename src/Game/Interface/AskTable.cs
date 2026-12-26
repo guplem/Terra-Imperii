@@ -144,7 +144,17 @@ internal sealed partial class AskTable : VBoxContainer
     private PanelContainer Line(AskRow row, bool isOpen, float width)
     {
         var head = Style.Quiet(new PanelContainer());
-        head.AddThemeStyleboxOverride("panel", isOpen ? Style.Box(Style.StoneLight, Style.Terracotta) : new StyleBoxEmpty());
+        if (isOpen)
+        {
+            // The frame stands around the line and moves nothing in it.
+            var frame = Style.Box(Style.StoneLight, Style.Terracotta);
+            (frame.ExpandMarginLeft, frame.ExpandMarginRight) = (4, 4);
+            head.AddThemeStyleboxOverride("panel", frame);
+        }
+        else
+        {
+            head.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
+        }
         var parts = Style.Row(6);
         head.AddChild(parts);
         head.Name = $"Ask{(row.IsBring ? "Bring" : "Make")}{row.Good}";
