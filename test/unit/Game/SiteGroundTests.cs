@@ -80,14 +80,14 @@ public sealed class SiteGroundTests
             return;
         }
         var (places, colors, faces) = ground.Earth();
-        for (var i = 0; i < places.Count; i++)
-        {
-            // Where the earth ends, it lies on the land.
-            Assert.True(colors[i].A > 0.85f || Mathf.Abs(places[i].Y - Under(places[i])) < 0.04f, $"{places[i]} hangs over {Under(places[i])}.");
-        }
+        // Where the earth ends, it lies on the land. The border has the edges of only one triangle.
+        var border = faces.Chunk(3).SelectMany(face => ((int, int)[])[(face[0], face[1]), (face[1], face[2]), (face[2], face[0])])
+            .GroupBy(edge => (Math.Min(edge.Item1, edge.Item2), Math.Max(edge.Item1, edge.Item2))).Where(edge => edge.Count() == 1).Select(edge => edge.Key.Item1).ToList();
+        Assert.NotEmpty(border);
+        Assert.All(border, i => Assert.True(Mathf.Abs(places[i].Y - Under(places[i])) < 0.04f, $"{places[i]} hangs over {Under(places[i])}."));
 
         // A foot stands on the same surface that the player sees.
-        foreach (var face in faces.Chunk(3).Where(face => face.All(point => colors[point].A > 0.7f)))
+        foreach (var face in faces.Chunk(3).Where(face => face.All(point => colors[point].A > 0.4f)))
         {
             var middle = (places[face[0]] + places[face[1]] + places[face[2]]) / 3;
             var place = ground.Place * middle;
