@@ -79,9 +79,11 @@ A pick-up point is a place that makes goods, with its own shelf: the stack of a 
 
 ## Carts, animals and boats
 
-`Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
+`Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The rows are the hand cart, the donkey and the ox cart. `Carrier` is the component of all: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. Ground beside a wall or a tree costs more there, because a long cart needs room to turn. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
 
-`Game/Transport` draws it: `CartMesh` is the form, `CartPose` puts both wheels on the ground, and `CartLoad` places the goods. The hands hold the poles at one place, and `CartMesh.Hand` and `POLE` in `art/people/moves/daily.py` have the same numbers.
+**Animals.** A carrier with an animal has a `Beast` too: how far the animals are from the yoke on their way to the stall, and until when they have eaten. `Yard` knows the places before and in the stable, from the `Stall` of the row and `art/buildings/stable.py`: change both together. The leader brings the cart straight before its stall and lets go. Then `TransportSystem` puts it exactly on its place, and the animals walk into the stall. `TakePoles` lasts until they are back at the yoke. With no free ground before the stable, they wait beside the cart. The leader walks beside the animals, so the carrier does not point at the leader: ask `Hitch.At` and `CartPose.Front` for a point of it. They eat the `Fodder` of the stable in `Beasts.Eat`.
+
+`Game/Transport` draws it: `CartForm` has the form of each kind, `Team` draws the animals with `HerdView` and ties the rope, `CartMesh` is the hand cart, `CartPose` puts both wheels on the ground, and `CartLoad` places the goods. The hands hold the poles at one place, and `CartMesh.Hand` and `POLE` in `art/people/moves/daily.py` have the same numbers. The rope is at `ROPE` there and in `CartsView.HandOf`. The rules let people walk through a cart, and `PeopleView.BesideCarts` makes room on the screen.
 
 ## Swimmers and wet clothes
 
@@ -281,10 +283,10 @@ A real place can name its famous zones in its recipe (`art/maps/AGENTS.md`).
 
 ## Add a carrier
 
-1. `Sim/Transport/CarrierKinds.cs`: the name, at the end, and its row. A new ground, such as water, is a new `Travel` with its costs in `Sim/Paths/CostMap.cs`. A new puller, such as an ox, needs its rules in `TransportSystem`: today a person pulls everything, and nothing eats \*.
+1. `Sim/Transport/CarrierKinds.cs`: the name, at the end, and its row. A new ground, such as water, is a new `Travel` with its costs in `Sim/Paths/CostMap.cs`. An animal needs its `Stall`, its food and its number, and a place in the model of the stable. A new kind of puller needs its rules in `TransportSystem` \*.
 2. The list of each people that has it, in `Sim/Civilizations/Peoples`.
-3. `Play/Words/en.json` and `es.json`: `cart.<Name>`.
-4. `Game/Transport`: its form and its bed \*. `CartsView` draws each carrier as a hand cart today \*.
+3. `Play/Words/en.json` and `es.json`: `cart.<Name>`. Any other text of a cart can have its own form, such as `goes.Park.<Name>`: `CartWords.Key` finds it. An animal needs `cart.hungry.<Name>`.
+4. `Game/Transport/CartForm.cs`: its mesh, its wheels and its beds. An animal also needs its model in `Team.NameOf` \*, and the measures of its rope \*.
 
 ## Add a good
 

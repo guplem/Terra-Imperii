@@ -211,4 +211,24 @@ public sealed class StableTests
         var (cart, hands) = (Time(true), Time(false));
         Assert.True(cart * 2 < hands, $"cart {cart}, hands {hands}");
     }
+
+    [Fact]
+    public void People_cut_the_trees_in_the_yard_of_a_new_stable()
+    {
+        var town = new SmallTown();
+        var building = new Building(BuildingType.Stable, 16, 24, 0);
+        var middle = building.Middle;
+        Entity Tree(int ahead)
+        {
+            var tree = town.World.Create();
+            town.World.Set(tree, new Position(middle.X, middle.Z + ahead));
+            town.World.Set(tree, new Tree(TreeKind.Broadleaf, 1000, 0));
+            return tree;
+        }
+        var (near, far, behind) = (Tree(9_000), Tree(14_000), Tree(-6_000));
+        Construction.Found(town.World, building, false);
+        Assert.True(town.World.Has<Felling>(near));
+        Assert.False(town.World.Has<Felling>(far));
+        Assert.False(town.World.Has<Felling>(behind));
+    }
 }

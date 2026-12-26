@@ -17,6 +17,10 @@ internal sealed class Yard
     private const int Askew = 2_600;
     private const int Lane = 200;
 
+    // The yard, from the middle of the building. The ox cart ends 10 m before it.
+    private const int Deep = 11_000;
+    private const int Broad = 6_000;
+
     // The straight way in, as a part of the pole. The longer it is, the straighter comes the cart.
     private static readonly int[] Ways = [300, 200, 130];
 
@@ -52,6 +56,17 @@ internal sealed class Yard
             ? new(home, carrier.Kind, stall) : null;
 
     public static Yard? Of(Building building, CarrierKind kind) => kind.Stall is { } stall ? new(building, kind, stall) : null;
+
+    /// <summary>The building needs this cell without a tree: its own ground, and the yard of a stable.</summary>
+    public static bool Clears(Building building, Cell cell)
+    {
+        if (building.Covers(cell) || building.Role != Role.Stable)
+        {
+            return building.Covers(cell);
+        }
+        var (aside, ahead) = building.Walls.Into(cell.Center);
+        return ahead > 0 && ahead < Deep && Math.Abs(aside) < Broad;
+    }
 
     /// <summary>The carrier stands exactly on its place, so the animals can go in and out.</summary>
     public bool Holds(Position wheels, Position leader) => wheels == Wheels && leader == Leader;

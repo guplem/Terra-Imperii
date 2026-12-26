@@ -56,7 +56,9 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         {
             return false;
         }
-        if (WinterWalk.IsOver(world, ways, person, visit))
+        // Somebody ate or helped on the way, and now the night is there.
+        var isLate = visit.Deed == Deed.Browse && Clock.TimeOfDay(world.Now) > LastArrival + BedStep;
+        if (isLate || WinterWalk.IsOver(world, ways, person, visit))
         {
             // The walk to the place ends here too. Else the person turns around only at the door.
             world.Remove<Doing>(person);

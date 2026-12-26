@@ -59,9 +59,9 @@ internal sealed partial class SelectionPanel
 
             // Who pulls a cart has the load there, and the cart takes the place of the tool.
             var load = good == Good.None ? Texts["hands.empty"] : Texts[$"units.{good}", amount];
-            var tool = cart is not null ? Texts["now.cart"] : hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
+            var tool = cart is not null ? Texts[$"cart.{cart.Type}"] : hands.Tool == Good.None ? Texts["hands.no-tool"] : PersonWords.Hands(World, Texts, id, isTool: true);
             slots.AddChild(TipLayer.For(new Tile(good == Good.None ? null : _studio.Of(good)) { Name = "Load", Number = amount > 1 ? $"{amount}" : "" }, () => new(TopBar.Capital(load), Texts[cart is null ? "hands.load.help" : "hands.cart.help"])));
-            slots.AddChild(TipLayer.For(new Tile(cart is not null ? _studio.OfCart() : hands.Tool == Good.None ? null : _studio.Of(hands.Tool)) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
+            slots.AddChild(TipLayer.For(new Tile(cart is not null ? _studio.Of(cart.Type) : hands.Tool == Good.None ? null : _studio.Of(hands.Tool)) { Name = "Tool" }, () => new(TopBar.Capital(tool), Texts["hands.tool.help"])));
         });
         return Titled("hands.title", slots);
     }

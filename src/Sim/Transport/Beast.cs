@@ -29,6 +29,11 @@ public static class Beasts
     public static bool IsInStall(World world, Entity entity) =>
         world.TryGet<Beast>(entity, out var beast) && beast.Away > 0 && Yard.Of(world, world.Get<Carrier>(entity)) is { } yard && beast.Away == yard.Length;
 
+    /// <summary>They are home and wait, but something stands on the ground before their stable.</summary>
+    public static bool IsShutOut(World world, Entity entity) =>
+        world.TryGet<Beast>(entity, out var beast) && beast.Away == 0 && world.TryGet<Carrier>(entity, out var carrier) && carrier is { Leader: 0, Load: Good.None }
+        && Yard.Of(world, carrier) is { } yard && !yard.IsAt(carrier.Poles) && Rests.IsHome(world, entity, carrier);
+
     /// <summary>The middle of the animals, and the point to which they look when they stand.</summary>
     public static (Position At, Position Look) Place(World world, Entity entity)
     {

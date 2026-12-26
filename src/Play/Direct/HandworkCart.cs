@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -26,10 +27,10 @@ public sealed partial class Handwork
         if (load != Good.None)
         {
             var fits = Math.Min(amount, carrier.Room(load));
-            Offer(Act.Put(cart, load, All), texts["hand.load", Units(load, fits)], fits > 0 ? null : CartFull(cart));
+            Offer(Act.Put(cart, load, All), texts[CartWords.Key(world, texts, "hand.load", cart), Units(load, fits)], fits > 0 ? null : CartFull(cart));
             return;
         }
-        Offer(Act.TakePoles(cart), texts["hand.poles"], IsAtPoles(cart) ? null : texts["hand.to-poles"]);
+        Offer(Act.TakePoles(cart), texts[CartWords.Key(world, texts, "hand.poles", cart)], IsAtPoles(cart) ? null : texts[CartWords.Key(world, texts, "hand.to-poles", cart)]);
         if (carrier.Load != Good.None && Reach.At(world, _at, cart))
         {
             Take(cart, carrier.Load);
@@ -58,7 +59,7 @@ public sealed partial class Handwork
     }
 
     private string CartFull(Entity cart) =>
-        world.Get<Carrier>(cart) is var carrier ? texts["hand.cart-full", Units(carrier.Load, carrier.Amount)] : "";
+        world.Get<Carrier>(cart) is var carrier ? texts[CartWords.Key(world, texts, "hand.cart-full", cart), Units(carrier.Load, carrier.Amount)] : "";
 
     private string Units(Good good, int amount) => texts[$"units.{good}", amount];
 

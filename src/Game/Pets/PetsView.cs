@@ -189,7 +189,7 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
         var at = new Flat(figure.Place.X, figure.Place.Z);
         var inside = _ground.BuildingAt(at);
         var plays = clock.Shown.TryGet<Doing>(new(figure.Id), out var doing) && doing.Act.Deed == Deed.Play;
-        return new(figure.Id, new(at.X, figure.Place.Y, at.Y), inside != 0, inside != 0 && inside == home, figure.Move is Move.Walk or Move.Run or Move.Pull, plays);
+        return new(figure.Id, new(at.X, figure.Place.Y, at.Y), inside != 0, inside != 0 && inside == home, figure.Move is Move.Walk or Move.Run or Move.Pull or Move.Lead, plays);
     }
 
     // The nearest ones get a body. One that has a body keeps it while it is near.

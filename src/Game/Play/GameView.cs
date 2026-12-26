@@ -123,7 +123,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
             crowd.UseClouds(clouds);
         }
         _people = new PeopleView(_clock, land, _city, crowd, new FightView(_clock));
-        AddChild(_carts = new CartsView(_clock, land, _people, paints));
+        AddChild(_carts = new CartsView(_clock, land, _people, _city, paints));
         AddChild(_pets = new PetsView(_clock, land, _city, _people));
         yield return part;
         var chips = new Chips();

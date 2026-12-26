@@ -195,7 +195,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var pulls = _carts.TryGetValue(person.Id, out var cart);
         if (pulls && motion is Move.Walk or Move.Idle)
         {
-            motion = motion == Move.Walk ? Move.Pull : Move.HoldPoles;
+            motion = _animals.Contains(person.Id) ? motion == Move.Walk ? Move.Lead : Move.HoldRope : motion == Move.Walk ? Move.Pull : Move.HoldPoles;
         }
         var feast = led is null && home is null && motion is not (Move.Walk or Move.Sleep) ? Feast.From(now) : null;
         if (motion != Move.Hammer)
@@ -260,9 +260,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             (goal, face) = (body.Shift, null);
             motion = motion == Move.Walk ? Move.Walk : Move.Idle;
         }
-        if (motion is Move.Pull or Move.HoldPoles)
+        if (motion is Move.Pull or Move.HoldPoles or Move.Lead or Move.HoldRope)
         {
-            // Both hands are on the poles, so the body looks where the cart does.
+            // The hands are on the poles or on the rope, so the body looks where the cart does.
             face = cart;
         }
         var builder = _deckWays.Of(
@@ -303,9 +303,10 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         }
         else if (builder is null)
         {
+            goal = home is null && led is null && !pulls && goal == Vector2.Zero && motion is Move.Walk or Move.Idle ? BesideCarts(person.Id, place) : goal;
             body.Shift = isNew ? goal : body.Shift.MoveToward(goal, ShiftSpeed * step * Math.Max(1, speed));
         }
-        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion is not (Move.Walk or Move.Pull))
+        if (!isAround && body.Shift.DistanceTo(goal) > (Swing.Seconds(motion) > 0 ? Slide : 0) && motion is not (Move.Walk or Move.Pull or Move.Lead))
         {
             // On the way to the work place, inside the building.
             (motion, face) = (Move.Walk, goal - body.Shift);
@@ -335,7 +336,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             }
         }
         var turned = builder is { Beat: { } strokes } ? strokes * Math.Max(Swing.Seconds(motion), 0.01f) : Swing.InAction(motion, doing, world.Now - 1 + clock.Blend, SoftNoise.Hash(person.Id, 2, 350));
-        Advance(person, body, motion, motion is Move.Walk or Move.Pull or Move.Swim ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
+        Advance(person, body, motion, motion is Move.Walk or Move.Pull or Move.Lead or Move.Swim ? pace : 1, step * speed, turned, new(place.X, body.High.Value, place.Y), led is { IsAtEyes: true });
 
         var clothes = LookOf(person, citizen, body);
         var hands = world.Get<Hands>(person);
@@ -353,7 +354,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
     {
         if (motion != body.Motion)
         {
-            (body.Motion, body.Progress) = (motion, motion is Move.Walk or Move.Pull ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
+            (body.Motion, body.Progress) = (motion, motion is Move.Walk or Move.Pull or Move.Lead ? 0 : turned ?? SoftNoise.Hash(person.Id, 2, 350) * 0.4f);
         }
         var before = body.Progress;
         body.Progress = turned ?? body.Progress + (pace * step);
@@ -375,7 +376,7 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         return _strokes.For(act, from, HeightOf(person.Id), led is { IsAtEyes: true }, Motions.HasNo(clock.Shown, person.Id, ToolUse.Axe));
     }
 
-    private float HeightOf(int person) => _bodies.GetValueOrDefault(person)?.Look?.Height ?? 1.7f;
+    internal float HeightOf(int person) => _bodies.GetValueOrDefault(person)?.Look?.Height ?? 1.7f;
 
     // The building of an action, when the person is in it. A meal has no target: the person eats where the food was.
     private BuildingView? PlaceOf(Act act, Vector2 at) => act.Deed == Deed.Eat

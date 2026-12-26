@@ -206,6 +206,15 @@ internal static class SaveSteps
 
         // 33: the one tool for all became tools of several kinds. An old city has only axes, and its people make the others.
         saved => saved.RenameValue("Terra.Sim.Goods.Good", "Tool", "StoneAxe"),
+
+        // 34: the row of a carrier is no record any more. Only the saves of the tests have it.
+        saved =>
+        {
+            foreach (var name in new[] { "Terra.Sim.Transport.CarrierKind", "Terra.Sim.Transport.Puller", "Terra.Sim.Paths.Travel" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
     ];
 
     // Not each old save has the kind.

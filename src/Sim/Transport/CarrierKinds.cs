@@ -30,21 +30,43 @@ public enum Puller : byte
 /// The place of an animal at its stable, in millimetres from the middle of the building. "Aside" goes to the right of
 /// somebody who looks at the front, and "ahead" goes out of the front. `art/buildings/stable.py` has the same places.
 /// </summary>
-/// <param name="Wheels">Where the carrier stands outside.</param>
-/// <param name="Leader">Where the leader stands then.</param>
-/// <param name="Bed">Where the animal eats and sleeps, below the roof.</param>
-public sealed record Stall((int Aside, int Ahead) Wheels, (int Aside, int Ahead) Leader, (int Aside, int Ahead) Bed);
+/// <param name="wheels">Where the carrier stands outside.</param>
+/// <param name="leader">Where the leader stands then.</param>
+/// <param name="bed">Where the animal eats and sleeps, below the roof.</param>
+public sealed class Stall((int Aside, int Ahead) wheels, (int Aside, int Ahead) leader, (int Aside, int Ahead) bed)
+{
+    public (int Aside, int Ahead) Wheels => wheels;
+
+    public (int Aside, int Ahead) Leader => leader;
+
+    public (int Aside, int Ahead) Bed => bed;
+}
 
 /// <summary>One row of the table of carriers.</summary>
-/// <param name="Loads">The load, as a number of full loads of a very strong person.</param>
-/// <param name="Pace">The speed with no load, in percent of the speed of the one who pulls.</param>
-/// <param name="Travel">Where it can go: each kind of travel has its own ways.</param>
-/// <param name="Puller">Who leads or pulls it.</param>
-/// <param name="Eats">Its food, or None.</param>
-/// <param name="Rest">The role of the building where it belongs. Each ready one has a carrier of this row.</param>
-/// <param name="Pole">From the leader to the middle of the carrier, in millimetres.</param>
-public sealed record CarrierKind(int Loads, int Pace, Travel Travel, Puller Puller, Good Eats, Role Rest, int Pole)
+/// <remarks>It is a class and not a record, because a record is a part of the saves.</remarks>
+/// <param name="loads">The load, as a number of full loads of a very strong person.</param>
+/// <param name="pace">The speed with no load, in percent of the speed of the one who pulls.</param>
+/// <param name="travel">Where it can go: each kind of travel has its own ways.</param>
+/// <param name="puller">Who leads or pulls it.</param>
+/// <param name="eats">Its food, or None.</param>
+/// <param name="rest">The role of the building where it belongs. Each ready one has a carrier of this row.</param>
+/// <param name="pole">From the leader to the middle of the carrier, in millimetres.</param>
+public sealed class CarrierKind(int loads, int pace, Travel travel, Puller puller, Good eats, Role rest, int pole)
 {
+    public int Loads => loads;
+
+    public int Pace => pace;
+
+    public Travel Travel => travel;
+
+    public Puller Puller => puller;
+
+    public Good Eats => eats;
+
+    public Role Rest => rest;
+
+    public int Pole => pole;
+
     /// <summary>The leader walks so far to the left of the line of the carrier, beside the animal.</summary>
     public int Side { get; init; }
 
