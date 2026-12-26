@@ -28,7 +28,7 @@ public sealed class CoinTests
                 CoinRules.Allow(Town.World);
             }
             Town.Building(BuildingType.Well, 40, 30, goods: [(Good.Water, 8)]);
-            Store = Town.Building(BuildingType.Store, 30, 44, goods: [(Good.Bread, 80), (Good.Wood, 80), (Good.Stone, 40)]);
+            Store = Town.Building(BuildingType.Store, 30, 44, goods: [(Good.Bread, 80), (Good.Wood, 80), (Good.Stone, 40), (Good.Straw, 12)]);
             Market = hasMarket ? Town.Building(BuildingType.Market, 44, 44, goods: [(Good.Bread, 60)]) : default;
             for (var i = 0; i < families; i++)
             {
@@ -151,8 +151,9 @@ public sealed class CoinTests
     {
         var town = new CoinTown();
         town.UntilSale();
-        var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return CoinRules.Of(town.World)!.Percent < 100; }, Calendar.TicksPerDay);
+        // A hut of mud is ready fast, so it begins when the chest is empty.
+        var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); return !town.World.Has<Site>(site); }, 4 * Calendar.TicksPerDay);
         Assert.True(town.World.All<Needs>().Count >= 12);
         Assert.True(town.Chest.Coins >= 0);
