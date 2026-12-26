@@ -163,7 +163,7 @@ internal sealed partial class TaskBoard
             }
             if (best == null)
             {
-                return null;
+                return isAdult ? FirstPick(person) : null;
             }
             if (Accept(best, person) is { } errand)
             {

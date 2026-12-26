@@ -2680,6 +2680,7 @@
   "brief.school-done": "Nothing new to teach",
   "brief.school-waits": "Homes need {0} first",
   "brief.dug-out": "The ground is empty",
+  "brief.ToolBench": "Free people work here",
   "brief.store-full": "One shelf is full",
   "brief.no-workers": "Nobody works here",
   "brief.output-full": "Full of {0}",

@@ -79,6 +79,17 @@ public sealed class ToolMakingTests
     }
 
     [Fact]
+    public void With_nothing_else_to_do_somebody_makes_the_first_pick_of_a_new_city()
+    {
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 9), (Good.StoneAxe, 1));
+        _town.Person(34, 34);
+        _town.Person(35, 34);
+        _town.Until(() => _town.Stored(store, Good.StoneAxe) + _town.Stored(store, Good.StonePick) == 2, 6_000);
+        _town.Run(2_000);
+        Assert.Equal((1, 1, 8), (_town.Stored(store, Good.StoneAxe), _town.Stored(store, Good.StonePick), _town.Total(Good.Stone)));
+    }
+
+    [Fact]
     public void Nobody_makes_an_axe_when_the_store_has_a_free_one()
     {
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 3), (Good.StoneAxe, 1));

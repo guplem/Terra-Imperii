@@ -2680,6 +2680,7 @@
   "brief.school-done": "Nada nuevo que enseñar",
   "brief.school-waits": "En casa falta {0}",
   "brief.dug-out": "El suelo está vacío",
+  "brief.ToolBench": "Aquí trabaja gente libre",
   "brief.store-full": "Un estante está lleno",
   "brief.no-workers": "Nadie trabaja aquí",
   "brief.output-full": "Lleno de {0}",
