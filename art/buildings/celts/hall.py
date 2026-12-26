@@ -6,6 +6,7 @@ so that the whole court takes about the same ground as the Roman town house of t
 import math
 
 from kit import furniture
+from kit.mesh import EARTH
 
 from shared import goods, ground, paint, palette as p, thatch, walls
 
@@ -113,7 +114,8 @@ def _court(b):
         # Dark earth outside the bank is the ditch. The model cannot go under the ground.
         near, far = DITCH
         for q in zip(near, far, far[1:], near[1:]):
-            b.face([(x * k, y, 0.012) for x, y in q][::k], b.pick(p.DARK_EARTH, 0.03))
+            with b.floor_of(EARTH):
+                b.face([(x * k, y, 0.012) for x, y in q][::k], b.pick(p.DARK_EARTH, 0.03))
     _gatehouse(b)
     # The left side: spears, shields and a post for practice. The right side: wine for the guests of the lord.
     for i, (x, y) in enumerate(((-6.9, -4.2), (-6.9, -5.1))):

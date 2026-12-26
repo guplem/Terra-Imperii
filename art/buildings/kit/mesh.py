@@ -12,13 +12,17 @@ from mathutils import Matrix, Vector
 
 from .bar import is_flat, rings_along
 
+# What a floor is made of. The file keeps it in the alpha of the color, and `Buildings/floors.gdshaderinc` draws it.
+PLAIN, EARTH, STONE = 1.0, 0.75, 0.5
+
 
 class Face:
-    __slots__ = ("points", "normals", "colors", "inside", "solid", "loose")
+    __slots__ = ("points", "normals", "colors", "inside", "solid", "loose", "made")
 
-    def __init__(self, points, normals, colors, inside, solid, loose):
+    def __init__(self, points, normals, colors, inside, solid, loose, made=PLAIN):
         self.points, self.normals, self.colors, self.inside = points, normals, colors, inside
         self.solid, self.loose = solid, loose  # the piece of the face, and whether `settle` can move it
+        self.made = made  # EARTH or STONE gives a floor the texture of its material
 
 
 def flat_normal(points):
@@ -32,11 +36,14 @@ def flat_normal(points):
 class Part:
     numbers = itertools.count()  # all parts share it, so each piece has its own number
 
-    def __init__(self, rng, inside=False):
+    def __init__(self, rng, inside=False, site=False):
         self.rng = rng
         self.faces = []
         self.frame = Matrix.Identity(4)
         self.inside = inside
+        self.site = site  # a step of the building site, which has no floor of its own yet
+        self.made = PLAIN
+        self.yards = []  # the points of each yard: the game draws the trodden earth there
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
         self.fires = []  # the middle of the flames of each fire, and whether it burns in a room
@@ -93,6 +100,13 @@ class Part:
         self.inside = before
 
     @contextmanager
+    def floor_of(self, made):
+        """The faces of the block are a floor of EARTH or STONE, and the game gives it a texture."""
+        before, self.made = self.made, made
+        yield self
+        self.made = before
+
+    @contextmanager
     def solid(self):
         """All faces of the block are one piece. `settle` can move its sides away from other pieces."""
         before = self.piece
@@ -118,6 +132,11 @@ class Part:
         warm = self.rng.uniform(-amount, amount) * 0.35
         return tuple(min(1, max(0, c * light + w)) for c, w in zip(color, (warm, 0, -warm)))
 
+    # --- the ground ------------------------------------------------------------------------------
+
+    def yard(self, points):
+        self.yards.append([self.frame @ Vector(p) for p in points])
+
     # --- faces -----------------------------------------------------------------------------------
 
     def face(self, points, color, normals=None, corner_colors=None):
@@ -131,7 +150,7 @@ class Part:
             turn = self.frame.to_3x3()
             normals = [(turn @ n).normalized() for n in normals]
         piece = next(Part.numbers) if self.piece is None else self.piece
-        self.faces.append(Face(points, normals, corner_colors or [color] * len(points), self.inside, piece, self.piece is not None))
+        self.faces.append(Face(points, normals, corner_colors or [color] * len(points), self.inside, piece, self.piece is not None, self.made))
 
     def loft(self, rings, color, smooth=True, bottom=False, top=True, closed=True, vary=0.03, crease=None, loop=False, ribs=False):
         """Skin over rings with the same number of points. A ring turns left, seen from its top.

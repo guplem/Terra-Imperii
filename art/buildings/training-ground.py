@@ -3,6 +3,7 @@
 import math
 
 from kit import furniture, palette as c, props, roofs, stages
+from kit.mesh import EARTH
 
 X, Y = 6.4, 5.4  # half of the yard
 SHED = (-5.2, 2.55, 1.6, 4.85)  # the roof at the back
@@ -62,8 +63,9 @@ def _ground(b):
     for i in range(nx):
         for j in range(ny):
             a, e = [-X + 2 * X * (i + k) / nx for k in (0, 1)], [-Y + 2 * Y * (j + k) / ny for k in (0, 1)]
-            b.face([(a[0], e[0], 0.02), (a[1], e[0], 0.02), (a[1], e[1], 0.02), (a[0], e[1], 0.02)], b.pick(SAND, 0.008))
-    furniture.ground(b, [(-1.3, -Y - 1.0), (1.3, -Y - 1.0), (1.45, -Y + 0.3), (-1.45, -Y + 0.3)], 0.028, color=SAND, rings=2, soft=0)
+            with b.floor_of(EARTH):
+                b.face([(a[0], e[0], 0.02), (a[1], e[0], 0.02), (a[1], e[1], 0.02), (a[0], e[1], 0.02)], b.pick(SAND, 0.008))
+    furniture.ground(b, [(-1.3, -Y - 1.0), (1.3, -Y - 1.0), (1.45, -Y + 0.3), (-1.45, -Y + 0.3)], 0.028, color=SAND, rings=2, soft=0, floor=False)
 
 
 def _fence(b):

@@ -2,6 +2,8 @@
 
 import math
 
+from kit.mesh import EARTH
+
 from . import palette as p
 
 BOARD, MUD = 0.09, 0.27
@@ -61,7 +63,8 @@ def floor(part, x0, y0, x1, y1, z, color, size=1.9):
 
     for i in range(nx):
         for j in range(ny):
-            part.face([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], part.pick(color, 0.035))
+            with part.floor_of(EARTH):
+                part.face([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], part.pick(color, 0.035))
 
 
 def crown(part, a, b, z, count=None, size=0.62, color=p.PLASTER, thick=0.24, trim=p.BLUE):

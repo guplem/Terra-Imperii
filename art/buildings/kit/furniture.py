@@ -3,10 +3,11 @@
 import math
 
 from . import palette as c
+from .mesh import EARTH, STONE
 
 
-def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=None, gap=0.0):
-    """A floor of square tiles. check holds two color lists that alternate."""
+def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=None, gap=0.0, made=STONE):
+    """A floor of square tiles. check holds two color lists that alternate. A floor of clay is `made` of EARTH."""
     nx, ny = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
     for i in range(nx):
@@ -17,7 +18,8 @@ def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=No
             if border and (i in (0, nx - 1) or j in (0, ny - 1)):
                 pick = border
             a, b = x0 + dx * i + gap, y0 + dy * j + gap
-            part.face([(a, b, z), (x0 + dx * (i + 1) - gap, b, z), (x0 + dx * (i + 1) - gap, y0 + dy * (j + 1) - gap, z), (a, y0 + dy * (j + 1) - gap, z)], part.pick(pick, 0.045))
+            with part.floor_of(made):
+                part.face([(a, b, z), (x0 + dx * (i + 1) - gap, b, z), (x0 + dx * (i + 1) - gap, y0 + dy * (j + 1) - gap, z), (a, y0 + dy * (j + 1) - gap, z)], part.pick(pick, 0.045))
 
 
 def boards(part, x0, y0, x1, y1, z, width=0.35, color=None):
@@ -40,9 +42,14 @@ def _soft(points, times=2):
     return points
 
 
-def ground(part, points, z=0.02, color=None, rings=3, soft=2):
-    """A patch of beaten earth. Its edge is round and uneven, or exact with soft=0."""
+def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=EARTH):
+    """Beaten earth. In a room, or with soft=0 inside walls, it is a floor and ends exactly at the points.
+
+    Under the open sky it is a yard: only its form goes into the file, with some stones at its edge. The game draws the
+    trodden earth there, because a plate would look like paper on uneven land. `floor` says it when the usual answer is wrong.
+    """
     r, rough = part.rng, 0.03 if soft else 0.0
+    is_floor = part.inside or z > 0.1 or (soft == 0 and not part.site) if floor is None else floor
     points = [tuple(p) for p in _soft(points, soft)]
     x, y = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
     tone = part.pick(color or c.EARTH, 0.0)
@@ -51,10 +58,15 @@ def ground(part, points, z=0.02, color=None, rings=3, soft=2):
         k = ring / rings
         edge = ring == rings and soft
         now = [(x + (p[0] - x) * k * r.uniform(1 - rough, 1 + rough), y + (p[1] - y) * k * r.uniform(1 - rough, 1 + rough), 0.004 if edge else z) for p in points]
+        if before is None and not is_floor:
+            part.yard(now)
         if before:
             for i in range(len(points)):
                 j = (i + 1) % len(points)
-                part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], part.pick(tone, 0.006))
+                shade = part.pick(tone, 0.006)
+                if is_floor:
+                    with part.floor_of(made):
+                        part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], shade)
         before = now
     for _ in range(len(points) // 2 if soft else 0):
         p, k, size = r.choice(points), r.uniform(0.5, 1.02), r.uniform(0.09, 0.2)

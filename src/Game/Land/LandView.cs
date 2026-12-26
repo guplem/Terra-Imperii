@@ -73,8 +73,11 @@ public sealed partial class LandView : Node3D
     /// <summary>The height of a floor that is not ready too.</summary>
     internal float FloorOf(Building bridge, float x, float z) => FloorMap.HeightOn(_relief.Land, bridge, x, z);
 
-    /// <summary>What a foot stands on: the ground, the bed of a canal, or the floor of a bridge over one of them.</summary>
-    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? _ditches.FloorAt(x, z, _relief.HeightAt(x, z));
+    /// <summary>What a foot stands on: the ground, the earth or the base of a building, the bed of a canal, or the floor of a bridge.</summary>
+    public float FloorAt(float x, float z) => _floors.HeightAt(x, z) ?? Mathf.Max(_ditches.FloorAt(x, z, _relief.HeightAt(x, z)), Raised.HeightAt(x, z) ?? float.MinValue);
+
+    /// <summary>The ground that people heaped up below their buildings.</summary>
+    internal RaisedGround Raised { get; } = new();
 
     /// <summary>The ground below the wheels of a cart, for its middle at this place.</summary>
     public Func<float, float, float> BelowWheels(Vector2 middle) => _ditches.BelowWheels(middle);

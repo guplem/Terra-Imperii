@@ -2,6 +2,7 @@
 
 import math
 
+from kit.mesh import EARTH
 from mathutils import Vector
 
 from . import palette as p
@@ -32,7 +33,8 @@ def floor(part, x0, y0, x1, y1, z, color, size=1.6):
     for i in range(nx):
         for j in range(ny):
             a, b, c, d = x0 + (x1 - x0) * i / nx, x0 + (x1 - x0) * (i + 1) / nx, y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny
-            part.face([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], part.pick(color, 0.015))
+            with part.floor_of(EARTH):
+                part.face([(a, c, z), (b, c, z), (b, d, z), (a, d, z)], part.pick(color, 0.015))
 
 
 def sail(part, corners, color=p.LINEN, trim=p.PURPLE, sag=0.22, edge=0.1, count=3):

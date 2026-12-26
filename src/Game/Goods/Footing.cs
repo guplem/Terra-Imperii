@@ -8,8 +8,9 @@ namespace Terra.Game.Goods;
 /// </summary>
 internal static class Footing
 {
-    // The bare earth around a house lies this high over the land.
-    private const float Skin = 0.025f;
+    /// <summary>The bare earth around a house lies this high over the land.</summary>
+    public const float Skin = 0.025f;
+
     private const float MostSunk = 0.15f;
 
     /// <summary>From the space of a stack on flat ground to the land.</summary>

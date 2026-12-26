@@ -217,7 +217,8 @@ internal sealed partial class GoodsView : Node3D
         Transform3D Under(int block) =>
             !onGround ? at
             : known.TryGetValue(block, out var foot) ? foot
-            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, _land.HeightAt);
+            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, Below);
+        float Below(float x, float z) => Mathf.Max(_land.HeightAt(x, z), _land.FloorAt(x, z) - Footing.Skin);
         foreach (var unit in Stacks.Of(look, amount, seed, form))
         {
             Add(_values[(look, isTheirs)], Under(unit.Block) * unit.Place);

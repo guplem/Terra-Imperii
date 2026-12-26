@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "res://Buildings/painted.gdshaderinc"
+#include "res://Buildings/floors.gdshaderinc"
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -11,7 +12,7 @@ void vertex() {
 
 void fragment() {
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	vec3 paint = painted(snowed(clamp(COLOR.rgb, 0.0, 1.0), way));
+	vec3 paint = floored(painted(snowed(clamp(COLOR.rgb, 0.0, 1.0), way)), COLOR.a, dFdx(place.xz), dFdy(place.xz));
 	ALBEDO = warmed(seen(paint), clamp(dot(NORMAL, VIEW), 0.0, 1.0));
 	EMISSION = paint * lamp_on(place, way, over);
 	FOG = air_at(place, CAMERA_POSITION_WORLD);
