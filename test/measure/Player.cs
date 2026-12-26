@@ -8,6 +8,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -36,6 +37,9 @@ internal sealed class Player(bool isGood)
     // The school teaches what opens these, in this order.
     private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.Temple];
 
+    /// <summary>With 1, the first city knows coins. With 2, the player also opens each store for families.</summary>
+    public static int Coins { get; set; }
+
     private readonly Woods _woods = new(new Ways());
     private readonly HashSet<BuildingType> _impossible = [];
 
@@ -46,7 +50,19 @@ internal sealed class Player(bool isGood)
             return;
         }
         var buildings = Ownership.All<Building>(world, Ownership.FirstCity);
+        if (Coins == 2 && CoinRules.Pays(world))
+        {
+            foreach (var (store, _) in buildings.Where(item => Shops.CanChoose(world, item.Entity) && !world.Has<Selling>(item.Entity)))
+            {
+                OrderSystem.Give(world, new SellHere(store.Id, true));
+            }
+        }
         var people = Ownership.All<Needs>(world, Ownership.FirstCity).Count;
+        if (Coins > 0 && isGood && KnowledgeRules.Lacks(world, BuildingType.Market) is { } weights)
+        {
+            // Else most cities see their first coin only in the fourth year, and the table says nothing.
+            KnowledgeRules.Teach(world, [weights.Piece]);
+        }
         if (people > 0 && (isGood ? Good(world, buildings, people) : Careless(buildings, people)) is { } type && !Build(world, type))
         {
             _impossible.Add(type);
@@ -78,7 +94,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Store, Has(BuildingType.Store) < 1 + (people / 45)),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
-            (BuildingType.Market, people > 40 && Has(BuildingType.Market) == 0),
+            (BuildingType.Market, Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
         ];

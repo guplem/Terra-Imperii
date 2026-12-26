@@ -48,7 +48,8 @@ public static class EffortWords
         {
             return Math.Max(0, StoreWork.Wanted(world, workplace) - HireSystem.Workers(world, workplace).Count);
         }
-        var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, building.Kind.Jobs) : building.Kind.Jobs;
+        var all = Sim.Money.Shops.Jobs(world, workplace);
+        var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, all) : all;
         return IsNeeded(world, workplace) ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
     }
 
@@ -56,7 +57,7 @@ public static class EffortWords
     public static bool LacksPeople(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
-        return building.Kind.Jobs > 0 && Storage.IsReady(world, workplace) && HireSystem.Workers(world, workplace).Count == 0
+        return Sim.Money.Shops.Jobs(world, workplace) > 0 && Storage.IsReady(world, workplace) && HireSystem.Workers(world, workplace).Count == 0
             && IsNeeded(world, workplace);
     }
 

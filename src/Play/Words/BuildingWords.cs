@@ -74,7 +74,7 @@ public static class BuildingWords
         {
             return new("state.canal-dry");
         }
-        if (building.Kind.Jobs == 0)
+        if (Sim.Money.Shops.Jobs(world, entity) == 0)
         {
             return new($"state.{building.Type}");
         }

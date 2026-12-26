@@ -86,7 +86,11 @@ internal static class Sales
         if (errand.Kind == ErrandKind.Eat ? from.Id != home && Shops.IsOpen(world, from)
             : errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && home != 0 && errand.To == home && Shops.For(world, new(home), good) is not null)
         {
-            Charge(world, person, from, good, Math.Min(units, Math.Max(0, Storage.Held(world, from, good) - Shops.Kept(world, from, good))));
+            var paid = Charge(world, person, from, good, Math.Min(units, Math.Max(0, Storage.Held(world, from, good) - Shops.Kept(world, from, good))));
+            if (paid > 0)
+            {
+                world.Set(person, new Pay(world.Now, -paid));
+            }
         }
     }
 
@@ -108,12 +112,12 @@ internal static class Sales
         }
     }
 
-    private static void Charge(World world, Entity person, Entity place, Good good, int units)
+    private static long Charge(World world, Entity person, Entity place, Good good, int units)
     {
         var price = (long)CoinRules.Price(good) * units;
         if (price == 0)
         {
-            return;
+            return 0;
         }
         var paid = Purses.Spend(world, person, price);
         CoinRules.Change(world, Ownership.Of(world, person), chest => chest with
@@ -127,5 +131,6 @@ internal static class Sales
         {
             Till.Count(world, place, sold: paid);
         }
+        return paid;
     }
 }

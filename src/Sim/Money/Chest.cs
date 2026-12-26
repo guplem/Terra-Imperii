@@ -91,6 +91,15 @@ public sealed record Till(long Number, TillDay Today, TillDay Before)
     public static TillDay Now(World world, Entity place) =>
         world.TryGet<Till>(place, out var till) && Days.Of(world.Now) == till.Number ? till.Today : TillDay.None;
 
+    /// <summary>The people of the place made so many units, or brought them from the land.</summary>
+    internal static void Make(World world, Entity place, int units)
+    {
+        if (units > 0 && CoinRules.Pays(world, Cities.Ownership.Of(world, place)))
+        {
+            Count(world, place, units: units);
+        }
+    }
+
     internal static void Count(World world, Entity place, long cost = 0, long sold = 0, int units = 0)
     {
         var now = Now(world, place);
@@ -108,7 +117,7 @@ public sealed record SitePay(long Paid);
 /// <param name="Since">The tick when it began, or when the last pay came.</param>
 public sealed record Stint(Work.ErrandKind Kind, int To, int Site, long Since);
 
-/// <summary>The last pay of a person. The screen shows it for a moment.</summary>
+/// <summary>The last coins of a person, for the screen: the pay, or less than zero for what the person put on a table.</summary>
 public sealed record Pay(long At, long Coins);
 
 /// <summary>The places near a home that sell to families, the nearest first, or 0. The way there is short.</summary>

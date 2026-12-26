@@ -22,7 +22,7 @@ public sealed partial class SaveTests
     [
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways", "ForestSystem.ways",
         "GraveSystem._territory", "GraveSystem.ways", "HireSystem._foraging", "HireSystem._woods", "HomeSystem._springs", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._woods", "MayorSystem.leaders", "MayorSystem.ways", "MigrationSystem.ways",
-        "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
+        "MoneySystem.ways", "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
         "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways",
         "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",

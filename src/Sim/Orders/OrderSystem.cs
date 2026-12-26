@@ -256,7 +256,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             return Refusal.NoJobs;
         }
         var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
-        if (others.Length >= building.Kind.Jobs)
+        if (others.Length >= Shops.Jobs(world, workplace))
         {
             if (HireSystem.Leavers(world, workplace, [person.Id]) is not [var leaver, ..])
             {

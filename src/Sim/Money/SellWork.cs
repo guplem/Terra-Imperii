@@ -30,7 +30,8 @@ internal static class SellWork
         Shops.Sells(world, new(job.Workplace)) && Shops.SellerOf(world, new(job.Workplace)) == person;
 
     public static Errand? Find(World world, Entity person, Job job, Hands hands) =>
-        hands is { Load: Good.None, Tool: Good.None } && IsOpenNow(world) && IsSeller(world, person, job) ? new(ErrandKind.Sell, job.Workplace) : null;
+        // In a market where people cook, the cooks also sell.
+        hands is { Load: Good.None, Tool: Good.None } && IsOpenNow(world) && IsSeller(world, person, job) && world.Get<Building>(new(job.Workplace)).Kind.Recipes.Count == 0 ? new(ErrandKind.Sell, job.Workplace) : null;
 
     /// <summary>The next step behind the table. A market has a place for the seller, and at a store it is beside the door.</summary>
     public static Act? Next(World world, Ways ways, Entity person, Errand errand)

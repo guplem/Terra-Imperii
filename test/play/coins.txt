@@ -1,0 +1,53 @@
+# options: --scene=hamlet --coins=yes --size=1280x720 --quality=low
+# The coins: a school teaches the weights, the player builds a market, the first pay comes, the first family buys, and each
+# place shows its coins. The switch of the game is off, so the option gives the city its chest.
+wait 1
+expect pays:0
+expect part:Chest:0
+key K
+click part:PieceWeights
+click part:Wish
+expect study:Weights
+click part:BuildSchool
+expect mode:Placing
+wait 0.5
+click place:School:4,14
+until site:School 3
+speed 30
+until ready:School 200
+until knows:Weights 280
+speed 1
+key Esc
+key B
+key Tab
+key E
+expect mode:Placing
+look place:Market:8,24
+click place:Market:8,24
+until site:Market 3
+expect pays:0
+speed 30
+until ready:Market 280
+
+# The seller comes, and then the city pays. The chest shows in the bar.
+until pays:1 200
+until part:Chest 3
+until earned:1 120
+until sells:1 280
+until bought:1 280
+expect chest:1
+speed 1
+
+# The home shows its purse, and the store opens for families.
+look Hut
+click Hut
+expect part:Purse0
+click Store
+expect part:SellYes
+click part:SellYes
+speed 30
+until sells-here:Store 200
+speed 1
+look Market
+click Market
+expect part:Till

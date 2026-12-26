@@ -92,7 +92,7 @@ internal sealed partial class SelectionPanel
             {
                 Name = "Workplace",
                 Flag = FlagOf(now.Item2),
-                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
+                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
             });
         });
         return Titled("work.title", place);

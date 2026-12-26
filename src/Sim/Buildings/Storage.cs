@@ -66,10 +66,9 @@ public static class Storage
         {
             return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit);
         }
-        if (kind.Counter > 0)
+        if (IsOnTable(kind, good) && Shops.IsCounter(world, entity))
         {
-            // The tables of a market have food that is ready to eat.
-            return GoodKinds.Of(good).Home is HomeUse.EachDay or HomeUse.Fresh && Shops.IsCounter(world, entity) ? kind.Counter : 0;
+            return kind.Counter;
         }
         if (GoodKinds.IsArm(good))
         {
@@ -116,7 +115,7 @@ public static class Storage
             return kind.Cost[good] > 0;
         }
         var isOwn = ShelfRules.IsOwn(world, entity, good);
-        if (kind.Counter > 0)
+        if (IsOnTable(kind, good))
         {
             return IsReady(world, entity) && world.Get<Stock>(entity).Held[good] < ShelfRules.Of(world, entity, good).Least;
         }
@@ -134,7 +133,7 @@ public static class Storage
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
-        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || Shops.IsCounter(world, entity) || IsOutput(kind, good) || IsEmptyHome(world, entity)
+        return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || (IsOnTable(kind, good) && Shops.IsCounter(world, entity)) || IsOutput(kind, good) || IsEmptyHome(world, entity)
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
     }
 
@@ -186,6 +185,9 @@ public static class Storage
 
     // The arms stay where people make them, and those that lie in the open come back there.
     private static bool IsOutput(BuildingKind kind, Good good) => kind.Makes(good) && !GoodKinds.IsArm(good);
+
+    // The tables of a market have food that is ready to eat.
+    internal static bool IsOnTable(BuildingKind kind, Good good) => kind.Counter > 0 && GoodKinds.Of(good).Home is (HomeUse.EachDay or HomeUse.Fresh);
 
     private static bool IsEmptyHome(World world, Entity entity) =>
         world.Get<Building>(entity).Kind.Home != null && !world.Has<Household>(entity);

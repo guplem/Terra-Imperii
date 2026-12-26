@@ -277,7 +277,7 @@ public static class BuildingKinds
         // Temple
         new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500) { Role = Role.Temple, Stage = 4, Reach = 100 },
         // Market
-        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100, Jobs = 1, Counter = 80 },
+        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100, Counter = 80 },
         // School: one lesson makes no good. It teaches the city.
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
         {

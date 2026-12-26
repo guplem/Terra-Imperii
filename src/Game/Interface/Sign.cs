@@ -90,6 +90,9 @@ internal enum Sign
     /// <summary>A star for a wish: the next one of the people, or the next lesson of the school.</summary>
     Wish,
 
+    /// <summary>Money: the chest, a purse, a pay or the coins of a price.</summary>
+    Coin,
+
     /// <summary>A pin that keeps a good in the top bar.</summary>
     Pin,
 }

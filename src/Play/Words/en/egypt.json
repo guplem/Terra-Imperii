@@ -22,5 +22,12 @@
   "learned.Egypt.BrickHouse": "Egyptian villa",
   "learned.Egypt.BrickHouse.inside": "Egyptian villa",
   "learned.Egypt.Temple": "Egyptian temple",
-  "learned.Egypt.Temple.inside": "Egyptian temple"
+  "learned.Egypt.Temple.inside": "Egyptian temple",
+  "coins@Egypt": "{0} measures of grain",
+  "coins.one@Egypt": "{0} measure of grain",
+  "coins.paid@Egypt": "{0} paid",
+  "notice.SaleBegins@Egypt": "Families buy at the market for the first time. Their grain goes back to the chest.",
+  "chest.help@Egypt": "The city pays its people with measures of grain from this chest. What families buy brings them back.",
+  "home.no-shop.help@Egypt": "No place that sells is within {0} m. This home gets plain food and firewood for nothing, and its measures do not come back to the chest.",
+  "till.title@Egypt": "The measures of yesterday"
 }

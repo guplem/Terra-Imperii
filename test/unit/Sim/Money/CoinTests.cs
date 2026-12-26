@@ -245,4 +245,38 @@ public sealed class CoinTests
         var (paid, worked) = (town.World.Get<SitePay>(site).Paid, CoinRules.PayFor(town.World.Get<SiteWork>(site).Done));
         Assert.InRange(paid, worked * 8 / 10, worked * 12 / 10);
     }
+
+    [Fact]
+    public void A_new_building_costs_the_chest_at_least_half_of_the_shown_coins()
+    {
+        var (quiet, builds) = (new CoinTown(), new CoinTown());
+        quiet.UntilSale();
+        builds.UntilSale();
+        var site = builds.Town.Site(BuildingType.Hut, 60, 52);
+        var shown = CoinRules.PayFor(CostEstimates.Least(BuildingKinds.Of(BuildingType.Hut, default)));
+        long paid = 0;
+        for (var i = 0; i < 8; i++)
+        {
+            quiet.Days(1);
+            builds.Days(1);
+            paid += builds.Chest.Yesterday.Paid - quiet.Chest.Yesterday.Paid;
+        }
+        Assert.False(builds.World.Has<Site>(site));
+        Assert.True(paid >= shown / 2, $"The site cost {paid} more, and the plan said {shown}.");
+    }
+
+    [Fact]
+    public void An_empty_market_makes_nobody_hungry()
+    {
+        var town = new CoinTown();
+        town.UntilSale();
+        for (var i = 0; i < 24; i++)
+        {
+            town.Bake();
+            var held = town.World.Get<Stock>(town.Market).Held;
+            town.World.Set(town.Market, new Stock(held.With(Good.Bread, -held[Good.Bread])));
+            town.Town.Run(Calendar.TicksPerDay / 8);
+        }
+        Assert.Equal(12, town.World.All<Needs>().Count(item => item.Component.Food > 0 && item.Component.Health > 900));
+    }
 }

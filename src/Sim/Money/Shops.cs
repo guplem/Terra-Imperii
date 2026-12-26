@@ -33,7 +33,7 @@ public static class Shops
 
     /// <summary>The jobs of a place. A market needs its seller only in a city that knows coins.</summary>
     public static int Jobs(World world, Entity place) =>
-        world.TryGet<Building>(place, out var building) && (building.Kind.Counter == 0 || IsCounter(world, place)) ? building.Kind.Jobs : 0;
+        !world.TryGet<Building>(place, out var building) ? 0 : building.Kind.Jobs == 0 && IsCounter(world, place) ? 1 : building.Kind.Jobs;
 
     /// <summary>A market with goods on its tables. Before coins, its tables show only a picture.</summary>
     internal static bool IsCounter(World world, Entity place) =>

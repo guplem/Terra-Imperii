@@ -22,7 +22,10 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
-    public int Jobs => Math.Min(Effort == Effort.Less ? 1 : Building.Kind.Jobs, Effort == Effort.More ? Building.Kind.Jobs : Wanted);
+    public int Jobs => Math.Min(Effort == Effort.Less ? 1 : Places, Effort == Effort.More ? Places : Wanted);
+
+    /// <summary>All jobs of the place.</summary>
+    public required int Places { get; init; }
 
     /// <summary>For a store: the carriers that the city wants there.</summary>
     public int Wanted { get; init; } = int.MaxValue;
@@ -77,7 +80,8 @@ internal sealed class Openings
         var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults));
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
-            if (Money.Shops.Jobs(world, entity) == 0 || !Storage.IsReady(world, entity))
+            var jobs = Money.Shops.Jobs(world, entity);
+            if (jobs == 0 || !Storage.IsReady(world, entity))
             {
                 continue;
             }
@@ -87,6 +91,7 @@ internal sealed class Openings
             }
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
+                Places = jobs,
                 Effort = now.Effort,
                 Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) + (world.Has<Money.Selling>(entity) ? 1 : 0) : int.MaxValue,
             });

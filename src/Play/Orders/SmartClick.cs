@@ -234,7 +234,7 @@ public sealed partial class SmartClick(World world)
 
     private Response Employ(List<int> people, Entity workplace)
     {
-        var jobs = world.Get<Building>(workplace).Kind.Jobs;
+        var jobs = Sim.Money.Shops.Jobs(world, workplace);
         var already = HireSystem.Workers(world, workplace);
         var fixedWorkers = already.Count(worker => HireSystem.Stays(world, worker) && !people.Contains(worker.Id));
         if (jobs - fixedWorkers <= 0)

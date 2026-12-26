@@ -54,7 +54,7 @@ public sealed class HireSystem(Ways ways) : ISystem
         return
         [
             .. others.Where(worker => !Stays(world, worker))
-                .Take(Math.Max(0, others.Length + newcomers.Count - world.Get<Building>(workplace).Kind.Jobs)),
+                .Take(Math.Max(0, others.Length + newcomers.Count - Money.Shops.Jobs(world, workplace))),
         ];
     }
 

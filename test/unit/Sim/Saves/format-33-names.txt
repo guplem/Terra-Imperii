@@ -930,6 +930,62 @@ record Terra.Sim.Living.Needs
   Sleep Number
   Warmth Number
   Water Number
+record Terra.Sim.Money.Chest
+  City Number
+  Coins Number
+  Families Number
+  Gone Number
+  Number Number
+  PaySince Number
+  Percent Number
+  SaleSince Number
+  Shops Number
+  ShopsSince Number
+  Struck Number
+  Today Thing Terra.Sim.Money.CoinDay
+  Yesterday Thing Terra.Sim.Money.CoinDay
+record Terra.Sim.Money.CoinDay
+  Built Number
+  Carried Number
+  Food Number
+  Fuel Number
+  Given Number
+  Made Number
+  Percent Number
+  Struck Number
+record Terra.Sim.Money.NearShops
+  Asked Number
+  First Number
+  Second Number
+  Third Number
+record Terra.Sim.Money.Pay
+  At Number
+  Coins Number
+record Terra.Sim.Money.Purse
+  Before Thing Terra.Sim.Money.PurseDay
+  Coins Number
+  Number Number
+  Today Thing Terra.Sim.Money.PurseDay
+record Terra.Sim.Money.PurseDay
+  Earned Number
+  Given Number
+  Spent Number
+record Terra.Sim.Money.Selling
+record Terra.Sim.Money.SitePay
+  Paid Number
+record Terra.Sim.Money.Stint
+  Kind Name Terra.Sim.Work.ErrandKind
+  Since Number
+  Site Number
+  To Number
+record Terra.Sim.Money.Till
+  Before Thing Terra.Sim.Money.TillDay
+  Number Number
+  Today Thing Terra.Sim.Money.TillDay
+record Terra.Sim.Money.TillDay
+  Cost Number
+  Sold Number
+  Units Number
 record Terra.Sim.Moods.Mood
   IdleSince Number
   LowSince Number
@@ -938,6 +994,7 @@ record Terra.Sim.Moods.Mood
 enum Terra.Sim.Moods.MoodCause
   Berries
   Bread
+  CityBread
   Cold
   DifferentFoods
   GoodHome
@@ -946,6 +1003,7 @@ enum Terra.Sim.Moods.MoodCause
   Homeless
   Hungry
   Ill
+  LessPay
   LongWalk
   Market
   MarketFar
@@ -999,6 +1057,7 @@ enum Terra.Sim.Notices.NoticeKind
   HomesFull
   KnowledgeFades
   Learned
+  LessPay
   LittleFood
   LittleFuel
   LittleLeftToDig
@@ -1011,6 +1070,8 @@ enum Terra.Sim.Notices.NoticeKind
   NothingLeftToDig
   OnForeignLand
   PartLapsed
+  PayBegins
+  SaleBegins
   SoldiersCome
   SoldiersGather
   SoldiersLeft
@@ -1126,6 +1187,9 @@ record Terra.Sim.Orders.Replace
   Builders Name Terra.Sim.Civilizations.Civilization
   Building Number
   Type Name Terra.Sim.Buildings.BuildingType
+record Terra.Sim.Orders.SellHere
+  IsOn Number
+  Store Number
 record Terra.Sim.Orders.Send
   Errand Thing Terra.Sim.Work.Errand
   Person Number
@@ -1353,6 +1417,7 @@ enum Terra.Sim.Work.ErrandKind
   MakeTool
   Mourn
   Park
+  Sell
   Sleep
   Sow
   Train
