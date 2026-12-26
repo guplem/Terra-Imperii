@@ -238,4 +238,12 @@ public sealed class EffortWordTests
         Assert.Equal(English["effort.More.help"], EffortWords.Help(English, BuildingType.Farm, Effort.More));
         Assert.Equal(English["effort.Normal.help"], EffortWords.Help(English, BuildingType.WoodCamp, Effort.Normal));
     }
+
+    // Pots never break, so no stock of them follows the choice.
+    [Fact]
+    public void More_work_for_the_potter_promises_no_stock_of_pots()
+    {
+        Assert.DoesNotContain("pots", EffortWords.Help(English, BuildingType.Potter, Effort.More), StringComparison.Ordinal);
+        Assert.Contains("clay", EffortWords.Help(English, BuildingType.ClayPit, Effort.More), StringComparison.Ordinal);
+    }
 }

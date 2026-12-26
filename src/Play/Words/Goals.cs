@@ -6,6 +6,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
@@ -77,26 +78,29 @@ public static class Goals
         new("GoodLife", 1, Role.Temple, Role.Market) { LeastStage = 3 },
     ];
 
-    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> OnAMap = [];
-    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>> ToExplore = [];
+    // One list for each of the two questions of `Make`.
+    private static readonly ConditionalWeakTable<PeopleKind, IReadOnlyList<Goal>[]> Lists = [];
 
     /// <summary>The goals of the people of this city. They never name a building that these people lack.</summary>
     /// <remarks>
     /// The quarry comes before the food, because the few stones of the start are nearly gone after the food. A quarry
     /// needs no stone. On a land to explore, somebody must find the rock first, so there the food comes before it.
     /// </remarks>
-    public static IReadOnlyList<Goal> Steps(World world) => Vision.Of(world).IsMapKnown
-        ? OnAMap.GetValue(Culture.PeopleOf(world), people => Make(people, true))
-        : ToExplore.GetValue(Culture.PeopleOf(world), people => Make(people, false));
+    public static IReadOnlyList<Goal> Steps(World world) =>
+        Lists.GetValue(Culture.PeopleOf(world), people => [Make(people, false, false), Make(people, true, false), Make(people, false, true), Make(people, true, true)])
+            [(Vision.Of(world).IsMapKnown ? 1 : 0) + (Digging.Exists(world, Good.Clay) ? 2 : 0)];
 
-    private static List<Goal> Make(PeopleKind people, bool isStoneFirst)
+    /// <param name="people">Who lives in the city.</param>
+    /// <param name="isStoneFirst">The player knows the map, so the quarry can come before the food.</param>
+    /// <param name="hasClay">The land has clay. A land from an old save has none, and its first kitchen is the one of stone.</param>
+    private static List<Goal> Make(PeopleKind people, bool isStoneFirst, bool hasClay)
     {
         // The village starts with a farm.
         var food = people.FoodChain.Where(role => role != Role.Farm)
             .Select(role => OfFood.FirstOrDefault(goal => goal.Roles.Contains(role)) ?? new($"{people.First(role)}", 1, role) { IsGeneral = true });
 
-        // An oven of clay needs no stone, and the stone of the start is enough for the mill. So its bread comes before the quarry.
-        var hasOven = HasOne(Role.Clay) && people.Of(people.First(Role.Kitchen)).Cost[Good.Clay] > 0;
+        // An oven of clay needs no stone, and loose stones are enough for the mill. So its bread comes before the quarry.
+        var hasOven = hasClay && HasOne(Role.Clay) && people.Of(people.First(Role.Kitchen)).Cost[Good.Clay] > 0;
         Goal[] middle = hasOven ? [ClayPit, .. food.Select(goal => goal.Roles.Contains(Role.Kitchen) ? goal with { Name = "Oven" } : goal), FirstBread, Quarry]
             : isStoneFirst ? [Quarry, .. food] : [.. food, Quarry];
         List<Goal> steps = [];
@@ -107,7 +111,7 @@ public static class Goals
             // A place that cooks and also makes the life good is one goal and not two.
             if (goal.Name == Winter || goal.Makes != Good.None || (roles.Length > 0 && !steps.Any(step => roles.All(step.Roles.Contains) && step.Count >= goal.Count && step.Types.All(type => people.Of(type).Stage >= goal.LeastStage))))
             {
-                steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(role => people.All(role).Where(type => people.Of(type).Stage >= goal.LeastStage))], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
+                steps.Add(goal with { Roles = roles, Types = [.. roles.SelectMany(role => people.All(role).Where(type => people.Of(type).Stage >= goal.LeastStage && (hasClay || people.Of(type).Cost[Good.Clay] == 0)))], IsGeneral = goal.IsGeneral || !goal.Names.All(HasOne) });
             }
         }
         return steps;
@@ -148,7 +152,7 @@ public static class Goals
             || (IsOfVillage(goal) && world.Ours<Building>().Any(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity)));
 
     // A town with a school grew without this step, so the plate does not go back to the days of the first huts.
-    private static bool IsOfVillage(Goal goal) => goal.Name is "Straw" or "Tools" or "NewHome" || goal == FirstBread;
+    private static bool IsOfVillage(Goal goal) => goal.Name is "Straw" or "Tools" or "NewHome" || goal.Name == FirstBread.Name;
 
     /// <summary>
     /// The player did their part, and only time helps: people walk to a far quarry, or the sites wait until the quarry
@@ -156,13 +160,18 @@ public static class Goals
     /// </summary>
     internal static bool IsWaiting(World world, int step)
     {
+        var chain = Culture.PeopleOf(world).FoodChain;
+        if (Steps(world)[step].Makes != Good.None)
+        {
+            // The oven is ready, but the mill waits for stone. Then the player can do the goal of the quarry.
+            return Steps(world).Any(other => other.Roles.Any(chain.Contains) && Ready(world, other) < other.Count && IsWaitingForStone(world, other));
+        }
         if (Steps(world)[step].Name != Quarry.Name)
         {
             return IsWaitingForStone(world, Steps(world)[step]);
         }
 
         // The stone of the start pays for the food only. More homes would take the logs and the hands of the quarry.
-        var chain = Culture.PeopleOf(world).FoodChain;
         return Sites(world, Steps(world)[step]).Length > 0 && Steps(world).Any(other =>
             other.Roles.Any(chain.Contains) && Ready(world, other) < other.Count && !IsWaitingForStone(world, other));
     }

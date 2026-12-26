@@ -64,6 +64,7 @@ public sealed class GrowthWordTests
     public void The_repair_for_food_names_the_workplace_that_is_missing_and_not_always_the_farm()
     {
         var (town, _) = Hamlet(1, 3, (Good.Bread, 1), (Good.Wood, 40));
+        town.Deposit(1, 100, Good.Clay);
         var farm = town.Farm(12, 20, 20);
         Hire(farm, 0);
         Says("Build a mill", BuildingType.Mill);

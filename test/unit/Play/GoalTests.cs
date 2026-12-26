@@ -23,6 +23,8 @@ public sealed class GoalTests
 
     private World World => _town.World;
 
+    public GoalTests() => _town.Deposit(1, 1_000, Good.Clay);
+
     // What the first half hour of Rome asks for, but the well. It stands in a corner, far from the rest of each test.
     private void AddFirstSteps(int huts = 4, bool isEgypt = false)
     {
@@ -202,7 +204,27 @@ public sealed class GoalTests
         FirstLoaves(World);
         Assert.Equal(("Quarry", "FirstBread"), Next());
 
+        // In autumn, the homes get the logs that lie in the store.
+        _town.WaitUntil(2 * Calendar.TicksPerDay);
+        World.Set(_town.Building(BuildingType.Hut, 30, 50), new Household(4, true, 0, false, false));
+        World.Set(_town.Building(BuildingType.Store, 30, 30), new Stock(Amounts.Of((Good.Wood, 2))));
+        World.Set(oven, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
+        Assert.Contains("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id), StringComparison.Ordinal);
+
         string Words() => Goals.Words(World, Texts.Load("en"), _goals.Current);
+    }
+
+    // The oven is ready, but it bakes nothing before the mill has its stones.
+    [Fact]
+    public void The_first_bread_does_not_hide_the_quarry_while_the_mill_waits_for_stone()
+    {
+        AddFirstSteps();
+        _town.Building(BuildingType.Well, 4, 4);
+        _town.Building(BuildingType.ClayPit, 40, 50);
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
+        _town.Site(BuildingType.Mill, 4, 12);
+        _town.Building(BuildingType.Oven, 4, 20);
+        Assert.Equal(("Quarry", null), Next());
     }
 
     // A city of an old game has a bakery and no clay.

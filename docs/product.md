@@ -149,7 +149,7 @@ A job has a target. The target is a place or another entity. [P]
 - The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
 - The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
 - A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
-- The goals do not stop at a site that only waits. The clay pit comes directly after the first small buildings, or a quarry for a people with no clay. On a land to explore, it comes after the bread. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
+- The goals do not stop at a site that only waits. The clay pit, the mill, the oven and the first bread come directly after the first small buildings, and then the quarry. A people or a land with no clay begins with the quarry, or on a land to explore with the bread. While people build the quarry, the goals go on. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
@@ -176,7 +176,7 @@ A job has a target. The target is a place or another entity. [P]
 - With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]
 - Bread needs flour, water and fire. [P] (#342)
 - The first bread of Rome comes from an oven of clay, with one flour for six loaves. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
-- The homes get their wood first. While they lack wood for the winter, nobody brings logs to an oven or a kiln. In the winter, no work takes a log from them. [A] (#342)
+- The homes get their wood first. From autumn on, nobody brings logs to an oven or a kiln while a home lacks wood for the winter. In the winter, a cold home also gets the logs that lie beside an oven. [A] (#342)
 - The bakery stays, as the later kitchen of stone. It burns wood too, and its thick walls make a log last twice as long. A people that has no clay yet keeps its old way to bread. [A] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)

@@ -125,6 +125,10 @@ public static class PersonWhy
         {
             return Clock.IsWinter(world.Now) ? texts["why.fire"] : texts["why.winter-wood", Storage.Held(world, home, good), Pantry.WinterLogs];
         }
+        if (GoodKinds.Of(good).Home == HomeUse.Kept)
+        {
+            return texts["why.pot"];
+        }
         // A home with more than a day of food is no hurry, so its number would explain nothing.
         return HomeWords.FoodDays(world, home.Id) switch
         {

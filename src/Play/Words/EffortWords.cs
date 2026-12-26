@@ -28,7 +28,7 @@ public static class EffortWords
     public static string Help(Texts texts, BuildingType type, Effort effort)
     {
         var help = texts[$"effort.{effort}.help"];
-        return Made(type) is not { } good || effort == Effort.Normal ? help
+        return Supply.GoodOf(type) is not { } good || effort == Effort.Normal ? help
             : good == Good.Wood && effort == Effort.Less ? $"{help} {texts["effort.Less.wood"]}"
             : $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}";
     }

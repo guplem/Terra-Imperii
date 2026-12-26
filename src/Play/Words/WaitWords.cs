@@ -77,7 +77,7 @@ internal static class WaitWords
         }
         if (WorkFire.LacksWood(world, workplace))
         {
-            return texts["why.wait.no-fire"];
+            return texts[BuildingWords.FireKey(world, workplace, "why.wait")];
         }
         return null;
     }

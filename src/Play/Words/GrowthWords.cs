@@ -3,6 +3,7 @@ using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Knowledge;
 using Terra.Play.Panels;
+using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -230,11 +231,11 @@ public static class GrowthWords
         var eaters = world.Ours<Needs>().Count;
 
         // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
-        var slow = people.FoodChain.Select(people.First).Reverse().Where(type => GoodKinds.All.Any(good =>
+        var slow = people.FoodChain.Select(role => BuildMenu.First(world, role)).Reverse().Where(type => GoodKinds.All.Any(good =>
             good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
 
         // A place that has nobody because its field sleeps in winter is not weak.
-        var idle = people.FoodChain.Select(people.First).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)
+        var idle = people.FoodChain.Select(role => BuildMenu.First(world, role)).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)
             && Storage.IsReady(world, item.Entity) && !EffortWords.LacksPeople(world, item.Entity)));
         foreach (var type in slow.Concat(idle))
         {

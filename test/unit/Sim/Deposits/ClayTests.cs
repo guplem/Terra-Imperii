@@ -15,7 +15,7 @@ public sealed class ClayTests
     private const int ShortWalk = 110;
 
     private static IEnumerable<(string Name, World World)> AllLands() =>
-        Enumerable.Range(1, 20).Select(seed => ($"land {seed}", Lands.World((ulong)seed)))
+        Enumerable.Range(1, 100).Select(seed => ($"land {seed}", Lands.World((ulong)seed)))
             .Concat(NewGame.Maps.Select(name => (name, NewGame.Create(GameChoices.At(name), []))));
 
     [Fact]
