@@ -4,12 +4,12 @@
 wait 1
 speed 4
 catch keeper-out 120
-view selected 5 30 25
+view selected 11 40 25
 shot keeper-out.png
 key Escape
 pause off
 catch keeper 200
-view selected 5 30 25
+view selected 11 40 25
 shot keeper-back.png
 view own-home 22 30 45
 press own-home
@@ -17,6 +17,10 @@ expect whole
 shot keeper-choose.png
 let-go
 click part:Deedkeep
+pause off
+speed 1
+wait 1
+pause on
 click own-home
 expect selected:1
 shot keeper-home.png
