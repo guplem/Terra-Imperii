@@ -210,11 +210,11 @@ public sealed class FightOrderTests
         Assert.Equal(foe.Id, hand.Strike(new(60, 60), new(1, 0)).Blow!.Act.Target);
     }
 
-    // A shield pulls the body down. With free hands, a person swims to a place on the ground.
+    // A shield pulls the body down, so nobody comes near. With free hands a person could swim, but not live there as a soldier.
     [Theory]
-    [InlineData(Good.None, "order.advance")]
+    [InlineData(Good.None, "refusal.NoWay")]
     [InlineData(Good.Shield, "order.no-way")]
-    public void An_attack_on_a_place_over_a_river_says_yes_only_to_a_swimmer(Good shield, string text)
+    public void An_attack_on_a_place_over_a_river_says_no(Good shield, string text)
     {
         var arena = new Arena(ground: (c, _) => c is 34 or 35 ? Ground.River : Ground.Grass);
         var me = arena.Person(60_000, 60_000, 0, Good.Spear, shield);

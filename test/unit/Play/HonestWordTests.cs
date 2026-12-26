@@ -72,13 +72,18 @@ public sealed class HonestWordTests
     }
 
     [Fact]
-    public void A_soldier_who_must_swim_reads_it()
+    public void A_soldier_with_no_way_on_foot_reads_why_and_a_walker_reads_of_the_swim()
     {
         _town = new(ground: (c, _) => c is >= 26 and < 34 ? Ground.Sea : Ground.Grass);
         var click = new SmartClick(_town.World);
-        Foretold Words(int column) => click.Words(English).Of(click.Attack([_town.Person(20, 20).Id], 0, SmallTown.At(column, 20))!, 0);
-        Assert.Contains("Swims there", Words(40).Result, StringComparison.Ordinal);
-        Assert.DoesNotContain("Swims there", Words(24).Result, StringComparison.Ordinal);
+        Foretold Words(int column, bool isAttack)
+        {
+            var (people, place) = (new[] { _town.Person(20, 20).Id }, SmallTown.At(column, 20));
+            return click.Words(English).Of((isAttack ? click.Attack(people, 0, place) : click.At(people, 0, place))!, 0);
+        }
+        Assert.StartsWith("A soldier needs a way on foot", Words(40, true).Title, StringComparison.Ordinal);
+        Assert.StartsWith("Take this place", Words(24, true).Title, StringComparison.Ordinal);
+        Assert.Contains("Swims there", Words(40, false).Result, StringComparison.Ordinal);
     }
 
     [Fact]

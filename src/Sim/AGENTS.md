@@ -12,7 +12,7 @@ Two computers with the same seed and the same orders must have the same world. L
 - **A long walk goes from waypoint to waypoint.** One search over the whole map takes 25 ms, and its repair 50 ms. `Blocks` plans the way over parts of the map, and a flow field searches only to the next `Waypoint`. So `Ways.Distance` is exact only up to `Ways.Far`.
 - **Ask `LandGifts` what a place gives to a building:** a reason why not, and the speed of the work in percent. The click, the mayor and the work all use it, so a new need of a building gets its line there. `WoodNear` counts what a camp finds around it.
 - **Ask `Field.Growth` with the world,** not only with the time. The water of the ground changes the growth.
-- **Ask `Ways.CanReach` for work and needs, and `SwimRules.CanReach` only for a free walk.** A swimmer has empty hands, so goods never come over deep water.
+- **Ask `Ways.CanReach` for work and needs, and `SwimRules.CanReach` only for a free walk.** A swimmer has empty hands, so goods never come over deep water. An order for a soldier asks `DutyWay`: nobody can live on a bank with no way on foot.
 - **Use old search pages again (`Ways`).** Large objects that live for some hundred ticks made each memory cleaning take 30 ms.
 - **A flow field gives an exact cost only for finished cells.** A shortcut that stops earlier makes the way depend on who asked first.
 - **Walkers hear of a new wall or road late, on purpose.** `Ways.Beat` gives each goal its own time, and only a person who meets the wall takes a `Detour` at once. A change that counts at once for everybody repairs every path in one tick (300 ms with 1000 people). `WayNews` keeps the changes in the state for a loaded game, so `WaySystem` stays the last system.

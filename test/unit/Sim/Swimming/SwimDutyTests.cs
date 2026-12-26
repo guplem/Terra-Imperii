@@ -16,8 +16,8 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Swimming;
 
-// People with a home, food and water live beside a river for more than a day. Nobody swims to and fro, and nobody dies of it.
-public sealed class SwimDutyTests(ITestOutputHelper o)
+// People with a home, food and water live beside a river for two days. Nobody swims to and fro.
+public sealed class SwimDutyTests
 {
     private const int Row = 41_000;
     private const int NoFord = 999;
@@ -58,7 +58,7 @@ public sealed class SwimDutyTests(ITestOutputHelper o)
     }
 
     // The times that the person came to the other side, and the ticks in deep water.
-    private (int Crossings, int Wet) Live(Arena arena, Entity person, int ticks)
+    private static (int Crossings, int Wet) Live(Arena arena, Entity person, int ticks)
     {
         var isWest = arena.World.Get<Position>(person).X < 64_000;
         var (crossings, wet) = (0, 0);
@@ -71,10 +71,8 @@ public sealed class SwimDutyTests(ITestOutputHelper o)
             if ((x < 60_000 || x > 68_000) && x < 60_000 != isWest)
             {
                 (isWest, crossings) = (!isWest, crossings + 1);
-                o.WriteLine($"{i} {isWest} {arena.World.Get<Needs>(person)}");
             }
         }
-        o.WriteLine($"end {crossings} {wet} {arena.World.Get<Position>(person)} {arena.World.Get<Needs>(person)}");
         return (crossings, wet);
     }
 
@@ -156,7 +154,8 @@ public sealed class SwimDutyTests(ITestOutputHelper o)
         }
         Wars.End(arena.World, 0, arena.Them);
         Duties.StopAttacks(arena.World, 0, arena.Them);
-        arena.Town.Run(200);
+        // To the bank, and one time home.
+        arena.Town.Run(500);
         Assert.False(IsDeep(arena, me));
         Assert.InRange(Live(arena, me, TwoDays).Crossings, 0, ford == NoFord ? 1 : 9);
     }

@@ -22,8 +22,9 @@ public static class DutyWay
         var here = Cell.Of(at);
         if (Duties.HasPlace(order.Kind))
         {
-            // Everybody can hold the own place, also in a room or while the body is still in the water.
-            return order.Route.All(cell => cell == here || ways.CanReach(world, here, cell)) ? Refusal.None : Refusal.NoWay;
+            // Everybody can hold the own place, also in a room or while the body is still in the water. A patrol leaves out the
+            // points that nobody can reach.
+            return order.Route.Any(cell => cell == here || ways.CanReach(world, here, cell)) ? Refusal.None : Refusal.NoWay;
         }
 
         // Who is in a house or swims comes out again. So the way back counts too.
