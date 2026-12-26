@@ -2,7 +2,7 @@
 # The player chooses how well the neighbor plans, and its character behind "More". The next page remembers both.
 click menu.new
 wait 1
-click menu.setup.skill.next
+click menu.setup.skill.Hard
 expect option:skill=Hard
 click setup.more
 wait 0.5

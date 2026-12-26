@@ -87,6 +87,9 @@ internal sealed partial class IconStudio : Node
         return Photo(look, SignShape.Good, _things, () => true, () => _things.Sit(HeapOf(look), look.Tilt));
     }
 
+    /// <summary>A basket for all food, because no single food is in each city.</summary>
+    public Texture2D OfFood() => Photo("food", SignShape.Good, _things, () => true, () => _things.Sit(Parts(GoodLook.Built(GoodSigns.FoodBasket)), 0.35f));
+
     /// <summary>A crate for all that people build with and make things from.</summary>
     public Texture2D OfMaterials() => Photo("materials", SignShape.Good, _things, () => true, () => _things.Sit(Parts(GoodLook.Built(GoodSigns.Crate)), 0.35f));
 
@@ -101,6 +104,13 @@ internal sealed partial class IconStudio : Node
 
     /// <summary>A dog or a cat, from the side.</summary>
     public Texture2D Of(PetKind pet) => Photo(pet, SignShape.Good, _things, () => true, () => _things.Sit(Animal(pet), 0.12f));
+
+    /// <summary>Somebody of a city, as the person looks now.</summary>
+    public Texture2D OfPerson(Sim.Core.World world, int id)
+    {
+        var citizen = world.Get<Sim.Citizens.Citizen>(new(id));
+        return Of(id, Looks.Of(world, id, citizen.Sex == Sim.Citizens.Sex.Male, Sim.Citizens.Body.Age(citizen, world.Now), Looks.IsWarm(world, id)));
+    }
 
     /// <summary>A person from the chest up.</summary>
     public Texture2D Of(int id, Look look)

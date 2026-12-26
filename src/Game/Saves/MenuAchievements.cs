@@ -61,7 +61,7 @@ internal abstract partial class MenuLayer
         var high = Mathf.Min(room.Y - TitleHeight - FooterHeight - 34, HighestList);
         Page(
             Texts["menu.achievements"],
-            Style.Text(answer ?? Texts[isAll ? "achievements.all.help" : "achievements.help"], Style.Body, answer is null ? Style.SoftInk : Style.TerracottaDark),
+            TipLayer.For(Style.Text(answer ?? Texts[isAll ? "achievements.all.brief" : "achievements.brief"], Style.Lead, answer is null ? Style.SoftInk : Style.TerracottaDark), () => new(Texts["menu.achievements"], Texts[isAll ? "achievements.all.help" : "achievements.help"])),
             new ScrollPart(list) { CustomMinimumSize = new(Mathf.Min(room.X, list.GetCombinedMinimumSize().X + 20), high) },
             Footer([.. buttons]));
     }

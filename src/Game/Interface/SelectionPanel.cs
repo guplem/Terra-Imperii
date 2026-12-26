@@ -201,11 +201,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         };
     }
 
-    private Texture2D Portrait(int id)
-    {
-        var citizen = World.Get<Citizen>(new(id));
-        return _studio.Of(id, Looks.Of(World, id, citizen.Sex == Sex.Male, Body.Age(citizen, World.Now), Looks.IsWarm(World, id)));
-    }
+    private Texture2D Portrait(int id) => _studio.OfPerson(World, id);
 
     // The line goes away when it has nothing to say any more, such as at the end of the stone.
     private Label Until(Label label, Func<string?> text)
