@@ -7,7 +7,7 @@ const texts = {
     "loop.stop": "Stop",
     "loop.move": "Play",
     copied: "Copied. Now paste it.",
-    "not-copied": "The browser did not copy it. The line is selected: press Ctrl+C.",
+    "not-copied": "The browser did not copy it. The line is selected: press Ctrl+C, or Cmd+C on a Mac.",
   },
 };
 const root = document.documentElement;
@@ -175,6 +175,8 @@ document.getElementById("film").addEventListener("play", () => living.pause());
 // The system of the visitor comes first.
 if (/Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) {
   document.querySelector(".ways").prepend(document.getElementById("linux"));
+} else if (/Macintosh/.test(navigator.userAgent)) {
+  document.querySelector(".ways").prepend(document.getElementById("macos"));
 }
 
 for (const button of document.querySelectorAll("[data-copy]")) {

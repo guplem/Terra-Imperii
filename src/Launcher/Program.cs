@@ -5,11 +5,10 @@ using Terra.Updates;
 // The shortcut of the player opens this program. It starts the newest version of the game that works.
 var root = Path.GetDirectoryName(Environment.ProcessPath)!;
 var versions = new InstalledVersions(root);
-var program = OperatingSystem.IsWindows() ? "TerraImperiiGame.exe" : "TerraImperiiGame.x86_64";
 var failed = new List<string>();
 while (versions.PickForStart(failed) is { } version)
 {
-    var start = new ProcessStartInfo(Path.Combine(versions.FolderOf(version), program)) { UseShellExecute = false };
+    var start = new ProcessStartInfo(Path.Combine(versions.FolderOf(version), ReleaseFeed.GameProgram)) { UseShellExecute = false };
     foreach (var argument in args)
     {
         start.ArgumentList.Add(argument);

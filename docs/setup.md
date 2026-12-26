@@ -47,6 +47,14 @@ The cloud keeps the result only when the script needs less than about 5 minutes.
 - **Pictures:** the machine has no graphics card. Run `xvfb-run -s "-screen 0 1920x1080x24" bun run capture`. The processor draws the picture, so it is slow. The previews of the models in Blender need `libegl1`, and no `xvfb-run`.
 - **Speed:** never measure FPS on a cloud machine. The number says nothing about the player's computer.
 
+## macOS
+
+A Mac with Apple Silicon can build and play the game. It needs the command line tools of Apple: run `xcode-select --install`. The setup leaves out Blender on a Mac.
+
+**Windows on the screen:** nothing hides the windows of the game on a Mac. So `capture`, `motion`, `play-test`, `benchmark` and `bun run godot` show them. An agent asks the person before it runs one of them.
+
+`bun run build` signs the app with no certificate. That is enough: the protection of macOS stops only files with a mark that says "downloaded", and `curl` and the updates of the game set no such mark.
+
 ## Windows
 
 `bun run setup` also builds `OutOfSight.exe` in the tools folder, with the C# compiler of Windows. It starts a program on a hidden desktop, so the windows of the game never cover your work. `bun run play` shows its window. The person can set `TERRA_SHOW=1` to see the windows of the other commands too, for example for the Godot editor (`bun run godot -e`). An agent never sets it, because the person works on this computer.

@@ -2,7 +2,7 @@
 
 # Terra Imperii
 
-**Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
+**Build a calm Roman city where every citizen is a real person.** Terra Imperii is a free city builder for Windows, macOS and Linux, with the controls of a classic strategy game.
 
 [**See the trailer and more pictures**](https://triunitystudios.com/Terra-Imperii/) (in English and Spanish / en inglés y español)
 
@@ -30,7 +30,7 @@ The game is young. Later come other peoples, from old Egypt to Mali and the Azte
 irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex
 ```
 
-**Linux:** open a terminal and run:
+**Linux, or a Mac with Apple Silicon:** open a terminal and run:
 
 ```sh
 curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh

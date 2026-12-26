@@ -26,7 +26,7 @@ Both fonts come with the game, with no change. The web page has a smaller file o
 
 ## Technology
 
-- **Game engine:** [Godot Engine](https://godotengine.org/). License: [MIT](https://godotengine.org/license/).
+- **Game engine:** [Godot Engine](https://godotengine.org/). License: [MIT](https://godotengine.org/license/). Its macOS version contains MoltenVK, under the Apache License 2.0.
 - **The rules of the game and its people** run on [.NET](https://dotnet.microsoft.com/). License: [MIT, .NET Library License](https://github.com/dotnet/core/blob/main/license-information.md). Only the Windows game has files with the second one: `coreclr.dll` and `Microsoft.DiaSymReader.Native.amd64.dll`.
 - **3D models of buildings and people:** our own scripts make them with [Blender](https://www.blender.org/).
 - **Music and sounds:** our own synthesizer makes them with [NumPy](https://numpy.org/).

@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { constants, homedir, setPriority } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import tools from "../tools.json" with { type: "json" };
 
 export const toolNames = ["dotnet", "godot", "templates", "blender"] as const;
@@ -22,8 +22,13 @@ export function toolsHome(): string {
   return process.env["TERRA_TOOLS"] ?? join(homedir(), ".terra-imperii", "tools");
 }
 
-export function parseToolNames(names: readonly string[]): ToolName[] {
-  const wanted = new Set<string>(names.length === 0 ? toolNames : names);
+/** No names mean every tool that this system has. */
+export function parseToolNames(
+  names: readonly string[],
+  platform: NodeJS.Platform = process.platform,
+): ToolName[] {
+  const all = toolNames.filter((name) => name !== "blender" || platform !== "darwin");
+  const wanted = new Set<string>(names.length === 0 ? all : names);
   for (const name of wanted) {
     if (!(toolNames as readonly string[]).includes(name)) {
       throw new Error(`Unknown tool "${name}". Choose from: ${toolNames.join(", ")}.`);
@@ -36,7 +41,18 @@ export function parseToolNames(names: readonly string[]): ToolName[] {
 export function downloadOf(name: ToolName, platform: NodeJS.Platform = process.platform): Download {
   if (platform === "win32") return tools[name].windows;
   if (platform === "linux") return tools[name].linux;
-  throw new Error(`The build tools run on Windows and Linux, not on ${platform}.`);
+  if (platform === "darwin") {
+    // The models come finished in the repository, so nobody needs Blender to build the game on a Mac.
+    if (name === "blender") throw new Error("The setup has no Blender for macOS.");
+    return tools[name].macos;
+  }
+  throw new Error(`The build tools run on Windows, Linux and macOS, not on ${platform}.`);
+}
+
+/** The folder where Godot keeps its own data. On macOS it is beside the app, because nothing may change inside an app. */
+export function godotFolder(program: string): string {
+  const folder = dirname(program);
+  return folder.endsWith(join(".app", "Contents", "MacOS")) ? join(folder, "..", "..", "..") : folder;
 }
 
 export function toolFolder(home: string, name: ToolName): string {
@@ -53,6 +69,7 @@ export function outOfSightRunner(home = toolsHome()): string {
 
 // The start of a command that opens no window in front of the person. Windows needs a runner for that
 // (scripts/out-of-sight). A Linux machine of an agent has no person at its screen.
+// A Mac has no such runner, so there each command shows its window.
 export function outOfSight(
   program: string,
   { platform = process.platform, home = toolsHome(), env = process.env } = {},

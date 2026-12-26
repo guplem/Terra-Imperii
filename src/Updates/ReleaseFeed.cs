@@ -9,13 +9,24 @@ public sealed class ReleaseFeed(string root, string publicKey, HttpMessageHandle
 {
     private const string Latest = "https://api.github.com/repos/guplem/Terra-Imperii/releases/latest";
 
-    public static string AssetName =>
-        OperatingSystem.IsWindows() ? "terra-imperii-windows-x64.zip" : "terra-imperii-linux-x64.zip";
+    public static string AssetName => OfSystem(
+        windows: "terra-imperii-windows-x64.zip", macos: "terra-imperii-macos-arm64.zip", linux: "terra-imperii-linux-x64.zip");
 
-    public static string LauncherAsset =>
-        OperatingSystem.IsWindows() ? "terra-imperii-launcher-windows-x64.exe" : "terra-imperii-launcher-linux-x64";
+    public static string LauncherAsset => OfSystem(
+        windows: "terra-imperii-launcher-windows-x64.exe",
+        macos: "terra-imperii-launcher-macos-arm64",
+        linux: "terra-imperii-launcher-linux-x64");
 
     public static string LauncherProgram => OperatingSystem.IsWindows() ? "TerraImperii.exe" : "TerraImperii";
+
+    /// <summary>The program of the game in the folder of its version.</summary>
+    public static string GameProgram => OfSystem(
+        windows: "TerraImperiiGame.exe",
+        macos: "TerraImperiiGame.app/Contents/MacOS/Terra Imperii",
+        linux: "TerraImperiiGame.x86_64");
+
+    private static string OfSystem(string windows, string macos, string linux) =>
+        OperatingSystem.IsWindows() ? windows : OperatingSystem.IsMacOS() ? macos : linux;
 
     /// <summary>The version that it installed, or null when there is nothing to do.</summary>
     public async Task<string?> InstallNewest(string running, CancellationToken cancel)

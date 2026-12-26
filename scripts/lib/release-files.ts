@@ -5,8 +5,10 @@ import { assetName, launcherAsset } from "./build-plan.ts";
 
 export const releaseAssets = [
   assetName("linux"),
+  assetName("macos"),
   assetName("windows"),
   launcherAsset("linux"),
+  launcherAsset("macos"),
   launcherAsset("windows"),
 ] as const;
 export const installScripts = ["install.ps1", "install.sh"] as const;

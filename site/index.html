@@ -24,14 +24,14 @@
     <title>Terra Imperii: a calm Roman city of real people</title>
     <meta
       name="description"
-      content="Build a calm Roman city where every citizen is a real person. A free game for Windows and Linux."
+      content="Build a calm Roman city where every citizen is a real person. A free game for Windows, macOS and Linux."
     />
     <meta name="theme-color" content="#b4512f" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Terra Imperii" />
     <meta
       property="og:description"
-      content="Build a calm Roman city where every citizen is a real person. A free game for Windows and Linux."
+      content="Build a calm Roman city where every citizen is a real person. A free game for Windows, macOS and Linux."
     />
     <meta property="og:url" content="https://triunitystudios.com/Terra-Imperii/" />
     <meta property="og:image" content="https://triunitystudios.com/Terra-Imperii/media/share.jpg" />
@@ -73,7 +73,7 @@
           <a class="button" href="#install" data-t="install">Install for free</a>
           <a class="quiet" href="#trailer" data-t="watch">Watch the trailer</a>
         </p>
-        <p class="small" data-t="systems">For Windows and Linux. No account, no ads.</p>
+        <p class="small" data-t="systems">For Windows, macOS and Linux. No account, no ads.</p>
       </div>
       <button class="still" id="still" type="button" hidden data-t="pause">Pause the background</button>
     </header>
@@ -691,7 +691,7 @@
         <div class="plate">
           <h2 id="install-title" data-t="install.title">Install the game</h2>
           <p class="lead" data-t="install.lead">
-            Copy one line, paste it, and play. It downloads about 90 MB. Then the game updates itself.
+            Copy one line, paste it, and play. It downloads about 160 MB. Then the game updates itself.
           </p>
           <div class="ways">
             <article id="windows">
@@ -710,6 +710,28 @@
                 Copy the line for Windows
               </button>
               <p class="small" data-t="windows.after">Then open Terra Imperii from the Start menu.</p>
+            </article>
+            <article id="macos">
+              <h3>macOS</h3>
+              <ol>
+                <li data-t="macos.open">
+                  Press Cmd and the space bar, type <kbd>Terminal</kbd> and open it.
+                </li>
+                <li data-t="macos.paste">Copy this line, paste it there and press Enter.</li>
+              </ol>
+              <pre
+                tabindex="0"
+                role="group"
+                data-label="command.macos"
+                aria-label="Command for macOS"
+              ><code id="macos-line">curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh</code></pre>
+              <button class="button" type="button" data-copy="macos-line" data-t="copy.macos">
+                Copy the line for macOS
+              </button>
+              <p class="small" data-t="macos.after">
+                Then open Terra Imperii from the Applications folder of your user, or search for it with
+                Spotlight.
+              </p>
             </article>
             <article id="linux">
               <h3>Linux</h3>
@@ -747,10 +769,13 @@
           <div>
             <h3 data-t="computer.title">What your computer needs</h3>
             <ul>
-              <li data-t="computer.system">Windows 10 or 11, or Linux, with 64 bits (x64)</li>
+              <li data-t="computer.system">
+                Windows 10 or 11, or Linux, with 64 bits (x64). Or a Mac with Apple Silicon (M1 or newer) and
+                macOS 15 or newer
+              </li>
               <li data-t="computer.card">
-                A graphics card with Vulkan. A recent laptop with no separate card is enough: we make the game
-                on one.
+                On Windows and Linux, a graphics card with Vulkan. A recent laptop with no separate card is
+                enough: we make the game on one.
               </li>
               <li data-t="computer.memory">8 GB of memory and 1 GB of free disk</li>
               <li data-t="computer.mouse">A mouse and a keyboard</li>

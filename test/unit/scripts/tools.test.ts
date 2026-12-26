@@ -3,7 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  downloadOf,
   fileMatches,
+  godotFolder,
   outOfSight,
   outOfSightRunner,
   parseToolNames,
@@ -14,8 +16,9 @@ import {
 const folders: string[] = [];
 afterEach(() => folders.splice(0).forEach((folder) => rmSync(folder, { recursive: true, force: true })));
 
-test("no names means every tool", () => {
-  expect(parseToolNames([])).toEqual([...toolNames]);
+test("no names means every tool that the system has", () => {
+  expect(parseToolNames([], "linux")).toEqual([...toolNames]);
+  expect(parseToolNames([], "darwin")).toEqual(["dotnet", "godot", "templates"]);
 });
 
 test("the names pick the tools, in install order and once", () => {
@@ -32,6 +35,17 @@ test("an unknown name is an error that lists the valid names", () => {
 
 test("the folder of a tool names its version, so a new version never reuses an old install", () => {
   expect(toolFolder("/tools", "blender")).toMatch(/blender-\d+\.\d+\.\d+$/);
+});
+
+test("a Mac gets its own tools, and a clear answer for the one that it has not", () => {
+  expect(downloadOf("dotnet", "darwin").url).toContain("osx-arm64");
+  expect(downloadOf("godot", "darwin").url).toContain("macos");
+  expect(() => downloadOf("blender", "darwin")).toThrow(/Blender.*macOS/);
+});
+
+test("Godot keeps its data beside its app on a Mac, and beside its program on other systems", () => {
+  expect(godotFolder(join("tools", "Godot.app", "Contents", "MacOS", "Godot"))).toBe("tools");
+  expect(godotFolder(join("tools", "godot"))).toBe("tools");
 });
 
 test("a download is accepted only when its hash matches", async () => {

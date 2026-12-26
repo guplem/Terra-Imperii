@@ -32,6 +32,19 @@ export interface Notices {
 // runtime says only MIT. We ship no other file of that list.
 const libraryFiles = "coreclr.dll and Microsoft.DiaSymReader.Native.amd64.dll";
 
+// Godot for macOS contains it to speak Vulkan, but Godot does not name it in its own notices.
+const moltenVk = {
+  name: "MoltenVK",
+  parts: [{ copyright: ["2015-2026, The Brenwill Workshop Ltd."], license: "Apache-2.0" }],
+};
+
+/** The notices of Godot, with the library that only its macOS version has. */
+export function withMacLibraries(engine: EngineNotices): EngineNotices {
+  if (engine.licenses["Apache-2.0"] === undefined)
+    throw new Error("Godot has no text of the Apache license.");
+  return { ...engine, copyright: [...engine.copyright, moltenVk] };
+}
+
 function title(text: string): string {
   const line = "=".repeat(80);
   return `${line}\n${text}\n${line}`;
@@ -139,7 +152,7 @@ export function noticesOf(root: string, deps: string): Notices {
   return {
     game: `${readFileSync(join(root, "NOTICE"), "utf8")}\n${readFileSync(join(root, "LICENSE.md"), "utf8")}`,
     credits: creditSections(readFileSync(join(root, "docs", "credits.md"), "utf8")),
-    engine: engineNotices(),
+    engine: hostPlatform === "macos" ? withMacLibraries(engineNotices()) : engineNotices(),
     runtime: {
       license: readFileSync(join(runtime, "LICENSE.TXT"), "utf8"),
       notices: readFileSync(join(runtime, "THIRD-PARTY-NOTICES.TXT"), "utf8"),
