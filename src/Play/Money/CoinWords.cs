@@ -131,7 +131,7 @@ public static class CoinWords
         }
         var day = purse.Yesterday(world.Now);
         var words = texts["purse.day", Whole(day.Earned), Whole(day.Spent), Signed(Whole(day.Earned) - Whole(day.Spent))];
-        return new($"{Whole(purse.Coins)}", $"+{Whole(day.Earned)} −{Whole(day.Spent)}", day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
+        return new($"{Whole(purse.Coins)}", Day(day.Earned, day.Spent), day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
     }
 
     /// <summary>Why a home pays nothing, in few words and in one sentence. It is null when it can buy near it.</summary>
@@ -148,7 +148,7 @@ public static class CoinWords
         var day = Till.Yesterday(world, place);
         if (Shops.Sells(world, place))
         {
-            return new(Signed(Whole(day.Sold) - Whole(day.Cost)), $"+{Whole(day.Sold)} −{Whole(day.Cost)}", texts["till.sold", Whole(day.Sold), Whole(day.Cost), Signed(Whole(day.Sold) - Whole(day.Cost))]);
+            return new(Signed(Whole(day.Sold) - Whole(day.Cost)), Day(day.Sold, day.Cost), texts["till.sold", Whole(day.Sold), Whole(day.Cost), Signed(Whole(day.Sold) - Whole(day.Cost))]);
         }
         var lines = texts["till.cost", Name(world, texts, day.Cost)];
         if (day.Units > 0 && MadeIn(world, place) is var good and not Good.None)
@@ -176,6 +176,9 @@ public static class CoinWords
     /// <summary>What a family pays for one unit, or nothing when nobody sells it to a family.</summary>
     public static string Price(World world, Texts texts, Good good) =>
         !HasCoins(world) || CoinRules.Price(good) == 0 ? "" : texts["good.price", Name(world, texts, CoinRules.Price(good))];
+
+    // Nothing came and nothing went, so there is nothing to say.
+    private static string Day(long came, long went) => Whole(came) == 0 && Whole(went) == 0 ? "" : $"+{Whole(came)} −{Whole(went)}";
 
     private static string Signed(int coins) => coins < 0 ? $"−{-coins}" : $"{coins}";
 
