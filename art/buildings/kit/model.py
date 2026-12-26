@@ -7,9 +7,25 @@ import zlib
 import bpy
 from mathutils import Matrix, Vector
 
-from . import bake, lamps
+from . import bake, lamps, palette
 from .mesh import Part
 from .settle import settle
+
+
+FOOT = 0.25  # metres: a thing that begins lower stands on the ground
+
+
+def _around(points):
+    """The convex outline of the points, which turns left."""
+    sides = []
+    for line in (points, points[::-1]):
+        side = []
+        for p in line:
+            while len(side) > 1 and (side[-1][0] - side[-2][0]) * (p[1] - side[-2][1]) <= (side[-1][1] - side[-2][1]) * (p[0] - side[-2][0]):
+                side.pop()
+            side.append(p)
+        sides += side[:-1]
+    return sides
 
 
 class Model:
@@ -24,7 +40,7 @@ class Model:
         self.flame = Part(self.rng, inside=True)  # each flame of a fire, because each fire can go out
         self.body.flame = self.interior.flame = self.flame
         self.porch = Part(self.rng)  # the lamp at the door. `finish` puts it with the small things that nobody sees from far away
-        self.stages = [Part(self.rng) for _ in range(3)]
+        self.stages = [Part(self.rng, site=True) for _ in range(3)]
         self.markers = {}
         self.pieces = {}  # a road has these in place of the parts of a building
         self.loop = 0.0
@@ -77,6 +93,7 @@ class Model:
                 face.colors = face.colors[::-1]
             part.windows = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z)), w, h) for p, n, w, h in part.windows]
             part.fires = [(Vector((-p.x, p.y, p.z)), in_room) for p, in_room in part.fires]
+            part.yards = [[Vector((-p.x, p.y, p.z)) for p in yard] for yard in part.yards]
             part.lamps = [(Vector((-p.x, p.y, p.z)), Vector((-n.x, n.y, n.z))) for p, n in part.lamps]
         self.markers = {name: (-x, y, z, -turn) for name, (x, y, z, turn) in self.markers.items()}
 
@@ -101,6 +118,14 @@ class Model:
             settle(stage)
             alone = bake.tree_of([stage])
             bake.paint(stage, alone, alone)
+
+    def yard(self):
+        """The outline of the ground that belongs to the building: its yards, and each thing that stands on the ground."""
+        feet = [p for part in (self.body, self.interior) for face in part.faces for p in face.points if p.z < FOOT]
+        points = sorted({(round(p.x, 3), round(p.y, 3)) for p in feet + [p for yard in self.body.yards for p in yard]})
+        outline = Part(self.rng)
+        outline.face([(x, y, 0) for x, y in _around(points)], palette.EARTH[1])
+        return outline
 
     def parts(self):
         named = {"Body": self.body, "Roof": self.roof, "Interior": self.interior, "Flame": self.flame}
@@ -141,12 +166,12 @@ def add_object(name, part, material):
             points += face.points
         faces.append(corners)
         normals += face.normals
-        colors += face.colors
+        colors += [(*color, face.made) for color in face.colors]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], faces)
     layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     for slot, color in zip(layer.data, colors):
-        slot.color = (*color, 1.0)
+        slot.color = color
     mesh.normals_split_custom_set([tuple(n) for n in normals])
     mesh.materials.append(material)
     thing = bpy.data.objects.new(name, mesh)
@@ -159,6 +184,8 @@ def export(model, file, sources=""):
     material = painted_material()
     for name, part in model.parts().items():
         add_object(name, part, material)
+    if not model.pieces:
+        add_object("Yard", model.yard(), material)
     for i, (place, out, wide, high) in enumerate(model.body.windows, 1):
         # The game puts light into a window at night. The scale of the marker is the size of the hole.
         empty = bpy.data.objects.new(f"Window{i}", None)

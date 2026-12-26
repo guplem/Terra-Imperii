@@ -11,7 +11,7 @@ def yard(part, points, z=0.02, color=None, soft=2, over=False):
     """Beaten earth. Its edge goes down into the land. With over it lies on another floor, so its edge stays up."""
     if over:
         points, soft = furniture._soft(points, soft), 0
-    furniture.ground(part, points, z, color=color or p.EARTH, soft=soft, rings=5 if soft == 1 else 4)
+    furniture.ground(part, points, z, color=color or p.EARTH, soft=soft, rings=5 if soft == 1 else 4, floor=True if over else None)
 
 
 def floor(part, corners, z, inset=0.12, color=None):

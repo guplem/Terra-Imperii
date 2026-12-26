@@ -195,7 +195,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         {
             (at, before, laid) = (world.Get<Position>(old), world.Get<Pile>(old).Amount, world.Has<Laid>(old) ? world.Get<Laid>(old) : null);
         }
-        return ([.. LoosePiles.Units(GoodLooks.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeightAt).Skip(before)], before > 0);
+        return ([.. LoosePiles.Units(GoodLooks.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.FloorAt).Skip(before)], before > 0);
     }
 
     private void Leaf(FallingTree tree, Vector3 up, float wide)

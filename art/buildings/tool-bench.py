@@ -64,7 +64,7 @@ def _site(parts):
 def _ground(b):
     points = [(-2.45, -2.6), (-0.9, -2.82), (1.3, -2.68), (2.7, -2.45), (2.9, -1.1), (2.82, 0.8), (2.55, 2.35), (0.5, 2.8), (-1.6, 2.68), (-2.75, 2.45), (-2.88, 0.6), (-2.85, -1.6)]
     # A round edge, but own pebbles: the usual ones fall anywhere, also under the tools.
-    furniture.ground(b, [tuple(p) for p in furniture._soft(points)], 0.02, soft=0)
+    furniture.ground(b, [tuple(p) for p in furniture._soft(points)], 0.02, soft=0, floor=False)
     for x, y in ((-2.45, -0.9), (-2.3, -1.65), (-1.05, -2.6), (-0.7, -1.9), (0.3, -2.55), (2.55, -0.6), (2.5, 2.0), (-0.3, 2.45), (-2.55, 0.15), (0.45, -0.75)):
         b.lump(x, y, 0, (0.14, 0.12, 0.08), c.STONE, sides=5, small=True)
 

@@ -437,6 +437,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Agents make the models with code. The person reviews the result and asks for changes. [P]
 - People, and animals of one kind, share a skeleton and its animations. A free (CC0) animation library is the start. [P]
 - Farms follow the shape of the land. [P]
+- No floor goes over the edge of its building, and no ground is a flat plate without texture. A thing that is not necessary there goes away. [P] So an open yard is trodden earth that is one with the land, or lies on a base of stones on a slope. A yard inside walls or a fence keeps its own floor, with a texture. [A] (#479)
 - Interiors are visible, with the people and the work inside. [P]
 - The camera goes from the eyes of a citizen to the full map. Detail drops smoothly with distance, and nothing jumps in or out. [P]
 - Nothing flickers. Two faces never lie in the same plane. [P]

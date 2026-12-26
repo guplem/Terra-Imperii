@@ -4,64 +4,48 @@ using Terra.Game.Land;
 namespace Terra.Game.Buildings;
 
 /// <summary>
-/// The stone base below a building on a slope, with steps at the door. The floor is at the highest ground of the
-/// site, so no hill comes through a floor, and the base closes the space on the low side.
+/// The stone base below a building on a slope, with steps at the door. Its floor is trodden earth, and the edge stones lie
+/// around it.
 /// </summary>
 internal static class Masonry
 {
     private const float Course = 0.42f;
     private const float Step = 0.24f;
     private const float HighestStep = 0.37f;
-    private const float Tread = 0.36f;
+    private const float Edge = 0.3f; // the width of the stones at the edge of the floor
+    private const float Dust = 0.22f; // feet carry the earth over them
+
+    /// <summary>The way from one step to the next one.</summary>
+    public const float Tread = 0.36f;
+
+    /// <summary>Half of the width of the stair.</summary>
+    public const float HalfStair = 0.95f;
+
     private const int UsualSteps = 24;
     private const int MostSteps = 80;
     private static readonly Color Light = new("cdbf9f");
     private static readonly Color Shade = new("9c8c72");
-    private static readonly Color Earth = new("8f7449");
 
-    /// <summary>The highest ground below a building.</summary>
-    public static float Floor(LandView land, Transform3D site, Rect2 ground)
-    {
-        return Samples(land, site, ground).Max() + 0.03f;
-    }
+    // The light tone of `Paints.Yard`. The alpha says that the floor is earth under the open sky: see `floors.gdshaderinc`.
+    private static readonly Color Earth = new(new Color("b08d58"), 0.25f);
 
-    /// <summary>The height of the floor over the lowest ground.</summary>
-    public static float Drop(LandView land, Transform3D site, Rect2 ground)
-    {
-        var lowest = Samples(land, site, ground).Min();
-        return site.Origin.Y - lowest;
-    }
-
-    /// <summary>The base in the space of the site, whose height is the floor.</summary>
-    public static ArrayMesh Base(LandView land, Transform3D site, Rect2 ground, Vector3 door)
+    /// <summary>The base in the space of the site. Its top is the floor, at 0.</summary>
+    /// <param name="ground">The ground that it carries.</param>
+    /// <param name="door">The middle of the stair.</param>
+    /// <param name="under">Where the stones end at a place, below the land.</param>
+    public static Sculpt Base(Rect2 ground, float door, Func<float, float, float> under)
     {
         var sculpt = new Sculpt();
-        float Under(float x, float z)
-        {
-            var place = site * new Vector3(x, 0, z);
-            return land.HeightAt(place.X, place.Z) - site.Origin.Y - 0.35f;
-        }
-        var inner = ground.Grow(-0.12f);
-        Vector2[] corners = [inner.Position, new(inner.End.X, inner.Position.Y), inner.End, new(inner.Position.X, inner.End.Y)];
+        Vector2[] corners = [ground.Position, new(ground.End.X, ground.Position.Y), ground.End, new(ground.Position.X, ground.End.Y)];
         for (var side = 0; side < 4; side++)
         {
-            Wall(sculpt, corners[side], corners[(side + 1) % 4], side, Under);
+            Wall(sculpt, corners[side], corners[(side + 1) % 4], side, under);
         }
-        var up = Vector3.Up;
-        var top = corners.Select(corner => sculpt.Add(new(corner.X, -0.01f, corner.Y), up, Earth)).ToArray();
+        var top = corners.Select(corner => sculpt.Add(new(corner.X, -0.01f, corner.Y), Vector3.Up, Earth)).ToArray();
         sculpt.Face(top[0], top[1], top[2]);
         sculpt.Face(top[0], top[2], top[3]);
-        Stairs(sculpt, new Vector3(door.X, 0, inner.End.Y), Under);
-        return sculpt.Build();
-    }
-
-    private static IEnumerable<float> Samples(LandView land, Transform3D site, Rect2 ground)
-    {
-        for (var i = 0; i < 81; i++)
-        {
-            var place = site * new Vector3(ground.Position.X + (ground.Size.X * (i % 9) / 8), 0, ground.Position.Y + (ground.Size.Y * (i / 9) / 8));
-            yield return land.HeightAt(place.X, place.Z);
-        }
+        Stairs(sculpt, new Vector3(door, 0, ground.End.Y), under);
+        return sculpt;
     }
 
     // Rows of blocks. Each block is one flat face with its own shade, and it stands out a little more or less.
@@ -89,12 +73,30 @@ internal static class Masonry
                 {
                     var out1 = 0.03f + (SoftNoise.Hash(block, (row * 5) + side, 411) * 0.05f);
                     var color = Shade.Lerp(Light, 0.25f + (SoftNoise.Hash(block, row + (side * 31), 412) * 0.75f));
-                    Block(sculpt, from, along, way, at + 0.02f, end - 0.02f, high - 0.015f, low + 0.015f, out1, color);
+                    Block(sculpt, from, along, way, at + 0.02f, end - 0.02f, high - (row == 0 ? -0.004f : 0.015f), low + 0.015f, out1, color);
+                    if (row == 0)
+                    {
+                        EdgeStone(sculpt, from, along, way, at + 0.02f, end - 0.02f, length, color);
+                    }
                 }
                 at = end;
             }
         }
         Block(sculpt, from, along, way, -0.02f, length + 0.02f, -0.02f, lowest, 0, Shade.Darkened(0.35f));
+    }
+
+    // The top of a stone at the edge. Two sides meet in a slanted line.
+    private static void EdgeStone(Sculpt sculpt, Vector2 from, Vector2 along, Vector3 way, float start, float end, float length, Color color)
+    {
+        int At(float x, float away) => sculpt.Add(new Vector3(from.X + (along.X * x), 0.004f, from.Y + (along.Y * x)) + (way * away), Vector3.Up, color);
+        color = color.Lerp(Earth with { A = 1 }, Dust);
+        var (a, b) = (Mathf.Max(start, 0), Mathf.Min(end, length));
+        List<int> around = [At(a, 0), At(b, 0)];
+        around.AddRange(((float[])[b, length - Edge, Edge, a]).Where(x => x >= a && x <= b).Distinct().Select(x => At(x, -Mathf.Min(Edge, Mathf.Min(x, length - x)))));
+        for (var i = 2; i < around.Count; i++)
+        {
+            sculpt.Face(around[0], around[i - 1], around[i]);
+        }
     }
 
     private static void Block(Sculpt sculpt, Vector2 from, Vector2 along, Vector3 way, float start, float end, float high, float low, float proud, Color color)
@@ -123,13 +125,12 @@ internal static class Masonry
 
     public static void Stairs(Sculpt sculpt, Vector3 door, Func<float, float, float> under)
     {
-        const float half = 0.95f;
         foreach (var (near, high, ground, i) in Steps(door, under))
         {
             var color = Shade.Lerp(Light, 0.5f + (SoftNoise.Hash(i, 3, 413) * 0.5f));
 
             // Each step is a little wider than the one above it, else their sides lie in one plane and flicker.
-            var wide = half + (i * 0.008f);
+            var wide = HalfStair + (i * 0.008f);
             BoxOf(sculpt, new(door.X - wide, ground - 0.4f, near - 0.02f), new(door.X + wide, high, near + Tread + 0.06f), color);
         }
     }

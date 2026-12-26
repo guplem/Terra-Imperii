@@ -6,6 +6,7 @@ A `Hall` knows its frame and its roof, so the ready building and its site always
 import math
 
 from kit import furniture, stages
+from kit.mesh import EARTH
 
 from . import frame, palette as p, tiles, walls
 from .shapes import prism
@@ -105,7 +106,7 @@ def terrace(part, x0, y0, x1, y1, z, edge=True, color=None, skip=()):
             with part.along(a, b):
                 for k in range(count):
                     part.box(length * (k + 0.5) / count, 0.16, 0, length / count - 0.012, 0.36, z, p.STONE, bevel=0.0)
-    furniture.paving(part, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, z - 0.012, 1.5, colors=color or p.GROUND[:2])
+    furniture.paving(part, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, z - 0.012, 1.5, colors=color or p.GROUND[:2], made=EARTH)
     if not edge:
         prism(part, [(x0, 0), (x1, 0), (x1, z - 0.02), (x0, z - 0.02)], y0, y1, color or p.EARTH_WALL)
 

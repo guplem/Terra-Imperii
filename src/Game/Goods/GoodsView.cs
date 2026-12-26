@@ -67,7 +67,7 @@ internal sealed partial class GoodsView : Node3D
 
     public void Follow()
     {
-        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites());
+        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000));
         if (now == _seen)
         {
             return;
@@ -109,7 +109,7 @@ internal sealed partial class GoodsView : Node3D
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
                     var shelf = view is null ? StockPlaces.OfBridge(builders, good) : view.Model.Stock.Of(good, isSite);
-                    var place = (view?.Transform ?? bridge!.Store) * shelf.Place;
+                    var place = view is null ? bridge!.Store * shelf.Place : view.Transform * (isSite ? view.Ground.Beside(shelf.Place, Stacks.Half(look, shelf.Form)) : shelf.Place);
                     var amount = Math.Min(held, shelf.Most(look));
                     if (shelf.OnGround)
                     {
@@ -217,7 +217,8 @@ internal sealed partial class GoodsView : Node3D
         Transform3D Under(int block) =>
             !onGround ? at
             : known.TryGetValue(block, out var foot) ? foot
-            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, _land.HeightAt);
+            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, Below);
+        float Below(float x, float z) => Mathf.Max(_land.HeightAt(x, z), _land.FloorAt(x, z) - Footing.Skin);
         foreach (var unit in Stacks.Of(look, amount, seed, form))
         {
             Add(_values[(look, isTheirs)], Under(unit.Block) * unit.Place);

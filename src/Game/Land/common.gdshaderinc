@@ -52,6 +52,19 @@ vec3 painted(vec3 color) {
 	return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(0.04045, color));
 }
 
+// Earth that many feet made hard: calm patches, and some small stones that show only from near. The ground of a yard, the
+// floor of a base and the way to a building use it, so they look like one ground. `tone` is the light part of the earth.
+vec3 trodden(vec3 tone, vec2 at, vec2 across, vec2 down) {
+	vec4 wide = textureGrad(noise_map, at / 9.0, across / 9.0, down / 9.0);
+	vec4 middle = textureGrad(noise_map, at / 2.3, across / 2.3, down / 2.3);
+	vec4 fine = textureGrad(noise_map, at / 0.7, across / 0.7, down / 0.7);
+	float light = smoothstep(0.34, 0.66, wide.r * 0.42 + middle.g * 0.36 + fine.b * 0.22);
+	vec3 color = tone * mix(vec3(0.66, 0.62, 0.60), vec3(1.0), light) * (0.93 + 0.14 * wide.b);
+	float near = 1.0 - smoothstep(0.004, 0.02, length(across) + length(down));
+	float stone = smoothstep(0.68, 0.73, fine.r * 0.7 + middle.a * 0.3) * near;
+	return mix(color, dot(tone, vec3(0.4)) * vec3(1.45, 1.36, 1.18), stone * 0.55);
+}
+
 // At night a person sees less color, and more blue. The light of a lamp shows the true color.
 vec3 seen(vec3 color) {
 	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.56, 0.70, 0.86), night * 0.55);

@@ -22,7 +22,7 @@ public sealed class ClimbMap
     private const float Cell = 0.2f;
     private const float Margin = 1;
     private const float Walks = 0.28f;
-    private const float JumpsUp = 2.1f; // a strong cat reaches this without a step between
+    private const float JumpsUp = 2.07f; // a strong cat reaches this from the earth of a yard, without a step between
     private const int JumpsFar = 5; // squares
     private const float FromWall = 0.38f; // from the middle of a cat to the end of its tail, with some air
     private const float MostEdge = 0.45f; // from the feet to the edge that it jumps over

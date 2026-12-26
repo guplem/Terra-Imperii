@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { allModels, buildScript, sourceFiles } from "../../../scripts/lib/model-sets.ts";
 import {
+  facesOf,
   modelNames,
   pickModels,
   readModel,
@@ -10,7 +11,7 @@ import {
   trianglesOf,
   type Model,
 } from "../../../scripts/lib/models.ts";
-import { topBelow } from "../../../scripts/lib/model-faces.ts";
+import { plainGround, topBelow } from "../../../scripts/lib/model-faces.ts";
 import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -188,11 +189,29 @@ test("only the store, the temple, the market and the training ground have a bann
   }
 });
 
+// The person did not like the flat plates below the buildings. (#479)
+test("a plate with no texture counts, and a floor of earth or a thing over the ground does not", () => {
+  const plate = (y: number): number[] => [0, y, 0, 0, y, 2, 2, y, 0];
+  expect(plainGround(plate(0.02), [1, 1, 1])).toBeCloseTo(2);
+  expect(plainGround(plate(0.02), [0.75, 0.75, 0.75])).toBe(0);
+  expect(plainGround(plate(0.4), [1, 1, 1])).toBe(0);
+  expect(plainGround([0, 0.02, 0, 2, 0.02, 0, 0, 0.02, 2], [1, 1, 1])).toBe(0);
+});
+
+test.each(names)("no flat plate lies below %s", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  for (const part of ["Body", "Interior", "Stage1", "Stage2", "Stage3"]) {
+    const { places, made } = facesOf(bytes, [part]);
+    // A mat, a hide on the floor of a tent and the water of a pit are no plate.
+    expect(plainGround(places, made)).toBeLessThan(part === "Interior" ? 10 : 8);
+  }
+});
+
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
   const walk = new Walk(
-    trianglesOf(bytes, ["Body", "Roof", "Interior"]),
+    trianglesOf(bytes, ["Body", "Roof", "Interior", "Yard"]),
     name in towers ? towers[name]!.floor + 3.6 : undefined,
   );
   const places = Object.entries(markers).filter(([place]) => /^(Door|Store|Work\d+)$/.test(place));
@@ -249,7 +268,8 @@ function expectStages({ pieces }: Model): void {
   for (const stage of ["Stage1", "Stage2", "Stage3"]) expect(pieces[stage]!.high[1]).toBeLessThan(top + 0.05);
   const last = pieces["Stage3"]!;
   for (const side of [0, 2] as const) {
-    expect(last.high[side] - last.low[side]).toBeGreaterThan((body.high[side] - body.low[side]) * 0.65);
+    // The things of the yard come last, and the game draws the ground of the site.
+    expect(last.high[side] - last.low[side]).toBeGreaterThan((body.high[side] - body.low[side]) * 0.55);
     expect(Math.abs(last.high[side] + last.low[side] - body.high[side] - body.low[side])).toBeLessThan(4);
   }
 }
@@ -266,6 +286,7 @@ function expectParts(model: Model, name: string): void {
     "Stage1",
     "Stage2",
     "Stage3",
+    "Yard",
   ]);
   expect(pieces["Body"]!.triangles + pieces["Roof"]!.triangles).toBeLessThan(
     small.includes(name) ? 5000 : 12_000,

@@ -45,7 +45,7 @@ def _split(part):
             continue
         for i in range(1, len(face.points) - 1):
             pick = [[values[0].copy(), values[i].copy(), values[i + 1].copy()] for values in (face.points, face.normals)]
-            result.append(Face(*pick, [face.colors[k] for k in (0, i, i + 1)], face.inside, face.solid, face.loose))
+            result.append(Face(*pick, [face.colors[k] for k in (0, i, i + 1)], face.inside, face.solid, face.loose, face.made))
     part.faces = result
 
 

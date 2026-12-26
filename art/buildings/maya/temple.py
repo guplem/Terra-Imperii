@@ -40,7 +40,7 @@ def _tiers(part, count=STEPS, plain=False):
             inner = _square(half - INSET - 0.05, 0.9)
             part.loft([[(x, y, z + TALL) for x, y in edge], [(x, y, z + TALL) for x, y in inner]], p.LIMESTONE if plain else p.LIME, smooth=False, top=False)
         else:
-            furniture.ground(part, edge, z + TALL, color=p.LIMESTONE if plain else p.FLOOR, soft=0, rings=3)
+            furniture.ground(part, edge, z + TALL, color=p.LIMESTONE if plain else p.FLOOR, soft=0, rings=3, made=ground.STONE)
 
 
 def build(m):

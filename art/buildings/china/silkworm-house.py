@@ -50,7 +50,7 @@ def _house(b):
         x = SPLIT - HALL.x
         walls.inner(b, (x, -2.47), (x, 2.47), HALL.h - 0.01, [walls.gap(1.3, 1.0, 2.0)], walls.EARTH_ROOM)
         with b.indoors():
-            furniture.paving(b, -W + 0.3, -D + 0.3, W - 0.3, D - 0.3, 0.006, 1.5, colors=p.GROUND)
+            furniture.paving(b, -W + 0.3, -D + 0.3, W - 0.3, D - 0.3, 0.006, 1.5, colors=p.GROUND, made=furniture.EARTH)
         # Fresh clay closes each crack, because the worms hate a cold wind.
         with b.along(ring[0], ring[1]):
             for u, z, w, t in ((3.75, 0.95, 0.06, 0.85), (4.75, 0.8, 0.05, 0.7), (0.4, 0.75, 0.05, 0.75), (6.15, 1.1, 0.055, 0.8)):

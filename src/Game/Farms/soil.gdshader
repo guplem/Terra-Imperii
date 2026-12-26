@@ -15,10 +15,12 @@ instance uniform float shown : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 place;
 varying float cloud;
+varying vec3 way_out;
 
 void vertex() {
 	place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	cloud = cloud_light(place.xz);
+	way_out = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
@@ -31,7 +33,18 @@ void fragment() {
 	float row = mix(small.g + 0.1, abs(fract(dot(place.xz, across) / row_width) - 0.5) * 2.0, rows);
 	vec3 color = mix(earth.rgb * 0.80, crumbs.rgb, smoothstep(0.15, 0.95, row + (tiny.b - 0.5) * 0.5));
 	color *= 0.86 + small.b * 0.28;
-	color = mix(crumbs.rgb * 0.92, color, smoothstep(0.5, 0.62, inside));
+	if (rows < 0.5) {
+		vec3 right = dFdx(place);
+		vec3 down = dFdy(place);
+		color = trodden(crumbs.rgb, place.xz, right.xz, down.xz);
+		float steep = smoothstep(0.93, 0.8, normalize(way_out).y);
+		if (steep > 0.0) {
+			// From above, the picture would be long lines on the side of a bank.
+			vec3 side = abs(way_out.x) > abs(way_out.z) ? trodden(crumbs.rgb, place.zy, right.zy, down.zy) : trodden(crumbs.rgb, place.xy, right.xy, down.xy);
+			color = mix(color, side, steep);
+		}
+	}
+	color = mix(crumbs.rgb * 0.94, color, smoothstep(0.5, 0.62, inside));
 	color = mix(color, painted(SNOW), snow(0.97, place.y, small.b * 0.5 + tiny.r * 0.2 + (1.0 - row) * 0.3) * 0.8);
 	ALBEDO = seen(color);
 	// Red earth in orange light looks like fire, so it takes less of it.
