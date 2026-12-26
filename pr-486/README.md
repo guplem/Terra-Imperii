@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![A store on a slope: before, the logs leaned beside the base. Now all goods stand level on it., before](a-store-on-a-slope-before-the-logs-leaned-beside-the-base-no-my4vdvx1-before.webp) | ![A store on a slope: before, the logs leaned beside the base. Now all goods stand level on it., after](a-store-on-a-slope-before-the-logs-leaned-beside-the-base-no-my4vdvx1.webp) |
+
+**A wood camp on a hill: the base has edge stones and earth, and nothing goes over its edge.**
+
+| Before | After |
+| --- | --- |
+| ![A wood camp on a hill: the base has edge stones and earth, and nothing goes over its edge., before](a-wood-camp-on-a-hill-the-base-has-edge-stones-and-earth-and-my4ve1cy-before.webp) | ![A wood camp on a hill: the base has edge stones and earth, and nothing goes over its edge., after](a-wood-camp-on-a-hill-the-base-has-edge-stones-and-earth-and-my4ve1cy.webp) |
