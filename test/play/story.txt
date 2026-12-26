@@ -49,7 +49,7 @@ until small-child 200
 speed 8
 catch small-child 200
 expect is:Child
-click part:StoryTab
+click part:More
 expect reads:Born
 key G
 pause off
@@ -218,7 +218,7 @@ expect told
 view ground:0,10 75 0 60
 speed 1
 catch told 200
-click part:StoryTab
+click part:More
 expect reads:Born
 expect reads:Worked
 expect reads:Married

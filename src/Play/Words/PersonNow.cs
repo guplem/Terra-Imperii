@@ -29,6 +29,12 @@ namespace Terra.Play.Words;
 /// <param name="At">The end of the walk, also when no thing is there. Null for a person who does not walk.</param>
 public sealed record PersonNow(string Doing, string Why, string Then, int Goal, string Place, int Metres, Position? At)
 {
+    /// <summary>The action beside a tile that leads to the goal. The tile already says where, so "Brings 2 stones" is enough.</summary>
+    public string Brief { get; init; } = Doing;
+
+    /// <summary>The name on the tile that leads to the goal. The words beside it already say that it is a site.</summary>
+    public string Link { get; init; } = "";
+
     public static PersonNow Of(World world, Texts texts, int person)
     {
         var entity = new Entity(person);
@@ -40,7 +46,27 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         }
         var end = End(world, entity);
         var goal = Target(world, entity);
-        return new(doing, PersonWhy.Of(world, texts, person), Next(world, texts, entity), goal, goal == 0 ? "" : Name(world, texts, person, goal), end is { } at ? Apart(world.Get<Position>(entity)!, at) : 0, end);
+        return new(doing, PersonWhy.Of(world, texts, person), Next(world, texts, entity), goal, goal == 0 ? "" : Name(world, texts, person, goal), end is { } at ? Apart(world.Get<Position>(entity)!, at) : 0, end)
+        {
+            Brief = goal == 0 ? doing : Short(world, texts, entity, goal, doing) ?? doing,
+            Link = goal == 0 ? "" : world.Has<Site>(new(goal)) && world.TryGet<Building>(new(goal), out var site) ? BuildingWords.Name(world, texts, site) : Name(world, texts, person, goal),
+        };
+    }
+
+    // Danger, deep water or a tool in the way have other words, and those stay whole.
+    private static string? Short(World world, Texts texts, Entity person, int goal, string doing)
+    {
+        if (!world.TryGet<Errand>(person, out var errand) || errand.To != goal || !world.TryGet<Doing>(person, out var act))
+        {
+            return null;
+        }
+        if (errand.Kind == ErrandKind.Build)
+        {
+            var isWalk = IsWalk(act.Act);
+            return doing == PersonWords.Work(world, texts, errand, isWalk) ? texts[isWalk ? "brief.goes-build" : "brief.builds"] : null;
+        }
+        var load = errand.Kind == ErrandKind.Haul ? texts[$"units.{errand.Good}", Carriers.Holds(world, person, errand.Good)] : "";
+        return load.Length > 0 && doing.StartsWith(texts["doing.bring", load, ""], StringComparison.Ordinal) ? texts["brief.brings", load] : null;
     }
 
     /// <summary>The end of the walk of this moment, or null for a person who does not walk.</summary>
