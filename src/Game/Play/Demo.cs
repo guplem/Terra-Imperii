@@ -29,6 +29,7 @@ namespace Terra.Game.Play;
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
+/// `--coins=yes` gives the city its chest, so its first market begins the pay.
 /// `--slant=30` (or `mixed`) turns its buildings.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
@@ -50,6 +51,10 @@ internal static partial class Demo
 
     public static void Prepare(SimWorld world)
     {
+        if (Arguments.Value("coins") is not null)
+        {
+            Terra.Sim.Money.CoinRules.Allow(world);
+        }
         if (Arguments.Value("almost") is { } branch)
         {
             foreach (var kind in AchievementKinds.Of(Enum.Parse<Branch>(branch)).Skip(1))
@@ -135,6 +140,11 @@ internal static partial class Demo
         if (Arguments.Value("knows") is { } pieces)
         {
             KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
+        }
+        foreach (var (market, building) in rules.Ours<Building>().Where(item => Terra.Sim.Money.Shops.Sells(rules, item.Entity)))
+        {
+            // The tables of the scene are full, so the pay begins with the first seller.
+            rules.Set(market, new Stock(Amounts.Of((Good.Bread, building.Kind.Counter))));
         }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {

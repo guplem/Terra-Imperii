@@ -49,6 +49,17 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 `FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
 
+## The money
+
+`Sim/Money` has all rules of the coins, in hundredths and in whole numbers. The switch `CoinRules.IsOn` is off until #357. A test, a scene (`--coins=yes`) and `bun run measure-rules --coins=1` (`2` also opens each store) call `CoinRules.Allow`, and only then does a city get a `Chest`. Without a chest, all of these rules do nothing.
+
+- **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
+- **`WageSystem` pays** at the end of a task, for the ticks since the last pay. `Stint` keeps the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
+- **`Shops` says who sells,** and `Sales` moves the coins when goods change hands. The needs, the keeper and the task board ask `Terms` where a family may take a good. A home with no open store near takes it from each store, for nothing.
+- **`MoneySystem` is slow:** it begins the pay and the sale, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
+
+A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --coins` stops when they do not add up.
+
 ## The least and the most of a place
 
 `Sim/Buildings/Shelves.cs` has one rule for all places. `ShelfRules.Of` gives the least and the most of a good in a store, a workshop, a site or a home. `Storage.Limit` is the most, and `Storage.Wants` compares with the least. The component `Shelves` exists only when a player fixed a number. Without it, a store has its part of the goal of the city (`Supply.Part`), and a workshop asks until it is full.
@@ -295,7 +306,7 @@ The rules read a good from its row, and a test names each place that is missing.
 1. `Sim/Goods/Good.cs`: the name at the end of the list, and its row. The row says the group (food, building, raw material, tools or arms: the top bar and the stores show it there, and the number of the tools is the sum of that group without the clothes), the weight, the price, how much it feeds, the mood of the meal, how homes keep it, which peoples grow it, and if people wear it or fight with it. A meal with a new mood needs a `MoodCause` in `Sim/Moods/Mood.cs` and its `mood.*` words. A weapon needs its numbers in `Sim/Combat/Weapons.cs`. A tool needs its work, its speed and its days in `Tool`, and a better one for the same work is one more row before the old one. `test/unit/Goods` adds such a row and plays with it.
 2. `Play/Words/en.json` and `es.json`: `good.*` and `units.*`, `life.chart.*` for food, and `tool.*` for a tool. A people can have another word, such as `good.Bread@Egypt` in its own file `en/egypt.json`.
 3. `Game/Goods/GoodLooks.cs`: its row, with the form, the pile, the load of a person, the sound and the picture of the buttons. A people can have its own row.
-4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it.
+4. Each model of a building that keeps it needs a marker with its form, such as `StockBread_4x2x2` (`art/buildings/AGENTS.md`). A good that a market shows is also in `StockPlaces.OnStalls`, and each market has a marker for it. A good that a family buys also has its `HomePrice`.
 
 A people whose crop is not grain also needs its own words for the sentences that name grain, such as `about.Farm@Egypt`. `CivilizationKinds.CropWords` lists them, and each missing one is a gap of that people. Its field still looks like grain, because `Game/Farms/FieldView.cs` and `crop.gdshader` have only one form. It also needs its own way to bread. The mill takes only grain (`Sim/Buildings/BuildingKinds.cs`).
 
@@ -322,7 +333,7 @@ What the parts do:
 
 - `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
-- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
+- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. `NeighborNews.FlagOfThing` says whose a thing is, for the mark, the label and the panel. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
 - `Sim/Diplomacy/Rhythm.cs` says when a city may speak: all neighbors share the time of the player. `Replies.cs` alone answers the messengers at a computer city. `MayorAnswers.cs` answers only when a mayor leads the city of the player, in the rival games.
 - `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.

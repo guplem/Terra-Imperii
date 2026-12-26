@@ -7,6 +7,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
@@ -42,7 +43,7 @@ public static class Keepers
 
     /// <summary>A free person or a carrier. All others go when their workplace has nothing to do.</summary>
     internal static bool HasTime(World world, Entity person) =>
-        !world.Has<Controlled>(person) && (!world.TryGet<Job>(person, out var job) || Storage.IsStore(world, new(job.Workplace)));
+        !world.Has<Controlled>(person) && (!world.TryGet<Job>(person, out var job) || (Storage.IsStore(world, new(job.Workplace)) && !SellWork.IsSeller(world, person, job)));
 
     /// <summary>Chooses the keepers of a city again. Who died, is ill, is a soldier or is led by the player is replaced here.</summary>
     internal static void Choose(World world, int city)

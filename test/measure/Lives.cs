@@ -12,6 +12,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -36,6 +37,7 @@ internal static class Lives
         Console.WriteLine();
         Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Oldest of all | Days with little food, % | Farmers then, % | Stones dug | Most in a year | Least left in a zone, % | Empty zones | First question about stone, year | Tools made | Tools broken |");
         Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
+        List<(string, MoneyBook[])> purses = [];
         foreach (var isGood in (bool[])[true, false])
         {
             var lives = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors, scale)).ToArray();
@@ -50,13 +52,31 @@ internal static class Lives
                     Row(player, $"neighbor {i + 1}", [other]);
                 }
             }
+            if (Player.Coins > 0)
+            {
+                purses.Add((player, [.. lives.Select(item => item.Money)]));
+            }
+        }
+        foreach (var (player, books) in purses)
+        {
+            MoneyBook.Print(player, years, books);
         }
     }
 
-    private static (Life Own, Life[] Others) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
+    private static (Life Own, Life[] Others, MoneyBook Money) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
     {
         var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials, Scale = scale }, GameRules.Systems());
         var player = new Player(isGood);
+        var money = new MoneyBook();
+        if (Player.Coins > 0)
+        {
+            CoinRules.Allow(world);
+        }
+        else if (Player.Coins < 0)
+        {
+            // In the place of the chest, so each person has the same number.
+            world.Create();
+        }
         if (wood != Effort.Normal)
         {
             OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));
@@ -67,6 +87,7 @@ internal static class Lives
         {
             player.Tick(world);
             world.Tick();
+            money.See(world);
             if (world.Now % Look == 0)
             {
                 own.See(world);
@@ -76,7 +97,7 @@ internal static class Lives
                 }
             }
         }
-        return (own, others);
+        return (own, others, money);
     }
 
     private static void Row(string player, string city, Life[] lives)

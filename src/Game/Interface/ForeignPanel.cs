@@ -23,17 +23,33 @@ internal sealed partial class SelectionPanel
 {
     private const float AnswerWide = 236;
     private const float EffectWide = 126;
+    private const float BandHigh = 5;
+    private const float FlagSide = 34;
 
     private VBoxContainer Foreign(int id, Kind kind)
     {
-        if (MessengerWords.IsWaiting(World, id))
-        {
-            return Messenger(id);
-        }
         if (World.TryGet<Traveller>(new(id), out _))
         {
             return Passer(id);
         }
+        var card = MessengerWords.IsWaiting(World, id) ? Messenger(id) : Theirs(id, kind);
+
+        // The band says from the corner of the eye that this is not ours.
+        var band = Style.Quiet(new ColorRect { Name = "OwnerBand", CustomMinimumSize = new(0, BandHigh) });
+        _live.Add(() => band.Color = new(FlagOf(id).Cloth));
+        card.AddChild(band);
+        card.MoveChild(band, 0);
+        return card;
+    }
+
+    private CityFlag FlagOf(int id) => NeighborNews.FlagOfThing(World, id) ?? CityFlag.Unknown;
+
+    private VBoxContainer Theirs(int id, Kind kind)
+    {
+        // It is beside the name, as on the page of the city.
+        var flag = new FlagSign(FlagOf(id), FlagSide);
+        _live.Add(() => flag.Flag = FlagOf(id));
+        VBoxContainer Card(int id, Texture2D picture, Func<string> title, Label words) => this.Card(id, picture, title, () => new(""), flag, null, parts: [words]);
         string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
@@ -44,7 +60,7 @@ internal sealed partial class SelectionPanel
             return Card(id, _studio.OfCart(World, id), () => World.Has<Carrier>(new(id)) ? CartWords.Name(World, Texts, id) : "", Say(() => Texts["foreign.building", City()]));
         }
         return kind.IsBuilt
-            ? ForeignBuilding(id, World.Get<Building>(new(id)), City())
+            ? ForeignBuilding(id, World.Get<Building>(new(id)), City(), flag)
             : Card(id, _studio.Of(World.Get<Pile>(new(id)).Good, Culture.OfThing(World, new(id))), () => Texts["pile"], Say(() => Texts["foreign.building", City()]));
     }
 
@@ -66,9 +82,9 @@ internal sealed partial class SelectionPanel
     }
 
     // Their house has their picture and their word. A group and the messenger use the same name.
-    private VBoxContainer ForeignBuilding(int id, Building building, string city) =>
-        Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
-            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]));
+    private VBoxContainer ForeignBuilding(int id, Building building, string city, FlagSign flag) =>
+        Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => new(""), flag, null, parts: [Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city])]);
 
     // Who it is, the question, and the answers. Each answer shows what it changes, and its tip says what comes of it.
     private VBoxContainer Messenger(int id)

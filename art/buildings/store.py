@@ -31,6 +31,8 @@ def build(m):
     m.marker("Door", 0, Y0 - 2.9, 0)
     m.work((0, Y0 - 1.0, FLOOR), (0, 0.6, FLOOR, 180))
     m.marker("Store", 0, 3.4, FLOOR)
+    for n, x in enumerate((-1.98, 1.98), 1):
+        m.marker(f"Banner{n}", x, Y0 - 0.12, 3.8)
     # Wood and stone are too heavy for the floor. They stand beside the walls, so the site is wider than the model. The
     # rest stays dry in the bays, at the two sides of the way through the middle.
     m.marker("Corner1", -5.494, -7.518, 0)

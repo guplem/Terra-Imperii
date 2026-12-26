@@ -118,6 +118,23 @@ internal sealed class Ledger
     /// <summary>The number of people who go to work on this thing, or already do.</summary>
     public int Claims(int entity) => _claims.GetValueOrDefault(entity);
 
+    /// <summary>Somebody works on this site or brings something to it.</summary>
+    public bool HasHelp(Entity site)
+    {
+        if (Claims(site.Id) > 0)
+        {
+            return true;
+        }
+        foreach (var good in GoodKinds.All)
+        {
+            if (Coming(site, good) > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The units on the way to this place.</summary>
     public int Coming(Entity into, Good good) => _coming.GetValueOrDefault((into.Id, good));
 

@@ -182,6 +182,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The food of the animals that live here, as much as fits.</summary>
     public Amounts Fodder { get; init; } = Amounts.Empty;
 
+    /// <summary>For a market: the most units of each food on its tables. It is a store that sells to families, in a city that knows coins.</summary>
+    public int Counter { get; init; }
+
     /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
     public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
 
@@ -281,7 +284,7 @@ public static class BuildingKinds
         // Temple
         new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500) { Role = Role.Temple, Stage = 4, Reach = 100 },
         // Market
-        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100 },
+        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100, Counter = 80 },
         // School: one lesson makes no good. It teaches the city.
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
         {

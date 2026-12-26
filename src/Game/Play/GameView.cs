@@ -55,6 +55,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private RoadView _roads = null!;
     private GraveView _graves = null!;
     private GoodsView _goods = null!;
+    private CoinsView _coins = null!;
     private PeopleView _people = null!;
     private CartsView _carts = null!;
     private const float FarBark = 22; // metres
@@ -117,6 +118,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var crowd = new Crowd(models.Result);
         yield return part;
         AddChild(crowd);
+        AddChild(_coins = new(world, _city, crowd));
         yield return part;
         if (PeopleDemo.CloudsOf(land) is { } clouds)
         {
@@ -368,5 +370,5 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     }
 
     // Each one reads the world again after a change.
-    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
+    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _coins.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
 }

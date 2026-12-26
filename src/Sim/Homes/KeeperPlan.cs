@@ -2,6 +2,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -9,7 +10,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Homes;
 
 /// <summary>What the keeper of a home fetches, and where. One walk brings all that the place has and the arms can carry.</summary>
-internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs)
+internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms)
 {
     /// <summary>One log burns for a long time, so nobody walks for a single one.</summary>
     private const int FewLogs = 2;
@@ -58,11 +59,11 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
 
         void Add(Good good)
         {
-            if (!places.Contains((from, good, Actions.Reach.Goal(world, from))))
+            if (!places.Contains((from, good, Actions.Reach.Goal(world, from))) || !terms.MayTake(home, from, good))
             {
                 return;
             }
-            var most = Math.Min(Missing(home, household, held, good), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
+            var most = Math.Min(Math.Min(Missing(home, household, held, good), terms.Most(home, from, good)), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
             list = most > 0 ? list.With(good, most) : list;
         }
     }
@@ -93,7 +94,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             var near = new Closest(world, ways, here);
             foreach (var place in places)
             {
-                if (place.Good == good && place.From.Id != walk.From && ledger.Available(place.From, good) > 0)
+                if (place.Good == good && place.From.Id != walk.From && ledger.Available(place.From, good) > 0 && terms.MayTake(home, place.From, good))
                 {
                     near.See(place.From, place.At);
                 }
@@ -141,7 +142,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     {
         foreach (var place in needs.Places(Cities.Ownership.Of(world, home)))
         {
-            if (place.Good == good && ledger.Available(place.From, good) > 0 && ways.CanReach(world, here, place.At))
+            if (place.Good == good && ledger.Available(place.From, good) > 0 && terms.MayTake(home, place.From, good) && ways.CanReach(world, here, place.At))
             {
                 return true;
             }
@@ -159,7 +160,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         Dictionary<int, int> kinds = [];
         foreach (var place in places)
         {
-            if (Missing(home, household, held, place.Good) <= 0 || ledger.Available(place.From, place.Good) <= 0)
+            if (Missing(home, household, held, place.Good) <= 0 || ledger.Available(place.From, place.Good) <= 0 || !terms.MayTake(home, place.From, place.Good))
             {
                 continue;
             }
@@ -176,7 +177,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         var fuller = new Closest(world, ways, here);
         foreach (var place in places)
         {
-            if (place.Good == loud && ledger.Available(place.From, loud) > 0 && kinds.GetValueOrDefault(place.From.Id) > kinds[best.Place.Id])
+            if (place.Good == loud && ledger.Available(place.From, loud) > 0 && kinds.GetValueOrDefault(place.From.Id) > kinds[best.Place.Id] && terms.MayTake(home, place.From, loud))
             {
                 fuller.See(place.From, place.At);
             }

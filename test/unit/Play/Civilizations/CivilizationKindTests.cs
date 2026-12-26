@@ -107,7 +107,10 @@ public sealed class CivilizationKindTests
     public void A_people_with_another_crop_needs_its_own_words_for_each_sentence_about_grain()
     {
         var aboutGrain = English.Keys.Where(key => English[key].Contains("grain", StringComparison.OrdinalIgnoreCase)
-            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind");
+            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind"
+
+            // Egypt counts its pay in measures of grain. That is its money and no crop.
+            && !key.EndsWith("@Egypt", StringComparison.Ordinal));
         Assert.Equal(CivilizationKinds.CropWords.Order(), aboutGrain.Order());
         Assert.Empty(CivilizationKinds.WordGaps(Civilization.Egypt, Good.Grain));
         Assert.Equal(CivilizationKinds.CropWords.Select(key => $"word.{key}@Egypt"), CivilizationKinds.WordGaps(Civilization.Egypt, Good.Bread));

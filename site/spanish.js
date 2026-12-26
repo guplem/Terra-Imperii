@@ -62,9 +62,9 @@ window.spanish = {
     "La página de una partida nueva. A la izquierda hay seis tierras: una nueva, Lacio, Alejandría, Atenas, Cartago y Nápoles. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus tres vecinos. A la derecha eliges cuántos vecinos tienes, y cada uno tiene allí su bandera.",
   "neighbors.title": "Todos se conocen",
   "neighbors.text":
-    "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en los tejados, en el mapa y en su página, así que siempre sabes quién viene de visita.",
+    "Tus vecinos también comercian, discuten y se hacen amigos entre ellos. Cada pueblo tiene su bandera en unos pocos estandartes, en el mapa y en su página, así que siempre sabes quién viene de visita.",
   "neighbors.alt":
-    "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, cuatro barras muestran la confianza, el miedo, el comercio y los agravios, y tres regalos esperan un clic. Detrás de la página, sus casas llevan las mismas banderas.",
+    "Una página sobre un vecino. Una fila de banderas cambia entre tres pueblos. Debajo, cuatro barras muestran la confianza, el miedo, el comercio y los agravios, y tres regalos esperan un clic. Detrás de la página está su pueblo.",
   "gather.title": "La tierra te alimenta primero",
   "gather.text":
     "Antes del primer campo hay bayas, comida silvestre, paja y piedras pequeñas. Un clic envía a alguien con una cesta. El arbusto se queda vacío, y el verano siguiente vuelve a estar lleno.",

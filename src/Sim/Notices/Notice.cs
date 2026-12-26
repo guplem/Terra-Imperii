@@ -146,6 +146,15 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: places that are full for half a day, although a store has room. The count is their number.</summary>
     GoodsWait,
+
+    /// <summary>The first market has its seller and its bread, so the city begins to pay for work. The place is the market.</summary>
+    PayBegins,
+
+    /// <summary>A day later, families begin to buy at the market. The place is the market.</summary>
+    SaleBegins,
+
+    /// <summary>The chest of the city is nearly empty, so everybody earns less.</summary>
+    LessPay,
 }
 
 public enum Severity : byte
