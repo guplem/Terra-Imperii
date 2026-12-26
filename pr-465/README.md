@@ -9,3 +9,7 @@
 **Each tool on the rack of the new tool bench**
 
 ![Each tool on the rack of the new tool bench](each-tool-on-the-rack-of-the-new-tool-bench-my3w15wm.webp)
+
+**The tools at work**
+
+![The tools at work](the-tools-at-work-my3w19zz.webp)
