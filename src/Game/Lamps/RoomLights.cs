@@ -28,6 +28,9 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
     // The walls and their frames belong to the room.
     private const float Walls = 0.1f;
 
+    // Each place of the world is outside of this room.
+    private static readonly Transform3D Closed = new(Basis.FromScale(Vector3.Zero), Vector3.One * 2);
+
     private static readonly Color OfFire = new("ff9440");
     private static readonly Color OfLamp = new("ffb060");
 
@@ -35,7 +38,7 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
     private readonly (int Building, string Marker)[] _places = new (int, string)[Most];
     private readonly float[] _strength = new float[Most];
     private readonly StringName[] _rooms = [.. Enumerable.Range(1, Most).Select(number => new StringName($"room_{number}"))];
-    private readonly Vector4[] _boxes = new Vector4[Most];
+    private readonly Transform3D[] _boxes = [.. Enumerable.Repeat(Closed, Most)];
     private double _time;
 
     public RoomLights()
@@ -134,20 +137,21 @@ internal sealed partial class RoomLights(CityView city, LampLight lamps, DayLigh
 
     private void Close(int i)
     {
-        if (_boxes[i] != default)
+        if (_boxes[i] != Closed)
         {
-            _boxes[i] = default;
-            RenderingServer.GlobalShaderParameterSet(_rooms[i], default(Vector4));
+            _boxes[i] = Closed;
+            RenderingServer.GlobalShaderParameterSet(_rooms[i], Closed);
         }
     }
 
-    // A building stands along the grid of the land, so a straight box is exact.
-    private static Vector4 BoxOf(BuildingView view)
+    // From a place of the world to a place in the room, where the walls stand at 1 and -1. A building can stand at any angle.
+    private static Transform3D BoxOf(BuildingView view)
     {
-        var box = view.Transform * new Aabb(new(view.Model.Ground.Position.X, 0, view.Model.Ground.Position.Y), new(view.Model.Ground.Size.X, 1, view.Model.Ground.Size.Y));
-        var middle = box.GetCenter();
-        return new(middle.X, middle.Z, (box.Size.X / 2) + Walls, (box.Size.Z / 2) + Walls);
+        var ground = view.Model.Ground;
+        var middle = ground.GetCenter();
+        var size = new Vector3((ground.Size.X / 2) + Walls, 1, (ground.Size.Y / 2) + Walls);
+        return (view.Transform * new Transform3D(Basis.FromScale(size), new(middle.X, 0, middle.Y))).AffineInverse();
     }
 
-    private readonly record struct Glow(Vector3 Place, bool IsFire, float Strength, Vector4 Box);
+    private readonly record struct Glow(Vector3 Place, bool IsFire, float Strength, Transform3D Box);
 }
