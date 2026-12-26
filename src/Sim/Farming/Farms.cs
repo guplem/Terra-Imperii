@@ -74,14 +74,14 @@ public static class Farms
         List<Cell> Grow(params Cell[] from)
         {
             var open = new PriorityQueue<Cell, long>();
-            HashSet<Cell> seen = [];
+            Dictionary<Cell, bool> seen = [];
             void See(Cell cell)
             {
-                if (seen.Contains(cell) || Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
+                if (seen.ContainsKey(cell) || Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
                 {
                     return;
                 }
-                seen.Add(cell);
+                seen[cell] = true;
                 // Close to the farm counts more than a little fertility, so that the field stays compact.
                 var score = toward is { } goal
                     ? FromLine(land, farm.Entrance, goal, cell)
