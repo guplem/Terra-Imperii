@@ -1474,6 +1474,7 @@
   "refusal.NotSeen": "Nadie de la ciudad puede ver qué hay ahí",
   "refusal.TooCold": "Hace demasiado frío para este paseo",
   "refusal.TooHeavyToSwim": "El agua es profunda. Nadie nada con una carga, un carro o un escudo. Déjalo en el suelo, o cruza por un vado o un puente",
+  "refusal.NoWay": "Un soldado necesita un camino a pie, y ninguno llega hasta allí",
   "refusal.InDeepWater": "En aguas profundas nadie puede hacer esto",
   "refusal.NoGroundWater": "No hay agua debajo. Construye en el suelo azul",
   "refusal.NotMet": "Todavía no sabemos dónde vive esa ciudad",

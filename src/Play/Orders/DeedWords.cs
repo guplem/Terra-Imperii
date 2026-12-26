@@ -149,7 +149,6 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private int Swimmers(Response response) => response.Orders.Count(order => order switch
     {
         Perform { Act: { Deed: Sim.Actions.Deed.Walk, Place: { } goal } } walk => Swims(walk.Person, Cell.Of(goal)),
-        StartDuty { Kind: DutyKind.Advance } duty => Swims(duty.Person, duty.Route[0]),
         _ => false,
     });
 
@@ -161,7 +160,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     private string Enlist(string key, Response response)
     {
         var left = Left(response.Orders.OfType<StartDuty>().Select(duty => duty.Person));
-        return Sentences(Swimmers(response) is > 0 and var wet ? texts["deed.go.swim", wet] : "", Say(key, response), left.Length > 0 ? Leaves(left) : "");
+        return Sentences(Say(key, response), left.Length > 0 ? Leaves(left) : "");
     }
 
     private Building[] Left(IEnumerable<int> people, int next = 0) =>

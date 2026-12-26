@@ -318,6 +318,7 @@ enum Terra.Sim.Core.Refusal
   NoGroundWater
   NoJobs
   NoRoom
+  NoWay
   NoWayIn
   NobodyCanGo
   None

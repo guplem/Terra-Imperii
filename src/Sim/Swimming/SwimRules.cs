@@ -126,9 +126,10 @@ public static class SwimRules
         return swim;
     }
 
-    // Only a person with something to do gets wet for a shorter way. Nobody swims for a stroll or in the good clothes.
+    // Only a person with something to do gets wet for a shorter way. Nobody swims for a stroll or in the good clothes. A
+    // patrol goes for ever, so it takes the ford.
     private static bool Wants(World world, Entity person) =>
-        (world.Has<Errand>(person) || world.Has<Stay>(person) || world.Has<Duty>(person) || world.Has<Flight>(person))
+        (world.Has<Errand>(person) || world.Has<Stay>(person) || (world.TryGet<Duty>(person, out var duty) && duty.Kind != DutyKind.Patrol) || world.Has<Flight>(person))
         && (!Clock.IsWinter(world.Now) || !world.TryGet<Needs>(person, out var needs) || needs.Warmth >= WarmEnough);
 
     // From one bank to the other one.
