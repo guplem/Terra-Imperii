@@ -343,8 +343,8 @@ public sealed class GrowthWordTests
         Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
-        Assert.Equal("On the way: 2 stones. The city has the rest too", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal("Well: 2 stones on the way, and the city has the rest too", Goals.Words(town.World, English, step));
+        Assert.Equal("On the way: 2 stones. The rest lies ready in the city", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal("Well: 2 stones on the way. The rest lies ready in the city", Goals.Words(town.World, English, step));
         town.World.Set(town.Person(31, 34), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, need));
         Assert.Equal($"On the way: {need} stones", BuildingWords.State(town.World, English, site.Id));
         Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, step));

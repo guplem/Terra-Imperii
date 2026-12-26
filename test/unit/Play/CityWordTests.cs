@@ -135,12 +135,12 @@ public sealed class CityWordTests
         Household(town);
         goals.Update(town.World);
         Assert.Equal(wood, goals.Current);
-        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 that no site needs. Give the woodcutters a place beside a forest (B, then A)", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. Your building sites leave 0. Give the woodcutters a place beside a forest (B, then A)", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
         var camp = town.Site(BuildingType.WoodCamp, 30, 50);
-        Assert.Contains("You have 0 that no site needs. Finish the place of the woodcutters", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Contains("Your building sites leave 0. Finish the place of the woodcutters", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         town.World.Remove<Site>(camp);
-        Assert.Contains("You have 2 that no site needs. Choose more work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.Contains("Your building sites leave 2. Click the place of the woodcutters and choose more work", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         Assert.Equal(0.4f, Goals.Share(town.World, wood), 3);
 
         // With enough wood, the next goal comes. But a site can take the wood again, so it is no good news yet.
