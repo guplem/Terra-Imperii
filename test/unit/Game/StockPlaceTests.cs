@@ -182,7 +182,7 @@ public sealed class StockPlaceTests
     internal static (Glb Model, Transform3D Fit, Rect2 Ground, StockPlaces Stock) Read(BuildingType type, Civilization builders)
     {
         var model = new Glb(ModelNames.Of(type, builders));
-        var body = model.Box("Body");
+        var body = model.Whole;
         var fit = BuildingModel.Fitted(type, builders, body, model.Box("Roof"), model.Markers);
         var box = fit * body;
         var ground = new Rect2(box.Position.X, box.Position.Z, box.Size.X, box.Size.Z);

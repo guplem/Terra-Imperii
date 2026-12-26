@@ -57,13 +57,8 @@ def build(m):
 
 
 def _ground(b):
-    # Small squares keep the shadow of each post near its foot.
-    nx, ny = 22, 18
-    for i in range(nx):
-        for j in range(ny):
-            a, e = [-X + 2 * X * (i + k) / nx for k in (0, 1)], [-Y + 2 * Y * (j + k) / ny for k in (0, 1)]
-            b.face([(a[0], e[0], 0.02), (a[1], e[0], 0.02), (a[1], e[1], 0.02), (a[0], e[1], 0.02)], b.pick(SAND, 0.008))
-    furniture.ground(b, [(-1.3, -Y - 1.0), (1.3, -Y - 1.0), (1.45, -Y + 0.3), (-1.45, -Y + 0.3)], 0.028, color=SAND, rings=2, soft=0)
+    b.yard([(-X, -Y, 0), (X, -Y, 0), (X, Y, 0), (-X, Y, 0)])
+    furniture.ground(b, [(-1.3, -Y - 1.0), (1.3, -Y - 1.0), (1.45, -Y + 0.3), (-1.45, -Y + 0.3)], 0.028, color=SAND, rings=2, soft=0, floor=False)
 
 
 def _fence(b):

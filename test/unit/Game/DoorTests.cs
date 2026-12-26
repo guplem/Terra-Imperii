@@ -21,7 +21,7 @@ public sealed class DoorTests
             foreach (var type in PeopleKinds.Of(builders).Buildings.Where(type => !BuildingKinds.IsOpen(type)))
             {
                 var model = new Glb(ModelNames.Of(type, builders));
-                var fit = BuildingModel.Fitted(type, builders, model.Box("Body"), model.Box("Roof"), model.Markers);
+                var fit = BuildingModel.Fitted(type, builders, model.Whole, model.Box("Roof"), model.Markers);
                 var aside = (int)MathF.Round((fit * model.Markers["Door"].Origin).X * 100) * 10;
                 if (Math.Abs(aside - new Building(type, 0, 0, 0) { Builders = builders }.DoorAside) > Air)
                 {

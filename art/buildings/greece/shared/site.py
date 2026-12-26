@@ -3,6 +3,7 @@
 import math
 
 from kit import furniture, stages
+from kit.mesh import EARTH, STONE
 
 from . import palette as g
 from .roofs import lines
@@ -19,12 +20,13 @@ def cobbles(part, x0, y0, x1, y1, z, size=0.62, colors=None):
     at = {(i, j): (x0 + (x1 - x0) * i / nx + (r.uniform(-0.13, 0.13) * size * 1.4 if 0 < i < nx else 0), y0 + (y1 - y0) * j / ny + (r.uniform(-0.13, 0.13) * size * 1.4 if 0 < j < ny else 0), z) for i in range(nx + 1) for j in range(ny + 1)}
     for i in range(nx):
         for j in range(ny):
-            part.face([at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1]], part.pick(colors or g.COBBLE, 0.05))
+            with part.floor_of(STONE):
+                part.face([at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1]], part.pick(colors or g.COBBLE, 0.05))
 
 
 def floor(part, x0, y0, x1, y1, z, color=None, size=1.6):
     """A floor of beaten clay."""
-    furniture.paving(part, x0, y0, x1, y1, z, size, colors=color or g.EARTH[:2])
+    furniture.paving(part, x0, y0, x1, y1, z, size, colors=color or g.EARTH[:2], made=EARTH)
 
 
 def marked(part, x0, y0, x1, y1, pile=True):

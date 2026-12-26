@@ -8,6 +8,7 @@ import math
 from mathutils import Vector
 
 from kit import furniture, stages
+from kit.mesh import EARTH
 
 from . import palette as p, vault
 from .walls import rectangle
@@ -62,7 +63,7 @@ def ground(part, points, z=0.02, soft=2, color=None):
 def floor(part, x0, y0, x1, y1, z, color=None, size=1.4):
     """A raised floor of beaten mud with a rim. People smear it again each week, so it is smooth."""
     part.box((x0 + x1) / 2, (y0 + y1) / 2, 0, x1 - x0, y1 - y0, z - 0.012, p.MUD_FOOT, bevel=0.0)
-    furniture.paving(part, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, z, size, colors=color or p.GROUND[:2])
+    furniture.paving(part, x0 + 0.02, y0 + 0.02, x1 - 0.02, y1 - 0.02, z, size, colors=color or p.GROUND[:2], made=EARTH)
 
 
 # --- the building site ---------------------------------------------------------------------------------

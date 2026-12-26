@@ -25,10 +25,21 @@ internal static class Patch
     /// <param name="spread">How far a cell reaches, in cells.</param>
     /// <param name="lift">The height over the ground, in metres.</param>
     /// <param name="withDoor">The ground before the door too.</param>
-    public static ArrayMesh Below(LandView land, Building building, float spread, float lift, bool withDoor = false)
+    /// <param name="more">The earth that rises from this ground to the floor of the building.</param>
+    /// <param name="at">The place of that earth.</param>
+    public static ArrayMesh Below(
+        LandView land, Building building, float spread, float lift, bool withDoor = false, (List<Vector3> Places, List<Color> Colors, List<int> Faces)? more = null, Transform3D at = default)
     {
         Cell[] cells = [.. withDoor ? building.Cells().Append(building.Entrance) : building.Cells()];
-        return building.Slant is null ? Over(land, cells, 3, spread, lift) : Over(land, cells, 4, spread, lift, value: Around(building, withDoor));
+        var (places, colors, faces) = building.Slant is null ? Points(land, cells, 3, spread, lift) : Points(land, cells, 4, spread, lift, value: Around(building, withDoor));
+        if (more is { } earth)
+        {
+            var first = places.Count;
+            places.AddRange(earth.Places.Select(place => at * place));
+            colors.AddRange(earth.Colors);
+            faces.AddRange(earth.Faces.Select(point => first + point));
+        }
+        return Of((places, colors, faces));
     }
 
     // The same soft border as around the cells, at this distance from the walls.
@@ -60,6 +71,11 @@ internal static class Patch
     /// <param name="whole">All cells of the shape, when this piece is only a part of it.</param>
     /// <param name="value">How far a place is inside, for a shape that does not come from the cells.</param>
     public static ArrayMesh Over(
+        LandView land, IReadOnlyCollection<Cell> cells, int steps, float spread, float lift, Func<float, float, float, float>? bump = null,
+        IReadOnlyCollection<Cell>? whole = null, Func<float, float, float>? value = null) =>
+        Of(Points(land, cells, steps, spread, lift, bump, whole, value));
+
+    private static (List<Vector3> Places, List<Color> Colors, List<int> Faces) Points(
         LandView land, IReadOnlyCollection<Cell> cells, int steps, float spread, float lift, Func<float, float, float, float>? bump = null,
         IReadOnlyCollection<Cell>? whole = null, Func<float, float, float>? value = null)
     {
@@ -97,7 +113,7 @@ internal static class Patch
                 }
             }
         }
-        return Build(places, colors, faces);
+        return (places, colors, faces);
     }
 
     /// <summary>The height of the same surface at a place, with its flat faces. So a thing can lie on it.</summary>
@@ -168,8 +184,10 @@ internal static class Patch
         }
     }
 
-    private static ArrayMesh Build(List<Vector3> places, List<Color> colors, List<int> faces)
+    /// <summary>A mesh of such points. The light is soft from face to face.</summary>
+    public static ArrayMesh Of((List<Vector3> Places, List<Color> Colors, List<int> Faces) ground)
     {
+        var (places, colors, faces) = ground;
         var normals = new Vector3[places.Count];
         for (var i = 0; i < faces.Count; i += 3)
         {

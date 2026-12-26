@@ -158,7 +158,7 @@ internal sealed partial class Marks : Node3D
         {
             if (!_outlines.TryGetValue(id, out var outline))
             {
-                outline = new MeshInstance3D { Mesh = _play.City.Views.TryGetValue(id, out var view) ? Outline(view.Model.Ground, view.Transform, _land.SurfaceAt, view.IsForeign ? TheirsWide : Wide) : Outline(_play.City.Bridges[id]), MaterialOverride = _band };
+                outline = new MeshInstance3D { Mesh = _play.City.Views.TryGetValue(id, out var view) ? Outline(view.Model.Ground.Merge(view.Model.Yard.Square), view.Transform, (x, z) => Mathf.Max(_land.SurfaceAt(x, z), _land.GroundAt(x, z)), view.IsForeign ? TheirsWide : Wide) : Outline(_play.City.Bridges[id]), MaterialOverride = _band };
                 _outlines[id] = outline;
                 AddChild(outline);
             }

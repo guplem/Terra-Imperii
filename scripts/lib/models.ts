@@ -81,11 +81,14 @@ export function trianglesOf(bytes: Uint8Array, names: readonly string[]): Float3
   return facesOf(bytes, names).places;
 }
 
-/** The corners of all triangles of some objects, and the colors of these corners from 0 to 1. */
+/**
+ * The corners of all triangles of some objects, and the colors of these corners from 0 to 1. `made` has one number for each
+ * corner: what a floor is made of, as `art/buildings/kit/mesh.py` says it, or 1 for a thing with no texture.
+ */
 export function facesOf(
   bytes: Uint8Array,
   names: readonly string[],
-): { places: Float32Array; colors: Float32Array } {
+): { places: Float32Array; colors: Float32Array; made: Float32Array } {
   const { gltf, view, data } = openFile(bytes);
   const start = (index: number): number => {
     const accessor = gltf.accessors[index]!;
@@ -95,7 +98,11 @@ export function facesOf(
     node.mesh !== undefined && names.includes(node.name) ? gltf.meshes[node.mesh]!.primitives : [],
   );
   const total = parts.reduce((sum, part) => sum + gltf.accessors[part.indices]!.count, 0);
-  const [places, colors] = [new Float32Array(total * 3), new Float32Array(total * 3)];
+  const [places, colors, made] = [3, 3, 1].map((size) => new Float32Array(total * size)) as [
+    Float32Array,
+    Float32Array,
+    Float32Array,
+  ];
   let at = 0;
   for (const part of parts) {
     const [points, indices] = [start(part.attributes["POSITION"]!), start(part.indices)];
@@ -109,9 +116,10 @@ export function facesOf(
         places[at] = view.getFloat32(points + vertex * 12 + axis * 4, true);
         colors[at] = color?.(vertex, axis) ?? 1;
       }
+      made[at / 3 - 1] = color?.(vertex, 3) ?? 1;
     }
   }
-  return { places, colors };
+  return { places, colors, made };
 }
 
 function readColor(

@@ -2,6 +2,7 @@
 
 import math
 
+from kit.mesh import OPEN
 from kit.palette import rgb
 
 CLAY = [rgb(code) for code in ("B0573A", "BC6343", "A54E33", "B85D3D")]
@@ -35,5 +36,6 @@ def earth(part, x, y, wide, deep, z=0.02, seeds=2, count=26):
         if before:
             for i in range(count):
                 j = (i + 1) % count
-                part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], part.pick(SOIL, 0.02))
+                with part.floor_of(OPEN):
+                    part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], part.pick(SOIL, 0.02))
         before = now

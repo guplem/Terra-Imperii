@@ -36,7 +36,7 @@ def _house(b):
         for x in (-1.4, 1.4):
             walls.inner(b, (x, -2.13), (x, 2.13), HALL.h - 0.01, [walls.gap(2.15, 1.0, 2.0)], walls.EARTH_ROOM)
         with b.indoors():
-            furniture.paving(b, -3.95, -2.15, 3.95, 2.15, 0.006, 1.5, colors=p.GROUND)
+            furniture.paving(b, -3.95, -2.15, 3.95, 2.15, 0.006, 1.5, colors=p.GROUND, made=furniture.EARTH)
     # A pole under the eave dries beans and herbs. Two hooks of wood hold it.
     for x in (-3.9, -1.5):
         b.beam((x, -0.38, 2.12), (x, -0.86, 2.24), 0.06, 0.07, p.WOOD)

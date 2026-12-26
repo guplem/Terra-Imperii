@@ -1,5 +1,7 @@
 """One shed of the round war harbor. Two columns stand at the water, a galley sleeps on its slip, and the gear lies above."""
 
+from kit.mesh import OPEN
+
 from shared import boats, goods, ground, palette as p, roofs, signs, walls
 from shared.line import merlons, parapet
 
@@ -57,7 +59,8 @@ def _slip(b, planks=True):
         for x in (-0.5, 0.5):
             with b.indoors():
                 b.beam((x, WATER + 1.3, 0.0), (x, Y1 - T - 0.1, 0.82), 0.22, 0.14, p.PALE_WOOD)
-    b.face([(-SLIP, Y0 + 0.35, 0.012), (SLIP, Y0 + 0.35, 0.012), (SLIP, Y1 - T, 0.012), (-SLIP, Y1 - T, 0.012)], p.EARTH[1])
+    with b.floor_of(OPEN):
+        b.face([(-SLIP, Y0 + 0.35, 0.012), (SLIP, Y0 + 0.35, 0.012), (SLIP, Y1 - T, 0.012), (-SLIP, Y1 - T, 0.012)], p.EARTH[1])
 
 
 def _water(b):

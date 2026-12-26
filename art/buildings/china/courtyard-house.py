@@ -102,7 +102,7 @@ def _room(b, one, holes, rail=()):
             long = math.dist(a, c)
             frame.studs(b, a, c, [min(long - 0.05, max(0.05, long * k / one.bays)) for k in range(one.bays + 1)] if n % 2 == 0 else [0.05, long - 0.05], one.h, rail)
         with b.indoors():
-            furniture.paving(b, -one.w / 2 + 0.26, -one.d / 2 + 0.26, one.w / 2 - 0.26, one.d / 2 - 0.26, 0.006, 1.6, colors=p.GROUND)
+            furniture.paving(b, -one.w / 2 + 0.26, -one.d / 2 + 0.26, one.w / 2 - 0.26, one.d / 2 - 0.26, 0.006, 1.6, colors=p.GROUND, made=furniture.EARTH)
 
 
 def _wing(b):
@@ -137,7 +137,7 @@ def _tower(b):
         for n, (a, c) in enumerate(zip(ring, ring[1:] + ring[:1])):
             frame.studs(b, a, c, [0.05, 3.35] if n < 2 else [0.05, 1.7, 3.35], TOWER.h)
         with b.indoors():
-            furniture.paving(b, -1.44, -1.44, 1.44, 1.44, 0.006, 1.5, colors=p.GROUND)
+            furniture.paving(b, -1.44, -1.44, 1.44, 1.44, 0.006, 1.5, colors=p.GROUND, made=furniture.EARTH)
 
 
 def _upper_tower(r):

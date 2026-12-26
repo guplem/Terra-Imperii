@@ -11,6 +11,7 @@ rules put the animals at places in metres.
 import math
 
 from kit import furniture, lamps, palette as c, props, stages
+from kit.mesh import EARTH
 
 W, D = 5.0, 3.0  # half of the site
 SIDE = 4.66  # the middle of each side wall
@@ -59,7 +60,7 @@ def _z(y):
 
 def _ground(b):
     points = [(-4.9, -2.75), (-2.4, -2.95), (0, -2.9), (2.7, -2.96), (4.9, -2.72), (4.95, 0.2), (4.9, 2.86), (1.6, 2.97), (-2.2, 2.94), (-4.9, 2.85), (-4.96, 0.1)]
-    furniture.ground(b, points, 0.02, rings=2, soft=0)
+    furniture.ground(b, points, 0.02, rings=2, soft=0, floor=False)
 
 
 # --- the walls ---------------------------------------------------------------------------------------
@@ -218,7 +219,8 @@ def _bed(b, low, high, middle):
             x = middle + max(-1, min(1, math.cos(a) * 1.25 * reach)) * half * grow * 0.97
             y = cy + max(-1, min(1, math.sin(a) * 1.25 * reach)) * deep
             points.append((x, min(y, 1.98), z))
-        b.face(points, b.pick(color, 0.03))
+        with b.floor_of(EARTH):
+            b.face(points, b.pick(color, 0.03))
     # Loose stalks, also a few that the animals carried to the front.
     for n in range(int(half * 11)):
         x, y = r.uniform(low + 0.22, high - 0.22), r.uniform(-1.3 if n % 5 == 0 else -0.75, 1.75)
