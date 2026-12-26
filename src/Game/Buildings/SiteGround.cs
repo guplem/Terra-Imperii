@@ -115,16 +115,33 @@ internal sealed class SiteGround
         {
             return _form.Square.HasPoint(at) ? Floor : StepAt(at);
         }
-        var outside = _form.Outside(at, out var near, out var share);
-        if (outside <= 0)
+        if (_form.Outside(at, out var near, out _) <= 0)
         {
             return Floor;
         }
+
+        // The same flat pieces as in `Earth`, else a foot would sink into a steep side.
         var (one, other) = (_earth[near], _earth[(near + 1) % _earth.Length]);
-        var (from, to) = (_form.Rim[near], _form.Rim[(near + 1) % _earth.Length]);
-        var part = outside / Mathf.Lerp(from.DistanceTo(one.Foot), to.DistanceTo(other.Foot), share);
-        var low = Mathf.Lerp(one.High, other.High, share);
-        return part >= 1 ? null : Floor + (low * (part < Bend ? part / Bend * Fall : Mathf.Lerp(Fall, 1, (part - Bend) / (1 - Bend))));
+        var (from, to) = (High(_form.Rim[near], 0), High(_form.Rim[(near + 1) % _earth.Length], 0));
+        var (bend, bendOf) = (High(one.Bend, one.High * Fall), High(other.Bend, other.High * Fall));
+        var (foot, footOf) = (High(one.Foot, one.High), High(other.Foot, other.High));
+        return Floor + (On(from, bend, to, at) ?? On(to, bend, bendOf, at) ?? On(bend, foot, bendOf, at) ?? On(bendOf, foot, footOf, at));
+
+        static Vector3 High(Vector2 place, float high) => new(place.X, high, place.Y);
+    }
+
+    // The height of a flat piece at a place, or null beside it.
+    private static float? On(Vector3 a, Vector3 b, Vector3 c, Vector2 at)
+    {
+        const float little = -1e-4f;
+        var (toB, toC, to) = (new Vector2(b.X - a.X, b.Z - a.Z), new Vector2(c.X - a.X, c.Z - a.Z), new Vector2(at.X - a.X, at.Y - a.Z));
+        var whole = toB.Cross(toC);
+        if (Mathf.Abs(whole) < 1e-7f)
+        {
+            return null;
+        }
+        var (second, third) = (to.Cross(toC) / whole, toB.Cross(to) / whole);
+        return second < little || third < little || second + third > 1 - little ? null : a.Y + (second * (b.Y - a.Y)) + (third * (c.Y - a.Y));
     }
 
     /// <summary>

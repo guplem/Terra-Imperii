@@ -57,7 +57,7 @@ public sealed class SiteGroundTests
         float Land(float x, float z) => (x * slope) + (Mathf.Sin(z * 0.4f) * slope * 2);
         var form = FormOf(BuildingType.Hut, Civilization.Rome);
         var ground = new SiteGround(Land, Turned, form, new(0, 0, 3), isOfEarth, CellsOf(BuildingType.Hut, Civilization.Rome));
-        Assert.Equal(!isOfEarth && slope > 0.05f, ground.IsStone);
+        Assert.Equal(!isOfEarth && slope > 0.2f, ground.IsStone);
         for (var i = 0; i < 400; i++)
         {
             var at = form.Square.Grow(-0.01f).Position + (form.Square.Grow(-0.01f).Size * new Vector2(i % 20 / 19f, i / 20 / 19f));
@@ -92,10 +92,7 @@ public sealed class SiteGroundTests
         {
             var middle = (places[face[0]] + places[face[1]] + places[face[2]]) / 3;
             var place = ground.Place * middle;
-
-            // The side of a high bank is as steep as a wall, and nobody walks there.
-            var most = slope > 0.1f ? 0.16f : 0.05f;
-            Assert.InRange((ground.HeightAt(place.X, place.Z) ?? Land(place.X, place.Z)) - place.Y, -most, most);
+            Assert.InRange((ground.HeightAt(place.X, place.Z) ?? Land(place.X, place.Z)) - place.Y, -0.05f, 0.05f);
         }
 
         float Under(Vector3 point)
