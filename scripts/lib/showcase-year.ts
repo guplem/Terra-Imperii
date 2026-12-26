@@ -1,13 +1,12 @@
 // The pictures of the light, the seasons and the small places of the town on the web page.
 
-import { picture, town, type Item } from "./showcase-item.ts";
+import { loop, picture, town, type Item } from "./showcase-item.ts";
+
+const sameView = ["roofs closed", "view ground:-20,0 52 110 17", "wait 4"];
 
 export const year: readonly Item[] = [
   {
-    kind: "loop",
-    width: 1280,
-    quality: 74,
-    mostKilobytes: 200,
+    ...loop,
     name: "sunset",
     // The sun goes down over the sea behind the town. A day of 70 seconds shows four hours in the film.
     options: [...town, "--time=18", "--day-length=70"],
@@ -15,10 +14,17 @@ export const year: readonly Item[] = [
     video: { seconds: 11, rate: 1500, mostKilobytes: 2200 },
   },
   {
-    ...picture,
-    name: "autumn",
-    options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
-    steps: ["wait 3"],
+    ...loop,
+    name: "seasons",
+    options: town,
+    steps: [],
+    // One camera, so only the year changes.
+    clips: [
+      { seconds: 3.6, options: [...town, "--time=6.4"], steps: sameView },
+      { seconds: 3.6, options: [...town, "--season=0.62", "--time=16.5"], steps: sameView },
+      { seconds: 3.6, options: [...town, "--season=0.87", "--time=12"], steps: sameView },
+    ],
+    video: { seconds: 8.6, rate: 2200, mostKilobytes: 2500 },
   },
   {
     ...picture,

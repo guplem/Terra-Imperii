@@ -4,21 +4,19 @@
 // src/Game/Play/Robot.cs), and Godot writes a video with a fixed step for each picture. A picture is the last moment of
 // that video. A loop is its last `seconds`, and its end fades into its start.
 
-import { picture, town, type Item } from "./showcase-item.ts";
+import { flock, loop, picture, town, type Item } from "./showcase-item.ts";
 import { gather } from "./showcase-gather.ts";
+import { goods } from "./showcase-goods.ts";
+import { lives } from "./showcase-lives.ts";
+import { neighbors } from "./showcase-neighbors.ts";
 import { pets } from "./showcase-pets.ts";
 import { year } from "./showcase-year.ts";
 
 const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
-// The second day, when the sheep eat on the free grass and the shepherd watches them.
-const flock = ["--scene=town", "--citizens=100", "--play-for=718", "--time=16"];
 // The work of the day is over, so people come from the whole town.
 const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=360", "--time=16.5"];
-// The night of the first winter.
-const winterNight = ["--scene=town", "--citizens=60", "--play-for=2195"];
 // The plate of the first steps covers the town.
 const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
-const loop = { kind: "loop", width: 1280, quality: 74, mostKilobytes: 200 } as const;
 
 export const showcase: readonly Item[] = [
   {
@@ -75,8 +73,9 @@ export const showcase: readonly Item[] = [
       {
         at: 50,
         seconds: 5,
-        options: winterNight,
-        steps: ["until together:4 300", "view family 8 188 60", "wait 0.5", "glide family 6.6 202 64 6"],
+        // The family of the film `family`, in the snow.
+        options: ["--scene=town", "--citizens=100", "--play-for=1087", "--season=0.87"],
+        steps: ["view ground:65,-7 7.6 188 58", "wait 1", "glide ground:65,-7 6.2 202 62 6"],
       },
     ],
     width: 1280,
@@ -162,13 +161,6 @@ export const showcase: readonly Item[] = [
   },
   {
     ...loop,
-    name: "family",
-    options: winterNight,
-    steps: ["until together:4 300", "view family 6.5 200 74", "wait 7.5"],
-    video: { seconds: 6.5, rate: 2400, mostKilobytes: 2300 },
-  },
-  {
-    ...loop,
     name: "market",
     options: market,
     steps: ["roofs closed", "view Market 13.5 340 18", "until guests:6 200", "wait 9"],
@@ -190,19 +182,6 @@ export const showcase: readonly Item[] = [
     steps: ["view ground:-60,40 50 90 35", "wait 4", "view deer 27 90 13", "wait 11"],
     isMiddle: true,
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
-  },
-  {
-    ...picture,
-    name: "together",
-    options: [...town, "--time=17", "--look=-8,2,34,40,26", "--shared=yes", "--player=Livia"],
-    steps: ["until players:2 240", ...noPlate, "wait 1", "click person:3", "wait 2.6"],
-    guest: {
-      options: ["--menu=1", "--player=Marcus"],
-      steps: ["click menu.together", "until cities:1 120", "click together.join-row", "reload", "wait 300"],
-    },
-    width: 1400,
-    quality: 66,
-    languages: ["en", "es"],
   },
   {
     ...picture,
@@ -232,27 +211,6 @@ export const showcase: readonly Item[] = [
   },
   {
     ...picture,
-    name: "neighbors",
-    // More than one year, so the towns met each other. A longer time would win the game and show another page.
-    options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=3600", "--time=16.5"],
-    steps: [
-      "wait 1",
-      "key N",
-      "wait 0.5",
-      "click part:SeeCity",
-      "wait 1.5",
-      // The houses go to the right, beside the page.
-      "hold A 0.45",
-      "wait 0.6",
-      "key N",
-      "wait 1",
-    ],
-    width: 1400,
-    quality: 72,
-    languages: ["en", "es"],
-  },
-  {
-    ...picture,
     name: "zones",
     // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
     options: ["--time=16", "--neighbor=0", "--size=1280x720"],
@@ -273,38 +231,6 @@ export const showcase: readonly Item[] = [
     // The river and the woods end where nobody was yet.
     options: ["--vision=explore", "--scene=town", "--citizens=60", "--play-for=300", "--time=16"],
     steps: ["view ground:0,0 160 330 27", "wait 6"],
-  },
-  {
-    ...loop,
-    name: "neighbor",
-    // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she
-    // stays there and looks at the people. The small window makes the words larger.
-    options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1440x810"],
-    steps: [
-      "speed 40",
-      "until coming:30 200",
-      "speed 1",
-      ...noPlate,
-      "view door:Store 12 0 18",
-      "until messenger:Greet 40",
-      // An achievement can cover the middle for a moment.
-      "wait 5",
-      "move messenger",
-      "click messenger",
-      // Else a ring around the store shows that the mouse is on it.
-      "move 800,740",
-      "expect part:AnswerWelcome",
-      "wait 9",
-    ],
-    video: { seconds: 7, rate: 1000, mostKilobytes: 1300 },
-    languages: ["en", "es"],
-  },
-  {
-    ...picture,
-    name: "defend",
-    // Two people fight with the rules of the game, and one of them holds up the shield.
-    options: ["--duel=Fight", "--time=17.2", "--size=1280x720"],
-    steps: ["wait 2.7"],
   },
   {
     ...picture,
@@ -369,14 +295,10 @@ export const showcase: readonly Item[] = [
     width: 1400,
     languages: ["en", "es"],
   },
-  {
-    ...loop,
-    name: "flock",
-    options: flock,
-    steps: ["roofs closed", "wait 1", "view flock 10.5 60 14", "wait 11"],
-    video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
-  },
   ...gather,
+  ...goods,
+  ...lives,
+  ...neighbors,
   ...pets,
   ...year,
 ];

@@ -223,7 +223,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
 
-            // So many people of one family are at home now.
+            // So many people of one family are at home now, and at least two are awake.
             "together" => Together().Any(home => home.Count >= number),
             // So many people with a load are on a bridge now.
             "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,

@@ -277,11 +277,15 @@ internal sealed partial class Robot
     private IEnumerable<Entity> At(string deed) =>
         play.World.All<Doing>().Where(item => item.Component.Act.Deed == Enum.Parse<Deed>(deed)).Select(item => item.Entity);
 
-    // Each home, with the number of its people who are inside. A fifth person has no bed, so a larger family looks wrong in a picture.
-    private IEnumerable<(Entity Home, int Count)> Together() => play.World.Ours<Resident>()
-        .GroupBy(item => item.Component.Home)
-        .Where(home => home.Count() <= 4)
-        .Select(home => (new Entity(home.Key), home.Count(item => play.World.Get<Building>(new(home.Key)).Covers(Cell.Of(play.World.Get<Position>(item.Entity))))));
+    // Each home where at least two people are awake, with the number of its people who are inside. A fifth person has no bed, so a larger family looks wrong in a picture.
+    private IEnumerable<(Entity Home, int Count)> Together() =>
+        from item in play.World.Ours<Resident>()
+        group item.Entity by item.Component.Home into family
+        where family.Count() <= 4
+        let home = new Entity(family.Key)
+        let inside = family.Where(person => play.World.Get<Building>(home).Covers(Cell.Of(play.World.Get<Position>(person)))).ToArray()
+        where inside.Count(person => !(play.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep)) >= 2
+        select (home, inside.Length);
 
     private async Task Until(string what, float seconds)
     {
@@ -305,6 +309,10 @@ internal sealed partial class Robot
     private Vector2 FullHome()
     {
         var middle = play.World.Get<Building>(Together().MaxBy(item => item.Count).Home).Middle;
+        var start = play.World.All<SimLand>()[0].Component.Start;
+
+        // With this place, a film can begin before the family is together.
+        GD.Print(string.Create(CultureInfo.InvariantCulture, $"ROBOT   the family is at ground:{(middle.X - start.X) / 1000f},{(middle.Z - start.Z) / 1000f}"));
         return new(middle.X / 1000f, middle.Z / 1000f);
     }
 

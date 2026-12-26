@@ -1,13 +1,10 @@
 // What people gather by hand, for the web page.
 
-import { type Item } from "./showcase-item.ts";
+import { loop, type Item } from "./showcase-item.ts";
 
 export const gather: readonly Item[] = [
   {
-    kind: "loop",
-    width: 1280,
-    quality: 74,
-    mostKilobytes: 200,
+    ...loop,
     name: "gather",
     // The first summer. Somebody goes to a full bush, bends down and picks.
     options: ["--seed=2", "--play-for=700", "--time=11"],

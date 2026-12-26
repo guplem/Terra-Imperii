@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Achievements;
 using Terra.Game.Interface;
 
 namespace Terra.Game.Play;
@@ -18,8 +19,9 @@ internal sealed partial class Robot
                 play.City.OnlyOpen = words[1] == "closed" ? 0 : null;
                 return true;
             case "notices":
-                // `notices closed` draws no news for a picture. The game itself goes on with them.
+                // `notices closed` draws no news and no achievement for a picture. The game itself goes on with them.
                 RenderingServer.CanvasItemSetVisible(Of<NoticeStack>().Single().GetCanvasItem(), words[1] != "closed");
+                Of<RewardView>().Single().Visible = words[1] != "closed";
                 return true;
             default:
                 return false;
