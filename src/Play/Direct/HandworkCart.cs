@@ -59,4 +59,8 @@ public sealed partial class Handwork
 
     private string CartFull(Entity cart) =>
         world.Get<Carrier>(cart) is var carrier ? texts["hand.cart-full", Units(carrier.Load, carrier.Amount)] : "";
+
+    private string Units(Good good, int amount) => texts[$"units.{good}", amount];
+
+    private static int Percent(int permille) => permille / 10;
 }

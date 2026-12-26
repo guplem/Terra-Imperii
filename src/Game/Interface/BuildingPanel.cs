@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Asks;
 using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Play.Selections;
@@ -29,6 +30,12 @@ internal sealed partial class SelectionPanel
         if (!isHome && Beside(entity).Count > 0)
         {
             parts.Add(Goods(entity));
+        }
+        if (!isHome && AskRows.Choices(World, [], entity).Count > 0)
+        {
+            var asks = new AskTable(_play, _studio, entity, Wide);
+            _live.Add(asks.Refresh);
+            parts.Add(asks);
         }
         if (kind.Thing != Thing.Building)
         {

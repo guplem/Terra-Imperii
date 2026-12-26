@@ -42,6 +42,11 @@ public static class ShelfRows
             }
             var shelf = ShelfRules.Of(world, place, good, Waiting(world, waiting, place, good));
             var (isNeeded, isMade) = (kind.In[good] > 0, Storage.IsMade(world, place, good));
+            if (isNeeded && kind.Recipes.Count > 1 && !shelf.IsOwn && shelf.Most == 0 && stock.Held[good] == 0)
+            {
+                // A material for something that nobody asked for.
+                continue;
+            }
             var canChoose = ShelfRules.CanChoose(world, place, good);
             rows.Add((isNeeded ? 0 : isMade ? 1 : 2, new(good, texts[$"good.{good}"], stock.Held[good], shelf.Least, shelf.Most, room)
             {

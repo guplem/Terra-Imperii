@@ -397,8 +397,4 @@ public sealed partial class Handwork(World world, Texts texts, int person)
     private static bool IsFood(Good good) => Needs.FoodIn(good) > 0;
 
     private string MyTool() => Hands.HasShield ? Units(Hands.Tool, 1) : texts[$"tool.{PersonWords.ToolOf(world, person)?.ToString() ?? "any"}"];
-
-    private string Units(Good good, int amount) => texts[$"units.{good}", amount];
-
-    private static int Percent(int permille) => permille / 10;
 }

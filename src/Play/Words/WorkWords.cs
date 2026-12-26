@@ -46,7 +46,7 @@ public static class WorkWords
     /// <param name="texts">The words.</param>
     /// <param name="ticks">The work of one normal adult.</param>
     /// <param name="people">The people who work there.</param>
-    public static string With(Texts texts, int ticks, int people) => texts["work.with", Near(texts, ticks * People / people), people];
+    public static string With(Texts texts, int ticks, int people) => texts[people == 1 ? "work.with-one" : "work.with", Near(texts, ticks * People / people), people];
 
     /// <summary>The least that a building costs, for a menu that knows no place yet.</summary>
     public static string From(Texts texts, CostEstimate cost) => texts["work.for-two", IsShort(cost.Total) ? Time(texts, cost.Total) : texts["work.from", Time(texts, cost.Total)]];

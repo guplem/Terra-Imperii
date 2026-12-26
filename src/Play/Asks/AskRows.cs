@@ -66,12 +66,15 @@ public static class AskRows
     /// <summary>What a new line of this kind says before the click.</summary>
     public static string Offer(Texts texts, Good good, bool isBring) => texts[isBring ? "ask.new.bring" : "ask.new.make", texts[$"good.{good}"]];
 
-    /// <summary>The materials and the work that are still to go, or null when carriers only bring something.</summary>
-    public static GoodLine? Price(World world, Texts texts, Entity place, AskRow row)
+    /// <summary>
+    /// The materials and the work that are still to go, or nothing when carriers only bring something. Each has its own line, so
+    /// a longer time moves no button.
+    /// </summary>
+    public static IReadOnlyList<GoodLine> Price(World world, Texts texts, Entity place, AskRow row)
     {
         if (row.IsBring || !world.TryGet<Building>(place, out var building) || building.Kind.RecipeFor(row.Good) is not { } recipe)
         {
-            return null;
+            return [];
         }
 
         // "Always" has no end, so its price is the one of a single unit.
@@ -79,14 +82,18 @@ public static class AskRows
         var batches = (units + recipe.Amount - 1) / recipe.Amount;
         if (batches == 0)
         {
-            return null;
+            return [];
         }
         var cost = recipe.In.Times(batches);
         var there = CityGoods.Free(world);
         var held = world.Get<Stock>(place).Held;
         var missing = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Max(0, cost[good] - there[good] - held[good])));
         var people = Math.Max(1, HireSystem.Workers(world, place).Count);
-        return GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : "", WorkWords.With(texts, recipe.Work * batches / Pace, people));
+        return
+        [
+            GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : ""),
+            new(texts["work"], []) { Work = WorkWords.With(texts, recipe.Work * batches / Pace, people) },
+        ];
     }
 
     /// <summary>The nearest thing to a remedy: a place of the city that makes the material that is missing.</summary>
@@ -119,8 +126,11 @@ public static class AskRows
         var held = line.Ends ? line.Done : Math.Clamp(most - AskRules.RoomToMake(world, place, line.Good) - (most - ShelfRules.Of(world, place, line.Good).Most), 0, amount);
         var wait = AskRules.WaitOf(world, place, line);
 
-        // A shelf that is full is the goal of "keep" and of "always", and no trouble.
-        var isTrouble = wait is AskWait.Materials or AskWait.Nowhere || (wait == AskWait.Full && line.Ends);
+        // Carriers fetch what the city has. A shelf that is full is the goal of "keep" and of "always". Both are no trouble.
+        var there = CityGoods.Free(world);
+        Good[] lacks = wait == AskWait.Materials ? [.. Lacks(world, place, line.Good)] : [];
+        var gone = lacks.Where(lack => there[lack] == 0).ToArray();
+        var isTrouble = gone.Length > 0 || wait == AskWait.Nowhere || (wait == AskWait.Full && line.Ends);
         return new(line.Good, Cap(good), line.Form, amount, new(held, amount, IsShort: isTrouble))
         {
             Sentence = texts[$"ask.says.{line.Form}", texts[$"units.{line.Good}", amount], held, good],
@@ -129,7 +139,7 @@ public static class AskRows
                 AskWait.None or AskWait.Turn => "",
                 AskWait.Full => texts["ask.wait.Full"],
                 AskWait.Nowhere => texts["ask.wait.Nowhere", good],
-                _ => texts["ask.wait.Materials", string.Join(texts["and"], Lacks(world, place, line.Good).Select(lack => texts[$"good.{lack}"]))],
+                _ => texts[gone.Length > 0 ? "ask.wait.Nowhere" : "ask.wait.Materials", string.Join(texts["and"], (gone.Length > 0 ? gone : lacks).Select(lack => texts[$"good.{lack}"]))],
             },
             Room = line.IsBring ? line.Done + Math.Max(1, Storage.Room(world, place, line.Good)) : line.Form == AskForm.Once ? line.Done + Math.Max(1, RoomFor(world, place, line.Good)) : most,
             IsNow = wait == AskWait.None,
