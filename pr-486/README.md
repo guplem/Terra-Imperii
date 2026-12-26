@@ -23,3 +23,9 @@
 | Before | After |
 | --- | --- |
 | ![A hut on a slope: the bank of earth is soft and has the texture of the yard., before](a-hut-on-a-slope-the-bank-of-earth-is-soft-and-has-the-textu-my4ve6sz-before.webp) | ![A hut on a slope: the bank of earth is soft and has the texture of the yard., after](a-hut-on-a-slope-the-bank-of-earth-is-soft-and-has-the-textu-my4ve6sz.webp) |
+
+**The sheepfold**
+
+| Before | After |
+| --- | --- |
+| ![The sheepfold, before](the-sheepfold-my4veck0-before.webp) | ![The sheepfold, after](the-sheepfold-my4veck0.webp) |
