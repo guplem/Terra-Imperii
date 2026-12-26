@@ -145,7 +145,7 @@ A job has a target. The target is a place or another entity. [P]
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
 - For now, the 24 logs and 24 stones of the start pay for a wood camp, a quarry, a well, a mill and a bakery. A neighbor begins with the same. [A] (#305)
 - The goals do not stop at a site that only waits. The quarry comes directly after the well, or after the bread on a land to explore. While people build the quarry, the goals go on with the food. While a site waits for stone, the next goal comes. [A] (#305)
-- The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. [A] (#338)
+- The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
 - The way is slow: the first brick house comes after about two hours, and iron after about three to four. [A] (#352, #356)
@@ -158,6 +158,8 @@ A job has a target. The target is a place or another entity. [P]
 
 - There are many goods, and several ways to the same goal, such as berries, hunting, herds and fields for food. The top bar joins the goods in groups. [P] (#325, #330, #343, #350)
 - Tools have kinds, and materials: wood, stone, then iron. Better tools work faster. Somebody makes each tool, and the player can see where it comes from. [P] An axe and a pick begin with a head of stone. Tools wear out slowly, and the city makes the next one alone. [A] (#338)
+- A worker with no tool makes a simple one by hand, from a log or a stone. The logs of two winters stay for the homes. At the tool bench, a free person makes tools faster, and only there people make field tools of stone. The bench keeps one spare tool of each kind. A better tool goes to the work alone, and the old one goes back to the store. [A] (#338)
+- A canal needs a spade. Nobody trades tools: a people without stone buys the stone. The tool of a person whom the player leads never breaks. [A] (#338)
 - Small stones are for tools, and people can gather them by hand. Large blocks for a temple need another quarry. [P] (#330, #344)
 - The land gives berries and wild apples, wild food of the spring (leaves, roots and eggs), straw and small stones. The player sees them, and one click sends somebody. Bushes give fruit each year, grass grows again in a day, and stones do not come back. [A] (#330)
 - The gatherers' camp has two people who bring what the city lacks most. No goal asks for it. Without a camp, free people gather only for a site that waits, or when there is almost no food. Wood for the winter comes first. [A] (#330)

@@ -9,7 +9,7 @@ namespace Terra.Game.People;
 /// <summary>
 /// A scene to look at the people and to measure them: `--people=1000`. They walk, carry and work around the start with
 /// no rules. `--parade=1` puts them in rows, one row for each move. `--parade=fight` shows only combat, and
-/// `--parade=CutRight,Fall` only some moves. `--parade=street` is a street where they pass each other and talk, and `--parade=meet` has pairs who walk toward each other and go on. They walk as fast as in the rules, and `--on=road` is as fast as on a road. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
+/// `--parade=CutRight,Fall` only some moves. `--parade=tools` shows each tool in a hand. `--parade=street` is a street where they pass each other and talk, and `--parade=meet` has pairs who walk toward each other and go on. They walk as fast as in the rules, and `--on=road` is as fast as on a road. `--eyes=1` looks from the eyes of the first person, and `--aside=2.5` from
 /// that many metres at their side. `--at=370,420` puts them at another place. `--person=9` takes the ninth one for both. `--arms=spear` gives everybody a spear. `--looks=egypt` (or greece, carthage, people)
 /// gives them the clothes of another people.
 /// </summary>
@@ -103,6 +103,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         "fight" => [.. Drill.Moves],
         "street" => [Move.Walk, Move.Walk, Move.Walk, Move.Walk, Move.Talk, Move.Idle],
         "meet" => [Move.Walk],
+        "tools" => [Move.Idle],
         _ => [.. parade.Split(',').Select(Enum.Parse<Move>)],
     };
 
@@ -176,6 +177,9 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         _crowd.Show(views);
     }
 
+    // Everything that a worker can hold, for `--parade=tools`.
+    private static readonly Tool[] AllTools = [Tool.Axe, Tool.Pick, Tool.Spade, Tool.WoodHoe, Tool.WoodSickle, Tool.Hoe, Tool.Sickle, Tool.Hammer, Tool.Stone, Tool.Spear];
+
     private Walker InRow(int number)
     {
         const int inRow = 10;
@@ -184,6 +188,10 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         person.Place = center + new Vector2(((number % inRow) - 4.5f) * 1.7f, (number / inRow * -3.4f) + 30);
         person.Turn = 0;
         person.InPlace = true;
+        if (parade == "tools")
+        {
+            person.Tool = AllTools[number % AllTools.Length];
+        }
         return person;
     }
 
@@ -290,7 +298,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
 
         public Move Work { get; init; }
 
-        public Tool Tool { get; init; }
+        public Tool Tool { get; set; }
 
         public Load Load { get; init; }
 

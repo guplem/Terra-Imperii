@@ -79,21 +79,31 @@ internal static partial class GoodSigns
         }
     }
 
-    /// <summary>The pocket hangs down with a stone in it, and the two cords go up.</summary>
+    /// <summary>A short broad sword with its point up.</summary>
+    public static void Sword(Sculpt sculpt)
+    {
+        var bronze = new Color("c08a3c");
+        Lean(sculpt, 0, 0.02f, 0.3f, Grip);
+        Head(sculpt, 0.05f, 0.08f, new("6b7681"), new("e6ebef"), [new(-0.1f, 0.3f), new(0.1f, 0.3f), new(0.1f, 0.94f), new(0, 1.16f), new(-0.1f, 0.94f)]);
+        Bar(sculpt, Leaning * new Vector3(-0.21f, 0.31f, 0.02f), Leaning * new Vector3(0.21f, 0.31f, 0.02f), 0.05f, bronze);
+        Bar(sculpt, Leaning * new Vector3(-0.05f, 0, 0), Leaning * new Vector3(0.05f, 0, 0), 0.075f, bronze);
+    }
+
+    /// <summary>The pocket holds a stone, and its two cords go away to one side. With the cords above it, it looked like a basket.</summary>
     public static void Sling(Sculpt sculpt)
     {
         var (leather, stone) = (new Color("9a5a30"), new Color("aeb4ba"));
-        foreach (var side in (float[])[-1, 1])
+        foreach (var (color, cord) in ((Color, Vector2[])[])
+            [(leather.Lightened(0.1f), [new(-0.42f, 0.36f), new(-0.3f, 0.66f), new(0, 0.86f), new(0.42f, 0.96f)]), (leather, [new(-0.02f, 0.08f), new(0.2f, 0.26f), new(0.36f, 0.5f), new(0.44f, 0.86f)])])
         {
-            Vector3[] cord = [new(side * 0.2f, 0.2f, 0), new(side * 0.3f, 0.45f, 0), new(side * 0.27f, 0.7f, 0), new(side * 0.12f, 0.96f, 0)];
             for (var i = 1; i < cord.Length; i++)
             {
-                Bar(sculpt, cord[i - 1], cord[i], 0.034f, leather);
+                Bar(sculpt, new(cord[i - 1].X, cord[i - 1].Y, 0), new(cord[i].X, cord[i].Y, 0), 0.036f, color);
             }
         }
-        Bar(sculpt, new(0.12f, 0.96f, 0), new(-0.16f, 1.02f, 0), 0.05f, leather.Darkened(0.2f));
-        sculpt.Lump(new(0, 0.25f, 0), new(0.21f, 0.19f, 0.18f), 2, 0.03f, 5, (_, normal) => (stone.Darkened(0.35f).Lerp(stone.Lightened(0.35f), Mathf.Clamp(0.5f + (normal.Y * 0.6f), 0, 1)), normal, 0));
-        Plate(sculpt, 0.2f, 0.4f, leather.Darkened(0.15f), leather.Lightened(0.15f), [new(-0.33f, 0.3f), new(-0.2f, 0.06f), new(0, -0.02f), new(0.2f, 0.06f), new(0.33f, 0.3f), new(0.16f, 0.17f), new(-0.16f, 0.17f)]);
+        Bar(sculpt, new(0.38f, 0.98f, 0), new(0.48f, 0.8f, 0), 0.07f, leather.Darkened(0.25f));
+        sculpt.Lump(Front * new Vector3(-0.2f, 0.26f, 0.02f), new(0.21f, 0.2f, 0.18f), 2, 0.03f, 5, (_, normal) => (stone.Darkened(0.35f).Lerp(stone.Lightened(0.35f), Mathf.Clamp(0.5f + (normal.Y * 0.6f), 0, 1)), normal, 0));
+        Plate(sculpt, 0.24f, 0.4f, leather.Darkened(0.15f), leather.Lightened(0.15f), [new(-0.5f, 0.34f), new(-0.46f, 0.1f), new(-0.26f, -0.04f), new(-0.02f, 0), new(0.06f, 0.12f), new(-0.18f, 0.12f), new(-0.34f, 0.24f), new(-0.38f, 0.4f)]);
     }
 
     private static void FieldTools(Sculpt sculpt, Color dark, Color light, Color? teeth)

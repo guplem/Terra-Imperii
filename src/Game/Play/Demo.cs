@@ -90,11 +90,15 @@ internal static partial class Demo
         }
         if (scene == "hamlet")
         {
-            Order(rules, [(BuildingType.Store, 14, 2, 1)]);
+            Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             Finish(rules);
             foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store))
             {
                 rules.Set(building, new Stock(Amounts.Of((Good.Wood, 100), (Good.Stone, 60), (Good.Grain, 100), (Good.Bread, 100), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
+            }
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.ToolBench))
+            {
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 3), (Good.Stone, 2), (Good.StoneAxe, 1), (Good.StonePick, 1), (Good.WoodSpade, 1), (Good.WoodFieldTools, 1), (Good.StoneFieldTools, 1))));
             }
         }
         if (scene == "town")
