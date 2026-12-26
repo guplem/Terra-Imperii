@@ -63,6 +63,9 @@ internal enum Sign
     Chart,
     Left,
     Right,
+
+    /// <summary>An arrow with its shaft: this becomes that.</summary>
+    Into,
     More,
     Less,
 

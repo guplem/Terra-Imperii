@@ -1,5 +1,5 @@
 # options: --scene=village --knows=Arch --citizens=40 --size=1280x720 --quality=low
-# A tip over a good of a site stays open while the line of the missing goods changes below the mouse.
+# A tip over a good of a site stays open while the goods come and the line below the name changes.
 wait 1
 key Space
 look place:Temple:0,16
@@ -15,15 +15,16 @@ key Esc
 look Temple
 click Temple
 wait 0.5
-expect part:GoodWood2
+expect part:GoodWood
+expect short:Wood
 move part:GoodStone
 wait 1
 expect part:Tip
 key Space
 speed 12
 # The mouse does not move, so a tip that closes stays closed.
-until part:GoodWood2:0 120
+until short:Wood:0 120
 key Space
 wait 1
-expect part:GoodStone2
+expect short:Stone
 expect part:Tip

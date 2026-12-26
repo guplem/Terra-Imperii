@@ -15,7 +15,7 @@ look Store
 click Store
 expect part:GoodStone
 click Hut
-expect part:GoodWood
+expect part:GoodBread
 key Esc
 look place:Bakery:30,40
 key B

@@ -44,27 +44,37 @@ public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnl
 
         // A price in a sentence is long. Here the goods are signs.
         GoodSign[] lacks = name == "site-waits" ? [.. Signs(texts, SiteWords.Lacks(world, entity, SiteWords.There(world)))] : [];
-        return new(new Saying(key, state.Values).In(texts), Waits.Contains(name) ? Level.Low : Level.Good, HelperOf(world, entity, name), lacks);
+        var (helper, missing) = HelperOf(world, entity, name);
+        object[] values = missing == Good.None ? state.Values : [texts[$"good.{missing}"]];
+        return new(new Saying(key, values).In(texts), Waits.Contains(name) ? Level.Low : Level.Good, helper, lacks);
+    }
+
+    /// <summary>The whole sentence, when it says more than the few words.</summary>
+    public static string Rest(World world, Texts texts, int id)
+    {
+        var (words, whole) = (Of(world, texts, id).Words, BuildingWords.StateBesideGoods(world, texts, id));
+        return words.Length > 0 && whole.Split(' ').Length <= words.Split(' ').Length + 2 ? "" : whole;
     }
 
     private static IEnumerable<GoodSign> Signs(Texts texts, Amounts goods) =>
         GoodKinds.All.Where(good => goods[good] > 0).Select(good => new GoodSign(good, texts[$"good.{good}"], $"{goods[good]}", true));
 
-    // Who waits for a good looks at the place that makes it, and who is full looks at the store.
-    private static int HelperOf(World world, Entity place, string state)
+    // Who is full looks at the store. Who waits looks at the place that makes the good. The line names only this good, because
+    // the meters show all of them.
+    private static (int Place, Good Good) HelperOf(World world, Entity place, string state)
     {
         if (state == "output-full")
         {
-            return Nearest(world, place, other => Storage.IsStore(world, other));
+            return (Nearest(world, place, other => Storage.IsStore(world, other)), Good.None);
         }
         if (state != "waits-for" || world.Get<Building>(place).Kind.Recipe is not { } recipe)
         {
-            return 0;
+            return (0, Good.None);
         }
         var held = world.Get<Stock>(place).Held;
         return GoodKinds.All.Where(good => held[good] < recipe.In[good])
-            .Select(good => Nearest(world, place, other => Storage.IsReady(world, other) && Storage.IsMade(world, other, good)))
-            .FirstOrDefault(maker => maker != 0);
+            .Select(good => (Place: Nearest(world, place, other => Storage.IsReady(world, other) && Storage.IsMade(world, other, good)), Good: good))
+            .OrderBy(item => item.Place == 0).First();
     }
 
     private static int Nearest(World world, Entity from, Func<Entity, bool> fits)

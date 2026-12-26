@@ -35,6 +35,11 @@ public sealed class BuildingNowTests
         _town.Building(BuildingType.Mill, 90, 90);
         var mill = _town.Building(BuildingType.Mill, 40, 20);
         Assert.Equal(mill.Id, Now(bakery).Helper);
+
+        // The arrow repeats no words, but it has the longer sentence.
+        Assert.Equal("", BuildingNow.Rest(_town.World, English, bakery.Id));
+        _town.World.Set(bakery, new Stock(Amounts.Empty));
+        Assert.Equal(("Waits for flour", "Waits for flour and water"), (Now(bakery).Words, English["state.waits-for", "flour and water"]));
         _town.World.Set(bakery, new Stock(Amounts.Of((Good.Water, 4), (Good.Flour, 4))));
         Assert.Equal(("", Level.Good, 0), (Now(bakery).Words, Now(bakery).Level, Now(bakery).Helper));
     }
@@ -54,7 +59,8 @@ public sealed class BuildingNowTests
     public void A_place_where_all_goes_well_says_nothing()
     {
         Assert.Equal("", Now(_town.Building(BuildingType.Store, 20, 20)).Words);
-        Assert.Equal("", Now(_town.Building(BuildingType.Market, 40, 20)).Words);
+        var market = _town.Building(BuildingType.Market, 40, 20);
+        Assert.Equal(("", "People meet here"), (Now(market).Words, BuildingNow.Rest(_town.World, English, market.Id)));
     }
 
     [Fact]
@@ -84,6 +90,8 @@ public sealed class BuildingNowTests
 
         // Nobody brings wood in spring, so "6 of 0" would be nonsense.
         Assert.Equal("6", GoodMeters.Home(_town.World, English, hut).Single(meter => meter.Good == Good.Wood).Meter.Text);
+        _town.World.Set(hut, new Household(2, false, 0, false, false));
+        Assert.Matches("^4/[0-9]+$", GoodMeters.Home(_town.World, English, hut).Single(meter => meter.Good == Good.Bread).Meter.Text);
     }
 
     [Theory]
