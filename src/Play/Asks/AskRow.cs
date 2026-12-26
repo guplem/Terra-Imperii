@@ -23,6 +23,9 @@ public sealed record AskRow(Good Good, string Name, AskForm Form, int Amount, Me
     /// <summary>The largest number that makes sense here.</summary>
     public int Room { get; init; }
 
+    /// <summary>What still fits now. A number that only counts new goods cannot be larger.</summary>
+    public int Free { get; init; }
+
     /// <summary>People work or walk for this line now.</summary>
     public bool IsNow { get; init; }
 }

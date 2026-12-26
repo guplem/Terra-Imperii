@@ -59,7 +59,7 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 ## What the player asks a place for
 
-`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls carriers. `BuildingKind.Recipes` says what people can make. A building with one recipe has no list, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that carriers bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
+`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls carriers. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that carriers bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
 
 - **Keep** has no number of its own: it is the most of the shelf.
 - **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.

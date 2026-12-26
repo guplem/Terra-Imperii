@@ -204,4 +204,49 @@ public sealed class AskTests
         town.Until(() => town.Stored(ground, Good.Spear) == 2, 2 * Day);
         Assert.Equal(2, town.Total(Good.Spear));
     }
+
+    [Fact]
+    public void A_small_number_stops_the_work_but_not_the_arms_that_come_back()
+    {
+        var (town, ground, _) = Yard();
+        Storage.Change(town.World, ground, Good.Spear, 2);
+        town.Order(new AskFor(ground.Id, Good.Spear, AskForm.Keep, 2));
+        town.Run(1);
+        Assert.Equal(0, AskRules.RoomToMake(town.World, ground, Good.Spear));
+        Assert.Equal(10, Storage.Room(town.World, ground, Good.Spear));
+    }
+
+    [Fact]
+    public void An_order_without_materials_in_the_city_takes_nobody_from_other_work()
+    {
+        var (town, ground, store) = Yard(wool: 0);
+        town.Order(new AskFor(ground.Id, Good.Sling, AskForm.Once, 2));
+        town.Run(1);
+        Assert.False(AskRules.IsAsked(town.World, ground));
+        Storage.Change(town.World, store, Good.Wool, 1);
+        Assert.True(AskRules.IsAsked(town.World, ground));
+    }
+
+    [Fact]
+    public void A_building_that_the_player_keeps_after_all_has_its_lines()
+    {
+        var (town, ground, _) = Yard(people: 0);
+        town.Order(new AskFor(ground.Id, Good.Spear, AskForm.Keep, 3));
+        town.Order(new Demolish(ground.Id));
+        town.Run(30);
+        Assert.True(town.World.Has<Demolition>(ground));
+        town.Order(new CancelSite(ground.Id));
+        town.Run(30);
+        Assert.Equal((AskForm.Keep, 3), (Line(town, ground)!.Form, ShelfRules.Of(town.World, ground, Good.Spear).Most));
+    }
+
+    [Fact]
+    public void The_line_that_keeps_a_number_goes_away_when_the_city_sets_the_number_again()
+    {
+        var (town, ground, _) = Yard();
+        town.Order(new AskFor(ground.Id, Good.Spear, AskForm.Keep, 2));
+        town.Order(new FreeShelf(ground.Id, Good.Spear));
+        town.Run(1);
+        Assert.Null(Line(town, ground));
+    }
 }

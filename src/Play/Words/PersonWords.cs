@@ -175,7 +175,9 @@ public static class PersonWords
 
         // An Egyptian villa in a Roman city is still a villa.
         var words = world.TryGet<Building>(new(errand.To), out var place) && errand.Kind == ErrandKind.Build ? texts.In(place.Builders) : texts;
-        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}", AskRules.Now(world, new(errand.To)) is { } recipe ? texts[$"good.{recipe.Out}"] : ""];
+        var makes = AskRules.Now(world, new(errand.To));
+        work = makes is null && errand.Kind == ErrandKind.Craft && place?.Kind.Recipes.Count > 1 ? "Craft" : work;
+        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}", makes is null ? "" : texts[$"good.{makes.Out}"]];
     }
 
     // Without a visit, the player leads this body.

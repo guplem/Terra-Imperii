@@ -47,9 +47,9 @@ public sealed class AskRowTests
     public void Only_a_material_that_the_city_lacks_is_a_trouble()
     {
         var wood = Row(_ground, new AskFor(_ground.Id, Good.Spear, AskForm.Once, 2));
-        Assert.Equal((false, "Waits for wood"), (wood.Meter.IsShort, wood.Wait));
+        Assert.Equal((false, "Carriers bring wood"), (wood.Meter.IsShort, wood.Wait));
         var wool = Row(_ground, new AskFor(_ground.Id, Good.Sling, AskForm.Once, 2));
-        Assert.Equal((true, "The city has no wool"), (wool.Meter.IsShort, wool.Wait));
+        Assert.Equal((true, "The city has no wool to give"), (wool.Meter.IsShort, wool.Wait));
     }
 
     [Fact]
@@ -92,6 +92,10 @@ public sealed class AskRowTests
         Assert.Equal(1, AskRows.Change(_ground, row, -5).Amount);
         Assert.Equal(11, AskRows.Change(_ground, row, 50).Amount);
         Assert.Equal(new AskFor(_ground.Id, Good.Spear, AskForm.Always, 0), AskRows.Change(_ground, row, AskForm.Always));
+
+        // One spear is here already, so only 11 new ones fit.
+        var always = Row(_ground, new AskFor(_ground.Id, Good.Spear, AskForm.Always, 0));
+        Assert.Equal(11, AskRows.Change(_ground, always, AskForm.Once).Amount);
         Assert.Equal(new AskFor(_store.Id, Good.Stone, AskForm.Bring, 5), AskRows.Begin(World, _store, Good.Stone, true));
     }
 }

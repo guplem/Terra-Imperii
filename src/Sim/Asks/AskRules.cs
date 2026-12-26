@@ -40,8 +40,10 @@ public static class AskRules
         good != Good.None && GoodKinds.Of(good).Stored && world.TryGet<Building>(place, out var building) && world.Has<Stock>(place)
             && (world.Has<Site>(place) || building.Kind.Home is null) && Storage.Capacity(world, place, good) > 0 && (world.Has<Site>(place) || !building.Kind.Makes(good));
 
-    /// <summary>The player asked the workers here for something that is not ready.</summary>
-    internal static bool IsAsked(World world, Entity place) => Of(world, place).Any(line => !line.IsBring && RoomToMake(world, place, line.Good) > 0);
+    /// <summary>The player asked the workers here for something that is not ready, and the city has its materials.</summary>
+    internal static bool IsAsked(World world, Entity place) => Of(world, place).Any(line => !line.IsBring && RoomToMake(world, place, line.Good) > 0
+        && world.Get<Building>(place).Kind.RecipeFor(line.Good) is { } recipe
+        && GoodKinds.All.All(good => Storage.Held(world, place, good) >= recipe.In[good] || HasSource(world, place, good)));
 
     /// <summary>A material for the work of now is not here, and somebody can fetch it.</summary>
     internal static bool WaitsForCarriers(World world, Entity place) => world.TryGet<Making>(place, out var making) && making.Calls.Total > 0
@@ -78,7 +80,7 @@ public static class AskRules
             return room;
         }
         var city = Ownership.Of(world, place);
-        return Math.Min(room, Grounds(world, city).Sum(ground => Storage.Limit(world, ground, good)) - Storage.Owned(world, city, good));
+        return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Grounds(world, city).Sum(ground => ShelfRules.Of(world, ground, good).Most) - Storage.Owned(world, city, good));
     }
 
     /// <summary>What the line waits for now.</summary>
@@ -138,6 +140,15 @@ public static class AskRules
         }
         Write(world, place, new AskLines(Of(world, place)).Without(good, isBring));
         return Refusal.None;
+    }
+
+    /// <summary>The city sets the number of the good again, so a line that keeps a number has none any more.</summary>
+    internal static void Free(World world, Entity place, Good good)
+    {
+        if (Of(world, place).Any(line => line.Good == good && line.Form == AskForm.Keep))
+        {
+            Write(world, place, new AskLines(Of(world, place)).Without(good, false));
+        }
     }
 
     /// <summary>The people of the place made these units, and look what comes next.</summary>
@@ -264,7 +275,13 @@ public sealed class AskSystem : ISystem
         }
         foreach (var (place, list) in world.All<AskList>())
         {
-            // A site that is ready, or a building that goes away, takes no more of these goods.
+            // The player can still keep a building that people demolish.
+            if (world.Has<Demolition>(place))
+            {
+                continue;
+            }
+
+            // A site that is ready takes no more of these goods.
             var lines = list.Lines.Items;
             AskLine[] open = [.. lines.Where(line => line.IsBring ? AskRules.CanBring(world, place, line.Good) : Storage.IsReady(world, place))];
             if (open.Length < lines.Count)

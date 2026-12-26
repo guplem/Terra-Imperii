@@ -63,6 +63,7 @@ internal sealed partial class TaskBoard
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
     private readonly bool _hasFirst;
+    private readonly bool _hasAskedSite;
     private readonly int _city;
     private readonly Dictionary<Good, int> _shares = [];
     private List<(Position Middle, int Room)>? _camps;
@@ -114,6 +115,7 @@ internal sealed partial class TaskBoard
         {
             _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into), Asked = AskRules.LeftToBring(world, into, good) });
         }
+        _hasAskedSite = _offers.Any(offer => offer.Asked > 0 && world.Has<Site>(offer.To));
         FromTheLand(needs);
         foreach (var (from, good) in extras)
         {

@@ -59,7 +59,7 @@ internal sealed partial class TaskBoard
     private int Hurry(Offer offer)
     {
         var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
-        return _hasFirst && hurry >= Pantry.Hungry ? hurry + FirstOfAll : hurry;
+        return hurry < Pantry.Hungry ? hurry : hurry + (_hasFirst ? FirstOfAll : _hasAskedSite ? OldestSite + Asked : 0);
     }
 
     // An old site or an old demolition calls louder than a new one.

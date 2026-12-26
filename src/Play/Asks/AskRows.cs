@@ -27,7 +27,7 @@ public static class AskRows
     /// <summary>A line for each wish, with the orders that still wait. Else a click seems to do nothing during a pause.</summary>
     public static IReadOnlyList<AskRow> Of(World world, Texts texts, IReadOnlyList<Order> waiting, Entity place)
     {
-        if (!world.Has<Building>(place) || !world.Has<Stock>(place))
+        if (!world.Has<Building>(place) || !world.Has<Stock>(place) || world.Has<Demolition>(place))
         {
             return [];
         }
@@ -61,10 +61,19 @@ public static class AskRows
     /// <summary>The order for another number of the same line. It never goes below what is done, because the line would vanish.</summary>
     public static AskFor Change(Entity place, AskRow row, int step) => new(place.Id, row.Good, row.Form, Math.Clamp(row.Amount + step, LeastOf(row), Math.Max(LeastOf(row), row.Room)));
 
-    public static AskFor Change(Entity place, AskRow row, AskForm form) => new(place.Id, row.Good, form, form == AskForm.Always ? 0 : Math.Max(1, Math.Min(row.Amount, row.Room)));
+    public static AskFor Change(Entity place, AskRow row, AskForm form) => new(place.Id, row.Good, form, form == AskForm.Always ? 0 : Math.Max(1, Math.Min(row.Amount, form == AskForm.Once && row.Form != form ? row.Free : row.Room)));
 
-    /// <summary>What a new line of this kind says before the click.</summary>
-    public static string Offer(Texts texts, Good good, bool isBring) => texts[isBring ? "ask.new.bring" : "ask.new.make", texts[$"good.{good}"]];
+    /// <summary>What a new line of this kind says before the click: its name, and where the city has the goods for it.</summary>
+    public static (string Name, string Where) Offer(World world, Texts texts, Entity place, Good good, bool isBring)
+    {
+        var recipe = isBring ? null : world.Get<Building>(place).Kind.RecipeFor(good);
+        var goods = isBring ? [good] : GoodKinds.All.Where(material => recipe?.In[material] > 0);
+        return (texts[isBring ? "ask.new.bring" : "ask.new.make", texts[$"good.{good}"]], string.Join('\n', goods.Select(material => Where(world, texts, place, material))));
+    }
+
+    /// <summary>The price of a new line, before the click.</summary>
+    public static IReadOnlyList<GoodLine> Price(World world, Texts texts, Entity place, Good good) =>
+        Of(world, texts, [Begin(world, place, good, false)], place).FirstOrDefault(row => row.Good == good && !row.IsBring) is { } row ? Price(world, texts, place, row) : [];
 
     /// <summary>
     /// The materials and the work that are still to go, or nothing when carriers only bring something. Each has its own line, so
@@ -111,6 +120,13 @@ public static class AskRows
             : world.Ours<Building>().Where(item => item.Entity != place && item.Component.Kind.Makes(lacks) && Storage.IsReady(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
     }
 
+    private static string Where(World world, Texts texts, Entity place, Good good)
+    {
+        var here = world.Get<Stock>(place).Held[good];
+        var stores = world.Ours<Stock>().Where(item => item.Entity != place && Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[good]);
+        return texts["ask.where", Cap(texts[$"good.{good}"]), here, stores, Math.Max(0, CityGoods.Free(world)[good] - stores)];
+    }
+
     private static AskRow Row(World world, Texts texts, Entity place, AskLine line, int? kept)
     {
         var good = texts[$"good.{line.Good}"];
@@ -136,12 +152,14 @@ public static class AskRows
             Sentence = texts[$"ask.says.{line.Form}", texts[$"units.{line.Good}", amount], held, good],
             Wait = wait switch
             {
-                AskWait.None or AskWait.Turn => "",
+                AskWait.None => "",
+                AskWait.Turn => texts["ask.wait.Turn"],
                 AskWait.Full => texts["ask.wait.Full"],
                 AskWait.Nowhere => texts["ask.wait.Nowhere", good],
                 _ => texts[gone.Length > 0 ? "ask.wait.Nowhere" : "ask.wait.Materials", string.Join(texts["and"], (gone.Length > 0 ? gone : lacks).Select(lack => texts[$"good.{lack}"]))],
             },
             Room = line.IsBring ? line.Done + Math.Max(1, Storage.Room(world, place, line.Good)) : line.Form == AskForm.Once ? line.Done + Math.Max(1, RoomFor(world, place, line.Good)) : most,
+            Free = RoomFor(world, place, line.Good),
             IsNow = wait == AskWait.None,
         };
     }

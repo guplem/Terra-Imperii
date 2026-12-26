@@ -16,6 +16,7 @@ internal sealed partial class AskTable : VBoxContainer
 {
     private const float PictureSide = 22;
     private const float ChoiceSide = 34;
+    private const ulong ShowsTheEnd = 3_000; // milliseconds
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -27,6 +28,8 @@ internal sealed partial class AskTable : VBoxContainer
     private string _shape = "";
     private IReadOnlyList<AskRow> _rows = [];
     private GoodTable? _price;
+    private (AskRow Row, ulong Until)? _ended;
+    private bool _isStopped;
     private Label? _number;
     private Label? _wait;
 
@@ -49,13 +52,16 @@ internal sealed partial class AskTable : VBoxContainer
 
     private Texts Texts => _play.Texts;
 
+    /// <summary>A line or the choices are open. They need the room of the bars above them.</summary>
+    public bool IsWide => _isChoosing || _rows.Any(IsOpen);
+
     public void Refresh()
     {
         if (_play is null)
         {
             return;
         }
-        _rows = _play.AsksOf(_place);
+        _rows = WithTheEnd(_play.AsksOf(_place));
         var open = _rows.FirstOrDefault(IsOpen);
         var maker = open is null ? null : AskRows.Maker(_play.World, _place, open);
         var choices = AskRows.Choices(_play.World, _rows, _place);
@@ -84,6 +90,19 @@ internal sealed partial class AskTable : VBoxContainer
         _price?.Set(AskRows.Price(_play.World, Texts, _place, open));
     }
 
+    // A line that ends stays full for a moment. Else the player never sees 8 of 8.
+    private IReadOnlyList<AskRow> WithTheEnd(IReadOnlyList<AskRow> now)
+    {
+        var gone = _isStopped ? null : _rows.FirstOrDefault(old => old.Form is AskForm.Once or AskForm.Bring && old != _ended?.Row && !now.Any(row => row.Good == old.Good && row.IsBring == old.IsBring));
+        _isStopped = false;
+        if (gone is not null)
+        {
+            _ended = (gone with { Meter = new(gone.Amount, gone.Amount), Wait = "" }, Time.GetTicksMsec() + ShowsTheEnd);
+            _open = IsOpen(gone) ? null : _open;
+        }
+        return _ended is var (row, until) && Time.GetTicksMsec() < until && !now.Any(other => other.Good == row.Good && other.IsBring == row.IsBring) ? [row, .. now] : now;
+    }
+
     private bool IsOpen(AskRow row) => _open == (row.Good, row.IsBring);
 
     private void Build(AskRow? open, Entity? maker, IReadOnlyList<(Good Good, bool IsBring)> choices)
@@ -109,11 +128,14 @@ internal sealed partial class AskTable : VBoxContainer
         }
         else if (choices.Count > 0)
         {
-            AddChild(new Tile(EmptyTile.New, ChoiceSide, () => (_isChoosing, _open) = (true, null))
-            {
-                Name = "AskNew",
-                Tip = () => new(Texts["ask.new"], Texts["ask.new.help"]),
-            });
+            AddChild(Style.Row(
+                Style.Near,
+                new Tile(EmptyTile.New, ChoiceSide, () => (_isChoosing, _open) = (true, null))
+                {
+                    Name = "AskNew",
+                    Tip = () => new(Texts["ask.new"], Texts["ask.new.help"]),
+                },
+                Style.Text(Texts["ask.new"], Style.Small, Style.SoftInk)));
         }
     }
 
@@ -165,7 +187,11 @@ internal sealed partial class AskTable : VBoxContainer
                 () => new(Texts[$"ask.form.{form}"], Texts[$"ask.form.{form}.help"])))], AskRows.Forms.TakeWhile(form => form != row.Form).Count()));
         }
         choices.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-        choices.AddChild(Small("AskStop", new Glyph(Interface.Sign.Close, 14, Style.SoftInk), "ask.stop", () => _play.StopAsking(_place, Now())));
+        choices.AddChild(Small("AskStop", new Glyph(Interface.Sign.Close, 14, Style.SoftInk), "ask.stop", () =>
+        {
+            _isStopped = true;
+            _play.StopAsking(_place, Now());
+        }));
         _price = new GoodTable(_studio, _width);
         _wait = Style.Text("", Style.Small);
         var help = Style.Row(Style.Near, _wait);
@@ -189,7 +215,11 @@ internal sealed partial class AskTable : VBoxContainer
                 tiles.AddChild(new Tile(_studio.Of(good), () => Begin(good, isBring), ChoiceSide)
                 {
                     Name = $"New{(isBring ? "Bring" : "Make")}{good}",
-                    Tip = () => new(AskRows.Offer(Texts, good, isBring)),
+                    Tip = () =>
+                    {
+                        var (name, where) = AskRows.Offer(_play.World, Texts, _place, good, isBring);
+                        return new(name, where) { Goods = new(isBring ? [] : AskRows.Price(_play.World, Texts, _place, good)) };
+                    },
                 });
             }
             parts.AddChild(tiles);

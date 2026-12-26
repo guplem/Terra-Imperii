@@ -122,6 +122,10 @@ public static class ShelfRules
             {
                 world.Remove<Shelves>(one);
             }
+            if (numbers is null)
+            {
+                AskRules.Free(world, one, good);
+            }
         }
         return Refusal.None;
     }

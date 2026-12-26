@@ -35,9 +35,12 @@ public static class Storage
         + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
         + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
 
-    /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
+    /// <summary>
+    /// The most units of the good that the building or the site takes. The player can set it lower than the room. That number only
+    /// stops the work on new arms: an arm that comes back from a soldier always finds its place.
+    /// </summary>
     public static int Limit(World world, Entity entity, Good good) =>
-        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
+        !GoodKinds.IsArm(good) && ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
 
     /// <summary>The units of the good that fit, whatever the player wants.</summary>
     public static int Capacity(World world, Entity entity, Good good)
@@ -147,9 +150,9 @@ public static class Storage
         return recipe != null && IsReady(world, entity) && HasRoom(world, entity, recipe) && HasMaterials(world, entity, recipe);
     }
 
-    /// <summary>The next batch has room here.</summary>
+    /// <summary>The next batch has room here. For a batch that began, nobody counts the arms of the whole city in each tick.</summary>
     internal static bool HasRoom(World world, Entity entity, Recipe recipe) =>
-        AskRules.RoomToMake(world, entity, recipe.Out) >= Gains.Batch(world, Ownership.Of(world, entity), recipe);
+        (world.Has<WorkDone>(entity) ? Room(world, entity, recipe.Out) : AskRules.RoomToMake(world, entity, recipe.Out)) >= Gains.Batch(world, Ownership.Of(world, entity), recipe);
 
     internal static bool HasMaterials(World world, Entity entity, Recipe recipe)
     {

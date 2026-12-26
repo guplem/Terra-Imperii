@@ -34,7 +34,13 @@ internal sealed partial class SelectionPanel
         if (!isHome && AskRows.Choices(World, [], entity).Count > 0)
         {
             var asks = new AskTable(_play, _studio, entity, Wide);
-            _live.Add(asks.Refresh);
+            Control[] bars = [.. parts];
+            _live.Add(() =>
+            {
+                // The panel stands on its lower edge, so the lines stay under the mouse when the bars above them go away.
+                asks.Refresh();
+                Array.ForEach(bars, bar => bar.Visible = !asks.IsWide);
+            });
             parts.Add(asks);
         }
         if (kind.Thing != Thing.Building)
