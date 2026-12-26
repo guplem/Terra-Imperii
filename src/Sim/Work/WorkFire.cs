@@ -36,10 +36,10 @@ public static class WorkFire
     /// </summary>
     internal static bool HomesComeFirst(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > 0;
 
-    /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check.</summary>
-    internal static void Feed(World world, Entity place, BuildingKind kind)
+    /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check. A tree has no fire.</summary>
+    internal static void Feed(World world, Entity place)
     {
-        if (IsNeeded(kind) && !Hearth.IsLit(world, place))
+        if (world.TryGet<Building>(place, out var building) && building.Kind is var kind && IsNeeded(kind) && !Hearth.IsLit(world, place))
         {
             Storage.Change(world, place, Good.Wood, -1);
             GoodsLog.Use(world, Ownership.Of(world, place), Good.Wood, 1);

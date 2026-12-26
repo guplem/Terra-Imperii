@@ -99,6 +99,8 @@ def _mouth(b):
     inside = [(OX + math.cos(a) * (wide + 0.06), y - 0.05, FOOT + 0.04 + math.sin(a) * (high - 0.02)) for a in (math.pi * k / 8 for k in range(9))]
     b.face(inside, c.SOOT)
     b.lump(OX, y - 0.3, FOOT - 0.12, (1.15, 0.66, 0.14), p.FIELD_STONE[2], sides=9, rough=0.06, small=True)
+    # Old ashes, so that no flame hangs over the gap between the stone and the foot.
+    b.lathe(OX, y - 0.12, FOOT - 0.1, [(0.3, 0), (0.3, 0.11), (0.24, 0.13)], c.SOOT, sides=9)
     furniture.fire(b, OX, y - 0.12, FOOT + 0.03, 0.46)
 
 

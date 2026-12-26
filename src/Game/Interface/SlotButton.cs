@@ -144,9 +144,12 @@ internal sealed partial class SlotButton : Control, IKeyButton
                 {
                     AddChild(Style.Quiet(new TextureRect
                     {
-                        Name = "Lacks", Texture = value,
-                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                        Position = new(3, 3), Size = Vector2.One * Size.X * 0.42f,
+                        Name = "Lacks",
+                        Texture = value,
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                        Position = new(3, 3),
+                        Size = Vector2.One * Size.X * 0.42f,
                     }));
                 }
                 QueueRedraw();
