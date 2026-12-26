@@ -9,6 +9,10 @@ internal static class Closing
     // A computer with no working sound must close too.
     private const ulong MostMicroseconds = 500_000;
 
+    // In the first moments of a city, the pictures of the panels need some seconds on a slow computer. A game that does not
+    // wait for them ends with a crash.
+    private const ulong MostForWork = 8_000_000;
+
     private static readonly List<Task> _works = [];
 
     /// <summary>
@@ -60,7 +64,7 @@ internal static class Closing
 
         // Nothing of the city begins another work now.
         tree.Paused = true;
-        for (var end = Time.GetTicksUsec() + MostMicroseconds; _works.Exists(work => !work.IsCompleted) && Time.GetTicksUsec() < end;)
+        for (var end = Time.GetTicksUsec() + MostForWork; _works.Exists(work => !work.IsCompleted) && Time.GetTicksUsec() < end;)
         {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
