@@ -2,11 +2,17 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { outputs } from "../../../scripts/lib/showcase-item.ts";
+import { lengthOf, outputs } from "../../../scripts/lib/showcase-item.ts";
 import { showcase } from "../../../scripts/lib/showcase-list.ts";
 import { change, contrast } from "../../../scripts/lib/showcase-look.ts";
 import { refusal } from "../../../scripts/lib/showcase-publish.ts";
-import { gameWords, loopWords, pictureWords, trailerWords } from "../../../scripts/lib/showcase-steps.ts";
+import {
+  gameWords,
+  joinWords,
+  loopWords,
+  pictureWords,
+  trailerWords,
+} from "../../../scripts/lib/showcase-steps.ts";
 import { assetName, checksum, downloadMedia, writeChecksums } from "../../../scripts/lib/site-media.ts";
 
 test("a small noise is no change for the eye, and another picture is", () => {
@@ -26,6 +32,20 @@ test("a loop takes the end of the video, and refuses a video that is too short",
   const words = loopWords(loop, "game.avi", 20, "family.mp4");
   expect(Number(words[words.indexOf("-ss") + 1])).toBeCloseTo(20 - loop.video!.seconds - 0.83, 1);
   expect(() => loopWords(loop, "game.avi", 5, "family.mp4")).toThrow("too short");
+});
+
+test("the clips of a loop follow each other, and each one is the end of its game", () => {
+  const clips = [
+    { file: "field.avi", length: 20, seconds: 4, options: [], steps: [] },
+    { file: "mill.avi", length: 9, seconds: 4, options: [], steps: [] },
+    { file: "oven.avi", length: 9, seconds: 4, options: [], steps: [] },
+  ];
+  const words = joinWords(clips, "bread.mkv").join(" ");
+  expect(words).toContain("-ss 15.967 -t 4 -i field.avi -ss 4.967 -t 4 -i mill.avi");
+  expect(words).toContain("offset=3.400[film1]");
+  expect(words).toContain("offset=6.800[film2]");
+  expect(lengthOf(clips)).toBeCloseTo(10.8);
+  expect(() => joinWords([{ ...clips[0]!, length: 3 }], "bread.mkv")).toThrow("too short");
 });
 
 test("an entry of the middle films a larger picture and cuts it to the size of the page", () => {

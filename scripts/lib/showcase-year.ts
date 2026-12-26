@@ -1,8 +1,19 @@
-// The pictures of the section "The same town, another light" of the web page.
+// The pictures of the light, the seasons and the small places of the town on the web page.
 
 import { picture, town, type Item } from "./showcase-item.ts";
 
 export const year: readonly Item[] = [
+  {
+    kind: "loop",
+    width: 1280,
+    quality: 74,
+    mostKilobytes: 200,
+    name: "sunset",
+    // The sun goes down over the sea behind the town. A day of 70 seconds shows four hours in the film.
+    options: [...town, "--time=18", "--day-length=70"],
+    steps: ["roofs closed", "view ground:14,14 62 75 16", "glide ground:14,14 60 78 7 12"],
+    video: { seconds: 11, rate: 1500, mostKilobytes: 2200 },
+  },
   {
     ...picture,
     name: "autumn",
