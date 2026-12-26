@@ -107,6 +107,23 @@ public static class Pantry
     }
 
     /// <summary>
+    /// Some home still needs more logs for this winter than lie free in the city. The logs in another home or beside the
+    /// fire of a workplace are not free: a full home gives none to the cold one next to it.
+    /// </summary>
+    internal static bool LacksFuel(World world, int city)
+    {
+        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
+        var need = ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+        var (lacks, kept) = (0, 0);
+        foreach (var (home, _) in Ownership.All<Household>(world, city))
+        {
+            var held = world.Get<Stock>(home).Held[Good.Wood];
+            (lacks, kept) = (lacks + Math.Max(0, need - held), kept + held);
+        }
+        return lacks > 0 && lacks > Wood(world, city) - kept - WorkFire.Beside(world, city);
+    }
+
+    /// <summary>
     /// The logs that the homes take from the stores soon, before a new site gets them. They begin with the autumn, so the end
     /// of the summer counts too. Some homes wait, so it is not all that they miss.
     /// </summary>

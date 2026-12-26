@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.History;
 using Terra.Sim.Work;
+using Terra.Sim.Tests.Living;
 using Xunit;
 
 namespace Terra.Sim.Tests.Work;
@@ -73,5 +74,27 @@ public sealed class WorkFireTests
         var before = Supply.Usual(town.World, Ownership.FirstCity, Good.Wood);
         town.Building(BuildingType.Oven, 20, 20);
         Assert.Equal(before + WorkFire.LogsPerDay, Supply.Usual(town.World, Ownership.FirstCity, Good.Wood));
+    }
+
+    // Six logs in the next home keep nobody warm here. The sum of the whole city said that nothing is missing.
+    [Theory]
+    [InlineData(BuildingType.Oven, Good.Flour)]
+    [InlineData(BuildingType.Potter, Good.Clay)]
+    [InlineData(BuildingType.Bakery, Good.Flour)]
+    public void In_winter_a_cold_home_gets_the_logs_of_a_fire_also_when_other_homes_have_plenty(BuildingType type, Good good)
+    {
+        var town = new SmallTown();
+        town.Run(3 * Calendar.TicksPerDay);
+        var fire = town.Building(type, 20, 20, 0, (good, 4), (Good.Water, 4), (Good.Wood, 3));
+        var homes = Enumerable.Range(0, 3).Select(i => (Logs: i < 2 ? 6 : 0, i)).Select(home => town.Building(BuildingType.Hut, 30 + (10 * home.i), 30, 0, (Good.Wood, home.Logs), (Good.Bread, 6))).ToArray();
+        for (var i = 0; i < 9; i++)
+        {
+            var person = town.Settler(30 + (10 * (i / 3)), 38);
+            town.World.Set(person, new Resident(homes[i / 3].Id));
+        }
+        town.Run(5);
+        Assert.True(WorkFire.LacksWood(town.World, fire));
+        Assert.True(Storage.Offers(town.World, fire, Good.Wood));
+        town.Until(() => town.Stored(homes[2], Good.Wood) > 0 || Hearth.IsLit(town.World, homes[2]), 1_500);
     }
 }

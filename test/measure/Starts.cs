@@ -5,6 +5,8 @@ using Terra.Sim.Cities;
 using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Living;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
@@ -49,6 +51,9 @@ internal static class Starts
             Console.WriteLine($"| {ready.Type} | {ready.All[ready.All.Length / 2]} | {ready.All.Length} |");
         }
         Console.WriteLine();
+        var breads = games.Where(game => game.Bread > 0).Select(game => game.Bread).Order().ToArray();
+        Console.WriteLine(breads.Length == 0 ? "No city baked bread." : $"The first bread: minute {breads[breads.Length / 2]} in the middle of all, {breads[0]} to {breads[^1]}, in {breads.Length} cities.");
+        Console.WriteLine();
         Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
     }
 
@@ -76,6 +81,7 @@ internal static class Starts
         List<Moment> moments = [];
         Dictionary<BuildingType, int> ready = [];
         var (saved, savedFor) = (0L, default(BuildingType));
+        var bread = 0;
         Dictionary<Entity, long> begun = [];
         while (world.Now <= Math.Max(Moments[^1] * Minute, (long)years * Calendar.TicksPerYear))
         {
@@ -105,6 +111,10 @@ internal static class Starts
             {
                 continue;
             }
+            if (bread == 0 && GoodsLog.Of(world).Made[Good.Bread] > 0)
+            {
+                bread = (int)(world.Now / Minute);
+            }
             var buildings = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => Storage.IsReady(world, item.Entity)).ToArray();
             foreach (var type in buildings.Select(item => item.Component.Type).Distinct())
             {
@@ -118,10 +128,10 @@ internal static class Starts
                 moments.Add(new(people.Count, jobs, adults - jobs, buildings.Length));
             }
         }
-        return new(moments, ready, saved, savedFor);
+        return new(moments, ready, saved, savedFor, bread);
     }
 
     private sealed record Moment(int People, int Jobs, int Free, int Buildings);
 
-    private sealed record Game(IReadOnlyList<Moment> Moments, IReadOnlyDictionary<BuildingType, int> Ready, long Saved, BuildingType SavedFor);
+    private sealed record Game(IReadOnlyList<Moment> Moments, IReadOnlyDictionary<BuildingType, int> Ready, long Saved, BuildingType SavedFor, int Bread);
 }

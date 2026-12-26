@@ -27,14 +27,14 @@ public static class WorkFire
         IsNeeded(world.Get<Building>(place).Kind) && !Hearth.IsLit(world, place)
         && (world.Get<Stock>(place).Held[Good.Wood] == 0 || HomesNeedIt(world, Ownership.Of(world, place)));
 
-    /// <summary>In winter, all the wood of the city is too little for its homes, so no work burns a log.</summary>
-    public static bool HomesNeedIt(World world, int city) => Clock.IsWinter(world.Now) && Pantry.MissingFuel(world, city) > 0;
+    /// <summary>In winter, some home has too few logs and no store has them, so no work burns a log.</summary>
+    public static bool HomesNeedIt(World world, int city) => Clock.IsWinter(world.Now) && Pantry.LacksFuel(world, city);
 
     /// <summary>
     /// The homes fill their stacks for the winter, and the city has too little wood for all of them. The logs that lie at a
     /// fire still burn then, or the city would have no bread for half of the year.
     /// </summary>
-    internal static bool HomesComeFirst(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > 0;
+    public static bool HomesComeFirst(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.LacksFuel(world, city);
 
     /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check. A tree has no fire.</summary>
     internal static void Feed(World world, Entity place)
@@ -45,6 +45,20 @@ public static class WorkFire
             GoodsLog.Use(world, Ownership.Of(world, place), Good.Wood, 1);
             world.Set(place, new Hearth(world.Now + kind.LogTicks));
         }
+    }
+
+    /// <summary>The logs that lie beside these fires.</summary>
+    internal static int Beside(World world, int city)
+    {
+        var (all, sum) = (world.All<Building>(), 0);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (IsNeeded(all[i].Component.Kind) && !world.Has<Site>(all[i].Entity) && Ownership.Of(world, all[i].Entity) == city)
+            {
+                sum += world.Get<Stock>(all[i].Entity).Held[Good.Wood];
+            }
+        }
+        return sum;
     }
 
     /// <summary>The wood that the city wants to have for these fires.</summary>
