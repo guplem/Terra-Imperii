@@ -5,7 +5,7 @@
   "building.BrickHouse@Egypt": "Villa",
   "to.Hut@Egypt": "to the house",
   "to.BrickHouse@Egypt": "to the villa",
-  "about.BrickHouse@Egypt": "A villa with a garden, for six people. It makes them happier than a small home.",
+  "about.BrickHouse@Egypt": "A villa with a garden, for six people.",
   "goes.Build.Hut@Egypt": "Goes to build a house",
   "goes.Build.BrickHouse@Egypt": "Goes to build a villa",
   "does.Build.Hut@Egypt": "Builds a house",

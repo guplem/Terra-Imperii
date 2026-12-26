@@ -345,7 +345,8 @@ internal sealed partial class Robot
         "busy" => direct.Progress is not null == (number != 0),
         // The work of the hands is so far, in hundredths.
         "work" => direct.Progress is { } part && part * 100 >= number,
-        "falls" => play.World.All<Falling>().Any(),
+        // Only the tree of the body counts, because the neighbors cut trees too.
+        "falls" => play.World.All<Falling>().Any(item => play.World.Get<Position>(item.Entity) is var tree && direct.Place.DistanceTo(new(tree.X / 1000f, tree.Z / 1000f)) < 5),
         _ => null,
     };
 

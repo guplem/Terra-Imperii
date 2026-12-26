@@ -119,12 +119,7 @@ internal sealed partial class SideNotes : Control
         else if (!_hasPauseLesson && !_play.IsMenuOpen && _play.Mode != Mode.Leading && _play.PausedWords == "paused")
         {
             // A menu and a led body stop the time too, but the player reads these words only here.
-            var seen = int.TryParse(Settings.Text("lessons", "pauses"), out var pauses) ? pauses : 0;
-            (_hasPauseLesson, _isPauseLesson) = (true, seen < PauseLessons);
-            if (_isPauseLesson)
-            {
-                Settings.Set("lessons", "pauses", $"{seen + 1}");
-            }
+            (_hasPauseLesson, _isPauseLesson) = (true, Lesson.Take("pauses", PauseLessons));
         }
         if (_play.Problem is { } problem)
         {

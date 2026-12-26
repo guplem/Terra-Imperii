@@ -30,8 +30,8 @@ until hands:Wood 5
 walk door:Store 0.5
 until offer:Put 5
 key E
+# The builders take logs from the store too, so its number says nothing.
 until hands:Wood:0 5
-expect stored:Wood:41
 
 # A pause works too. Esc gives the pause of before back, and the person goes on alone.
 key Esc

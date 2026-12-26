@@ -16,6 +16,11 @@ internal sealed partial class AskTable : VBoxContainer
 {
     private const float PictureSide = 22;
     private const float ChoiceSide = 34;
+    private const float SignSide = 15;
+    private const int BetweenColumns = 16;
+
+    /// <summary>The side of the tile with the plus.</summary>
+    public const float PlusSide = 28;
     private const ulong ShowsTheEnd = 3_000; // milliseconds
 
     private readonly PlayState _play;
@@ -31,7 +36,10 @@ internal sealed partial class AskTable : VBoxContainer
     private (AskRow Row, ulong Until)? _ended;
     private bool _isStopped;
     private Label? _number;
-    private Label? _wait;
+    private Control? _maker;
+    private Entity? _shownMaker;
+    private Tile? _plus;
+    private bool _canAsk;
 
     /// <param name="play">It gives the orders.</param>
     /// <param name="studio">It has the pictures.</param>
@@ -55,6 +63,10 @@ internal sealed partial class AskTable : VBoxContainer
     /// <summary>A line or the choices are open. They need the room of the bars above them.</summary>
     public bool IsWide => _isChoosing || _rows.Any(IsOpen);
 
+    /// <summary>The way to a new order. It stands beside the workers, so a place with no order needs no line for it.</summary>
+    public Tile Plus => _plus ??= TipLayer.For(
+        new Tile(EmptyTile.New, PlusSide, () => (_isChoosing, _open) = (!_isChoosing && _canAsk, null)) { Name = "AskNew" }, () => new(Texts["ask.new"], Texts["ask.new.help"]));
+
     public void Refresh()
     {
         if (_play is null)
@@ -63,14 +75,15 @@ internal sealed partial class AskTable : VBoxContainer
         }
         _rows = WithTheEnd(_play.AsksOf(_place));
         var open = _rows.FirstOrDefault(IsOpen);
-        var maker = open is null ? null : AskRows.Maker(_play.World, _place, open);
         var choices = AskRows.Choices(_play.World, _rows, _place);
-        _isChoosing &= choices.Count > 0;
-        var shape = $"{_isChoosing}|{maker}|{open?.Form}|{open?.Good}|{string.Join(',', _rows.Select(row => $"{row.Good}{row.IsBring}{row.Form == AskForm.Always}"))}|{(_isChoosing ? string.Join(',', choices) : choices.Count > 0)}";
+        _canAsk = choices.Count > 0;
+        _isChoosing &= _canAsk;
+        Plus.Visible = _canAsk;
+        var shape = $"{_isChoosing}|{open?.Form}|{open?.Good}|{string.Join(',', _rows.Select(row => $"{row.Good}{row.IsBring}{row.Form == AskForm.Always}"))}|{(_isChoosing ? string.Join(',', choices) : "")}";
         if (shape != _shape)
         {
             _shape = shape;
-            Build(open, maker, choices);
+            Build(open, choices);
         }
         foreach (var (row, meter) in _rows.Zip(_meters))
         {
@@ -81,12 +94,7 @@ internal sealed partial class AskTable : VBoxContainer
             return;
         }
         _number?.SetText($"{open.Amount}");
-        if (_wait is not null)
-        {
-            // An empty line keeps its room, so no button moves under the mouse when the materials come.
-            _wait.Text = open.Wait.Length > 0 ? open.Wait : " ";
-            _wait.AddThemeColorOverride("font_color", open.Meter.IsShort ? Style.Care : Style.SoftInk);
-        }
+        ShowMaker(AskRows.Maker(_play.World, _place, open));
         _price?.Set(AskRows.Price(_play.World, Texts, _place, open));
     }
 
@@ -105,52 +113,59 @@ internal sealed partial class AskTable : VBoxContainer
 
     private bool IsOpen(AskRow row) => _open == (row.Good, row.IsBring);
 
-    private void Build(AskRow? open, Entity? maker, IReadOnlyList<(Good Good, bool IsBring)> choices)
+    private void Build(AskRow? open, IReadOnlyList<(Good Good, bool IsBring)> choices)
     {
         Style.Clear(this);
         _meters.Clear();
-        (_price, _number, _wait) = (null, null, null);
+        (_price, _number, _maker) = (null, null, null);
+        Visible = _rows.Count > 0 || _isChoosing;
         if (_rows.Count > 0)
         {
-            AddChild(Style.Text(Texts["ask.title"], Style.Small, Style.SoftInk));
-        }
-        foreach (var row in _rows)
-        {
-            AddChild(Line(row));
-            if (row == open)
+            // The chosen one keeps its place too. Its choices stand below all of them.
+            var grid = Style.Quiet(new GridContainer { Columns = _rows.Count == 1 ? 1 : 2 });
+            grid.AddThemeConstantOverride("h_separation", BetweenColumns);
+            grid.AddThemeConstantOverride("v_separation", 0);
+            foreach (var row in _rows)
             {
-                AddChild(Inside(row, maker));
+                grid.AddChild(Line(row, row == open, grid.Columns == 1 ? _width : (_width - BetweenColumns) / 2));
             }
+            AddChild(grid);
         }
         if (_isChoosing)
         {
             AddChild(Choices(choices));
         }
-        else if (choices.Count > 0)
+        else if (open is not null)
         {
-            AddChild(Style.Row(
-                Style.Near,
-                new Tile(EmptyTile.New, ChoiceSide, () => (_isChoosing, _open) = (true, null))
-                {
-                    Name = "AskNew",
-                    Tip = () => new(Texts["ask.new"], Texts["ask.new.help"]),
-                },
-                Style.Text(Texts["ask.new"], Style.Small, Style.SoftInk)));
+            AddChild(Inside(open));
         }
     }
 
-    private HBoxContainer Line(AskRow row)
+    private PanelContainer Line(AskRow row, bool isOpen, float width)
     {
-        var head = Style.Row(Style.Near);
+        var head = Style.Quiet(new PanelContainer());
+        if (isOpen)
+        {
+            // The frame stands around the line and moves nothing in it.
+            var frame = Style.Box(Style.StoneLight, Style.Terracotta);
+            (frame.ExpandMarginLeft, frame.ExpandMarginRight) = (4, 4);
+            head.AddThemeStyleboxOverride("panel", frame);
+        }
+        else
+        {
+            head.AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
+        }
+        var parts = Style.Row(6);
+        head.AddChild(parts);
         head.Name = $"Ask{(row.IsBring ? "Bring" : "Make")}{row.Good}";
 
         // The hammer is work, and the two feet are a walk.
-        head.AddChild(new Glyph(row.IsBring ? Interface.Sign.Feet : Interface.Sign.Build, 15, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
-        head.AddChild(TopBar.Picture(_studio.Of(row.Good), PictureSide));
+        parts.AddChild(KindOf(row.IsBring));
+        parts.AddChild(TopBar.Picture(_studio.Of(row.Good), PictureSide));
         var meter = new Meter(row.Form == AskForm.Always ? new Glyph(Interface.Sign.Lock, 13, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null);
         _meters.Add(meter);
-        head.AddChild(meter);
-        head.CustomMinimumSize = new(_width, 0);
+        parts.AddChild(meter);
+        head.CustomMinimumSize = new(width, 0);
         head.MouseDefaultCursorShape = CursorShape.PointingHand;
         head.GuiInput += input =>
         {
@@ -163,8 +178,10 @@ internal sealed partial class AskTable : VBoxContainer
         return TipLayer.For(head, () => _rows.FirstOrDefault(now => now.Good == row.Good && now.IsBring == row.IsBring) is { } now ? new(now.Name, now.Wait.Length > 0 ? $"{now.Sentence}\n{now.Wait}" : now.Sentence) : new(""));
     }
 
-    // Below the line that is open: the number, the form, what it still costs, and what it waits for.
-    private VBoxContainer Inside(AskRow row, Entity? maker)
+    private static Glyph KindOf(bool isBring) => new(isBring ? Interface.Sign.Feet : Interface.Sign.Build, SignSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+
+    // Only the chosen order shows its number, its form and what it still costs. What it waits for is the "!" of its meter.
+    private VBoxContainer Inside(AskRow row)
     {
         AskRow Now() => _rows.FirstOrDefault(IsOpen) ?? row;
         void Step(int by) => _play.Ask(AskRows.Change(_place, Now(), Input.IsKeyPressed(Key.Shift) ? by * 5 : by));
@@ -187,19 +204,43 @@ internal sealed partial class AskTable : VBoxContainer
                 () => new(Texts[$"ask.form.{form}"], Texts[$"ask.form.{form}.help"])))], AskRows.Forms.TakeWhile(form => form != row.Form).Count()));
         }
         choices.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+
+
+        // The way to a remedy keeps its room, so "end" never moves under the mouse.
+        (_maker, _shownMaker) = (Style.Quiet(new Control { CustomMinimumSize = new(PlusSide, PlusSide) }), null);
+        choices.AddChild(_maker);
         choices.AddChild(Small("AskStop", new Glyph(Interface.Sign.Close, 14, Style.SoftInk), "ask.stop", () =>
         {
             _isStopped = true;
             _play.StopAsking(_place, Now());
         }));
-        _price = new GoodTable(_studio, _width);
-        _wait = Style.Text("", Style.Small);
-        var help = Style.Row(Style.Near, _wait);
+        if (row.IsBring)
+        {
+            return Style.Column(3, choices);
+        }
+
+        // The line keeps its height when all materials are here.
+        _price = new GoodTable(_studio, _width) { CustomMinimumSize = new(_width, PictureSide + 2) };
+        return Style.Column(3, choices, _price);
+    }
+
+    private void ShowMaker(Entity? maker)
+    {
+        if (_maker is null || maker == _shownMaker)
+        {
+            return;
+        }
+        _shownMaker = maker;
+        Style.Clear(_maker);
         if (maker is { } place)
         {
-            help.AddChild(new Tile(_studio.Of(_play.World.Get<Terra.Sim.Buildings.Building>(place)), () => _play.Show([place.Id]), ChoiceSide) { Name = "AskMaker", Tip = () => new(Texts["ask.maker"]) });
+            _maker.AddChild(new Tile(_studio.Of(_play.World.Get<Terra.Sim.Buildings.Building>(place)), () => _play.Show([place.Id]), PlusSide)
+            {
+                Name = "AskMaker",
+                Size = new(PlusSide, PlusSide),
+                Tip = () => new(Texts["ask.maker"]),
+            });
         }
-        return Style.Column(3, choices, _price, help);
     }
 
     private VBoxContainer Choices(IReadOnlyList<(Good Good, bool IsBring)> choices)
@@ -207,8 +248,8 @@ internal sealed partial class AskTable : VBoxContainer
         var parts = Style.Column(3);
         foreach (var group in choices.GroupBy(choice => choice.IsBring))
         {
-            parts.AddChild(Style.Text(Texts[group.Key ? "ask.bring" : "ask.make"], Style.Small, Style.SoftInk));
-            var tiles = new HFlowContainer { CustomMinimumSize = new(_width, 0) };
+            // The hammer is what people make here, and the two feet are what carriers bring.
+            var tiles = new HFlowContainer { CustomMinimumSize = new(_width - SignSide - Style.Near, 0) };
             Style.Quiet(tiles);
             foreach (var (good, isBring) in group)
             {
@@ -222,7 +263,7 @@ internal sealed partial class AskTable : VBoxContainer
                     },
                 });
             }
-            parts.AddChild(tiles);
+            parts.AddChild(Style.Row(Style.Near, KindOf(group.Key), tiles));
         }
         return parts;
     }

@@ -54,6 +54,9 @@ internal partial class MarblePlate : PanelContainer
     /// <summary>It is a list, so the words about a line stand beside the whole plate and hide no other line.</summary>
     public bool HasTipsBeside { get; init; }
 
+    /// <summary>It is the menu of buildings, so the words about a button stand right above it and are as wide as it is.</summary>
+    public bool HasWideTips { get; set; }
+
     /// <summary>A page of a menu lies higher over the world than a panel, and it has more room at its edge.</summary>
     public bool IsPage
     {
