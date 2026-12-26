@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.History;
 using Terra.Sim.Work;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Xunit;
 
@@ -96,5 +97,35 @@ public sealed class WorkFireTests
         Assert.True(WorkFire.LacksWood(town.World, fire));
         Assert.True(Storage.Offers(town.World, fire, Good.Wood));
         town.Until(() => town.Stored(homes[2], Good.Wood) > 0 || Hearth.IsLit(town.World, homes[2]), 1_500);
+    }
+
+    // Small villages froze: a clay pit that nobody waited for had its person, and the wood had only one cutter.
+    [Fact]
+    public void While_the_homes_lack_wood_for_the_winter_the_second_cutter_comes_before_the_clay_and_the_cold_oven()
+    {
+        var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Clay : Ground.Grass, zones: (_, r) => r > 50 ? (1, 50) : (0, 0));
+        town.Deposit(1, 1_000, Good.Clay);
+        for (var i = 0; i < 30; i++)
+        {
+            town.Tree(44 + (i % 6 * 2), 4 + (i / 6 * 2));
+        }
+        var camp = town.Building(BuildingType.ChoppingPlace, 40, 14);
+        var pit = town.Building(BuildingType.ClayPit, 20, 54);
+        var oven = town.Building(BuildingType.Oven, 6, 20, 0, Dough);
+        var store = town.Building(BuildingType.Store, 6, 40, 0, (Good.Bread, 60));
+        town.Run(2 * Calendar.TicksPerDay);
+        var home = town.Building(BuildingType.Hut, 20, 30);
+        for (var i = 0; i < 3; i++)
+        {
+            town.World.Set(town.Settler(18 + i, 38), new Resident(home.Id));
+        }
+        town.Run(20);
+        Assert.Equal((2, 0, 0), (Workers(camp), Workers(pit), Workers(oven)));
+
+        // With enough wood, each place gets its first person again.
+        town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 60))));
+        town.Until(() => Workers(pit) == 1, 200);
+
+        int Workers(Entity place) => HireSystem.Workers(town.World, place).Count;
     }
 }
