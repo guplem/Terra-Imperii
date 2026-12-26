@@ -69,6 +69,7 @@ internal sealed partial class CommandCard : MarblePlate
     {
         IsOpen = _play.Mode != Mode.Leading;
         var isMenu = _play.HasMenu;
+        HasWideTips = isMenu;
         if (isMenu)
         {
             // The city can forget the last building of the open page.
@@ -167,7 +168,7 @@ internal sealed partial class CommandCard : MarblePlate
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {
-            Goods = new([.. new[] { GoodLines.Recipe(_play.World, Texts, kind), GoodLines.Costs(Texts, kind, copies, missing, work) }.OfType<GoodLine>()]),
+            Goods = new([GoodLines.Offer(Texts, kind, copies, missing, work)]),
         };
     }
 }

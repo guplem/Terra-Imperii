@@ -132,7 +132,23 @@ internal sealed partial class GoodTable : Container
                     parts.Add(part);
                 }
             }
+            void Hammer()
+            {
+                if (line.Work.Length > 0)
+                {
+                    var work = Keep($"{row} work", () => Work(row));
+                    _work.Add(work.GetChild<Label>(1));
+                    parts.Add(work);
+                }
+            }
             Show(line.Signs, false);
+
+            // The work is a part of the price, so it stands before the arrow.
+            var isBefore = line.Into.Count > 0 || line.MakesWords;
+            if (isBefore)
+            {
+                Hammer();
+            }
             if (line.Into.Count > 0 || line.MakesWords)
             {
                 parts.Add(Keep($"{row} arrow", () => Style.Text("→", Style.Body, Style.SoftInk)));
@@ -144,11 +160,9 @@ internal sealed partial class GoodTable : Container
                 _words.Add(words);
                 parts.Add(words);
             }
-            if (line.Work.Length > 0)
+            if (!isBefore)
             {
-                var work = Keep($"{row} work", () => Work(row));
-                _work.Add(work.GetChild<Label>(1));
-                parts.Add(work);
+                Hammer();
             }
             _rows.Add((title, parts));
         }

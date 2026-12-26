@@ -22,13 +22,14 @@ public static class GoodLines
     /// <param name="each">What the price is for, such as "for each 2 m". It is empty for the whole thing.</param>
     /// <param name="work">The work in words, or nothing when nobody knows it.</param>
     /// <param name="parts">The parts of the work, for a tip.</param>
-    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "", string work = "", string parts = "") =>
-        new(texts["goods.costs"], [.. Used(cost).Select(good => missing[good] > 0
-            ? Of(texts, good, cost[good] - missing[good], cost[good], true)
+    /// <param name="time">The work as a number, such as "4.5 days". It stands beside the hammer in place of the words.</param>
+    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "", string work = "", string parts = "", string time = "") =>
+        new("", [.. Used(cost).Select(good => missing[good] > 0
+            ? new GoodSign(good, texts[$"good.{good}"], $"{cost[good] - missing[good]}/{cost[good]}", true)
             : Of(texts, good, cost[good]))])
         {
             Words = cost.Total == 0 && work.Length == 0 ? texts["goods.work"] : each,
-            Work = work,
+            Work = time.Length > 0 ? time : work,
             WorkMore = parts,
             Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
         };
@@ -48,7 +49,18 @@ public static class GoodLines
             missing,
             kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000],
             change is null ? WorkWords.From(texts, least) : WorkWords.About(texts, change),
-            WorkWords.Parts(texts, change ?? least));
+            WorkWords.Parts(texts, change ?? least),
+            change is null ? texts["work.from", WorkWords.Brief(texts, least.Total)] : WorkWords.Brief(texts, change.Total));
+    }
+
+    /// <summary>The price of a building of the menu, and behind an arrow what it makes: a good, or lessons.</summary>
+    public static GoodLine Offer(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
+    {
+        var price = Costs(texts, kind, copies, missing, change);
+        var made = kind.Recipe?.Out is { } good and not Good.None ? good : kind.Gathers;
+        return made != Good.None ? price with { Into = [new(made, texts[$"good.{made}"], "")], Name = $"{price.Name}. {texts["recipe.gathers", texts[$"good.{made}"]]}" }
+            : kind.Recipe is null ? price
+            : price with { Words = texts["goods.lessons"], MakesWords = true };
     }
 
     /// <summary>The work of a site, done and to go, or the true work of a ready building. It is null when nobody counted it.</summary>

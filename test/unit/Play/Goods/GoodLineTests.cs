@@ -37,12 +37,12 @@ public sealed class GoodLineTests
     public void A_price_shows_what_the_city_has_of_a_good_that_it_lacks()
     {
         var cost = Amounts.Of((Good.Wood, 12), (Good.Stone, 8));
-        Assert.Equal("Costs: Wood 12, Stone 8", Read(GoodLines.Costs(English, cost, Amounts.Empty)));
+        Assert.Equal(": Wood 12, Stone 8", Read(GoodLines.Costs(English, cost, Amounts.Empty)));
         var line = GoodLines.Costs(English, cost, Amounts.Of((Good.Stone, 6)));
-        Assert.Equal("Costs: Wood 12, !Stone 2 of 8", Read(line));
+        Assert.Equal(": Wood 12, !Stone 2/8", Read(line));
         Assert.Equal("Costs 12 logs and 8 stones. The city lacks 6 stones now. The site will wait.", line.Name);
-        Assert.Equal("Cuesta: Wood 12, !Stone 2 de 8", Read(GoodLines.Costs(Texts.Load("es"), cost, Amounts.Of((Good.Stone, 6)))));
-        Assert.Equal("Costs:  | only work", Read(GoodLines.Costs(English, Amounts.Empty, Amounts.Empty)));
+        Assert.Equal(": Wood 12, !Stone 2/8", Read(GoodLines.Costs(Texts.Load("es"), cost, Amounts.Of((Good.Stone, 6)))));
+        Assert.Equal(":  | only work", Read(GoodLines.Costs(English, Amounts.Empty, Amounts.Empty)));
     }
 
     [Theory]
@@ -53,6 +53,18 @@ public sealed class GoodLineTests
     [InlineData(BuildingType.Hut, "")]
     public void A_recipe_shows_what_goes_in_and_what_comes_out(BuildingType type, string signs) =>
         Assert.Equal(signs, Read(GoodLines.Recipe(World, English, Kind(type))));
+
+    // The menu shows one line: the price with its work, and then what comes out.
+    [Theory]
+    [InlineData(BuildingType.Bakery, ": Wood 6, Stone 8 > Bread")]
+    [InlineData(BuildingType.Hut, ": Wood 8")]
+    public void The_tip_of_the_menu_has_the_price_and_the_product_in_one_line(BuildingType type, string signs)
+    {
+        var offer = GoodLines.Offer(English, Kind(type), 1, Amounts.Empty);
+        Assert.Equal(signs, Read(offer));
+        Assert.StartsWith("from ", offer.Work, StringComparison.Ordinal);
+        Assert.EndsWith("lessons", Read(GoodLines.Offer(English, Kind(BuildingType.School), 1, Amounts.Empty)), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void A_workshop_shows_what_it_needs_makes_and_keeps_with_each_limit()
@@ -101,7 +113,7 @@ public sealed class GoodLineTests
     public void The_cost_of_a_bridge_says_for_which_length_it_is()
     {
         var line = GoodLines.Costs(English, Kind(BuildingType.Footbridge), 1, Amounts.Of((Good.Wood, 2)));
-        Assert.Equal(("Costs: !Wood 0 of 2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait. Work: from 1 hour for two people"), (Read(line), line.Name));
+        Assert.Equal((": !Wood 0/2 | for each 2 m", "Costs 2 logs for each 2 m. The city lacks 2 logs now. The site will wait. Work: from 1 hour for two people"), (Read(line), line.Name));
     }
 
     // The city has 20 stones, so "the city lacks 8" would be false.
@@ -145,7 +157,7 @@ public sealed class GoodLineTests
         Good[] goods = [Good.Wood, Good.Stone, Good.Grain, Good.StoneAxe, Good.Wool, Good.Clothes];
         var line = GoodLines.Costs(English, Amounts.Of([.. goods.Select(good => (good, 40))]), Amounts.Of((Good.StoneAxe, 40)));
         Assert.Equal(goods, line.Signs.Select(sign => sign.Good));
-        Assert.Equal("0 of 40", line.Signs[3].Number);
+        Assert.Equal("0/40", line.Signs[3].Number);
     }
 
     [Fact]

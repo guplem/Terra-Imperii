@@ -57,10 +57,10 @@ public sealed class WorkWordTests
         var line = GoodLines.Costs(English, Amounts.Of((Good.Wood, 8)), Amounts.Empty, work: WorkWords.About(English, work), parts: "x");
         Assert.Equal(("about 6 hours for two people", "x", ""), (line.Work, line.WorkMore, line.Words));
         Assert.Equal("Costs 8 logs. Work: about 6 hours for two people", line.Name);
-        Assert.Equal("from 3 hours for two people", GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Hut, default), 1, Amounts.Empty).Work);
+        Assert.Equal("from 3 hours", GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Hut, default), 1, Amounts.Empty).Work);
 
         // A canal takes no goods, so the work alone says it.
-        Assert.Equal(("", "less than an hour for two people"), (GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Canal, default), 1, Amounts.Empty) is var canal ? canal.Words : "", canal.Work));
+        Assert.Equal(("", "from 1 hour"), (GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Canal, default), 1, Amounts.Empty) is var canal ? canal.Words : "", canal.Work));
     }
 
     [Theory]

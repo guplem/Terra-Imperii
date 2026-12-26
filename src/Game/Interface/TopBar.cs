@@ -34,9 +34,10 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly GoodsPlate _goods;
     private readonly Label _date = Style.Text("", Style.Name, Style.Ink, true);
     private readonly SeasonBar _season = new();
-    private readonly Figure _people = new("00/00");
-    private readonly GrowthSigns _growth = new();
-    private readonly Figure _free = new("00");
+    private readonly BarSign _person = new(Sign.Person);
+    private readonly Figure _people = new("00");
+    private readonly BarSign _bed = new(Sign.Bed);
+    private readonly Figure _beds = new("00");
     private readonly Figure _idle = new("00");
     private readonly List<SlotButton> _speeds = [];
     private readonly Glyph _face = new(Sign.Happy, SignSide);
@@ -83,12 +84,19 @@ internal sealed partial class TopBar : HFlowContainer
         _state = CityState.Of(world);
         _goods.Refresh(_state);
 
-        // Only a problem has a color. Else the numbers would shout all the time.
-        _people.Say($"{_state.People}/{_state.Beds}", _state.Homes == Level.Good ? null : Style.Of(_state.Homes));
-        _growth.Show(Growth.Families(world));
+        // Only a problem has a color. Else the numbers would shout all the time. A bed that is missing shows at the beds. All
+        // else that keeps new families away shows at the people, and their tip says what it is.
+        var needs = Growth.Families(world);
+        var homes = _state.Homes == Level.Good && needs.Any(need => !need.IsMet && need.Part == GrowthPart.Beds) ? Level.Low : _state.Homes;
+        var isBedShort = homes != Level.Good;
+        var isAlone = needs.Any(need => !need.IsMet && need.Part != GrowthPart.Beds);
+        _person.Show(isAlone ? Style.Care : null, isAlone);
+        _people.Say($"{_state.People}");
+        _bed.Show(isBedShort ? Style.Of(homes) : null, isBedShort);
+        _beds.Say($"{_state.Beds}", isBedShort ? Style.Of(homes) : null);
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
-        _free.Say($"{CityWords.Free(world).Count}");
-        _idle.Say($"{CityWords.Idle(world).Count}");
+        var idle = CityWords.Idle(world).Count;
+        _idle.Say($"{idle}", idle == 0 ? Style.SoftInk : null);
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
         _knowledge!.IsActive = _play.IsKnowledgeOpen;
@@ -186,24 +194,22 @@ internal sealed partial class TopBar : HFlowContainer
     {
         var plate = new MarblePlate(0) { CustomMinimumSize = new(0, High) };
         var row = Style.Row(12);
-        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Person, SignSide, Style.TerracottaDark), _people), () =>
+        row.AddChild(TipLayer.For(Style.Row(12, Style.Row(3, _person, _people), Style.Row(3, _bed, _beds)), () =>
         {
             var world = _play.World;
             var adults = world.Ours<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && !world.Has<Leaving>(item.Entity));
-            return new(Texts["top.beds", _state.People, _state.Beds], GrowthWords.Inhabitants(Texts, adults, _state.People - adults), Texts["life.open"]) { Conditions = GrowthTip() };
+            return new(Texts["top.beds", _state.People, _state.Beds], $"{GrowthWords.Inhabitants(Texts, adults, _state.People - adults)}\n{Texts["free"]}: {CityWords.Free(world).Count}") { Conditions = GrowthTip() };
         }));
         Opens(_play, row.GetChild<Control>(0), LifePage.People).Name = "People";
-        row.AddChild(TipLayer.For(Style.Row(3, new Glyph(Sign.Free, SignSide, Style.TerracottaDark), _free), () => new(Texts["free"], Texts["free.help"])));
         var idle = new SlotButton(ButtonSide, "", _play.NextIdle, sign: Sign.Idle)
         {
             Tip = () => CityWords.Idle(_play.World).Count is var count and > 0
-                ? new(Texts["idle", count], Texts["idle.help"], Key: Texts.KeyOf(KeyActions.NextIdle))
+                ? new(Texts["idle", count], $"{Texts["idle.help"]}\n{Texts["free"]}: {Texts["free.help"]}", Key: Texts.KeyOf(KeyActions.NextIdle))
                 : new(Texts["idle.none"], Key: Texts.KeyOf(KeyActions.NextIdle)),
         };
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));
         plate.AddChild(row);
-        plate.AddChild(Hanging(_growth, 17));
         return plate;
     }
 
