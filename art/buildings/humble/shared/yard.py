@@ -1,30 +1,25 @@
-"""The ground that feet made bare, and the things that a family has before there is a potter or a smith."""
+"""The things on the ground, and what a family has before there is a potter or a smith."""
 
 import math
 
-from kit import furniture, palette as c
+from kit import palette as c
 
 from . import palette as p, sticks
 
 
-def bare_ground(b, points, z=0.02, pebbles=6, keep=()):
-    """A soft patch of earth. The pebbles stay away from the places in `keep`: (x, y, radius)."""
-    line = [tuple(q) for q in furniture._soft(points)]
+def field_stones(b, points, count=6, keep=()):
+    """Small stones on the ground inside the line `points`. They stay away from the places in `keep`: (x, y, radius).
+
+    There is no plate below them: the land draws the trodden earth around each building.
+    """
     r = b.rng
-    x, y = sum(q[0] for q in line) / len(line), sum(q[1] for q in line) / len(line)
-    tone, before = b.pick(c.EARTH, 0.0), None
-    for k, high in ((1.0, 0.004), (0.9, z), (0.45, z), (0.0, z)):  # a thin edge, so no line of shadow shows around it
-        now = [(x + (q[0] - x) * k * r.uniform(0.98, 1.02), y + (q[1] - y) * k * r.uniform(0.98, 1.02), high) for q in line]
-        for i in range(len(line) if before else 0):
-            j = (i + 1) % len(line)
-            b.face([before[i], before[j], now[j], now[i]] if k else [before[i], before[j], (x, y, z)], b.pick(tone, 0.008))
-        before = now
-    for _ in range(pebbles * 4):
-        q, k, size = r.choice(line), r.uniform(0.55, 0.97), r.uniform(0.08, 0.17)
+    x, y = sum(q[0] for q in points) / len(points), sum(q[1] for q in points) / len(points)
+    for _ in range(count * 4):
+        q, k, size = r.choice(points), r.uniform(0.55, 0.97), r.uniform(0.08, 0.17)
         spot = (x + (q[0] - x) * k, y + (q[1] - y) * k)
-        if pebbles and all(math.dist(spot, one[:2]) > one[2] for one in keep):
+        if count and all(math.dist(spot, one[:2]) > one[2] for one in keep):
             b.lump(*spot, 0, (size, size, size * 0.6), p.FIELD_STONE, sides=5, small=True)
-            pebbles -= 1
+            count -= 1
 
 
 def hole(part, x, y, size=0.24):

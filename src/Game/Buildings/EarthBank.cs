@@ -17,8 +17,9 @@ internal static class EarthBank
     /// <summary>The bank goes so far out for each metre that it goes down.</summary>
     private const float Lean = 0.75f;
 
-    private static readonly Color Top = new("d3ab6d");
-    private static readonly Color Foot = new("a98450");
+    // The tones of the trodden earth around it, so no edge shows.
+    private static readonly Color Top = new("b98f62");
+    private static readonly Color Foot = new("a07a4e");
 
     /// <summary>The bank in the space of the site, whose height is the floor.</summary>
     public static ArrayMesh Of(LandView land, Transform3D site, Rect2 ground)

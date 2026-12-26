@@ -46,7 +46,7 @@ def _site(parts):
 
 
 def _ground(b):
-    yard.bare_ground(b, [(-2.6, -2.3), (-0.6, -2.85), (1.6, -2.7), (2.8, -1.6), (2.85, 1.4), (2.4, 2.75), (0, 2.8), (-2.6, 2.75), (-2.85, 0.3)], 0.02, 5, keep=[(1.7, 1.55, 1.3), (-1.2, -1.2, 1.0), (1.5, -1.2, 1.1), (-0.2, -2.3, 0.6)])
+    yard.field_stones(b, [(-2.6, -2.3), (-0.6, -2.85), (1.6, -2.7), (2.8, -1.6), (2.85, 1.4), (2.4, 2.75), (0, 2.8), (-2.6, 2.75), (-2.85, 0.3)], 5, keep=[(1.7, 1.55, 1.3), (-1.2, -1.2, 1.0), (1.5, -1.2, 1.1), (-0.2, -2.3, 0.6)])
 
 
 def _z(y):
@@ -79,7 +79,7 @@ def _leaves(part):
             x = X0 - 0.35 + (k + 0.5) * wide + r.uniform(-0.05, 0.05) + (0.12 if row % 2 else -0.05)
             half = wide * r.uniform(0.52, 0.62)
             a, b = low + r.uniform(-0.06, 0.1), high
-            lift = 0.045 + 0.012 * (k % 2)
+            lift = 0.045 + 0.022 * (k % 2) + 0.007 * (row % 2)
             shade = part.pick(c.BARK if r.random() < 0.6 else c.WOOD, 0.06)
             # Bark is bent as it was around the trunk.
             rings = [[(x + u * half, y, _z(y) + lift * (1.5 if y == a else 1) + bend) for u, bend in ((-1, 0.0), (0, 0.07), (1, 0.0), (0.0, 0.03))] for y in (a, b)]

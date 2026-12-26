@@ -41,13 +41,14 @@ def _site(parts):
     for part in (two, three):
         _ground(part)
         _ring(part)
-    two.lump(-1.4, 1.1, 0, (0.9, 0.8, 0.35), c.EARTH, sides=8)
-    sticks.stones(two, [(1.35, -1.2), (1.65, -0.9), (1.3, 1.3)], 0.36)
+    for part in (two, three):
+        part.lump(-1.4, 1.1, 0, (0.9, 0.8, 0.35), c.EARTH, sides=8)
+        sticks.stones(part, [(1.35, -1.2), (1.65, -0.9), (1.3, 1.3)], 0.36)
     _posts(three)
 
 
 def _ground(b):
-    yard.bare_ground(b, [(-1.9, -1.8), (0, -2.1), (1.9, -1.8), (2.1, 0), (1.8, 1.8), (0, 2.05), (-1.85, 1.8), (-2.1, 0)], 0.03, 0)
+    yard.field_stones(b, [(-1.9, -1.8), (0, -2.1), (1.9, -1.8), (2.1, 0), (1.8, 1.8), (0, 2.05), (-1.85, 1.8), (-2.1, 0)], 0)
 
 
 def _ring(b):
