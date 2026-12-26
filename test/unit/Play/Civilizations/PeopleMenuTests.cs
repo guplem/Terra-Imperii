@@ -33,6 +33,23 @@ public sealed class PeopleMenuTests
         Assert.Equal(BuildMenu.Pages.Take(3).Select(page => page.Entries), Enumerable.Range(0, 3).Select(page => BuildMenu.PageOf(roman, page).Entries));
     }
 
+    // The menu shows these in a pale color, with one line about the red ground.
+    [Fact]
+    public void An_oven_waits_for_the_first_clay_and_never_for_stone()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 10, 10);
+        Good? Lacks(BuildingType type) => BuildMenu.LacksMaterial(town.World, new(type));
+        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.Well)));
+
+        // A trade can bring it too.
+        town.World.Set(store, new Stock(Amounts.Of((Good.Clay, 1))));
+        Assert.Null(Lacks(BuildingType.Oven));
+        town.World.Set(store, Stock.Empty);
+        town.Building(BuildingType.ClayPit, 30, 30);
+        Assert.Null(Lacks(BuildingType.Oven));
+    }
+
     [Fact]
     public void The_menu_has_no_empty_page()
     {
