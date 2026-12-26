@@ -25,9 +25,9 @@ public sealed class ZoneTests
     {
         var bad = AllLands().AsParallel().AsOrdered().Select(item =>
         {
-            var steps = Steps(item.World.All<Land>().Single().Component);
+            var steps = Lands.Steps(item.World.All<Land>().Single().Component);
             var walks = item.World.All<Deposit>().Where(zone => zone.Component.Good == Good.Stone)
-                .Select(zone => Fits(item.World, zone.Component.Zone, steps).Select(place => steps[place.Entrance.C, place.Entrance.R]).DefaultIfEmpty(0).Min())
+                .Select(zone => Lands.Fits(item.World, BuildingType.Quarry, zone.Component.Zone, steps).Select(place => steps[place.Entrance.C, place.Entrance.R]).DefaultIfEmpty(0).Min())
                 .Where(walk => walk > 0).ToArray();
             return walks.Length >= 3 && walks.Min() <= ShortWalk ? "" : $"{item.Name}: {string.Join(", ", walks)}";
         });
@@ -40,7 +40,7 @@ public sealed class ZoneTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var land = Lands.Of(seed);
-            var zones = Lands.World(seed).All<Deposit>().Select(item => item.Component).OrderBy(zone => Digging.Apart(zone.Heart, land.Start)).ToArray();
+            var zones = Lands.World(seed).All<Deposit>().Select(item => item.Component).Where(zone => zone.Good == Good.Stone).OrderBy(zone => Digging.Apart(zone.Heart, land.Start)).ToArray();
             Assert.All(zones.Skip(1), far =>
             {
                 Assert.True(far.Whole > 2 * zones[0].Whole);
@@ -56,7 +56,7 @@ public sealed class ZoneTests
         for (ulong seed = 1; seed <= 20; seed++)
         {
             var land = Lands.Of(seed);
-            foreach (var zone in Lands.World(seed).All<Deposit>().Select(item => item.Component))
+            foreach (var zone in Lands.World(seed).All<Deposit>().Select(item => item.Component).Where(zone => zone.Good == Good.Stone))
             {
                 var corners = Lands.Corners(land).Select(at => new Position(at.C * Land.CellSize, at.R * Land.CellSize))
                     .Where(at => land.ZoneAt(at.X, at.Z) == zone.Zone).ToArray();
@@ -89,11 +89,11 @@ public sealed class ZoneTests
         Assert.Equal(plenty.Units, Of(Materials.Endless).Units);
     }
 
-    // Clay is only a row here. A good of the game stands for it, and its people dig it in the building of the quarry.
+    // The next material is only a row here. A good of the game stands for it, and its people dig it in the building of the quarry.
     [Fact]
     public void The_land_and_the_digging_need_only_a_row_for_a_second_material()
     {
-        var clay = new MaterialKind
+        var salt = new MaterialKind
         {
             Good = Good.Flour,
             Ground = Ground.Sand,
@@ -101,57 +101,28 @@ public sealed class ZoneTests
             Zones = [new(500, 150, 80, 40), new(900, 300, 100, 40)],
             Yield = 400,
         };
-        var potters = (Civilization)210;
-        PeopleKinds.Add(potters, new(
+        var diggers = (Civilization)210;
+        PeopleKinds.Add(diggers, new(
             new()
             {
                 { BuildingType.Quarry, shared => shared with { Recipes = [shared.Recipe! with { Out = Good.Flour }] } },
                 BuildingType.Store,
             },
-            ["Clay Field"], []));
+            ["Salt Field"], []));
         var world = new World(5, []);
-        LandGenerator.Fill(world, 5, kinds: [.. MaterialKinds.All, clay]);
-        Culture.Settle(world, potters);
+        LandGenerator.Fill(world, 5, kinds: [MaterialKinds.Stone, salt]);
+        Culture.Settle(world, diggers);
         var land = world.All<Land>().Single().Component;
         var zones = world.All<Deposit>().Select(item => item.Component).ToLookup(zone => zone.Good);
         Assert.Equal((4, 2), (zones[Good.Stone].Count(), zones[Good.Flour].Count()));
         Assert.All(zones[Good.Flour], zone => Assert.InRange(land.FreshWaterDistance(zone.Heart.X, zone.Heart.Z), 8_000, 40_000));
 
-        var steps = Steps(land);
-        var pit = Fits(world, zones[Good.Flour].First().Zone, steps, potters).First();
-        Assert.Empty(Fits(world, zones[Good.Stone].First().Zone, steps, potters));
-        Assert.Empty(Fits(world, zones[Good.Flour].First().Zone, steps));
+        var steps = Lands.Steps(land);
+        var pit = Lands.Fits(world, BuildingType.Quarry, zones[Good.Flour].First().Zone, steps, diggers).First();
+        Assert.Empty(Lands.Fits(world, BuildingType.Quarry, zones[Good.Stone].First().Zone, steps, diggers));
+        Assert.Empty(Lands.Fits(world, BuildingType.Quarry, zones[Good.Flour].First().Zone, steps));
         var left = zones[Good.Flour].First().Left;
         Assert.Equal(3, Digging.Take(world, pit, 3));
         Assert.Equal(left - 3, Digging.Under(world, pit)!.Value.Deposit.Left);
-    }
-
-    // Where a quarry fits in the zone, and people can walk to its door.
-    private static IEnumerable<Building> Fits(World world, int zone, int[,] steps, Civilization people = Civilization.Rome)
-    {
-        var land = world.All<Land>().Single().Component;
-        return Lands.Corners(land).Where(at => at.C % 2 == 0 && at.R % 2 == 0 && land.ZoneAt(at.C * Land.CellSize, at.R * Land.CellSize) == zone)
-            .Select(at => new Building(BuildingType.Quarry, at.C - 3, at.R - 2, 0) { Builders = people })
-            .Where(place => Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && steps[place.Entrance.C, place.Entrance.R] > 0);
-    }
-
-    // The straight steps from the start to each cell, or 0.
-    private static int[,] Steps(Land land)
-    {
-        var steps = new int[land.Columns, land.Rows];
-        var open = new Queue<(int C, int R)>([(land.Start.X / Land.CellSize, land.Start.Z / Land.CellSize)]);
-        steps[open.Peek().C, open.Peek().R] = 1;
-        while (open.TryDequeue(out var at))
-        {
-            foreach (var (c, r) in ((int C, int R)[])[(at.C + 1, at.R), (at.C - 1, at.R), (at.C, at.R + 1), (at.C, at.R - 1)])
-            {
-                if (land.StepCost(c, r) > 0 && steps[c, r] == 0)
-                {
-                    steps[c, r] = steps[at.C, at.R] + 1;
-                    open.Enqueue((c, r));
-                }
-            }
-        }
-        return steps;
     }
 }
