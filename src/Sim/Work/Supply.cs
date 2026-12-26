@@ -92,8 +92,7 @@ public static class Supply
     {
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
-        _ => (2 * Culture.PeopleOf(world, city).MostCost(good))
-            + Ownership.All<Building>(world, city).Sum(item => item.Component.Role == Role.Stable ? item.Component.Kind.Fodder[good] : 0),
+        _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
     };
 
     // The wood of one winter. It is not a wish of the player, because people die without it.
@@ -256,5 +255,19 @@ public static class Supply
             }
         }
         return hasStore && coming + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0) >= room;
+    }
+
+    private static int Fodder(World world, int city, Good good)
+    {
+        // The board asks this often, so there is no new memory here.
+        var (all, sum) = (world.All<Building>(), 0);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].Component.Role == Role.Stable && Ownership.Of(world, all[i].Entity) == city)
+            {
+                sum += all[i].Component.Kind.Fodder[good];
+            }
+        }
+        return sum;
     }
 }

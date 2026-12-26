@@ -20,15 +20,19 @@ public sealed class TransportSystem(Ways ways) : ISystem
     // In millimetres of a tick. People push a cart out of the way of a new wall.
     private const int Push = 100;
 
+    // The yard of each carrier, for the building of the last tick. It only saves new memory.
+    private readonly Dictionary<int, (Building Home, Yard Yard)> _yards = [];
+
     public void Tick(World world)
     {
         if (world.Now % Interval == 0)
         {
             foreach (var city in Ownership.Cities(world))
             {
+                var buildings = Ownership.All<Building>(world, city);
                 foreach (var type in Culture.PeopleOf(world, city).Carriers)
                 {
-                    Settle(world, city, type);
+                    Settle(world, city, type, buildings);
                 }
             }
         }
@@ -60,7 +64,7 @@ public sealed class TransportSystem(Ways ways) : ISystem
     private bool Tend(World world, Entity entity, Carrier carrier, Beast beast)
     {
         var wheels = world.Get<Position>(entity);
-        if (carrier.Leader != 0 || Yard.Of(world, carrier) is not { } yard || !yard.IsFree(world, ways.For(carrier.Kind.Travel)))
+        if (carrier.Leader != 0 || YardOf(world, entity, carrier) is not { } yard || !yard.IsFree(world, ways.For(carrier.Kind.Travel)))
         {
             if (beast.Away > 0)
             {
@@ -96,6 +100,19 @@ public sealed class TransportSystem(Ways ways) : ISystem
         return true;
     }
 
+    private Yard? YardOf(World world, Entity entity, Carrier carrier)
+    {
+        if (carrier.Kind.Stall is null || !world.TryGet<Building>(new(carrier.Home), out var home) || world.Has<Demolition>(new(carrier.Home)))
+        {
+            return null;
+        }
+        if (!_yards.TryGetValue(entity.Id, out var known) || !ReferenceEquals(known.Home, home))
+        {
+            _yards[entity.Id] = known = (home, Yard.Of(home, carrier.Kind)!);
+        }
+        return known.Yard;
+    }
+
     private static Position Toward(Position from, Position to) => Reach.Near(from, to, Push) ? to : Hitch.Toward(from, to, Push);
 
     private static bool IsCalled(World world, Entity carrier)
@@ -112,11 +129,11 @@ public sealed class TransportSystem(Ways ways) : ISystem
     }
 
     // Each ready building of the row has one. A carrier whose home is gone is the first choice.
-    private void Settle(World world, int city, CarrierType type)
+    private void Settle(World world, int city, CarrierType type, IReadOnlyList<(Entity Entity, Building Component)> buildings)
     {
         var kind = CarrierKinds.Of(type);
         var own = Ownership.All<Carrier>(world, city);
-        foreach (var (entity, building) in Ownership.All<Building>(world, city))
+        foreach (var (entity, building) in buildings)
         {
             if (building.Role != kind.Rest || !Storage.IsReady(world, entity) || HasOne(own, type, entity))
             {

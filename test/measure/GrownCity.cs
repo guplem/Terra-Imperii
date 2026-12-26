@@ -32,7 +32,7 @@ internal static class GrownCity
     [
         (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
         (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
-        (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
+        (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60), (BuildingType.Stable, 150),
     ];
 
     /// <summary>With 3, each third building stands at its own angle. With 0, all look straight to one side.</summary>
