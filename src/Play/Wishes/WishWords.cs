@@ -10,15 +10,6 @@ public static class WishWords
     /// <summary>Such as "Water near home".</summary>
     public static string Title(Texts texts, Wish wish) => wish is AchievementWish achievement ? achievement.Line.Name : texts[$"wish.{Build(wish)}"];
 
-    /// <summary>One short line: who asks for it, or how far the city is.</summary>
-    public static string Line(World world, Texts texts, Wish wish) => wish switch
-    {
-        AchievementWish { Line: { State.Length: > 0 } line } => line.State,
-        AchievementWish { Line: var line } => line.Text,
-        PeopleWish people => texts["wish.homes", people.Waiting(world)],
-        _ => "",
-    };
-
     /// <summary>What it is, why, and what the player can do.</summary>
     public static string Words(World world, Texts texts, Wish wish)
     {

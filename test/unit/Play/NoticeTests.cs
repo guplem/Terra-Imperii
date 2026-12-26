@@ -42,7 +42,7 @@ public sealed class NoticeTests
     }
 
     [Fact]
-    public void Good_news_goes_away_soon_and_a_loss_stays_longer()
+    public void Good_news_stays_one_day_and_a_loss_five_minutes()
     {
         _town.Person(20, 20);
         var child = _town.Person(22, 20, 0);
@@ -50,9 +50,9 @@ public sealed class NoticeTests
         Tell(NoticeKind.Birth, Severity.Info, 1, Settlers.Day);
         Tell(NoticeKind.FamilyLeft, Severity.Warning, 4, Settlers.Day);
         Assert.Equal(["4 people left the city", $"A boy was born: {PersonWords.Name(World, English, child.Id)}"], Lines());
-        _town.WaitUntil(1_300);
-        Assert.Equal(["4 people left the city"], Lines());
         _town.WaitUntil(3_100);
+        Assert.Equal([$"A boy was born: {PersonWords.Name(World, English, child.Id)}"], Lines());
+        _town.WaitUntil(Settlers.Day + 10);
         Assert.Empty(Lines());
 
         string[] Lines() => [.. CityWords.AllNotices(World, English).Select(notice => notice.Text)];

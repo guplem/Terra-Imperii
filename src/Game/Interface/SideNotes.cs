@@ -2,8 +2,18 @@ using Godot;
 using Terra.Game.Audio;
 using Terra.Game.Play;
 using Terra.Game.Shell;
+using Terra.Game.People;
+using Terra.Play.Build;
+using Terra.Play.Diplomacy;
 using Terra.Play.Panels;
+using Terra.Play.Stories;
 using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Lives;
 using Terra.Sim.Notices;
 using Notice = Terra.Play.Words.Notice;
 
@@ -17,8 +27,17 @@ internal sealed partial class SideNotes : Control
     private const float Around = 10;
     private float _pageEnd;
     private const float LeastTop = 62;
+    private const float FlagSize = 24;
+    private const float PictureSize = 28;
+    private const float FaceSize = 30;
+
+    // The corner of "Build" and some air.
+    private const float CornerHigh = 130;
+
+    private const int PauseLessons = 3;
 
     private readonly PlayState _play;
+    private readonly IconStudio _studio;
     private readonly MarblePlate _hint = new(12);
     private readonly WishPlate _wishes;
     private readonly SlotButton _open;
@@ -27,6 +46,8 @@ internal sealed partial class SideNotes : Control
     private readonly WordStrip _said = new(17, true);
     private string? _shownHint;
     private string _shownPause = "";
+    private bool _hasPauseLesson;
+    private bool _isPauseLesson;
     private readonly GoalList _goals = new();
     private readonly NoticeList _list = new();
     private Label? _words;
@@ -36,7 +57,8 @@ internal sealed partial class SideNotes : Control
     public SideNotes(PlayState play, IconStudio studio)
     {
         _play = play;
-        _notices = new(play.Texts, play.Help);
+        _notices = new(play.Texts, play.Help, PictureOf);
+        _studio = studio;
         _wishes = new(play, studio);
         _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
         {
@@ -70,6 +92,9 @@ internal sealed partial class SideNotes : Control
     // A led body stands still in a pause, so the words must not promise orders.
     private string PauseText => Texts[_play.Mode == Mode.Leading ? "paused.leading" : _play.PausedWords];
 
+    // The gold button says that the time stands still. The words are only a lesson for the first pauses of a player.
+    private bool TellsPause => _play.Mode == Mode.Leading || _play.PausedWords != "paused" || _isPauseLesson;
+
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
@@ -87,18 +112,32 @@ internal sealed partial class SideNotes : Control
 
         // A closed plate leaves a small button, so the choice is not for ever.
         _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals;
+        if (!_play.Clock.IsPaused)
+        {
+            _hasPauseLesson = _isPauseLesson = false;
+        }
+        else if (!_hasPauseLesson && !_play.IsMenuOpen && _play.Mode != Mode.Leading && _play.PausedWords == "paused")
+        {
+            // A menu and a led body stop the time too, but the player reads these words only here.
+            var seen = int.TryParse(Settings.Text("lessons", "pauses"), out var pauses) ? pauses : 0;
+            (_hasPauseLesson, _isPauseLesson) = (true, seen < PauseLessons);
+            if (_isPauseLesson)
+            {
+                Settings.Set("lessons", "pauses", $"{seen + 1}");
+            }
+        }
         if (_play.Problem is { } problem)
         {
             _fade?.Kill();
             (_said.Text, _said.Modulate) = (problem, Colors.White);
         }
-        else if (_play.Clock.IsPaused && !_play.IsMenuOpen && (_said.Text.Length == 0 || (IsPauseText && _said.Text != PauseText)))
+        else if (_play.Clock.IsPaused && !_play.IsMenuOpen && TellsPause && (_said.Text.Length == 0 || (IsPauseText && _said.Text != PauseText)))
         {
             _fade?.Kill();
             _said.Modulate = Colors.White;
             _said.Text = _shownPause = PauseText;
         }
-        else if ((!_play.Clock.IsPaused || _play.IsMenuOpen) && IsPauseText)
+        else if ((!_play.Clock.IsPaused || _play.IsMenuOpen || !TellsPause) && IsPauseText)
         {
             _said.Text = "";
             if (!_play.Clock.IsPaused)
@@ -195,8 +234,31 @@ internal sealed partial class SideNotes : Control
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
         Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
-        _notices.Show(all, CityWords.MostNotices, Size.X - Side - Around - pageEnd, count => Texts["notice.more", count]);
+        _notices.Show(NoticeBoard.Of(all), CityWords.MostNotices, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
+    }
+
+    // A face, a flag or a house says more than a sign.
+    private Control? PictureOf(Notice notice)
+    {
+        var (world, thing) = (_play.World, new Entity(notice.Target));
+        if (notice.Key is "notice.MessengerWaits" or "notice.messenger-comes")
+        {
+            return new FlagSign(NeighborNews.FlagOf(world, Ownership.Of(world, thing)), FlagSize);
+        }
+        if (notice.City is { } city)
+        {
+            return new FlagSign(NeighborNews.FlagOf(world, city), FlagSize);
+        }
+        if (notice.Key is "notice.FamilyCame")
+        {
+            return TopBar.Picture(_studio.Of(new Design(Culture.PeopleOf(world).First(Role.Home))), PictureSize);
+        }
+        if (notice.Key is "notice.Birth" or StoryNews.Key && world.TryGet<Citizen>(thing, out var citizen))
+        {
+            return Style.Quiet(new Tile(_studio.Of(notice.Target, Looks.Of(world, notice.Target, citizen.Sex == Sex.Male, Body.Age(citizen, world.Now), Looks.IsWarm(world, notice.Target))), side: FaceSize));
+        }
+        return world.TryGet<Grave>(thing, out var grave) && notice.IsNews && notice.Severity == Severity.Info ? TopBar.Picture(_studio.Of(grave), PictureSize) : null;
     }
 
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
