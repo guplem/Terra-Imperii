@@ -53,3 +53,9 @@
 | Before | After |
 | --- | --- |
 | ![A quarry keeps the color of its rock, before](a-quarry-keeps-the-color-of-its-rock-my4wiowu-before.webp) | ![A quarry keeps the color of its rock, after](a-quarry-keeps-the-color-of-its-rock-my4wiowu.webp) |
+
+**The first huts on a slope**
+
+| Before | After |
+| --- | --- |
+| ![The first huts on a slope, before](the-first-huts-on-a-slope-my4wiu1k-before.webp) | ![The first huts on a slope, after](the-first-huts-on-a-slope-my4wiu1k.webp) |
