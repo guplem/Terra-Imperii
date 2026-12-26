@@ -16,9 +16,8 @@ internal sealed partial class GroupSign : Control
     private const float Air = 3;
 
     private readonly IconStudio _studio;
-    private readonly Texture2D? _own;
+    private readonly Texture2D _own;
     private readonly TextureRect _picture;
-    private readonly Glyph? _glyph;
     private readonly Glyph _badge;
     private Good _short;
 
@@ -30,7 +29,7 @@ internal sealed partial class GroupSign : Control
     public GroupSign(IconStudio studio, BarGroup group)
         : this(studio, group switch
         {
-            BarGroup.Food => null,
+            BarGroup.Food => studio.OfFood(),
             BarGroup.Wood => studio.Of(Good.Wood),
             BarGroup.Stone => studio.Of(Good.Stone),
             BarGroup.Tools => studio.OfTools(),
@@ -41,25 +40,20 @@ internal sealed partial class GroupSign : Control
     }
 
     /// <param name="studio">It has the pictures.</param>
-    /// <param name="own">The picture of the group, or null for the bowl of the food.</param>
-    public GroupSign(IconStudio studio, Texture2D? own)
+    /// <param name="own">The picture of the group, or of a good that the player pinned.</param>
+    public GroupSign(IconStudio studio, Texture2D own)
     {
         (_studio, _own) = (studio, own);
         Style.Quiet(this);
         CustomMinimumSize = new(Side, Side);
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _picture = TopBar.Picture(own ?? new ImageTexture(), Side);
+        _picture = TopBar.Picture(own, Side);
         _picture.Size = new(Side, Side);
         AddChild(_picture);
-        if (own is not null && own == studio?.OfMaterials())
+        if (own is not null && (own == studio?.OfMaterials() || own == studio?.OfFood()))
         {
-            // The crate has air around its things, so it needs more room to look as large as a log.
+            // The crate and the basket have air around their things, so they need more room to look as large as a log.
             (_picture.Position, _picture.Size) = (Vector2.One * -Air, Vector2.One * (Side + (2 * Air)));
-        }
-        if (own is null)
-        {
-            AddChild(_glyph = new Glyph(Sign.Food, TopBar.SignSide) { Size = new(TopBar.SignSide, TopBar.SignSide), Position = Vector2.One * (Side - TopBar.SignSide) / 2 });
-            _picture.Visible = false;
         }
         AddChild(_badge = new Glyph(Sign.Warning, BadgeSide, Style.Care) { Size = new(BadgeSide, BadgeSide), Position = new(Side - BadgeSide + 3, Side - BadgeSide + 2), Visible = false });
     }
@@ -68,19 +62,16 @@ internal sealed partial class GroupSign : Control
     public void Mark(bool isShort) => _badge.Visible = isShort;
 
     /// <param name="shortOne">The good that is short, or none.</param>
-    /// <param name="level">The state of the whole group. The bowl of the food has its color.</param>
+    /// <param name="level">The state of the whole group. The food can be short with no single good to name.</param>
     public void Show(Good shortOne, Level level = Level.Good)
     {
-        _glyph?.Color = Style.Of(level);
+        _badge.Visible = shortOne != Good.None || level != Level.Good;
         if (_short == shortOne)
         {
             return;
         }
         _short = shortOne;
         var isShort = shortOne != Good.None;
-        _badge.Visible = isShort;
-        _glyph?.Visible = !isShort;
-        _picture.Visible = isShort || _own is not null;
         _picture.Texture = isShort ? _studio.Of(shortOne) : _own;
     }
 }

@@ -86,6 +86,15 @@ public static class CityWords
     public static string Days(Texts texts, int hundredths) =>
         hundredths >= 1_000 ? $"{hundredths / 100}" : $"{hundredths / 100}{texts["decimal"]}{hundredths / 10 % 10}";
 
+    /// <summary>
+    /// How long something lasts, for one look: "7 days", and "14 hours" when it is less than a day. It never says more
+    /// than there is. The tip has the exact number.
+    /// </summary>
+    public static string WholeDays(Texts texts, int hundredths) =>
+        hundredths >= 200 ? texts["top.days", hundredths / 100]
+        : hundredths >= 100 ? texts["top.day"]
+        : texts["top.hours", hundredths * 24 / 100];
+
     /// <summary>What the player should know, the most important first. It is never more than three lines.</summary>
     public static IReadOnlyList<Notice> Notices(World world, Texts texts) => [.. AllNotices(world, texts).Take(MostNotices)];
 

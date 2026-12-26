@@ -69,6 +69,8 @@
   "fire.later": "It comes in autumn",
   "state.home-empty": "Empty: it waits for a family",
   "top.days": "{0} days",
+  "top.day": "1 day",
+  "top.hours": "{0} hours",
   "top.food": "Food for {0} days",
   "top.food.help": "It counts the bread, the grain and what people already ate. With less than three and a half days, no new family comes. With less than 2.8 days, no child is born. The triangle beside it compares with yesterday.",
   "top.fuel": "Wood for {0} days of winter",

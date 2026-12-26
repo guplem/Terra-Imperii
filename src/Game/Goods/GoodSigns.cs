@@ -82,6 +82,30 @@ internal static partial class GoodSigns
         Bar(sculpt, new(-0.25f, 0.45f, 0.05f), new(0.25f, 0.45f, 0.05f), 0.034f, Rope);
     }
 
+    /// <summary>A flat basket with a loaf, a fig and greens: food of all kinds.</summary>
+    public static void FoodBasket(Sculpt sculpt)
+    {
+        var (straw, dark, crust, cut) = (new Color("d2a052"), new Color("8a5a26"), new Color("c97f34"), new Color("f7dda4"));
+        for (var i = 0; i < 4; i++)
+        {
+            var (low, high) = (0.32f + (i * 0.05f), 0.36f + (i * 0.05f));
+            sculpt.Tube(new(0, i * 0.085f, 0), new(0, (i + 1) * 0.085f, 0), low, high, 20, dark, straw.Lightened(i % 2 == 0 ? 0.12f : 0));
+        }
+        GoodMeshes.Disc(sculpt, new(0, 0.3f, 0), Vector3.Up, 0.48f, 20, dark.Darkened(0.3f), dark);
+        void Round(Vector3 at, Vector3 half, Color low, Color high) =>
+            sculpt.Lump(Front * at, half, 2, 0, 4, (_, normal) => (low.Lerp(high, Mathf.Clamp(0.4f + (normal.Dot(Front * new Vector3(-0.35f, 0.7f, 0.6f)) * 0.7f), 0, 1)), normal, 0));
+        Round(new(-0.12f, 0.5f, -0.02f), new(0.36f, 0.25f, 0.33f), crust.Darkened(0.35f), crust.Lightened(0.25f));
+        Bar(sculpt, new(-0.34f, 0.62f, 0.2f), new(0.06f, 0.72f, 0.14f), 0.034f, cut);
+        Bar(sculpt, new(-0.2f, 0.74f, 0.06f), new(-0.08f, 0.58f, 0.3f), 0.034f, cut);
+        Round(new(0.3f, 0.44f, 0.14f), new(0.19f, 0.19f, 0.18f), new("6e1c30"), new("d0506a"));
+        foreach (var (x, up) in ((float, float)[])[(0.14f, 0.95f), (0.3f, 0.92f), (0.42f, 0.78f)])
+        {
+            var tip = new Vector3(x, up, -0.12f);
+            Bar(sculpt, new(0.24f, 0.4f, -0.12f), tip, 0.03f, new("8fae4a"));
+            Round(tip, new(0.12f, 0.15f, 0.08f), new("3f6a22"), new("8dbb48"));
+        }
+    }
+
     /// <summary>An open crate with a sack and a jar: things of many kinds.</summary>
     public static void Crate(Sculpt sculpt)
     {

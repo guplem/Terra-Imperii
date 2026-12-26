@@ -32,7 +32,13 @@ internal enum Sign
     Demolish,
     KeepBuilding,
     ChangeEffort,
+    /// <summary>A signpost: the camera goes there.</summary>
     Center,
+
+    /// <summary>An eye: the camera stays with somebody.</summary>
+    Follow,
+
+    /// <summary>A person who walks with a standard: the player leads this body.</summary>
     TakeControl,
     Remember,
     Warning,
