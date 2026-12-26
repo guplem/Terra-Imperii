@@ -10,4 +10,4 @@
 
 **The three styles beside today, true size and enlarged**
 
-![The three styles beside today, true size and enlarged](the-three-styles-beside-today-true-size-and-enlarged-my46ahzu.webp)
+![The three styles beside today, true size and enlarged](the-three-styles-beside-today-true-size-and-enlarged-my46aztk.webp)
