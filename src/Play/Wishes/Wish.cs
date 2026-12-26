@@ -1,3 +1,4 @@
+using Terra.Play.Panels;
 using Terra.Play.Achievements;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
@@ -23,6 +24,9 @@ public abstract record Wish
 
     /// <summary>How much of it is done, from 0 to 1.</summary>
     public abstract float Share(World world);
+
+    /// <summary>The bar and its two numbers.</summary>
+    public abstract MeterState Way(World world);
 }
 
 /// <summary>The achievement of a branch that is nearest to its end.</summary>
@@ -33,6 +37,8 @@ public sealed record AchievementWish(AchievementLine Line) : Wish
     public static string KeyOf(AchievementLine line) => $"{line.Achievement}";
 
     public override float Share(World world) => Line.Share;
+
+    public override MeterState Way(World world) => Line.Way;
 }
 
 /// <summary>Some families lack a good reason for their mood, and one building gives it.</summary>
@@ -166,6 +172,10 @@ public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int
         }
         return Site(world) is { } site ? Math.Max(served, Built(world, site) * 0.9f) : served;
     }
+
+    // The numbers are the homes that have it, and the bar also shows the site that grows.
+    public override MeterState Way(World world) =>
+        new((int)MathF.Round(Share(world) * 1000), 1000, Words: $"{Math.Min(Served(world), Needed(world))}/{Needed(world)}");
 
     private int Needed(World world) =>
         IsHome ? 1 : Math.Max(1, (Homes.Count(home => world.Has<Household>(new(home))) + 1) / 2);

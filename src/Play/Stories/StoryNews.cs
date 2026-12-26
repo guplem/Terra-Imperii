@@ -16,8 +16,11 @@ public static class StoryNews
 {
     public const string Key = "notice.remembered";
 
-    /// <summary>The news lasts for two minutes, as other good news.</summary>
-    private const int Lasts = 120 * World.TicksPerSecond;
+    /// <summary>The news lasts for one day, as other good news.</summary>
+    private const int Lasts = Calendar.TicksPerDay;
+
+    // A death already has its line for so long. After it, nobody must read it again.
+    private const int Mourned = 300 * World.TicksPerSecond;
 
     /// <summary>What happened a short time ago. It leaves out what another notice already says.</summary>
     /// <param name="world">The world.</param>
@@ -28,7 +31,7 @@ public static class StoryNews
         var told = others.SelectMany(notice => Said(world, texts, notice)).ToHashSet();
         foreach (var (entity, grave) in world.Ours<Grave>())
         {
-            if (grave.WasRemembered && IsNew(world, grave.Died) && told.Add(grave.Name.Id))
+            if (grave.WasRemembered && world.Now - grave.Died < Mourned && told.Add(grave.Name.Id))
             {
                 yield return Make(world, entity.Id, StoryWords.Death(world, texts, entity.Id));
             }
@@ -95,5 +98,8 @@ public static class StoryNews
 
     private static Notice Make(World world, int target, string text) =>
         new(text, target, null, Severity.Info,
-            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key);
+            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key)
+        {
+            IsNews = true,
+        };
 }

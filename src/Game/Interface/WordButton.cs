@@ -47,6 +47,17 @@ internal sealed partial class WordButton : PanelContainer
         }
     }
 
+    /// <summary>It is one line of a list, so it has a ground only below the mouse.</summary>
+    public bool IsBare
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
         if (@event is not InputEventMouseButton click)
@@ -76,8 +87,12 @@ internal sealed partial class WordButton : PanelContainer
     {
         var fill = _isOff ? new Color(Style.MarbleShade, 0.3f) : _isDown ? Style.StoneDown : new Color(Style.StoneLight, _isHovered ? 1 : 0.45f);
         var box = _isPlain ? Style.Box(new Color(fill, 0), new Color(Style.Bronze, 0)) : Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.3f) : _isHovered ? Style.Terracotta : Style.Line);
-        box.SetContentMarginAll(5);
-        box.ContentMarginLeft = box.ContentMarginRight = 11;
+        if (IsBare && !_isHovered)
+        {
+            (box.BgColor, box.BorderColor) = (Colors.Transparent, Colors.Transparent);
+        }
+        box.SetContentMarginAll(IsBare ? 3 : 5);
+        box.ContentMarginLeft = box.ContentMarginRight = IsBare ? 4 : 11;
         AddThemeStyleboxOverride("panel", box);
         Modulate = _isOff ? new Color(1, 1, 1, 0.75f) : Colors.White;
     }

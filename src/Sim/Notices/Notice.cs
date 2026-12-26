@@ -187,7 +187,7 @@ public static class News
         or NoticeKind.DealAgreed or NoticeKind.DealDone or NoticeKind.DealRefused or NoticeKind.DealLapsed or NoticeKind.PartLapsed
         or NoticeKind.WeBrokeADeal or NoticeKind.TheyBrokeADeal;
 
-    /// <summary>Tells it. The same news again makes the count higher. Only the first city has news.</summary>
+    /// <summary>Tells it. The same news again makes the count of the day higher. Only the first city has news.</summary>
     internal static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)
     {
         if (city != Ownership.FirstCity)
@@ -199,7 +199,17 @@ public static class News
         {
             if (notice.Kind == kind && (notice.Place == place || !IsOfNeighbor(kind)))
             {
-                world.Set(entity, notice with { At = at, Place = place, Count = notice.Count + count, Until = until });
+                // The number is of one day. Else a city with a birth each day would count for ever.
+                var isSameDay = world.Now - notice.Since < Lasts;
+                world.Set(entity, notice with
+                {
+                    At = at,
+                    Place = place,
+                    Severity = isSameDay ? (Severity)Math.Max((byte)notice.Severity, (byte)severity) : severity,
+                    Count = isSameDay ? notice.Count + count : count,
+                    Since = isSameDay ? notice.Since : world.Now,
+                    Until = until,
+                });
                 return;
             }
         }
