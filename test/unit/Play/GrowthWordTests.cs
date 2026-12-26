@@ -208,6 +208,7 @@ public sealed class GrowthWordTests
         town.World.Set(woman.Entity, woman.Component with { LastBirth = 0 });
         var rest = Assert.Single(GrowthWords.Births(town.World, English), line => !line.IsMet);
         Assert.Equal(("Each young couple had a child less than a year ago. The next one comes later", null), (rest.Text, rest.Help));
+        Assert.True(rest.Meter.IsShort);
         Assert.All(Enum.GetValues<LifePage>(), page => Assert.False(LifeWords.Of(town.World, English, page, LifeTime.Day).IsWell));
         Assert.Equal(Level.Good, LifeWords.Of(town.World, English, LifePage.People, LifeTime.Day).Growth!.Births[0].Level);
     }
@@ -245,6 +246,10 @@ public sealed class GrowthWordTests
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 14), (Good.Wood, 40))));
         Assert.All(Enum.GetValues<LifePage>(), page => Assert.False(Look(page).IsWell));
         Assert.StartsWith("No new family comes now. Little food", Assert.Single(Look(LifePage.Mood).Problems).Text);
+
+        // Only the page of the people says it in its first line. A condition with enough shows no limit.
+        Assert.Equal(("", "No family wants to come"), (Look(LifePage.Mood).Now.Words, Look(LifePage.People).Now.Words));
+        Assert.All(Look(LifePage.People).Growth!.Families, line => Assert.Equal(line.Meter!.IsShort && line.Meter.Text.Length > 0, line.Meter.Text.Contains('/', StringComparison.Ordinal)));
         Assert.Equal([true, false, true, true], Look(LifePage.People).Growth!.Families.Select(row => row.IsDone));
         Assert.Null(Look(LifePage.Mood).Growth);
 

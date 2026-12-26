@@ -14,7 +14,11 @@ using Terra.Sim.Sight;
 namespace Terra.Play.Diplomacy;
 
 /// <summary>One reason of a part of the relation.</summary>
-public sealed record Reason(string Text, int Points, Position? At = null);
+/// <param name="Text">The whole sentence.</param>
+/// <param name="Points">What it adds or takes.</param>
+/// <param name="At">Its place, or null.</param>
+/// <param name="Brief">At most four words. Only a bad one has them.</param>
+public sealed record Reason(string Text, int Points, Position? At = null, string Brief = "");
 
 /// <summary>One part of the relation: what it is now, what that means, and why.</summary>
 /// <param name="Name">The key is <c>relation.</c> and this name.</param>
@@ -88,22 +92,39 @@ public static class RelationWords
     /// <summary>The most important thing, in one sentence.</summary>
     public static string Summary(World world, Texts texts, int city)
     {
-        var relation = Relations.Of(world, city, Ownership.FirstCity);
-        var name = Name(world, city);
-        var open = Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
-        return NeighborNews.IsEmpty(world, city) ? texts["summary.empty", name]
-            : Raids.Of(world, city, Ownership.FirstCity) is { Stage: not RaidStage.Plan } raid ? texts[$"summary.raid.{raid.Stage}", name]
-            : MessengerWords.Waiting(world, city) is not null ? texts["summary.waits", name]
-            : MessengerWords.IsAnswerOnTheWay(world, city) ? texts["summary.answer", name]
-            : relation.LastMessage < 0 ? texts["summary.unknown", name]
-            : relation.Stance == Stance.Closed ? $"{texts["summary.closed"]} {WayOut(world, texts, city)}."
-            : open > 0 ? texts["summary.land", open, name]
-            : relation.Trust >= Friend ? texts["summary.friend", name]
-            : relation.Trust <= Doubt ? texts["summary.doubt", name]
-            : Deals(world, texts, city).Where(deal => deal is { CanEnd: true, IsView: false }).ToArray() is { Length: > 0 } deals
-                ? texts[deals.All(deal => deal.IsWaiting) ? "summary.trade-waits" : "summary.trade", name]
-            : texts["summary.calm", name];
+        var (state, name) = (StateOf(world, city), Name(world, city));
+        return state switch
+        {
+            "closed" => $"{texts["summary.closed"]} {WayOut(world, texts, city)}.",
+            "land" => texts["summary.land", OnTheirLand(world, city), name],
+            _ => texts[$"summary.{state}", name],
+        };
     }
+
+    /// <summary>What matters most in the relation now. The keys <c>summary.</c> and <c>brief.relation.</c> have its words.</summary>
+    internal static string StateOf(World world, int city)
+    {
+        var relation = Relations.Of(world, city, Ownership.FirstCity);
+        return NeighborNews.IsEmpty(world, city) ? "empty"
+            : Raids.Of(world, city, Ownership.FirstCity) is { Stage: not RaidStage.Plan } raid ? $"raid.{raid.Stage}"
+            : MessengerWords.Waiting(world, city) is not null ? "waits"
+            : MessengerWords.IsAnswerOnTheWay(world, city) ? "answer"
+            : Wars.IsOn(world, city, Ownership.FirstCity) ? "war"
+            : relation.LastMessage < 0 ? "unknown"
+            : relation.Stance == Stance.Closed ? "closed"
+            : OnTheirLand(world, city) > 0 ? "land"
+            : relation.Trust >= Friend ? "friend"
+            : relation.Trust <= Doubt ? "doubt"
+            : TradesWith(world, city).ToArray() is { Length: > 0 } trades ? trades.All(trade => trade.Pause != Pause.None) ? "trade-waits" : "trade"
+            : "calm";
+    }
+
+    private static int OnTheirLand(World world, int city) =>
+        Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
+
+    // The trades that go on until somebody ends them. A payment in some trips and a part of a deal are none.
+    private static IEnumerable<Agreement> TradesWith(World world, int city) => world.All<Agreement>().Select(item => item.Component)
+        .Where(trade => trade is { IsAgreed: true, Partner: Ownership.FirstCity, Owed: <= 0 } && trade.Carrier == city && !world.Has<Promise>(new(trade.Reason)));
 
     /// <summary>
     /// The button that ends a raid at once: what the player gives for it, or null when no soldiers come. It is always
@@ -169,11 +190,11 @@ public static class RelationWords
         var relation = Relations.Of(world, city, us);
         var past = RelationDiary.Of(world, city, us);
         var wrongs = Grievances.Of(world, city, us).OrderByDescending(item => item.Grievance.Points)
-            .Select(item => new Reason(Wrong(world, texts, item.Entity, item.Grievance), item.Grievance.Points, item.Grievance.At)).ToArray();
+            .Select(item => new Reason(Wrong(world, texts, item.Entity, item.Grievance), item.Grievance.Points, item.Grievance.At, BriefOf(world, texts, item.Grievance))).ToArray();
         IReadOnlyList<Reason> Why(RelationPart part) =>
         [
             .. relation.Reasons.Items.Where(reason => reason.Part == part && reason.Points != 0)
-                .OrderByDescending(reason => Math.Abs(reason.Tenths)).Select(reason => new Reason(ReasonText(world, texts, city, reason), reason.Points)),
+                .OrderByDescending(reason => Math.Abs(reason.Tenths)).Select(reason => new Reason(ReasonText(world, texts, city, reason), reason.Points, Brief: texts.Has($"brief.reason.{reason.Cause}") ? texts[$"brief.reason.{reason.Cause}"] : "")),
         ];
         RelationMeter Meter(string name, int value, int least, int step, Level level, Func<RelationMark, int> of, IReadOnlyList<Reason> why)
         {
@@ -251,6 +272,14 @@ public static class RelationWords
     };
 
     private static string Told(Texts texts, KnownBuilding building, string what) => texts[$"told.{building.Told}", what];
+
+    private static string BriefOf(World world, Texts texts, Grievance wrong) => wrong.Cause switch
+    {
+        GrievanceCause.Trees => texts["brief.reason.Trees"],
+        GrievanceCause.Violence => texts[$"brief.reason.{RelationCause.Attacked}"],
+        GrievanceCause.BrokenDeal => texts[$"brief.reason.{RelationCause.BrokenDeal}"],
+        _ => world.TryGet<Building>(new(wrong.Place), out var building) ? texts["brief.reason.Building", BuildingWords.Name(world, texts, building)] : texts["brief.reason.past"],
+    };
 
     private static string Wrong(World world, Texts texts, Entity entity, Grievance wrong)
     {

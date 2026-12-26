@@ -144,8 +144,10 @@ public sealed class KnowledgeWordTests
         _town.Settler(30, 30);
         _town.Run(1);
         KnowledgeSheet Sheet(params Order[] waiting) => KnowledgeSheet.Of(_town.World, English, waiting);
-        Assert.Equal(("The city knows 0 of 20 things.", true), (Sheet().Summary, Sheet().NeedsSchool));
-        Assert.StartsWith("There is no school yet.", Sheet().School);
+        Assert.Equal((0, 20, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
+        Assert.Equal("There is no school", Sheet().Now.Words);
+        Assert.StartsWith("There is no school yet.", Sheet().Now.More);
+        Assert.Equal((10, 10, 30), Sheet().Cards.Single(card => card.Piece == Piece.Mortar).Price is var (lessons, goods) ? (lessons, goods[Good.Wood], goods[Good.Bread]) : default);
 
         // In a pause the rules did not see the order yet, and the page shows the wish at once.
         Assert.Equal(Piece.Bricks, Sheet(new Study(Piece.Arch), new Study(Piece.Bricks)).Cards.Single(card => card.IsWish).Piece);
@@ -157,15 +159,17 @@ public sealed class KnowledgeWordTests
 
         var site = _town.Site(BuildingType.School, 10, 20);
         Assert.False(Sheet().NeedsSchool);
-        Assert.StartsWith("The school is coming: ", Sheet().School);
+        Assert.StartsWith("The school is coming: ", Sheet().Now.More);
+        Assert.Equal(("The school is coming", site.Id), (Sheet().Now.Words, Sheet().Now.Helper));
         _town.World.Destroy(site);
         var school = _town.Building(BuildingType.School, 20, 20);
-        Assert.Equal((Level.Low, "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Level, Sheet().School));
+        Assert.Equal((Level.Low, "Nobody works here", "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
         Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));
-        Assert.Equal((Level.Good, "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or bakery helps."), (Sheet().Level, Sheet().School));
+        Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or bakery helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
-        Assert.Equal(("The city knows 24 of 24 things.", "The city knows all that is near. The school keeps it."), (Sheet().Summary, Sheet().School));
+        Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
+        Assert.Equal((24, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
     }
 
     [Fact]

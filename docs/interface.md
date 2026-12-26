@@ -26,6 +26,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 - **In a panel:** head and now line, then meters, then tiles and steps, then commands. "More" is always at the top right.
 - **Each panel of a selection has the same width,** so nothing jumps between two selections. The bottom row stays in its place.
 - **The right corner has only "Build".** It never moves, and its menu opens there.
+- **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest.
+- **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
 - **What needs the player comes before the news.** It gets a line, and the line stays until the problem is solved. News, such as a wedding, is a small sign with a number. A danger is a red plate.
 
 ## The words
@@ -40,6 +42,16 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 ## The signs
 
+There are two families, and a player tells them apart at once:
+
+- **A thing that you own or can hold is painted,** in its own colors and in the light of the world: goods, tools, buildings, faces, animals. The pictures come from `IconStudio`. A group of goods is a painted thing too, such as the basket for all food.
+- **An action or an information is a drawn sign,** as if carved in a seal: commands, needs, moods, people, beds, time, warnings, arrows. It has two tones of one color, the dark form and its side in the light. The drawings are in `SignArt.cs`, with true curves. Never give such a sign colors of its own, because then it looks like a good.
+
+How to draw a sign:
+
+- **Take a thing for an idea,** and not a letter or a symbol of a computer: a signpost to go, an eye to follow, a broken house to demolish.
+- **Use one large form that fills the square,** with an edge of at least 1.6 of 24. A sign for less than 16 pixels stays simple, such as a triangle or a lock.
+- **Look at it beside all others** with `bun run capture signs.png --signs=all`: large, in a command, chosen, pale and small.
 - **One sign has one meaning.** Look in `Sign.cs` before you draw a new one.
 - **A state always has its own form too:** "!" in a circle, a triangle, or a face. A chosen thing is gold and has a border. Nothing uses only red against green.
 - **A new thing takes the old parts.** An order to a place is a meter with steps. A carrier is a tile. A price is a row of counts. When a panel seems to need a new part, look for the question that it answers.

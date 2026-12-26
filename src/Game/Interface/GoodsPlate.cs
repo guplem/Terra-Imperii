@@ -79,7 +79,7 @@ internal sealed partial class GoodsPlate : MarblePlate
             // A city that never had arms does not think of them. Once there, the sign stays.
             part.Visible = group != BarGroup.Arms || BarGroups.GoodsOf(group).Any(_sheet.Knows);
             number?.Say(
-                group == BarGroup.Food ? Texts["top.days", CityWords.Days(Texts, state.FoodDays)] : $"{_sheet.NumberOf(group)}",
+                group == BarGroup.Food ? CityWords.WholeDays(Texts, state.FoodDays) : $"{_sheet.NumberOf(group)}",
                 level != Level.Good ? Style.Of(level) : BarGroups.IsAlone(group) && shortOne != Good.None ? Style.Care : null);
         }
         var trend = FoodTrend.Of(_play.World, state.FoodDays);

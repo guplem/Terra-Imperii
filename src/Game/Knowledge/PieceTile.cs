@@ -11,7 +11,7 @@ namespace Terra.Game.Knowledge;
 /// </summary>
 internal sealed partial class PieceTile : PanelContainer
 {
-    public const float Wide = 192;
+    public const float Wide = 202;
     private const float SignSize = 20;
     private const float EndSize = 16;
     private const float Around = 14;
@@ -33,7 +33,7 @@ internal sealed partial class PieceTile : PanelContainer
     public PieceTile(bool opensBuilding, Action<PieceCard> press)
     {
         _press = press;
-        CustomMinimumSize = new(Wide, 44);
+        CustomMinimumSize = new(Wide, 40);
         FocusMode = FocusModeEnum.None;
         MouseDefaultCursorShape = CursorShape.PointingHand;
 
@@ -50,6 +50,7 @@ internal sealed partial class PieceTile : PanelContainer
         AddChild(row);
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);
+        TipLayer.For(this, () => new(_card?.Name ?? "", _card?.Gives ?? ""));
     }
 
     public void Show(PieceCard card, bool isChosen)
