@@ -4,7 +4,7 @@ click menu.new
 wait 1
 expect option:size=large
 expect says:land.Size.large
-click menu.setup.size.next
+click menu.setup.size.small
 expect option:size=small
 expect says:land.Size.small
 # A real place has its own size, so nobody can choose it there.
@@ -22,7 +22,7 @@ reload
 click menu.new
 wait 1
 expect option:size=small
-click menu.setup.size.before
+click menu.setup.size.large
 expect option:size=large
 click menu.begin
 reload

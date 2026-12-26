@@ -23,11 +23,10 @@ internal abstract partial class MenuLayer
             Loudness("Music", choice => choice.Music, (choice, loud) => choice with { Music = loud }, MusicPlayer.EndRest),
             Loudness("Sounds", choice => choice.Sounds, (choice, loud) => choice with { Sounds = loud }, () => Sounds.Play(Sound.Hammer)),
             Loudness("Nature", choice => choice.Nature, (choice, loud) => choice with { Nature = loud }, () => Sounds.Play(Sound.Blackbird)),
-            Style.Row(
+            TipLayer.For(Style.Row(
                 Style.Near,
                 new StoneButton("menu.music", Texts["menu.music", IsOn(SoundSwitch.IsMusicOff)], () => Mute("menu.music", SoundSwitch.TurnMusic), Style.Name),
-                new StoneButton("menu.sound", Texts["menu.sound", IsOn(SoundSwitch.IsAllOff)], () => Mute("menu.sound", SoundSwitch.TurnAll), Style.Name)),
-            Help("sounds.help"),
+                new StoneButton("menu.sound", Texts["menu.sound", IsOn(SoundSwitch.IsAllOff)], () => Mute("menu.sound", SoundSwitch.TurnAll), Style.Name)), () => new(Texts["menu.sounds"], Texts["sounds.help"])),
         ]);
     }
 

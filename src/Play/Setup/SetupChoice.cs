@@ -35,9 +35,6 @@ public enum SetupPart
 /// <param name="Fill">Writes an option into the choices of the game. The number is the luck of this game.</param>
 public sealed record SetupChoice(string Key, SetupPart Part, IReadOnlyList<string> Options, string Words, Func<GameChoices, string, ulong, GameChoices> Fill)
 {
-    /// <summary>The key of the choice that this one says more about, or null. It stands small below that one.</summary>
-    public string? Below { get; init; }
-
     /// <summary>The topic of its own texts: `setup.{Topic}` is its title. The rows of the neighbors share one.</summary>
     public string Topic { get; init; } = Key;
 

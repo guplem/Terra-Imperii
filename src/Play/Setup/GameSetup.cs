@@ -62,11 +62,10 @@ public sealed class GameSetup
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
             new(Neighbors, SetupPart.City, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>
                 game with { Neighbors = [.. Enumerable.Repeat(game.People, int.Parse(option, CultureInfo.InvariantCulture))] }) { Usual = $"{UsualNeighbors}" },
-            // The usual skill comes first, and an arrow to the left gives the easy one.
-            new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}", $"{RivalSkill.Easy}"], "skill", (game, option, _) =>
+            new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Easy}", $"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}"], "skill", (game, option, _) =>
                 game with { NeighborSkill = Enum.Parse<RivalSkill>(option) })
             {
-                Below = Neighbors,
+                Usual = $"{RivalSkill.Normal}",
             },
             .. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new SetupChoice(
                 NeighborAt(place), SetupPart.Neighbor, [.. surprise, .. names], "civilization", (game, option, luck) =>
@@ -130,12 +129,16 @@ public sealed class GameSetup
     }
 
     /// <summary>The name of the option of this moment.</summary>
-    public string NameOf(SetupChoice choice, Texts texts) =>
-        ((string[])[Own(choice), $"{choice.Words}.{this[choice.Key]}"]).FirstOrDefault(texts.Has) is { } key ? texts[key] : this[choice.Key];
+    public string NameOf(SetupChoice choice, Texts texts) => NameOf(choice, this[choice.Key], texts);
+
+    public string NameOf(SetupChoice choice, string option, Texts texts) =>
+        ((string[])[Own(choice, option), $"{choice.Words}.{option}"]).FirstOrDefault(texts.Has) is { } key ? texts[key] : option;
 
     /// <summary>One sentence about the option of this moment.</summary>
-    public string HelpOf(SetupChoice choice, Texts texts) =>
-        texts[((string[])[$"{Own(choice)}.help", $"{choice.Words}.{this[choice.Key]}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];
+    public string HelpOf(SetupChoice choice, Texts texts) => HelpOf(choice, this[choice.Key], texts);
 
-    private string Own(SetupChoice choice) => $"setup.{choice.Topic}.{this[choice.Key]}";
+    public string HelpOf(SetupChoice choice, string option, Texts texts) =>
+        texts[((string[])[$"{Own(choice, option)}.help", $"{choice.Words}.{option}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];
+
+    private static string Own(SetupChoice choice, string option) => $"setup.{choice.Topic}.{option}";
 }
