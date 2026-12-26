@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
+using Terra.Sim.Terrain;
 using Xunit;
 
 namespace Terra.Play.Tests.Living;
@@ -25,8 +26,9 @@ public sealed class ForeignNeighborTests
         }
         Assert.InRange(Ownership.All<Needs>(world, city).Count, 3 * atStart, 200);
 
-        // Each step of its food stands, and a place where its people pray.
+        // Each step of its food stands. A shrine needs no knowledge, and the temple of Egypt does.
         var roles = Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity)).Select(item => item.Component.Role).ToHashSet();
-        Assert.Superset([.. PeopleKinds.Of(people).FoodChain, Role.Water, Role.Temple, Role.Store], roles);
+        HashSet<Role> wanted = [.. PeopleKinds.Of(people).FoodChain, Role.Water, Role.Store, .. people == Civilization.Rome ? [Role.Temple] : (Role[])[]];
+        Assert.Superset(wanted, roles);
     }
 }

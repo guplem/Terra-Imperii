@@ -107,7 +107,9 @@ internal sealed class Player(bool isGood)
                 return type;
             }
         }
-        return people > 30 && Has(BuildingType.Farm) < 1 ? BuildingType.Farm
+        // Even this player sees that two people at a chopping place are few for a town.
+        return people >= TownPeople && Has(BuildingType.WoodCamp) < 1 && !_impossible.Contains(BuildingType.WoodCamp) ? BuildingType.WoodCamp
+            : people > 30 && Has(BuildingType.Farm) < 1 ? BuildingType.Farm
             : Has(BuildingType.Hut) < MostHuts ? BuildingType.Hut
             : null;
     }

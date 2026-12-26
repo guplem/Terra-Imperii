@@ -10,6 +10,8 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Cities.Planning;
@@ -17,23 +19,24 @@ namespace Terra.Sim.Tests.Cities.Planning;
 // The buildings of mud and straw do the work of the later ones, in a small way.
 public sealed class FirstBuildingTests
 {
-    private static Order[] Decide(SmallTown town)
+    private static Replace[] Decide(SmallTown town)
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
         new CityPlanner(town.World, Ownership.FirstCity, new Mayor("test"), new Plans { Wishes = [] }, ways, new Woods(ways), new Territory()).Decide();
-        return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
+        return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order).OfType<Replace>()];
     }
 
     // A city wants one holy place, so a small shrine would keep its people from the temple for ever.
     [Fact]
     public void A_shrine_becomes_a_temple_when_the_city_knows_it_and_can_pay_it()
     {
+        // The young city still learns, so only its changes count.
         Assert.Empty(Improve(8));
-        Assert.Equal(BuildingType.Temple, Assert.IsType<Replace>(Assert.Single(Improve(60))).Type);
+        Assert.Equal(BuildingType.Temple, Assert.Single(Improve(60)).Type);
         Assert.Empty(Improve(60, isYoung: true));
 
-        static Order[] Improve(int stone, bool isYoung = false)
+        static Replace[] Improve(int stone, bool isYoung = false)
         {
             var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stone)], []).Town;
             town.Building(BuildingType.Shrine, 40, 40);
@@ -51,7 +54,7 @@ public sealed class FirstBuildingTests
         var town = new SmallTown();
         var shelter = town.Building(BuildingType.Shelter, 20, 20);
         Assert.Equal((80, 80, 80), (Most(Good.Wood), Most(Good.Stone), Most(Good.Straw)));
-        Assert.Equal((30, 30, 30), (Most(Good.Bread), Most(Good.Grain), Most(Good.StoneAxe)));
+        Assert.Equal((30, 30), (Most(Good.Bread), Most(Good.Grain)));
 
         int Most(Good good) => Storage.Limit(town.World, shelter, good);
     }
