@@ -58,7 +58,7 @@ public static class GoodMeters
             .Where(item => item.Held > 0 || item.Most > 0).Select(item =>
         {
             var isWood = item.Good == Good.Wood;
-            var isShort = isWood ? level == Level.Bad : hasPeople && !hasFood;
+            var isShort = isWood ? level != Level.Good : hasPeople && !hasFood;
             var more = isWood ? $"{fire}. {texts["fire.help"]}" : $"{(hasPeople ? $"{HomeWords.Food(world, texts, home.Id)}. " : "")}{texts["home.pantry.help"]}";
             return new GoodMeter(item.Good, texts[$"good.{item.Good}"], new(item.Held, Math.Max(item.Most, item.Held), IsShort: isShort, Words: item.Held > item.Most ? $"{item.Held}" : null), more);
         })];

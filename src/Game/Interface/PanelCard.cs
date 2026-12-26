@@ -136,6 +136,7 @@ internal sealed partial class SelectionPanel
         {
             var state = now();
             line.Set(state.Words, state.Level);
+            line.AccessibilityName = state.More.Length > 0 ? state.More : state.Words;
             var goods = string.Join(',', (state.Lacks ?? []).Select(sign => $"{sign.Good}{sign.Number}"));
             if (helper == state.Helper && lacks == goods)
             {

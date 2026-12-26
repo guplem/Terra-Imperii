@@ -79,6 +79,20 @@ internal sealed partial class ShelfList : VBoxContainer
         }
     }
 
+    // In a list with a scroll, the open one can be above the part that shows.
+    private void ShowTop()
+    {
+        Node? around = this;
+        while (around is not null and not ScrollPart)
+        {
+            around = around.GetParent();
+        }
+        if (_open != Good.None && around is ScrollPart scroll)
+        {
+            scroll.MoveTo(this);
+        }
+    }
+
     private void Build()
     {
         Style.Clear(this);
@@ -148,6 +162,7 @@ internal sealed partial class ShelfList : VBoxContainer
                         if (IsInstanceValid(this) && IsInsideTree())
                         {
                             Refresh();
+                            ShowTop();
                         }
                     }).CallDeferred();
                 }

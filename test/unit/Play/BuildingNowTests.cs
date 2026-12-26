@@ -39,7 +39,7 @@ public sealed class BuildingNowTests
         // The arrow repeats no words, but it has the longer sentence.
         Assert.Equal("", BuildingNow.Rest(_town.World, English, bakery.Id));
         _town.World.Set(bakery, new Stock(Amounts.Empty));
-        Assert.Equal(("Waits for flour", "Waits for flour and water"), (Now(bakery).Words, English["state.waits-for", "flour and water"]));
+        Assert.Equal(("Waits for flour", "Waits for flour and water"), (Now(bakery).Words, BuildingNow.Rest(_town.World, English, bakery.Id)));
         _town.World.Set(bakery, new Stock(Amounts.Of((Good.Water, 4), (Good.Flour, 4))));
         Assert.Equal(("", Level.Good, 0), (Now(bakery).Words, Now(bakery).Level, Now(bakery).Helper));
     }

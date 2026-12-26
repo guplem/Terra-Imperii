@@ -53,7 +53,9 @@ public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnl
     public static string Rest(World world, Texts texts, int id)
     {
         var (words, whole) = (Of(world, texts, id).Words, BuildingWords.StateBesideGoods(world, texts, id));
-        return words.Length > 0 && whole.Split(' ').Length <= words.Split(' ').Length + 2 ? "" : whole;
+
+        // The line names only one good, so "flour and water" says more.
+        return words.Length > 0 && !whole.Contains(texts["and"], StringComparison.Ordinal) && whole.Split(' ').Length <= words.Split(' ').Length + 2 ? "" : whole;
     }
 
     private static IEnumerable<GoodSign> Signs(Texts texts, Amounts goods) =>

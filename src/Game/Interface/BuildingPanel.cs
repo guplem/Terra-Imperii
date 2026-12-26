@@ -58,7 +58,7 @@ internal sealed partial class SelectionPanel
     // The bar with the hammer: how far the work is, and the time to go.
     private Meter Progress(Entity place, bool isSite)
     {
-        var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: false) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
+        var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: isSite) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
             ? new(Texts["work"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}".TrimEnd() : "")
             : new(Texts["work"]));
         _live.Add(() =>
@@ -87,13 +87,13 @@ internal sealed partial class SelectionPanel
         {
             return problems;
         }
-        if (LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false } land)
-        {
-            problems.Add((land.Brief, land.Text));
-        }
         if (DigWords.IsAlmostEmpty(World, building))
         {
             problems.Add((Texts["dig.left-short.brief"], DigWords.Left(World, Texts, building) ?? ""));
+        }
+        if (LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false } land)
+        {
+            problems.Add((land.Brief, land.Text));
         }
         if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
         {
