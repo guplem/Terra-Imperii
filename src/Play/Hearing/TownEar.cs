@@ -103,7 +103,7 @@ public static class TownEar
 
     private static void AddHomes(World world, List<TownPlace> places)
     {
-        foreach (var home in HomeFires.Lit(world).Order())
+        foreach (var home in HomeFires.Lit(world).Concat(WorkFires.OfLogs(world)).Order())
         {
             if (world.TryGet<Position>(new(home), out var place))
             {

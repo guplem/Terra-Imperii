@@ -29,6 +29,7 @@ def build(m):
         furniture.paving(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.62, colors=[c.STONE[0], c.STONE[1], c.OCHRE])
     _room(m.interior)
     m.marker("Door", X0 + 6.3, Y0 - 1.0, 0)
+    m.marker("Smoke", OVEN[0] + 0.35, OVEN[1] + 0.75, 4.5)
     m.work((2.25, 0.55, 0.12, 90), (-0.6, 0.95, 0.12, 0), (-2.1, Y0 + 0.75, 0.12, 0))
     m.marker("Store", -2.9, 1.6)
     stages.brick_site(m, stages.Shape(corners, H, 1.85, door=(0, 6.3)))
