@@ -71,6 +71,7 @@ internal sealed partial class CommandButton : Control, IKeyButton
     private readonly Color _ink;
     private readonly Action _press;
     private readonly Glyph _sign;
+    private Vector2 _place;
     private bool _isNarrow;
     private bool _isHovered;
     private bool _isDown;
@@ -123,7 +124,8 @@ internal sealed partial class CommandButton : Control, IKeyButton
         {
             CustomMinimumSize = new(value, High);
             _isNarrow = value < Narrow;
-            _sign.Position = new(((value - SignSize) / 2) - (_isNarrow ? 4 : 0), 4);
+            _place = new(((value - SignSize) / 2) - (_isNarrow ? 4 : 0), 4);
+            _sign.Position = _place;
         }
     }
 
@@ -190,6 +192,8 @@ internal sealed partial class CommandButton : Control, IKeyButton
 
     public override void _Draw()
     {
+        // The sign goes down with the button.
+        _sign.Position = _place + (_isDown ? Vector2.Down : Vector2.Zero);
         if (_isDown || IsActive || (_isHovered && !IsOff))
         {
             var fill = _isDown ? Style.StoneDown : IsActive ? Style.StoneActive : Style.StoneLight;
