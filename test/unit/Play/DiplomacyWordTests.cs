@@ -42,9 +42,11 @@ public sealed class DiplomacyWordTests
         town.Until(() => MessengerWords.Coming(town.World).Any(), 2 * Day);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == "Somebody from Veii comes to talk to you");
         Assert.Null(MessengerWords.Waiting(town.World));
+        var veii = NeighborNews.Known(town.World).Single();
         town.Until(() => MessengerWords.Waiting(town.World) is not null, Day);
         var person = MessengerWords.Waiting(town.World)!.Value;
         Assert.Contains("Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        Assert.Equal(("A messenger waits", Level.Low, person), (RelationBrief.Now(town.World, English, veii).Words, RelationBrief.Now(town.World, English, veii).Level, RelationBrief.Now(town.World, English, veii).Helper));
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
         town.Run(100); // The rules now have their own notice too.
@@ -92,6 +94,7 @@ public sealed class DiplomacyWordTests
         Assert.StartsWith("Quarry west of their city", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
         Assert.NotNull(meters["Grievances"].Reasons[0].At);
         Assert.Equal(Level.Bad, meters["Grievances"].Level);
+        Assert.Equal("Quarry on their land", RelationBrief.Bad([.. meters.Values])[0].Brief);
         Assert.Equal(Level.Low, RelationWords.LevelOf(town.World, city));
     }
 

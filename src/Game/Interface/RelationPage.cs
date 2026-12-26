@@ -3,8 +3,8 @@ using Terra.Game.Play;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
+using Terra.Play.Panels;
 using Terra.Play.Words;
-using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
@@ -12,21 +12,21 @@ using Terra.Sim.Orders;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The page about one neighbor: one sentence, the four parts of the relation with their reasons, the trade and the
-/// gifts. The time goes on, and the player still sees the city around it.
+/// The page about one neighbor: what matters now, the four parts of the relation, what they hold against us, the presents
+/// and the trade. The reasons and the past are behind the arrow. The time goes on, and the player still sees the city.
 /// </summary>
-internal sealed partial class RelationPage : MarblePlate
+internal sealed partial class RelationPage : PageFrame
 {
-    private const float LeastTop = 62;
-    private const float Side = 14;
-    private const float NameWide = 210;
-    private const float ReasonWide = 330;
-    private const float SideWide = 350;
-    private const int PointsWide = 30;
-    private const int PointsGap = 7;
-    private const int MostReasons = 3;
+    private const float FlagSize = 34;
+    private const float NameWide = 100;
+    private const float TrendSize = 11;
+    private const float SignSize = 20;
+    private const float GiftsWide = 190;
+    private const float CommandWide = 66;
+    private const int NamedTabs = 3;
     private const int TicksBetweenGifts = 40;
     private const long Never = -TicksBetweenGifts - 1;
+    private static readonly Sign[] Parts = [Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances];
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
@@ -37,7 +37,6 @@ internal sealed partial class RelationPage : MarblePlate
     private string? _obstacle;
 
     public RelationPage(PlayState play, IconStudio studio)
-        : base(14)
     {
         (_play, _studio) = (play, studio);
         Visible = false;
@@ -48,7 +47,7 @@ internal sealed partial class RelationPage : MarblePlate
     {
     }
 
-    private Texts Texts => _play.Texts;
+    protected override Texts Texts => _play.Texts;
 
     private Sim.Core.World World => _play.Whole;
 
@@ -74,215 +73,229 @@ internal sealed partial class RelationPage : MarblePlate
         var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
         var deals = RelationWords.Deals(World, Texts, city);
-        var running = DealWords.Rows(World, Texts, city);
-        var summary = NeighborNews.Summary(World, Texts, city);
+        var running = DealWords.Rows(World, Texts, city).Count;
+        var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(Texts);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append(summary).Append($"{running.Count}").Append(_obstacle).Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}").Concat(RelationWords.Character(World, Texts, city)));
+            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append($"{now}{running}{_obstacle}{HasRest}")
+            .Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}")
+            .Concat(RelationWords.Character(World, Texts, city)));
 
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _shape = shape;
             Style.Clear(this);
-            AddChild(isMet ? Page(city, summary, See(city, place is not null, age), meters, deals, running) : Unmet(city, summary));
+            var page = Style.Column(6, [.. Tabs(city), Top(city, now, isMet)]);
+            if (isMet)
+            {
+                Fill(page, city, now, meters, deals);
+            }
+            else
+            {
+                page.AddChild(Style.Paragraph(Texts["page.find"], Wide, Style.Body, Style.SoftInk));
+            }
+            page.AddChild(new PartLine());
+            page.AddChild(Commands(city, isMet, place is not null, age, running));
+            AddChild(page);
         }
-        ResetSize();
-        var screen = GetViewportRect().Size;
-        var top = Mathf.Max(LeastTop, TopBar.End + 6);
-
-        // Many reasons make a long page. On a low screen it gets smaller, so that the gifts are never cut.
-        Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
-        var size = Size * Scale;
-        // On the left, because the player still wants to see the middle of the world.
-        Position = new(Side, Mathf.Max(top, (screen.Y - size.Y) * 0.36f));
+        Put();
     }
 
-    // We never saw them, so the relation has no words yet.
-    private VBoxContainer Unmet(int city, string summary)
+    protected override void Again()
     {
-        var title = Style.Text(Texts["setup.neighbor"], Style.Head, Style.TerracottaDark, true);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var page = Style.Column(9, [.. Tabs(city), Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, See(city, false, null), Close()), Style.Paragraph(summary, NameWide + ReasonWide, Style.Lead)]);
-        AddTalk(page, city);
-        return page;
+        _shape = "";
+        Refresh();
     }
 
-    // The camera goes to the place as we know it, so the player reads how old that is.
-    private VBoxContainer See(int city, bool isKnown, string? age)
-    {
-        var see = Words("page.city", Sign.Center, () =>
-        {
-            _play.IsRelationOpen = false;
-            _play.Visit(city);
-        }, "SeeCity", isKnown ? null : Texts["refusal.NotMet"]);
-        var column = Style.Column(1, see);
-        column.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        if (age is not null)
-        {
-            var words = Style.Text(age, Style.Small, Style.SoftInk);
-            words.HorizontalAlignment = HorizontalAlignment.Center;
-            column.AddChild(words);
-        }
-        return column;
-    }
-
-    private SlotButton Close() =>
-        new(28, "", _play.ToggleRelation, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Neighbors)), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-
-    private void AddTalk(VBoxContainer page, int city)
-    {
-        if (MessengerWords.Waiting(World, city) is not null)
-        {
-            page.AddChild(Style.Row(0, Words("page.messenger", Sign.Person, () => _play.Talk(city), "TalkButton")));
-        }
-    }
-
-    private VBoxContainer Page(int city, string summary, Control see, IReadOnlyList<RelationMeter> meters, IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
+    private VBoxContainer Top(int city, PageNow now, bool isMet)
     {
         var level = RelationWords.LevelOf(World, city);
-        var (stance, isClosed) = RelationWords.StanceOf(World, Texts, city);
-        var title = Style.Column(0, Style.Text(RelationWords.Name(World, city), Style.Head, Style.TerracottaDark, true), Style.Text(stance, Style.Small, isClosed ? Style.Bad : Style.SoftInk));
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var head = Style.Row(12, new FlagSign(NeighborNews.FlagOf(World, city), 38), title, new Glyph(Style.FaceOf(level), 30, Style.Of(level)), see, Close());
-        var page = Style.Column(9, [.. Tabs(city), head, Style.Paragraph(summary, NameWide + 170 + ReasonWide, Style.Lead)]);
-        if (RelationWords.Ties(World, Texts, city) is { Count: > 0 } ties)
+        var face = isMet ? TipLayer.For(new Glyph(Style.FaceOf(level), 26, Style.Of(level)), () => new(RelationWords.StanceOf(World, Texts, city).Text)) : null;
+        var talk = now.Helper == 0 ? null : StateLine.Link(_studio.OfPerson(World, now.Helper), Texts["verb.Talk"], () => _play.Talk(city));
+        return Head(
+            new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), isMet ? RelationWords.Name(World, city) : Texts["setup.neighbor"], Line(now, talk),
+            _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), face, isMet);
+    }
+
+    private void Fill(VBoxContainer page, int city, PageNow now, IReadOnlyList<RelationMeter> meters, IReadOnlyList<TradeLine> deals)
+    {
+        page.AddChild(new PartLine());
+        page.AddChild(Style.Column(0, [.. meters.Zip(Parts).Select(part => Row(part.First, part.Second))]));
+        if (RelationBrief.Bad(meters) is { Count: > 0 } bad)
         {
-            var row = new HFlowContainer { CustomMinimumSize = new(NameWide + 170 + ReasonWide, 0) };
-            row.AddThemeConstantOverride("h_separation", 12);
-            row.AddThemeConstantOverride("v_separation", 2);
-            foreach (var part in (Control[])[Style.Text(Texts["page.ties"], Style.Small, Style.SoftInk), .. ties.Select(TieSign)])
+            var reasons = Style.Quiet(new HFlowContainer());
+            reasons.AddThemeConstantOverride("h_separation", Style.Apart);
+            foreach (var reason in bad)
             {
-                row.AddChild(part);
+                reasons.AddChild(Bad(reason));
             }
-            page.AddChild(row);
-        }
-        var known = RelationWords.Character(World, Texts, city);
-        page.AddChild(Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), NameWide + 170 + ReasonWide, Style.Small, Style.SoftInk));
-        if (RelationWords.Peace(World, Texts, city) is { } peace)
-        {
-            var give = Words("peace.title", Sign.Trust, () => _play.Give([peace.Order]), "GiveInButton");
-            page.AddChild(Style.Row(12, give, Style.Paragraph(peace.Result, NameWide + ReasonWide, Style.Body, Style.Care)));
-        }
-        AddTalk(page, city);
-        foreach (var (meter, sign) in meters.Zip((Sign[])[Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances]))
-        {
-            page.AddChild(new PartLine());
-            page.AddChild(Row(meter, sign));
+            page.AddChild(reasons);
         }
         page.AddChild(new PartLine());
-        page.AddChild(Style.Row(24, Trade(deals, running), Gifts(city)));
-        return page;
+        page.AddChild(Style.Row(Style.Near, Gifts(city), Trade(deals)));
+        if (HasRest)
+        {
+            page.AddChild(new PartLine());
+            page.AddChild(Rest(More(city, now, meters)));
+        }
     }
 
-    // With one neighbor there is nothing to choose.
+    // With one neighbor there is nothing to choose. Many flags have no room for their names, so the tip has them.
     private IEnumerable<Control> Tabs(int city) => _play.Neighbors is not { Count: > 1 } known ? [] :
     [
-        Style.Row(6, [.. known.Select((each, place) => new WordButton(
-            Style.Row(5, [
-                new FlagSign(NeighborNews.FlagOf(World, each), 24),
-                Style.Text(NeighborNews.Name(World, Texts, each), 14, each == city ? Style.TerracottaDark : Style.Ink, each == city),
-                .. MessengerWords.Waiting(World, each) is null ? (Control[])[] : [new Glyph(Sign.Person, 16, Style.Terracotta)],
-            ]),
-            () => _play.OpenRelation(each)) { Name = $"Tab{place + 1}" })]),
+        new Steps([.. known.Select((each, place) =>
+        {
+            var name = NeighborNews.Name(World, Texts, each);
+            var flag = Style.Row(4, [new FlagSign(NeighborNews.FlagOf(World, each), 22), .. MessengerWords.Waiting(World, each) is null ? (Control[])[] : [new Glyph(Sign.Warning, 14, Style.Care)]]);
+            return new Step(known.Count <= NamedTabs ? name : "", () => _play.OpenRelation(each), $"Tab{place + 1}", () => new(name), flag);
+        })], known.ToList().IndexOf(city)) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin },
     ];
 
-    // What this city feels about another neighbor.
-    private HBoxContainer TieSign(Tie tie) =>
-        Style.Row(4, new FlagSign(NeighborNews.FlagOf(World, tie.City), 18), Style.Text(tie.Text, Style.Small, tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk));
-
+    // The name of a part must stay, because a sign alone does not say what trust or anger is.
     private HBoxContainer Row(RelationMeter meter, Sign sign)
     {
-        var color = Style.Of(meter.Level);
-        var name = Style.Column(0, Style.Text(Texts[$"relation.{meter.Name}"], Style.Name, Style.Ink, true), Style.Paragraph(meter.Word, NameWide - 36, Style.Small, Style.SoftInk));
-        name.CustomMinimumSize = new(NameWide - 36, 0);
-
-        // More trust is good and more anger is bad. More fear is only a fact.
-        var isGood = meter.Name == "Grievances" ? meter.Change < 0 : meter.Change > 0;
-        var trend = meter.Change == 0 ? Texts["trend.same"] : Texts[meter.Change > 0 ? "trend.up" : "trend.down", Math.Abs(meter.Change)];
-        var bar = Style.Column(2, new RelationBar(meter, Style.BarOf(meter.Level)), Style.Text(trend, Style.Small, meter.Change == 0 || meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad));
-        var reasons = Style.Column(1);
-        reasons.CustomMinimumSize = new(ReasonWide, 58);
-        reasons.Alignment = BoxContainer.AlignmentMode.Center;
-        foreach (var reason in meter.Reasons.Take(MostReasons))
-        {
-            reasons.AddChild(ReasonLine(meter, reason));
-        }
-        if (meter.Reasons.Count == 0)
-        {
-            // Below the words of the other reasons, which stand behind their points.
-            reasons.AddChild(Style.Row(0, new Control { CustomMinimumSize = new(PointsWide + PointsGap, 0), MouseFilter = MouseFilterEnum.Ignore }, Style.Text(Texts["page.no-reasons"], Style.Small, Style.SoftInk)));
-        }
-        else if (meter.Reasons.Count > MostReasons)
-        {
-            var rest = string.Join('\n', meter.Reasons.Skip(MostReasons).Select(reason => $"{Signed(reason.Points)}  {reason.Text}"));
-            reasons.AddChild(TipLayer.For(Style.Text(Texts["page.more", meter.Reasons.Count - MostReasons], Style.Small, Style.SoftInk), () => new(Texts[$"relation.{meter.Name}"], rest)));
-        }
-        return Style.Row(10, new Glyph(sign, 26, color), name, bar, reasons);
+        var name = Style.Text(Texts[$"relation.{meter.Name}"]);
+        name.CustomMinimumSize = new(NameWide, 0);
+        var bar = new Meter(Style.Row(Style.Near, new Glyph(sign, SignSize, Style.SoftInk), name)) { Name = $"Part{meter.Name}" };
+        bar.Set(RelationBrief.Bar(meter));
+        var color = RelationBrief.IsBetter(meter) switch { true => Style.Good, false => Style.Bad, _ => Style.SoftInk };
+        var trend = new Glyph(meter.Change > 0 ? Sign.Up : meter.Change < 0 ? Sign.Down : Sign.None, TrendSize, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var row = Style.Row(Style.Tight, bar, trend);
+        row.AccessibilityName = $"{Texts[$"relation.{meter.Name}"]}: {meter.Value}. {meter.Word}";
+        return TipLayer.For(row, () => new(
+            Texts[$"relation.{meter.Name}"], meter.Word, string.Join('\n', new[] { meter.Change == 0 ? "" : Trend(meter) }.Concat(meter.Reasons.Take(4).Select(reason => $"{Signed(reason.Points)}  {reason.Text}")).Where(line => line.Length > 0))));
     }
 
+    private string Trend(RelationMeter meter) => Texts[meter.Change > 0 ? "trend.up" : "trend.down", Math.Abs(meter.Change)];
+
     // A click on a wrong goes to its place.
-    private HBoxContainer ReasonLine(RelationMeter meter, Reason reason)
+    private Control Bad(Reason reason)
     {
-        var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
-        var points = Style.Text(Signed(reason.Points), Style.Small, meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad);
-        points.CustomMinimumSize = new(PointsWide, 0);
-        points.HorizontalAlignment = HorizontalAlignment.Right;
-        var line = Style.Row(PointsGap, points, Style.Paragraph(reason.Text, ReasonWide - PointsWide - PointsGap, Style.Small));
-        if (reason.At is not { } at)
-        {
-            return line;
-        }
-        line.MouseFilter = MouseFilterEnum.Stop;
-        line.MouseDefaultCursorShape = CursorShape.PointingHand;
-        line.GuiInput += input =>
-        {
-            if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
+        var words = Style.Row(6, new Glyph(Sign.Down, 13, Style.Bad), Style.Text(reason.Brief));
+        Control line = reason.At is { } at
+            ? new WordButton(words, () =>
             {
                 _play.IsRelationOpen = false;
                 _play.LookAt(at);
-            }
-        };
-        return line;
-    }
-
-    private VBoxContainer Trade(IReadOnlyList<TradeLine> deals, IReadOnlyList<DealLine> running)
-    {
-        var list = Style.Column(5, Style.Text(Texts["page.deals"], Style.Name, Style.Ink, true));
-        list.CustomMinimumSize = new(SideWide, 0);
-        var go = Words("page.make-deal", Sign.Pennant, _play.OpenDeals, "DealsButton");
-        list.AddChild(running.Count == 0 ? Style.Row(0, go)
-            : Style.Row(8, Style.Paragraph(Texts["page.make-deal.running", running.Count], SideWide - 130, Style.Body), go));
-        foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
-        {
-            var words = Style.Column(
-                0, deal.Goods.Count == 0 ? Style.Paragraph(deal.Text, SideWide - 100, Style.Body)
-                    : new GoodTable(_studio, SideWide - 100, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(deal.Goods),
-                Style.Paragraph(deal.State, SideWide - 100, Style.Small, deal.IsWaiting ? Style.Care : Style.SoftInk));
-            var end = Words(deal.IsView ? "deal.end-view" : "deal.end", Sign.Close, () => _play.Give([new EndAgreement(deal.Id)]), $"EndDeal{number}");
-            list.AddChild(deal.CanEnd ? Style.Row(8, words, end) : words);
-        }
-        if (RelationWords.NextDeal(World, Texts, deals) is { } next)
-        {
-            list.AddChild(Style.Paragraph(next, SideWide, Style.Small, Style.SoftInk));
-        }
-        return list;
+            })
+            { Name = "Wrong", IsLink = true }
+            : words;
+        return TipLayer.For(line, () => new(reason.Text, $"{Signed(-Math.Abs(reason.Points))}"));
     }
 
     private VBoxContainer Gifts(int city)
     {
-        var row = Style.Row(7);
+        var row = Style.Row(5);
         foreach (var gift in _gifts)
         {
-            row.AddChild(TipLayer.For(
-                new WordButton(
-                    Style.Row(5, TopBar.Picture(_studio.Of(gift.Load.Good), 28), Style.Column(-2, Style.Text($"{gift.Load.Amount}", Style.Body), Style.Text(Signed(gift.Trust), Style.Small, Style.Good))),
-                    () => Send(city, gift.Load), _obstacle is not null)
-                { Name = $"Gift{gift.Load.Good}" },
-                () => new(Texts["page.gift", gift.Text], _obstacle ?? Texts["page.gifts.help"], gift.Effects)));
+            row.AddChild(new Tile(_studio.Of(gift.Load.Good), _obstacle is null ? () => Send(city, gift.Load) : null)
+            {
+                Name = $"Gift{gift.Load.Good}",
+                Number = $"{gift.Load.Amount}",
+                Modulate = new(1, 1, 1, _obstacle is null ? 1 : 0.5f),
+                AccessibilityName = Texts["page.gift", gift.Text],
+                Tip = () => new(Texts["page.gift", gift.Text], _obstacle ?? Texts["page.gifts.help"], gift.Effects),
+            });
         }
-        return Style.Column(
-            5, Style.Text(Texts["page.gifts"], Style.Name, Style.Ink, true), row,
-            Style.Paragraph(_gifts.Count == 0 ? Texts["page.gifts.none"] : _obstacle ?? Texts["page.gifts.help"], SideWide, Style.Small, _obstacle is null ? Style.SoftInk : Style.Care));
+        if (_gifts.Count == 0)
+        {
+            row.AddChild(new Tile(EmptyTile.Thing) { Tip = () => new(Texts["page.gifts"], Texts["page.gifts.none"]) });
+        }
+        var part = Style.Column(3, Style.Text(Texts["page.gifts"], Style.Small, Style.TerracottaDark), row);
+        part.CustomMinimumSize = new(GiftsWide, 0);
+        return part;
+    }
+
+    private VBoxContainer Trade(IReadOnlyList<TradeLine> deals)
+    {
+        var list = Style.Column(3);
+        list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (deals.Count == 0)
+        {
+            return list;
+        }
+        list.AddChild(Style.Text(Texts["relation.Trade"], Style.Small, Style.TerracottaDark));
+        foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
+        {
+            var row = Style.Row(6, deal.IsView
+                ? [new Glyph(Sign.TakeControl, SignSize, Style.SoftInk), Style.Text(TopBar.Capital(deal.State), Style.Small)]
+                : [Count(deal.Takes), .. deal.CanEnd ? (Control[])[new Glyph(Sign.Into, 16, Style.SoftInk), Count(deal.Brings)] : []]);
+            if (deal.IsWaiting)
+            {
+                row.AddChild(new Glyph(Sign.Warning, 16, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            }
+            row.AccessibilityName = $"{deal.Text}. {deal.State}";
+            TipLayer.For(row, () => new(deal.Text, deal.State));
+            row.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
+            if (deal.CanEnd)
+            {
+                row.AddChild(new SlotButton(22, "", () => _play.Give([new EndAgreement(deal.Id)]), sign: Sign.Close)
+                {
+                    Name = $"EndDeal{number}",
+                    IsBare = true,
+                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                    Tip = () => new(Texts[deal.IsView ? "deal.end-view" : "deal.end"], Texts[deal.IsView ? "deal.end-view.help" : "deal.end.help"]),
+                });
+            }
+            list.AddChild(row);
+        }
+        return list;
+    }
+
+    private HBoxContainer Count(Load load) => Style.Row(3, TopBar.Picture(_studio.Of(load.Good), 24), Style.Text($"{load.Amount}"));
+
+    private CommandRow Commands(int city, bool isMet, bool isKnown, string? age, int running)
+    {
+        var row = new CommandRow();
+        CommandButton Button(string verb, Sign sign, Action press, string name, string help, bool isLoss = false) =>
+            new(sign, Texts[verb], "", press, CommandWide, isLoss) { Name = name, Tip = () => new(Texts[verb], help) };
+        var deals = running > 0 ? $"{Texts["page.make-deal.help"]} {Texts["page.make-deal.running", running]}" : Texts["page.make-deal.help"];
+        var go = Button("verb.Center", Sign.Center, () =>
+        {
+            _play.IsRelationOpen = false;
+            _play.Visit(city);
+        }, "SeeCity", isKnown ? $"{Texts["page.city.help"]} {age}".TrimEnd() : Texts["refusal.NotMet"]);
+        go.IsOff = !isKnown;
+        List<CommandButton> all = [.. isMet ? (CommandButton[])[Button("verb.Deals", Sign.Trade, _play.OpenDeals, "DealsButton", deals)] : [], go];
+        if (MessengerWords.Waiting(World, city) is not null)
+        {
+            all.Add(Button("verb.Talk", Sign.Person, () => _play.Talk(city), "TalkButton", Texts["page.messenger.help"]));
+        }
+
+        // The way out of a raid is always there, so a player who wants no fight never needs one.
+        row.Set(all, RelationWords.Peace(World, Texts, city) is { } peace ? Button("verb.GiveIn", Sign.PutDown, () => _play.Give([peace.Order]), "GiveInButton", peace.Result, true) : null);
+        return row;
+    }
+
+    // The whole story: what they are like, what they feel about others, and why each part is as it is.
+    private VBoxContainer More(int city, PageNow now, IReadOnlyList<RelationMeter> meters)
+    {
+        var known = RelationWords.Character(World, Texts, city);
+        var all = Style.Column(5, Style.Paragraph(now.More, Wide, Style.Body), Style.Paragraph(known.Count == 0 ? Texts["page.character.unknown"] : string.Join(". ", known), Wide, Style.Small, Style.SoftInk));
+        foreach (var tie in RelationWords.Ties(World, Texts, city))
+        {
+            var color = tie.Level == Level.Bad ? Style.Bad : tie.Level == Level.Good ? Style.Good : Style.SoftInk;
+            all.AddChild(Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, tie.City), 18), Style.Text(tie.Text, Style.Small, color)));
+        }
+        foreach (var meter in meters.Where(meter => meter.Reasons.Count > 0 || meter.Past.Distinct().Count() > 1))
+        {
+            var title = Style.Column(0, Style.Text(Texts[$"relation.{meter.Name}"], Style.Small, Style.TerracottaDark), Style.Paragraph(meter.Word, Wide - PastLine.Wide - Style.Near, Style.Small, Style.SoftInk));
+            all.AddChild(Style.Row(Style.Near, title, new PastLine(meter.Past)));
+            foreach (var reason in meter.Reasons)
+            {
+                var isGood = meter.Name == "Grievances" ? reason.Points < 0 : reason.Points > 0;
+                var color = meter.Name == "Fear" ? Style.SoftInk : isGood ? Style.Good : Style.Bad;
+                all.AddChild(Style.Row(6, new Glyph(isGood || meter.Name == "Fear" ? Sign.Up : Sign.Down, TrendSize, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Points(reason.Points, color), Style.Paragraph(reason.Text, Wide - 62, Style.Small)));
+            }
+        }
+        return all;
+    }
+
+    private static Label Points(int points, Color color)
+    {
+        var number = Style.Text($"{Math.Abs(points)}", Style.Small, color);
+        number.CustomMinimumSize = new(26, 0);
+        return number;
     }
 
     private void Send(int city, Load load)
@@ -291,66 +304,41 @@ internal sealed partial class RelationPage : MarblePlate
         _play.Say(Texts["sent.gift"]);
     }
 
-    private WordButton Words(string key, Sign sign, Action press, string name = "", string? obstacle = null)
-    {
-        var button = new WordButton(Style.Row(6, new Glyph(sign, 17), Style.Text(Texts[key], Style.Body)), press, obstacle is not null) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        TipLayer.For(button, () => new(Texts[key], obstacle ?? Texts[$"{key}.help"]));
-        if (name.Length > 0)
-        {
-            button.Name = name;
-        }
-        return button;
-    }
-
     private static string Signed(int value) => value > 0 ? $"+{value}" : value < 0 ? $"−{-value}" : "0";
 }
 
-/// <summary>The value on its scale, with the last days as a thin line above it.</summary>
-internal sealed partial class RelationBar : Control
+/// <summary>How a value went in the last days, as a thin line.</summary>
+internal sealed partial class PastLine : Control
 {
-    private const float Wide = 150;
-    private const float Chart = 24;
-    private const float Bar = 8;
-    private readonly RelationMeter? _meter;
-    private readonly Color _color;
+    public const float Wide = 120;
+    private const float High = 26;
+    private const float LeastRange = 16;
+    private readonly IReadOnlyList<int> _past = [];
 
-    public RelationBar()
+    public PastLine()
     {
     }
 
-    public RelationBar(RelationMeter meter, Color color)
+    public PastLine(IReadOnlyList<int> past)
     {
-        (_meter, _color) = (meter, color);
-        CustomMinimumSize = new(Wide, Chart + Bar + 3);
-        MouseFilter = MouseFilterEnum.Ignore;
+        _past = past;
+        CustomMinimumSize = new(Wide, High);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        Style.Quiet(this);
     }
 
     public override void _Draw()
     {
-        if (_meter is null)
+        if (_past.Count < 2)
         {
             return;
         }
-        float Share(int value) => (value - _meter.Least) / (100f - _meter.Least);
-        var past = _meter.Past;
-        if (past.Count > 1)
-        {
-            // The line uses its own scale, so a small change is still visible.
-            var (low, high) = (past.Min(), past.Max());
-            var middle = (low + high) / 2f;
-            var range = Mathf.Max(16, high - low);
-            Vector2[] line = [.. past.Select((value, i) => new Vector2(2 + ((Wide - 44) * i / (past.Count - 1)), (Chart / 2) - ((value - middle) / range * (Chart - 7))))];
-            DrawPolyline(line, new Color(_color, 0.75f), 2, true);
-            DrawCircle(line[^1], 3, _color, true, -1, true);
-        }
-        DrawString(GetThemeDefaultFont(), new(Wide - 38, Chart - 5), $"{_meter.Value}".Replace('-', '−'), HorizontalAlignment.Right, 38, Style.Lead, Style.Ink);
-        var bar = new Rect2(0, Chart, Wide, Bar);
-        DrawStyleBox(Style.Box(Style.Hollow, Style.Hollow, 3, 0), bar);
-        var (zero, now) = (Share(0) * Wide, Share(_meter.Value) * Wide);
-        DrawStyleBox(Style.Box(_color, _color, 3, 0), new Rect2(Mathf.Min(zero, now), Chart, Mathf.Max(3, Mathf.Abs(now - zero)), Bar));
-        if (_meter.Least < 0)
-        {
-            DrawLine(new(zero, Chart - 2), new(zero, Chart + Bar + 2), Style.BronzeDark, 2);
-        }
+
+        // The line uses its own scale, so a small change is still visible.
+        var (low, high) = (_past.Min(), _past.Max());
+        var (middle, range) = ((low + high) / 2f, Mathf.Max(LeastRange, high - low));
+        Vector2[] line = [.. _past.Select((value, i) => new Vector2(2 + ((Wide - 8) * i / (_past.Count - 1)), (High / 2) - ((value - middle) / range * (High - 8))))];
+        DrawPolyline(line, new Color(Style.Lines[0], 0.8f), 2, true);
+        DrawCircle(line[^1], 3, Style.Lines[0], true, -1, true);
     }
 }

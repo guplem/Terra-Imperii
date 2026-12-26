@@ -3,68 +3,49 @@ using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Play.History;
 using Terra.Play.Keys;
+using Terra.Play.Panels;
 using Terra.Play.Words;
+using Terra.Sim.Goods;
 using Terra.Sim.History;
 
 namespace Terra.Game.History;
 
 /// <summary>
-/// The page about the life of the city: four pages of charts, each with a sentence above it. The time goes on, and the
-/// player still sees the city beside it.
+/// The page about the life of the city: what is wrong now, one chart, and what stands behind it. All other lines, charts
+/// and sentences are behind the arrow. The time goes on, and the player still sees the city beside it.
 /// </summary>
-internal sealed partial class LifePanel : MarblePlate
+internal sealed partial class LifePanel : PageFrame
 {
-    private const float LeastTop = 62;
-    private const float Side = 14;
-    private const float Half = 348;
-    private const float Gap = 18;
-    private const float Whole = (2 * Half) + Gap;
-    private const float LowChart = 176;
-    private const float HighChart = 210;
-    /// <summary>The room for the three buttons of a kind of work.</summary>
-    private const float Choice = 170;
-    private const float LeastChart = 128;
-    private const float AroundFourCharts = 270;
-    private const float AroundGrowth = 510;
+    private const float High = 156;
+    private const float LowChart = 132;
+    private const float PictureSize = 22;
+    private const int MostNumbers = 5;
     private const ulong Milliseconds = 500;
 
     private readonly PlayState _play;
-    private readonly List<(Label Sentence, ChartView View)> _charts = [];
-    private readonly List<LifeLine> _rowLines = [];
-    private readonly List<LifeLine> _problemLines = [];
-    private readonly List<LifeLine> _familyLines = [];
-    private readonly List<LifeLine> _birthLines = [];
-    private VBoxContainer? _families;
-    private VBoxContainer? _births;
-    private Label? _outlook;
-    private PartLine? _end;
-    private bool _isWell;
-    private VBoxContainer? _rows;
-    private VBoxContainer? _problems;
-    private Label? _beginning;
-    private HBoxContainer? _legend;
-    private MarkKind[] _marks = [];
-    private (LifePage Page, LifeTime Time)? _built;
+    private readonly IconStudio _studio;
+
+    // What changes in place, so a click needs no new button and a chart below the mouse stays the same one.
+    private readonly List<Action<LifeSheet>> _live = [];
+    private string _food = "Food";
+    private string _shape = "";
     private int[] _selected = [];
     private ulong _looked;
 
-    public LifePanel(PlayState play)
-        : base(14)
+    public LifePanel(PlayState play, IconStudio studio)
     {
-        _play = play;
+        (_play, _studio) = (play, studio);
         Visible = false;
     }
 
     public LifePanel()
-        : this(null!)
+        : this(null!, null!)
     {
     }
 
-    private Texts Texts => _play.Texts;
+    protected override Texts Texts => _play.Texts;
 
-    private static float Top => Mathf.Max(LeastTop, TopBar.End + 6);
-
-    /// <summary>Changes the words and the lines in place, so a chart under the mouse stays the same one.</summary>
+    /// <summary>Changes the words and the lines in place.</summary>
     public void Refresh()
     {
         // The panel of a new selection has the same place. Without this, a click on a house does nothing.
@@ -81,185 +62,189 @@ internal sealed partial class LifePanel : MarblePlate
         {
             return;
         }
-        var isOther = _built is not { } built || built.Page != _play.LifePage || built.Time != _play.LifeTime;
-        if (isNew || isOther || Time.GetTicksMsec() - _looked >= Milliseconds)
+        if (isNew || !_shape.StartsWith($"{_play.LifePage}{_play.LifeTime}|", StringComparison.Ordinal) || Time.GetTicksMsec() - _looked >= Milliseconds)
         {
-            _looked = Time.GetTicksMsec();
-            Show(LifeWords.Of(_play.World, Texts, _play.LifePage, _play.LifeTime), isOther);
+            Look();
         }
-        ResetSize();
-        var screen = GetViewportRect().Size;
-        var top = Top;
-        Scale = Vector2.One * Mathf.Min(1, Mathf.Min((screen.X - (2 * Side)) / Size.X, (screen.Y - top - 6) / Size.Y));
-
-        // Always the same place, so the buttons do not move away from the mouse when the page changes.
-        Position = new(Side, top);
+        Put();
     }
 
-    private void Show(LifeSheet sheet, bool isOther)
+    protected override void Again() => Look();
+
+    private void Look()
     {
-        if (isOther)
+        _looked = Time.GetTicksMsec();
+        var sheet = LifeWords.Of(_play.World, Texts, _play.LifePage, _play.LifeTime);
+        var chart = ChartOf(sheet);
+        var shape = $"{_play.LifePage}{_play.LifeTime}|{HasRest}{chart.Name}|{string.Join(',', Shown(sheet).Select(row => $"{row.Brief}{row.Work}"))}|{sheet.Rows.Count}|{sheet.Problems.Count}|{sheet.Charts.Count}|{sheet.Growth?.Families.Count}{sheet.Growth?.Births.Count}|{string.Join(',', Goods(sheet).Select(item => item.Name))}";
+
+        // A new page takes the button away below a finger that is still down, and the click gets lost.
+        if (shape != _shape && (_shape.Length == 0 || !Input.IsMouseButtonPressed(MouseButton.Left)))
         {
-            _built = (_play.LifePage, _play.LifeTime);
-            Build(sheet);
+            _shape = shape;
+            Build(sheet, chart);
         }
-        foreach (var (chart, (sentence, view)) in sheet.Charts.Zip(_charts))
-        {
-            sentence.Text = chart.Sentence;
-            sentence.AddThemeColorOverride("font_color", chart.Level == Level.Good ? Style.Ink : Style.Of(chart.Level));
-            view.Show(chart, sheet);
-        }
-        _beginning!.Text = sheet.Beginning;
-        _beginning.Visible = sheet.Beginning.Length > 0;
-        ShowLegend([.. sheet.Marks.Select(mark => mark.Kind).Distinct().Order()]);
-        Fill(_rows, _rowLines, sheet.Rows, "LifeRow", Half - 78);
-        if (sheet.Growth is { } growth && _outlook is not null)
-        {
-            Fill(_families, _familyLines, growth.Families, "LifeFamily", Half - 56);
-            Fill(_births, _birthLines, growth.Births, "LifeBirth", Half - 56);
-            _outlook.Text = growth.Outlook;
-        }
-        if (_isWell != sheet.IsWell)
-        {
-            // The words "all is well" stand in the place of the problems.
-            _isWell = sheet.IsWell;
-            Style.Clear(_problems!);
-        }
-        _end!.Visible = _problems!.Visible = _isWell || sheet.Problems.Count > 0;
-        Fill(_problems, _problemLines, sheet.Problems, "LifeProblem", Whole - 56);
+        _live.ForEach(change => change(sheet));
     }
 
-    private void Build(LifeSheet sheet)
+    // The food has some charts, and one of them is on the page. The other pages have one.
+    private Chart ChartOf(LifeSheet sheet) => sheet.Charts.FirstOrDefault(chart => chart.Name == _food) ?? sheet.Charts[0];
+
+    // A good that nobody has and nobody uses says nothing.
+    private static Chart[] Goods(LifeSheet sheet) => sheet.Charts.Count <= 2 ? []
+        : [.. sheet.Charts.Where(chart => chart.Name == "Food" || chart.Lines[0].Points.Any(point => point.Value > 0) || chart.Bars.Any(bars => bars.Steps.Any(step => step.Value > 0)))];
+
+    private void Build(LifeSheet sheet, Chart chart)
     {
         Style.Clear(this);
-        _charts.Clear();
-        _rowLines.Clear();
-        _problemLines.Clear();
-        _familyLines.Clear();
-        _birthLines.Clear();
-        (_rows, _families, _births, _outlook) = (null, null, null, null);
-        _marks = [];
-        var page = Style.Column(8, Head(), Times());
-        page.AddChild(_beginning = Style.Paragraph("", Whole, Style.Small, Style.SoftInk));
-        page.AddChild(new PartLine());
-        page.AddChild(_legend = Style.Row(6));
-        var grid = Style.Quiet(new GridContainer { Columns = 2 });
-        grid.AddThemeConstantOverride("h_separation", (int)Gap);
-        grid.AddThemeConstantOverride("v_separation", 8);
-
-        // With large letters the screen has less room. Lower charts leave the letters large.
-        var high = sheet.Growth is not null ? Mathf.Clamp(GetViewportRect().Size.Y - Top - AroundGrowth, LeastChart, LowChart) : sheet.Charts.Count <= 2 ? HighChart : Mathf.Clamp((GetViewportRect().Size.Y - Top - AroundFourCharts) / 2, LeastChart, LowChart);
-        foreach (var chart in sheet.Charts)
+        _live.Clear();
+        var now = Line(sheet.Now);
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), Texts["life.title"], now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Choices());
+        TipLayer.For(now, () => new(now.AccessibilityName));
+        var linked = "";
+        _live.Add(sheet =>
         {
-            grid.AddChild(Block(chart, high));
-        }
-        if (sheet.RowsTitle.Length > 0)
+            var row = sheet.Problems is [var first, ..] ? first : null;
+            var link = $"{sheet.Now}";
+            if (link != linked)
+            {
+                linked = link;
+                Tell(now, sheet.Now, row is null || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null }) ? null : Link(row));
+            }
+        });
+        page.AddChild(Title(chart));
+        page.AddChild(Drawing(chart.Name, HasRest ? LowChart : High, !HasRest));
+        if (Goods(sheet) is { Length: > 0 } goods)
         {
-            grid.AddChild(Wide(Style.Column(5, Style.Text(sheet.RowsTitle, Style.Part, Style.Ink, true), _rows = Style.Column(3))));
+            page.AddChild(GoodChoice(goods, chart));
         }
-        if (sheet.Growth is not null)
+        if (Below(sheet) is { } below)
         {
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.family"], Style.Part, Style.Ink, true), _families = Style.Column(2))));
-            grid.AddChild(Wide(Style.Column(3, Style.Text(Texts["growth.title.birth"], Style.Part, Style.Ink, true), _births = Style.Column(2))));
+            page.AddChild(new PartLine());
+            page.AddChild(below);
         }
-        page.AddChild(grid);
-        if (sheet.Growth is not null)
+        if (HasRest)
         {
-            page.AddChild(_outlook = Style.Paragraph("", Whole, Style.Body, Style.SoftInk));
+            page.AddChild(new PartLine());
+            page.AddChild(Rest(More(sheet)));
         }
-        page.AddChild(_end = new PartLine());
-        page.AddChild(_problems = Style.Column(3));
         AddChild(page);
     }
 
-    private HBoxContainer Head()
+    // The words of the link stay the same: the line before it says what is wrong.
+    private WordButton Link(LifeRow row)
     {
-        var title = Style.Text(Texts["life.title"], Style.Head, Style.TerracottaDark, true);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(28, "", _play.ToggleLife, sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: Texts.KeyOf(KeyActions.Life)) };
-        close.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        return Style.Row(10, new Glyph(Sign.Chart, 30, Style.TerracottaDark), title, close);
+        var link = StateLine.Link(null, Texts["verb.Center"], () => _play.Follow(row));
+        link.Name = "LifeHelp";
+        return link;
     }
 
     // The pages on the left, and the time on the right.
-    private HBoxContainer Times()
+    private HBoxContainer Choices()
     {
-        var row = Style.Row(6);
-        foreach (var page in Enum.GetValues<LifePage>())
-        {
-            row.AddChild(new StoneButton($"life.page.{page}", Texts[$"life.page.{page}"], () => _play.OpenLife(page), Style.Name) { Name = $"Life{page}", IsActive = page == _play.LifePage, FocusMode = FocusModeEnum.None });
-        }
-        row.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
-        foreach (var time in Enum.GetValues<LifeTime>())
-        {
-            row.AddChild(new StoneButton($"life.time.{time}", Texts[$"life.time.{time}"], () => _play.LifeTime = time, Style.Name) { Name = $"Time{time}", IsActive = time == _play.LifeTime, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter });
-        }
-        return row;
+        var pages = Enum.GetValues<LifePage>();
+        var times = Enum.GetValues<LifeTime>();
+        return Style.Row(
+            0, new Steps([.. pages.Select(page => new Step(Texts[$"life.page.{page}"], () => _play.OpenLife(page), $"Life{page}"))], Array.IndexOf(pages, _play.LifePage)),
+            Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }),
+            new Steps([.. times.Select(time => new Step(Texts[$"life.time.{time}"], () => _play.LifeTime = time, $"Time{time}"))], Array.IndexOf(times, _play.LifeTime)));
     }
 
-    private VBoxContainer Block(Chart chart, float high)
+    // The name of the chart, the value of now, and how it changed.
+    private HBoxContainer Title(Chart chart)
     {
-        var sentence = Style.Paragraph(chart.Sentence, Half, Style.Body);
-
-        // Two lines always have their place, so a longer sentence does not move the chart.
-        sentence.CustomMinimumSize = new(Half, 40);
-        sentence.VerticalAlignment = VerticalAlignment.Top;
-        var view = new ChartView(Texts, Half, high) { Name = $"Chart{chart.Name}" };
-        _charts.Add((sentence, view));
-        return Wide(Style.Column(2, Style.Text(chart.Title, Style.Part, Style.Ink, true), sentence, view));
-    }
-
-    // The words above can need more room than two charts, and then both columns share it.
-    private static VBoxContainer Wide(VBoxContainer column)
-    {
-        column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return column;
-    }
-
-    // Only the signs that the charts show now.
-    private void ShowLegend(MarkKind[] marks)
-    {
-        _legend!.Visible = marks.Length > 0;
-        if (marks.SequenceEqual(_marks))
+        var (count, arrow, change) = (Style.Text("", Style.Lead), new Glyph(Sign.None, 12) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text(""));
+        var row = Style.Row(7, Style.Text(chart.Title, Style.Name, Style.Ink, true), count, arrow, change);
+        var sentence = "";
+        _live.Add(sheet =>
         {
-            return;
-        }
-        _marks = marks;
-        Style.Clear(_legend);
-        foreach (var mark in marks)
-        {
-            _legend.AddChild(new MarkSign(mark));
-            _legend.AddChild(Style.Text($"{Texts[$"life.legend.{mark}"]}   ", Style.Small, Style.SoftInk));
-        }
-    }
-
-    // The buttons stay while their number is the same.
-    private void Fill(VBoxContainer? into, List<LifeLine> lines, IReadOnlyList<LifeRow> rows, string name, float width)
-    {
-        if (into is null || (lines.Count == rows.Count && (into.GetChildCount() > 0 || (rows.Count == 0 && into == _problems && !_isWell))))
-        {
-            foreach (var (line, row) in lines.Zip(rows))
+            var now = ChartOf(sheet);
+            row.AccessibilityName = sentence = now.Sentence;
+            if (now.Head is { } head)
             {
-                line.Show(row);
+                count.Text = head.Count;
+                count.AddThemeColorOverride("font_color", head.Level == Level.Good ? Style.Ink : Style.Of(head.Level));
+                (arrow.Visible, change.Text) = (head.Change != 0, head.Change == 0 ? "" : head.Amount);
+                (arrow.Sign, arrow.Color) = head.Change > 0 ? (Sign.Up, Style.Good) : (Sign.Down, Style.Bad);
+                change.AddThemeColorOverride("font_color", arrow.Color);
             }
-            return;
-        }
-        Style.Clear(into);
-        lines.Clear();
-        foreach (var row in rows)
+        });
+        return TipLayer.For(row, () => new(chart.Title, sentence));
+    }
+
+    private ChartView Drawing(string name, float high, bool isSimple)
+    {
+        var view = new ChartView(Texts, Wide, high) { Name = $"Chart{name}" };
+        _live.Add(sheet =>
         {
-            var line = new LifeLine(row, row.Work is null ? width : width - Choice, into != _rows, _play.Follow, Texts["life.go"], _play);
-            line.Button.Name = $"{name}{lines.Count}";
-            lines.Add(line);
-            into.AddChild(line.Whole);
-        }
-        if (rows.Count == 0 && into == _rows && _play.LifePage == LifePage.Work)
+            if (sheet.Charts.FirstOrDefault(chart => chart.Name == name) is { } chart)
+            {
+                view.Show(isSimple ? chart.Simple : chart, sheet, chart);
+            }
+        });
+        return view;
+    }
+
+    // Each good is one step. With many of them, only the picture has room, and the title has the number of the chosen one.
+    private Steps GoodChoice(Chart[] goods, Chart chosen) => new(
+        [.. goods.Select(item => new Step(goods.Length > MostNumbers ? "" : item.Head?.Count ?? "", () =>
         {
-            into.AddChild(Style.Paragraph(Texts["life.no-workplaces"], width, Style.Body, Style.SoftInk));
-        }
-        if (rows.Count == 0 && into == _problems && _isWell)
+            _food = item.Name;
+            Callable.From(Again).CallDeferred();
+        }, $"Show{item.Name}", () => new(item.Title, item.Sentence), item.Name == "Food" ? new Glyph(Sign.Food, PictureSize, Style.SoftInk) : TopBar.Picture(_studio.Of(Enum.Parse<Good>(item.Name)), PictureSize)))],
+        Array.FindIndex(goods, item => item.Name == chosen.Name)) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+
+    // The rest: each line of the chart, the other charts, and all sentences.
+    private VBoxContainer More(LifeSheet sheet)
+    {
+        var all = Style.Column(6);
+        Label Say(Func<LifeSheet, string> text)
         {
-            into.AddChild(Style.Row(8, new Glyph(Sign.Done, 18, Style.Good), Style.Text(Texts["life.no-problems"], Style.Body, Style.SoftInk)));
+            var words = Style.Paragraph("", Wide, Style.Small, Style.SoftInk);
+            _live.Add(sheet => (words.Text, words.Visible) = (text(sheet), text(sheet).Length > 0));
+            return words;
         }
+        all.AddChild(Say(sheet => ChartOf(sheet).Sentence));
+        all.AddChild(Say(sheet => sheet.Growth?.Outlook ?? ""));
+        all.AddChild(Say(sheet => sheet.IsWell ? Texts["life.no-problems"] : ""));
+        for (var i = 0; i < sheet.Problems.Count; i++)
+        {
+            all.AddChild(new LifeLine(_play, i, $"LifeProblem{i}", _live).Button);
+        }
+        if (_play.LifePage == LifePage.Work)
+        {
+            for (var i = 0; i < sheet.Rows.Count; i++)
+            {
+                all.AddChild(Effort(sheet.Rows[i]));
+            }
+        }
+        if (_play.LifePage == LifePage.People)
+        {
+            foreach (var chart in sheet.Charts.Skip(1))
+            {
+                all.AddChild(Style.Text(chart.Title, Style.Body, Style.TerracottaDark));
+                all.AddChild(Drawing(chart.Name, LowChart, false));
+                all.AddChild(Say(sheet => sheet.Charts.First(other => other.Name == chart.Name).Sentence));
+            }
+        }
+        var marks = Style.Quiet(new HFlowContainer());
+        marks.AddThemeConstantOverride("h_separation", 12);
+        foreach (var mark in sheet.Marks.Select(mark => mark.Kind).Distinct().Order())
+        {
+            marks.AddChild(Style.Row(5, new MarkSign(mark), Style.Text(Texts[$"life.legend.{mark}"], Style.Small, Style.SoftInk)));
+        }
+        all.AddChild(marks);
+        all.AddChild(Say(sheet => sheet.Beginning));
+        return all;
+    }
+
+    // The same choice as in the panel of the workplace.
+    private HBoxContainer Effort(LifeRow row)
+    {
+        var name = Style.Text(row.Text, Style.Small);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var picker = new EffortPicker(_play, row.Work!.Value);
+        _live.Add(_ => picker.Refresh());
+        return Style.Row(Style.Near, name, picker);
     }
 }

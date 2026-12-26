@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -13,12 +14,10 @@ using NoticeKind = Terra.Sim.Notices.NoticeKind;
 namespace Terra.Play.Knowledge;
 
 /// <summary>The whole page of the knowledge, ready to draw.</summary>
-/// <param name="Summary">How much the city knows.</param>
-/// <param name="School">What the school does now, or what a school would give.</param>
-/// <param name="Level">Low when the school waits for the player.</param>
+/// <param name="Now">What the school does now, or that there is none.</param>
 /// <param name="NeedsSchool">The city has no school and no site of one.</param>
 /// <param name="Cards">All pieces, in the order of their families.</param>
-public sealed record KnowledgeSheet(string Summary, string School, Level Level, bool NeedsSchool, IReadOnlyList<PieceCard> Cards)
+public sealed record KnowledgeSheet(PageNow Now, bool NeedsSchool, IReadOnlyList<PieceCard> Cards)
 {
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
@@ -30,8 +29,8 @@ public sealed record KnowledgeSheet(string Summary, string School, Level Level, 
         {
             cards = [.. cards.Select(card => card with { IsWish = card.Piece == wish.Piece })];
         }
-        var (school, level, isMissing) = TheSchool(world, texts);
-        return new(texts["knowledge.summary", cards.Count(card => card.Nearness == Nearness.Known), cards.Count], school, level, isMissing, cards);
+        var (now, isMissing) = TheSchool(world, texts);
+        return new(now, isMissing, cards);
     }
 
     /// <summary>The piece that the page shows first: the wish, or what the school teaches.</summary>
@@ -49,31 +48,36 @@ public sealed record KnowledgeSheet(string Summary, string School, Level Level, 
         _ => null,
     };
 
-    private static (string Words, Level Level, bool IsMissing) TheSchool(World world, Texts texts)
+    private static (PageNow Now, bool IsMissing) TheSchool(World world, Texts texts)
     {
         var schools = world.Ours<Building>().Where(item => item.Component.Role == Role.School).Select(item => item.Entity).ToArray();
         if (schools.Length == 0)
         {
-            return (texts["knowledge.no-school"], Level.Good, true);
+            return (new(texts["brief.knowledge.no-school"], Level.Good, texts["knowledge.no-school"]), true);
         }
         if (schools.FirstOrDefault(school => Storage.IsReady(world, school)) is not { Id: > 0 } ready)
         {
-            return (texts["knowledge.site", BuildingWords.State(world, texts, schools[0].Id)], Level.Good, false);
+            return (new(texts["brief.knowledge.site"], Level.Good, texts["knowledge.site", BuildingWords.State(world, texts, schools[0].Id)], schools[0].Id), false);
         }
 
         // With several schools, the one that works tells what the city learns.
         var open = schools.FirstOrDefault(school => Storage.IsReady(world, school) && HireSystem.Workers(world, school).Count > 0);
-        var state = BuildingWords.State(world, texts, open.Id > 0 ? open.Id : ready.Id);
+        var school = open.Id > 0 ? open.Id : ready.Id;
+        var state = BuildingWords.State(world, texts, school);
+        var brief = BuildingNow.Of(world, texts, school);
         if (Schools.Subject(world, Ownership.FirstCity) is not { } subject)
         {
-            return ($"{state}.", Level.Good, false);
+            return (new(brief.Words, brief.Level, $"{state}.", school), false);
         }
         // The player reads what would help, and not only what is missing.
         var lack = GoodKinds.All.FirstOrDefault(good => open.Id > 0 && !Schools.MayTake(world, open, good) && texts.Has($"knowledge.more.{good}"));
         var help = lack == Good.None ? "" : $" {texts[$"knowledge.more.{lack}"]}.";
         var left = Learning.StepsLeft(KnowledgeRules.Of(world)!.Find(subject.Piece)?.Progress ?? 0, subject.Lessons);
+        var isWaiting = open.Id == 0 || lack != Good.None;
         return (
-            $"{texts["knowledge.teaches", KnowledgeWords.Name(texts, subject.Piece), texts["knowledge.lessons", left]]} {state}.{help}",
-            open.Id > 0 ? Level.Good : Level.Low, false);
+            new(
+                isWaiting ? brief.Words : texts["knowledge.teaches.now", KnowledgeWords.Name(texts, subject.Piece)], open.Id > 0 ? Level.Good : Level.Low,
+                $"{texts["knowledge.teaches", KnowledgeWords.Name(texts, subject.Piece), texts["knowledge.lessons", left]]} {state}.{help}", school),
+            false);
     }
 }

@@ -39,7 +39,11 @@ public enum Nearness : byte
 /// <param name="IsTaught">The own school can teach it. A piece of others comes only with a trade.</param>
 public sealed record PieceCard(
     Piece Piece, Realm Realm, string Name, Nearness Nearness, float Share, string Gives, IReadOnlyList<string> Ways, IReadOnlyList<string> Needs,
-    string? Story, PieceHolders? Who, bool IsWish, bool IsTaught);
+    string? Story, PieceHolders? Who, bool IsWish, bool IsTaught)
+{
+    /// <summary>What the school still needs for it: the lessons and their goods. Zero when only another way brings it.</summary>
+    public (int Lessons, Amounts Goods) Price { get; init; }
+}
 
 /// <summary>Who keeps a piece.</summary>
 /// <param name="People">The people, for a selection.</param>
@@ -133,7 +137,10 @@ public static class KnowledgeWords
             kind.Piece, kind.Realm, Name(texts, kind.Piece), nearness, (state?.Progress ?? 0) / (float)Learning.Full,
             Gives(world, texts, kind), nearness == Nearness.Known ? [] : Ways(world, texts, row, state?.Progress ?? 0, nearness == Nearness.Near),
             [.. row.Needs.Where(need => !known.Knows(need)).Select(need => Name(texts, need))],
-            state is { IsKnown: true } ? Story(world, texts, state) : null, state is { IsKnown: true } ? Who(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece));
+            state is { IsKnown: true } ? Story(world, texts, state) : null, state is { IsKnown: true } ? Who(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece))
+        {
+            Price = nearness == Nearness.Known ? default : Price(world, row, state?.Progress ?? 0),
+        };
     }
 
     private static PieceHolders Who(World world, Texts texts, Learning piece)
@@ -151,15 +158,24 @@ public static class KnowledgeWords
         return new(people, text, isInDanger);
     }
 
+    // Only what is missing: other ways and an old knowledge already filled a part.
+    private static (int Lessons, Amounts Goods) Price(World world, BookRow row, int progress)
+    {
+        if (!IsTaught(world, row.Piece))
+        {
+            return default;
+        }
+        var lessons = Learning.StepsLeft(progress, row.Lessons);
+        var lesson = Culture.PeopleOf(world).Of(Culture.PeopleOf(world).First(Role.School)).Recipe!.In;
+        return (lessons, GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons)));
+    }
+
     private static string[] Ways(World world, Texts texts, BookRow row, int progress, bool isNear)
     {
         List<string> ways = [];
         if (IsTaught(world, row.Piece))
         {
-            // Only what is missing: other ways and an old knowledge already filled a part.
-            var lessons = Learning.StepsLeft(progress, row.Lessons);
-            var lesson = Culture.PeopleOf(world).Of(Culture.PeopleOf(world).First(Role.School)).Recipe!.In;
-            var price = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, lesson[good] * lessons));
+            var (lessons, price) = Price(world, row, progress);
             ways.Add(texts["way.School", lessons, BuildingWords.Price(texts, price)]);
             if (row.Practice > 0)
             {

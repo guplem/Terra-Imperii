@@ -49,6 +49,7 @@ public sealed class LifeTests
                 warned = tick;
                 Assert.EndsWith("Nobody grows grain. Build a farm.", food.Sentence);
                 Assert.Contains(page.Problems, row => row.Notice?.Key == "notice.LittleFood");
+                Assert.Equal((page.Problems[0].Brief, page.Problems[0].Text), (page.Now.Words, page.Now.More));
             }
         }
         Assert.True(town.World.Now - warned > Day, $"warned at {warned}, and somebody died at {town.World.Now}");
@@ -71,6 +72,8 @@ public sealed class LifeTests
         }
         var page = Look(town, LifePage.People);
         Assert.Equal($"{before + 2} people live here, 2 more than yesterday", page.Charts[0].Sentence);
+        Assert.Equal(new ChartHead($"{before + 2}", 2, "2"), page.Charts[0].Head);
+        Assert.Equal((4, 1), (page.Charts[0].Lines.Count, page.Charts[0].Simple.Lines.Count));
         Assert.Equal((town.World.Now, before + 2), (page.To, page.Charts[0].Lines[0].Points[^1].Value));
         Assert.Equal(6, page.Charts[0].Lines[0].Points.Count);
 
