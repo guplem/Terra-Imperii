@@ -1,3 +1,4 @@
+using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -22,6 +23,17 @@ public sealed class LifeTests
     private static LifeSheet Look(SmallTown town, LifePage page, LifeTime time = LifeTime.Day) => LifeWords.Of(town.World, English, page, time);
 
     private static string Sentence(SmallTown town, LifePage page, int chart = 0, LifeTime time = LifeTime.Day) => Look(town, page, time).Charts[chart].Sentence;
+
+    // The top bar has a small triangle beside the days of food.
+    [Fact]
+    public void The_triangle_of_the_food_compares_with_a_day_ago()
+    {
+        var (town, _) = Hamlet(2, 4, (Good.Bread, 50), (Good.Wood, 40));
+        Assert.Equal(0, FoodTrend.Of(town.World, 0));
+        town.Run(Day + (Day / 2));
+        var before = CityHistory.Of(town.World)!.Samples.Items.Last(sample => sample.At <= town.World.Now - Day).FoodDays;
+        Assert.Equal((1, 0, -1), (FoodTrend.Of(town.World, before + 50), FoodTrend.Of(town.World, before + 5), FoodTrend.Of(town.World, before - 50)));
+    }
 
     [Fact]
     public void A_hungry_city_shows_it_on_the_page_one_day_before_the_first_death()

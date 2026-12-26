@@ -57,12 +57,15 @@ public sealed class AskRowTests
     {
         var row = Row(_ground, new AskFor(_ground.Id, Good.Spear, AskForm.Once, 8));
         var price = AskRows.Price(World, English, _ground, row);
-        Assert.Equal(("6 of 8", true), (price[0].Signs[0].Number, price[0].Signs[0].IsMissing));
-        Assert.EndsWith("for one person", price[1].Work, StringComparison.Ordinal);
+        Assert.Equal(("6/8", true), (price[0].Signs[0].Number, price[0].Signs[0].IsMissing));
+        var alone = price.Single();
+        Assert.EndsWith("for one person", alone.Name, StringComparison.Ordinal);
 
         World.Set(_town.Person(20, 20), new Job(_ground.Id, true));
         World.Set(_town.Person(21, 20), new Job(_ground.Id, true));
-        Assert.EndsWith("for 2 people", AskRows.Price(World, English, _ground, row)[1].Work, StringComparison.Ordinal);
+        var two = AskRows.Price(World, English, _ground, row).Single();
+        Assert.EndsWith("for 2 people", two.Name, StringComparison.Ordinal);
+        Assert.NotEqual(alone.Work, two.Work);
         Assert.Empty(AskRows.Price(World, English, _store, Row(_store, new AskFor(_store.Id, Good.Stone, AskForm.Bring, 5))));
     }
 

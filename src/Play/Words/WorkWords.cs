@@ -52,6 +52,9 @@ public static class WorkWords
         return halves > LastHalf || halves % 2 == 0 ? Time(texts, ticks) : texts["work.days", $"{halves / 2}{texts["decimal"]}5"];
     }
 
+    /// <summary>The same for the people who are there now.</summary>
+    public static string Brief(Texts texts, int ticks, int people) => Brief(texts, ticks * People / people);
+
     /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people". It is null when nobody can reach the place.</summary>
     public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.for-two", Near(texts, cost.Total)];
 

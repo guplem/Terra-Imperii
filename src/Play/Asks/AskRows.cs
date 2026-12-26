@@ -76,8 +76,7 @@ public static class AskRows
         Of(world, texts, [Begin(world, place, good, false)], place).FirstOrDefault(row => row.Good == good && !row.IsBring) is { } row ? Price(world, texts, place, row) : [];
 
     /// <summary>
-    /// The materials and the work that are still to go, or nothing when carriers only bring something. Each has its own line, so
-    /// a longer time moves no button.
+    /// The materials that are still to go and the time of the people who work here, or nothing when carriers only bring something.
     /// </summary>
     public static IReadOnlyList<GoodLine> Price(World world, Texts texts, Entity place, AskRow row)
     {
@@ -98,11 +97,8 @@ public static class AskRows
         var held = world.Get<Stock>(place).Held;
         var missing = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Max(0, cost[good] - there[good] - held[good])));
         var people = Math.Max(1, HireSystem.Workers(world, place).Count);
-        return
-        [
-            GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : ""),
-            new(texts["work"], []) { Work = WorkWords.With(texts, recipe.Work * batches / Pace, people) },
-        ];
+        var work = recipe.Work * batches / Pace;
+        return [GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : "", WorkWords.With(texts, work, people), time: WorkWords.Brief(texts, work, people))];
     }
 
     /// <summary>The nearest thing to a remedy: a place of the city that makes the material that is missing.</summary>

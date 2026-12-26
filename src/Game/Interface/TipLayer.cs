@@ -6,17 +6,19 @@ namespace Terra.Game.Interface;
 internal sealed partial class TipLayer : Control
 {
     private const float Wait = 0.22f;
-    private const float Width = 290;
+    private const int Around = 12;
+    private const float UsualWidth = 290;
 
     // Each menu has its own on its canvas. The one of the city lies on a canvas over all panels, so it serves all other controls.
     private static readonly List<TipLayer> Layers = [];
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12) { Name = "Tip" });
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(Around) { Name = "Tip" });
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
     private Tip? _shown;
     private float _waited;
+    private float _width = UsualWidth;
 
     /// <summary>It is the one of the city, for each control with no layer on its own canvas.</summary>
     public bool IsOfCity { get; init; }
@@ -70,9 +72,19 @@ internal sealed partial class TipLayer : Control
         {
             return;
         }
-        var now = _tip();
-        if (now != _shown)
+
+        // It goes beside the whole plate of the button, so that it never hides the other buttons.
+        var plate = _isNear ? null : _over.GetParent();
+        while (plate is not null and not MarblePlate)
         {
+            plate = plate.GetParent();
+        }
+        var menu = plate is MarblePlate { HasWideTips: true } wide ? wide.GetGlobalRect() : new Rect2();
+        var width = menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
+        var now = _tip();
+        if (now != _shown || width != _width)
+        {
+            _width = width;
             _shown = now;
             Fill(now);
         }
@@ -84,11 +96,12 @@ internal sealed partial class TipLayer : Control
         var over = _over.GetGlobalRect();
         var isLow = over.GetCenter().Y > Size.Y / 2;
 
-        // It goes beside the whole plate of the button, so that it never hides the other buttons.
-        var plate = _isNear ? null : _over.GetParent();
-        while (plate is not null and not MarblePlate)
+        if (menu.HasArea())
         {
-            plate = plate.GetParent();
+            // The words stand right above the menu, with the same two edges.
+            _plate.Position = Style.Inside(new(menu.Position.X, menu.Position.Y - size.Y - 8), size, Size);
+            _plate.IsOpen = true;
+            return;
         }
         if (plate is MarblePlate { IsPage: true })
         {
@@ -139,22 +152,18 @@ internal sealed partial class TipLayer : Control
         {
             if (text.Length > 0)
             {
-                lines.AddChild(Style.Paragraph(text, Width, Style.Body, color));
+                lines.AddChild(Style.Paragraph(text, _width, Style.Body, color));
             }
         }
         Add(tip.Body, Style.Ink);
         foreach (var line in tip.Conditions.Lines)
         {
-            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
-                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
+            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, _width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
+                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, _width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
         }
         if (tip.Goods.Lines.Count > 0 && Studio is not null)
         {
-            lines.AddChild(new GoodTable(Studio, Width).With(tip.Goods.Lines));
-        }
-        foreach (var line in tip.Goods.Lines)
-        {
-            Add(line.WorkMore, Style.SoftInk);
+            lines.AddChild(new GoodTable(Studio, _width).With(tip.Goods.Lines));
         }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);
