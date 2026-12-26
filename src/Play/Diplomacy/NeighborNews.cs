@@ -59,6 +59,9 @@ public static class NeighborNews
     /// <summary>The flag of a neighbor on a panel. Its color would tell who comes first, so a city that we do not know has a gray one.</summary>
     public static CityFlag FlagOf(World whole, int city) => IsMet(whole, city) ? CityFlag.Of(whole, city) : CityFlag.Unknown;
 
+    /// <summary>The flag of the city that owns a person or a thing, or null when it is ours or belongs to nobody.</summary>
+    public static CityFlag? FlagOfThing(World world, int thing) => world.IsOfNeighbor(thing) ? FlagOf(world, Ownership.Of(world, new(thing))) : null;
+
     /// <summary>The most important thing, in one sentence.</summary>
     public static string Summary(World whole, Texts texts, int city) =>
         IsMet(whole, city) ? RelationWords.Summary(whole, texts, city) : texts["page.unmet"];

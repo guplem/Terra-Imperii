@@ -26,7 +26,7 @@ internal sealed partial class BuildingView : Node3D
     private const float Soft = 0.7f;
     private const float Inward = 0.012f;
 
-    // A pennant is higher than its house.
+    // More than the height of each building.
     private const float Everything = 1000;
 
     // A fire needs some time to catch and to die down.
@@ -50,7 +50,7 @@ internal sealed partial class BuildingView : Node3D
     private readonly MeshInstance3D _stage = new();
     private readonly MeshInstance3D _stageBefore = new();
     private readonly MeshInstance3D _yard;
-    private readonly MeshInstance3D _pennant = new();
+    private readonly Banners? _banners;
     private readonly MeshInstance3D _stakes = new();
     private readonly MeshInstance3D _base = new();
     private readonly Appearance _inside = new(InteriorRange);
@@ -71,9 +71,9 @@ internal sealed partial class BuildingView : Node3D
     private float _furnished;
     private bool _isFirst = true;
 
-    public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isNew = false)
+    public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isForeign = false, bool isNew = false)
     {
-        (_paints, Building, IsForeign) = (paints, building, flag is not null);
+        (_paints, Building, IsForeign) = (paints, building, isForeign);
         _ground = _staked = isNew ? 0 : 1;
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
@@ -88,7 +88,7 @@ internal sealed partial class BuildingView : Node3D
         _stakes.Mesh = Stakes.Around(Model.Ground);
         (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
         _flame.Mesh = Model.Part("Flame");
-        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stageBefore, _stakes, _base, _pennant])
+        foreach (var part in (MeshInstance3D[])[_body, _roof, _interior, _flame, _stage, _stageBefore, _stakes, _base])
         {
             part.MaterialOverride = paints.Solid;
             AddChild(part);
@@ -97,9 +97,9 @@ internal sealed partial class BuildingView : Node3D
         {
             part.Transform = Model.Fit;
         }
-        if (flag is not null)
+        if (flag is not null && Model.Places.Count(Banners.Place) > 0)
         {
-            _pennant.Mesh = Pennant.At(flag, Model.Ground, Model.Height);
+            AddChild(_banners = new Banners(flag, Model.Places, paints));
         }
         // They keep this layer for ever. The engine forgets to part a mesh from a light when its layer changes, and then the
         // game crashes at its end. The shader keeps the light in the open rooms.
@@ -231,6 +231,7 @@ internal sealed partial class BuildingView : Node3D
         var furnished = _change is { Now: Whole, Before: StageChange.None } && !IsGone ? 1f : 0f;
         _furnished = _isFirst ? furnished : Mathf.MoveToward(_furnished, furnished, step * Math.Max(1, Speed));
         SetPart(_interior, Mathf.Min(_furnished, inside));
+        _banners?.Show(_furnished * _found);
         var burning = IsLit && Stands(Whole) >= 1 ? 1f : 0f;
         _burning = _isFirst ? burning : Mathf.MoveToward(_burning, burning, (float)delta / FireSeconds);
         SetPart(_flame, Mathf.Min(_burning, Mathf.Min(_furnished, inside)));
@@ -313,7 +314,6 @@ internal sealed partial class BuildingView : Node3D
         _yard.Visible = _ground * _found > 0;
         _yard.SetInstanceShaderParameter("shown", _ground * _found);
         SetPart(_base, _ground);
-        SetPart(_pennant, _ground);
         if (IsGone && _ground <= 0)
         {
             QueueFree();

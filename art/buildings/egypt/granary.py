@@ -32,6 +32,8 @@ def build(m):
     m.marker("Door", 0, FRONT - 1.3, 0)
     m.work((-1.95, -0.2, 0.03, 180), (4.35, -2.5, 0.185, 0), (1.95, -0.2, 0.03, 180), (-2.2, -2.9, 0.03, 90))
     m.marker("Store", 1.6, -2.6, 0.03)
+    for n, x in enumerate((-1.4, 1.4), 1):
+        m.marker(f"Banner{n}", x, FRONT - 0.23, 2.4)
     # It hardly rains in Egypt, so the goods stand in the court between the round towers. The way in from the gate stays
     # free, and the stones lie outside before the wall.
     m.marker("StockWood_7x1x7_posts_each2", 1.694, -2.364, 0.03, 90)

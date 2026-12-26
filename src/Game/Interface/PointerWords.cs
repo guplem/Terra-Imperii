@@ -32,6 +32,7 @@ internal sealed partial class PointerWords : Control
     private readonly Label _title = Style.Text("", Style.Name, Style.TerracottaDark, true);
     private readonly Label _state = Style.Text("", Style.Body);
     private readonly DeedLines _deed = new();
+    private readonly OwnerSign _owner = new() { Name = "Owner" };
     private readonly VBoxContainer _plan;
     private readonly GoodTable _price;
     private readonly Label _help = Style.Sentence("", MostWide, Style.Small, Style.SoftInk);
@@ -55,7 +56,7 @@ internal sealed partial class PointerWords : Control
         Style.Quiet(this);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         _plan = Style.Column(3, _title, _state, _price, _help);
-        _plate.AddChild(Style.Column(0, _plan, _deed));
+        _plate.AddChild(Style.Column(2, _owner, _plan, _deed));
         AddChild(_plate);
         play.Answered += Rise;
     }
@@ -112,21 +113,37 @@ internal sealed partial class PointerWords : Control
         {
             _teachesKeys = null;
         }
-        if (seen is null && draft is null)
+        var isTheirs = _play.Mode != Mode.Placing && ShowOwner();
+        if (seen is null && draft is null && !isTheirs)
         {
             // The plate fades with its last words, and not as an empty box.
             return false;
         }
-        _deed.Visible = seen is not null;
-        _plan.Visible = !_deed.Visible;
+        (_owner.Visible, _deed.Visible, _plan.Visible) = (isTheirs, seen is not null, seen is null && draft is not null);
         if (seen is not null)
         {
             _deed.Show(Texts, seen, _play.TeachesHold, mode?.Help ?? (seen == _wild?.Words && TeachesWild() ? Texts["wild.select"] : ""));
             return true;
         }
+        if (draft is null)
+        {
+            return true;
+        }
         _teachesKeys ??= Lesson.Take("placing", Lessons);
-        Describe(draft!);
+        Describe(draft);
         _help.Visible = _teachesKeys == true;
+        return true;
+    }
+
+    // Whose the thing below the pointer is, in the color of its mark and in words. For our own things it says nothing.
+    private bool ShowOwner()
+    {
+        var thing = _controls.Aim.Target;
+        if (NeighborNews.FlagOfThing(_play.World, thing) is not { } flag)
+        {
+            return false;
+        }
+        _owner.Show(flag, TopBar.Capital(NeighborNews.CityOf(_play.World, Texts, thing)));
         return true;
     }
 

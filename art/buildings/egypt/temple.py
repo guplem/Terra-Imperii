@@ -28,6 +28,9 @@ def build(m):
         (0, 2.7, F, 180), (-2.7, 2.7, F, 180), (2.7, 2.7, F, 180), (0, 5.0, F, 180),
     )
     m.marker("Store", 2.6, 5.6, F)
+    # A banner hangs from each mast beside the gate.
+    for n, x in enumerate((-2.25, 2.25), 1):
+        m.marker(f"Banner{n}", x, TOWER[2] - 0.29, 3.9)
     _site(m.stages)
 
 
