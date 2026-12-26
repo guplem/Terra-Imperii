@@ -30,6 +30,7 @@ internal sealed partial class Banners : Node3D
     private static readonly Dictionary<string, ArrayMesh> Cloths = [];
 
     private readonly List<MeshInstance3D> _cloths = [];
+    private float _shown = -1;
 
     public Banners()
     {
@@ -49,6 +50,9 @@ internal sealed partial class Banners : Node3D
             _cloths.Add(cloth);
             AddChild(cloth);
         }
+
+        // On a new site, they wait for the whole building, also in the first picture.
+        Show(0);
     }
 
     /// <summary>How much of the points of the cloth show, from 0 to 1.</summary>
@@ -56,9 +60,14 @@ internal sealed partial class Banners : Node3D
     {
         // The first pictures of a city prepare the paint. Else the first banner stops the game for a moment.
         Visible = shown > 0 || WarmUp.IsOn;
-        if (Visible)
+        if (_shown == shown)
         {
-            _cloths.ForEach(cloth => cloth.SetInstanceShaderParameter("shown", shown));
+            return;
+        }
+        _shown = shown;
+        foreach (var cloth in _cloths)
+        {
+            cloth.SetInstanceShaderParameter("shown", shown);
         }
     }
 

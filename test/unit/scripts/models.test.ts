@@ -282,11 +282,13 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   const goods = found.filter((marker) => stock.test(marker));
-  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap((kind) => {
-    const some = found.filter((marker) => marker.startsWith(kind));
-    expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
-    return some;
-  });
+  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap(
+    (kind) => {
+      const some = found.filter((marker) => marker.startsWith(kind));
+      expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
+      return some;
+    },
+  );
   expect([0, 2]).toContain(numbered.filter((marker) => marker.startsWith("Corner")).length);
   // Each good has one place, so the game never chooses between two.
   expect(new Set(goods.map((marker) => marker.split("_")[0])).size).toBe(goods.length);

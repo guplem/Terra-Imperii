@@ -53,7 +53,7 @@ public sealed record CityFlag(
     /// <summary>The place of a neighbor in the list, or -1 for the city of the player.</summary>
     public static int PlaceOf(World world, int city) => Ownership.Cities(world).ToList().IndexOf(city) - 1;
 
-    /// <summary>The flag of a city. Our own one has the color of its people.</summary>
+    /// <summary>The flag of a city. Our own one has the color of the panels of its people, as on the map of a new game.</summary>
     public static CityFlag Of(World world, int city) => PlaceOf(world, city) is >= 0 and var place
         ? Of(place)
         : Ours(CivilizationKinds.Filled(Culture.Of(world, city)).Palette!.Band);

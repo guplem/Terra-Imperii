@@ -8,7 +8,7 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 
 Each part has one meaning, one place, one color rule and one sign. Use these parts and no others.
 
-1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag at the right.
+1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
 2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
 3. **Meter** (`Meter`). _How much of how much._ It has fixed columns: picture, bar, "!", numbers. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
 4. **Count.** _An amount or a price with no limit._ It is a picture and a number. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
