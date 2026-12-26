@@ -1,3 +1,4 @@
+using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
@@ -79,6 +80,13 @@ internal sealed partial class PlayState
             Say(texts["said.shelf.all", Interface.TopBar.Capital(row.Name)]);
         }
     }
+
+    /// <summary>What the player asked a place for, with the orders that still wait.</summary>
+    public IReadOnlyList<AskRow> AsksOf(Entity place) => AskRows.Of(world, texts, clock.Waiting, place);
+
+    public void Ask(AskFor ask) => Give([ask]);
+
+    public void StopAsking(Entity place, AskRow row) => Give([new StopAsking(place.Id, row.Good, row.IsBring)]);
 
     /// <summary>The city sets the numbers of this good again.</summary>
     public void FreeShelf(Entity place, Good good) => Give([new FreeShelf(place.Id, good)]);

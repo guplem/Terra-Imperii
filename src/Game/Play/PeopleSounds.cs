@@ -5,6 +5,7 @@ using Terra.Game.People;
 using Terra.Play.Hearing;
 using Terra.Play.Time;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -93,7 +94,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
     private void Follow(Entity building, IReadOnlyList<Cue> cues, Vector3 place)
     {
         var world = clock.Shown;
-        if (!world.TryGet<Building>(building, out var shop) || shop.Kind.Recipe is not { } recipe)
+        if (AskRules.Now(world, building) is not { } recipe)
         {
             return;
         }

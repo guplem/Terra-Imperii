@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.People;
+using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.Panels;
 using Terra.Play.Selections;
@@ -28,6 +29,7 @@ internal sealed partial class SelectionPanel
         {
             parts.Add(Progress(entity, kind.Thing == Thing.Site));
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
+            AddAsks(parts, entity);
         }
         else if (HomeWords.IsHome(World, id))
         {
@@ -40,6 +42,7 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
+            AddAsks(parts, entity);
             parts.Add(Reasons(() => Problems(entity)));
             if (building.Kind.Jobs is var jobs and > 0)
             {
@@ -53,6 +56,24 @@ internal sealed partial class SelectionPanel
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
             () => BuildingNow.Of(World, Texts, id) is var now ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper, now.Lacks) : new(""),
             null, () => More(entity), [.. parts]);
+    }
+
+    // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
+    // meters above them go away.
+    private void AddAsks(List<Control> parts, Entity place)
+    {
+        if (AskRows.Choices(World, [], place).Count == 0)
+        {
+            return;
+        }
+        var asks = new AskTable(_play, _studio, place, Wide);
+        Control[] meters = [.. parts];
+        _live.Add(() =>
+        {
+            asks.Refresh();
+            Array.ForEach(meters, meter => meter.Visible = !asks.IsWide);
+        });
+        parts.Add(asks);
     }
 
     // The bar with the hammer: how far the work is, and the time to go.

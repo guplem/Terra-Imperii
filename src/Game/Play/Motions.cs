@@ -25,7 +25,9 @@ internal static class Motions
         Deed.Gather => Move.Gather,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
-        Deed.Bake or Deed.Weave => Move.Knead,
+
+        // Both hands move a blade along the wood, to and fro.
+        Deed.Bake or Deed.Weave or Deed.Carve => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,

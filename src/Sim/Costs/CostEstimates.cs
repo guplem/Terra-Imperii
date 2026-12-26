@@ -237,7 +237,7 @@ public static class CostEstimates
             int? best = null;
             foreach (var (place, building) in Ownership.All<Building>(world, city))
             {
-                if (Makes(building, good) && Storage.IsReady(world, place)
+                if (building.Kind.Makes(good) && Storage.IsReady(world, place)
                     && ways.Distance(world, entrance, building.Entrance) is var way && way != FlowField.NoWay && !(way >= best))
                 {
                     best = way;
@@ -245,8 +245,6 @@ public static class CostEstimates
             }
             return best;
         }
-
-        private static bool Makes(Building building, Good good) => building.Kind.Recipe?.Out == good || building.Kind.Gathers == good;
 
         // The home in the middle stands for all of them. A search for each one would take too long at the pointer.
         private int HomeWay(Cell entrance)

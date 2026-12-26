@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
@@ -16,23 +17,30 @@ public static class Storage
     /// <summary>A workshop keeps the goods for this many batches.</summary>
     private const int Batches = 4;
 
-    /// <summary>The most units of each weapon, and of the shield, in a training ground.</summary>
-    private const int Rack = 4;
+    /// <summary>The units of each weapon, and of the shield, that the city wants for each training ground.</summary>
+    internal const int Rack = 4;
+
+    /// <summary>The most units of each of them in a training ground. The player can ask for more than the city wants.</summary>
+    private const int ArmRoom = 12;
 
     /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
     internal static Stock NewRack(World world, int city)
     {
         var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Training && !world.Has<Site>(item.Entity));
-        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(good), 0, Rack)))]));
-
-        int Owned(Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
-            + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
-            + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(world, city, good), 0, Rack)))]));
     }
 
-    /// <summary>The most units of the good that the building or the site takes. The player can set it lower than the room.</summary>
+    /// <summary>Every unit of a good that the city has: in its buildings, on the ground and in hands.</summary>
+    internal static int Owned(World world, int city, Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
+        + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
+        + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
+
+    /// <summary>
+    /// The most units of the good that the building or the site takes. The player can set it lower than the room. That number only
+    /// stops the work on new arms: an arm that comes back from a soldier always finds its place.
+    /// </summary>
     public static int Limit(World world, Entity entity, Good good) =>
-        ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
+        !GoodKinds.IsArm(good) && ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
 
     /// <summary>The units of the good that fit, whatever the player wants.</summary>
     public static int Capacity(World world, Entity entity, Good good)
@@ -56,7 +64,7 @@ public static class Storage
         }
         if (GoodKinds.IsArm(good))
         {
-            return world.Get<Building>(entity).Role == Role.Training ? Rack : 0;
+            return world.Get<Building>(entity).Role == Role.Training ? ArmRoom : 0;
         }
         if (good == Good.Tool)
         {
@@ -66,7 +74,7 @@ public static class Storage
         {
             return GoodKinds.Of(good).Crop is null ? kind.OutputLimit : Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
-        return IsOutput(kind, good) ? kind.OutputLimit : (kind.Recipe?.In[good] ?? 0) * Batches;
+        return IsOutput(kind, good) ? kind.OutputLimit : kind.In[good] * Batches;
     }
 
     public static int Room(World world, Entity entity, Good good) =>
@@ -117,7 +125,7 @@ public static class Storage
     }
 
     /// <summary>The work of the building makes the good.</summary>
-    public static bool IsMade(World world, Entity entity, Good good) => IsOutput(world.Get<Building>(entity).Kind, good);
+    public static bool IsMade(World world, Entity entity, Good good) => world.Get<Building>(entity).Kind.Makes(good);
 
     public static bool IsStore(World world, Entity entity) =>
         world.TryGet<Building>(entity, out var building) && building.Kind.ShelfLimit > 0 && IsReady(world, entity);
@@ -128,7 +136,7 @@ public static class Storage
     /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, wool needs a sheep, and a
     /// quarry needs stone in the ground.</summary>
     public static bool CanCraft(World world, Entity entity) =>
-        HasGoods(world, entity) && world.Get<Building>(entity).Kind.Recipe!.Deed switch
+        HasGoods(world, entity) && AskRules.Now(world, entity)!.Deed switch
         {
             Deed.Teach => Schools.CanTeach(world, entity),
             Deed.Shear => Flocks.CanShear(world, entity),
@@ -138,11 +146,16 @@ public static class Storage
 
     internal static bool HasGoods(World world, Entity entity)
     {
-        var recipe = world.Get<Building>(entity).Kind.Recipe;
-        if (recipe == null || !IsReady(world, entity) || Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))
-        {
-            return false;
-        }
+        var recipe = AskRules.Now(world, entity);
+        return recipe != null && IsReady(world, entity) && HasRoom(world, entity, recipe) && HasMaterials(world, entity, recipe);
+    }
+
+    /// <summary>The next batch has room here. For a batch that began, nobody counts the arms of the whole city in each tick.</summary>
+    internal static bool HasRoom(World world, Entity entity, Recipe recipe) =>
+        (world.Has<WorkDone>(entity) ? Room(world, entity, recipe.Out) : AskRules.RoomToMake(world, entity, recipe.Out)) >= Gains.Batch(world, Ownership.Of(world, entity), recipe);
+
+    internal static bool HasMaterials(World world, Entity entity, Recipe recipe)
+    {
         var held = world.Get<Stock>(entity).Held;
         foreach (var good in GoodKinds.All)
         {
@@ -157,8 +170,8 @@ public static class Storage
     internal static void Change(World world, Entity entity, Good good, int change) =>
         world.Set(entity, new Stock(world.Get<Stock>(entity).Held.With(good, change)));
 
-    private static bool IsOutput(BuildingKind kind, Good good) =>
-        good != Good.None && (kind.Recipe?.Out == good || kind.Gathers == good);
+    // The arms stay where people make them, and those that lie in the open come back there.
+    private static bool IsOutput(BuildingKind kind, Good good) => kind.Makes(good) && !GoodKinds.IsArm(good);
 
     private static bool IsEmptyHome(World world, Entity entity) =>
         world.Get<Building>(entity).Kind.Home != null && !world.Has<Household>(entity);

@@ -10,6 +10,7 @@ POSTS = [(-4.5, -2.7), (-4.5, 0.1), (4.7, 0.7), (4.7, -2.2)]
 ARM = (3.6, 3.5)  # the post with the arm that turns
 RING = (0.0, -1.45, 2.05)  # where two people fight
 HORSE = (-2.75, 1.6)  # the wooden horse
+BENCH = (-3.55, -4.37)  # the table where people make spears, shields and slings
 GATE = 1.35
 SAND = c.rgb("D9BD8A")
 
@@ -25,7 +26,8 @@ def build(m):
     _ring(b)
     _horse(b)
     _target(b)
-    for x, y, size in ((-5.8, -4.8, 0.7), (-5.2, -5.0, 0.5), (5.9, 4.85, 0.75), (5.2, 5.0, 0.5)):
+    _workbench(b)
+    for x, y, size in ((-5.95, -1.3, 0.6), (5.9, 4.85, 0.75), (5.2, 5.0, 0.5)):
         props.bush(b, x, y, 0, size)
     _shed(m)
     _under_the_roof(m.interior)
@@ -37,13 +39,15 @@ def build(m):
         (2.45, 2.95, 0.03, 166),
         (-0.8, -1.45, 0.03, 90), (0.8, -1.45, 0.03, -90),
         (HORSE[0], HORSE[1] - 0.85, 0.03, 180), (1.9, -4.45, 0.03, 90),
-        (-3.75, 3.82, 0.034, 0), (-2.85, 3.82, 0.034, 0),
+        *((x, BENCH[1] + 0.62, 0.03, 0) for x in (-4.7, -3.95, -3.2, -2.45)),  # who makes the arms
     )  # fmt: skip
-    m.marker("Store", 0.4, 3.2, 0.03)
-    m.marker("StockSpear_1x4x1", -3.1, 3.25, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
-    m.marker("StockShield_1x1x4", -1.6, 3, 0.05)
-    m.marker("StockSword_1x1x4", -0.8, 2.95, 0.05)
-    m.marker("StockSling_1x1x4", -0.15, 3, 0.05)
+    m.marker("Store", 0.1, 2.15, 0.03)
+    m.marker("StockSpear_1x6x1_blocks2", -4.0, 3.35, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
+    m.marker("StockShield_1x1x12", -0.4, 3.12, 0.05)
+    m.marker("StockSword_1x1x12", 0.5, 2.95, 0.05)
+    m.marker("StockSling_1x1x12", 0.35, 3.4, 0.05)
+    m.marker("StockWood_1x2x2", BENCH[0] - 0.45, -5.0, 0.03)
+    m.marker("StockWool_2x1x2", BENCH[0] + 1.2, -5.0, 0.03)
     _site(m.stages)
 
 
@@ -185,6 +189,23 @@ def _horse(b):
         b.loft(rings, lambda *_: c.RED, smooth=False, top=False, closed=False)
 
 
+def _workbench(b):
+    """A rough table with the work of now: two shafts, a shield with no color yet, and a mallet. The shavings lie below."""
+    x, y = BENCH
+    furniture.table(b, x, y, 0.02, w=2.9, d=0.66, h=0.8, color=c.PALE_WOOD[0])
+    top = 0.82
+    for dy, turn in ((0.14, 1.5), (0.2, -1.0)):
+        with b.placed(x - 0.2, y + dy, top + 0.022, turn=turn):
+            b.rod((-0.95, 0, 0), (0.95, 0, 0), 0.02, c.PALE_WOOD, sides=6)
+    with b.placed(x + 1.1, y - 0.06, top + 0.02, tilt=90, scale=0.6):
+        b.box(0, 0, -0.3, 0.7, 0.05, 0.62, c.PALE_WOOD[1], bevel=0.0)
+        b.box(0, -0.04, -0.3, 0.07, 0.03, 0.62, c.WOOD, bevel=0.0)
+    b.rod((x - 1.2, y + 0.02, top + 0.05), (x - 0.92, y + 0.06, top + 0.05), 0.018, c.WOOD, sides=5)
+    b.box(x - 1.24, y + 0.015, top, 0.1, 0.16, 0.1, c.DARK_WOOD, bevel=0.01, bottom=True)
+    for dx, dy in ((-1.0, 0.1), (-0.3, -0.05), (0.5, 0.12), (1.1, -0.1)):
+        b.lump(x + dx, y + dy, 0.02, (0.34, 0.26, 0.05), c.PALE_WOOD[1], sides=6, small=True)
+
+
 def _target(b):
     """A round target of straw for the throwing spears."""
     with b.placed(5.55, -4.4, 0, turn=-90, tilt=-10):
@@ -237,19 +258,16 @@ def _under_the_roof(i):
     for k, tone in enumerate((c.RED, c.TEAL, c.RED, c.YELLOW)):
         with i.placed(-4.72 + k * 0.78, back - 0.04, 1.02, scale=0.82):
             shield(i, tone, 1.0, trim=c.DARK_RED if tone is c.YELLOW else c.YELLOW)
-    # The low bench for a rest, and the water.
-    i.box(-3.3, 4.12, z + 0.26, 2.2, 0.4, 0.07, c.WOOD, bevel=0.025, bottom=True)
-    for x in (-4.2, -2.4):
-        i.box(x, 4.12, z, 0.1, 0.32, 0.26, c.DARK_WOOD, bevel=0.0)
+    # The water.
     props.barrel(i, 1.1, 4.3, z, 0.95)
     i.lathe(1.1, 4.3, z + 0.92, [(0.25, 0.034), (0.05, 0.045)], c.WATER, sides=9)
     i.beam((1.1, 4.22, z + 0.98), (1.32, 4.0, z + 1.18), 0.04, 0.04, c.PALE_WOOD)
     props.amphora(i, 1.2, 3.55, z, 0.85)
     props.pot(i, 0.75, 4.55, z, 0.34, fill=c.WATER)
     # Two helmets on a chest, and a padded coat with its helmet on a stand.
-    furniture.chest(i, -4.75, 3.1, z, 0.95, turn=90)
-    for dy in (-0.2, 0.22):
-        i.lathe(-4.75, 3.1 + dy, z + 0.56, [(0.17, 0), (0.17, 0.05), (0.14, 0.17), (0.05, 0.24)], c.BRONZE, sides=9)
+    furniture.chest(i, -4.6, 4.35, z, 0.95)
+    for dx in (-0.2, 0.22):
+        i.lathe(-4.6 + dx, 4.35, z + 0.56, [(0.17, 0), (0.17, 0.05), (0.14, 0.17), (0.05, 0.24)], c.BRONZE, sides=9)
     with i.placed(-1.9, 4.4, z):
         i.beam((0, 0, 0), (0, 0, 1.45), 0.07, 0.07, c.DARK_WOOD, up=(0, 1, 0))
         i.box(0, 0, 0.85, 0.46, 0.26, 0.55, c.OCHRE, bevel=0.06, bottom=True)

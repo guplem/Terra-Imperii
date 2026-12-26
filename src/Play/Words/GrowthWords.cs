@@ -210,7 +210,7 @@ public static class GrowthWords
 
         // Flour for a day of everybody waits, so the next workplace is too slow, or nobody has it.
         var slow = people.FoodChain.Select(people.First).Reverse().Where(type => GoodKinds.All.Any(good =>
-            good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).Recipe?.In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
+            good != Good.Water && Needs.FoodIn(good) == 0 && people.Of(type).In[good] > 0 && CityGoods.Count(world)[(int)good].Total >= eaters));
 
         // A place that has nobody because its field sleeps in winter is not weak.
         var idle = people.FoodChain.Select(people.First).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)

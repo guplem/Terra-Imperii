@@ -118,7 +118,7 @@ public sealed class PeopleKind
 
     /// <summary>The buildings that do the same work as this one, the simplest first: the same role and the same good.</summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))
-        .Where(other => (Of(other).Recipe?.Out, Of(other).Gathers) == (Of(type).Recipe?.Out, Of(type).Gathers));
+        .Where(other => Of(other).Gathers == Of(type).Gathers && Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order()));
 
     /// <summary>
     /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a
@@ -131,7 +131,7 @@ public sealed class PeopleKind
         length > 0 && _long[(int)type] is { } rows ? rows[Math.Min(length, rows.Length) - 1] : _kinds[(int)type];
 
     /// <summary>The simplest workplace that makes the good, or null.</summary>
-    public BuildingType? Maker(Good good) => Buildings.OrderBy(type => Of(type).Stage).Select(type => (BuildingType?)type).FirstOrDefault(type => Makes(Of(type!.Value), good));
+    public BuildingType? Maker(Good good) => Buildings.OrderBy(type => Of(type).Stage).Select(type => (BuildingType?)type).FirstOrDefault(type => Of(type!.Value).Makes(good));
 
     /// <summary>The makers of the good and of all that it needs, the first work first. Empty when these people cannot make it.</summary>
     public IReadOnlyList<BuildingType> Makers(Good good) => _makers[(int)good] ??= Chain(good);
@@ -139,12 +139,10 @@ public sealed class PeopleKind
     /// <summary>They eat, drink or wear it, work with it or build with it. The flour of another people is worth nothing to them.</summary>
     public bool Uses(Good good) => good is Good.Water or Good.Tool || GoodKinds.Of(good).Meal is not null
         || (GoodKinds.Of(good).IsWorn && Maker(good) is not null)
-        || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.Recipe?.In[good] > 0));
+        || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.In[good] > 0));
 
     /// <summary>The most units of the good that one of their buildings takes.</summary>
     internal int MostCost(Good good) => _most[(int)good];
-
-    private static bool Makes(BuildingKind kind, Good good) => kind.Recipe?.Out == good || kind.Gathers == good;
 
     // The best food that these people make from the field on. Bread is no help when nobody grows its grain.
     private List<Role> BestChain()
@@ -171,7 +169,7 @@ public sealed class PeopleKind
             seen.Add(wanted);
             foreach (var need in GoodKinds.All)
             {
-                if (Of(maker).Recipe?.In[need] > 0)
+                if (Of(maker).RecipeFor(wanted)?.In[need] > 0)
                 {
                     Follow(need);
                 }

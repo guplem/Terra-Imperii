@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -116,6 +117,11 @@ public static class BuildingWords
                 : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? new("state.sheep-dry")
                 : SheepOf(world, texts, entity, flock);
         }
+        if (building.Kind.Recipes.Count > 1)
+        {
+            // What each line waits for stands at the line.
+            return AskRules.Now(world, entity) is { } now && HireSystem.Workers(world, entity).Count > 0 ? new("state.makes", texts[$"good.{now.Out}"]) : new($"state.{building.Type}");
+        }
         if (building.Kind.Recipe is not { } recipe)
         {
             if (building.Kind.Gathers is not Good.None and var stack && Storage.Room(world, entity, stack) <= 0)
@@ -175,6 +181,10 @@ public static class BuildingWords
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {
+        if (kind.Recipes.Count > 1)
+        {
+            return texts["recipe.gathers", string.Join(texts["and"], kind.Recipes.Select(recipe => texts[$"good.{recipe.Out}"]))];
+        }
         if (kind.Recipe is not { } recipe)
         {
             return kind.Gathers == Good.None ? null : texts["recipe.gathers", texts[$"good.{kind.Gathers}"]];

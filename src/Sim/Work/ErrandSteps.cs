@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -171,6 +172,6 @@ internal static class ErrandSteps
         ErrandKind.Train => Deed.Train,
         ErrandKind.Mourn => Deed.Mourn,
         ErrandKind.Herd => Deed.Herd,
-        _ => world.TryGet<Building>(new(errand.To), out var building) ? building.Kind.Recipe?.Deed ?? Deed.Dig : Deed.Dig,
+        _ => AskRules.Now(world, new(errand.To))?.Deed ?? Deed.Dig,
     };
 }

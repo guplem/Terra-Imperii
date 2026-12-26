@@ -107,4 +107,7 @@ public enum Refusal : byte
 
     /// <summary>A well finds nothing here. See <c>Sim.Water.GroundWater</c>.</summary>
     NoGroundWater,
+
+    /// <summary>The place has as many lines as its panel can show. See <c>Sim.Asks</c>.</summary>
+    ListFull,
 }

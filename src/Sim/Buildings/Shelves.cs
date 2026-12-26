@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -52,7 +53,7 @@ public static class ShelfRules
 
     /// <summary>The most of a place with the numbers of the city.</summary>
     internal static int UsualMost(World world, Entity place, Good good) =>
-        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && Storage.IsStore(world, place) ? FreshFood : int.MaxValue);
+        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && Storage.IsStore(world, place) ? FreshFood : AskRules.Calls(world, place, good));
 
     public static Shelf Of(World world, Entity place, Good good) =>
         Of(world, place, good, world.TryGet<Shelves>(place, out var own) ? own : null);
@@ -81,7 +82,7 @@ public static class ShelfRules
     /// </summary>
     public static bool CanChoose(World world, Entity place, Good good) =>
         good != Good.None && world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && Storage.Capacity(world, place, good) > 0
-            && (building.Kind.ShelfLimit > 0 || building.Kind.Recipe?.In[good] > 0 || Storage.IsMade(world, place, good));
+            && (building.Kind.ShelfLimit > 0 || building.Kind.In[good] > 0 || Storage.IsMade(world, place, good));
 
     /// <summary>The player fixed the numbers of this good here.</summary>
     internal static bool IsOwn(World world, Entity place, Good good) => world.TryGet<Shelves>(place, out var own) && own.Has(good);
@@ -91,10 +92,10 @@ public static class ShelfRules
 
     // The work stops when the next batch has no room. So a small most still leaves room for one, and only zero stops the work.
     private static int Batch(World world, Entity place, Good good) =>
-        world.Get<Building>(place).Kind.Recipe is { } recipe && recipe.Out == good ? Knowledge.Gains.Batch(world, Ownership.Of(world, place), recipe) : 0;
+        good != Good.None && world.Get<Building>(place).Kind.RecipeFor(good) is { } recipe ? Knowledge.Gains.Batch(world, Ownership.Of(world, place), recipe) : 0;
 
     // A workshop always gets what one piece of work needs. Else a small number would stop it for ever.
-    private static int Need(World world, Entity place, Good good) => world.Get<Building>(place).Kind.Recipe?.In[good] ?? 0;
+    private static int Need(World world, Entity place, Good good) => world.Get<Building>(place).Kind.In[good];
 
     internal static Refusal Choose(World world, Entity place, Good good, (int Least, int Most)? numbers, bool isForAll)
     {
@@ -120,6 +121,10 @@ public static class ShelfRules
             else if (before.Own.Total > 0)
             {
                 world.Remove<Shelves>(one);
+            }
+            if (numbers is null)
+            {
+                AskRules.Free(world, one, good);
             }
         }
         return Refusal.None;

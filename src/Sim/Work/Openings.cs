@@ -1,3 +1,4 @@
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -140,7 +141,7 @@ internal sealed class Openings
             return Rank.Last;
         }
         // Practice feeds and warms nobody. So it gets only free hands, except when the player wants more of it.
-        if (place.Building.Role == Role.Training && place.Effort != Effort.More)
+        if (place.Building.Role == Role.Training && place.Effort != Effort.More && !AskRules.IsAsked(_world, place.Entity))
         {
             return Rank.Last;
         }
