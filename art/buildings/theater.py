@@ -2,8 +2,7 @@
 
 import math
 
-from kit import furniture, palette as c, props, roofs, stages, walls
-from kit.mesh import STONE
+from kit import furniture, mesh, palette as c, props, roofs, stages, walls
 
 CY = 0.75  # the middle of the half circle. The seats lie before it, the stage behind it
 INNER, DEEP, STEP, ROWS = 2.75, 0.8, 0.34, 5  # a person climbs a step of 0.35 m at most
@@ -74,7 +73,7 @@ def _orchestra(b):
         for k in range(24):
             a, e = -180 + k * 7.5, -180 + (k + 1) * 7.5
             points = [_at(low, a, F), _at(high, a, F), _at(high, e, F), _at(low, e, F)] if n else [(0, CY, F), _at(high, a, F), _at(high, e, F)]
-            with b.floor_of(STONE):
+            with b.floor_of(mesh.STONE):
                 b.face(points, b.pick(tones[n] if n < 3 or k % 2 else c.OCHRE, 0.03))
     furniture.paving(b, -7.0, CY, 7.0, SY0 + 0.05, F, 0.75, colors=[c.STONE[0], c.STONE[1], c.STONE[3]])
     furniture.paving(b, -GATE, CY - WALL - 0.55, GATE, CY - INNER, F - 0.008, 0.8, colors=[c.STONE[0], c.STONE[1]])
@@ -157,7 +156,7 @@ def _arcade(b):
     for side, n, a, e, turn in _bays():
         length = math.dist(a, e)
         half = math.degrees(math.asin(length / 2 / WALL))
-        with b.floor_of(STONE):
+        with b.floor_of(mesh.STONE):
             b.face([_at(WALL - 0.45, turn - half, 0.012), _at(WALL + 0.4, turn - half, 0.012), _at(WALL + 0.4, turn + half, 0.012), _at(WALL - 0.45, turn + half, 0.012)], b.pick(c.STONE))
         walls.partition(b, a, e, RING, [walls.gap(length / 2, 1.05, 1.82, 0.001, arch=True)], bands, thick=0.3, step=3.0, cut=c.STONE[1])
         with b.along(a, e):

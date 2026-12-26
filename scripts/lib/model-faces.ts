@@ -27,7 +27,8 @@ export function plainGround(places: ArrayLike<number>, made: ArrayLike<number>, 
     const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => places[i + k]!);
     const [low, high] = [Math.min(ay!, by!, cy!), Math.max(ay!, by!, cy!)];
     const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
-    if (made[i / 3]! > 0.9 && double > 0 && low > -0.01 && high < most && high - low < 0.03) sum += double / 2;
+    if (made[i / 3]! > 0.9 && double > 0 && low > -0.01 && high < most && high - low < 0.03)
+      sum += double / 2;
   }
   return sum;
 }
