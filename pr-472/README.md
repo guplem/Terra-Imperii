@@ -3,3 +3,7 @@
 **The first buildings**
 
 ![The first buildings](the-first-buildings-my4ce4xa.webp)
+
+**After 30 minutes**
+
+![After 30 minutes](after-30-minutes-my4ce9fc.webp)
