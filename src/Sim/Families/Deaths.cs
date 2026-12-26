@@ -50,6 +50,7 @@ public static class Deaths
     /// <summary>Puts everything from the hands on the ground, outside, where a carrier can take it.</summary>
     public static void DropAll(World world, Entity person, Position at)
     {
+        Homes.Basket.SetDown(world, person);
         var hands = world.Get<Hands>(person);
         if (hands == Hands.Empty)
         {

@@ -72,6 +72,7 @@ internal sealed class Planner
     private readonly Foraging _foraging;
     private readonly NeedPlan _needs;
     private readonly WalkPlan _walks;
+    private readonly KeeperPlan _homes;
     private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
@@ -80,6 +81,7 @@ internal sealed class Planner
         (_world, _ways, _ledger, _springs, _pastures, _foraging) = (world, ways, new(world), springs, pastures, foraging);
         _needs = new(world, ways, _ledger, springs, foraging);
         _walks = new(world, ways, springs, _needs);
+        _homes = new(world, ways, _ledger, _needs);
         _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders, foraging);
     }
@@ -155,6 +157,10 @@ internal sealed class Planner
                     return Turn.Visits;
                 }
                 _world.Set(person, errand = FirstEmptyHands(person, need));
+            }
+            else if (!isBusy && FullBasket(person) is { } full)
+            {
+                _world.Set(person, errand = full);
             }
             else if (!isBusy && Graves.Visit(_world, _ways, person) is { } farewell)
             {
@@ -283,7 +289,44 @@ internal sealed class Planner
         {
             return own;
         }
-        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : Board(person).Best(person, at, job);
+        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person) ?? Board(person).Best(person, at, job);
+    }
+
+    private Errand? ForTheHome(Entity person)
+    {
+        if (_homes.Find(person) is not { } walk || _walks.IsForNothing(person, walk))
+        {
+            return null;
+        }
+        _ledger.Add(walk, Hands.Empty);
+        return walk;
+    }
+
+    // A drink or an order can end the walk with a full basket. It goes home, then to a place with room, or to the ground.
+    private Errand? FullBasket(Entity person)
+    {
+        if (!_world.TryGet<Basket>(person, out var basket))
+        {
+            return null;
+        }
+        var here = Terrain.Cell.Of(_world.Get<Position>(person));
+        Entity into = default;
+        foreach (var good in Goods.GoodKinds.All)
+        {
+            if (basket.Held[good] == 0)
+            {
+                continue;
+            }
+            if (Pantry.OwnHome(_world, person, good) is { } home && _ways.CanReach(_world, here, Reach.Goal(_world, home)))
+            {
+                into = home;
+                break;
+            }
+            into = into == default ? Board(person).PlaceFor(good, here) ?? default : into;
+        }
+        var walk = new Errand(ErrandKind.Fetch, into.Id) { List = basket.Held };
+        _ledger.Add(walk, Hands.Empty, basket.Held);
+        return walk;
     }
 
     // The goods in the hands go to the own workplace, to a place that needs them, to a store, or to the ground.

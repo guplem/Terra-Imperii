@@ -76,6 +76,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
             FixJob fix => Has(fix.Person),
             LeaveJob leave => Has(leave.Person),
+            ChooseKeeper keeper => Has(keeper.Home) && Has(keeper.Person),
             Send send => Has(send.Person),
             GoOut visit => Has(visit.Person) && Has(visit.Building),
             Perform perform => Has(perform.Person),
@@ -95,6 +96,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
     private static bool IsForLeaver(World world, Order order) => order switch
     {
         AssignJob assign => world.Has<Leaving>(new(assign.Person)),
+        ChooseKeeper keeper => world.Has<Leaving>(new(keeper.Person)),
         Send send => world.Has<Leaving>(new(send.Person)),
         GoOut visit => world.Has<Leaving>(new(visit.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
@@ -117,6 +119,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace), assign.IsFixed),
         FixJob fix => Fix(world, new(fix.Person), fix.IsFixed),
         LeaveJob leave => Leave(world, new(leave.Person)),
+        ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
         GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),

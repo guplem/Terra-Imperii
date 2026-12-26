@@ -341,7 +341,7 @@ internal sealed partial class TaskBoard
         foreach (var good in GoodKinds.All)
         {
             var isNeeded = Storage.Wants(_world, building, good);
-            if (isNeeded)
+            if (isNeeded && !Keepers.Brings(_world, building, good))
             {
                 needs.Add((building, good));
             }

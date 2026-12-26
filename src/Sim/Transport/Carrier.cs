@@ -1,6 +1,7 @@
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
@@ -61,7 +62,8 @@ public static class Carriers
         var citizen = world.Get<Citizen>(person);
         if (Led(world, person) is not { } led)
         {
-            return Body.Pace(citizen, world.Get<Hands>(person), world.Now) * CostMap.Flat / cost;
+            var more = world.TryGet<Basket>(person, out var basket) ? Basket.WeightOf(basket.Held) : 0;
+            return Body.Pace(citizen, world.Get<Hands>(person), world.Now, more) * CostMap.Flat / cost;
         }
         // A full cart takes the same share of the speed as a full load on the shoulders.
         var carrier = world.Get<Carrier>(led);
@@ -72,17 +74,18 @@ public static class Carriers
 
     /// <summary>The units of the good that the person has in the hands or on the carrier.</summary>
     public static int Holds(World world, Entity person, Good good) =>
-        Led(world, person) is { } led ? world.Get<Carrier>(led).Holds(good) : world.Get<Hands>(person).Holds(good);
+        Led(world, person) is { } led ? world.Get<Carrier>(led).Holds(good) : InArms(world, person, good);
 
     /// <summary>The units that the person can take now, in one movement. A cart gets its load in several ones.</summary>
     internal static int Room(World world, Entity person, Good good) =>
         Led(world, person) is { } led
             ? Math.Min(Handful(good), world.Get<Carrier>(led).Room(good))
+            : Basket.IsFilled(world, person) ? Basket.Room(world, person, Basket.Of(world, person), good)
             : world.Get<Hands>(person).Room(good, Body.MostWeight(world.Get<Citizen>(person), world.Now));
 
     /// <summary>The most units that a person puts down in one movement.</summary>
     internal static int Out(World world, Entity person, Good good) =>
-        Led(world, person) is { } led ? Math.Min(Handful(good), world.Get<Carrier>(led).Holds(good)) : world.Get<Hands>(person).Holds(good);
+        Led(world, person) is { } led ? Math.Min(Handful(good), world.Get<Carrier>(led).Holds(good)) : InArms(world, person, good);
 
     /// <summary>Changes what the person has in the hands or on the carrier.</summary>
     internal static void Change(World world, Entity person, Good good, int change)
@@ -90,6 +93,11 @@ public static class Carriers
         if (Led(world, person) is { } led)
         {
             world.Set(led, world.Get<Carrier>(led).With(good, change));
+            return;
+        }
+        if (change > 0 ? Basket.IsFilled(world, person) : world.Get<Hands>(person).Holds(good) == 0)
+        {
+            Basket.Change(world, person, good, change);
             return;
         }
         world.Set(person, world.Get<Hands>(person).With(good, change));
@@ -107,6 +115,9 @@ public static class Carriers
     /// <summary>The player leads this person, or the errand is for this carrier. Whoever does anything else lets go.</summary>
     internal static bool MayLead(World world, Entity person, Entity carrier) => world.Has<Citizen>(person)
         && (world.Has<Controlled>(person) || (world.TryGet<Errand>(person, out var errand) && errand.By == carrier.Id));
+
+    private static int InArms(World world, Entity person, Good good) =>
+        world.Get<Hands>(person).Holds(good) is > 0 and var held ? held : Basket.Of(world, person)[good];
 
     private static int Handful(Good good) => GoodKinds.Of(good).MostInLoad;
 }

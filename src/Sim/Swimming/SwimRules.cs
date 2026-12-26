@@ -71,7 +71,7 @@ public static class SwimRules
     public static Refusal Check(World world, Entity person)
     {
         var hands = world.Get<Hands>(person);
-        return Carriers.Led(world, person) != null || hands.HasShield || (hands.Load != Good.None && hands.Weapon == Good.None) ? Refusal.TooHeavyToSwim
+        return Carriers.Led(world, person) != null || world.Has<Homes.Basket>(person) || hands.HasShield || (hands.Load != Good.None && hands.Weapon == Good.None) ? Refusal.TooHeavyToSwim
             : Body.Age(world.Get<Citizen>(person), world.Now) < LeastAge ? Refusal.TooYoung
             : Refusal.None;
     }

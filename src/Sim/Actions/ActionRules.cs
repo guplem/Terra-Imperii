@@ -8,6 +8,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
@@ -41,6 +42,10 @@ public static class ActionRules
         {
             world.Remove<Waypoint>(person);
             world.Remove<Swim>(person);
+            if (!Basket.Allows(act.Deed))
+            {
+                Basket.SetDown(world, person);
+            }
             world.Set(person, new Doing(act, world.Now, End(world, person, act)));
             Fighting.Begin(world, person, act);
         }

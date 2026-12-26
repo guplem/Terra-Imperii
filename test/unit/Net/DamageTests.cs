@@ -28,7 +28,7 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
-        new AssignJob(1, 2), new AssignJob(1, 2, true), new FixJob(3, true), new FixJob(3, false), new LeaveJob(-1),
+        new AssignJob(1, 2), new AssignJob(1, 2, true), new FixJob(3, true), new FixJob(3, false), new LeaveJob(-1), new ChooseKeeper(4, 5),
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6, 7)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),

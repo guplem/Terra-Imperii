@@ -47,8 +47,10 @@ public sealed class KeeperTests
         var worker = town.Settler(20, 30, 50);
         var parents = town.Couple(22, 30, 50);
         var child = town.Child(24, 30, 20, parents);
-        town.World.Set(worker, new Job(town.Building(BuildingType.WoodCamp, 40, 40).Id, true));
-        town.World.Set(parents.Woman, new Job(town.Building(BuildingType.Quarry, 50, 20).Id, true));
+        // A place with no open job, so nobody else goes to work.
+        var workplace = town.Building(BuildingType.Well, 40, 40).Id;
+        town.World.Set(worker, new Job(workplace, true));
+        town.World.Set(parents.Woman, new Job(workplace, true));
         town.Run(1);
         var home = Home(town);
         Assert.Equal(parents.Man.Id, Keeper(town, home));
@@ -104,7 +106,7 @@ public sealed class KeeperTests
         town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held.Total > 3), 1_500);
         var keeper = town.World.All<Basket>()[0].Entity;
         town.Order(new Send(keeper.Id, new(ErrandKind.Build, town.Site(BuildingType.Hut, 45, 45).Id)));
-        town.Run(3);
+        town.Run(30);
         Assert.False(town.World.Has<Basket>(keeper));
         Assert.Equal((60, 20, 20), (town.Total(Good.Bread), town.Total(Good.Berries), town.Total(Good.Wood)));
     }

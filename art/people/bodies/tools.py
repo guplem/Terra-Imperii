@@ -205,6 +205,83 @@ def stone_basket():
     return t.skin
 
 
+HOME = 1.18
+
+
+def _home(content):
+    """The wide basket of a home keeper. `content` puts the goods into it."""
+    t = Thing("Load")
+    profile = [(0.140, 0.0), (0.172, 0.07), (0.196, 0.165), (0.204, 0.190), (0.186, 0.190), (0.174, 0.150)]
+    t.lathe([(r * HOME, z * HOME) for r, z in profile], lambda r, i: tuple(c * (0.84 + 0.2 * ((r + i) % 2)) for c in STRAW), 12, start=True, crease=(3, 4))
+    # The rim is one dark rope, so this basket is not the one of a gatherer.
+    t.bar([(math.sin(a) * 0.195 * HOME, math.cos(a) * 0.195 * HOME, 0.190 * HOME) for a in (math.tau * i / 14 for i in range(14))], 0.013, rgb("8A6A3C"), 5, closed=True)
+    content(t)
+    return t.skin
+
+
+def _cloth(t, z=0.150):
+    t.lathe([(0.176 * HOME, z * HOME), (0.05, z * HOME + 0.012)], rgb("EFE3C8"), 10, end=True)
+
+
+def _loaves(t, places):
+    for x, y, z, turn in places:
+        def lean(p, turn=turn):
+            return np.array((p[0] * math.cos(turn) - p[1] * math.sin(turn), p[0] * math.sin(turn) + p[1] * math.cos(turn), p[2]))
+
+        t.skin.ball((x, y, z), np.array((0.095, 0.058, 0.045)), t.bone, FIXED, BREAD, sides=7, rows=3, turn=lean)
+
+
+def _fresh(t, x, y, z):
+    """A few leaves and berries at one side."""
+    rng = np.random.default_rng(6)
+    for i in range(7):
+        a = math.tau * i / 7
+        color = rgb("6E9B3C") if i % 2 else rgb("86B04A")
+        t.skin.ball((x + math.cos(a) * 0.055, y + math.sin(a) * 0.055, z + rng.uniform(-0.01, 0.015)), np.array((0.052, 0.040, 0.030)), t.bone, FIXED, color, sides=6, rows=3)
+    for i in range(5):
+        a = math.tau * i / 5 + 0.4
+        t.skin.ball((x + math.cos(a) * 0.028, y + math.sin(a) * 0.028, z + 0.038), np.array((0.022, 0.022, 0.021)), t.bone, FIXED, rgb("B02A3C"), sides=6, rows=3)
+
+
+def _split_logs(t):
+    """Two pieces of firewood stand in the basket and lean out to one side."""
+    for x, y, lean, turn in ((0.075, -0.02, 0.10, 0.3), (0.085, 0.085, 0.13, 1.5)):
+        foot, head = np.array((x, y, 0.06)), np.array((x + lean, y * 1.2, 0.52))
+        t.rod(tuple(foot), tuple(head), 0.052, lambda r, i: BARK if i % 3 else PALE, 6, 0.050)
+        t.rod(tuple(head), tuple(head + (head - foot) * 0.012), 0.040, PALE, 6, 0.036)
+
+
+def empty_basket():
+    return _home(lambda t: t.lathe([(0.160 * HOME, 0.045), (0.05, 0.040)], tuple(c * 0.55 for c in STRAW), 10, end=True))
+
+
+def home_food():
+    """Bread, leaves and berries for a family."""
+    def content(t):
+        _cloth(t)
+        _loaves(t, ((-0.09, -0.04, 0.215, 0.3), (-0.02, -0.12, 0.215, -0.2), (-0.05, 0.07, 0.220, 1.2), (-0.05, -0.02, 0.265, 0.8)))
+        _fresh(t, 0.09, 0.04, 0.215)
+    return _home(content)
+
+
+def home_grain():
+    """A small sack of grain, with leaves and berries."""
+    def content(t):
+        _cloth(t)
+        t.lathe([(0.105, 0.150), (0.118, 0.215), (0.090, 0.275), (0.035, 0.300), (0.028, 0.312), (0.052, 0.345)], lambda r, i: tuple(c * (0.94 + 0.08 * (i % 2)) for c in SACK), 9, end=True)
+        _fresh(t, 0.13, 0.05, 0.210)
+    return _home(content)
+
+
+def home_wood():
+    """Firewood and bread in one walk."""
+    def content(t):
+        _cloth(t)
+        _split_logs(t)
+        _loaves(t, ((-0.10, -0.05, 0.215, 0.3), (-0.02, -0.13, 0.215, -0.2), (-0.08, 0.07, 0.220, 1.2)))
+    return _home(content)
+
+
 def straw():
     """A bundle with a rope around its middle. It lies across the arms, and single stalks stick out."""
     t = Thing("Load")
@@ -233,7 +310,7 @@ def amphora():
 
 
 TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "Straw": straw}
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood}
 SHOULDER = ("Log", "Sack", "Amphora")
 
 

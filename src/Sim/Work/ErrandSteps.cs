@@ -6,7 +6,9 @@ using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Homes;
 using Terra.Sim.Lives;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -32,6 +34,10 @@ internal static class ErrandSteps
         if (errand.Kind == ErrandKind.Haul)
         {
             return Haul(world, ways, person, errand, hands);
+        }
+        if (errand.Kind == ErrandKind.Fetch)
+        {
+            return Fetch(world, ways, person, errand);
         }
         var target = new Entity(errand.To);
         if (!world.Has<Position>(target))
@@ -82,11 +88,49 @@ internal static class ErrandSteps
             : GoTo(world, ways, person, new(errand.From)) ?? Act.Take(new(errand.From), errand.Good, errand.Amount);
     }
 
+    // All goods of the list go into the basket, one after another, and then all of them into the shelves of the home.
+    private static Act? Fetch(World world, Ways ways, Entity person, Errand errand)
+    {
+        var basket = Basket.Of(world, person);
+        if (errand.From != 0)
+        {
+            var from = new Entity(errand.From);
+            foreach (var good in GoodKinds.All)
+            {
+                var more = Math.Min(errand.List![good] - basket[good], Math.Min(Storage.Held(world, from, good), Basket.Room(world, person, basket, good)));
+                if (more > 0)
+                {
+                    return GoTo(world, ways, person, from) ?? Act.Take(from, good, more);
+                }
+            }
+            if (basket.Total == 0)
+            {
+                return null;
+            }
+            // From now on, the goods are only in the basket.
+            world.Set(person, errand with { From = 0, List = basket });
+        }
+        var into = new Entity(errand.To);
+        foreach (var good in GoodKinds.All)
+        {
+            if (basket[good] > 0 && (errand.To == 0 || Storage.Room(world, into, good) > 0))
+            {
+                return errand.To == 0 ? Act.Drop(good, basket[good])
+                    : (world.Has<Household>(into) ? NeedSteps.GoIn(world, ways, person, into) : GoTo(world, ways, person, into)) ?? Act.Put(into, good, basket[good]);
+            }
+        }
+        return null;
+    }
+
     // An order can come to a person whose hands are not free. The old load goes to the ground, and the tool goes home.
     internal static Act? PutAway(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {
         var isHaul = errand.Kind == ErrandKind.Haul;
-        if (isHaul && errand.From == 0 && errand.By == 0)
+        if (errand.Kind != ErrandKind.Fetch && FromBasket(world, person) is { } first)
+        {
+            return first;
+        }
+        if ((isHaul && errand.From == 0 && errand.By == 0) || (errand.Kind == ErrandKind.Fetch && world.Has<Basket>(person)))
         {
             return null;
         }
@@ -111,7 +155,22 @@ internal static class ErrandSteps
     internal static Act? EmptyHands(World world, Ways ways, Entity person)
     {
         var hands = world.Get<Hands>(person);
-        return hands.Load != Good.None ? Act.Drop(hands.Load, hands.Amount) : ToolHome(world, ways, person, hands);
+        return FromBasket(world, person) is { } first ? first : hands.Load != Good.None ? Act.Drop(hands.Load, hands.Amount) : ToolHome(world, ways, person, hands);
+    }
+
+    private static Act? FromBasket(World world, Entity person)
+    {
+        if (world.TryGet<Basket>(person, out var basket))
+        {
+            foreach (var good in GoodKinds.All)
+            {
+                if (basket.Held[good] > 0)
+                {
+                    return Act.Drop(good, basket.Held[good]);
+                }
+            }
+        }
+        return null;
     }
 
     private static Act? ToolHome(World world, Ways ways, Entity person, Hands hands)

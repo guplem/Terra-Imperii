@@ -48,7 +48,7 @@ internal static class OrderCheck
         ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,
-        EndDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or EndAgreement or Demolish or AssignJob or FixJob or LeaveJob or TakeControl or ReleaseControl or Remember => Refusal.None,
+        EndDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or EndAgreement or Demolish or AssignJob or FixJob or LeaveJob or ChooseKeeper or TakeControl or ReleaseControl or Remember => Refusal.None,
         _ => Refusal.Malformed,
     };
 
@@ -133,8 +133,8 @@ internal static class OrderCheck
             : carrier.Load == Good.None || carrier.Load == errand.Good);
 
     private static bool IsErrand(Errand errand) =>
-        // Nobody sends a person to eat or to sleep: people decide that alone.
-        Known(errand.Kind) && errand.Kind < ErrandKind.Eat && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
+        // Nobody sends a person to eat, to sleep or to fetch for the home: people decide that alone.
+        Known(errand.Kind) && errand.Kind < ErrandKind.Fetch && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
 
     private static bool IsAct(Act act) => Known(act.Deed) && act.Deed switch
     {

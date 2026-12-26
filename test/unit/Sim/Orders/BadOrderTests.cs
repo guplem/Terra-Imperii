@@ -60,6 +60,8 @@ public sealed class BadOrderTests
         { "job for nobody", new AssignJob(Far, Store) },
         { "lock for nobody", new FixJob(Far, true) },
         { "lock for a store", new FixJob(Store, true) },
+        { "keeper for nobody", new ChooseKeeper(Store, Far) },
+        { "keeper of a store", new ChooseKeeper(Store, 1) },
         { "job for a store", new AssignJob(Store, Store) },
         { "site that is gone", new CancelSite(Far) },
         { "first place for nothing", new GoFirst(Far, true) },

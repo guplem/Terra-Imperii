@@ -77,6 +77,9 @@ public sealed record FixJob(int Person, bool IsFixed) : Order;
 
 public sealed record LeaveJob(int Person) : Order;
 
+/// <summary>Chooses who keeps a home: an adult who lives there.</summary>
+public sealed record ChooseKeeper(int Home, int Person) : Order;
+
 /// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
 public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
 
