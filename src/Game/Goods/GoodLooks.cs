@@ -81,6 +81,7 @@ internal static class GoodLooks
     {
         [Good.Wood] = new(GoodMeshes.Log, new(2.04f, Log, Log), new(5, 1, 5), Load.Log, Sound.LogDown) { Heap = Heap.Logs },
         [Good.Stone] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 2, Sound.StoneDown, GatheredMeshes.StoneSign),
+        [Good.Clay] = Heaped(GatheredMeshes.Clay, Load.ClayBasket, 2, Sound.SackDown, GatheredMeshes.ClaySign),
         [Good.Berries] = Heaped(GatheredMeshes.Berries, Load.BerryBasket, 6, Sound.BasketDown, GatheredMeshes.BerrySign),
         [Good.Greens] = Heaped(GatheredMeshes.Greens, Load.GreensBasket, 6, Sound.BasketDown, GatheredMeshes.GreensSign),
         [Good.Straw] = new(GatheredMeshes.StrawBundle, new(1.12f, 0.32f, 0.36f), new(3, 2, 4), Load.Straw, Sound.SackDown) { Turn = 0.06f, Photo = GatheredMeshes.StrawSign, Tilt = 0.2f },
@@ -90,6 +91,8 @@ internal static class GoodLooks
         [Good.Flour] = Sack(White, new("fffdf4"), GoodSigns.FlourSack, 0.2f),
         [Good.Bread] = Basket(GoodMeshes.RomanBread),
         [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
+
+        [Good.Pot] = new(PotMeshes.Pot, new(0.42f, 0.44f, 0.42f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Sign, Tilt = 0.25f },
 
         // They have their own place in the hands, and they are no load.
         [Good.StoneAxe] = Tool(ToolMeshes.Axe, GoodSigns.StoneAxe),

@@ -64,7 +64,7 @@ public sealed class ShelfRowTests
     public void A_workshop_shows_what_it_needs_and_makes_and_a_home_keeps_its_numbers_for_itself()
     {
         var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Water, 2));
-        Assert.Equal(["Flour", "Water", "makes Bread"], ShelfRows.Of(_town.World, English, [], bakery).Select(row => $"{(row.IsMade ? "makes " : "")}{row.Good}").Order().ToArray().OrderBy(text => text.StartsWith("makes", StringComparison.Ordinal)));
+        Assert.Equal(["Flour", "Water", "Wood", "makes Bread"], ShelfRows.Of(_town.World, English, [], bakery).Select(row => $"{(row.IsMade ? "makes " : "")}{row.Good}").Order().ToArray().OrderBy(text => text.StartsWith("makes", StringComparison.Ordinal)));
         var bread = Row(bakery, Good.Bread);
         Assert.Equal((false, 6, "The work stops at 36."), (bread.HasLeast, bread.Step, bread.Rule));
         Assert.True(Row(bakery, Good.Flour).IsMissing);

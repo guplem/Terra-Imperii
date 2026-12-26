@@ -44,7 +44,7 @@ internal sealed partial class HearthSmoke : MultiMeshInstance3D
             return;
         }
         _lookedAt = _world.Now;
-        int[] homes = [.. HomeFires.Lit(_world).Where(_city.Views.ContainsKey).Order()];
+        int[] homes = [.. HomeFires.Lit(_world).Concat(WorkFires.OfLogs(_world)).Where(_city.Views.ContainsKey).Order()];
         if (homes.SequenceEqual(_homes))
         {
             return;

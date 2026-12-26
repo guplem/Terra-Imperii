@@ -33,6 +33,9 @@ internal static class Rome
             [BuildingType.GatherersCamp] = "gatherers-camp",
             [BuildingType.ToolBench] = "tool-bench",
             [BuildingType.Stable] = "stable",
+            [BuildingType.ClayPit] = "humble/clay-pit",
+            [BuildingType.Potter] = "humble/potter",
+            [BuildingType.Oven] = "humble/oven",
         },
         new(
             NameRule.RomanFamily,

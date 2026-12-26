@@ -65,6 +65,20 @@ public sealed class PlacementTests
         Assert.Equal(Refusal.SomethingInTheWay, Placement.Check(town.World, new(BuildingType.Hut, field[30].C, field[30].R, 0), Ownership.FirstCity));
     }
 
+    // The rules refuse a field in two parts, so a city that asked for this one asked again for ever.
+    [Fact]
+    public void A_field_is_in_one_part_also_when_trees_stand_before_the_door()
+    {
+        var town = Mixed();
+        var farm = new Building(BuildingType.Farm, 20, 16, 0);
+        for (var i = 1; i < 14; i++)
+        {
+            town.Tree(farm.Entrance.C, farm.Entrance.R + i);
+        }
+        var field = Farms.Suggest(town.World, farm, 40);
+        Assert.Equal((40, Refusal.None), (field.Count, Farms.Check(town.World, farm, field, Ownership.FirstCity)));
+    }
+
     [Fact]
     public void A_field_grows_along_the_line_that_the_player_draws()
     {

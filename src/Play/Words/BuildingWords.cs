@@ -12,6 +12,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Transport;
 using Terra.Sim.Water;
+using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -164,7 +165,15 @@ public static class BuildingWords
         var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
         return missing.Length > 0
             ? new("state.waits-for", string.Join(texts["and"], missing))
+            : WorkFire.LacksWood(world, entity) ? new(FireKey(world, entity, "state"))
             : new($"state.{building.Type}");
+    }
+
+    // With logs in the stores, "no wood" would be false: the homes get them first.
+    internal static string FireKey(World world, Entity place, string kind)
+    {
+        var city = Ownership.Of(world, place);
+        return WorkFire.HomesComeFirst(world, city) && Pantry.Wood(world, city) > 0 ? $"{kind}.fire-waits" : $"{kind}.no-fire";
     }
 
     /// <summary>The goods that a site still needs, such as "2 logs and 1 stone".</summary>

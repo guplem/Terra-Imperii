@@ -98,6 +98,7 @@ internal sealed partial class CommandCard : MarblePlate
         foreach (var (design, button) in _designs)
         {
             button.IsUnknown = KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown;
+            button.Lacks = BuildMenu.LacksMaterial(_play.World, design) is { } material ? _studio.Of(material) : null;
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -164,10 +165,11 @@ internal sealed partial class CommandCard : MarblePlate
         var cost = work ?? CostEstimates.Least(kind);
         var dear = CoinWords.TooDear(_play.World, Texts, cost);
         var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
+        var lacks = BuildMenu.LacksMaterial(_play.World, design) is { } material ? Texts[$"missing.{material}"] : null;
         return new(
             BuildingWords.Name(Texts, design),
             (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
-            unknown is not null ? "" : string.Join('\n', new[] { missing.Total > 0 ? Texts["missing.wait"] : null, dear }.OfType<string>()),
+            unknown is not null ? "" : string.Join('\n', new[] { lacks ?? (missing.Total > 0 ? Texts["missing.wait"] : null), dear }.OfType<string>()),
             fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
             Texts.KeyOf(action))
         {

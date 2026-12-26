@@ -79,7 +79,7 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
         foreach (var size in kind.Zones.Take(1).Where(_ => !isNear).Concat(kind.Zones.Skip(1 + known)).Concat(kind.FarZones.Take(FarZones * (int)draft.Scale)))
         {
             var isFirst = size == kind.Zones[0];
-            if (Site(kind, size, start, walks, isFirst ? ShortWalk : int.MaxValue) is { } site)
+            if (Site(kind, size, start, walks, kind.LeavesTheFields && !isFirst ? size.Walk * 500 : 0, isFirst ? ShortWalk : int.MaxValue) is { } site)
             {
                 Add(kind, size, site.X, site.Z, start);
             }
@@ -87,7 +87,7 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
     }
 
     // The best block of the land for a zone. Each easier habitat comes only when the one before has no place.
-    private Position? Site(MaterialKind kind, ZoneSize size, Position start, Walks walks, int farthest)
+    private Position? Site(MaterialKind kind, ZoneSize size, Position start, Walks walks, int nearest, int farthest)
     {
         const int cells = Block / Land.CellSize;
         foreach (var habitat in kind.Habitats)
@@ -99,7 +99,7 @@ internal sealed class DepositStage(LandDraft draft, FixedNoise noise)
                 for (var c = Margin; c <= draft.Columns - Margin; c += cells)
                 {
                     var at = new Position(c * Land.CellSize, r * Land.CellSize);
-                    if (walks.To(at.X, at.Z) is { } walk && walk <= farthest && Score(kind, habitat, c, r) is { } score
+                    if (walks.To(at.X, at.Z) is { } walk && walk >= nearest && walk <= farthest && Score(kind, habitat, c, r) is { } score
                         && Apart(at, start) >= Village + Radius(size.Corners) && IsAlone(at, size))
                     {
                         // Ten metres of the way count as much as one percent of slope. And no tree grows on rock, so a zone in

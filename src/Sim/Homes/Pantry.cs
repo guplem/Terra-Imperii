@@ -31,6 +31,7 @@ public static class Pantry
         HomeUse.Fresh => household.People,
         HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
         HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
+        HomeUse.Kept => 1,
         _ => 0,
     };
 
@@ -54,6 +55,10 @@ public static class Pantry
         if (GoodKinds.Of(good).Home == HomeUse.Winter)
         {
             return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
+        }
+        if (GoodKinds.Of(good).Home == HomeUse.Kept)
+        {
+            return 0;
         }
         var meals = 0;
         foreach (var food in GoodKinds.Foods)
@@ -99,6 +104,23 @@ public static class Pantry
     {
         var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
         return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
+    }
+
+    /// <summary>
+    /// Some home still needs more logs for this winter than lie free in the city. The logs in another home or beside the
+    /// fire of a workplace are not free: a full home gives none to the cold one next to it.
+    /// </summary>
+    internal static bool LacksFuel(World world, int city)
+    {
+        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
+        var need = ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+        var (lacks, kept) = (0, 0);
+        foreach (var (home, _) in Ownership.All<Household>(world, city))
+        {
+            var held = world.Get<Stock>(home).Held[Good.Wood];
+            (lacks, kept) = (lacks + Math.Max(0, need - held), kept + held);
+        }
+        return lacks > 0 && lacks > Wood(world, city) - kept - WorkFire.Beside(world, city);
     }
 
     /// <summary>

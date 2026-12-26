@@ -19,12 +19,28 @@ namespace Terra.Sim.Tests.Cities.Planning;
 // The buildings of mud and straw do the work of the later ones, in a small way.
 public sealed class FirstBuildingTests
 {
-    private static Replace[] Decide(SmallTown town)
+    private static Replace[] Decide(SmallTown town) => [.. Decide(town, new Plans { Wishes = [] }).OfType<Replace>()];
+
+    private static Order[] Decide(SmallTown town, Plans plans)
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
-        new CityPlanner(town.World, Ownership.FirstCity, new Mayor("test"), new Plans { Wishes = [] }, ways, new Woods(ways), new Territory()).Decide();
-        return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order).OfType<Replace>()];
+        new CityPlanner(town.World, Ownership.FirstCity, new Mayor("test"), plans, ways, new Woods(ways), new Territory()).Decide();
+        return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
+    }
+
+    // The bench keeps its stones. A well that counted on them waited for more than three years.
+    [Fact]
+    public void A_city_does_not_count_on_the_goods_inside_its_workshops()
+    {
+        Order[] With(int stones)
+        {
+            var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stones)], []).Town;
+            town.Building(BuildingType.ToolBench, 60, 20, 0, (Good.Stone, 10));
+            return Decide(town, new Plans { Wishes = [new Wish(Role.Temple, 90)] });
+        }
+        Assert.Empty(With(3));
+        Assert.Equal(BuildingType.Shrine, Assert.IsType<PlaceBuilding>(Assert.Single(With(4))).Type);
     }
 
     // A city wants one holy place, so a small shrine would keep its people from the temple for ever.

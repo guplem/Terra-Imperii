@@ -81,7 +81,10 @@ internal sealed partial class BuildingView : Node3D
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
         var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Degrees)), new(middle.X / 1000f, 0, middle.Z / 1000f));
-        Ground = new(land.HeightAt, turned, Model.Yard, Model.Places["Door"].Origin, building.Kind.Stage == 1, new Vector2(building.Kind.Width, building.Kind.Depth) * (Terra.Sim.Terrain.Land.CellSize / 1000f));
+
+        // Nobody cuts stones for a building of mud, straw or clay.
+        var isOfEarth = building.Kind.Stage == 1 || building.Kind.Cost[Good.Clay] > 0;
+        Ground = new(land.HeightAt, turned, Model.Yard, Model.Places["Door"].Origin, isOfEarth, new Vector2(building.Kind.Width, building.Kind.Depth) * (Terra.Sim.Terrain.Land.CellSize / 1000f));
         Transform = Ground.Place;
         _base.Mesh = Ground.IsStone ? Ground.Stones().Build() : null;
         AddChild(_yard = Yard(land, paints, building, Ground));

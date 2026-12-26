@@ -36,6 +36,12 @@ public enum BuildingType : byte
     ChoppingPlace,
     DugWell,
     Shrine,
+
+    ClayPit,
+    Potter,
+
+    /// <summary>A dome of clay that bakes the bread.</summary>
+    Oven,
 }
 
 /// <summary>
@@ -84,6 +90,12 @@ public enum Role : byte
 
     /// <summary>Animals that carry and pull eat and sleep here.</summary>
     Stable,
+
+    /// <summary>Its people dig clay.</summary>
+    Clay,
+
+    /// <summary>It makes pots.</summary>
+    Potter,
 }
 
 public static class BuildingKinds
@@ -147,7 +159,7 @@ public static class BuildingKinds
         new(6, 4, Amounts.Of((Good.Wood, 6), (Good.Stone, 8)), 80_000, 2_500)
         {
             Role = Role.Kitchen,
-            Stage = 2,
+            Stage = 3,
             Jobs = 1,
             Skill = Skill.Baking,
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
@@ -288,6 +300,39 @@ public static class BuildingKinds
         },
         // Shrine: a figure of oak below a roof of straw, and a stone for the gifts
         new(4, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4), (Good.Stone, 4)), 60_000, 2_000) { Role = Role.Temple, Stage = 1, Reach = 60 },
+        // ClayPit: a shallow hole in the red ground, with a roof of straw for the wet clay
+        new(5, 4, Amounts.Of((Good.Wood, 3), (Good.Straw, 2)), 20_000, 2_500)
+        {
+            Role = Role.Clay,
+            Stage = 1,
+            Jobs = 2,
+            Skill = Skill.Quarrying,
+            Tool = ToolUse.Spade,
+            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Clay, 1, 12_000)],
+            OutputLimit = 12,
+        },
+        // Potter: an open roof with a table, and a small kiln
+        new(5, 4, Amounts.Of((Good.Wood, 4), (Good.Straw, 4), (Good.Clay, 6)), 50_000, 2_500)
+        {
+            Role = Role.Potter,
+            Stage = 2,
+            Jobs = 1,
+            Skill = Skill.Pottery,
+            Recipes = [new(Deed.Shape, Amounts.Of((Good.Clay, 1)), Good.Pot, 1, 30_000)],
+            OutputLimit = 6,
+            LogTicks = 1_500,
+        },
+        // Oven: a dome of clay below a roof of straw, with a table for the dough
+        new(4, 4, Amounts.Of((Good.Wood, 4), (Good.Clay, 8)), 50_000, 2_500)
+        {
+            Role = Role.Kitchen,
+            Stage = 2,
+            Jobs = 1,
+            Skill = Skill.Baking,
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
+            OutputLimit = 24,
+            LogTicks = 1_500,
+        },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

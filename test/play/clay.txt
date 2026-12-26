@@ -1,0 +1,19 @@
+# options: --size=1280x720 --quality=low
+# The red ground at the river. The oven is pale until the city has clay, and the clay pit finds its place.
+wait 1
+key B
+key Tab
+move button:X
+until part:Tip 3
+key Tab
+key Tab
+key C
+expect mode:Placing
+wait 2
+key F
+wait 1.5
+move quarry
+wait 0.5
+click quarry
+until site:ClayPit 3
+expect mode:Normal

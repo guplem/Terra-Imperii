@@ -163,7 +163,7 @@ window.spanish = {
   "citizen.text": "Conoce la cara, la familia y el ánimo de cualquiera.",
   "citizen.alt":
     "Una habitante en el pueblo. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
-  "bakery.text": "El pan necesita harina, agua y una panadera.",
+  "bakery.text": "El pan necesita harina, agua, una panadera y fuego.",
   "bakery.alt":
     "Una panadería con el tejado abierto. Alguien trabaja junto al horno y hay pan en los estantes.",
   "flock.text": "Las ovejas dan la lana para la ropa de abrigo.",

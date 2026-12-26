@@ -36,6 +36,11 @@ internal sealed class MaterialKind
     /// </summary>
     public IReadOnlyList<ZoneSize> FarZones { get; init; } = [];
 
+    /// <summary>
+    /// The later zones stay at least half of their wished way from the start, because the first fields want the same ground.
+    /// </summary>
+    public bool LeavesTheFields { get; init; }
+
     /// <summary>The units under 100 corners of the richest ground.</summary>
     public required int Yield { get; init; }
 
@@ -73,6 +78,31 @@ internal static class MaterialKinds
         CornersForRock = 150,
     };
 
+    /// <summary>Rivers leave it on flat wet ground, and no steps or rocks are in it.</summary>
+    public static readonly MaterialKind Clay = new()
+    {
+        Good = Good.Clay,
+        Ground = Ground.Clay,
+        Habitats =
+        [
+            new(1_500, 14_000, 0, 6, 8_000, 40_000),
+            new(1_000, 25_000, 0, 10, 6_000, 60_000),
+            new(800, 45_000, 0, 16, 4_000, 120_000),
+            new(500, 100_000, 0, 30, 4_000, int.MaxValue),
+        ],
+        // Smaller than the stone, because the fields also want the flat ground at the river, and a city needs less clay.
+        Zones = [new(320, 110, 75, 35), new(500, 250, 100, 35), new(600, 400, 100, 35)],
+        FarZones =
+        [
+            new(800, 600, 100, 40), new(800, 800, 100, 40), new(1_000, 1_000, 100, 40),
+            new(1_000, 1_100, 100, 40), new(1_200, 1_300, 100, 40), new(1_200, 1_500, 100, 40),
+        ],
+        LeavesTheFields = true,
+        Yield = 500,
+    };
+
     /// <summary>A new row goes at the end, because the maps of the real places use the number of the row.</summary>
-    public static readonly IReadOnlyList<MaterialKind> All = [Stone];
+    public static readonly IReadOnlyList<MaterialKind> All = [Stone, Clay];
+
+    public static MaterialKind Of(Good good) => All.First(kind => kind.Good == good);
 }

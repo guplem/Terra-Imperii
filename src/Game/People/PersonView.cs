@@ -175,6 +175,7 @@ public enum Load : byte
     BerryBasket,
     GreensBasket,
     StoneBasket,
+    ClayBasket,
     Straw,
 
     /// <summary>The basket of a home keeper on the way to the store.</summary>

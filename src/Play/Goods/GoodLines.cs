@@ -10,6 +10,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Goods;
 
@@ -154,13 +155,13 @@ public static class GoodLines
         List<GoodLine> lines = [];
         void Add(string title, IEnumerable<Good> goods, string words = "")
         {
-            GoodSign[] signs = [.. goods.Select(good => Of(texts, good, held[good], Limit(good), held[good] < (recipe?.In[good] ?? 0)))];
+            GoodSign[] signs = [.. goods.Select(good => Of(texts, good, held[good], Limit(good), held[good] < (recipe?.In[good] ?? 0) || (good == Good.Wood && WorkFire.LacksWood(world, building))))];
             if (signs.Length > 0 || words.Length > 0)
             {
                 lines.Add(new(texts[title], signs) { Words = words });
             }
         }
-        bool IsNeeded(Good good) => place.Kind.In[good] > 0;
+        bool IsNeeded(Good good) => place.Kind.In[good] > 0 || (good == Good.Wood && WorkFire.IsNeeded(place.Kind));
         bool IsMade(Good good) => place.Kind.Makes(good);
         Add("goods.needs", GoodKinds.All.Where(IsNeeded));
         Add("goods.makes", GoodKinds.All.Where(good => !IsNeeded(good) && IsMade(good)), recipe is { Out: Good.None } ? texts["goods.lessons"] : "");

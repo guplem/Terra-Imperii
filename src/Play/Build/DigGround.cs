@@ -62,6 +62,9 @@ public sealed class DigGround
         return grounds.TryGetValue(type, out var ground) ? ground : grounds[type] = new(world, type);
     }
 
+    /// <summary>What the building of this search takes out of the ground.</summary>
+    public Good Good => BuildMenu.KindOf(_world, new(_type)).Digs;
+
     /// <summary>The people of the player have such a building, and it stands only on ground with a material.</summary>
     public static bool Needs(World world, BuildingType type) =>
         Culture.PeopleOf(world) is var people && people.Builds(type) && people.Of(type).Digs != Good.None;

@@ -373,7 +373,8 @@ internal sealed partial class Robot
     {
         if (parts[0] == "quarry")
         {
-            return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No stone.");
+            // It is the place of the building in the menu, so also the one of a clay pit.
+            return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No place to dig.");
         }
         var ground = play.World.All<SimLand>()[0].Component;
         var wish = middle + Pair(parts[1]);

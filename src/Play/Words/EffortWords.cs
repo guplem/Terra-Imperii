@@ -28,7 +28,7 @@ public static class EffortWords
     public static string Help(Texts texts, BuildingType type, Effort effort)
     {
         var help = texts[$"effort.{effort}.help"];
-        return Made(type) is not { } good || effort == Effort.Normal ? help
+        return Supply.GoodOf(type) is not { } good || effort == Effort.Normal ? help
             : good == Good.Wood && effort == Effort.Less ? $"{help} {texts["effort.Less.wood"]}"
             : $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}";
     }
@@ -72,6 +72,7 @@ public static class EffortWords
         return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? new Saying("state.dug-out")
             : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
             : HasNoTrees(world, workplace) ? new Saying("state.no-trees")
+            : WorkFire.WaitsForHomes(world, workplace) ? new Saying(BuildingWords.FireKey(world, workplace, "state"))
             : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? new Saying("state.farm-winter")
             : BuildingKinds.RoleOf(type) == Role.Store ? null
             : Supply.MakesFood(world, Ownership.FirstCity, type) ? new Saying("state.enough-food")
@@ -84,7 +85,7 @@ public static class EffortWords
         : new(key, texts[$"good.{good}"]);
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
-    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.Wanted(world, workplace) > 0) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);
+    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.Wanted(world, workplace) > 0) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace);
 
     /// <summary>The people of this camp have nothing to cut.</summary>
     internal static bool HasNoTrees(World world, Entity camp) => world.Has<BareCamp>(camp);
@@ -101,5 +102,6 @@ public static class EffortWords
         return level == SupplyLevel.Low || (isLast && level == SupplyLevel.Fine);
     }
 
-    private static Good? Made(BuildingType type) => BuildingKinds.RoleOf(type) switch { Role.Wood => Good.Wood, Role.Stone => Good.Stone, _ => null };
+    /// <summary>The one good whose amount says if this workplace has something to do, or null.</summary>
+    internal static Good? Made(BuildingType type) => Supply.GoodOf(type) ?? (BuildingKinds.RoleOf(type) == Role.Potter ? Good.Pot : null);
 }

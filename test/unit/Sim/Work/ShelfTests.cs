@@ -151,7 +151,7 @@ public sealed class ShelfTests
     public void A_small_most_leaves_room_for_one_batch_and_only_zero_stops_the_work()
     {
         var town = new SmallTown();
-        var bakery = town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 1), (Good.Water, 1));
+        var bakery = town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Flour, 1), (Good.Water, 1), (Good.Wood, 1));
         town.World.Set(bakery, Shelves.None.With(Good.Bread, 0, 2));
         Assert.True(Storage.CanCraft(town.World, bakery));
         town.World.Set(bakery, Shelves.None.With(Good.Bread, 0, 0));

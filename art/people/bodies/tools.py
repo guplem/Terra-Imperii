@@ -251,6 +251,14 @@ def stone_basket():
     return t.skin
 
 
+def clay_basket():
+    """Wet lumps of red clay, as the spade cut them."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B0573A"), rgb("9A4A30"), rgb("C06B4A")), (0.066, 0.056, 0.040), 9, ((0.095, 6, 0.158), (0.035, 3, 0.200)))
+    return t.skin
+
+
 HOME = 1.18
 
 
@@ -356,7 +364,7 @@ def amphora():
 
 
 TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood}
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood}
 SHOULDER = ("Log", "Sack", "Amphora")
 
 

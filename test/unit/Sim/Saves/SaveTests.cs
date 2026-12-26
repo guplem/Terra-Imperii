@@ -279,7 +279,7 @@ public sealed partial class SaveTests
         Assert.Empty(saved.Unknown);
 
         // A name that the rules do not have is an error, and never a wrong building.
-        saved.RenameValue(typeof(BuildingType).FullName!, "Bakery", "Oven");
+        saved.RenameValue(typeof(BuildingType).FullName!, "Bakery", "Brewery");
         Assert.Throws<UnknownNameException>(() => saved.Build([]));
     }
 

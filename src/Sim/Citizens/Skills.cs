@@ -14,6 +14,7 @@ public enum Skill : byte
     Fighting,
     Herding,
     Weaving,
+    Pottery,
 }
 
 /// <summary>The practice of a person in each kind of work, in ticks of work. A new trade is only a new <see cref="Skill"/>.</summary>

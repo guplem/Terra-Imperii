@@ -11,7 +11,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The help for a player who holds a quarry: the zones get a color, green where they are rich, and a small plate shows
+/// The help for a player who holds a quarry or a clay pit: the zones get a color, green where they are rich, and a small plate shows
 /// the direction and the distance of the nearest place. A click on the plate, or its key, moves the camera there.
 /// </summary>
 internal sealed partial class StoneGuide : Node3D
@@ -37,7 +37,7 @@ internal sealed partial class StoneGuide : Node3D
     public StoneGuide(PlayState play, LandView land)
     {
         (_play, _land) = (play, land);
-        _go = new SlotButton(34, "", play.GoToStone, sign: Sign.Center) { Tip = () => new(play.Texts["stone.go"], Key: play.Texts.KeyOf(KeyActions.GoToStone)) };
+        _go = new SlotButton(34, "", play.GoToStone, sign: Sign.Center) { Tip = () => new(play.Texts["stone.go", play.Texts[$"good.{play.Ground.Good}"]], Key: play.Texts.KeyOf(KeyActions.GoToStone)) };
         _plate.AddChild(Style.Row(10, _arrow, _words, _go));
         var layer = new CanvasLayer();
         layer.AddChild(_plate);
@@ -70,8 +70,9 @@ internal sealed partial class StoneGuide : Node3D
         _wasOn = true;
         _go.KeyName = _play.Texts.KeyOf(KeyActions.GoToStone);
         var place = _play.Ground.Nearest;
+        var good = _play.Texts[$"good.{_play.Ground.Good}"];
         _arrow.Visible = place is not null;
-        _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : Vision.Of(_play.World).IsMapKnown ? "stone.none" : "stone.unknown"];
+        _words.Text = _play.Texts[_play.Ground.IsLooking ? "stone.looking" : Vision.Of(_play.World).IsMapKnown ? "stone.none" : "stone.unknown", good];
         if (place is not null)
         {
             var middle = _play.Camera.Target;
@@ -79,7 +80,7 @@ internal sealed partial class StoneGuide : Node3D
             // Another zone can be nearer to the city than the one that the player looks at.
             var isHere = way.Length() < Near || Shines(middle);
             _arrow.Visible = !isHere;
-            _words.Text = isHere ? _play.Texts["stone.here"] : _play.Texts["stone.far", Mathf.RoundToInt(way.Length() / 10) * 10];
+            _words.Text = isHere ? _play.Texts["stone.here", good] : _play.Texts["stone.far", good, Mathf.RoundToInt(way.Length() / 10) * 10];
             var right = GetViewport().GetCamera3D().GlobalBasis.X;
             _arrow.Turn = way.Angle() - new Vector2(right.X, right.Z).Angle();
         }

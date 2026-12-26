@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Transport;
@@ -73,7 +74,9 @@ public sealed class TownTests
             var standing = world.All<Tree>().Sum(tree => Timber.Logs(tree.Component));
             standing += world.All<Falling>().Sum(tree => Fells.Logs(world.Get<Stump>(tree.Entity)));
             var built = world.Has<Site>(site) ? 0 : BuildingKinds.Of(BuildingType.Hut, Civilization.Rome).Cost[Good.Wood];
-            Assert.Equal(logs, standing + town.Total(Good.Wood) + built);
+            // The site got some of the logs that the city used, and the fire of the bakery burned the rest.
+            var burned = GoodsLog.Of(world).Used[Good.Wood] - (world.Has<Site>(site) ? town.Stored(site, Good.Wood) : built);
+            Assert.Equal(logs, standing + town.Total(Good.Wood) + built + burned);
             Assert.Equal((10, 10, 10), (town.Total(Good.StoneAxe), town.Total(Good.StonePick), town.Total(Good.StoneFieldTools)));
             // Six loaves come from one sack of flour, and one sack of flour from one of grain.
             var grain = town.Total(Good.Grain) + town.Total(Good.Flour);

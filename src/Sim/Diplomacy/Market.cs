@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Goods;
@@ -73,11 +74,16 @@ internal static class Market
         }
         var ours = StoreNews.Look(world, city, city);
         var goods = GoodKinds.Traded.Select(good => (Good: good, Own: Share(ours, good), Other: Share(theirs, good))).ToArray();
+        var (ourPeople, theirPeople) = (Culture.PeopleOf(world, city), Culture.PeopleOf(world, partner));
         var best = (Give: Good.None, Want: Good.None, Help: LeastHelp - 1);
         foreach (var give in goods)
         {
             foreach (var want in goods)
             {
+                if (!ourPeople.Uses(want.Good) || !theirPeople.Uses(give.Good))
+                {
+                    continue; // An Egyptian city has no work for clay.
+                }
                 var own = give.Own - want.Own;
                 var help = own + want.Other - give.Other + (CanFeed(give.Good) ? MostShare : 0);
                 if ((give.Own >= Enough || CanFeed(give.Good)) && want.Other >= Enough && (own >= -LeastHelp || CanFeed(give.Good)) && help > best.Help
@@ -250,6 +256,7 @@ internal static class Market
     {
         _ when IsFood(good) => stores.FoodDays * 100 / FoodToSell,
         Good.Wood => stores.Wood * 100 * 100 / WoodToSell / stores.WantedWood,
+        _ when GoodKinds.Of(good).KeepsFresh > 0 => stores.All[good] * 100 / ShelfRules.MostPots,
         _ => stores.All[good] * 100 / StoneToSell,
     };
 }
