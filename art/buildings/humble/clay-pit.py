@@ -54,6 +54,8 @@ def _site(parts):
 
 def _ground(b):
     yard.field_stones(b, [(-4.5, -2.6), (-1.5, -3.7), (2.2, -3.6), (4.6, -2.4), (4.7, 0.6), (-4.6, 1.6)], 5, keep=[(0.2, -3.2, 1.2), (X, Y, 1.6), (3.75, -1.3, 0.9), (0.4, 0.4, 2.4)])
+    # The pit lies in red ground, so its yard is no island of yellow earth.
+    b.yard([(-4.5, -2.6, 0), (4.6, -2.4, 0), (4.7, 0.6, 0), (-4.6, 1.6, 0)], red.SOIL)
     red.earth(b, 0.35, 0.3, 3.5, 1.75, seeds=3)
 
 
