@@ -181,7 +181,9 @@ internal sealed partial class PetsView(GameClock clock, LandView land, CityView 
         [.. _strangers.Where(person => Flat.Distance(person.Flat, pet.Body.Flat) < StrangersWithin)],
         _ground.IsFree,
         at => land.FloorAt(at.X, at.Y),
-        pet.Slot < 0 ? null : [.. _figures.Values.Where(figure => figure.Place.DistanceSquaredTo(pet.Place) < PeopleWithin * PeopleWithin).Select(figure => SeenBy(figure, pet.Pet.Home))],
+
+        // It waits for the player, who perhaps wants to stroke it.
+        pet.Slot < 0 ? null : [.. _figures.Values.Where(figure => figure.Id != people.Led?.Person && figure.Place.DistanceSquaredTo(pet.Place) < PeopleWithin * PeopleWithin).Select(figure => SeenBy(figure, pet.Pet.Home))],
         _ground.IsDeep);
 
     private PetPerson SeenBy(PersonView figure, int home)
