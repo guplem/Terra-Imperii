@@ -157,7 +157,7 @@ window.spanish = {
   "dawn.text": "Tu primera mañana: tres cabañas, un almacén y una granja pequeña.",
   "bakery.alt":
     "Una panadería con el tejado abierto. Alguien trabaja junto al horno y hay pan en los estantes.",
-  "bakery.text": "El pan necesita harina, agua y una panadera.",
+  "bakery.text": "El pan necesita harina, agua, una panadera y fuego.",
   "people.alt": "Habitantes entre las cabañas, junto a un camino de piedra",
   "people.text": "Un camino nuevo acorta cada paseo.",
   "night.alt": "El pueblo de noche, con luz cálida en las ventanas y junto a las puertas",
