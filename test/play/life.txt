@@ -7,8 +7,11 @@ key L
 expect life:People
 click part:LifeFood
 expect life:Food
+expect part:ChartFood
+click part:ShowBread
 expect part:ChartBread
 click part:TimeAll
+click part:ShowFood
 move part:ChartFood
 wait 0.5
 click part:LifeWork

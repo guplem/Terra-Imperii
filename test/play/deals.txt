@@ -1,5 +1,5 @@
 # options: --size=1280x720 --quality=low
-# The neighbor teaches how to build a market, for the price that it names. `deals-peace.txt` buys a peace.
+# The neighbor teaches how to build with mortar, for the price that it names. `deals-peace.txt` buys a peace.
 wait 1.5
 speed 40
 until messenger:Greet 90
@@ -16,8 +16,8 @@ key N
 wait 0.3
 click part:DealsButton
 wait 0.5
-expect knows:Weights:0
-click part:GetTeach0
+expect knows:Mortar:0
+click part:GetTeachMortar
 speed 40
 until can-send 90
 speed 1
@@ -42,6 +42,6 @@ expect relation:1
 key Esc
 expect relation:0
 speed 40
-until knows:Weights 300
+until knows:Mortar 300
 until promises:0 200
 speed 1

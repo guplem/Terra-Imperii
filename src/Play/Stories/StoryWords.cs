@@ -65,6 +65,9 @@ public static class StoryWords
     /// <summary>The time of a life, such as "Lived 62 years. Died of old age in the winter of year 3".</summary>
     public static string Years(Texts texts, Grave grave) => texts["story.lived", Age(texts, grave), texts[$"story.of.{grave.Cause}"], When(texts, grave.Died)];
 
+    /// <summary>The cause and the year, such as "Died of cold, year 3", for the line below the name.</summary>
+    public static string Died(Texts texts, Grave grave) => texts["story.died", texts[$"story.of.{grave.Cause}"], (grave.Died / Calendar.TicksPerYear) + 1];
+
     /// <summary>The name, the cause, the age and what the person did, such as for a notice.</summary>
     public static string Death(World world, Texts texts, int thing)
     {

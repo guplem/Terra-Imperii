@@ -131,9 +131,15 @@ internal sealed partial class KnowledgePanel : PageFrame
             Texts[$"knowledge.{group}", sheet.Cards.Count(card => card.Nearness == group)],
             () =>
             {
-                _group = group;
+                // The part below then explains a piece of this group.
+                (_group, _shape) = (group, "");
+                if (sheet.Cards.Where(card => card.Nearness == group).OrderBy(card => card.Realm).FirstOrDefault() is { } first)
+                {
+                    _play.OpenKnowledge(first.Piece);
+                }
                 Callable.From(Again).CallDeferred();
-            }, $"Group{group}", () => new(Texts[$"knowledge.state.{group}"])))], Array.IndexOf(Groups, _group)) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+            }, $"Group{group}", () => new(Texts[$"knowledge.state.{group}"])))], Array.IndexOf(Groups, _group))
+        { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         AddChild(Style.Column(
             6, Head(new Glyph(Sign.Knowledge, 28, Style.TerracottaDark), Texts["knowledge.title"], _now, _play.ToggleKnowledge, Texts.KeyOf(KeyActions.Knowledge)),
             new PartLine(), steps, grid, new PartLine(), _about = Style.Column(5)));

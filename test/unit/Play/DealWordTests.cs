@@ -218,10 +218,8 @@ public sealed class DealWordTests
 
         // A lesson that opens a building comes first.
         var known = KnowledgeRules.Of(town.World, town.City)!;
-        if (Ids(false).Contains("GetTeach0"))
-        {
-            Assert.True(known.Knows(Option(town, false, "GetTeach0").Part.Piece));
-        }
+        var lessons = Ids(false).Where(id => id.StartsWith("GetTeach", StringComparison.Ordinal)).Select(id => Option(town, false, id).Part.Piece).ToArray();
+        Assert.All(lessons, piece => Assert.True(known.Knows(piece)));
     }
 
     [Fact]

@@ -94,7 +94,7 @@ internal sealed partial class DealPage : PageFrame
         _shape = shape;
         Style.Clear(this);
         var page = Style.Column(7, Head(
-            new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), RelationWords.Name(World, city), Line(now), _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), hasMore: false));
+            new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), RelationWords.Name(World, city), TipLayer.For(Line(now), () => new(now.Words, now.More == now.Words ? "" : now.More)), _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), hasMore: false));
         page.AddChild(new PartLine());
         if (rows.Count > 0)
         {

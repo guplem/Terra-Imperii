@@ -27,6 +27,7 @@ internal sealed partial class LifePanel : PageFrame
 
     // What changes in place, so a click needs no new button and a chart below the mouse stays the same one.
     private readonly List<Action<LifeSheet>> _live = [];
+    private LifeSheet? _sheet;
     private string _food = "Food";
     private string _shape = "";
     private int[] _selected = [];
@@ -75,8 +76,9 @@ internal sealed partial class LifePanel : PageFrame
     {
         _looked = Time.GetTicksMsec();
         var sheet = LifeWords.Of(_play.World, Texts, _play.LifePage, _play.LifeTime);
+        _sheet = sheet;
         var chart = ChartOf(sheet);
-        var shape = $"{_play.LifePage}{_play.LifeTime}|{HasRest}{chart.Name}|{string.Join(',', Shown(sheet).Select(row => $"{row.Brief}{row.Work}"))}|{sheet.Rows.Count}|{sheet.Problems.Count}|{sheet.Charts.Count}|{sheet.Growth?.Families.Count}{sheet.Growth?.Births.Count}|{string.Join(',', Goods(sheet).Select(item => item.Name))}";
+        var shape = $"{_play.LifePage}{_play.LifeTime}|{HasRest}{chart.Name}|{string.Join(',', Shown(sheet).Select(row => $"{row.Brief}{row.Work}"))}|{sheet.Rows.Count}|{sheet.Problems.Count}|{sheet.Charts.Count}|{sheet.Growth?.Families.Count}{sheet.Growth?.Births.Count}|{string.Join(',', Goods(sheet).Select(item => $"{item.Name}{Number(item, Goods(sheet).Length)}"))}";
 
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (shape != _shape && (_shape.Length == 0 || !Input.IsMouseButtonPressed(MouseButton.Left)))
@@ -109,7 +111,7 @@ internal sealed partial class LifePanel : PageFrame
             if (link != linked)
             {
                 linked = link;
-                Tell(now, sheet.Now, row is null || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null }) ? null : Link(row));
+                Tell(now, sheet.Now, row is null || (row.Things.Count == 0 && row.Notice is null or { Target: 0, Build: null, At: null }) ? null : Link());
             }
         });
         page.AddChild(Title(chart));
@@ -132,9 +134,16 @@ internal sealed partial class LifePanel : PageFrame
     }
 
     // The words of the link stay the same: the line before it says what is wrong.
-    private WordButton Link(LifeRow row)
+    private WordButton Link()
     {
-        var link = StateLine.Link(null, Texts["verb.Center"], () => _play.Follow(row));
+        var link = StateLine.Link(null, Texts["verb.Center"], () =>
+        {
+            // The people of the same problem change, so the click asks for the row of this moment.
+            if (_sheet?.Problems is [var worst, ..])
+            {
+                _play.Follow(worst);
+            }
+        });
         link.Name = "LifeHelp";
         return link;
     }
@@ -185,14 +194,17 @@ internal sealed partial class LifePanel : PageFrame
         return view;
     }
 
+    private static string Number(Chart good, int count) => count > MostNumbers ? "" : good.Head?.Count ?? "";
+
     // Each good is one step. With many of them, only the picture has room, and the title has the number of the chosen one.
     private Steps GoodChoice(Chart[] goods, Chart chosen) => new(
-        [.. goods.Select(item => new Step(goods.Length > MostNumbers ? "" : item.Head?.Count ?? "", () =>
+        [.. goods.Select(item => new Step(Number(item, goods.Length), () =>
         {
             _food = item.Name;
             Callable.From(Again).CallDeferred();
-        }, $"Show{item.Name}", () => new(item.Title, item.Sentence), item.Name == "Food" ? new Glyph(Sign.Food, PictureSize, Style.SoftInk) : TopBar.Picture(_studio.Of(Enum.Parse<Good>(item.Name)), PictureSize)))],
-        Array.FindIndex(goods, item => item.Name == chosen.Name)) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        }, $"Show{item.Name}", () => new(item.Title, _sheet?.Charts.FirstOrDefault(chart => chart.Name == item.Name)?.Sentence ?? ""), item.Name == "Food" ? new Glyph(Sign.Food, PictureSize, Style.SoftInk) : TopBar.Picture(_studio.Of(Enum.Parse<Good>(item.Name)), PictureSize)))],
+        Array.FindIndex(goods, item => item.Name == chosen.Name))
+    { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
 
     // The rest: each line of the chart, the other charts, and all sentences.
     private VBoxContainer More(LifeSheet sheet)
@@ -215,7 +227,7 @@ internal sealed partial class LifePanel : PageFrame
         {
             for (var i = 0; i < sheet.Rows.Count; i++)
             {
-                all.AddChild(Effort(sheet.Rows[i]));
+                all.AddChild(Effort(sheet.Rows[i], i));
             }
         }
         if (_play.LifePage == LifePage.People)
@@ -239,12 +251,19 @@ internal sealed partial class LifePanel : PageFrame
     }
 
     // The same choice as in the panel of the workplace.
-    private HBoxContainer Effort(LifeRow row)
+    private HBoxContainer Effort(LifeRow row, int place)
     {
-        var name = Style.Text(row.Text, Style.Small);
+        var name = Style.Text("", Style.Small);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var picker = new EffortPicker(_play, row.Work!.Value);
-        _live.Add(_ => picker.Refresh());
+        _live.Add(sheet =>
+        {
+            picker.Refresh();
+            if (sheet.Rows.ElementAtOrDefault(place) is { } now)
+            {
+                name.Text = $"{now.Text}  {now.Value}";
+            }
+        });
         return Style.Row(Style.Near, name, picker);
     }
 }
