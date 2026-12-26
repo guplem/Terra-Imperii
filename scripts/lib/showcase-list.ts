@@ -109,10 +109,12 @@ export const showcase: readonly Item[] = [
       "wait 1",
       "click parent:0",
       "expect some:1",
-      "view selected 13 240 20",
       // Else a ring around a house shows that the mouse is on it.
-      "move 800,120",
-      "wait 8",
+      "move 700,560",
+      "wait 7",
+      // The person walks, so the camera goes there at the end.
+      "view selected 12 330 30",
+      "wait 1",
     ],
     width: 1400,
     quality: 66,
