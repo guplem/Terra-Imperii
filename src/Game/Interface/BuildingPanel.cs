@@ -1,145 +1,179 @@
 using Godot;
 using Terra.Game.People;
-using Terra.Play.Cities;
 using Terra.Play.Goods;
+using Terra.Play.Panels;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Farming;
+using Terra.Sim.Goods;
 using Terra.Sim.Work;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The part for a building, a site and a demolition: the goods, the ground, the workers and the work.</summary>
+/// <summary>The part for a building, a site and a demolition: the meters, who works here, and how much of this work.</summary>
 internal sealed partial class SelectionPanel
 {
-    private const float WorkerSize = 38;
+    // The steps of the work stand at the right of the workers.
+    private const float StepsWide = 226;
 
-    private HBoxContainer Building(int id, Kind kind)
+    private VBoxContainer Building(int id, Kind kind)
     {
         var entity = new Entity(id);
+        var building = World.Get<Building>(entity);
         List<Control> parts = [];
-        var isHome = kind.Thing == Thing.Building && HomeWords.IsHome(World, id);
-        if (!isHome && _play.ShelvesOf(entity).Count > 0)
-        {
-            parts.Add(Shelves(entity));
-        }
-        if (!isHome && Beside(entity).Count > 0)
-        {
-            parts.Add(Goods(entity));
-        }
         if (kind.Thing != Thing.Building)
         {
-            var bar = new SkillLine();
-            var isSite = kind.Thing == Thing.Site;
-            _live.Add(() => bar.Set(Texts["progress"], (isSite ? Construction.Progress(World, entity) : Demolishing.Progress(World, entity)) / 1000f));
-            parts.Add(bar);
+            parts.Add(Progress(entity, kind.Thing == Thing.Site));
+            parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
+        }
+        else if (HomeWords.IsHome(World, id))
+        {
+            parts.AddRange(Home(entity));
         }
         else
         {
-            var place = World.Get<Building>(entity);
-            if (LandWord.HasOne(World, place))
+            // Behind the arrow, a store shows all of its goods. They take the place of the fullest ones.
+            if (_play.ShelvesOf(entity).Count > 0 && !(ShowsMore(id) && Storage.IsStore(World, entity)))
             {
-                parts.Add(Until(Style.Text("", Style.Body, Style.SoftInk), () => LandWord.OfBuilding(World, Texts, place, _play.Wood, entity)?.Text));
-                parts.Add(Until(Style.Paragraph("", Wide, Style.Body), () => DigWords.Left(World, Texts, place)));
+                parts.Add(Shelves(entity, false));
             }
-            if (World.Get<Building>(entity).Kind.Jobs is var jobs and > 0)
+            parts.Add(Reasons(() => Problems(entity)));
+            if (building.Kind.Jobs is var jobs and > 0)
             {
-                parts.Add(Workers(entity, jobs));
-                parts.Add(Until(Style.Paragraph("", Wide, Style.Small), () => CarrierWords.Of(World, Texts, entity)));
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
-                parts.Add(Style.Row(8, Style.Text(Texts["effort.title"], Style.Small, Style.SoftInk), effort));
+                var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
+                parts.Add(Style.Row(Style.Near, Workers(entity, jobs), Push(), hammer, effort));
             }
         }
-        if (isHome)
-        {
-            parts.Add(Home(entity));
-        }
-        if (World.Has<SiteWork>(entity))
-        {
-            parts.Add(Work(entity));
-        }
-        if (World.TryGet<Field>(entity, out var field))
-        {
-            var water = Style.Text("", Style.Body, Style.SoftInk);
-            _live.Add(() => water.Text = WaterWords.OfField(World, Texts, field.Cells));
-            parts.Add(water);
-        }
-        var building = World.Get<Building>(entity);
         return Card(
-            _studio.Of(building),
-            () => BuildingWords.Name(World, Texts, building),
-            () => World.Has<Building>(entity) ? BuildingWords.StateBesideGoods(World, Texts, id) : "",
-            [.. parts]);
+            id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
+            () => BuildingNow.Of(World, Texts, id) is var now ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper, now.Lacks) : new(""),
+            null, () => More(entity), [.. parts]);
     }
 
-    // The work that is done and to go, and later the true cost.
-    private GoodTable Work(Entity building)
+    // The bar with the hammer: how far the work is, and the time to go.
+    private Meter Progress(Entity place, bool isSite)
     {
-        var table = new GoodTable(_studio, Wide, workTip: parts => new(Texts["work"], parts));
-        _live.Add(() => table.Set(GoodLines.Work(World, Texts, building, () => _play.Work.Left(World, building)) is { } line ? [line] : []));
+        var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: isSite) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
+            ? new(Texts["work"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}".TrimEnd() : "")
+            : new(Texts["work"]));
+        _live.Add(() =>
+        {
+            if (World.Has<Building>(place))
+            {
+                meter.Set(isSite ? GoodMeters.SiteWork(World, Texts, place, _play.Work.Left(World, place))
+                    : new(Demolishing.Progress(World, place), 1000, Words: $"{Demolishing.Progress(World, place) / 10} %"));
+            }
+        });
+        return meter;
+    }
+
+    // What still lies in a place that people take down.
+    private GoodTable Left(Entity place)
+    {
+        var table = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
+        _live.Add(() => table.Set([.. GoodLines.Inside(World, Texts, place).Select(line => line with { Title = "" })]));
         return table;
     }
 
-    // One face for each worker, and an empty place for each open job.
+    private List<(string, string)> Problems(Entity place)
+    {
+        List<(string, string)> problems = [];
+        if (!World.TryGet<Building>(place, out var building))
+        {
+            return problems;
+        }
+        if (DigWords.IsAlmostEmpty(World, building))
+        {
+            problems.Add((Texts["dig.left-short.brief"], DigWords.Left(World, Texts, building) ?? ""));
+        }
+        if (LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false } land)
+        {
+            problems.Add((land.Brief, land.Text));
+        }
+        if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
+        {
+            problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells)));
+        }
+        return problems;
+    }
+
+    // Behind the arrow: the whole sentence, all goods of a store, the recipe, the ground, the carriers and the true cost.
+    private VBoxContainer More(Entity place)
+    {
+        var building = World.Get<Building>(place);
+        var isReady = Storage.IsReady(World, place);
+        var parts = Style.Column(6, Say(() => World.Has<Building>(place) ? BuildingNow.Rest(World, Texts, place.Id) : null));
+        if (isReady && Storage.IsStore(World, place))
+        {
+            parts.AddChild(Shelves(place, true));
+            parts.AddChild(Say(() => CarrierWords.Of(World, Texts, place)));
+        }
+        else if (isReady && building.Kind.Home is null)
+        {
+            // A place with no recipe already shows in its meters what it makes.
+            var goods = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name)));
+            _live.Add(() => goods.Set(World.Has<Building>(place) ? [.. new[] { building.Kind.Recipe is null ? null : GoodLines.Recipe(World, Texts, building.Kind) }.OfType<GoodLine>(), .. GoodLines.BesideShelves(World, Texts, place)] : []));
+            parts.AddChild(goods);
+            parts.AddChild(Say(() => LandWord.HasOne(World, building) ? LandWord.OfBuilding(World, Texts, building, _play.Wood, place)?.Text : null));
+            parts.AddChild(Say(() => DigWords.Left(World, Texts, building)));
+            parts.AddChild(Say(() => World.TryGet<Field>(place, out var field) ? WaterWords.OfField(World, Texts, field.Cells) : null));
+        }
+        if (World.Has<SiteWork>(place))
+        {
+            var work = new GoodTable(_studio, Wide, workTip: more => new(Texts["work"], more));
+            _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [line] : []));
+            parts.AddChild(work);
+        }
+        return parts;
+    }
+
+    // One face for each worker, and an empty tile for each open job.
     private HBoxContainer Workers(Entity building, int jobs)
     {
-        var row = Style.Row(4);
+        var row = Style.Row(5);
         var before = "";
         _live.Add(() =>
         {
             var workers = HireSystem.Workers(World, building);
-            var count = CarrierWords.Count(World, Texts, building, workers.Count, jobs);
-            var now = count + string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}"));
-            if (now == before && row.GetChildCount() > 0)
+            var now = $"|{string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}{CarrierOf(worker)}"))}";
+            if (now == before)
             {
                 return;
             }
             before = now;
             Style.Clear(row);
+            var side = SideFor(Math.Max(jobs, workers.Count), Wide - StepsWide);
             foreach (var (worker, number) in workers.Select((worker, number) => (worker, number)))
             {
-                var face = Face(worker.Id, WorkerSize);
+                var face = Face(worker.Id, side);
                 (face.Name, face.Flag) = ($"Worker{number}", FlagOf(_play.HoldOf(worker.Id)));
+                face.Corner = CarrierOf(worker) is not Good.None and var good ? _studio.Of(good) : null;
                 row.AddChild(face);
             }
             for (var i = workers.Count; i < jobs; i++)
             {
-                row.AddChild(new Tile(EmptyTile.Person, WorkerSize));
+                row.AddChild(TipLayer.For(new Tile(EmptyTile.Person, side) { Name = $"FreeJob{i}" }, () => new(
+                    Texts["workers.free"], $"{Texts["workers.free.help"]}\n{CarrierWords.Count(World, Texts, building, HireSystem.Workers(World, building).Count, jobs)}")));
             }
-            row.AddChild(Style.Text(count, Style.Small, Style.SoftInk));
         });
         return row;
+
+        Good CarrierOf(Entity worker) => Storage.IsStore(World, building) ? CarrierWords.Brings(World, worker) : Good.None;
     }
 
     // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.
     private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Lock, JobHold.Yours => Sign.Pennant, _ => Sign.None };
 
-    // What it needs, makes and keeps. The tip of a sign has its name, and the recipe of a workshop.
-    private GoodTable Goods(Entity building)
+    // What it needs, makes and keeps, as meters with a least and a most.
+    private ShelfList Shelves(Entity building, bool hasAll)
     {
-        var kind = World.Get<Building>(building).Kind;
-        var isReady = Storage.IsReady(World, building);
-        var table = new GoodTable(_studio, Wide, sign => new(sign is null ? Texts["goods.makes"] : TopBar.Capital(sign.Name), sign?.More ?? "")
-        {
-            Goods = new(isReady && GoodLines.Recipe(World, Texts, kind) is { } recipe ? [recipe] : []),
-        });
-        _live.Add(() => table.Set(Beside(building)));
-        return table;
-    }
-
-    // The goods of a site and of an old building, and what is no good with a bar, such as a lesson.
-    private IReadOnlyList<GoodLine> Beside(Entity building) => _play.ShelvesOf(building).Count > 0
-        ? GoodLines.BesideShelves(World, Texts, building)
-        : GoodLines.Inside(World, Texts, building);
-
-    // What it needs, makes and keeps, as bars with a least and a most.
-    private ShelfList Shelves(Entity building)
-    {
-        var list = new ShelfList(_play, _studio, building, Wide, row => new(TopBar.Capital(row.Name), row.CanChoose ? $"{row.Rule}\n{Texts["shelf.click"]}" : "")
+        var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
+            ? string.Join('\n', new[] { row.Rule, row.Note, Texts["shelf.click"] }.Where(text => text.Length > 0)) : "")
         {
             Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
         });

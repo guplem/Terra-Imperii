@@ -31,16 +31,16 @@ internal sealed partial class SelectionPanel
     // It stays for the next person, so the player can read the lives of a whole family.
     private bool _showsStory;
 
-    private Control Person(int id)
+    private VBoxContainer Person(int id)
     {
         // The people of a test have no needs, so they have no mood and no home.
         if (NeedWords.Bars(World, id).Count == 0)
         {
-            return Card(Portrait(id), () => PersonWords.Name(World, Texts, id), () => PersonWords.Doing(World, Texts, id));
+            return Card(id, Portrait(id), () => PersonWords.Name(World, Texts, id), () => new(PersonWords.Doing(World, Texts, id)), null, null);
         }
         return Style.Column(
             Style.Near,
-            Style.Row(12, Framed(Portrait(id), 84), Now(id), new PartLine(true), Mind(id)),
+            Style.Row(12, new Tile(Portrait(id), () => _play.GoTo([id]), 84), Now(id), new PartLine(true), Mind(id)),
             new PartLine(),
             Style.Row(12, Carries(id), new PartLine(true), Work(id), new PartLine(true), Kin(id)));
     }
@@ -203,8 +203,6 @@ internal sealed partial class SelectionPanel
         _live.Add(() => _mind.ForEach(update => update()));
         return parts;
     }
-
-    private static Control Push() => Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
 
     private HBoxContainer MoodTitle(int id)
     {

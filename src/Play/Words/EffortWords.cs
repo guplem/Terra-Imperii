@@ -61,26 +61,26 @@ public static class EffortWords
     }
 
     /// <summary>Why it is fine that nobody works in this place now, or null when it has people or lacks them.</summary>
-    internal static string? WhyEmpty(World world, Texts texts, Entity workplace)
+    internal static Saying? WhyEmpty(World world, Texts texts, Entity workplace)
     {
         if (HireSystem.Workers(world, workplace).Count > 0 || IsNeeded(world, workplace))
         {
             return null;
         }
         var type = world.Get<Building>(workplace).Type;
-        return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? texts["state.dug-out"]
+        return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? new Saying("state.dug-out")
             : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
-            : HasNoTrees(world, workplace) ? texts["state.no-trees"]
-            : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? texts["state.farm-winter"]
+            : HasNoTrees(world, workplace) ? new Saying("state.no-trees")
+            : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? new Saying("state.farm-winter")
             : BuildingKinds.RoleOf(type) == Role.Store ? null
-            : Supply.MakesFood(world, Ownership.FirstCity, type) ? texts["state.enough-food"]
-            : texts["state.not-needed"];
+            : Supply.MakesFood(world, Ownership.FirstCity, type) ? new Saying("state.enough-food")
+            : new Saying("state.not-needed");
     }
 
     /// <summary>Why nobody makes more of it: the city has enough, or the stores have as much as the player wants.</summary>
-    internal static string EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
-        ? texts[$"{key}.own", texts[$"good.{good}"]]
-        : texts[key, texts[$"good.{good}"]];
+    internal static Saying EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
+        ? new($"{key}.own", texts[$"good.{good}"])
+        : new(key, texts[$"good.{good}"]);
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
     internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.Wanted(world, workplace) > 0) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace);

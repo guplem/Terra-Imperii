@@ -27,7 +27,6 @@ namespace Terra.Game.Interface;
 /// <summary>The panel at the bottom left. It says who or what is selected, in words.</summary>
 internal sealed partial class SelectionPanel : MarblePlate
 {
-    private const float Wide = 292;
     private const int MostFaces = 21;
     private const int FirstPeople = 12;
 
@@ -103,7 +102,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         Position = new(14, GetViewportRect().Size.Y - Size.Y - 14);
     }
 
-    private Control One(int id) => Kind.Of(World, id) switch
+    private VBoxContainer One(int id) => Kind.Of(World, id) switch
     {
         { Thing: Thing.Pet } => Pet(id),
         { Thing: Thing.Grave } => GraveOf(id),
@@ -111,69 +110,59 @@ internal sealed partial class SelectionPanel : MarblePlate
         { IsPerson: true } => Person(id),
         { IsBuilt: true } kind => Building(id, kind),
         { Thing: Thing.Pile } => Card(
-            _studio.Of(World.Get<Pile>(new(id)).Good),
+            id, _studio.Of(World.Get<Pile>(new(id)).Good),
             () => World.TryGet<Pile>(new(id), out var pile) ? TopBar.Capital(Texts[$"units.{pile.Good}", pile.Amount]) : "",
-            () => Texts["pile"]),
+            Say(() => Texts["pile"])),
         { Thing: Thing.Cart } => Cart(id),
         { Thing: Thing.Tree } => TreeCard(id),
         { Thing: Thing.Wild } => WildCard(id),
-        _ => Card(_studio.Of(Good.Stone), () => Texts["stone"], () => Texts["stone.gives"]),
+        _ => Card(id, _studio.Of(Good.Stone), () => Texts["stone"], Say(() => Texts["stone.gives"])),
     };
 
-    private HBoxContainer TreeCard(int id)
-    {
-        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
-        _live.Add(() => gives.Set(World.TryGet<Tree>(new(id), out var tree) && GoodLines.Of(Texts, "goods.gives", new(Good.Wood, Timber.Logs(tree))) is { } line ? [line] : []));
-        return Card(_studio.Of(Good.Wood), () => Texts["tree"], () => "", gives);
-    }
+    private VBoxContainer TreeCard(int id) => Card(id, _studio.Of(Good.Wood), () => Texts["tree"], Gives(
+        () => World.TryGet<Tree>(new(id), out var tree) ? new(Good.Wood, Timber.Logs(tree)) : new(Good.None, 0), Good.Wood));
 
-    private HBoxContainer WildCard(int id)
+    private VBoxContainer WildCard(int id)
     {
         var (entity, good) = (new Entity(id), World.Get<Wild>(new(id)).Kind.Good);
-        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? ""), WildWords.Worth(Texts, good)));
-        _live.Add(() => gives.Set(World.TryGet<Wild>(entity, out var wild) && WildRules.Left(wild, World.Now) is > 0 and var left && GoodLines.Of(Texts, "goods.gives", new(good, left)) is { } line ? [line] : []));
-        return Card(_studio.Of(good), () => World.TryGet<Wild>(entity, out var wild) ? Texts[$"wild.{wild.Type}"] : "", () => WildWords.State(World, Texts, id), gives);
+        return Card(
+            id, _studio.Of(good), () => World.TryGet<Wild>(entity, out var wild) ? Texts[$"wild.{wild.Type}"] : "",
+            Gives(() => new(good, World.TryGet<Wild>(entity, out var wild) ? WildRules.Left(wild, World.Now) : 0), good),
+            Say(() => WildWords.State(World, Texts, id)));
     }
 
-    private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, params Control[] more) =>
-        Card(picture, title, text, Wide, more);
-
-    private HBoxContainer Card(Texture2D picture, Func<string> title, Func<string> text, float width, params Control[] more)
+    // What a click of somebody brings from it: the picture and the number.
+    private GoodTable Gives(Func<Sim.Diplomacy.Load> load, Good good)
     {
-        // An Egyptian child has a long title, with the name of the father. It gets a second line, and not a wider panel.
-        var state = Live(Style.Paragraph("", width, Style.Body), text);
-        _live.Add(() => state.Visible = state.Text.Length > 0);
-        var words = Style.Column(3, Live(Style.Paragraph("", width, Style.Part, Style.TerracottaDark, true), title), state);
-        foreach (var part in more)
-        {
-            words.AddChild(part);
-        }
-        return Style.Row(12, Framed(picture, 92), words);
+        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? ""), good == Good.Wood ? "" : WildWords.Worth(Texts, good)));
+        _live.Add(() => gives.Set(load() is { Amount: > 0 } now && GoodLines.Of(Texts, "goods.gives", now) is { } line ? [line with { Title = "" }] : []));
+        return gives;
     }
 
     private VBoxContainer Many(Selection selection)
     {
         var items = selection.Items;
         var types = selection.Types(World);
-        var row = Style.Row(6);
+        var row = Style.Row(Style.Near);
         foreach (var kind in types)
         {
             var count = items.Count(id => Kind.Of(World, id) == kind);
             var isActive = selection.Focus is not { } focus || focus == kind;
-            row.AddChild(Style.Text(NameOf(kind, count), Style.Name, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
+            row.AddChild(Style.Text(NameOf(kind, count), Style.Part, isActive ? Style.TerracottaDark : new Color(Style.SoftInk, 0.55f), true));
         }
-        var faces = Style.Quiet(new GridContainer { Columns = 7 });
-        faces.AddThemeConstantOverride("h_separation", 4);
-        faces.AddThemeConstantOverride("v_separation", 4);
+        TipLayer.For(row, () => new(Texts["many.help"]));
+        var faces = Style.Quiet(new HFlowContainer());
+        faces.AddThemeConstantOverride("h_separation", 5);
+        faces.AddThemeConstantOverride("v_separation", 5);
         foreach (var id in items.Take(MostFaces))
         {
-            faces.AddChild(Face(id, 46));
+            faces.AddChild(Face(id, Tile.Side));
         }
         if (items.Count > MostFaces)
         {
             row.AddChild(Style.Text($"+{items.Count - MostFaces}", Style.Body, Style.SoftInk));
         }
-        return Style.Column(6, row, faces, Style.Text(Texts["many.help"], Style.Small, Style.SoftInk));
+        return Style.Column(Style.Near, row, faces);
     }
 
     private string NameOf(Kind kind, int count) => kind.Thing switch
@@ -238,16 +227,5 @@ internal sealed partial class SelectionPanel : MarblePlate
             }
         });
         return label;
-    }
-
-    private static PanelContainer Framed(Texture2D picture, float size)
-    {
-        var frame = Style.Quiet(new PanelContainer());
-        var box = Style.Box(new Color(Style.Niche, 0.6f), Style.Line);
-        box.SetContentMarginAll(4);
-        frame.AddThemeStyleboxOverride("panel", box);
-        frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        frame.AddChild(TopBar.Picture(picture, size));
-        return frame;
     }
 }

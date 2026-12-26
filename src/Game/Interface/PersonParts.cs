@@ -195,13 +195,6 @@ internal sealed partial class SelectionPanel
         return cell;
     }
 
-    // The player wants to see the place or the person, and not only its panel.
-    private void Visit(int thing)
-    {
-        _play.Selection.Click(thing, false);
-        _play.GoTo([thing]);
-    }
-
     // Each part keeps its room, so the panel has the same size for each person.
     private VBoxContainer Titled(string key, Control part, float wide = 0, Control? beside = null)
     {

@@ -8,46 +8,45 @@ using Terra.Sim.Goods;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The goods of a store or a workplace, one line for each. A click on a line opens it, and then its two marks move. Nobody
-/// has to open one: the city sets good numbers.
+/// The goods of a store or a workplace as meters in two columns. In a workshop, what goes in stands before the arrow, and
+/// what comes out behind it. A click on a meter opens it, and then its two marks move. Nobody has to open one: the city
+/// sets good numbers.
 /// </summary>
 internal sealed partial class ShelfList : VBoxContainer
 {
-    private const float PictureSide = 22;
-    private const float NumberWide = 66;
+    private const float PictureSide = 24;
+    private const float NumberWide = 43;
+    private const float SignSide = 16;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly Entity _place;
-    private readonly float _width;
+    private readonly bool _hasAll;
     private readonly Func<ShelfRow, Tip> _tip;
-    private readonly List<(ShelfGauge Gauge, Label Number, Glyph? Warning)> _lines = [];
+    private readonly List<(ShelfGauge Gauge, Label Number, Glyph Sign, HBoxContainer Line)> _lines = [];
     private Label? _least;
     private Label? _most;
-    private Label? _note;
     private Good _open;
 
-    // A line that was there stays, so nothing moves under the mouse when the last unit goes away.
-    private readonly HashSet<Good> _seen = [];
-    private bool _hasAll;
+    // A line that was there stays in its place, so nothing moves under the mouse when the numbers change.
+    private readonly List<Good> _seen = [];
     private string _shape = "";
-    private IReadOnlyList<ShelfRow> _rows = [];
+    private ShelfRow[] _rows = [];
 
     public ShelfList()
-        : this(null!, null!, default, 0, _ => new(""))
+        : this(null!, null!, default, false, _ => new(""))
     {
     }
 
     /// <param name="play">It gives the orders.</param>
     /// <param name="studio">It has the pictures.</param>
     /// <param name="place">The store or the workplace.</param>
-    /// <param name="width">The room for a line.</param>
+    /// <param name="hasAll">It shows also the goods that nobody uses here.</param>
     /// <param name="tip">What the mouse says over a line.</param>
-    public ShelfList(PlayState play, IconStudio studio, Entity place, float width, Func<ShelfRow, Tip> tip)
+    public ShelfList(PlayState play, IconStudio studio, Entity place, bool hasAll, Func<ShelfRow, Tip> tip)
     {
-        (_play, _studio, _place, _width, _tip) = (play, studio, place, width, tip);
+        (_play, _studio, _place, _hasAll, _tip) = (play, studio, place, hasAll, tip);
         AddThemeConstantOverride("separation", 0);
-        CustomMinimumSize = new(width, 0);
         Style.Quiet(this);
     }
 
@@ -61,117 +60,140 @@ internal sealed partial class ShelfList : VBoxContainer
             return;
         }
         var all = _play.ShelvesOf(_place);
-        _seen.UnionWith(all.Where(row => row.IsUsed || row.Good == _open).Select(row => row.Good));
-        var rows = all.Where(row => _hasAll || _seen.Contains(row.Good)).ToArray();
-        var shape = $"{_open}|{_hasAll}|{all.Count}|{string.Join(',', rows.Select(row => $"{row.Good}{(row.Good == _open ? row.IsOwn : "")}{row.Room}"))}";
+        _seen.AddRange(ShelfRows.Order(all, _hasAll).Where(good => !_seen.Contains(good)));
+        var places = _hasAll ? _seen : [.. _seen.Take(ShelfRows.MostMeters)];
+        var rows = places.Select(good => all.FirstOrDefault(row => row.Good == good)).OfType<ShelfRow>().ToArray();
+        var shape = $"{_open}|{string.Join(',', rows.Select(row => $"{row.Good}{(row.Good == _open ? row.IsOwn : "")}{row.Room}"))}";
         _rows = rows;
         if (shape != _shape)
         {
             _shape = shape;
-            Build(all.Count > rows.Length || _hasAll);
+            Build();
         }
-        foreach (var (row, line) in rows.Zip(_lines))
+        foreach (var line in _lines)
         {
-            Say(row, line);
-        }
-        if (rows.FirstOrDefault(row => row.Good == _open) is { } open)
-        {
-            Say(open);
+            if (rows.FirstOrDefault(row => $"Good{row.Good}" == line.Line.Name || $"Open{row.Good}" == line.Line.Name) is { } row)
+            {
+                Say(row, line);
+            }
         }
     }
 
-    private void Build(bool hasMore)
+    // In a list with a scroll, the open one can be above the part that shows.
+    private void ShowTop()
+    {
+        Node? around = this;
+        while (around is not null and not ScrollPart)
+        {
+            around = around.GetParent();
+        }
+        if (_open != Good.None && around is ScrollPart scroll)
+        {
+            scroll.MoveTo(this);
+        }
+    }
+
+    private void Build()
     {
         Style.Clear(this);
         _lines.Clear();
-        (_least, _most, _note) = (null, null, null);
-        var titles = _rows.Select(row => row.Title).Where(title => title.Length > 0).Distinct().ToArray();
-        var titleWide = titles.Select(title => Style.Text(title, Style.Small)).Select(label =>
+        (_least, _most) = (null, null);
+
+        // The open one stands above the others, so these stay below the mouse: the panel grows to the top.
+        if (_rows.FirstOrDefault(row => row.Good == _open) is { } open)
         {
-            var wide = label.GetCombinedMinimumSize().X;
-            label.Free();
-            return wide;
-        }).DefaultIfEmpty().Max();
-        var before = "";
+            AddChild(Line(open, true));
+            AddChild(Inside(open));
+        }
+        ShelfRow[] made = [.. _rows.Where(row => row.IsMade)];
+        ShelfRow[] rest = [.. _rows.Where(row => !row.IsMade)];
+        if (made.Length > 0 && rest.Length > 0)
+        {
+            var into = Column(made);
+            into.Alignment = AlignmentMode.Center;
+            AddChild(Style.Row(12, Column(rest), new Glyph(Interface.Sign.Into, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, into));
+            return;
+        }
+        var grid = Style.Quiet(new GridContainer { Columns = 2 });
+        grid.AddThemeConstantOverride("h_separation", 24);
+        grid.AddThemeConstantOverride("v_separation", 0);
         foreach (var row in _rows)
         {
-            var isOpen = row.Good == _open;
-            var gauge = new ShelfGauge(row, isOpen, Move);
-            var number = Style.Text("", Style.Small);
-            number.HorizontalAlignment = HorizontalAlignment.Right;
-            number.CustomMinimumSize = new(NumberWide, 0);
-            var head = Style.Row(Style.Near);
-            Glyph? warning = titleWide > 0 ? new(Interface.Sign.Warning, 15, Style.Care) : null;
-            if (titleWide > 0)
-            {
-                var title = Style.Text(row.Title == before ? "" : row.Title, Style.Small, Style.SoftInk);
-                title.CustomMinimumSize = new(titleWide, 0);
-                before = row.Title;
-                head.AddChild(title);
-            }
-            head.AddChild(TopBar.Picture(_studio.Of(row.Good), PictureSide));
-            head.AddChild(gauge);
-            if (warning is not null)
-            {
-                // It keeps its place, so all bars of a workshop have the same length.
-                head.AddChild(warning);
-            }
-            head.AddChild(number);
-            head.Name = $"Good{row.Good}";
-            _lines.Add((gauge, number, warning));
-            AddChild(TipLayer.For(head, () => _rows.FirstOrDefault(now => now.Good == row.Good) is { } now ? _tip(now) : new("")));
-            if (row.CanChoose)
-            {
-                head.MouseDefaultCursorShape = CursorShape.PointingHand;
-                head.GuiInput += input =>
-                {
-                    if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                    {
-                        _open = isOpen ? Good.None : row.Good;
-                        head.AcceptEvent();
-                    }
-                };
-            }
-            if (isOpen)
-            {
-                AddChild(Inside(row));
-            }
+            grid.AddChild(Line(row, false));
         }
-        if (hasMore)
+        if (_rows.Length == 1)
         {
-            var more = new PageTab(Texts[_hasAll ? "shelf.fewer" : "shelf.all"], false, () => _hasAll = !_hasAll, Style.Small) { Name = "AllGoods", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-            AddChild(more);
+            grid.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
         }
+        AddChild(grid);
     }
 
-    // Below the bar of an open line: both numbers, who set them, and the ways back.
-    private VBoxContainer Inside(ShelfRow row)
+    private VBoxContainer Column(IEnumerable<ShelfRow> rows)
     {
-        _most = Style.Text("", Style.Small, Style.Ink);
-        _most.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _most.HorizontalAlignment = HorizontalAlignment.Right;
-        var numbers = Style.Row(Style.Near);
+        var column = Style.Column(0, [.. rows.Select(row => Line(row, false))]);
+        column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        return column;
+    }
+
+    private HBoxContainer Line(ShelfRow row, bool isOpen)
+    {
+        var gauge = new ShelfGauge(row, isOpen, Move);
+        var number = Style.Text("", Style.Small);
+        number.HorizontalAlignment = HorizontalAlignment.Right;
+        number.CustomMinimumSize = new(NumberWide, 0);
+
+        // The sign keeps its place, so all bars have the same length.
+        var sign = new Glyph(Interface.Sign.Warning, SignSide, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var line = Style.Row(7, TopBar.Picture(_studio.Of(row.Good), PictureSide), gauge, sign, number);
+        (line.Name, line.SizeFlagsHorizontal) = ($"{(isOpen ? "Open" : "Good")}{row.Good}", SizeFlags.ExpandFill);
+        _lines.Add((gauge, number, sign, line));
+        TipLayer.For(line, () => _rows.FirstOrDefault(now => now.Good == row.Good) is { } now ? _tip(now) : new(""));
+        if (row.CanChoose)
+        {
+            line.MouseDefaultCursorShape = CursorShape.PointingHand;
+            line.GuiInput += input =>
+            {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    _open = isOpen || row.Good == _open ? Good.None : row.Good;
+                    line.AcceptEvent();
+                    Callable.From(() =>
+                    {
+                        if (IsInstanceValid(this) && IsInsideTree())
+                        {
+                            Refresh();
+                            ShowTop();
+                        }
+                    }).CallDeferred();
+                }
+            };
+        }
+        return line;
+    }
+
+    // Below the bar of the open one: both numbers, and the ways back to the numbers of the city.
+    private HBoxContainer Inside(ShelfRow row)
+    {
+        _most = Style.Text("", Style.Small);
+        var numbers = Style.Row(Style.Apart);
         if (row.HasLeast)
         {
-            numbers.AddChild(_least = Style.Text("", Style.Small, Style.Ink));
+            numbers.AddChild(_least = Style.Text("", Style.Small));
         }
         numbers.AddChild(_most);
-        _note = Style.Paragraph("", _width, Style.Small, Style.SoftInk);
-        var inside = Style.Column(2, numbers, _note);
+        numbers.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
+        numbers.CustomMinimumSize = new(0, 28);
         if (row.IsOwn)
         {
-            var ways = Style.Row(Style.Tight);
-            void Way(string name, string key, Action press) => ways.AddChild(TipLayer.For(
-                new PageTab(Texts[key], false, press, Style.Small) { Name = name }, () => new(Texts[key], Texts[$"{key}.help"])));
-            Way("ShelfFree", "shelf.free", () => _play.FreeShelf(_place, row.Good));
+            void Way(string name, string key, Action press) => numbers.AddChild(TipLayer.For(
+                new PageTab(Texts[key], false, press, Style.Small) { Name = name, SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts[key], Texts[$"{key}.help"])));
             if (_play.ShelvesAlike(_place, row.Good) > 1)
             {
                 Way("ShelfAll", "shelf.for-all", () => _play.FixShelf(_place, _rows.First(now => now.Good == row.Good), true));
             }
-            inside.AddChild(ways);
+            Way("ShelfFree", "shelf.free", () => _play.FreeShelf(_place, row.Good));
         }
-        inside.AddChild(new Control { CustomMinimumSize = new(0, Style.Tight), MouseFilter = MouseFilterEnum.Ignore });
-        return inside;
+        return numbers;
     }
 
     private void Move(ShelfRow row, bool isEnd)
@@ -183,22 +205,25 @@ internal sealed partial class ShelfList : VBoxContainer
         }
     }
 
-    private void Say(ShelfRow row, (ShelfGauge Gauge, Label Number, Glyph? Warning) line)
+    // A flag says that the player chose the numbers. What is missing is more important.
+    private void Say(ShelfRow row, (ShelfGauge Gauge, Label Number, Glyph Sign, HBoxContainer Line) line)
     {
         line.Gauge.Set(row);
-        line.Number.Text = row.Most > 0 && row.Held <= row.Most ? Texts["goods.of", row.Held, row.Most] : $"{row.Held}";
-        line.Number.AddThemeColorOverride("font_color", row.IsMissing ? Style.Care : row.IsOwn ? Style.TerracottaDark : Style.Ink);
-        line.Warning?.Set(CanvasItem.PropertyName.Modulate, row.IsMissing ? Colors.White : Colors.Transparent);
+        var text = row.Most > 0 && row.Held <= row.Most ? $"{row.Held}/{row.Most}" : $"{row.Held}";
+        line.Number.Text = text;
+        line.Number.AddThemeColorOverride("font_color", row.IsMissing ? Style.Care : Style.Ink);
+        (line.Sign.Sign, line.Sign.Color) = row.IsMissing ? (Interface.Sign.Warning, Style.Care) : (Interface.Sign.Pennant, Style.TerracottaDark);
+        line.Sign.Modulate = row.IsMissing || row.IsOwn ? Colors.White : Colors.Transparent;
+        line.Line.AccessibilityName = $"{row.Name}: {text}. {row.Rule}";
+        if (row.Good == _open)
+        {
+            Say(row);
+        }
     }
 
     private void Say(ShelfRow row)
     {
-        if (_most is null || _note is null)
-        {
-            return;
-        }
         _least?.SetText(Texts["shelf.least", row.Least]);
-        _most.Text = row.Most >= row.Room ? Texts["shelf.most.all", row.Most] : Texts["shelf.most", row.Most];
-        _note.Text = row.Note.Length > 0 ? row.Note : Texts[row.IsOwn ? "shelf.own" : "shelf.city"];
+        _most?.SetText(Texts["shelf.most", row.Most]);
     }
 }

@@ -256,6 +256,10 @@ internal sealed partial class Glyph : Control
             case Sign.Right:
                 Line(2.4f, new(9, 5), new(16, 12), new(9, 19));
                 break;
+            case Sign.Into:
+                Line(2.2f, new(2, 12), new(19, 12));
+                Line(2.2f, new(14, 7), new(19.5f, 12), new(14, 17));
+                break;
             case Sign.More:
                 Line(2.4f, new(5, 9), new(12, 16), new(19, 9));
                 break;
