@@ -60,6 +60,9 @@ internal sealed class YardForm
         return way.Length() - (from + (along * share)).Length();
     }
 
+    /// <summary>The color of a yard that is no earth, such as the bare rock of a quarry.</summary>
+    public Color? Tone { get; init; }
+
     public bool Holds(Vector2 at) => Outside(at, out _, out _) <= 0;
 
     private static IEnumerable<Vector2> Between(Vector2 from, Vector2 to)

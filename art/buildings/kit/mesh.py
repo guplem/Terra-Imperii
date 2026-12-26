@@ -43,7 +43,7 @@ class Part:
         self.inside = inside
         self.site = site  # a step of the building site, which has no floor of its own yet
         self.made = PLAIN
-        self.yards = []  # the points of each yard: the game draws the trodden earth there
+        self.yards, self.tone = [], None  # the points of each yard: the game draws the trodden earth there
         self.piece = None  # the number of the piece that is drawn now
         self.windows = []  # the middle, the direction to the outside, the width and the height of each
         self.fires = []  # the middle of the flames of each fire, and whether it burns in a room
@@ -134,8 +134,10 @@ class Part:
 
     # --- the ground ------------------------------------------------------------------------------
 
-    def yard(self, points):
+    def yard(self, points, tone=None):
+        """The outline of an open yard. Only a yard of another material than earth has a `tone`, such as bare rock."""
         self.yards.append([self.frame @ Vector(p) for p in points])
+        self.tone = tone or self.tone
 
     # --- faces -----------------------------------------------------------------------------------
 

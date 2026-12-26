@@ -33,15 +33,16 @@ internal static class Masonry
     /// <param name="ground">The ground that it carries.</param>
     /// <param name="door">The middle of the stair.</param>
     /// <param name="under">Where the stones end at a place, below the land.</param>
-    public static Sculpt Base(Rect2 ground, float door, Func<float, float, float> under)
+    public static Sculpt Base(Rect2 ground, float door, Func<float, float, float> under, Color? tone = null)
     {
+        var floor = tone ?? Earth;
         var sculpt = new Sculpt();
         Vector2[] corners = [ground.Position, new(ground.End.X, ground.Position.Y), ground.End, new(ground.Position.X, ground.End.Y)];
         for (var side = 0; side < 4; side++)
         {
             Wall(sculpt, corners[side], corners[(side + 1) % 4], side, under);
         }
-        var top = corners.Select(corner => sculpt.Add(new(corner.X, -0.01f, corner.Y), Vector3.Up, Earth)).ToArray();
+        var top = corners.Select(corner => sculpt.Add(new(corner.X, -0.01f, corner.Y), Vector3.Up, floor with { A = Earth.A })).ToArray();
         sculpt.Face(top[0], top[1], top[2]);
         sculpt.Face(top[0], top[2], top[3]);
         Stairs(sculpt, new Vector3(door, 0, ground.End.Y), under);

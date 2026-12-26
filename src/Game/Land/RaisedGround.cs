@@ -10,6 +10,7 @@ internal sealed class RaisedGround
 
     private readonly Dictionary<Cell, List<(object Owner, Func<float, float, float?> HeightAt)>> _grounds = [];
     private readonly Dictionary<object, Cell[]> _cells = [];
+    private readonly HashSet<object> _leaving = [];
 
     /// <summary>Another number after each change, because a thing can lie on this ground.</summary>
     public int Changes { get; private set; }
@@ -31,11 +32,21 @@ internal sealed class RaisedGround
         }
     }
 
+    /// <summary>People took the building down. Feet still stand on its ground while the player sees it, but nothing new lies there.</summary>
+    public void Leave(object owner)
+    {
+        if (_cells.ContainsKey(owner) && _leaving.Add(owner))
+        {
+            Changes++;
+        }
+    }
+
     public void Remove(object owner)
     {
         if (_cells.Remove(owner, out var cells))
         {
             Changes++;
+            _leaving.Remove(owner);
             foreach (var cell in cells)
             {
                 _grounds[cell].RemoveAll(ground => ground.Owner.Equals(owner));
@@ -44,14 +55,17 @@ internal sealed class RaisedGround
     }
 
     /// <summary>The highest ground at a place, or null where there is only the land.</summary>
-    public float? HeightAt(float x, float z)
+    /// <param name="x">Metres to the east.</param>
+    /// <param name="z">Metres to the south.</param>
+    /// <param name="lasting">Without the ground that goes away now.</param>
+    public float? HeightAt(float x, float z, bool lasting = false)
     {
         float? highest = null;
         if (_grounds.TryGetValue(new((int)MathF.Floor(x / Cell), (int)MathF.Floor(z / Cell)), out var here))
         {
-            foreach (var (_, heightAt) in here)
+            foreach (var (owner, heightAt) in here)
             {
-                highest = heightAt(x, z) is { } height && !(height < highest) ? height : highest;
+                highest = !(lasting && _leaving.Contains(owner)) && heightAt(x, z) is { } height && !(height < highest) ? height : highest;
             }
         }
         return highest;

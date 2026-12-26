@@ -42,11 +42,12 @@ def _soft(points, times=2):
     return points
 
 
-def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=EARTH):
+def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=EARTH, own=False):
     """Beaten earth. In a room, or with soft=0 inside the walls of a yard, it is a floor and ends exactly at the points.
 
     Under the open sky it is a yard: only its form goes into the file, with some stones at its edge. The game draws the
     trodden earth there, because a plate would look like paper on uneven land. `floor` says it when the usual answer is wrong.
+    With `own`, the yard keeps its color, because it is no earth.
     """
     r, rough = part.rng, 0.03 if soft else 0.0
     made = OPEN if made == EARTH and not part.inside else made
@@ -60,7 +61,7 @@ def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=E
         edge = ring == rings and soft
         now = [(x + (p[0] - x) * k * r.uniform(1 - rough, 1 + rough), y + (p[1] - y) * k * r.uniform(1 - rough, 1 + rough), 0.004 if edge else z) for p in points]
         if before is None and not is_floor:
-            part.yard(now)
+            part.yard(now, tone if own else None)
         if before:
             for i in range(len(points)):
                 j = (i + 1) % len(points)

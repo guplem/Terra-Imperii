@@ -1,11 +1,13 @@
 using Godot;
 using Terra.Game.Farms;
+using Terra.Game.Goods;
 using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Play.Details;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
 
 namespace Terra.Game.Buildings;
 
@@ -70,6 +72,7 @@ internal sealed partial class BuildingView : Node3D
     private float _flameShown = -1;
     private float _furnished;
     private bool _isFirst = true;
+    private Dictionary<Good, Transform3D>? _heaps;
 
     public BuildingView(LandView land, Paints paints, Building building, CityFlag? flag = null, bool isForeign = false, bool isNew = false)
     {
@@ -78,10 +81,14 @@ internal sealed partial class BuildingView : Node3D
         Model = BuildingModel.Of(building.Type, building.Builders);
         var middle = building.Middle;
         var turned = new Transform3D(new Basis(Vector3.Up, BuildingModel.Angle(building.Degrees)), new(middle.X / 1000f, 0, middle.Z / 1000f));
-        Ground = new(land.HeightAt, turned, Model.Yard, Model.Places["Door"].Origin, building.Kind.Stage == 1);
+        Ground = new(land.HeightAt, turned, Model.Yard, Model.Places["Door"].Origin, building.Kind.Stage == 1, new Vector2(building.Kind.Width, building.Kind.Depth) * (Terra.Sim.Terrain.Land.CellSize / 1000f));
         Transform = Ground.Place;
         _base.Mesh = Ground.IsStone ? Ground.Stones().Build() : null;
         AddChild(_yard = Yard(land, paints, building, Ground));
+        if (Model.Yard.Tone is { } tone)
+        {
+            _yard.SetInstanceShaderParameter("own", tone);
+        }
         _stakes.Mesh = Stakes.Around(Model.Ground);
         (_body.Mesh, _roof.Mesh, _interior.Mesh) = (Model.Part("Body"), Model.Part("Roof"), Model.Part("Interior"));
         _flame.Mesh = Model.Part("Flame");
@@ -275,6 +282,20 @@ internal sealed partial class BuildingView : Node3D
         {
             QueueFree();
         }
+    }
+
+    /// <summary>Where a good of the people who build here lies, on the site.</summary>
+    public Transform3D SitePlace(Good good)
+    {
+        if (_heaps is null)
+        {
+            // The places count for all goods of the work, so a heap never moves when another one is empty.
+            var goods = GoodKinds.All.Where(item => Building.Kind.Cost[item] > 0 || item == good).ToArray();
+            var shelves = goods.Select(item => Model.Stock.Of(item, true)).ToArray();
+            var places = Ground.Beside([.. goods.Select((item, i) => (shelves[i].Place.Origin, Stacks.Half(GoodLooks.Of(item, Building.Builders), shelves[i].Form)))]);
+            _heaps = goods.Select((item, i) => (item, shelves[i].Place with { Origin = places[i] })).ToDictionary();
+        }
+        return _heaps.TryGetValue(good, out var place) ? place : Model.Stock.Of(good, true).Place;
     }
 
     // The feet of the people keep the ground around a house bare. It is one thing with the earth that rises to the floor.

@@ -54,7 +54,7 @@ internal sealed class BuildingModel
         Height = roof.End.Y;
         Room = new Rect2(roof.Position.X, roof.Position.Z, roof.Size.X, roof.Size.Z).Grow(-Eave);
         Stock = new(Places, Ground, builders);
-        Yard = YardOf(_parts["Yard"].GetFaces().Select(corner => Fit * corner), Places, Stock, builders);
+        Yard = YardOf(_parts["Yard"].GetFaces().Select(corner => Fit * corner), Places, Stock, builders, ToneOf(_parts["Yard"]));
     }
 
     /// <summary>The name of the file, such as "egypt/house".</summary>
@@ -88,13 +88,20 @@ internal sealed class BuildingModel
     }
 
     /// <summary>The ground around the yard of the model, the goods and the people who work outside.</summary>
-    public static YardForm YardOf(IEnumerable<Vector3> yard, ModelPlaces places, StockPlaces stock, Civilization builders) =>
+    public static YardForm YardOf(IEnumerable<Vector3> yard, ModelPlaces places, StockPlaces stock, Civilization builders, Color? tone = null) =>
         new([
             .. yard.Select(Flat),
             .. stock.Corners(builders).Select(Flat),
             .. places.All.Where(item => item.Key.StartsWith("Work", StringComparison.Ordinal) && item.Value.Origin.Y < LowestStep)
                 .SelectMany(item => ((Vector2[])[new(-Body, -Body), new(Body, -Body), new(-Body, Body), new(Body, Body)]).Select(corner => Flat(item.Value.Origin) + corner)),
-        ]);
+        ])
+        {
+            Tone = tone,
+        };
+
+    // The file says with the alpha that the color of the yard counts: see `Model.yard` in `art/buildings/kit/model.py`.
+    private static Color? ToneOf(Mesh yard) =>
+        yard.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Color].AsColorArray() is [{ A: < 0.9f } tone, ..] ? tone with { A = 1 } : null;
 
     /// <summary>The ground that belongs to the building.</summary>
     public YardForm Yard { get; }

@@ -4,6 +4,7 @@ using Terra.Game.Goods;
 using Terra.Game.Land;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Goods;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -55,7 +56,7 @@ public sealed class SiteGroundTests
     {
         float Land(float x, float z) => (x * slope) + (Mathf.Sin(z * 0.4f) * slope * 2);
         var form = FormOf(BuildingType.Hut, Civilization.Rome);
-        var ground = new SiteGround(Land, Turned, form, new(0, 0, 3), isOfEarth);
+        var ground = new SiteGround(Land, Turned, form, new(0, 0, 3), isOfEarth, CellsOf(BuildingType.Hut, Civilization.Rome));
         Assert.Equal(!isOfEarth && slope > 0.05f, ground.IsStone);
         for (var i = 0; i < 400; i++)
         {
@@ -91,7 +92,10 @@ public sealed class SiteGroundTests
         {
             var middle = (places[face[0]] + places[face[1]] + places[face[2]]) / 3;
             var place = ground.Place * middle;
-            Assert.InRange((ground.HeightAt(place.X, place.Z) ?? Land(place.X, place.Z)) - place.Y, -0.1f, 0.1f);
+
+            // The side of a high bank is as steep as a wall, and nobody walks there.
+            var most = slope > 0.1f ? 0.16f : 0.05f;
+            Assert.InRange((ground.HeightAt(place.X, place.Z) ?? Land(place.X, place.Z)) - place.Y, -most, most);
         }
 
         float Under(Vector3 point)
@@ -106,7 +110,7 @@ public sealed class SiteGroundTests
     {
         static float Land(float x, float z) => -0.2f * z;
         var form = FormOf(BuildingType.Hut, Civilization.Rome);
-        var ground = new SiteGround(Land, Transform3D.Identity, form, new(0, 0, 3), false);
+        var ground = new SiteGround(Land, Transform3D.Identity, form, new(0, 0, 3), false, CellsOf(BuildingType.Hut, Civilization.Rome));
         var last = ground.Floor;
         var steps = 0;
         for (var z = form.Square.End.Y - 0.1f; z < form.Square.End.Y + 9; z += 0.05f)
@@ -125,17 +129,36 @@ public sealed class SiteGroundTests
     [MemberData(nameof(AllBuildings))]
     public void No_heap_of_the_builders_lies_half_on_the_base(BuildingType type, Civilization builders)
     {
-        var (model, _, _, stock) = StockPlaceTests.Read(type, builders);
-        var ground = new SiteGround((_, z) => -0.25f * z, Transform3D.Identity, FormOf(type, builders), new ModelPlaces(model.Markers, StockPlaceTests.Read(type, builders).Fit)["Door"].Origin, false);
-        foreach (var (good, _) in StockPlaceTests.Limits(type, builders, true))
+        var (model, fit, _, stock) = StockPlaceTests.Read(type, builders);
+        var ground = new SiteGround((_, z) => -0.25f * z, Transform3D.Identity, FormOf(type, builders), new ModelPlaces(model.Markers, fit)["Door"].Origin, false, CellsOf(type, builders));
+        Assert.True(ground.IsStone);
+        var goods = GoodKinds.All.Where(good => BuildingKinds.Of(type, builders).Cost[good] > 0).ToArray();
+        var stacks = goods.Select(good => stock.Of(good, true)).Select((shelf, i) => (shelf.Place.Origin, Half: Stacks.Half(GoodLooks.Of(goods[i], builders), shelf.Form))).ToArray();
+        var heaps = ground.Beside(stacks).Select((at, i) => new Rect2(at.X - stacks[i].Half.X, at.Z - stacks[i].Half.Y, stacks[i].Half * 2)).ToArray();
+        for (var i = 0; i < heaps.Length; i++)
         {
-            var shelf = stock.Of(good, true);
-            var half = Stacks.Half(GoodLooks.Of(good, builders), shelf.Form);
-            var place = ground.Beside(shelf.Place, half).Origin;
-            for (var i = 0; i < 25; i++)
+            Assert.DoesNotContain(heaps.Skip(i + 1), other => other.Intersects(heaps[i]));
+            for (var k = 0; k < 25; k++)
             {
-                var (x, z) = (place.X + (half.X * ((i % 5 / 2f) - 1)), place.Z + (half.Y * ((i / 5 / 2f) - 1)));
-                Assert.False(ground.HeightAt(x, z) > (-0.25f * z) + 0.3f, $"{good} lies on the edge at {x}, {z}.");
+                var at = heaps[i].Position + (heaps[i].Size * new Vector2(k % 5 / 4f, k / 5 / 4f));
+                Assert.False(ground.HeightAt(at.X, at.Y) > (-0.25f * at.Y) + 0.3f, $"{goods[i]} lies on the edge at {at}.");
+            }
+        }
+    }
+
+    // Two houses can stand wall to wall, and the lower one keeps its room.
+    [Theory]
+    [MemberData(nameof(AllBuildings))]
+    public void The_earth_of_a_bank_stays_out_of_the_house_beside_it(BuildingType type, Civilization builders)
+    {
+        var half = CellsOf(type, builders) / 2;
+        foreach (var way in (Vector2[])[Vector2.Left, Vector2.Right, Vector2.Up])
+        {
+            var ground = new SiteGround((x, z) => -0.25f * new Vector2(x, z).Dot(way), Transform3D.Identity, FormOf(type, builders), new(0, 0, 3), true, half * 2);
+            for (var i = -20; i <= 20; i++)
+            {
+                var at = (way * (Mathf.Abs(half.Dot(way)) + 0.6f)) + (way.Orthogonal() * i * 0.25f);
+                Assert.Null(ground.HeightAt(at.X, at.Y));
             }
         }
     }
@@ -161,7 +184,7 @@ public sealed class SiteGroundTests
     {
         // The land has its corners at each two metres, and this corner is a peak.
         static float Land(float x, float z) => Mathf.Max(0, 1 - (new Vector2(x - 42, z - 60).Length() * 0.5f));
-        Assert.All((bool[])[true, false], isOfEarth => Assert.InRange(new SiteGround(Land, Turned, FormOf(BuildingType.Hut, Civilization.Rome), new(0, 0, 3), isOfEarth).Floor, 1.01f, 1.2f));
+        Assert.All((bool[])[true, false], isOfEarth => Assert.InRange(new SiteGround(Land, Turned, FormOf(BuildingType.Hut, Civilization.Rome), new(0, 0, 3), isOfEarth, CellsOf(BuildingType.Hut, Civilization.Rome)).Floor, 1.01f, 1.2f));
     }
 
     [Fact]
@@ -174,12 +197,19 @@ public sealed class SiteGroundTests
         Assert.Null(raised.HeightAt(7.5f, 5));
         Assert.Null(raised.HeightAt(50, 5));
         var before = raised.Changes;
+
+        // New things lie on the land already while the ground goes away.
+        raised.Leave(2);
+        Assert.Equal(5, raised.HeightAt(5, 5));
+        Assert.Equal(3, raised.HeightAt(5, 5, true));
         raised.Remove(2);
         Assert.NotEqual(before, raised.Changes);
         Assert.Equal(3, raised.HeightAt(5, 5));
         raised.Remove(1);
         Assert.Null(raised.HeightAt(5, 5));
     }
+
+    private static Vector2 CellsOf(BuildingType type, Civilization builders) => new Vector2(BuildingKinds.Of(type, builders).Width, BuildingKinds.Of(type, builders).Depth) * 2;
 
     private static YardForm FormOf(BuildingType type, Civilization builders)
     {

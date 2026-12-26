@@ -16,7 +16,7 @@ internal sealed class SiteGround
     private const float Under = 0.005f;
 
     // Lower than this, earth is enough.
-    private const float LeastStone = 0.45f;
+    private const float LeastStone = 0.8f;
 
     // How far the earth goes out: at least, and for each metre that it goes down.
     private const float Least = 0.3f;
@@ -24,8 +24,16 @@ internal sealed class SiteGround
     private const float Bend = 0.4f;
     private const float Fall = 0.22f;
 
+    // A house can stand wall to wall, so its earth goes only a little over its own cells. Nobody builds before the door.
+    private const float Aside = 0.35f;
+    private const float Before = 1.4f;
+    private const float Steepest = 0.15f;
+
     // After its foot, the earth goes on over the land and ends in the grass.
     private const float End = 0.55f;
+
+    private const float Air = 0.1f;
+    private const float Farthest = 1.8f;
 
     // The land is made of flat pieces of two metres.
     private const float Look = 0.5f;
@@ -42,14 +50,15 @@ internal sealed class SiteGround
     /// <param name="form">The form of the ground.</param>
     /// <param name="door">The place of the door on the site.</param>
     /// <param name="isOfEarth">Nobody cuts stones for it.</param>
-    public SiteGround(Func<float, float, float> land, Transform3D turned, YardForm form, Vector3 door, bool isOfEarth)
+    /// <param name="cells">The size of the cells of the building, in metres.</param>
+    public SiteGround(Func<float, float, float> land, Transform3D turned, YardForm form, Vector3 door, bool isOfEarth, Vector2 cells)
     {
         (_land, _form, _door) = (land, form, door.X);
         var flat = turned with { Origin = turned.Origin with { Y = 0 } };
         float At(Vector2 place) => HighAt(flat, place);
         var all = Places(form.Square).Concat(Corners(flat, form.Square)).ToList();
-        var own = all.Where(form.Holds).Concat(form.Rim).Select(At).ToList();
-        (Floor, Drop) = (own.Max() + OverLand, own.Max() - own.Min());
+        var heights = all.Where(form.Holds).Concat(form.Rim).Select(At).ToList();
+        (Floor, Drop) = (heights.Max() + OverLand, heights.Max() - heights.Min());
         IsStone = !isOfEarth && Drop > LeastStone;
         if (IsStone)
         {
@@ -58,13 +67,15 @@ internal sealed class SiteGround
         Place = flat with { Origin = flat.Origin with { Y = Floor } };
         _toSite = Place.AffineInverse();
         _steps = IsStone ? Masonry.Steps(new(door.X, 0, form.Square.End.Y), Below) : [];
+        var own = new Rect2(-cells / 2, cells).GrowIndividual(Aside, Aside, Aside, Before);
         _earth = IsStone ? [] : [.. form.Rim.Select(rim =>
         {
             var way = form.Middle.DirectionTo(rim);
+            var most = Mathf.Max(Steepest, Reach(own, rim, way));
             var foot = rim;
             for (var look = 0; look < 3; look++)
             {
-                foot = rim + (way * (Least + (Lean * Mathf.Max(0, Floor - At(foot)))));
+                foot = rim + (way * Mathf.Min(most, Least + (Lean * Mathf.Max(0, Floor - At(foot)))));
             }
             return (rim.Lerp(foot, Bend), foot, At(foot) - Floor + 0.03f, way);
         })];
@@ -117,26 +128,41 @@ internal sealed class SiteGround
     }
 
     /// <summary>
-    /// The place for the goods of people who build, on the site. A stack cannot lie half on the floor and half on the land,
-    /// so it goes before the ground and beside the steps.
+    /// The places for the goods of people who build, on the site. A stack cannot lie half on the floor and half on the
+    /// land, so it goes before the ground and beside the steps, and never into another stack.
     /// </summary>
-    /// <param name="stack">The usual place on the site.</param>
-    /// <param name="half">Half of the ground below the stack.</param>
-    public Transform3D Beside(Transform3D stack, Vector2 half)
+    /// <param name="stacks">The usual places on the site, and half of the ground below each one.</param>
+    public Vector3[] Beside(IReadOnlyList<(Vector3 At, Vector2 Half)> stacks)
     {
-        const float air = 0.1f;
-        const float farthest = 1.8f;
-        var at = stack.Origin;
-        if (_steps.Count > 0 && Mathf.Abs(at.X - _door) < Masonry.HalfStair + half.X + air)
+        var places = stacks.Select(stack => stack.At).ToArray();
+        if (_steps.Count > 0 && stacks.Any(stack => Mathf.Abs(stack.At.X - _door) < Masonry.HalfStair + stack.Half.X + Air))
         {
-            at.X = _door + ((Masonry.HalfStair + half.X + air) * (at.X < _door ? -1 : 1));
+            // The first one takes its nearer side. Each next one goes on where there is more room.
+            var free = (Left: _door - Masonry.HalfStair, Right: _door + Masonry.HalfStair);
+            foreach (var i in Enumerable.Range(0, places.Length).OrderBy(i => Mathf.Abs(places[i].X - _door)))
+            {
+                var wide = stacks[i].Half.X;
+                var (left, right) = (Mathf.Min(places[i].X, free.Left - Air - wide), Mathf.Max(places[i].X, free.Right + Air + wide));
+                var (over, beyond) = (_form.Square.Position.X - (left - wide), right + wide - _form.Square.End.X);
+                var goesLeft = Mathf.Max(over, 0) + (places[i].X - left) < Mathf.Max(beyond, 0) + (right - places[i].X);
+                places[i].X = goesLeft ? left : right;
+                free = goesLeft ? (left - wide, free.Right) : (free.Left, right + wide);
+            }
         }
-        while (at.Z < stack.Origin.Z + farthest && IsHigh(at.X - half.X, at.Z - half.Y, at.X + half.X))
+
+        // All of them go forward together, so they stay beside each other.
+        var ahead = 0f;
+        while (ahead < Farthest && places.Where((at, i) => IsHigh(at.X - stacks[i].Half.X, at.Z + ahead - stacks[i].Half.Y, at.X + stacks[i].Half.X)).Any())
         {
-            at.Z += air;
+            ahead += Air;
         }
-        return stack with { Origin = at };
+        return [.. places.Select(at => at with { Z = at.Z + ahead })];
     }
+
+    // How far a way goes from a place in a rectangle to its edge.
+    private static float Reach(Rect2 inside, Vector2 from, Vector2 way) => Mathf.Min(
+        Mathf.Abs(way.X) < 1e-4f ? float.MaxValue : ((way.X > 0 ? inside.End.X : inside.Position.X) - from.X) / way.X,
+        Mathf.Abs(way.Y) < 1e-4f ? float.MaxValue : ((way.Y > 0 ? inside.End.Y : inside.Position.Y) - from.Y) / way.Y);
 
     // The ground is much higher than the land at one of these places before the building.
     private bool IsHigh(float left, float z, float right)
@@ -182,11 +208,11 @@ internal sealed class SiteGround
         for (var i = 0; i < _earth.Length; i++)
         {
             var (bend, foot, high, way) = _earth[i];
-            var end = foot + (way * End);
             Add(_form.Rim[i], -Under, 1);
 
             // Low earth has a rough edge over the grass or over a field. A high bank has no holes.
             var bank = Mathf.SmoothStep(0.12f, 0.35f, -high);
+            var end = foot + (way * Mathf.Lerp(End, End / 2, bank));
             Add(bend, high * Fall, Mathf.Lerp(0.74f, 1, bank));
             Add(foot, high, Mathf.Lerp(0.5f, 0.8f, bank));
             Add(end, HighAt(Place, end) - Floor + 0.02f, 0.1f);
@@ -205,7 +231,7 @@ internal sealed class SiteGround
     }
 
     /// <summary>The base of stones in the space of the site.</summary>
-    public Land.Sculpt Stones() => Masonry.Base(_form.Square, _door, Below);
+    public Land.Sculpt Stones() => Masonry.Base(_form.Square, _door, Below, _form.Tone);
 
     // The stones go into the land.
     private float Below(float x, float z) => HighAt(Place, new(x, z)) - Floor - 0.35f;

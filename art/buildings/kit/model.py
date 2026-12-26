@@ -8,7 +8,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import bake, lamps, palette
-from .mesh import Part
+from .mesh import OPEN, PLAIN, Part
 from .settle import settle
 
 
@@ -123,8 +123,9 @@ class Model:
         """The outline of the ground that belongs to the building: its yards, and each thing that stands on the ground."""
         feet = [p for part in (self.body, self.interior) for face in part.faces for p in face.points if p.z < FOOT]
         points = sorted({(round(p.x, 3), round(p.y, 3)) for p in feet + [p for yard in self.body.yards for p in yard]})
-        outline = Part(self.rng)
-        outline.face([(x, y, 0) for x, y in _around(points)], palette.EARTH[1])
+        outline, tone = Part(self.rng), self.body.tone
+        with outline.floor_of(OPEN if tone else PLAIN):
+            outline.face([(x, y, 0) for x, y in _around(points)], tone or palette.EARTH[1])
         return outline
 
     def parts(self):
