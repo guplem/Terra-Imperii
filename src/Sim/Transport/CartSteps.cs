@@ -11,6 +11,9 @@ namespace Terra.Sim.Transport;
 /// <summary>Turns an errand with a cart into small actions: take the poles, load, pull, unload, and bring the cart home.</summary>
 internal static class CartSteps
 {
+    // The straight way to a door, in percent of the pole.
+    private const int StraightIn = 280;
+
     /// <summary>The next action, or null when the errand is done or no longer possible. Then the cart stays where it is.</summary>
     public static Act? Next(World world, Ways ways, Entity person, Errand errand)
     {
@@ -38,7 +41,7 @@ internal static class CartSteps
             var rest = Math.Min(errand.Amount - carrier.Holds(errand.Good), carrier.Room(errand.Good));
             if (rest > 0 && Storage.Held(world, from, errand.Good) > 0)
             {
-                return ErrandSteps.GoTo(world, roads, person, from) ?? Act.Take(from, errand.Good, rest);
+                return GoTo(world, roads, person, from, carrier.Kind) ?? Act.Take(from, errand.Good, rest);
             }
             // From now on, the goods are only on the cart.
             errand = errand with { From = 0, Amount = carrier.Holds(errand.Good) };
@@ -47,7 +50,7 @@ internal static class CartSteps
         if (carrier.Holds(errand.Good) > 0)
         {
             var into = new Entity(errand.To);
-            return ErrandSteps.GoTo(world, roads, person, into) ?? Act.Put(into, errand.Good, carrier.Amount);
+            return GoTo(world, roads, person, into, carrier.Kind) ?? Act.Put(into, errand.Good, carrier.Amount);
         }
         if (carrier.Amount > 0)
         {
@@ -55,6 +58,44 @@ internal static class CartSteps
         }
         world.Set(person, new Errand(ErrandKind.Park, carrier.Home, By: cart.Id));
         return Park(world, ways, person, cart, carrier);
+    }
+
+    // A long cart comes straight to a door. From the side, it would go through the corner of the house and what stands there.
+    private static Act? GoTo(World world, Ways roads, Entity person, Entity target, CarrierKind kind)
+    {
+        var walk = ErrandSteps.GoTo(world, roads, person, target);
+        if (walk is null || kind.Yoke == 0 || !world.TryGet<Building>(target, out var building) || building.Kind.Open)
+        {
+            return walk;
+        }
+        var at = world.Get<Position>(person);
+        var (door, now) = (building.Walls.Into(building.Entrance.Center), building.Walls.Into(at));
+        if (now.Ahead >= door.Ahead && Math.Abs(now.Aside - door.Aside) <= Land.CellSize)
+        {
+            return walk;
+        }
+        for (var far = kind.Pole * StraightIn / 100; far >= kind.Pole; far -= Land.CellSize)
+        {
+            var before = building.Walls.Out(door.Aside, door.Ahead + far);
+            if (roads.CanReach(world, Cell.Of(at), Cell.Of(before)) && IsOpen(world, roads, before, building.Entrance.Center))
+            {
+                return Act.WalkTo(before);
+            }
+        }
+        return walk;
+    }
+
+    private static bool IsOpen(World world, Ways roads, Position from, Position to)
+    {
+        for (var part = 0; part < 8; part++)
+        {
+            var at = new Position(from.X + ((to.X - from.X) * part / 8), from.Z + ((to.Z - from.Z) * part / 8));
+            if (roads.Cost(world, Cell.Of(at)) == 0)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>The way home of an empty cart, or null when it is there.</summary>

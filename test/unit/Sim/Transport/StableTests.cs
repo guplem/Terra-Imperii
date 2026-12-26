@@ -231,4 +231,16 @@ public sealed class StableTests
         Assert.False(town.World.Has<Felling>(far));
         Assert.False(town.World.Has<Felling>(behind));
     }
+
+    [Fact]
+    public void The_ox_cart_stands_straight_before_the_door_of_the_store()
+    {
+        var (town, store, _, _, oxen) = Yard(24);
+        town.Person(20, 36);
+        town.Until(() => town.Stored(store, Good.Stone) > 0, 9_000);
+        var walls = town.World.Get<Building>(store).Walls;
+        var (wheels, door) = (walls.Into(town.World.Get<Position>(oxen)), walls.Into(town.World.Get<Building>(store).Entrance.Center));
+        Assert.InRange(wheels.Ahead - door.Ahead, 2_600, 3_600);
+        Assert.InRange(Math.Abs(wheels.Aside - door.Aside), 0, 2_100);
+    }
 }
