@@ -1,8 +1,8 @@
 # options: --scene=town --citizens=40 --size=1280x720 --quality=low
 # The least and the most of a good in a store and in a workshop: open a line, move a mark, and give the numbers back.
 wait 1
-look Store
-click Store
+look Shelter
+click Shelter
 key Space
 expect part:GoodStone
 expect shelf:Stone:80:city

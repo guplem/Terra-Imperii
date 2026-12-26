@@ -22,7 +22,7 @@ public static class Farms
         {
             return place;
         }
-        if (cells.Count is 0 or > MostCells)
+        if (cells.Count == 0 || cells.Count > farm.Kind.MostPlots)
         {
             return Refusal.TooLarge;
         }
@@ -93,7 +93,7 @@ public static class Farms
         {
             See(cell);
         }
-        while (cells.Count < Math.Min(count, MostCells) && open.TryDequeue(out var next, out _))
+        while (cells.Count < Math.Min(count, farm.Kind.MostPlots) && open.TryDequeue(out var next, out _))
         {
             cells.Add(next);
             foreach (var cell in Around(next))

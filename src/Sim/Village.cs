@@ -22,12 +22,6 @@ public static class Village
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
-    // For all peoples. A good that nobody of them can use stays away. The stone pays for a well and for the way from the
-    // grain to the bread, also on a land where nobody finds a place for a quarry. A temple must wait for the first quarry.
-    // The tools are the least that starts the work: people make all others.
-    private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2));
-
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {
         // Its own numbers: the random numbers of the world start with the first tick.
@@ -35,11 +29,17 @@ public static class Village
         var middle = Cell.Of(Ownership.Middle(world, city));
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, Role.Store, new(middle.C - 2, middle.R - 8), 0, city);
-        world.Set(store, new Stock(Useful(Culture.PeopleOf(world, city))));
-        Put(world, Role.Home, new(middle.C - 9, middle.R - 3), 3, city);
-        Put(world, Role.Home, new(middle.C - 7, middle.R + 5), 2, city);
-        Put(world, Role.Home, new(middle.C + 1, middle.R + 6), 2, city);
+        var folk = Culture.PeopleOf(world, city);
+        var store = Put(world, Role.Store, new(middle.C - 2, middle.R - 2 - folk.Of(folk.First(Role.Store)).Depth), 0, city);
+        world.Set(store, new Stock(Useful(folk, folk.Start.InTheStore)));
+        foreach (var (at, turn) in (ReadOnlySpan<(Cell, int)>)[(new(middle.C - 9, middle.R - 3), 3), (new(middle.C - 7, middle.R + 5), 2), (new(middle.C + 1, middle.R + 6), 2)])
+        {
+            var home = Put(world, Role.Home, at, turn, city);
+            if (Useful(folk, folk.Start.InEachHome) is { Total: > 0 } food)
+            {
+                world.Set(home, new Stock(food));
+            }
+        }
         AddFarm(world, city, new(middle.C + 7, middle.R - 3));
 
         DigCanal(world, city);
@@ -81,8 +81,8 @@ public static class Village
         return person;
     }
 
-    private static Amounts Useful(PeopleKind people) =>
-        GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, Supplies[good]));
+    private static Amounts Useful(PeopleKind people, Amounts goods) =>
+        GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, goods[good]));
 
     private static void AddFarm(World world, int city, Cell at)
     {

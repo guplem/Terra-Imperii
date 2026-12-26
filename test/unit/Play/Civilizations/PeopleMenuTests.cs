@@ -28,18 +28,18 @@ public sealed class PeopleMenuTests
     {
         var pages = Enumerable.Range(0, BuildMenu.Pages.Count).Select(page => BuildMenu.PageOf(World, page)).ToArray();
         Assert.Equal(MaizePeople.Kind.Buildings, pages.SelectMany(page => page.Entries).Select(entry => entry.Design.Type).Order());
-        Assert.Equal((null, BuildingType.Market), (pages[0].Of('Z')?.Type, pages[1].Of('E')?.Type));
+        Assert.Equal((null, BuildingType.Market), (pages[1].Of('Z')?.Type, pages[2].Of('E')?.Type));
         var roman = new SmallTown(8).World;
-        Assert.Equal(BuildMenu.Pages.Take(2).Select(page => page.Entries), Enumerable.Range(0, 2).Select(page => BuildMenu.PageOf(roman, page).Entries));
+        Assert.Equal(BuildMenu.Pages.Take(3).Select(page => page.Entries), Enumerable.Range(0, 3).Select(page => BuildMenu.PageOf(roman, page).Entries));
     }
 
     [Fact]
     public void The_menu_has_no_empty_page()
     {
-        Assert.Equal((1, 0), (BuildMenu.Next(World, 1), BuildMenu.Next(World, 2)));
+        Assert.Equal((1, 2, 0), (BuildMenu.Next(World, 1), BuildMenu.Next(World, 2), BuildMenu.Next(World, 3)));
         var other = new SmallTown(8).World;
         Culture.Settle(other, MaizePeople.GrainEaters);
-        Assert.Equal((0, 0), (BuildMenu.Next(other, 0), BuildMenu.Next(other, 1)));
+        Assert.Equal((0, 1, 0), (BuildMenu.Next(other, 0), BuildMenu.Next(other, 1), BuildMenu.Next(other, 2)));
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public sealed class PeopleMenuTests
     public void The_goals_ask_for_stone_after_the_well_and_then_for_the_place_where_these_people_cook()
     {
         Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
-        Assert.Equal(["Well", "Quarry", "Mill", "Bakery", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "Quarry", "Mill", "Bakery", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
         var english = Texts.Load("en");
-        Assert.Equal("Your city needs this too: Market (B, Tab, then E).", Goals.Words(World, english, 2));
+        Assert.Equal("Your city needs this too: Market (B, twice Tab, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
         Assert.False(Goals.IsDone(World, 2));
         _town.Building(BuildingType.Market, 20, 20);
@@ -102,7 +102,7 @@ public sealed class PeopleMenuTests
     {
         static string Bread(World world, Texts texts) => AchievementWords.City(world, texts, Branch.Crafts)[1].Text;
         Assert.EndsWith(": farm, market.", Bread(World, Texts.Load("en")), StringComparison.Ordinal);
-        Assert.EndsWith(": granja, molino, panadería.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
-        Assert.EndsWith(": farm, mill, bakery.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
+        Assert.EndsWith(": campo pequeño, molino, panadería.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
+        Assert.EndsWith(": small field, mill, bakery.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
     }
 }

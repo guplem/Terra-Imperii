@@ -5,7 +5,8 @@ key Space
 look place:Temple:0,16
 key B
 key Tab
-key W
+key Tab
+key F
 click place:Temple:0,16
 key Space
 until site:Temple 20

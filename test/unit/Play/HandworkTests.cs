@@ -221,8 +221,8 @@ public sealed class HandworkTests
         Assert.Equal("Bakery: it needs no stone", Look(me).Why);
         Go(me, _town.World.Get<Building>(site)!.Entrance);
         Give(me, Good.None, 0);
-        Assert.Contains("8 logs", Look(me).Why, StringComparison.Ordinal);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8))));
+        Assert.Contains("6 logs and 6 bundles of straw", Look(me).Why, StringComparison.Ordinal);
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 6), (Good.Straw, 6))));
         Assert.Equal("Go in: Build (0%)", Look(me).Choices[0].Text);
         Press(me);
         Assert.Equal("Build (0%)", Look(me).Choices[0].Text);

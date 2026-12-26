@@ -10,8 +10,8 @@ wait 1.5
 expect hint:1
 key B
 key A
-click place:WoodCamp:-14,10
-until site:WoodCamp 3
+click place:ChoppingPlace:-14,10
+until site:ChoppingPlace 3
 until idle:1 60
 key .
 expect selected:1
@@ -30,7 +30,7 @@ move 800,300
 key .
 key R
 expect mode:GivingWork
-click WoodCamp
+click ChoppingPlace
 key Ctrl+1
 key Esc
 expect selected:0
@@ -84,5 +84,5 @@ expect mode:Normal
 key Esc
 expect selected:0
 speed 20
-until ready:WoodCamp 60
+until ready:ChoppingPlace 60
 until hint:-1 120

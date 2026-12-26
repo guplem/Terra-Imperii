@@ -71,9 +71,9 @@ public sealed class SmartClickTests
     [Fact]
     public void Some_build_when_the_goods_are_there_and_the_others_bring_the_rest()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20), (Good.Straw, 6));
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4))));
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4), (Good.Straw, 2))));
         var kinds = Click(People(3), site)!.Orders.Cast<Send>().Select(order => order.Errand.Kind).ToArray();
         Assert.Equal([ErrandKind.Build, ErrandKind.Haul, ErrandKind.Haul], kinds);
     }
@@ -107,7 +107,7 @@ public sealed class SmartClickTests
     [Fact]
     public void A_site_without_goods_in_the_city_says_why()
     {
-        var site = _town.Site(BuildingType.Hut, 30, 30);
+        var site = _town.Site(BuildingType.WoodCamp, 30, 30);
         Assert.Equal("order.site-waits", Click(People(1), site)!.Text);
         _town.World.Set(_town.Person(5, 5), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 8));
         var response = Click(People(2), site)!;

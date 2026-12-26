@@ -67,18 +67,17 @@ expect tells:Go_to_the_road
 look Store
 move Store
 wait 0.7
-expect tells:Go_to_the_store
-expect tells:Waits_there_for_a_minute
+expect tells:Shelter:_work_here
 
 # A hold shows all actions of the store. A row with a reason stays closed.
 press Store
-expect deeds:3
+expect deeds:5
 expect whole
 expect silent
 let-go
-expect deeds:3
+expect deeds:5
 click part:Deedput
-expect deeds:3
+expect deeds:5
 key Esc
 expect deeds:0
 expect selected:1

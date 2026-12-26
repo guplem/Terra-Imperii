@@ -235,7 +235,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "down" => Count(world.Has<Demolition>) is var down && (number == 0 ? down == 0 : down >= number),
             "ready" => Count(entity => !world.Has<Site>(entity)) >= number,
             "stored" => world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) >= number,
-            "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Type() && job.Component.ByOrder) >= number,
+            "workers" => world.Ours<Job>().Count(job => world.TryGet<Building>(new(job.Component.Workplace), out var place) && place.Type == Meant(parts[1]) && job.Component.ByOrder) >= number,
             "steady" => _jumps == 0,
             "clear" => _heads == 0,
             "led" => !_isPulled,
@@ -347,7 +347,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case "my-tree":
                 return world.All<Tree>().Select(item => Of(item.Entity)).OrderBy(at => at.DistanceTo(direct.Place)).ElementAt(number);
             case "door":
-                return Door(world.Ours<Building>().Where(item => item.Component.Type == Enum.Parse<BuildingType>(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
+                return Door(world.Ours<Building>().Where(item => item.Component.Type == Meant(parts[1])).ElementAt(parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : 0).Component);
             case "ripe":
                 return Ripe();
             case "shore":
@@ -373,7 +373,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             case var who when who is "small-child" or "told" or "grave" || Who(who) is not null:
                 return LifePlace(parts[0]) ?? throw new InvalidOperationException($"No {parts[0]} here.");
             default:
-                var type = Enum.Parse<BuildingType>(parts[0]);
+                var type = Meant(parts[0]);
                 return Of(world.Ours<Building>().Where(item => item.Component.Type == type).ElementAt(number).Entity);
         }
     }

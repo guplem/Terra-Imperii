@@ -9,6 +9,7 @@ click part:LifeFood
 expect life:Food
 expect part:ChartFood
 click part:ShowBread
+wait 0.5
 expect part:ChartBread
 click part:TimeAll
 click part:ShowFood

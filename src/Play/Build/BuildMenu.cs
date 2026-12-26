@@ -17,7 +17,7 @@ public sealed record MenuPage(string Name, IReadOnlyList<(char Key, Design Desig
 
 /// <summary>
 /// The buildings of the menu, each with its key. The menu always opens on the first page, so a building of a village
-/// is two keys and a building of a city is three, and the fingers can learn them.
+/// is two keys and a building of a town is three, and the fingers can learn them.
 /// </summary>
 public static class BuildMenu
 {
@@ -33,10 +33,28 @@ public static class BuildMenu
     /// <summary>The pages with the buildings of all peoples. A building has the same key everywhere.</summary>
     public static IReadOnlyList<MenuPage> Pages { get; } =
     [
-        // First row: home and streets. Second row: material, grain and sheep. Third row: bread and what the land gives.
+        // What hands can make from mud, straw, branches and field stones. A better building for the same work has the same key
+        // on the next page. First row: home and water. Second row: material and grain. Third row: tools and ways.
         new("Village",
         [
             ('Q', BuildingType.Hut),
+            ('W', BuildingType.Shelter),
+            ('E', BuildingType.DugWell),
+
+            // The key of the road, because the player also draws it.
+            ('R', BuildingType.Canal),
+            ('A', BuildingType.ChoppingPlace),
+            ('S', BuildingType.GatherersCamp),
+            ('D', BuildingType.FieldChest),
+            ('F', BuildingType.Shrine),
+            ('Z', BuildingType.ToolBench),
+
+            // The player drags it too, from bank to bank.
+            ('X', BuildingType.Footbridge),
+        ]),
+        new("Town",
+        [
+            ('Q', BuildingType.BrickHouse),
             ('W', BuildingType.Store),
             ('E', BuildingType.Well),
             ('R', BuildingType.Road),
@@ -46,25 +64,16 @@ public static class BuildMenu
             ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Bakery),
-            ('C', BuildingType.GatherersCamp),
-            ('V', BuildingType.ToolBench),
+            ('C', BuildingType.School),
+
+            // Clothes are for a city that has its bread.
+            ('V', BuildingType.Weaver),
         ]),
         new("City",
         [
-            ('Q', BuildingType.BrickHouse),
-            ('W', BuildingType.Temple),
             ('E', BuildingType.Market),
-
-            // The key of the road, because the player also draws it. The first page is full.
-            ('R', BuildingType.Canal),
-
-            // The player drags it too, from bank to bank.
-            ('A', BuildingType.Footbridge),
-            ('S', BuildingType.School),
             ('D', BuildingType.TrainingGround),
-
-            // Clothes are for a city that has its bread.
-            ('F', BuildingType.Weaver),
+            ('F', BuildingType.Temple),
 
             // For far places, when the hand cart is too small.
             ('Z', BuildingType.Stable),
@@ -81,6 +90,9 @@ public static class BuildMenu
             ? people != Culture.Of(world) && KnowledgeRules.Check(world, entry.Design, Ownership.FirstCity) == Refusal.None
             : Culture.PeopleOf(world).Builds(entry.Design.Type))],
     };
+
+    /// <summary>The number of the page with this building, or -1.</summary>
+    public static int PageWith(Design design) => Pages.Index().FirstOrDefault(page => page.Item.Entries.Any(entry => entry.Design == design), (-1, null!)).Index;
 
     /// <summary>The key of the text about the pages. It speaks of other peoples only after the city learned from one.</summary>
     public static string PagesHelp(World world) => PageOf(world, Pages.Count - 1).Entries.Count > 0 ? "menu.page.help.learned" : "menu.page.help";

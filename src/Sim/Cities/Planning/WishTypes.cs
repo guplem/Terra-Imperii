@@ -13,7 +13,7 @@ internal static class WishTypes
 {
     public static IEnumerable<BuildingType> Of(PeopleKind people, Wish wish) => wish.Want switch
     {
-        Want.Building => [people.First(wish.Role)],
+        Want.Building => people.All(wish.Role).Take(1),
         Want.Good => Workplaces(people, wish.Good),
         Want.Wood => [people.First(Role.Wood)],
         Want.Water => [people.First(Role.Water)],

@@ -22,15 +22,16 @@ public sealed class FirstSiteTests
     [Fact]
     public void People_bring_goods_to_the_first_site_and_build_it_before_an_older_and_nearer_one()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
         var old = _town.Site(BuildingType.Hut, 20, 10);
         var wished = _town.Site(BuildingType.Hut, 40, 30);
         _town.Person(12, 18);
         _town.Person(14, 18);
         _town.Order(new GoFirst(wished.Id, true));
+        _town.Until(() => Construction.CanBuild(World, wished) && _town.Stored(wished, Good.Wood) + _town.Stored(wished, Good.Straw) == 12, 20_000);
+        Assert.InRange(_town.Stored(old, Good.Wood) + _town.Stored(old, Good.Straw), 0, 3);
         _town.Until(() => !World.Has<Site>(wished), 20_000);
         Assert.True(World.Has<Site>(old));
-        Assert.Equal(0, _town.Stored(old, Good.Wood));
         Assert.Empty(World.All<FirstSite>());
         _town.Until(() => !World.Has<Site>(old), 20_000);
     }

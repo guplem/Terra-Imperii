@@ -80,6 +80,14 @@ public sealed class BuildTests
     }
 
     [Fact]
+    public void A_long_drag_of_a_small_field_does_not_make_a_strip()
+    {
+        var cells = Draft.Farm(_town.World, BuildingType.FieldChest, SmallTown.At(20, 24), SmallTown.At(48, 24)).Cells;
+        Assert.Equal(40, cells.Count);
+        Assert.InRange(cells.GroupBy(cell => cell.C).Average(column => column.Count()), 4, 9);
+    }
+
+    [Fact]
     public void A_longer_drag_gives_a_larger_field()
     {
         int Size(int c) => Draft.Farm(_town.World, BuildingType.Farm, SmallTown.At(24, 24), SmallTown.At(c, 24)).Cells.Count;
@@ -115,7 +123,8 @@ public sealed class BuildTests
         Piles.Drop(_town.World, SmallTown.At(10, 10), Good.Wood, 2);
         var site = _town.Site(BuildingType.Hut, 40, 20);
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 1))));
-        Assert.Equal(Amounts.Of((Good.Wood, 1)), BuildMenu.Missing(_town.World, BuildingType.Hut));
+        Assert.Equal(Amounts.Of((Good.Straw, 6)), BuildMenu.Missing(_town.World, BuildingType.Hut));
+        Assert.Equal(Amounts.Of((Good.Wood, 1), (Good.Stone, 8)), BuildMenu.Missing(_town.World, BuildingType.Mill));
         Assert.Equal(Amounts.Of((Good.Flour, 2), (Good.Wood, 7)), CityGoods.Free(_town.World));
         var count = CityGoods.Count(_town.World);
         Assert.Equal(new Holding(5, 0, 2, 0), count[(int)Good.Wood]);

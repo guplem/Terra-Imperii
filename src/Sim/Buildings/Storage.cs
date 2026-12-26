@@ -64,7 +64,7 @@ public static class Storage
         }
         if (kind.ShelfLimit > 0)
         {
-            return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimit);
+            return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimitOf(good));
         }
         if (IsOnTable(kind, good) && Shops.IsCounter(world, entity))
         {

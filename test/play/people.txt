@@ -35,7 +35,7 @@ expect near:selected:6
 key Esc
 key Esc
 
-# The buildings of a city are on the second page.
+# The buildings of a town are on the second page.
 key B
 expect page:0
 key Tab
@@ -52,7 +52,8 @@ key Esc
 # Nobody knows how to build a temple yet, so its key opens the page of the knowledge at the arch.
 key B
 key Tab
-key W
+key Tab
+key F
 expect piece:Arch
 key K
 expect knowledge:0

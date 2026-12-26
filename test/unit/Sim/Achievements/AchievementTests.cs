@@ -277,7 +277,7 @@ public sealed class AchievementTests
     {
         var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
-        foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Well, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
+        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
         {
             OrderSystem.Give(world, Near(world, start, type));
             world.Tick();

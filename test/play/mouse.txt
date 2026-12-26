@@ -9,24 +9,24 @@ click button:B
 expect mode:Menu
 click button:A
 expect mode:Placing
-click place:WoodCamp:-14,10
-until site:WoodCamp 3
+click place:ChoppingPlace:-14,10
+until site:ChoppingPlace 3
 expect mode:Normal
 drag ground:-26,-16 ground:18,18
 expect some:1
-right WoodCamp
+right ChoppingPlace
 wait 1
 speed 12
-until ready:WoodCamp 60
+until ready:ChoppingPlace 60
 # People walk, so the time stands still while the robot aims.
 speed 1
 key Space
 click person:0
 shift-click other-person
 expect selected:2
-right WoodCamp
+right ChoppingPlace
 key Space
-until workers:WoodCamp 4
+until workers:ChoppingPlace 4
 expect some:1
 
 # A tree by the button and not by a right click.
@@ -45,9 +45,10 @@ key Esc
 expect selected:0
 click button:B
 click button:D
-drag place:Farm:16,12 ground:46,32
-until site:Farm 3
+drag place:FieldChest:16,12 ground:46,32
+until site:FieldChest 3
 click button:B
+click part:Page1
 click button:R
 drag ground:-4,4 ground:12,4
 until site:Road:6 3

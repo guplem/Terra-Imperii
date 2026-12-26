@@ -108,7 +108,7 @@ internal sealed partial class SideNotes : Control
         // The pages of the neighbor and of the city take the left side.
         var hasRoom = _play.Mode != Mode.Leading && !_play.IsPageOpen;
         _hint.IsOpen = hasRoom && _shownHint?.Length > 0;
-        _wishes.Refresh(_play.Hints.Key is null && _play.HasGoals && _goals.Current < 0, hasRoom);
+        _wishes.Refresh(_play.Hints.Key is null && _play.HasGoals && _goals.Current < 0 && !Goals.IsLateAutumn(_play.World), hasRoom);
 
         // A closed plate leaves a small button, so the choice is not for ever.
         _openFade.IsOpen = hasRoom && _play.Hints.Key is null && !_play.HasGoals;

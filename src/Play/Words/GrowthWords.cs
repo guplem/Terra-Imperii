@@ -251,10 +251,13 @@ public static class GrowthWords
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
         var ready = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(type) && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = ready.FirstOrDefault(item => EffortWords.LacksPeople(world, item.Entity)).Entity;
-        return empty.Id != 0 ? (texts[$"growth.advice.{type}.empty"], null, empty.Id, [])
-            : ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && EffortWords.IsNeeded(world, item.Entity)).Entity is { Id: not 0 } few ? (texts[$"growth.advice.{type}.few"], null, few.Id, [])
-            : SiteOf(world, BuildingKinds.RoleOf(type)) is { } site ? (texts[$"growth.advice.{type}.site"], null, site, [])
+        var empty = ready.FirstOrDefault(item => EffortWords.LacksPeople(world, item.Entity));
+        var few = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && EffortWords.IsNeeded(world, item.Entity));
+
+        // The words name the place that stands there. It can be a better one than the simplest.
+        return empty.Component is not null ? (texts[$"growth.advice.{empty.Component.Type}.empty"], null, empty.Entity.Id, [])
+            : few.Component is not null ? (texts[$"growth.advice.{few.Component.Type}.few"], null, few.Entity.Id, [])
+            : SiteOf(world, BuildingKinds.RoleOf(type)) is { } site ? (texts[$"growth.advice.{world.Get<Building>(new(site)).Type}.site"], null, site, [])
             : (texts[ready.Length == 0 ? $"growth.advice.{type}.none" : $"growth.advice.{type}.more"], type, 0, []);
     }
 

@@ -75,7 +75,7 @@ public sealed class WorkWordTests
     [Fact]
     public void The_plan_shows_more_time_far_from_the_store_and_the_answer_stays_for_a_moment()
     {
-        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40));
+        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40), (Good.Straw, 40));
         var near = Draft.At(World, BuildingType.Hut, SmallTown.At(14, 6), 0);
         var far = Draft.At(World, BuildingType.Hut, SmallTown.At(56, 56), 0);
         var first = _answers.Of(World, near);

@@ -10,6 +10,7 @@ click part:Resident0
 expect part:Home
 key Esc
 key B
+key Tab
 key E
 click place:Well:4,2
 key Esc

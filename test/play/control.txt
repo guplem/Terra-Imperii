@@ -27,7 +27,7 @@ walk pile 0.9
 until offer:Take 5
 key E
 until hands:Wood 5
-walk door:Store 0.5
+walk door:Shelter 0.5
 until offer:Put 5
 key E
 # The builders take logs from the store too, so its number says nothing.

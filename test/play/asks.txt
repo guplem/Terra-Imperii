@@ -37,6 +37,8 @@ wait 0.3
 expect part:AskBringStone
 shot asks-bring.png
 # The people come, make the spears, and the line goes away with the last one.
+look TrainingGround
+wait 1
 click TrainingGround
 click part:AskNew
 wait 0.3

@@ -21,12 +21,12 @@ public sealed class CostTests
     [Fact]
     public void A_far_place_costs_more_work_and_a_store_near_it_makes_it_cheap()
     {
-        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40), (Good.Stone, 40));
+        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 40), (Good.Stone, 40), (Good.Straw, 40));
         var (near, far) = (Of(BuildingType.Hut, 12, 6), Of(BuildingType.Hut, 55, 55));
         Assert.True(far.Total > near.Total * 2, $"{near.Total} and {far.Total}");
         Assert.True(far.Carry[Good.Wood] > near.Carry[Good.Wood]);
         Assert.Equal(0, near.Carry[Good.Stone]);
-        _town.Building(BuildingType.Store, 50, 46, 0, (Good.Wood, 40));
+        _town.Building(BuildingType.Store, 50, 46, 0, (Good.Wood, 40), (Good.Straw, 40));
         Assert.True(Of(BuildingType.Hut, 55, 55).Total < far.Total / 2);
     }
 
@@ -104,7 +104,7 @@ public sealed class CostTests
     [Fact]
     public void A_site_counts_the_work_of_its_people_and_keeps_it_when_it_is_ready()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
         var site = _town.Site(BuildingType.Hut, 30, 20);
         _town.Tree(31, 21);
         Construction.MarkTrees(World, site, World.Get<Building>(site).Covers);
@@ -129,7 +129,7 @@ public sealed class CostTests
     public void Goods_on_the_way_are_not_missing_so_the_work_to_go_never_grows()
     {
         // The store has exactly the wood of the site. So a unit that counts two times would come from far away.
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 8));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 6), (Good.Straw, 6));
         _town.Person(12, 18);
         _town.Person(14, 18);
         var before = Of(BuildingType.Hut, 30, 20).Total;

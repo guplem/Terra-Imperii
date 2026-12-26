@@ -23,6 +23,7 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
+/// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
 /// `--scene=carts` adds a stable and heaps far away for its animals,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
@@ -42,9 +43,16 @@ internal static partial class Demo
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
+    // All that mud and straw can make, around the first huts.
+    private static readonly (BuildingType Type, int East, int South, int Turn)[] First =
+    [
+        (BuildingType.DugWell, 4, 2, 0), (BuildingType.Shrine, -4, -12, 0), (BuildingType.ToolBench, 12, 8, 0), (BuildingType.Hut, -2, 14, 2),
+        (BuildingType.GatherersCamp, 14, -8, 0), (BuildingType.ChoppingPlace, -14, 8, 1), (BuildingType.Hut, 6, 16, 2),
+    ];
+
     // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
     private static readonly Amounts Saved = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
+        (Good.Wood, 40), (Good.Straw, 30), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
 
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
@@ -79,7 +87,7 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "hamlet", "carts", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "village", "hamlet", "carts", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
@@ -87,9 +95,18 @@ internal static partial class Demo
     {
         AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
+        if (scene == "first")
+        {
+            Order(rules, First);
+            if (Arguments.Value("also") is { } later)
+            {
+                Order(rules, later.Split(',').Select((type, i) => (Enum.Parse<BuildingType>(type), -12 + (12 * i), 24, 0)));
+            }
+            Finish(rules);
+        }
         if (scene is "village" or "hamlet" or "town" or "carts")
         {
-            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Type == BuildingType.Store).Entity, new Stock(Saved));
+            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
@@ -98,9 +115,9 @@ internal static partial class Demo
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             Finish(rules);
-            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store))
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Role == Role.Store))
             {
-                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 100), (Good.Stone, 60), (Good.Grain, 100), (Good.Bread, 100), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 80), (Good.Stone, 60), (Good.Grain, 30), (Good.Bread, 30), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
             }
             foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.ToolBench))
             {

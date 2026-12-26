@@ -1,5 +1,6 @@
 {
   "civilization.Egypt": "Egypt",
+  "hint.wood-camp@Egypt": "Your people need wood. Put a wood camp beside a forest ([ToWoodCamp]).",
   "notice.help.Hut@Egypt": "Build a house",
   "building.Hut@Egypt": "House",
   "building.BrickHouse@Egypt": "Villa",
