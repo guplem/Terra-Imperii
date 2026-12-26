@@ -13,3 +13,7 @@
 **The tools at work**
 
 ![The tools at work](the-tools-at-work-my3w19zz.webp)
+
+**The first pick in a new game, by hand**
+
+![The first pick in a new game, by hand](the-first-pick-in-a-new-game-by-hand-my3w1et2.webp)
