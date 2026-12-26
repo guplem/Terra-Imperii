@@ -19,3 +19,7 @@
 **At night, with an open roof**
 
 ![At night, with an open roof](at-night-with-an-open-roof-my4cenxj.webp)
+
+**After an hour and a half**
+
+![After an hour and a half](after-an-hour-and-a-half-my4eg378.webp)
