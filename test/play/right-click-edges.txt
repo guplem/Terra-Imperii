@@ -11,7 +11,7 @@ look Store
 look ground:0,-40
 move Store
 wait 0.7
-expect tells:Go_to_the_store
+expect tells:Shelter:_work_here
 expect whole
 press Store
 expect whole
@@ -21,7 +21,7 @@ expect deeds:0
 look ground:-20,20
 move Store
 wait 0.7
-expect tells:Go_to_the_store
+expect tells:Shelter:_work_here
 expect whole
 press Store
 expect whole
@@ -31,7 +31,7 @@ expect deeds:0
 look ground:-26,-24
 move Store
 wait 0.7
-expect tells:Go_to_the_store
+expect tells:Shelter:_work_here
 expect whole
 press Store
 expect whole

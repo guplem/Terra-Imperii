@@ -1,3 +1,4 @@
+# options: --scene=village
 # The neighbor: the messengers, the relation, one trade with real goods, and then a house on their land.
 wait 1.5
 key N

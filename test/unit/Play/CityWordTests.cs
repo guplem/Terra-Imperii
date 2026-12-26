@@ -169,6 +169,15 @@ public sealed class CityWordTests
 
     // A loaded game has a new list, and the player already heard the good news.
     [Fact]
+    public void A_town_with_a_school_does_not_go_back_to_the_days_of_the_first_huts()
+    {
+        var town = new SmallTown();
+        Assert.False(Goals.IsDone(town.World, 0));
+        town.Building(BuildingType.School, 40, 40);
+        Assert.Equal(["Straw", "Tools", "NewHome"], Enumerable.Range(0, Goals.Steps(town.World).Count).Where(step => Goals.IsDone(town.World, step)).Select(step => Goals.Steps(town.World)[step].Name).Intersect(["Straw", "Tools", "NewHome", "Well", "Shrine"]));
+    }
+
+    [Fact]
     public void A_goal_that_was_done_before_the_load_is_no_news()
     {
         var town = new SmallTown();

@@ -14,6 +14,8 @@ expect part:Tip
 look Store
 click Store
 expect part:GoodStone
+look Hut
+wait 1
 click Hut
 expect part:GoodBread
 key Esc

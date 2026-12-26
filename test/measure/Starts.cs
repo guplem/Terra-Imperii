@@ -6,6 +6,7 @@ using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
+using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Calendar = Terra.Sim.Core.Calendar;
@@ -15,6 +16,7 @@ namespace Terra.Measure;
 /// <summary>
 /// The first two hours of a good player, in minutes at the normal speed: the people, their work, and when each new building
 /// is ready. It also says how long the neighbors save for one building. Do it before and after a change of the start.
+/// With <c>TERRA_START_SAVES=folder</c>, it writes the saved games of the land with this number instead, one for each half hour.
 /// </summary>
 internal static class Starts
 {
@@ -24,6 +26,11 @@ internal static class Starts
 
     public static void Print(int seeds, int years)
     {
+        if (Environment.GetEnvironmentVariable("TERRA_START_SAVES") is { } folder)
+        {
+            Save(folder, (ulong)seeds);
+            return;
+        }
         var games = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years)).ToArray();
         Console.WriteLine($"{seeds} cities of a good player. Means of all.");
         Console.WriteLine();
@@ -43,6 +50,23 @@ internal static class Starts
         }
         Console.WriteLine();
         Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
+    }
+
+    // One saved game for each half hour, to look at the city with `bun run capture out.png --save=file`.
+    private static void Save(string folder, ulong seed)
+    {
+        var world = NewGame.Create(GameChoices.Land(seed), GameRules.Systems());
+        var player = new Player(true);
+        Directory.CreateDirectory(folder);
+        while (world.Now <= Moments[^1] * Minute)
+        {
+            if (world.Now % (30 * Minute) == 0)
+            {
+                File.WriteAllBytes(Path.Combine(folder, $"minute-{world.Now / Minute}.terra"), SaveFile.Write(world, new SaveHeader { Speed = 1 }, []));
+            }
+            player.Tick(world);
+            world.Tick();
+        }
     }
 
     private static Game Play(ulong seed, int years)

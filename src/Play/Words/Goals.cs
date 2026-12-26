@@ -131,7 +131,10 @@ public static class Goals
 
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
-        : Ready(world, goal) >= goal.Count;
+        : Ready(world, goal) >= goal.Count || (IsOfVillage(goal) && world.Ours<Building>().Any(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity)));
+
+    // A town with a school grew without this step, so the plate does not go back to the days of the first huts.
+    private static bool IsOfVillage(Goal goal) => goal.Name is "Straw" or "Tools" or "NewHome";
 
     /// <summary>
     /// The player did their part, and only time helps: people walk to a far quarry, or the sites wait until the quarry
