@@ -150,6 +150,34 @@ public sealed class KeeperTests
         Assert.All(town.World.All<Terra.Sim.Living.Needs>(), item => Assert.True(item.Component.Warmth > 400, $"{item}"));
     }
 
+    [Fact]
+    public void An_open_job_goes_to_somebody_who_keeps_no_home_and_the_loom_to_an_old_person()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 20, 20);
+        var parents = town.Couple(22, 30, 30);
+        var young = town.Child(30, 30, 20, parents);
+        var old = town.Settler(34, 30, 50);
+        town.Run(1);
+        var keeper = new Entity(Keeper(town, Home(town)));
+        Assert.True(LightWork.Reluctance(town.World, keeper, Role.Wood) > LightWork.Reluctance(town.World, young, Role.Wood));
+        Assert.Equal(0, LightWork.Reluctance(town.World, young, Role.Weaver));
+        Assert.True(LightWork.Reluctance(town.World, old, Role.Wood) > 0 && LightWork.Reluctance(town.World, old, Role.Weaver) < (keeper == old ? 1 : 0));
+    }
+
+    [Fact]
+    public void A_person_who_leaves_the_city_leaves_the_food_of_the_family_there()
+    {
+        var (town, _) = Hamlet(1, 1, Shelves);
+        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held.Total > 3), 1_500);
+        var keeper = town.World.All<Basket>()[0].Entity;
+        town.World.Set(keeper, new Terra.Sim.Families.Leaving(SmallTown.At(1, 1), town.World.Now));
+        ActionRules.Start(town.World, keeper, Act.Wait(1));
+        town.Run(3);
+        Assert.False(town.World.Has<Basket>(keeper));
+        Assert.Equal((60, 20), (town.Total(Good.Bread), town.Total(Good.Berries)));
+    }
+
     private static Entity Home(SmallTown town) => town.World.All<Household>().Single().Entity;
 
     private static int Keeper(SmallTown town, Entity home) => town.World.TryGet<Keeper>(home, out var keeper) ? keeper.Person : 0;

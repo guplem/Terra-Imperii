@@ -50,12 +50,14 @@ internal static class Lives
                 }
             }
         }
+        PrintMinutes(seeds);
     }
 
     private static (Life Own, Life[] Others) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
     {
         var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials, Scale = scale }, GameRules.Systems());
         var player = new Player(isGood);
+        HashSet<int> going = [];
         if (wood != Effort.Normal)
         {
             OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));
@@ -66,6 +68,16 @@ internal static class Lives
         {
             player.Tick(world);
             world.Tick();
+            foreach (var (person, errand) in world.All<Errand>())
+            {
+                var isMine = Ownership.Of(world, person) == Ownership.FirstCity && errand.From == 0 && world.Has<Household>(new(errand.To));
+                if (!isMine) { going.Remove(person.Id); }
+                else if (going.Add(person.Id))
+                {
+                    var key = $"TRIP {isGood} {Clock.SeasonOf(world.Now)} " + (errand.List is { } list ? "keeper " + (world.Has<Job>(person) ? "worker " : "") + GoodKinds.All.Count(g => list[g] > 0) + (list[Good.Wood] > 0 ? "W" : "") : "helper");
+                    Trips.AddOrUpdate(key, 1, (_, old) => old + 1);
+                }
+            }
             if (world.Now % Look == 0)
             {
                 own.See(world);
@@ -73,9 +85,35 @@ internal static class Lives
                 {
                     other.See(world);
                 }
+                if (world.Now is 6000 or 18000 or 36000 or 72000)
+                {
+                    lock (Minutes)
+                    {
+                        var row = Minutes.TryGetValue((isGood, world.Now), out var old) ? old : Minutes[(isGood, world.Now)] = new long[5];
+                        foreach (var (person, citizen) in Ownership.All<Terra.Sim.Citizens.Citizen>(world, Ownership.FirstCity))
+                        {
+                            row[0]++;
+                            if (!Terra.Sim.Citizens.Body.IsAdult(citizen, world.Now)) { continue; }
+                            row[1]++;
+                            row[!world.TryGet<Job>(person, out var job) ? 4 : Storage.IsStore(world, new(job.Workplace)) ? 3 : 2]++;
+                        }
+                    }
+                }
             }
         }
         return (own, others);
+    }
+
+    private static readonly Dictionary<(bool, long), long[]> Minutes = [];
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Trips = [];
+
+    public static void PrintMinutes(int seeds)
+    {
+        foreach (var (key, count) in Trips.OrderBy(item => item.Key)) { Console.WriteLine($"{key} {count}"); }
+        foreach (var ((isGood, now), row) in Minutes.OrderBy(item => (!item.Key.Item1, item.Key.Item2)))
+        {
+            Console.WriteLine($"MIN {isGood} {now / 600} " + string.Join(' ', row.Select(value => (value / (double)seeds).ToString("0.0", CultureInfo.InvariantCulture))));
+        }
     }
 
     private static void Row(string player, string city, Life[] lives)

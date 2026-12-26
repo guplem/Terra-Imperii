@@ -108,7 +108,7 @@ internal static class Movers
     }
 
     // Nobody takes a person from the hands of the player, out of a fight or away from the work with goods in the hands.
-    private static bool IsFree(World world, Entity person) => world.Get<Hands>(person) == Hands.Empty && !world.Has<Journey>(person)
+    private static bool IsFree(World world, Entity person) => world.Get<Hands>(person) == Hands.Empty && !world.Has<Homes.Basket>(person) && !world.Has<Journey>(person)
         && !world.Has<Controlled>(person) && !world.Has<Duty>(person) && !world.Has<Flight>(person) && world.Get<Needs>(person).Health >= 500;
 
     private static bool IsAdult(World world, Entity person) => Body.IsAdult(world.Get<Citizen>(person), world.Now);

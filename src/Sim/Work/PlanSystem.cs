@@ -122,6 +122,11 @@ internal sealed class Planner
 
     private Turn Plan(Entity person, Citizen citizen)
     {
+        if (_world.Has<Leaving>(person) || _world.Has<Journey>(person))
+        {
+            // The food of the family stays in the city.
+            Basket.SetDown(_world, person);
+        }
         if (_world.TryGet<Leaving>(person, out var leaving)
             && ActionRules.Start(_world, person, Act.WalkTo(leaving.Exit)) == Refusal.None)
         {

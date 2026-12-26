@@ -1,0 +1,13 @@
+# One person keeps the home: out with an empty basket, and home with several goods. A long right click on the own home
+# chooses the keeper.
+# options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
+wait 1
+speed 4
+catch keeper-out 90
+view selected 5 30 25
+shot keeper-out.png
+key Escape
+pause off
+catch keeper 120
+view selected 5 30 25
+shot keeper-back.png

@@ -63,6 +63,10 @@ A pick-up point is a place that makes goods, with its own shelf: the stack of a 
 
 `StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and builds last. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
 
+## The keeper of a home
+
+`Keepers` in `Homes/` chooses one adult for each home and writes the component `Keeper` on the building. `KeeperPlan` makes the walk: an errand `Fetch` with a `List` of goods. The goods lie in the component `Basket` of the person, and never in `Hands`. So each place that counts the goods in the hands must count the baskets too. `TaskBoard` leaves the wishes of a home to a keeper with time (`Keepers.Brings`), until `Pantry.Hurry` says that the home is hungry or cold soon. A new food needs nothing here: the walk reads `GoodKind.Home`.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The hand cart is the only row today. `Carrier` is the only component: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
