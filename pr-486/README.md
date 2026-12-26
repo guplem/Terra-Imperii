@@ -35,3 +35,9 @@
 | Before | After |
 | --- | --- |
 | ![The wood camp: the yard is one ground, with no plate over its edge, before](the-wood-camp-the-yard-is-one-ground-with-no-plate-over-its--my4wi863-before.webp) | ![The wood camp: the yard is one ground, with no plate over its edge, after](the-wood-camp-the-yard-is-one-ground-with-no-plate-over-its--my4wi863.webp) |
+
+**The sheepfold on gentle land**
+
+| Before | After |
+| --- | --- |
+| ![The sheepfold on gentle land, before](the-sheepfold-on-gentle-land-my4widqp-before.webp) | ![The sheepfold on gentle land, after](the-sheepfold-on-gentle-land-my4widqp.webp) |
