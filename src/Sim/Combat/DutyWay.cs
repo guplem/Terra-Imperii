@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
@@ -20,17 +21,20 @@ public static class DutyWay
             return Refusal.Gone;
         }
         var here = Cell.Of(at);
+        if (order.Kind == DutyKind.Defend)
+        {
+            // The player can say "Hold" to somebody in a house or in the water. The body can be out of there when the order arrives.
+            return Answer(ways.CanMeet(world, here, order.Route[0]));
+        }
         if (Duties.HasPlace(order.Kind))
         {
-            // Everybody can hold the own place, also in a room or while the body is still in the water. A patrol leaves out the
-            // points that nobody can reach.
-            return order.Route.Any(cell => cell == here || ways.CanReach(world, here, cell)) ? Refusal.None : Refusal.NoWay;
+            // A patrol leaves out the points that nobody can reach.
+            return Answer(order.Route.Any(cell => cell == here || ways.CanReach(world, here, cell)));
         }
-
-        // Who is in a house or swims comes out again. So the way back counts too.
         var target = new Entity(order.Target);
-        return ways.CanComeTo(world, here, Reach.Goal(world, target)) || (world.TryGet<Position>(target, out var there) && ways.CanReach(world, Cell.Of(there), here))
-            ? Refusal.None
-            : Refusal.NoWay;
+        return Answer(world.Has<Building>(target) ? ways.CanComeTo(world, here, Reach.Goal(world, target))
+            : world.TryGet<Position>(target, out var there) && ways.CanMeet(world, here, Cell.Of(there)));
     }
+
+    private static Refusal Answer(bool hasWay) => hasWay ? Refusal.None : Refusal.NoWay;
 }

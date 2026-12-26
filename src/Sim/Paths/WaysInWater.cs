@@ -85,6 +85,19 @@ public sealed partial class Ways
         return isIn ? _map[there] > 0 && _map.LetsThrough(here, there) : null;
     }
 
+    /// <summary>
+    /// Two bodies can come together on foot. Each of them can be in a house, beside a slanted wall or in the water now: who is
+    /// there comes out again.
+    /// </summary>
+    internal bool CanMeet(World world, Cell one, Cell other)
+    {
+        if (IsDeep(world, other))
+        {
+            return one == other || OutOfWater(world, other).Any(place => CanReach(world, one, place.To));
+        }
+        return one == other || CanComeTo(world, one, _map.At(_map.Outside(_map.Index(other))));
+    }
+
     private bool CanReachFromWater(World world, Cell from, Cell goal)
     {
         var region = _blocks.Region(_map.Index(goal));

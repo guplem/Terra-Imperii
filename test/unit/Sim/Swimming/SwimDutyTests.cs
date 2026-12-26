@@ -8,6 +8,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Combat;
@@ -101,6 +102,41 @@ public sealed class SwimDutyTests
         Assert.Equal(Refusal.NoWay, Refused(arena, order));
         Assert.False(arena.World.Has<Duty>(me));
     }
+
+    // Who sleeps in a house or swims comes out again. A false "no way" would stop an order in the night.
+    [Theory]
+    [InlineData(15, 15, FarFord, Refusal.None)]
+    [InlineData(15, 45, FarFord, Refusal.None)]
+    [InlineData(15, 31, FarFord, Refusal.None)]
+    [InlineData(31, 15, FarFord, Refusal.None)]
+    [InlineData(31, 32, FarFord, Refusal.None)]
+    [InlineData(15, 45, NoFord, Refusal.NoWay)]
+    public void An_order_counts_the_way_out_of_a_house_and_of_the_water(int from, int to, int ford, Refusal answer)
+    {
+        foreach (var kind in new[] { DutyKind.Attack, DutyKind.Follow, DutyKind.Escort })
+        {
+            var arena = Land180(ford, true);
+            arena.Town.Building(BuildingType.Hut, 15, 20);
+            arena.Town.Building(BuildingType.Hut, 45, 20);
+            var (me, other) = (arena.Puppet(Inside(from), Row, 0), arena.Puppet(Inside(to), Row, kind == DutyKind.Attack ? arena.Them : 0));
+            Assert.Equal(answer, DutyWay.Check(arena.World, new Ways(), new(me.Id, kind, other.Id, new([]))));
+        }
+    }
+
+    // In a game over the network, the order arrives some ticks after the button. The person can be out of the house then.
+    [Theory]
+    [InlineData(15, 24)]
+    [InlineData(31, 36)]
+    public void A_person_who_just_left_a_house_or_the_water_can_hold_the_place(int button, int now)
+    {
+        var arena = Land180(FarFord);
+        arena.Town.Building(BuildingType.Hut, 15, 20);
+        var me = arena.Puppet(Inside(now), Row);
+        Assert.Equal(Refusal.None, DutyWay.Check(arena.World, new Ways(), new(me.Id, DutyKind.Defend, 0, new([Cell.Of(new(Inside(button), Row))]))));
+    }
+
+    // The middle of a hut of this column, or of a cell of the river.
+    private static int Inside(int column) => ((column + (column is 15 or 45 ? 1 : 0)) * Land.CellSize) + 1_000;
 
     [Fact]
     public void A_soldier_swims_to_a_far_post_only_when_a_ford_leads_there_too()
