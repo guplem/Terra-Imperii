@@ -58,6 +58,17 @@ internal sealed partial class WordButton : PanelContainer
         }
     }
 
+    /// <summary>A link in a line of words. It is low, so the line keeps its height.</summary>
+    public bool IsLink
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
+        }
+    }
+
     public override void _GuiInput(InputEvent @event)
     {
         if (@event is not InputEventMouseButton click)
@@ -91,8 +102,8 @@ internal sealed partial class WordButton : PanelContainer
         {
             (box.BgColor, box.BorderColor) = (Colors.Transparent, Colors.Transparent);
         }
-        box.SetContentMarginAll(IsBare ? 3 : 5);
-        box.ContentMarginLeft = box.ContentMarginRight = IsBare ? 4 : 11;
+        box.SetContentMarginAll(IsLink ? 1 : IsBare ? 3 : 5);
+        box.ContentMarginLeft = box.ContentMarginRight = IsLink ? 6 : IsBare ? 4 : 11;
         AddThemeStyleboxOverride("panel", box);
         Modulate = _isOff ? new Color(1, 1, 1, 0.75f) : Colors.White;
     }

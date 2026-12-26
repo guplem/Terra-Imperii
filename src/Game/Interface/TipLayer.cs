@@ -100,7 +100,8 @@ internal sealed partial class TipLayer : Control
         }
         if (plate is MarblePlate page && (page.HasTipsBeside || page.Size.Y * page.Scale.Y > Size.Y / 2))
         {
-            if (page.HasTipsBeside)
+            // The panel of the selection stays whole: the player reads it together with the tip.
+            if (page.HasTipsBeside || page is SelectionPanel)
             {
                 var list = page.GetGlobalRect();
                 over = new Rect2(list.Position.X, over.Position.Y, list.Size.X, over.Size.Y);

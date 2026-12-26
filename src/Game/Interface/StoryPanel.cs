@@ -9,8 +9,6 @@ namespace Terra.Game.Interface;
 /// <summary>The story of a life, for a person and for a grave.</summary>
 internal sealed partial class SelectionPanel
 {
-    private const float StoryWide = 340;
-
     // The tip has the whole life with the years.
     private HBoxContainer StoryTitle(int id, List<Action> updates)
     {
@@ -53,6 +51,6 @@ internal sealed partial class SelectionPanel
     private VBoxContainer GraveOf(int id)
     {
         var grave = World.Get<Grave>(new(id));
-        return Style.Column(8, Card(_studio.Of(grave), () => StoryWords.NameOn(World, Texts, id), () => StoryWords.Years(Texts, grave)), StoryTitle(id, _live), Story(id, StoryWide, _live));
+        return Style.Column(8, Card(id, _studio.Of(grave), () => StoryWords.NameOn(World, Texts, id), () => new(StoryWords.Years(Texts, grave)), null, null), StoryTitle(id, _live), Story(id, Wide, _live));
     }
 }

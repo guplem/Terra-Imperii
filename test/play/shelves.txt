@@ -11,16 +11,18 @@ wait 0.3
 expect part:MostStone
 drag part:LeastStone part:MostStone
 wait 0.3
-expect shelf:Stone:75:80:own
+expect shelf:Stone:80:80:own
 click part:ShelfFree
 wait 0.3
 expect shelf:Stone:80:city
 drag part:MostStone part:LeastStone
 wait 0.3
 expect shelf:Stone:9:10:own
-click part:AllGoods
+expect part:GoodClothes:0
+click part:More
 wait 0.3
 expect part:GoodClothes
+click part:More
 click Bakery
 expect part:GoodFlour
 expect shelf:Bread:36:city

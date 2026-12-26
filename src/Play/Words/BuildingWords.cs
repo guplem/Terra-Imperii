@@ -43,63 +43,68 @@ public static class BuildingWords
     }
 
     /// <summary>The state of this moment, in one short sentence.</summary>
-    public static string State(World world, Texts texts, int id)
+    public static string State(World world, Texts texts, int id) => StateOf(world, texts, id).In(texts);
+
+    /// <summary>The state of this moment with its key, so a panel can say it in fewer words.</summary>
+    internal static Saying StateOf(World world, Texts texts, int id)
     {
         var entity = new Entity(id);
         var building = world.Get<Building>(entity);
         if (world.Has<Site>(entity))
         {
-            return Site(world, texts, entity);
+            return SiteOf(world, texts, entity);
         }
         if (world.TryGet<Demolition>(entity, out var demolition))
         {
             var share = Demolishing.Progress(world, entity) / 10;
-            return demolition.Next is { } next ? texts["state.replace", Name(world, texts, next), share] : texts["state.demolition", share];
+            return demolition.Next is { } next ? new("state.replace", Name(world, texts, next), share) : new("state.demolition", share);
         }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
         {
-            return texts["state.home-empty"];
+            return new("state.home-empty");
         }
         if (Storage.IsStore(world, entity))
         {
-            return IsFull(world, entity) ? texts["state.store-full"]
+            return IsFull(world, entity) ? new("state.store-full")
                 : HireSystem.Workers(world, entity).Count == 0 && StoreWork.Wanted(world, entity) == 0 && Ownership.All<Citizen>(world, Ownership.FirstCity).Count < StoreWork.FirstAt
-                    ? texts["state.store-small", StoreWork.FirstAt] : texts["state.Store"];
+                    ? new("state.store-small", StoreWork.FirstAt) : new("state.Store");
         }
         if (world.TryGet<Channel>(entity, out var channel) && !channel.HasWater)
         {
-            return texts["state.canal-dry"];
+            return new("state.canal-dry");
         }
         if (building.Kind.Jobs == 0)
         {
-            return texts[$"state.{building.Type}"];
+            return new($"state.{building.Type}");
         }
-        return EffortWords.LacksPeople(world, entity) ? texts["state.no-workers"]
-            : EffortWords.WhyEmpty(world, texts, entity) ?? Waits(world, texts, entity);
+        return EffortWords.LacksPeople(world, entity) ? new("state.no-workers")
+            : EffortWords.WhyEmpty(world, texts, entity) ?? WaitOf(world, texts, entity);
     }
 
     /// <summary>The state for a panel that shows the goods as signs, so the words do not repeat them.</summary>
     public static string StateBesideGoods(World world, Texts texts, int id) =>
-        world.Has<Site>(new(id)) ? Site(world, texts, new(id), true)
+        world.Has<Site>(new(id)) ? SiteBesideGoods(world, texts, new(id))
         : State(world, texts, id) is var words && world.TryGet<Flock>(new(id), out var flock) && words == Sheep(world, texts, new(id), flock)
             ? texts[$"{SheepKey(world, new(id))}.beside"]
         : words;
 
     /// <summary>What a site or a workplace waits for, for a person who wants to work there.</summary>
-    public static string Waits(World world, Texts texts, Entity entity)
+    public static string Waits(World world, Texts texts, Entity entity) => WaitOf(world, texts, entity).In(texts);
+
+    private static Saying WaitOf(World world, Texts texts, Entity entity)
     {
         if (world.Has<Site>(entity))
         {
-            return Site(world, texts, entity);
+            return SiteOf(world, texts, entity);
         }
         var building = world.Get<Building>(entity);
         if (world.TryGet<Field>(entity, out var field))
         {
-            return Farm(world, texts, field);
+            return Farm(world, field);
         }
         if (!Digging.HasLeft(world, building))
         {
-            return texts["state.dug-out"];
+            return new("state.dug-out");
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
@@ -107,44 +112,48 @@ public static class BuildingWords
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
-            return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? texts["state.sheep-no-grass"]
-                : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? texts["state.sheep-dry"]
-                : Sheep(world, texts, entity, flock);
+            return flock.Fleece < Flocks.FullFleece && Flocks.HasNoGrass(world, entity) ? new("state.sheep-no-grass")
+                : flock.Fleece < Flocks.FullFleece && Flocks.IsThirsty(world, flock) ? new("state.sheep-dry")
+                : SheepOf(world, texts, entity, flock);
         }
         if (building.Kind.Recipe is not { } recipe)
         {
+            if (building.Kind.Gathers is not Good.None and var stack && Storage.Room(world, entity, stack) <= 0)
+            {
+                return new("state.output-full", texts[$"good.{stack}"]);
+            }
             if (EffortWords.HasNoTrees(world, entity))
             {
-                return texts["state.no-trees"];
+                return new("state.no-trees");
             }
             if (building.Role == Role.Gather && WildWords.HasNothingNear(world, entity))
             {
-                return texts["state.nothing-wild"];
+                return new("state.nothing-wild");
             }
             if (building.Role == Role.Gather && Supply.Of(world, Ownership.Of(world, entity), building.Type) == SupplyLevel.Plenty)
             {
-                return texts["state.enough-wild"];
+                return new("state.enough-wild");
             }
-            return texts[$"state.{building.Type}"];
+            return new($"state.{building.Type}");
         }
         if (Storage.Room(world, entity, recipe.Out) < Gains.Batch(world, Ownership.Of(world, entity), recipe))
         {
-            return texts["state.output-full", texts[$"good.{recipe.Out}"]];
+            return new("state.output-full", texts[$"good.{recipe.Out}"]);
         }
         if (building.Role == Role.School && Schools.Subject(world, Ownership.Of(world, entity)) is null)
         {
-            return texts["state.school-done"];
+            return new("state.school-done");
         }
         if (building.Role == Role.School
             && GoodKinds.All.FirstOrDefault(good => recipe.In[good] > 0 && !Schools.MayTake(world, entity, good)) is var first and not Good.None)
         {
-            return texts["state.school-waits", texts[$"good.{first}"]];
+            return new("state.school-waits", texts[$"good.{first}"]);
         }
         var held = world.Get<Stock>(entity).Held;
         var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
         return missing.Length > 0
-            ? texts["state.waits-for", string.Join(texts["and"], missing)]
-            : texts[$"state.{building.Type}"];
+            ? new("state.waits-for", string.Join(texts["and"], missing))
+            : new($"state.{building.Type}");
     }
 
     /// <summary>The goods that a site still needs, such as "2 logs and 1 stone".</summary>
@@ -178,36 +187,37 @@ public static class BuildingWords
         return recipe.In.Total == 0 ? texts["recipe.free", made] : texts["recipe", Price(texts, recipe.In), made];
     }
 
-    private static string Sheep(World world, Texts texts, Entity fold, Flock flock) =>
-        texts[SheepKey(world, fold), texts["units.Wool", Flocks.Wool(flock)]];
+    private static string Sheep(World world, Texts texts, Entity fold, Flock flock) => SheepOf(world, texts, fold, flock).In(texts);
+
+    private static Saying SheepOf(World world, Texts texts, Entity fold, Flock flock) =>
+        new(SheepKey(world, fold), texts["units.Wool", Flocks.Wool(flock)]);
 
     private static string SheepKey(World world, Entity fold) => Flocks.IsHome(world, fold) ? "state.sheep-home" : "state.sheep-out";
 
-    private static string Site(World world, Texts texts, Entity site, bool isBesideGoods = false)
+    private static string SiteBesideGoods(World world, Texts texts, Entity site) =>
+        SiteOf(world, texts, site) is var saying && texts.Has($"{saying.Key}.beside") ? texts[$"{saying.Key}.beside"] : saying.In(texts);
+
+    private static Saying SiteOf(World world, Texts texts, Entity site)
     {
         if (!Construction.IsClear(world, site))
         {
-            return texts["state.site-trees"];
+            return new("state.site-trees");
         }
-        if (Construction.CanBuild(world, site))
+        if (Construction.CanBuild(world, site) || StillNeeds(world, texts, site).Length == 0)
         {
-            return texts["state.site", Construction.Progress(world, site) / 10];
+            return new("state.site", Construction.Progress(world, site) / 10);
         }
-        if (StillNeeds(world, texts, site).Length > 0)
-        {
-            var (key, goods) = SiteWords.Waits(world, texts, site);
-            return isBesideGoods ? texts[$"state.{key}.beside"] : texts[$"state.{key}", goods];
-        }
-        return texts["state.site", Construction.Progress(world, site) / 10];
+        var (key, goods) = SiteWords.Waits(world, texts, site);
+        return new($"state.{key}", goods);
     }
 
-    private static string Farm(World world, Texts texts, Field field)
+    private static Saying Farm(World world, Field field)
     {
         var stages = Enumerable.Range(0, field.Cells.Count).Select(i => world.Get<Plot>(field.Plot(i)).Stage(world)).ToArray();
         int Share(PlotStage stage) => stages.Count(plot => plot == stage) * 100 / stages.Length;
-        return Share(PlotStage.Ripe) > 20 ? texts["state.farm-ripe"]
-            : Share(PlotStage.Bare) > 20 ? texts["state.farm-sows"]
-            : texts["state.farm-grows"];
+        return Share(PlotStage.Ripe) > 20 ? new("state.farm-ripe")
+            : Share(PlotStage.Bare) > 20 ? new("state.farm-sows")
+            : new("state.farm-grows");
     }
 
     private static bool IsFull(World world, Entity store) =>
