@@ -160,6 +160,10 @@ public static class BuildingWords
         {
             return new("state.school-waits", texts[$"good.{first}"]);
         }
+        if (WorkFire.LacksWood(world, entity))
+        {
+            return new("state.no-fire");
+        }
         var held = world.Get<Stock>(entity).Held;
         var missing = GoodKinds.All.Where(good => held[good] < recipe.In[good]).Select(good => texts[$"good.{good}"]).ToArray();
         return missing.Length > 0

@@ -1,0 +1,58 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.History;
+using Terra.Sim.Homes;
+
+namespace Terra.Sim.Work;
+
+/// <summary>
+/// The fire of a workplace, such as an oven or a kiln: see <see cref="BuildingKind.LogTicks"/>. It is a <see cref="Hearth"/> as at
+/// home. A log burns by the clock, and the work takes the next one only when the fire is out. The homes come first: while
+/// they lack wood for the winter, no work takes a log, and the logs that lie at a fire are for everybody.
+/// </summary>
+public static class WorkFire
+{
+    /// <summary>The logs that lie beside one fire.</summary>
+    public const int Logs = 3;
+
+    /// <summary>What one fire burns in a day of work, more or less.</summary>
+    public const int LogsPerDay = 2;
+
+    public static bool IsNeeded(BuildingKind kind) => kind.LogTicks > 0;
+
+    /// <summary>The next work cannot begin, because there is no fire and no log for it.</summary>
+    public static bool LacksWood(World world, Entity place) =>
+        IsNeeded(world.Get<Building>(place).Kind) && !Hearth.IsLit(world, place)
+        && (world.Get<Stock>(place).Held[Good.Wood] == 0 || HomesNeedIt(world, Ownership.Of(world, place)));
+
+    /// <summary>From autumn on, all the wood of the city is too little for its homes.</summary>
+    public static bool HomesNeedIt(World world, int city) => Clock.SeasonOf(world.Now) >= Season.Autumn && Pantry.MissingFuel(world, city) > 0;
+
+    /// <summary>Puts the next log on a fire that is out. Only the work itself calls it, after its check.</summary>
+    internal static void Feed(World world, Entity place, BuildingKind kind)
+    {
+        if (IsNeeded(kind) && !Hearth.IsLit(world, place))
+        {
+            Storage.Change(world, place, Good.Wood, -1);
+            GoodsLog.Use(world, Ownership.Of(world, place), Good.Wood, 1);
+            world.Set(place, new Hearth(world.Now + kind.LogTicks));
+        }
+    }
+
+    /// <summary>The wood that the city wants to have for these fires.</summary>
+    internal static int Wood(World world, int city)
+    {
+        // The board asks this often, so there is no new memory here.
+        var (all, sum) = (world.All<Building>(), 0);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (IsNeeded(all[i].Component.Kind) && Ownership.Of(world, all[i].Entity) == city)
+            {
+                sum += LogsPerDay;
+            }
+        }
+        return sum;
+    }
+}

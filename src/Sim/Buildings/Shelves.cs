@@ -51,9 +51,25 @@ public static class ShelfRules
     /// <summary>What a store takes of each fresh food, as long as the player asks for nothing else.</summary>
     public const int FreshFood = 15;
 
+    /// <summary>With pots, a store takes at most so much of each fresh food.</summary>
+    public const int FreshFoodInPots = 60;
+
+    /// <summary>More pots in one store would keep nothing more.</summary>
+    public static readonly int MostPots = (FreshFoodInPots - FreshFood) / GoodKinds.Of(Good.Pot).KeepsFresh;
+
     /// <summary>The most of a place with the numbers of the city.</summary>
-    internal static int UsualMost(World world, Entity place, Good good) =>
-        Math.Min(Storage.Capacity(world, place, good), GoodKinds.Of(good).IsFresh && (Storage.IsStore(world, place) || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? FreshFood : AskRules.Calls(world, place, good));
+    internal static int UsualMost(World world, Entity place, Good good)
+    {
+        var kind = GoodKinds.Of(good);
+        var isStore = (kind.IsFresh || kind.KeepsFresh > 0) && Storage.IsStore(world, place);
+        return Math.Min(Storage.Capacity(world, place, good), kind.IsFresh && (isStore || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? Fresh(world, place)
+            : isStore ? MostPots
+            : AskRules.Calls(world, place, good));
+    }
+
+    // Each pot on the shelf keeps a little more of the food that comes only for some time.
+    private static int Fresh(World world, Entity place) =>
+        Math.Min(FreshFoodInPots, FreshFood + (world.TryGet<Stock>(place, out var stock) ? stock.Held[Good.Pot] * GoodKinds.Of(Good.Pot).KeepsFresh : 0));
 
     public static Shelf Of(World world, Entity place, Good good) =>
         Of(world, place, good, world.TryGet<Shelves>(place, out var own) ? own : null);

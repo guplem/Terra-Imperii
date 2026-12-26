@@ -41,6 +41,9 @@ public enum MoodCause : byte
 
     /// <summary>The chest of the city is nearly empty, and everybody earns less.</summary>
     LessPay,
+
+    /// <summary>The home has a pot for its food.</summary>
+    Pots,
 }
 
 /// <summary>One part of the mood.</summary>

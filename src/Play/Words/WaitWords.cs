@@ -52,9 +52,9 @@ internal static class WaitWords
         {
             return texts["why.wait.dug-out"];
         }
-        if (building.Role is Role.Wood or Role.Stone && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
+        if (EffortWords.Made(building.Type) is { } plenty && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return EffortWords.EnoughOf(world, texts, building.Role == Role.Wood ? Good.Wood : Good.Stone, "why.wait.plenty").In(texts);
+            return EffortWords.EnoughOf(world, texts, plenty, "why.wait.plenty").In(texts);
         }
         if (world.TryGet<Field>(workplace, out var field))
         {
@@ -67,6 +67,10 @@ internal static class WaitWords
         if (recipe.Out != Good.None && Storage.Room(world, workplace, recipe.Out) < Gains.Batch(world, city, recipe))
         {
             return Full(world, texts, workplace, recipe.Out);
+        }
+        if (WorkFire.LacksWood(world, workplace))
+        {
+            return texts["why.wait.no-fire"];
         }
         foreach (var good in GoodKinds.All)
         {

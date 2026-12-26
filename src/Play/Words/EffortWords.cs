@@ -101,5 +101,6 @@ public static class EffortWords
         return level == SupplyLevel.Low || (isLast && level == SupplyLevel.Fine);
     }
 
-    private static Good? Made(BuildingType type) => BuildingKinds.RoleOf(type) switch { Role.Wood => Good.Wood, Role.Stone => Good.Stone, _ => null };
+    /// <summary>The one good whose amount says if this workplace has something to do, or null.</summary>
+    internal static Good? Made(BuildingType type) => Supply.GoodOf(type) ?? (BuildingKinds.RoleOf(type) == Role.Potter ? Good.Pot : null);
 }

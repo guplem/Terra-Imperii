@@ -31,6 +31,7 @@ public static class Pantry
         HomeUse.Fresh => household.People,
         HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
         HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
+        HomeUse.Kept => 1,
         _ => 0,
     };
 
@@ -54,6 +55,10 @@ public static class Pantry
         if (GoodKinds.Of(good).Home == HomeUse.Winter)
         {
             return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
+        }
+        if (GoodKinds.Of(good).Home == HomeUse.Kept)
+        {
+            return 0;
         }
         var meals = 0;
         foreach (var food in GoodKinds.Foods)

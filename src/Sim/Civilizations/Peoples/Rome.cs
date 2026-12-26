@@ -22,7 +22,9 @@ internal static class Rome
             BuildingType.Quarry,
             BuildingType.Farm,
             BuildingType.Mill,
-            BuildingType.Bakery,
+
+            // Its thick walls keep the heat, so a log lasts twice as long as in an oven.
+            { BuildingType.Bakery, shared => shared with { LogTicks = 3_000 } },
             BuildingType.Well,
             BuildingType.Road,
             BuildingType.Canal,
@@ -37,6 +39,9 @@ internal static class Rome
             BuildingType.GatherersCamp,
             BuildingType.ToolBench,
             BuildingType.Stable,
+            BuildingType.ClayPit,
+            BuildingType.Potter,
+            BuildingType.Oven,
         },
 
         // Towns that were neighbors of Rome.

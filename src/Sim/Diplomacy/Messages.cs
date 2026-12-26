@@ -60,7 +60,7 @@ internal static class Messages
             Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
             Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
-            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, Good.Stone),
+            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, DigTalks.GoodOf(world, journey)),
             Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
             _ => null,
         };
