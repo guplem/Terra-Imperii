@@ -11,3 +11,7 @@
 **A long right click on the own home chooses the keeper**
 
 ![A long right click on the own home chooses the keeper](a-long-right-click-on-the-own-home-chooses-the-keeper-my3ujay4.webp)
+
+**The panel of a home: the keeper first, with the good that comes and the flag of the player**
+
+![The panel of a home: the keeper first, with the good that comes and the flag of the player](the-panel-of-a-home-the-keeper-first-with-the-good-that-come-my3ujgv6.webp)
