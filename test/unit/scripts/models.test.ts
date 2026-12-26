@@ -11,7 +11,7 @@ import {
   trianglesOf,
   type Model,
 } from "../../../scripts/lib/models.ts";
-import { plainGround, topBelow } from "../../../scripts/lib/model-faces.ts";
+import { overYard, plainGround, topBelow } from "../../../scripts/lib/model-faces.ts";
 import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -205,6 +205,30 @@ test.each(names)("no flat plate lies below %s", (name) => {
     // A mat, a hide on the floor of a tent and the water of a pit are no plate.
     expect(plainGround(places, made)).toBeLessThan(part === "Interior" ? 10 : 8);
   }
+});
+
+test("a floor that is larger than its yard goes over the edge, and a roof does not count", () => {
+  const yard = [0, 0, 0, 4, 0, 0, 4, 0, 4, 0, 0, 0, 4, 0, 4, 0, 0, 4];
+  expect(overYard([1, 0.02, 1, 3.9, 0.02, 0.1, 0.1, 0.02, 3.9], yard, 0.24)).toBe(0);
+  expect(overYard([1, 0.02, 1, 4.5, 0.02, 2, 2, 0.02, 2], yard, 0.24)).toBeCloseTo(0.5);
+  expect(overYard([1, 2, 1, 4.5, 2, 2, 2, 2, 2], yard, 0.24)).toBe(0);
+});
+
+test.each(names)("no floor and no foot goes over the yard of %s", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const yard = trianglesOf(bytes, ["Yard"]);
+  expect(yard.length).toBeGreaterThan(0);
+  expect(overYard(trianglesOf(bytes, ["Body", "Interior"]), yard, 0.24)).toBeLessThan(0.02);
+});
+
+test.each(names)("no pole of the builders of %s stands in the air on a slope", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const corners = trianglesOf(bytes, ["Stage1", "Stage2", "Stage3"]);
+  // Beside the floor of the site, a foot goes deep into the land.
+  const feet: number[] = [];
+  for (let i = 0; i < corners.length; i += 3)
+    if (corners[i + 1]! > -1.4) feet.push(corners[i]!, corners[i + 1]!, corners[i + 2]!);
+  expect(overYard(feet, trianglesOf(bytes, ["Yard"]), 0.06)).toBeLessThan(0.1);
 });
 
 test.each(names)("a person can walk to each place of work of %s", (name) => {
