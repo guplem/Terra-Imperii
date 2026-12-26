@@ -34,7 +34,7 @@ internal sealed partial class Marks : Node3D
     // A foreign mark is a little see-through below the pointer, and full after a click.
     private const float TheirsHovered = 0.8f;
     private const float Wide = 0.17f;
-    private const float TheirsWide = 0.27f;
+    private const float TheirsWide = 0.3f;
     private const float Lift = 0.13f;
 
     // A cat that lies is only a hand high, so its ring lies lower. Else it would cut through the body.
@@ -164,6 +164,8 @@ internal sealed partial class Marks : Node3D
             }
             var isSelected = _play.Selection.Has(id);
             outline.SetInstanceShaderParameter("tint", doomed.Contains(id) ? Refused : Theirs(id) ?? (isSelected ? Selected : Hovered));
+            // Two tones: a green line alone is hard to see on the grass, and a player who sees colors badly needs the contrast.
+            outline.SetInstanceShaderParameter("rim", !doomed.Contains(id) && NeighborNews.FlagOfThing(_play.World, id) is { } flag ? new Color(flag.Cloth).Darkened(0.35f) : new Color(0, 0, 0, 0));
             outline.SetInstanceShaderParameter("strength", !isSelected || active.Contains(id) ? 1f : 0.4f);
         }
     }

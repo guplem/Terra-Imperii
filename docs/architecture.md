@@ -320,7 +320,7 @@ What the parts do:
 
 - `Culture` is the component of the city, and `Building.Builders` says who built a building. Make each new building with `Culture.Plan`, so that it has the look and the size of the city.
 - Each city has its own `Culture`, also a neighbor. Ask for the one of a city, or with `Culture.OfThing` for the one of a person or a building. `Culture.PeopleOf` gives what the people of a city build, with their prices.
-- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
+- `Play/Cities/CityFlag.cs` holds the color, the form and the figure of the flag of each neighbor, and `Game/People/Livery.cs` the clothes. `NeighborNews.FlagOfThing` says whose a thing is, for the mark, the label and the panel. A sixth neighbor needs a new entry in both, and a higher `GameChoices.MostNeighbors`.
 - `Sim/Diplomacy/Rhythm.cs` says when a city may speak: all neighbors share the time of the player. `Replies.cs` alone answers the messengers at a computer city. `MayorAnswers.cs` answers only when a mayor leads the city of the player, in the rival games.
 - `Play/Setup/GameSetup.cs` offers each civilization with no gap on the page of a new game.
 - `Game/Shell/CityLook.cs` gives the definition to the screen when a scene begins.

@@ -13,7 +13,10 @@ internal sealed partial class CityPlates(PlayState play, Func<Vector2, float> he
 {
     private const float From = 105;
     private const float Full = 145;
-    private const float Over = 14;
+    private const float Over = 12;
+
+    // So many pixels higher, so the plate stands over the roofs and not on them.
+    private const float Lift = 60;
     private const double SecondsBetweenLooks = 0.5;
 
     // A new house moves the middle of a city. The plate follows slowly, in metres in a second.
@@ -52,7 +55,7 @@ internal sealed partial class CityPlates(PlayState play, Func<Vector2, float> he
             if (plate.Box.Visible)
             {
                 plate.Box.Modulate = new(1, 1, 1, strength);
-                plate.Box.Position = (camera.UnprojectPosition(at) - new Vector2(plate.Box.Size.X / 2, plate.Box.Size.Y)).Round();
+                plate.Box.Position = (camera.UnprojectPosition(at) - new Vector2(plate.Box.Size.X / 2, plate.Box.Size.Y + Lift)).Round();
             }
         }
     }

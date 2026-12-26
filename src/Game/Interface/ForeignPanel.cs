@@ -49,7 +49,7 @@ internal sealed partial class SelectionPanel
         // It is beside the name, as on the page of the city.
         var flag = new FlagSign(FlagOf(id), FlagSide);
         _live.Add(() => flag.Flag = FlagOf(id));
-        VBoxContainer Card(int id, Texture2D picture, Func<string> title, Label words) => this.Card(id, picture, title, () => new(""), flag, null, words);
+        VBoxContainer Card(int id, Texture2D picture, Func<string> title, Label words) => this.Card(id, picture, title, () => new(""), flag, null, parts: [words]);
         string City() => NeighborNews.CityOf(World, Texts, id);
         if (kind.IsPerson)
         {
@@ -83,8 +83,8 @@ internal sealed partial class SelectionPanel
 
     // Their house has their picture and their word. A group and the messenger use the same name.
     private VBoxContainer ForeignBuilding(int id, Building building, string city, FlagSign flag) =>
-        Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => new(""), flag, null, Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
-            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city]));
+        Card(id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building), () => new(""), flag, null, parts: [Say(() => NeighborNews.Age(_play.Whole, Texts, building.Middle) is { } age
+            ? $"{Texts["foreign.building", city]} {age}." : Texts["foreign.building", city])]);
 
     // Who it is, the question, and the answers. Each answer shows what it changes, and its tip says what comes of it.
     private VBoxContainer Messenger(int id)
