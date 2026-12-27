@@ -5,5 +5,5 @@
 - **How the game speaks:** short, plain and kind, as a person who helps. Spanish says "tú". Say what happens, why, and what the player can do: "25 people have no home. Build a hut". No numbers with no meaning, no words of programmers, no jokes about the suffering of people.
 - **A name of a thing is the same everywhere:** in the menu, the panel and the notice.
 - **A refusal always has its reason** (`refusal.*`), and a command that is not possible says why.
-- **A key of the keyboard** follows Age of Empires 4, and its button shows it. `Keys/KeyActions.cs` has them all. The first keys of a selected thing come from `Selections/Commands.cs`, and those of the building menu from `Build/BuildMenu.cs`. A new action needs the moments when it works, and a test finds two that collide.
+- **A key of the keyboard** follows Age of Empires 4, and its button shows it. `Keys/KeyActions.cs` has them all. The first keys of a selected thing come from `Selections/Commands.cs`, and those of the building menu from the cells of `Build/BuildMenu.cs`. All buildings of a cell share one key. A new action needs the moments when it works, and a test finds two that collide.
 - **Never write a key in a text or in the code.** The player can change it. A text names the action, such as `[Build]`, and the code asks `Texts.KeyOf` or `Keyboard` (in `src/Game/Shell`).

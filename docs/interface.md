@@ -13,13 +13,23 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 3. **Meter** (`Meter`). _How much of how much._ It has fixed columns: picture, bar, "!", numbers. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
 4. **Count.** _An amount or a price with no limit._ It is a picture and a number. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free job, a free bed or an empty hand. The name and the kin are in its tip.
-6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a meter. A lock means "always". No sign means that the city decides.
-7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A longer choice is a list.
+6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a meter. An anchor means "always". A lock means "not possible yet". No sign means that the city decides.
+7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A step that is not possible yet has a lock, takes no click, and says in its tip what is missing. A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
+
+## The menu of buildings
+
+It is a table, so it has two rows of steps: the types at its side and the stages at its top. `BuildMenu` and `OpenMenu` in `src/Play/Build` have its rules, and `CommandCard` draws it.
+
+- **Only this menu has tabs at its side** (`TypeTabs`). They are the paper tabs of a book: a drawn sign, the open one gold and a little farther out. The name of the open type is the title.
+- **No tab and no button ever moves.** A type with nothing in the open stage is pale, and an empty cell stays empty.
+- **Each corner of a button has one meaning** (`BuildingSlot`): what the building gives at the top left, why it must wait at the top right, whose it is at the bottom left, and its key at the bottom right.
+- **At the top right** stands a lock for a missing knowledge, or the picture of a material with "!". The green triangle marks the better building in the replace tool.
+- **The sign of what it gives** comes from the rules (`MenuSigns`): the good that its people make, or the sign of its role.
 
 ## The card of a building
 

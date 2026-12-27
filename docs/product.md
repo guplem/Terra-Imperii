@@ -110,7 +110,7 @@ A job has a target. The target is a place or another entity. [P]
 - Tools, weapons and goods are real objects in an inventory. Hands are limited: a citizen with a sword cannot carry a log. [P]
 - A citizen takes the tool of the job at the workplace, and leaves it there after work. [P]
 - Citizens take jobs on their own, or the player gives one. The player can fix a person in a job. Without that, the person can go to more important work. [P] (#322)
-- A job from the player lasts until food is short, or wood while nobody cuts any. Who took a job alone goes first. An order in a time of shortage counts for one day. A lock in the panel, or "Always work here" in the list of a long right click, keeps the person there always. In a workplace, a flag on a face means that the player chose this person, and a lock means that the person always stays. [A] (#322)
+- A job from the player lasts until food is short, or wood while nobody cuts any. Who took a job alone goes first. An order in a time of shortage counts for one day. An anchor in the panel, or "Always work here" in the list of a long right click, keeps the person there always. In a workplace, a flag on a face means that the player chose this person, and a lock means that the person always stays. [A] (#322)
 - The player can see what each person does, why, and where they go. Load, work, home and family are separate parts of the panel. [P] The game never invents a reason. [A] (#317)
 - The reason has its number, such as "The building site still needs 4 stones". When the rules are not sure, the panel shows no reason. Soft dots on the ground show the direction of the goal and not the exact way. The story of a life has its own page beside the mood. [A] (#317)
 - When the person whom the player leads dies, the message names the cause. [A] (#272)
@@ -146,18 +146,32 @@ A job has a target. The target is a place or another entity. [P]
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
 - Rome begins with three huts of mud and straw, an open shelter and a small field. The goods of the start pay for the first small buildings, and all else comes from the hands: straw, small stones and logs. A neighbor of the same people begins with the same. Each people has its own first goods. [A] (#340)
-- The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
 - The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
 - A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
 - The goals do not stop at a site that only waits. The clay pit, the mill, the oven and the first bread come directly after the first small buildings, and then the quarry. A people or a land with no clay begins with the quarry, or on a land to explore with the bread. While people build the quarry, the goals go on. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
-- There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
+- The materials have more than two steps. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A step is a name and never a gate. [A] (#340, #346, #352, #356)
 - The way is slow: the first brick house comes after about two hours, and iron after about three to four. [A] (#352, #356)
 - The first farm is a ploughed field with a chest or a small roof. Later farms are larger and have more land. [P] (#340)
 - A first temple can be of wood. A temple of stone takes time to earn. [P] (#346)
 - Better buildings hold more people, more goods or more work. The best ones wait for knowledge. [P] (#346, #352)
-- When several buildings do the same work, such as three homes, the menu has one button for them. [A] (#326)
+
+## The menu of buildings
+
+- The types are tabs with signs at the left side, like the paper tabs of a book. The stages of the city are at the top: village, town and city. Together they work like a table. [P] (#326)
+- Both are filters. The menu shows only the buildings of the open type and of the open stage. A building of another stage is not there, not even in gray. [P]
+- The types are essentials, food, materials, workshops, ways, community and military. [P]
+- The first type has what a city builds most. The menu opens there each time, and the stage stays as the player left it. Tab goes through the types and not through the stages. [P] A save keeps the stage. The key T changes it, and Shift with Tab or T goes back. [A]
+- Nearly each kind of building has something in each stage, but not always the same building. One simple building can become several special ones. [P] A building with no better version stays in the later stages. [A]
+- Each button has the sign of what the building gives in a corner. A building that is not possible yet looks locked, and the mouse over it says why. [P] The lock is only for this. A person who always works in one place has an anchor. [A]
+- Only one thing is gray: a building of this type and this stage that the city cannot build yet. A closed stage does not open with a click, and the mouse over it says what is missing. [P] Today all stages are open. [A] (#505)
+- The stages are for Rome. Other peoples can divide them in another way. [P] The village has what mud, straw and wood can make, and the simplest building of each work that the first year needs, such as the mill. In Egypt the village already has its store, well, farm and bakery. [A]
+- One job has one key in each stage, so the brick house has the key of the hut. A key that a player changed moves with its building. When it cannot stay, the start menu says it one time. [A]
+- A type with nothing in the open stage keeps its tab, but pale. So no tab ever moves. [A]
+- A building that the city learned from another people stands in its own type, with the flag of its people. [A]
+- The replace tool opens at the next better building for the same job, with a green sign on it. [A]
+- The bridge of wood stays beside the bridge of stone, because a small stream needs no arch. [A]
 
 ## Goods and tools
 
@@ -249,7 +263,7 @@ A job has a target. The target is a place or another entity. [P]
 - The top bar has the food in days, wood, stone, all other materials, the tools and, once a city has them, the arms. The mouse opens the goods of a group, with what came and went in the last day. A click there keeps a good in the bar, three at most, and the save remembers them. [A] (#325)
 - A good that is short takes the place of the picture of its group, with a warning. Food that is ready to eat is short when it is gone in half a day and the city has a place that makes it, a building material when all sites need more than the city can give, and wood when the homes have too little for the winter. [A] (#325)
 - A number in the top bar counts everything that the city has, also what people carry. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
-- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays, except when something urgent is short. A locked one always stays. [A]
+- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays, except when something urgent is short. One with an anchor always stays. [A]
 - A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. A clay pit stops at twice the clay of the largest building. These are automatic numbers. [A]
 - Each kind of work has one simple choice: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with. [A]
 - The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
