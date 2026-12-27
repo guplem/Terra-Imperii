@@ -222,14 +222,78 @@ public sealed class NeighborHomeTests
     {
         var setup = New(2);
         setup.Settle(1, 2);
-        setup.See(5, [4, 2], "one");
+        setup.See(5, [4, 2], GameChoices.Land(1));
         setup[GameSetup.HomeOf(0)] = Known;
         setup.Turn(Row(setup, 0), 1);
-        setup.See(5, [1, 2], "two");
+        setup.See(5, [1, 2], GameChoices.Land(2));
 
         // The first one lives on place 1 here. Place 4 was its home on the other land.
         setup.Turn(Row(setup, 0), 1);
         Assert.Equal(["2", "1"], Homes(setup));
+    }
+
+    // The tip names only the one that moves, so a neighbor whose first wish becomes free must stay.
+    [Fact]
+    public void A_known_neighbor_stays_when_another_one_leaves_a_better_place()
+    {
+        var land = LandPreview.Of(GameChoices.At("latium"));
+        for (ulong luck = 1; luck <= 40; luck++)
+        {
+            var setup = New(2);
+            void See() => setup.See(5, land.SeenOf(setup.Choose(1, luck).Neighbors), setup.Choose(1, luck));
+            setup.Settle(1, 1);
+            See();
+            setup[GameSetup.HomeOf(0)] = Known;
+            See();
+            var before = setup.Seen[0];
+            foreach (var number in Enumerable.Range(2, 4).Where(number => number != before))
+            {
+                setup.Settle(1, number);
+                See();
+                Assert.Equal([before, number], setup.Seen);
+            }
+
+            // The other one takes its place, and then goes away again. Chance gave the first one another place, and it stays there.
+            setup.Settle(1, before!.Value);
+            See();
+            var after = setup.Seen[0];
+            Assert.NotEqual(before, after);
+            setup.Settle(1, Enumerable.Range(1, 5).First(number => number != before && number != after));
+            See();
+            Assert.Equal(after, setup.Seen[0]);
+
+            // Another land has other places.
+            setup[GameSetup.Place] = "naples";
+            Assert.Equal(0, setup.Choose(1, luck).Neighbors[0].Place);
+        }
+    }
+
+    // Else two cards say the same place on the next land.
+    [Fact]
+    public void An_exchange_never_gives_the_number_of_a_neighbor_with_no_room_here()
+    {
+        foreach (var click in (int[])[1, 2])
+        {
+            foreach (var mover in (int[])[0, 1])
+            {
+                foreach (var first in (string[])["5", Known])
+                {
+                    var setup = New(4);
+                    foreach (var (neighbor, number) in (int[])[5, 4, 2, 1].Index())
+                    {
+                        setup.Settle(neighbor, number);
+                    }
+                    setup[GameSetup.HomeOf(0)] = first;
+                    setup.See(2, [2, 1]);
+                    setup.Settle(mover, click);
+                    setup.See(2, mover == 0 ? [click, 3 - click] : [3 - click, click]);
+                    setup.Settle(1 - mover, click);
+                    setup.See(5, []);
+                    var numbers = Homes(setup).Where(home => home != Known).ToArray();
+                    Assert.Equal(numbers.Distinct(), numbers);
+                }
+            }
+        }
     }
 
     [Fact]
