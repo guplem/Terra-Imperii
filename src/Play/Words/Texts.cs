@@ -64,12 +64,19 @@ public sealed partial class Texts
     /// <summary>The key of an action, as the player reads it.</summary>
     public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
 
-    /// <summary>The keys from the city to this building in the menu, such as "B, Tab, then W".</summary>
+    /// <summary>The way from the city to this building in the menu, such as "B, Food, Town, then Q".</summary>
     public string PathTo(BuildingType type) => PathTo(type, name => name);
 
-    // Each page of the menu is one more key.
-    private string PathTo(BuildingType type, Func<string, string> safe) =>
-        WithKeys(Find($"menu.path.{BuildMenu.PageWith(type)}")!, safe).Replace("{0}", safe(KeyOf(KeyActions.Of(type)!)), StringComparison.Ordinal);
+    // The menu opens at the first type, so the way does not name it. The stage is always the one that the player left.
+    private string PathTo(BuildingType type, Func<string, string> safe)
+    {
+        var tab = BuildMenu.CellOf(type)!.Type;
+        var stage = PeopleKinds.Of(People).Stages.FirstOrDefault(stage => stage.Buildings.Contains(type))?.Name ?? CityStage.Shared[0].Name;
+        return WithKeys(Find(tab == default ? "menu.path.first" : "menu.path")!, safe)
+            .Replace("{0}", safe(KeyOf(KeyActions.Of(type)!)), StringComparison.Ordinal)
+            .Replace("{1}", this[$"stage.{stage}"], StringComparison.Ordinal)
+            .Replace("{2}", this[$"menu.{tab}"], StringComparison.Ordinal);
+    }
 
     /// <summary>The name of a key, as the player reads it.</summary>
     public string NameOf(string key) => KeyNames.Shown(this, key, Printed);

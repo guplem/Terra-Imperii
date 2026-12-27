@@ -50,6 +50,9 @@ public sealed record SaveHeader
     /// <summary>The goods that the player keeps in the top bar, such as "Bread,Wool".</summary>
     public string Pins { get; init; } = "";
 
+    /// <summary>The stage that the menu of buildings shows. It is a number of <c>PeopleKind.Stages</c>.</summary>
+    public int MenuStage { get; init; }
+
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
@@ -73,6 +76,7 @@ public sealed record SaveHeader
         Wins = Wins ?? "",
         Wish = Wish ?? "",
         Pins = Pins ?? "",
+        MenuStage = Math.Max(0, MenuStage),
         Speed = Math.Clamp(Speed, 0, FastestSpeed),
     };
 

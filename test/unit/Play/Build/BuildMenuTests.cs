@@ -84,12 +84,12 @@ public sealed class BuildMenuTests
     public void The_sign_says_what_the_building_gives()
     {
         var world = Of();
-        CardItem Of(BuildingType type) => MenuSigns.Of(world, type);
-        Assert.Equal((Good.Wood, Good.Bread, Good.Water, Good.Grain), (Of(BuildingType.WoodCamp).Good, Of(BuildingType.Oven).Good, Of(BuildingType.Well).Good, Of(BuildingType.Farm).Good));
-        Assert.Equal((CardSign.Bed, CardSign.Knowledge, CardSign.Mood, CardSign.Store), (Of(BuildingType.Hut).Sign, Of(BuildingType.School).Sign, Of(BuildingType.Shrine).Sign, Of(BuildingType.Store).Sign));
+        CardItem Sign(BuildingType type) => MenuSigns.Of(world, type);
+        Assert.Equal((Good.Wood, Good.Bread, Good.Water, Good.Grain), (Sign(BuildingType.WoodCamp).Good, Sign(BuildingType.Oven).Good, Sign(BuildingType.Well).Good, Sign(BuildingType.Farm).Good));
+        Assert.Equal((CardSign.Bed, CardSign.Knowledge, CardSign.Mood, CardSign.Store), (Sign(BuildingType.Hut).Sign, Sign(BuildingType.School).Sign, Sign(BuildingType.Shrine).Sign, Sign(BuildingType.Store).Sign));
 
         // Nobody drinks from a canal.
-        Assert.Equal((Good.None, CardSign.Canal), (Of(BuildingType.Canal).Good, Of(BuildingType.Canal).Sign));
+        Assert.Equal((Good.None, CardSign.Canal), (Sign(BuildingType.Canal).Good, Sign(BuildingType.Canal).Sign));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class BuildMenuTests
         Assert.All((Civilization[])[Civilization.Rome, Civilization.Egypt], people =>
         {
             var cells = all.Where(design => design.People != people).Select(BuildMenu.CellOf).ToArray();
-            Assert.DoesNotContain(null, cells);
+            Assert.All(cells, Assert.NotNull);
             Assert.Equal(cells.Length, cells.Distinct().Count());
         });
     }

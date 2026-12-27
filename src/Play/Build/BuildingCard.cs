@@ -39,6 +39,13 @@ public enum CardSign : byte
     Bed,
     Mood,
     Knowledge,
+
+    // Only on the buttons of the menu, for what a building with no good gives.
+    Store,
+    Road,
+    Bridge,
+    Canal,
+    Animals,
 }
 
 /// <summary>A few words of the card with the sign before them.</summary>

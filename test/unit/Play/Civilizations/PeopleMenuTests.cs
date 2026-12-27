@@ -23,18 +23,6 @@ public sealed class PeopleMenuTests
 
     private World World => _town.World;
 
-    [Fact]
-    public void The_menu_leaves_out_what_the_people_never_build_and_the_keys_stay()
-    {
-        var pages = Enumerable.Range(0, BuildMenu.Pages.Count).Select(page => BuildMenu.PageOf(World, page)).ToArray();
-        Assert.Equal(MaizePeople.Kind.Buildings, pages.SelectMany(page => page.Entries).Select(entry => entry.Design.Type).Order());
-        Assert.Equal((null, BuildingType.Market), (pages[1].Of('Z')?.Type, pages[2].Of('E')?.Type));
-        var town = new SmallTown(8);
-        town.Deposit(1, 100, Good.Clay);
-        var roman = town.World;
-        Assert.Equal(BuildMenu.Pages.Take(3).Select(page => page.Entries), Enumerable.Range(0, 3).Select(page => BuildMenu.PageOf(roman, page).Entries));
-    }
-
     // The menu shows these in a pale color, with one line about the red ground.
     [Fact]
     public void An_oven_waits_for_the_first_clay_and_never_for_stone()
@@ -59,22 +47,12 @@ public sealed class PeopleMenuTests
     {
         var world = new SmallTown().World;
         BuildingType[] closed = [BuildingType.Oven, BuildingType.Potter, BuildingType.ClayPit];
-        Assert.Empty(BuildMenu.Pages.Index().SelectMany(page => BuildMenu.PageOf(world, page.Index).Entries).Select(entry => entry.Design.Type).Intersect(closed));
-        Assert.Contains(BuildMenu.PageOf(world, BuildMenu.PageWith(BuildingType.Bakery)).Entries, entry => entry.Design.Type == BuildingType.Bakery);
+        Assert.Empty(BuildMenu.All(world).Select(design => design.Type).Intersect(closed));
         var steps = Goals.Steps(world);
         Assert.Empty(steps.SelectMany(goal => goal.Types).Intersect(closed));
         Assert.Contains("Bakery", steps.Select(goal => goal.Name));
         Assert.DoesNotContain("ClayPit", steps.Select(goal => goal.Name));
         Assert.Equal(BuildingType.Bakery, BuildMenu.First(world, Role.Kitchen));
-    }
-
-    [Fact]
-    public void The_menu_has_no_empty_page()
-    {
-        Assert.Equal((1, 2, 0), (BuildMenu.Next(World, 1), BuildMenu.Next(World, 2), BuildMenu.Next(World, 3)));
-        var other = new SmallTown(8).World;
-        Culture.Settle(other, MaizePeople.GrainEaters);
-        Assert.Equal((0, 1, 0), (BuildMenu.Next(other, 0), BuildMenu.Next(other, 1), BuildMenu.Next(other, 2)));
     }
 
     [Fact]
@@ -107,7 +85,7 @@ public sealed class PeopleMenuTests
         roman.Deposit(1, 100, Good.Clay);
         Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
         var english = Texts.Load("en");
-        Assert.Equal("Your city needs this too: Market (B, twice Tab, then E).", Goals.Words(World, english, 2));
+        Assert.Equal("Your city needs this too: Market (B, Community, Town, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
         Assert.False(Goals.IsDone(World, 2));
         _town.Building(BuildingType.Market, 20, 20);
