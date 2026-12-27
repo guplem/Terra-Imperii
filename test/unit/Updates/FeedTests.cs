@@ -88,6 +88,17 @@ public sealed class FeedTests : IDisposable
     }
 
     [Fact]
+    public async Task A_release_with_no_files_for_this_system_changes_nothing()
+    {
+        Publish("0.2.0");
+        _server.Files["/latest"] = Encoding.UTF8.GetBytes(
+            Encoding.UTF8.GetString(_server.Files["/latest"]).Replace(ReleaseFeed.AssetName, "terra-imperii-other.zip", StringComparison.Ordinal));
+        Assert.Null(await Install("0.1.0"));
+        Assert.Equal(["/latest"], _server.Asked);
+        Assert.False(Directory.Exists(Path.Combine(_root, "versions", "0.2.0")));
+    }
+
+    [Fact]
     public async Task An_update_that_waits_for_the_next_start_is_not_downloaded_again()
     {
         Publish("0.2.0");
