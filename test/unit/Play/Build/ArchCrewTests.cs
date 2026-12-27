@@ -176,21 +176,17 @@ public sealed class ArchCrewTests
         Run(crew, _ => { });
     }
 
-    [Fact]
-    public void Four_people_need_the_time_of_the_rules()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(10)]
+    [InlineData(16)]
+    public void Four_people_need_the_time_of_the_rules(int length)
     {
-        // `BuildingKinds` has the work for this time. If the screen needs another one, people run or creep.
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var seconds = string.Join(' ', ((int[])[5, 8, 10, 13, 16]).Select(length =>
-        {
-            var start = watch.ElapsedMilliseconds;
-            var crew = Crew(4, length);
-            var made = watch.ElapsedMilliseconds;
-            var left = crew.SecondsLeft();
-            return $"{length}: {left:0} s, {crew.Plan.Jobs.Count} jobs, {crew.Items.Count} items, {made - start} ms + {watch.ElapsedMilliseconds - made} ms;";
-        }));
-        var down = Crew(4, 10, true).SecondsLeft();
-        var parts = string.Join('\n', Crew(4, 10).Plan.Jobs.GroupBy(job => $"{job.Items[0].Part} {(job.IsLoad ? "haul" : "")}").Select(group => $"{group.Key}: {group.Count()} x {group.Average(job => job.Seconds):0.0} = {group.Sum(job => job.Seconds):0}"));
-        Assert.Fail(parts + seconds + $" one {Crew(1, 10).SecondsLeft():0} down {down:0}");
+        // Four builders do so much work in a second. If the screen needs another time, people run or creep.
+        const float work = 3_330;
+        var kind = new Building(BuildingType.StoneBridge, 10, 10, 1).Kind;
+        var seconds = kind.Work * length / work;
+        Assert.InRange(Crew(4, length).SecondsLeft() / seconds, 0.85f, 1.15f);
+        Assert.InRange(Crew(4, length, true).SecondsLeft() / (seconds * kind.Down / 1_000), 0.8f, 1.2f);
     }
 }

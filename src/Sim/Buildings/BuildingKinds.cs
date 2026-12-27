@@ -353,14 +353,16 @@ public static class BuildingKinds
             Gathers = Good.Meat,
             OutputLimit = 20, // Two deer.
         },
-        // StoneBridge: the wood holds each new arch, so it comes back at the end. `DeckCrew` needs this time for its stones.
-        new(2, 1, Amounts.Of((Good.Wood, 1), (Good.Stone, 4)), 150_000, 0)
+        // StoneBridge: the wood holds each new arch, so it comes back at the end. Four builders need two days
+        // for a river of 16 m. This is the time in which `DeckCrew` can lay each stone.
+        new(2, 1, Amounts.Of((Good.Wood, 1), (Good.Stone, 4)), 380_000, 0)
         {
             Role = Role.Bridge,
             Stage = 4,
             Open = true,
             Deck = new(12, 2, 45, 700, true) { Style = DeckStyle.Arches },
             GivesBack = Amounts.Of((Good.Wood, 1)),
+            Down = 1_500,
         },
     ];
 

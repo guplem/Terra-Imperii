@@ -31,6 +31,9 @@ public abstract class DeckPlan
     public virtual bool IsLoose(DeckItem item) => false;
 
     /// <summary>The far end of the floor that can carry people, in metres.</summary>
+    /// <summary>The floor is so much lower here until its last part lies.</summary>
+    public virtual float Missing(float along, Func<DeckItem, bool> isPlaced) => 0;
+
     public abstract float FloorTo(Func<DeckItem, bool> isPlaced, Func<DeckItem, DeckPose?> poseOf);
 
     /// <summary>The places where somebody can wait and is in nobody's way, the best one first.</summary>

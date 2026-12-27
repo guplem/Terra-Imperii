@@ -76,7 +76,7 @@ public static class ArchStones
         };
     }
 
-    /// <summary>The number of the stone at a place of the model, or -1.</summary>
+    /// <summary>The number of the stone at a place of the model. A thing of one piece has the number 0.</summary>
     /// <param name="part">The part of the piece.</param>
     /// <param name="middle">The middle of the stone in the piece of the model.</param>
     public static int NumberAt(DeckPart part, Vector3 middle)
@@ -113,8 +113,10 @@ public static class ArchStones
                 return (side * 20) + (y > 0.61f ? 12 + (int)(z / 1.34f) : ((y > 0.32f ? 1 : 0) * 6) + (int)z);
             case DeckPart.Head:
                 return (side * 3) + (y < 0.1f ? 0 : y < 0.85f ? 1 : 2);
+            case DeckPart.Stage:
+                return y < 0.12f ? (z < ArchPlan.StageLength / 2 ? 0 : 4) + (x < -0.5f ? 0 : x < 0 ? 1 : x < 0.5f ? 2 : 3) : 8 + (int)(z * 6 / ArchPlan.StageLength);
             default:
-                return -1;
+                return 0;
         }
     }
 

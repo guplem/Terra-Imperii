@@ -11,9 +11,8 @@ namespace Terra.Play.Build;
 public sealed partial class ArchPlan : DeckPlan
 {
     /// <summary>The boards of the builders lie so high over the floor.</summary>
-    public const float StageHigh = 0.1f + StageThick;
+    public const float StageHigh = 0.2f;
 
-    private const float StageThick = 0.2f;
     private const float Arm = 0.55f;
     private const float Stand = 0.62f;
     private const float Fall = 2; // Metres in a second on a rope.
@@ -88,6 +87,20 @@ public sealed partial class ArchPlan : DeckPlan
             }
         }
         return StageOf(poseOf) is { } stage ? Math.Max(floor, stage.To) : floor;
+    }
+
+    public override float Missing(float along, Func<DeckItem, bool> isPlaced)
+    {
+        var span = 0;
+        while (span < _work.Spans - 1 && along >= _work.Ends[span + 1])
+        {
+            span++;
+        }
+        var (from, to) = (_work.Ends[span], _work.Ends[span + 1]);
+        var share = Math.Clamp((along - from) / (to - from), 0, 0.999f);
+        var cells = _parts[(DeckPart.Fill, span)].Length;
+        var row = (int)((_work.IsLast(span) ? 1 - share : share) * cells);
+        return isPlaced(new(DeckPart.Paving, span, (row * 5) + 2)) ? 0 : 0.09f;
     }
 
     // On the logs, the middle is free: the stones go down beside them.

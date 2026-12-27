@@ -80,7 +80,7 @@ public sealed class StoneBridgeTests
         var kind = town.World.Get<Building>(bridge).Kind;
         town.Person(24, 22);
         town.Order(new Terra.Sim.Orders.Demolish(bridge.Id));
-        town.Until(() => !town.World.Has<Building>(bridge), 40_000);
+        town.Until(() => !town.World.Has<Building>(bridge), 100_000);
         Assert.Equal((0, kind.Cost[Good.Stone] / 2), (town.Total(Good.Wood), town.Total(Good.Stone)));
     }
 

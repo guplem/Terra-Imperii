@@ -21,17 +21,17 @@ public sealed partial class ArchPlan
     private static readonly DeckItem[] StageItems = [.. Enumerable.Range(0, Logs + Boards).Select(StageLog)];
 
     // Four logs lie side by side, and four more go on from their ends. Six groups of boards lie on them.
-    private static DeckPose StagePose(int number, float front, float high = 0.1f)
+    private static DeckPose StagePose(int number, float front)
     {
         var tail = front - StageLength;
         if (number < Logs)
         {
             var x = (number % 4) switch { 0 => -0.8f, 1 => -0.27f, 2 => 0.27f, _ => 0.8f };
             var from = tail + (number / 4 * StageLength / 2);
-            return new(new(x, high, from), new(x, high, from + (StageLength / 2)));
+            return new(new(x, 0, from), new(x, 0, from + (StageLength / 2)));
         }
         var (at, size) = (tail + ((number - Logs) * StageLength / Boards), StageLength / Boards);
-        return new(new(0, high, at), new(0, high, at + size));
+        return new(new(0, 0, at), new(0, 0, at + size));
     }
 
     // From the wood on the bank. The boards of a group lie on the shoulder as one.
@@ -120,12 +120,13 @@ public sealed partial class ArchPlan
         return [.. jobs];
     }
 
-    private static DeckPose Frame(Vector3 at) => new(at, at + Vector3.UnitZ);
+    // All arches of one bridge have the same length.
+    private DeckPose Frame(Vector3 at) => new(at, at + new Vector3(0, 0, _work.Ends[2] - _work.Ends[1]));
 
     private float MiddleOf(int span) => (_work.Ends[span] + _work.Ends[span + 1]) / 2;
 
     // It rides on the shoulder, with its foot over the head of the others.
-    private static DeckPose OnShoulder(Vector2 feet, float half) => Frame(new(feet.X, 1.9f - ArchStones.Spring, feet.Y - half));
+    private DeckPose OnShoulder(Vector2 feet, float half) => Frame(new(feet.X, 1.9f - ArchStones.Spring, feet.Y - half));
 
     private DeckJob BringFrame(DeckItem frame, int side)
     {
@@ -172,7 +173,7 @@ public sealed partial class ArchPlan
         return job;
     }
 
-    private static void ComeIn(DeckJob job, int way, Vector3 at)
+    private void ComeIn(DeckJob job, int way, Vector3 at)
     {
         job.Do(1.4f, DeckHands.Lower, new(way, 0), Frame(new(way * FrameOut, -0.15f, at.Z)));
         job.Do(1.4f, DeckHands.Lower, new(way, 0), Frame(at with { Y = -0.15f }));
