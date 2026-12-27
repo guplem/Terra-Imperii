@@ -2,7 +2,6 @@ using Godot;
 using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Shell;
-using Terra.Play.Cities;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
@@ -14,18 +13,6 @@ namespace Terra.Game.Saves;
 /// <summary>The large map on the page of a new game: the land drawn on papyrus, and a mark where each city starts.</summary>
 internal sealed partial class LandMap : PanelContainer
 {
-    // The names of the cities.
-    private const int Letters = 21;
-    private const int Outline = 4;
-
-    // The pixels of a mark, for a large screen, and its side on the page.
-    private const int MarkPixels = 192;
-    private const float MarkSide = 44;
-
-    // The flag on the mark: the top of its pole over the foot, and its cloth. It is a little larger than the drawn one.
-    private const float PoleTop = 35;
-    private static readonly Vector2 Cloth = new(18, 11);
-
     // A player who types a number does not want a land for each digit.
     private const double Patience = 0.3;
 
@@ -36,14 +23,11 @@ internal sealed partial class LandMap : PanelContainer
     // Null is a land that failed, or a sheet that nobody made.
     private readonly Dictionary<Key, LandPreview?> _lands = [];
     private readonly Dictionary<(Key Land, MapStyle Style), Sheets?> _sheets = [];
-    private readonly Dictionary<(Color Color, MapStyle Style), Texture2D?> _markPictures = [];
     private readonly TextureRect _before = Sheet();
     private readonly TextureRect _picture = Sheet();
     private readonly ShaderMaterial _coverBefore = Cover();
     private readonly ShaderMaterial _cover = Cover();
     private readonly RegionView _region;
-    private readonly Control _marks;
-    private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
     private (Key Land, MapStyle Style)? _shown;
     private Key _wanted;
@@ -61,19 +45,18 @@ internal sealed partial class LandMap : PanelContainer
     /// <param name="wish">The choices of this moment.</param>
     public LandMap(float side, Texts texts, Func<GameChoices> wish)
     {
-        (_texts, _wish) = (texts, wish);
+        _wish = wish;
         CustomMinimumSize = new(side, side);
 
         // The sheet has its own worn edge and its shadow, so it needs no frame.
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
-        _marks = Style.Quiet(new Control());
-        _marks.Draw += DrawMarks;
+        Marks = new(texts, () => Now, wish);
         _region = new(texts);
         (_before.Material, _picture.Material) = (_coverBefore, _cover);
         AddChild(_before);
         AddChild(_picture);
         AddChild(_region);
-        AddChild(_marks);
+        AddChild(Marks);
     }
 
     /// <summary>The place that the player sees clearly. Null while the sheet changes.</summary>
@@ -94,22 +77,24 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>Another land that gets its picture when nothing else waits. Its card in the list shows it.</summary>
     public Func<GameChoices>? Later { get; init; }
 
-    /// <summary>The color of the first city.</summary>
-    public Color Mine
-    {
-        get;
-        set
-        {
-            field = value;
-            _marks.QueueRedraw();
-        }
-    }
-
     /// <summary>How the people of the first city draw a map.</summary>
-    public MapStyle Hand { get; set; }
+    public MapStyle Hand
+    {
+        get => Marks.Hand;
+        set => Marks.Hand = value;
+    }
 
     /// <summary>How many other cities the land of this moment has room for, or null until the land is ready.</summary>
     public int? Room => Now?.Neighbors.Count;
+
+    /// <summary>The number of the place where the map shows each neighbor. It is null for a secret one.</summary>
+    public IReadOnlyList<int?> Seen => Now?.SeenOf(_wish().Neighbors) ?? [];
+
+    /// <summary>For a robot: the number that the player chose for each neighbor, or 0.</summary>
+    public IEnumerable<int> Chosen => _wish().Neighbors.Select(neighbor => neighbor.Place);
+
+    /// <summary>The marks of the cities and the numbers of the places.</summary>
+    public LandMarks Marks { get; }
 
     /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
     public IReadOnlyList<LandFact> Facts => Now?.Facts ?? [];
@@ -136,8 +121,11 @@ internal sealed partial class LandMap : PanelContainer
         {
             _before.Texture = null;
         }
-        var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && Enumerable.Range(0, wish.Neighbors.Count).All(other => MarkOf(new(CityFlag.Of(other).Cloth)) is not null);
-        _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
+        var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && Marks.IsReady(wish.Neighbors.Count);
+        Marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(Marks.Modulate.A, 1, step) : 0);
+
+        // Nobody can click on a number that is not in sight.
+        Marks.Visible = Marks.Modulate.A > 0;
 
         _region.Follow(wish.Place.Length > 0 ? _shown?.Land.Place ?? "" : "", _shown?.Style ?? Hand, step);
 
@@ -156,10 +144,10 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>A neighbor came or went, or the player chose another view.</summary>
+    /// <summary>A neighbor came, went or moved, or the player chose another view.</summary>
     public void Refresh()
     {
-        _marks.QueueRedraw();
+        Marks.Arrange();
         CoverUnknown();
     }
 
@@ -202,11 +190,11 @@ internal sealed partial class LandMap : PanelContainer
             }
         }
         // The marks stay when only the style is another one.
-        _marks.Modulate = _shown?.Land == key.Land ? _marks.Modulate : Colors.Transparent;
+        Marks.Modulate = _shown?.Land == key.Land ? Marks.Modulate : Colors.Transparent;
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
         LandSheet.Keep(key.Land.Place, key.Land.Number, key.Land.Scale, key.Style, texture);
         CoverUnknown();
-        _marks.QueueRedraw();
+        Marks.Arrange();
     }
 
     // A real place has its sheets in the game already, so only its cities wait for the land.
@@ -273,88 +261,7 @@ internal sealed partial class LandMap : PanelContainer
             _sheets[(key, style)] = sheets;
         }
         _lands[key] = land;
-        _marks.QueueRedraw();
-    }
-
-    private void DrawMarks()
-    {
-        if (Now is not { } land)
-        {
-            return;
-        }
-        var side = _marks.Size.X;
-        var paper = new Color(LandDrawing.PaperOf(Hand));
-        var wish = _wish();
-
-        // The flags of several neighbors are the ones of their rows. So many names would only hide the land.
-        var isOne = wish.Neighbors.Count == 1;
-        List<(Spot Spot, CityFlag Flag, string Name)> cities =
-        [
-            (land.Mine, CityFlag.Ours(Mine.ToHtml(false)), _texts["setup.people"]),
-            .. land.Neighbors.Select((spot, place) => (spot, CityFlag.Of(place), isOne ? _texts["setup.neighbor"] : "")),
-        ];
-
-        // The mark of the player also leaves room for the neighbors that are not there, so it never moves when one comes.
-        var places = MarkPlaces.Of(
-            [.. cities.Select(city => (city.Spot.East * side, city.Spot.South * side, city.Name.Length == 0 ? 0 : Math.Ceiling((double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X) + (2 * Outline)))],
-            side,
-            land.Drawing.Room);
-        // Our people do not know yet where the others live, so only absolute vision shows it.
-        var shown = cities.Zip(places).Take(1 + (wish.Vision.IsAbsolute ? wish.Neighbors.Count : 0)).ToArray();
-        foreach (var (city, place) in shown)
-        {
-            if (place.IsBeside)
-            {
-                DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), place, new(city.Flag.Cloth), paper);
-            }
-        }
-        foreach (var (city, place) in shown)
-        {
-            if (MarkOf(new(city.Flag.Cloth)) is not { } mark)
-            {
-                continue;
-            }
-            _marks.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
-            // The figure of the flag too, because the color alone does not tell the neighbors apart for everybody.
-            FlagSign.DrawCloth(_marks, new((float)place.X, (float)place.Y - PoleTop), Cloth, city.Flag, 1.2f, Style.Ink);
-            var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
-            _marks.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
-            _marks.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
-        }
-    }
-
-    // A dot on the true place, and a fine line from there to the mark.
-    private void DrawWay(Vector2 from, MarkPlace place, Color color, Color paper)
-    {
-        // The mark comes later, so it covers the end of the line.
-        var to = new Vector2((float)place.X, (float)(place.Mark.Top + place.Mark.Bottom) / 2);
-        var dot = (float)MarkPlaces.Dot;
-        _marks.DrawLine(from, to, paper, 3.5f, true);
-        _marks.DrawLine(from, to, Style.Ink, 1.3f, true);
-        _marks.DrawCircle(from, dot + 1.5f, paper, true, -1, true);
-        _marks.DrawCircle(from, dot, Style.Ink, true, -1, true);
-        _marks.DrawCircle(from, dot - 1.2f, color, true, -1, true);
-    }
-
-    // Null until another thread has drawn it. The marks and the names wait for each other.
-    private Texture2D? MarkOf(Color color)
-    {
-        if (!_markPictures.TryGetValue((color, Hand), out var mark))
-        {
-            _markPictures[(color, Hand)] = null;
-            _ = DrawMark(color, Hand);
-        }
-        return mark;
-    }
-
-    private async Task DrawMark(Color color, MapStyle style)
-    {
-        var image = await Closing.Work(() => Smooth(ImageOf(CityMark.Draw(MarkPixels, color.ToHtml(false), style))));
-        if (IsInstanceValid(this) && IsInsideTree())
-        {
-            _markPictures[(color, style)] = TextureOf(image);
-            _marks.QueueRedraw();
-        }
+        Marks.Arrange();
     }
 
     /// <summary>The picture of a WebP file with its smaller copies, or null for no file.</summary>
@@ -371,7 +278,7 @@ internal sealed partial class LandMap : PanelContainer
         (int)Math.Sqrt(pixels.Length / 4) is var side ? Image.CreateFromData(side, side, false, Image.Format.Rgba8, pixels) : new();
 
     // Without the smaller copies, a coast shows steps on a small screen.
-    private static Image Smooth(Image image)
+    public static Image Smooth(Image image)
     {
         image.GenerateMipmaps();
         return image;

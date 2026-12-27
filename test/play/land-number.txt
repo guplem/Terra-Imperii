@@ -18,3 +18,5 @@ reload
 expect menu:0
 expect place:none
 expect land:4711
+# A game that closes in the first moment of a city can crash.
+wait 5

@@ -42,6 +42,7 @@ internal sealed partial class CityCards : VBoxContainer
             card.Changed += () => Changed?.Invoke();
             card.Removed += () => Remove(place);
             card.Opened += () => Grew?.Invoke(card);
+            card.Folded += Join;
             AddChild(card);
         }
         _mine.Changed += () => Changed?.Invoke();
@@ -82,12 +83,39 @@ internal sealed partial class CityCards : VBoxContainer
         _full.Text = _setup.WhyFull(room, _texts);
         (_add.Visible, _full.Visible) = (_full.Text.Length == 0, _full.Text.Length > 0);
 
+        Join();
+
         // The land can become ready while the keyboard is on a part that goes away. The next part is never a cross while
         // another one is there, because a player who still presses Enter would lose a neighbor.
         if (held is not null && IsAncestorOf(held) && !held.IsVisibleInTree())
         {
             var last = _neighbors.TakeWhile(card => !card.IsAncestorOf(held)).LastOrDefault(card => card.Visible && card.HasRoom);
             (last?.Holder ?? Holder)?.GrabFocus(!MenuLayer.IsByKey);
+        }
+    }
+
+    // By itself, the engine looks for the nearest part and jumps over a short row at the right side.
+    private void Join()
+    {
+        if (!IsInsideTree())
+        {
+            return;
+        }
+        var lines = _neighbors.Prepend(_mine).Where(card => card.Visible).SelectMany(card => card.Lines).ToList();
+        if ((_add.Visible ? _add : Beyond) is { } below)
+        {
+            lines.Add(([below], below));
+        }
+        foreach (var (upper, lower) in lines.Zip(lines.Skip(1)))
+        {
+            foreach (var part in upper.Parts)
+            {
+                part.FocusNeighborBottom = lower.Holder.GetPath();
+            }
+            foreach (var part in lower.Parts)
+            {
+                part.FocusNeighborTop = upper.Holder.GetPath();
+            }
         }
     }
 

@@ -79,8 +79,11 @@ internal sealed partial class SetupRow : HBoxContainer
     /// <summary>The part that the keyboard can reach, or null when there is nothing to choose.</summary>
     public Control? Holder => _option ?? _steps.FirstOrDefault(step => step.IsActive) ?? _steps.FirstOrDefault();
 
+    /// <summary>All parts that the keyboard can reach.</summary>
+    public IReadOnlyList<Control> Parts => _option is { } option ? [option] : _steps;
+
     /// <summary>For a robot: `neighbors=3`.</summary>
-    public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
+    public bool Shows(string option) => option == $"{_choice.Key}={_setup.Now(_choice)}";
 
     /// <summary>Shows the option of this moment.</summary>
     public void Refresh()

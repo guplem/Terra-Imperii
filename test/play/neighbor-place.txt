@@ -1,0 +1,39 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# The player sends neighbor 2 to place 3 with a click on the map. Neighbor 1 stays a secret, and its city stands on another place.
+click menu.new
+wait 1
+expect chosen:new
+key Down
+expect chosen:latium
+until on-map:secret 30
+expect option:neighbor-home=unknown
+click menu.neighbors.add
+wait 0.5
+expect on-map:secret,secret
+
+# Unknown, known, and then the first number. Now the numbers stand on the map.
+click menu.setup.neighbor2-home.next
+expect option:neighbor2-home=known
+click menu.setup.neighbor2-home.next
+expect on-map:secret,1
+click menu.place.3
+expect option:neighbor2-home=3
+expect on-map:secret,3
+shot neighbor-place.png
+click menu.begin
+reload
+expect menu:0
+expect place:latium
+expect lives-on:2=3
+
+# The next page remembers no number, because another land has other places.
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect option:neighbors=2
+expect option:neighbor2-home=unknown
+until on-map:secret,secret 30
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

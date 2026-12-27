@@ -13,7 +13,7 @@ using Terra.Sim.Terrain;
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place=", "--neighbors="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place=", "--neighbors=", "--land="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -32,6 +32,7 @@ try
         "league" => PlayLeague(),
         "robot" => AgainstRobot(),
         "skills" => Skills(),
+        "places" => Places(),
         _ => Compare(),
     };
 }
@@ -85,6 +86,15 @@ int Skills()
         Console.WriteLine(Verdict(skills[i], skills[i - 1], score));
     }
     return 0;
+}
+
+// As a new game begins, with fog. A real place, all of them, or new lands of a size.
+int Places()
+{
+    var choices = Choices() with { Vision = Option("vision") is null ? new(IsMapKnown: true, HasFog: true) : Sight() };
+    var scale = Option("land");
+    string[] maps = scale is not null ? [] : choices.Place.Length > 0 ? [choices.Place] : [.. NewGame.Maps];
+    return PlaceTour.Print(maps, Lands(1, 2), Number("years", 3), choices with { Place = "", Scale = scale is null ? LandScale.Small : Enum.Parse<LandScale>(scale, true) }) ? 0 : 1;
 }
 
 int Quick()

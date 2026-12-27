@@ -19,6 +19,11 @@ public sealed class MapRoom
 
     private readonly byte[] _places = new byte[Side * Side];
 
+    // What lies on the map and is no secret of the land, such as the small map of the region.
+    private readonly List<Box> _kept = [];
+
+    private MapRoom(byte[] places) => _places = places;
+
     internal MapRoom(LandChart chart)
     {
         var frame = new MapFrame(1000, false);
@@ -34,9 +39,31 @@ public sealed class MapRoom
         }
     }
 
+    /// <summary>
+    /// The same room for a player who sees only a part of the land. A mark that made room for the rest would tell what is
+    /// there.
+    /// </summary>
+    public MapRoom For(KnownPaper known)
+    {
+        if (known.Radius < 0)
+        {
+            return this;
+        }
+        var places = new byte[_places.Length];
+        for (var at = 0; at < places.Length; at++)
+        {
+            var (x, y) = ((((at % Side) + 0.5) / Side) - known.Middle.East, (((at / Side) + 0.5) / Side) - known.Middle.South);
+            places[at] = Math.Sqrt((x * x) + (y * y)) <= known.Radius ? _places[at] : (byte)0;
+        }
+        var room = new MapRoom(places);
+        _kept.ForEach(room.Keep);
+        return room;
+    }
+
     /// <summary>No mark may cover this box from now on.</summary>
     internal void Keep(Box box)
     {
+        _kept.Add(box);
         for (var at = 0; at < _places.Length; at++)
         {
             var (x, y) = ((at % Side) / (double)Side, (at / Side) / (double)Side);
