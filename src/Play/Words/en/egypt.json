@@ -31,5 +31,13 @@
   "chest.help@Egypt": "The city pays its people with measures of grain from this chest. What families buy brings them back.",
   "home.no-shop.help@Egypt": "No place that sells is within {0} m. This home gets plain food and firewood for nothing, and its measures do not come back to the chest.",
   "till.title@Egypt": "The measures of yesterday",
+  "budget.struck@Egypt": "New measures in the last year: {0}. The city adds them when families come. They are no income.",
+  "budget.year@Egypt": "In a year: {0} of {1} families have grain left, and the chest has about {2}.",
+  "budget.families@Egypt": "In a year, {0} of {1} families have grain left in the evening",
+  "ring.help@Egypt": "The grain goes around. A thin arrow shows where little of it passes.",
+  "budget.chart@Egypt": "Measures at the end of each day",
+  "budget.steady.help@Egypt": "About as much grain comes back as goes out.",
+  "budget.grows.help@Egypt": "More grain comes back than goes out. You can lower a price, pay more or hold a feast.",
+  "refusal.NotEnoughCoins@Egypt": "The chest has too little grain",
   "why.Sell@Egypt": "Families want food and wood, and their grain goes back to the chest"
 }

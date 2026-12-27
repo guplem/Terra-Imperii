@@ -25,7 +25,7 @@ public sealed record CoinCount(string Coins, string Day, string More);
 public static class CoinWords
 {
     /// <summary>The words of the coins belong to the people of the city: coins in Rome, and measures of grain in Egypt.</summary>
-    private static Texts Own(World world, Texts texts) => texts.In(Sim.Civilizations.Culture.Of(world, Ownership.FirstCity));
+    internal static Texts Own(World world, Texts texts) => texts.In(Sim.Civilizations.Culture.Of(world, Ownership.FirstCity));
 
     /// <summary>A log of a near forest costs less than this.</summary>
     private const int DearLog = 6;
@@ -78,7 +78,7 @@ public static class CoinWords
 
     /// <summary>A warning before the click, when the work costs more than the chest has. It is null when all is well.</summary>
     public static string? TooDear(World world, Texts texts, CostEstimate? cost) =>
-        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is not null && Now(world, cost) > chest.Coins
+        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is not null && Cost(world, cost) > chest.Coins
             ? texts["coins.too-dear", Name(world, texts, chest.Coins)] : null;
 
     /// <summary>What a site cost until now and what is still to go, or the true cost of a ready building, as a number and as words. Both are empty when nobody paid for it.</summary>
@@ -97,7 +97,7 @@ public static class CoinWords
         {
             return ($"{Whole(paid)}", texts[world.Has<Site>(place) ? "coins.paid" : "coins.took", Name(world, texts, paid)]);
         }
-        var still = Whole(Now(world, left, world.Has<FirstSite>(place)));
+        var still = Whole(Cost(world, left, world.Has<FirstSite>(place)));
         return ($"{Whole(paid)} + {still}", texts["coins.site", Name(world, texts, paid), still]);
     }
 
@@ -108,12 +108,12 @@ public static class CoinWords
         {
             return line;
         }
-        var more = texts[isLeast ? "coins.from" : "coins.about", Name(world, texts, Now(world, cost))];
-        return line with { Coins = isLeast ? texts["work.from", Whole(Now(world, cost))] : $"{Whole(Now(world, cost))}", CoinsMore = more, Name = $"{line.Name}. {more}" };
+        var more = texts[isLeast ? "coins.from" : "coins.about", Name(world, texts, Cost(world, cost))];
+        return line with { Coins = isLeast ? texts["work.from", Whole(Cost(world, cost))] : $"{Whole(Cost(world, cost))}", CoinsMore = more, Name = $"{line.Name}. {more}" };
     }
 
-    // While the chest is nearly empty, the work costs less too. A site pays the better pay only once.
-    private static long Now(World world, CostEstimate cost, bool isFirst = false) =>
+    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too. A site pays the better pay only once.</summary>
+    internal static long Cost(World world, CostEstimate cost, bool isFirst = false) =>
         CoinRules.PayFor(cost, isFirst || CoinRules.BudgetOf(world).First == WorkPart.Build) * CoinRules.PayPercent(world) / 100;
 
     /// <summary>A home shows so many purses. Its other families show theirs at their people.</summary>

@@ -31,5 +31,13 @@
   "chest.help@Egypt": "La ciudad paga a su gente con medidas de grano de este cofre. Lo que compran las familias las devuelve.",
   "home.no-shop.help@Egypt": "Ningún lugar que venda está a menos de {0} m. Esta casa recibe gratis comida sencilla y leña, y sus medidas no vuelven al cofre.",
   "till.title@Egypt": "Las medidas de ayer",
+  "budget.struck@Egypt": "Medidas nuevas en el último año: {0}. La ciudad las añade cuando llegan familias. No son ingresos.",
+  "budget.year@Egypt": "En un año: a {0} de {1} familias les queda grano, y el cofre tiene unas {2}.",
+  "budget.families@Egypt": "En un año, a {0} de {1} familias les queda grano por la noche",
+  "ring.help@Egypt": "El grano da vueltas. Una flecha fina muestra por dónde pasa poco.",
+  "budget.chart@Egypt": "Las medidas al final de cada día",
+  "budget.steady.help@Egypt": "Vuelve más o menos el mismo grano que sale.",
+  "budget.grows.help@Egypt": "Vuelve más grano del que sale. Puedes bajar un precio, pagar más o hacer una fiesta.",
+  "refusal.NotEnoughCoins@Egypt": "El cofre tiene muy poco grano",
   "why.Sell@Egypt": "Las familias quieren comida y leña, y su grano vuelve al cofre"
 }
