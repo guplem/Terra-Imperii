@@ -162,6 +162,7 @@ public static class BuildingCards
             {
                 gives.Add(new(texts["card.room", Room(world, kind.ShelfLimit)]));
             }
+            gives.Add(new(texts["card.room.tool", Storage.ToolsOnARack]));
         }
         return Row(texts, CardPart.Gives, gives);
     }

@@ -59,8 +59,8 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Shrine, "Use: up to 9 visitors")]
     [InlineData(BuildingType.Shrine, "Gives: up to +15 mood for each visitor")]
     [InlineData(BuildingType.Market, "Use: up to 8 visitors")]
-    [InlineData(BuildingType.Shelter, "Gives: room for 80 of each building good | 30 of each other good")]
-    [InlineData(BuildingType.Store, "Gives: room for up to 80 of each good")]
+    [InlineData(BuildingType.Shelter, "Gives: room: 80 of each building good | 30 of each other good | 16 of each tool")]
+    [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
     {
