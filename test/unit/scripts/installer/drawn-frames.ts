@@ -45,17 +45,23 @@ function pixelsOf(picture: string, columns: number): string[] {
   });
 }
 
+/**
+ * Installs, and gives at least so many pictures of the download. A slow computer leaves out late pictures, so the download
+ * waits for them and not for a time.
+ */
 export async function drawnFrames(
   release: FakeRelease,
   shell: string,
   columns: number,
   slowBeat: number,
+  least: number,
 ): Promise<Drawn[]> {
   const script = join(release.work, windows ? "slow.ps1" : "slow.sh");
   const file = join(release.work, "frames.txt");
   writeFileSync(script, scriptWithSlowBeat(slowBeat));
   writeFileSync(file, "");
   const starts: number[] = [];
+  release.isHeld = () => starts.length < least;
   const { output, code } = await runInTerminal(release, {
     columns,
     rows: 30,

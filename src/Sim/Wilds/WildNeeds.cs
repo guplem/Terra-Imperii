@@ -65,7 +65,7 @@ internal static class WildNeeds
         foreach (var (person, errand) in Ownership.All<Errand>(world, city))
         {
             // Who is on the way comes back with a full basket.
-            room -= errand.Kind == ErrandKind.Gather && world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == good
+            room -= errand is { Kind: ErrandKind.Gather, ForHome: 0 } && world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == good
                 ? GoodKinds.Of(good).MostInLoad - world.Get<Citizens.Hands>(person).Holds(good) : 0;
         }
         if (GoodKinds.Of(good).Meal != null)

@@ -91,6 +91,8 @@ A pick-up point is a place that makes goods, with its own shelf: the stack of a 
 
 `Keepers` in `Homes/` chooses one adult for each home and writes the component `Keeper` on the building. `KeeperPlan` makes the walk: an errand `Fetch` with a `List` of goods. The goods lie in the component `Basket` of the person, and never in `Hands`. So each place that counts the goods in the hands must count the baskets too. `TaskBoard` leaves the wishes of a home to a keeper with time (`Keepers.Brings`), until `Pantry.Hurry` says that the home is hungry or cold soon. A new food needs nothing here: the walk reads `GoodKind.Home`.
 
+`OwnHands` is one more place for the keeper: the trees, the bushes and the small animals near the home. It compares two times, and `Money/Thrift` makes time of a price. Such an errand has `ForHome` and the reason `Why`, so nobody pays it (`WageSystem.Of`), its load goes home, and the panel says the true reason. `OwnLogs` on a pile keeps the rest of the tree for the family.
+
 ## Carts, animals and boats
 
 `Sim/Transport/CarrierKinds.cs` has one row for each carrier, and `PeopleKind.Carriers` says who has it. The rows are the hand cart, the donkey and the ox cart. `Carrier` is the component of all: it holds the load, the leader and the place of the poles. Nobody else keeps a copy, so nothing can get lost when the leader dies. An errand names its carrier in `By`, and the same `Haul`, `Take` and `Put` work with hands and with a cart. `Haulage` chooses between both. `Ways.For(Travel.Wheels)` is a second map of the same land, where steep ground, trees and houses are closed. Ground beside a wall or a tree costs more there, because a long cart needs room to turn. `Hitch` moves the wheels behind the leader, and the screen uses it too for the person whom the player leads (`Puppet.Wheels`).
@@ -278,14 +280,16 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 To add a choice:
 
 1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
-2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it is a city or behind "More". The page, the keyboard and the memory of the last game then work.
+2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it stands on a card or behind "More". The page, the keyboard and the memory of the last game then work.
 3. `Play/Words/en.json` and `es.json`: `setup.<key>`, and `setup.<key>.<option>` with `.help` for each option. A test names the missing ones.
 4. `test/play/choose-people.txt`: change it, start, and look at the world.
+
+A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
-2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
+2. `src/Play/Words/en.json` and `es.json`: `place.<name>`, `place.<name>.famous` (one line of 4 to 8 words, at most 45 characters and with no period, that says where it is and why it is famous) and `place.<name>.help`.
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code.
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.

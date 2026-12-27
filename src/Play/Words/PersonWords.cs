@@ -197,7 +197,8 @@ public static class PersonWords
         var words = world.TryGet<Building>(new(errand.To), out var place) && errand.Kind == ErrandKind.Build ? texts.In(place.Builders) : texts;
         var makes = AskRules.Now(world, new(errand.To));
         work = makes is null && errand.Kind == ErrandKind.Craft && place?.Kind.Recipes.Count > 1 ? "Craft" : work;
-        return words[isOnTheWay ? $"goes.{work}" : $"does.{work}", makes is null ? "" : texts[$"good.{makes.Out}"]];
+        var line = words[isOnTheWay ? $"goes.{work}" : $"does.{work}", makes is null ? "" : texts[$"good.{makes.Out}"]];
+        return errand.ForHome == 0 ? line : texts["doing.own", line];
     }
 
     // Without a visit, the player leads this body.

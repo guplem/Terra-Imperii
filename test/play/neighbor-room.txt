@@ -1,0 +1,55 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# Naples has room for two neighbors. The cards without room say so, "+" goes away, and the keyboard always stands on something.
+click menu.new
+wait 1
+click menu.place.latium
+wait 0.5
+# The list moves to the new card, and "+" with it.
+click menu.neighbors.add
+wait 0.3
+click menu.neighbors.add
+wait 0.3
+click menu.neighbors.add
+expect option:neighbors=4
+
+# The keyboard goes down the cards at once. On a fast machine, the land of Naples is not ready yet, and the card below the
+# keyboard loses its rows a moment later.
+click menu.place.naples
+key Right
+key Down
+key Down
+key Down
+expect keyboard
+until says:setup.neighbor-no-room 60
+expect says:setup.neighbors.room
+expect option:neighbors=4
+expect keyboard
+
+# The two that do not fit go away, and then one more. So "+" comes back.
+wait 0.3
+wheel -40
+wait 0.3
+click menu.neighbor4.remove
+click menu.neighbor3.remove
+expect says:setup.neighbors.room
+click menu.neighbor2.remove
+expect option:neighbors=1
+expect keyboard:menu.neighbor.remove
+
+# Enter on "+" fills the land, so "+" goes away again. The keyboard goes to the new card, and one more Enter loses nothing.
+key Down
+key Down
+expect keyboard:menu.neighbors.add
+key Enter
+expect option:neighbors=2
+expect says:setup.neighbors.room
+expect keyboard:menu.setup.neighbor2-skill.Normal
+key Enter
+expect option:neighbors=2
+
+# With nobody left, the keyboard is on "+".
+click menu.neighbor2.remove
+click menu.neighbor.remove
+expect option:neighbors=0
+expect keyboard:menu.neighbors.add
+wait 6

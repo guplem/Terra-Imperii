@@ -31,10 +31,14 @@ internal sealed class HuntPlan(Ways ways)
     /// <summary>Some animals live near the camp that its people can take.</summary>
     public bool HasGame(World world, Entity camp) => Best(world, camp, _ => true, _ => false) is not null;
 
-    private Entity? Best(World world, Entity camp, Func<WildHerd, bool> fits, Func<int, bool> isTaken)
+    /// <summary>A herd of small animals near a home, for a family that hunts with stones, or null.</summary>
+    public Entity? ForHome(World world, int city, Cell door, int farthest, Func<int, bool> isTaken) => Best(world, city, door, farthest, herd => herd.Life.IsSmall, isTaken);
+
+    private Entity? Best(World world, Entity camp, Func<WildHerd, bool> fits, Func<int, bool> isTaken) =>
+        Best(world, Ownership.Of(world, camp), world.Get<Building>(camp).Entrance, HuntRules.FarthestWay, fits, isTaken);
+
+    private Entity? Best(World world, int city, Cell door, int farthest, Func<WildHerd, bool> fits, Func<int, bool> isTaken)
     {
-        var door = world.Get<Building>(camp).Entrance;
-        var city = Ownership.Of(world, camp);
         var territory = _borders.For(world, city);
         var (best, found) = (int.MaxValue, default(Entity?));
         foreach (var (entity, herd) in world.All<WildHerd>())
@@ -45,8 +49,8 @@ internal sealed class HuntPlan(Ways ways)
             }
             var cell = Cell.Of(Herds.At(herd, world.Now));
             var score = CostMap.Straight(cell, door) - (herd.Life.Meat * WayForMeat);
-            if (score < best && CostMap.Straight(cell, door) <= HuntRules.FarthestWay && Herds.Knows(world, city, herd)
-                && (territory.At(world, cell) is not { } holder || holder == city) && ways.Distance(world, cell, door) <= HuntRules.FarthestWay)
+            if (score < best && CostMap.Straight(cell, door) <= farthest && Herds.Knows(world, city, herd)
+                && (territory.At(world, cell) is not { } holder || holder == city) && ways.Distance(world, cell, door) <= farthest)
             {
                 (best, found) = (score, entity);
             }
@@ -69,7 +73,7 @@ internal sealed class HuntPlan(Ways ways)
         foreach (var (person, hands) in Ownership.All<Hands>(world, city))
         {
             room -= hands.Holds(Good.Meat);
-            room -= world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Hunt && hands.Load == Good.None && world.TryGet<WildHerd>(new(errand.To), out var herd) ? herd.Life.Meat : 0;
+            room -= world.TryGet<Errand>(person, out var errand) && errand is { Kind: ErrandKind.Hunt, ForHome: 0 } && hands.Load == Good.None && world.TryGet<WildHerd>(new(errand.To), out var herd) ? herd.Life.Meat : 0;
         }
         return room;
     }

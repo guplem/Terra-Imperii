@@ -57,10 +57,17 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
     internal static void Give(World world, Ways ways, Entity tree, Entity pile)
     {
         FirstLoad? rule = null;
-        foreach (var (person, errand) in world.All<Errand>())
+
+        // The order of the player comes first. The family takes what is left.
+        foreach (var (person, errand) in world.All<Errand>().OrderBy(item => item.Component.ForHome != 0).ToArray())
         {
             if (errand.To != tree.Id || !IsPromised(errand))
             {
+                continue;
+            }
+            if (errand.ForHome != 0)
+            {
+                GiveOwn(world, ways, person, errand, pile);
                 continue;
             }
             rule ??= new(world, ways);
@@ -78,6 +85,24 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
             {
                 world.Remove<Errand>(person);
             }
+        }
+    }
+
+    // The first load of an own tree goes to the own home. The rest waits for the family, when no other logs lie in the pile.
+    private static void GiveOwn(World world, Ways ways, Entity person, Errand cut, Entity pile)
+    {
+        var home = new Entity(cut.ForHome);
+        var left = new Ledger(world).Left(pile, Good.Wood);
+        var units = Math.Min(cut.Amount, Math.Min(left, Storage.Room(world, home, Good.Wood)));
+        if (units <= 0 || !world.Has<Homes.Household>(home) || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home)))
+        {
+            world.Remove<Errand>(person);
+            return;
+        }
+        world.Set(person, new Errand(ErrandKind.Haul, home.Id, pile.Id, Good.Wood, units) { ForHome = home.Id, Why = cut.Why });
+        if (world.Get<Pile>(pile) is { } logs && logs.Since == world.Now && left > units)
+        {
+            world.Set(pile, new OwnLogs(home.Id, cut.Why, world.Now));
         }
     }
 
