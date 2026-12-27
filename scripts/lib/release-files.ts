@@ -1,16 +1,26 @@
 // The files of a release. SHA256SUMS names the version and the hash of each file. SHA256SUMS.sig
 // signs it (ECDSA P-256, because .NET has no Ed25519). `Terra.Updates` reads the same format.
 import { createHash, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
-import { assetName, launcherAsset } from "./build-plan.ts";
+import { assetName, launcherAsset, licensesAsset, type Platform } from "./build-plan.ts";
 
-export const releaseAssets = [
-  assetName("linux"),
-  assetName("macos"),
-  assetName("windows"),
-  launcherAsset("linux"),
-  launcherAsset("macos"),
-  launcherAsset("windows"),
-] as const;
+const systems: Record<Platform, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
+
+/**
+ * The files that a release signs, and the systems that it leaves out because their build failed. A system comes with all
+ * its files or not at all. A release with no system is an error.
+ */
+export function releaseContent(files: readonly string[]): { signed: string[]; missing: string[] } {
+  const signed: string[] = [];
+  const missing: string[] = [];
+  for (const platform of Object.keys(systems) as Platform[]) {
+    const own = [assetName(platform), launcherAsset(platform)];
+    if ([...own, licensesAsset(platform)].every((name) => files.includes(name))) signed.push(...own);
+    else missing.push(systems[platform]);
+  }
+  if (signed.length === 0) throw new Error("No system has all its files.");
+  return { signed: signed.sort(), missing };
+}
+
 export const installScripts = ["install.ps1", "install.sh"] as const;
 
 export function checksumsText(
