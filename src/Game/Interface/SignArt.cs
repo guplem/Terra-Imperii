@@ -49,7 +49,7 @@ internal static class SignArt
         [Sign.People] = Pair,
         [Sign.Free] = Bust(8.8f, 0) + Plus(19.2f, 12),
         [Sign.Idle] = Bust(8.8f, 1.5f) + """<path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.2 2.8h5.4l-5.4 6.2h5.4"/>""",
-        [Sign.ShowWorkers] = Pair,
+        [Sign.ShowWorkers] = Bust(8.8f, 0) + Move(12.6f, 7.4f, """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M5.8 4V14.4"/><path fill="{a}" d="M.6 1.6A1 1 0 0 1 1.6.6H8.8L11 2.8V5.6H1.6A1 1 0 0 1 .6 4.6Z"/><path fill="{b}" d="M2 1.9H8.2L9 2.7H2Z"/>"""),
         [Sign.TakeControl] = """
             <path stroke="{a}" stroke-width="2.1" stroke-linecap="round" d="M18.3 2.5V22.3"/><path fill="{a}" d="M18 1.5H23.6V8.3L20.8 6.9 18 8.3Z"/>
             <circle cx="10.2" cy="4.2" r="3.6" fill="{a}"/><path fill="none" stroke="{a}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M10.6 15.5 13.4 18.3 13.5 21.3M8.3 15.5 7 18.6 3.3 21.2"/><path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M11.5 10.4 14.2 13 18 11.6"/>

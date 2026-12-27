@@ -12,7 +12,7 @@ internal sealed partial class PageTab : PanelContainer
     {
     }
 
-    public PageTab(string text, bool isOpen, Action press, int size = Style.Small, Control? picture = null)
+    public PageTab(string text, bool isOpen, Action press, int size = Style.Small, Control? picture = null, bool isLocked = false)
     {
         _press = press;
         void Paint(bool isLight)
@@ -24,9 +24,13 @@ internal sealed partial class PageTab : PanelContainer
         }
 
         Paint(false);
-        MouseEntered += () => Paint(true);
-        MouseExited += () => Paint(false);
-        MouseDefaultCursorShape = CursorShape.PointingHand;
+        if (!isLocked)
+        {
+            // A line around it would say: click me.
+            MouseEntered += () => Paint(true);
+            MouseExited += () => Paint(false);
+            MouseDefaultCursorShape = CursorShape.PointingHand;
+        }
         var words = Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk);
         AddChild(picture is null ? words : text.Length == 0 ? picture : Style.Row(5, picture, words));
     }

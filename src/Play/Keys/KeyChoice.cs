@@ -13,8 +13,8 @@ public sealed class KeyChoice
     private KeyChoice(IReadOnlyDictionary<KeyAction, string> changed) => _changed = changed;
 
     /// <summary>
-    /// The keys of the text of each action that could not keep the key of the player, because a new version put two of them in one
-    /// place. The game must say it.
+    /// The keys of the text of each action that has another key now, because a new version put two of them in one place: what
+    /// could not keep the key of the player, and what had to move for it. The game must say it.
     /// </summary>
     public IReadOnlyList<string> Lost { get; private init; } = [];
 
@@ -80,23 +80,32 @@ public sealed class KeyChoice
             .Where(item => item.Key.Length > 0).ToArray();
         var all = KeyActions.All.ToDictionary(action => action, action => wanted.FirstOrDefault(item => item.Action == action).Key ?? action.Key);
 
-        // The key of the stages is newer than the keys of the player, so it gives way alone. A swap would move whole types.
+        // The key of the stages is newer than the keys of the player, so it waits outside until all others have theirs. A swap
+        // with it would move whole types.
         var stages = KeyActions.NextStage;
-        if (wanted.All(item => item.Action != stages) && !IsAlone(stages.Key))
+        var waits = wanted.All(item => item.Action != stages);
+        if (waits)
         {
-            all[stages] = wanted.Select(item => item.Action.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, stages.Key);
+            all[stages] = "";
         }
-        bool IsAlone(string key) => KeyActions.All.All(other => !stages.Meets(other) || all[other] != key);
         var choice = Of(all);
         if (KeyActions.All.Any(action => KeyActions.All.Any(other => action.Meets(other) && all[action] == all[other])))
         {
             // The cells come last, so an action of the whole game moves all of them, as it did before.
-            choice = wanted.OrderBy(item => item.Action.Group == KeyGroup.Menu).Aggregate(Default, (now, item) => now.With(item.Action, item.Key));
+            choice = wanted.OrderBy(item => item.Action.Group == KeyGroup.Menu).Aggregate(waits ? Of(new() { [stages] = "" }) : Default, (now, item) => now.With(item.Action, item.Key));
         }
+        if (waits)
+        {
+            bool IsAlone(string key) => KeyActions.All.All(other => !stages.Meets(other) || choice[other] != key);
+            var free = wanted.Select(item => item.Action.Key).Prepend(stages.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, stages.Key);
+            choice = Of(KeyActions.All.ToDictionary(action => action, action => action == stages ? free : choice[action]));
+        }
+        var moved = KeyActions.All.Where(action => action != stages && choice[action] != action.Key && wanted.All(item => item.Action != action));
         string[] lost =
         [
             .. wanted.Where(item => choice[item.Action] != item.Key).Select(item => item.Action.Words),
             .. KeyActions.All.SelectMany(action => KeyActions.Before(action).Where(old => Free(old.Name) is { Length: > 0 } key && key != choice[action]).Select(old => old.Words)),
+            .. moved.SelectMany(action => KeyActions.Before(action).Select(old => old.Words).DefaultIfEmpty(action.Words)),
         ];
         return lost.Length == 0 ? choice : new(choice._changed) { Lost = [.. lost.Distinct()] };
     }

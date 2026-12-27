@@ -66,7 +66,7 @@ internal sealed partial class SelectionPanel
         return Titled("hands.title", slots);
     }
 
-    // The picture of the workplace leads there. A flag says that the player chose it, and an anchor that it never changes.
+    // The picture of the workplace leads there. A flag says that the player chose it, and a pin that it never changes.
     private VBoxContainer Work(int id)
     {
         var entity = new Entity(id);

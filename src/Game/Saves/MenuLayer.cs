@@ -65,6 +65,9 @@ internal abstract partial class MenuLayer : CanvasLayer
         TreeExiting += () => Picture.ScreenSwitched -= ShowSwitch;
         _said.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         (_said.OffsetTop, _said.OffsetBottom) = (-106, -66);
+
+        // Many lines grow up, because the hint of the sound stands below.
+        _said.GrowVertical = Control.GrowDirection.Begin;
         _said.AddChild(_message);
         _all.AddChild(Style.Quiet(_said));
         _all.AddChild(new TipLayer());

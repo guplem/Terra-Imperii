@@ -17,7 +17,10 @@ internal sealed class BuildingSlot
     private const float Share = 0.3f;
     private const float InnerShare = 0.88f;
     private const float SignShare = 0.76f;
-    private const float MarkSide = 12;
+
+    // The plate of a missing material is so much wider than the others.
+    private const float LacksWide = 1.75f;
+    private const float MarkShare = 0.72f;
     private const float Edge = 4;
     private (MenuMarks, Texture2D?) _shown;
     private Control? _missing;
@@ -55,11 +58,7 @@ internal sealed class BuildingSlot
         (_missing, _better) = (null, null);
         if (marks.IsLocked || lacks is not null)
         {
-            _missing = Corner(marks.IsLocked ? "Locked" : "Lacks", new(Button.CustomMinimumSize.X - _side - Edge, Edge), marks.IsLocked ? Drawn(Sign.Lock) : Painted(lacks));
-            if (!marks.IsLocked)
-            {
-                _missing.AddChild(new Glyph(Sign.Warning, MarkSide, Style.Care) { Size = Vector2.One * MarkSide, Position = new(-4, _side - MarkSide + 3) });
-            }
+            _missing = marks.IsLocked ? Corner("Locked", new(Button.CustomMinimumSize.X - _side - Edge, Edge), Drawn(Sign.Lock)) : Lacks(lacks);
             Button.AddChild(_missing);
         }
         if (marks.IsBetter)
@@ -80,6 +79,21 @@ internal sealed class BuildingSlot
         sign.Position = (corner.Size - sign.Size) / 2;
         corner.AddChild(sign);
         return corner;
+    }
+
+    // It says "! clay", as the card does. With the plate of the others, the material looked like a second gift of the building.
+    private Panel Lacks(Texture2D? picture)
+    {
+        var size = new Vector2(Mathf.Round(_side * LacksWide), _side);
+        var plate = Style.Quiet(new Panel { Name = "Lacks", Position = new(Button.CustomMinimumSize.X - size.X - Edge, Edge), Size = size });
+        plate.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight.Lerp(Style.Care, 0.3f), Style.Care, width: 2));
+        var mark = Mathf.Round(_side * MarkShare);
+        plate.AddChild(new Glyph(Sign.Warning, mark, Style.Care) { Size = Vector2.One * mark, Position = new(Edge, Mathf.Round((_side - mark) / 2)) });
+        var good = Painted(picture);
+        good.Size = good.CustomMinimumSize;
+        good.Position = new(size.X - good.Size.X - 2, (_side - good.Size.Y) / 2);
+        plate.AddChild(good);
+        return plate;
     }
 
     private Glyph Drawn(Sign sign) => new(sign, Mathf.Round(_side * SignShare));

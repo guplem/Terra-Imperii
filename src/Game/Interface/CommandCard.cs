@@ -89,7 +89,7 @@ internal sealed partial class CommandCard : MarblePlate
             _studio.Prepare(BuildMenu.All(_play.World));
             _studio.Prepare(BuildMenu.All(_play.World).Select(design => MenuSigns.Of(_play.World, design).Good).Where(good => good != Good.None).Distinct());
         }
-        var shape = isMenu ? $"{_play.Menu.Type}|{_play.Menu.Stage}|{_play.Menu.Better}|{_play.Mode == Mode.Replacing}|{learned}" : "";
+        var shape = isMenu ? $"{_play.Menu.Type}|{_play.Menu.Stage}|{_play.Menu.Better}|{_play.Mode == Mode.Replacing}|{learned}|{GetViewportRect().Size}" : "";
         if (shape != _shape || _shownKeys != Texts.Chosen || GetChildCount() == 0)
         {
             (_shape, _shownKeys, _tabs) = (shape, Texts.Chosen, null);
@@ -136,12 +136,12 @@ internal sealed partial class CommandCard : MarblePlate
         title.CustomMinimumSize = new(Enum.GetNames<MenuType>().Select(type => $"menu.{type}").Append("command.replace").Max(key => Style.Title.GetStringSize(Texts[key], fontSize: Style.Part).X), 0);
         var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
 
-        // The key of the stages is quiet, as the keys of the commands are: the stages come first.
-        var letter = Style.Text(Texts.KeyOf(KeyActions.NextStage), Style.Small, Style.SoftInk);
+        // The same cap as the key of the tabs. It is small and close to the stages, because they come first.
+        var letter = Style.KeyChip(Texts.KeyOf(KeyActions.NextStage), least: 0);
         var end = new MarginContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         end.AddThemeConstantOverride("margin_right", -CloseAir);
         end.AddChild(close);
-        var top = Style.Row(8, title, new Steps([.. stages], menu.Stage, Style.Body), letter, end);
+        var top = Style.Row(8, title, Style.Row(4, new Steps([.. stages], menu.Stage, Style.Body), letter), end);
 
         // The grid is as wide as the card above the menu, so both have the same edges.
         var slot = new Vector2((TipLayer.CardWidth - (Between * (BuildMenu.Columns - 1))) / BuildMenu.Columns, Mathf.Round(Mathf.Clamp(GetViewportRect().Size.Y * SlotOfScreen, LeastSlot, MostSlot)));

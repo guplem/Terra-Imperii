@@ -47,7 +47,7 @@ internal sealed partial class Steps : PanelContainer
         {
             var step = steps[i];
             var tab = step.IsLocked
-                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk)) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f), MouseDefaultCursorShape = CursorShape.Arrow }
+                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk), isLocked: true) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f) }
                 : new PageTab(step.Text, i == chosen, step.Press, _letters, step.Picture) { Name = step.Name };
             _row.AddChild(step.Tip is { } tip ? TipLayer.For(tab, tip) : tab);
         }

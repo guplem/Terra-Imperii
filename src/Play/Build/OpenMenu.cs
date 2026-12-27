@@ -85,7 +85,7 @@ public sealed class OpenMenu(World world)
     public void Replace(BuildingType type)
     {
         Stage = _own;
-        Better = BuildMenu.BetterThan(world, type) is { } better && StageRules.IsOpen(world, StageRules.Of(world, better)) ? better : null;
+        Better = BuildMenu.BetterThan(world, type) is { } better && Replacing.CanBecome(better) && StageRules.IsOpen(world, StageRules.Of(world, better)) ? better : null;
         if (Better is { } next)
         {
             Show(next);

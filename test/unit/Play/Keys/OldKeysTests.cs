@@ -34,7 +34,7 @@ public sealed class OldKeysTests
     [Fact]
     public void The_new_key_of_the_stages_takes_no_key_from_the_player()
     {
-        var choice = Read(("Neighbors", KeyActions.NextStage.Key));
+        var choice = Read(("Neighbors", KeyActions.NextStage.Key), ("TakeControl", "N"), ("ChangeEffort", "N"));
         Assert.Equal((KeyActions.NextStage.Key, "N"), (choice[KeyActions.Neighbors], choice[KeyActions.NextStage]));
         Assert.Empty(choice.Lost);
     }

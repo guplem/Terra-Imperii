@@ -188,11 +188,11 @@ internal static class Style
     }
 
     /// <summary>The name of a key on a small pale plate.</summary>
-    public static PanelContainer KeyChip(string key, bool isStrong = false)
+    public static PanelContainer KeyChip(string key, bool isStrong = false, float least = 30)
     {
         var box = Box(isStrong ? Terracotta : new Color(StoneLight, 0.8f), isStrong ? TerracottaDark : new Color(BronzeDark, 0.45f), 3);
         (box.ContentMarginLeft, box.ContentMarginRight, box.ContentMarginTop, box.ContentMarginBottom) = (8, 8, 1, 2);
-        var chip = Quiet(new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new(30, 0) });
+        var chip = Quiet(new PanelContainer { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new(least, 0) });
         chip.AddThemeStyleboxOverride("panel", box);
         var words = Text(key, Small, isStrong ? StoneLight : SoftInk);
         words.HorizontalAlignment = HorizontalAlignment.Center;
