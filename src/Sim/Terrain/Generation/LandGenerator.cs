@@ -17,15 +17,15 @@ internal static class LandGenerator
         Finish(world, draft, noise, RiverRoute.All(draft, noise), materials, kinds ?? MaterialKinds.All);
     }
 
-    /// <summary>The land of a real place. Its file gives the heights, the river, the plants and the famous quarries.</summary>
+    /// <summary>The land of a real place. Its file gives the heights, the rivers, the plants and the famous quarries.</summary>
     public static void Fill(World world, RealMap map, Materials materials = Materials.Plenty)
     {
         var noise = new FixedNoise(map.Seed);
-        Finish(world, RealStage.Run(map, noise), noise, [map.River], materials, MaterialKinds.All);
+        Finish(world, RealStage.Run(map, noise), noise, map.Rivers, materials, MaterialKinds.All);
     }
 
     private static void Finish(
-        World world, LandDraft draft, FixedNoise noise, List<List<(int X, int Z)>> rivers, Materials materials, IReadOnlyList<MaterialKind> kinds)
+        World world, LandDraft draft, FixedNoise noise, IReadOnlyList<List<(int X, int Z)>> rivers, Materials materials, IReadOnlyList<MaterialKind> kinds)
     {
         foreach (var river in rivers)
         {

@@ -161,24 +161,24 @@ public sealed class RealMapTests
         Assert.Throws<InvalidDataException>(() => RealMap.Read(length < 0 ? [.. bytes, 0] : bytes[..length]));
     }
 
-    // Alexandria has a river in its south-east. The other one here is new, far from it in the south-west.
+    // Alexandria has a river in its south-east. The other one here is new, far from it in the west.
     [Fact]
     public void A_map_can_have_more_than_one_river()
     {
         var known = RealMap.Load("alexandria").Rivers;
-        (int X, int Z)[] line = [.. Enumerable.Range(0, 900).Select(metre => (100_000 + (metre * 100), 1_300_000 - (metre * 1_000)))];
+        List<(int X, int Z)> line = [.. Enumerable.Range(0, 600).Select(metre => (250_000 + (metre * 50), 1_240_000 - (metre * 1_000)))];
         // The list of the rivers is the last part of the file: its count, and then the count and the places of each river.
         var bytes = BytesOf("alexandria");
         var rivers = bytes.Length - known.Sum(river => 4 + (8 * river.Count)) - 4;
         bytes[rivers] = 2;
-        var map = RealMap.Read([.. bytes, .. Ints([line.Length, .. line.SelectMany(at => (int[])[at.X, at.Z])])]);
+        var map = RealMap.Read([.. bytes, .. Ints([line.Count, .. line.SelectMany(at => (int[])[at.X, at.Z])])]);
         Assert.Equal([known[0], line], map.Rivers);
 
         var world = new World(1, []);
         LandGenerator.Fill(world, map);
         var land = world.All<Land>().Single().Component;
-        Assert.Equal(Ground.River, land.GroundAt(150_000, 800_000));
-        Assert.Equal(0, land.FreshWaterDistance(150_000, 800_000));
+        Assert.Equal(Ground.River, land.GroundAt(260_000, 1_040_000));
+        Assert.Equal(0, land.FreshWaterDistance(260_000, 1_040_000));
         RiverTests.NeverRises(land);
         RiverTests.BanksHold(land);
         RiverTests.WaterHasNoStep(land);

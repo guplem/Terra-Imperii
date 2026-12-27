@@ -15,11 +15,13 @@ internal readonly record struct Plants(int Forest, int Pines);
 /// </summary>
 internal sealed class RealMap
 {
-    private const int Format = 2;
+    private const int Format = 3;
     private const string Ending = ".map";
 
     // Bytes from 0 to 255 name the kinds of plants.
     private const int MostKinds = 256;
+
+    private const int MostRivers = 16;
 
     private readonly short[] _height;
     private readonly byte[] _kind;
@@ -70,12 +72,13 @@ internal sealed class RealMap
             _height[i] = BinaryPrimitives.ReadInt16LittleEndian(Take(2));
         }
         _kind = Take(_wide * _high).ToArray();
-        var line = new (int X, int Z)[Count(8, int.MaxValue)];
-        for (var i = 0; i < line.Length; i++)
+        var rivers = new List<(int X, int Z)>[Count(4, MostRivers)];
+        for (var i = 0; i < rivers.Length; i++)
         {
-            line[i] = (Whole(), Whole());
+            var count = Count(8, int.MaxValue);
+            rivers[i] = [.. Enumerable.Range(0, count).Select(_ => (Whole(), Whole()))];
         }
-        River = [.. line];
+        Rivers = rivers;
         if (next != bytes.Length)
         {
             throw new InvalidDataException("The map is longer than it should be.");
@@ -105,8 +108,8 @@ internal sealed class RealMap
     /// <summary>The famous quarries and mines of the place, each with its richest point.</summary>
     internal IReadOnlyList<(MaterialKind Kind, Position At)> Famous { get; }
 
-    /// <summary>Places along the river, about one metre apart, from the source into the sea.</summary>
-    public List<(int X, int Z)> River { get; }
+    /// <summary>Places along each river, about one metre apart, from the source into the sea.</summary>
+    public IReadOnlyList<List<(int X, int Z)>> Rivers { get; }
 
     public static RealMap Load(string name)
     {
@@ -120,7 +123,7 @@ internal sealed class RealMap
     public static RealMap Read(byte[] bytes) => new(bytes);
 
     /// <summary>
-    /// The map that a land came from, or null. The river, the fields and the small shapes change some of the heights, so
+    /// The map that a land came from, or null. The rivers, the fields and the small shapes change some of the heights, so
     /// most places must agree, and not all. Then a change of the generator does not make an old city forget its place.
     /// </summary>
     public static string? NameOf(Land land) => Names.FirstOrDefault(name => Load(name).IsLike(land));

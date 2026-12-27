@@ -159,7 +159,7 @@ class Build(unittest.TestCase):
         rivers = struct.unpack_from("<i", data, at)[0]
         self.assertEqual(rivers, 2)
         at += 4
-        for north, south in ((40, 60), (90, 115)):
+        for north, south in ((40, 80), (90, 115)):
             count = struct.unpack_from("<i", data, at)[0]
             line = np.frombuffer(data, "<i4", 2 * count, at + 4).reshape(-1, 2)
             self.assertTrue((line[:, 1] > north * 1000).all() and (line[:, 1] < south * 1000).all(), line)

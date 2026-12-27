@@ -17,18 +17,20 @@
     [120, 20],
     [200, 34]
   ],
-  "river": {
-    "name": "The Canopic branch of the Nile, dry today",
-    "course": [
-      [30.52, 30.85],
-      [30.4, 30.98],
-      [30.25, 31.08],
-      [30.12, 31.15],
-      [30.06, 31.2],
-      [30.07, 31.26],
-      [30.11, 31.33]
-    ]
-  },
+  "rivers": [
+    {
+      "name": "The Canopic branch of the Nile, dry today",
+      "course": [
+        [30.52, 30.85],
+        [30.4, 30.98],
+        [30.25, 31.08],
+        [30.12, 31.15],
+        [30.06, 31.2],
+        [30.07, 31.26],
+        [30.11, 31.33]
+      ]
+    }
+  ],
   "dry": [
     {
       "name": "The lake of Abu Qir, land in the time of the Canopic branch",
