@@ -80,6 +80,18 @@ public sealed class CoinTests
         Assert.True(town.Chest.Struck >= 7 * CoinRules.ForFamily * CoinRules.Hundred);
     }
 
+    // The forecast counts with four looks in a day, so the city must really look in each quarter.
+    [Fact]
+    public void The_city_sees_an_empty_chest_in_the_same_quarter_of_the_day()
+    {
+        const int quarter = Calendar.TicksPerDay / MoneySystem.LooksPerDay;
+        var town = new CoinTown();
+        town.UntilSale();
+        town.Town.Until(() => Clock.TimeOfDay(town.World.Now) == MoneySystem.Beat, Calendar.TicksPerDay);
+        Assert.Equal(100, town.Chest.Percent);
+        town.Town.Until(() => { CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return town.Chest.Percent < 100; }, quarter);
+    }
+
     [Fact]
     public void The_city_keeps_an_empty_chest_alive()
     {
@@ -222,6 +234,10 @@ public sealed class CoinTests
             town.Town.Run(Calendar.TicksPerDay / 8);
         }
         var people = town.World.All<Needs>();
+
+        // In three days of 15 minutes, some children are born. Nobody dies.
+        var log = CityLog.Of(town.World);
+        Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold));
         Assert.True(people.Count >= 12);
         Assert.All(people, item => Assert.True(item.Component is { Food: > 0, Health: > 900 }));
     }

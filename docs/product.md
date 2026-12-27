@@ -489,7 +489,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Each light comes from a lamp or a fire that the player can see. Fires light their room. [P] (#359)
 - Trees grow from a program with a seed, so no wood is a row of copies. Each land has its own kinds. [P] (#362)
 - Far trees are simple shapes and not flat pictures, because pixels cost more than triangles on the computer of the person. [A]
-- The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
+- The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about 40 minutes when nobody uses it. [A]
 - People cross deep water on a bridge, also with loads. The person wants a first bridge to be a moment to remember. [P]
 - The river has low places where people cross on foot, and there they get wet. [P] (#247)
 - Perhaps people swim over deep water, but never with a load. The person said "perhaps" ("quizás"), and an agent chose to do it. [P] (#247)

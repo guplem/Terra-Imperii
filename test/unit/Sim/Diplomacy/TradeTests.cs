@@ -25,6 +25,7 @@ public sealed class TradeTests
         town.Until(() => town.World.Get<Agreement>(agreement).Done == 2, Day);
         town.Until(() => town.Stored(theirs, Good.Stone) == 4, Day);
         Assert.Equal((36, 40), (town.Stored(ours, Good.Stone), town.Total(Good.Stone)));
+        // The next trip waits when two of the three people are thirsty in the morning.
         town.Until(() => town.World.Get<Agreement>(agreement).Done == 4, 2 * Day);
         Assert.True(town.Feels(city).Trust > 0);
         Assert.True(town.Feels(city).Trade > 15);

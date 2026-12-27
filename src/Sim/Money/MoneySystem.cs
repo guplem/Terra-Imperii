@@ -94,7 +94,8 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             TakeTax(world, city, CoinRules.BudgetOf(world, city).Percent(CoinLever.Tax));
         }
-        if (world.Now % (Calendar.TicksPerDay / LooksPerDay) == 0)
+        // The beat does not divide a quarter of a day, so the look comes at the first beat of each quarter.
+        if (world.Now % (Calendar.TicksPerDay / LooksPerDay) < Beat)
         {
             SetPay(world, city);
             var soon = CoinYear.Of(world, city).With(CoinRules.BudgetOf(world, city)) is { RunsDry: true } year ? year.ShortIn : 0;
