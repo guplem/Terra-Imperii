@@ -1,5 +1,6 @@
 """The maps with small sources made here, so that no test needs the large files or the network."""
 
+import json
 import os
 import struct
 import subprocess
@@ -16,6 +17,7 @@ sys.path.insert(0, str(MAPS))
 
 import build  # noqa: E402
 import earth  # noqa: E402
+import regions  # noqa: E402
 import shape  # noqa: E402
 import sources  # noqa: E402
 
@@ -165,6 +167,67 @@ class Build(unittest.TestCase):
             self.assertTrue(recipe["famous"], file.name)
             for lon, lat in [recipe["city"]["at"], *(zone["at"] for zone in recipe["famous"])]:
                 self.assertTrue(recipe["west"] < lon < recipe["east"] and recipe["south"] < lat < recipe["north"], file.name)
+
+    def test_each_recipe_lies_in_its_region(self):
+        for file in (MAPS / "recipes").glob("*.json"):
+            recipe = build.read(file.stem)
+            region = regions.read(recipe["region"])
+            self.assertTrue(region["west"] < recipe["west"] and recipe["east"] < region["east"]
+                            and region["south"] < recipe["south"] and recipe["north"] < region["north"], file.name)
+
+
+def shapefile(shapes: list) -> bytes:
+    """A file of forms, each one a list of rings of places."""
+    body = b""
+    for number, rings in enumerate(shapes, 1):
+        points = [place for ring in rings for place in ring]
+        starts = [sum(map(len, rings[:i])) for i in range(len(rings))]
+        box = [min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points)]
+        record = struct.pack(f"<i4d2i{len(rings)}i", 5, *box, len(rings), len(points), *starts)
+        record += b"".join(struct.pack("<2d", *place) for place in points)
+        body += struct.pack(">2i", number, len(record) // 2) + record
+    return bytes(100) + body
+
+
+def square(west: float, south: float, east: float, north: float) -> list:
+    return [(west, south), (west, north), (east, north), (east, south), (west, south)]
+
+
+class Regions(unittest.TestCase):
+    AREA = {"west": 0, "east": 10, "south": 40, "north": 45}
+
+    def test_a_coast_ends_a_little_outside_of_the_region(self):
+        (kind, places), = regions.coasts(shapefile([[square(-50, 41, 5, 80)], [square(20, 41, 25, 44)]]), self.AREA)
+        self.assertEqual(kind, "land")
+        across, down = places[::2], places[1::2]
+        self.assertEqual((min(across), max(across), min(down), max(down)), (-100, 500, 4100, 4600))
+
+    def test_a_strait_becomes_wide_enough_for_the_pen(self):
+        shapes = shapefile([[[(-9, far), *((x / 2, near) for x in range(-18, 39)), (19, far), (-9, far)]] for near, far in ((42.05, 80), (41.95, 0))])
+        strait = {"at": [[2, 42], [8, 42]], "open": 1, "reach": 2}
+        for ring in regions.coasts(shapes, {**self.AREA, "straits": [strait]}):
+            near = [y for x, y in zip(ring[1][::2], ring[1][1::2]) if 300 <= x <= 700 and 4000 < y < 4400]
+            self.assertGreater(len(near), 3)
+            self.assertGreaterEqual(min(abs(y - 4200) for y in near), 50)
+        # A coast far away stays where it is.
+        self.assertEqual(regions.opened((20, 40), [strait]), (20, 40))
+
+    def test_the_sea_inside_a_land_comes_after_it_and_a_rock_is_left_out(self):
+        rings = regions.coasts(shapefile([[square(7.02, 41.01, 7.06, 41.05)], [square(1, 41, 9, 44), square(3, 42, 5, 43)[::-1]]]), self.AREA)
+        self.assertEqual([kind for kind, _ in rings], ["land", "sea"])
+
+    def test_the_file_has_the_true_place_of_each_map(self):
+        text = regions.write("mediterranean", {"west": 0, "east": 10, "south": 40, "north": 45}, {"here": RECIPE}, [("land", [100, 4100, 200, 4100, 200, 4200])])
+        data = json.loads(text)
+        self.assertEqual((data["name"], data["west"], data["north"]), ("mediterranean", 0, 45))
+        self.assertEqual(data["places"]["here"], [10.0, 11.0, 40.0, 41.0])
+        self.assertEqual(data["coasts"], [{"kind": "land", "at": [100, 4100, 200, 4100, 200, 4200]}])
+
+    def test_the_file_in_the_game_has_the_sides_and_the_places_of_the_recipes(self):
+        for file in (MAPS / "regions").glob("*.json"):
+            built = json.loads((regions.TARGET / f"{file.stem}.region").read_text(encoding="utf-8"))
+            self.assertEqual({key: built[key] for key in regions.SIDES}, {key: regions.read(file.stem)[key] for key in regions.SIDES})
+            self.assertEqual(built["places"], regions.places(file.stem))
 
 
 if __name__ == "__main__":

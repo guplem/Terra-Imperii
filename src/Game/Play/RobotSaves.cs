@@ -109,6 +109,7 @@ internal sealed partial class Robot
         "played" => GetParent<GameView>().IsPlayed == (number > 0),
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "drawn" => Of<LandMap>().Any(map => map.Drawn == key),
+        "region" => Of<RegionView>().Any(view => view.Drawn == (key == "none" ? "" : key)),
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         // `land:4711`: this new land, and not only its number.

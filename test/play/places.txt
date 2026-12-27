@@ -29,9 +29,15 @@ key Up
 key Down
 wait 3
 expect drawn:carthage
+# The small map in the corner shows where on the Earth it is. A new land is not on the Earth.
+expect region:carthage
+click menu.place.new
+wait 2
+expect region:none
 click menu.place.naples
 wait 3
 expect drawn:naples
+expect region:naples
 key Down
 key Enter
 reload

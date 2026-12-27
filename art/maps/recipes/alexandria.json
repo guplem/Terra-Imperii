@@ -4,6 +4,7 @@
   "east": 30.5,
   "south": 30.75,
   "north": 31.56,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 331,
   "city": { "name": "Beside the Nile, on the way from Canopus to Alexandria", "at": [29.97, 31.225] },
