@@ -49,7 +49,7 @@ internal static class SignArt
         [Sign.People] = Pair,
         [Sign.Free] = Bust(8.8f, 0) + Plus(19.2f, 12),
         [Sign.Idle] = Bust(8.8f, 1.5f) + """<path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.2 2.8h5.4l-5.4 6.2h5.4"/>""",
-        [Sign.ShowWorkers] = Bust(8.8f, 0) + Move(12.6f, 7.4f, """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M5.8 4V14.4"/><path fill="{a}" d="M.6 1.6A1 1 0 0 1 1.6.6H8.8L11 2.8V5.6H1.6A1 1 0 0 1 .6 4.6Z"/><path fill="{b}" d="M2 1.9H8.2L9 2.7H2Z"/>"""),
+        [Sign.ShowWorkers] = Trio,
         [Sign.TakeControl] = """
             <path stroke="{a}" stroke-width="2.1" stroke-linecap="round" d="M18.3 2.5V22.3"/><path fill="{a}" d="M18 1.5H23.6V8.3L20.8 6.9 18 8.3Z"/>
             <circle cx="10.2" cy="4.2" r="3.6" fill="{a}"/><path fill="none" stroke="{a}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M10.6 15.5 13.4 18.3 13.5 21.3M8.3 15.5 7 18.6 3.3 21.2"/><path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M11.5 10.4 14.2 13 18 11.6"/>
@@ -209,6 +209,9 @@ internal static class SignArt
 
     // One person before another one. Two small ones side by side were too small for a tab.
     private static string Pair => Without(Move(-4.1f, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(16.2f, -1.2f)) + Bust(7.9f, .8f);
+
+    // A team: two behind and one before them.
+    private static string Trio => """<g transform="translate(2.5 3.4) scale(.79)">""" + Without(Move(0, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(5.2f, -2.2f) + Bust(18.8f, -2.2f)) + Bust(12, .8f) + "</g>";
 
     private static string Bust(float x, float y) => Move(x - 12, y, """
         <circle cx="12" cy="6.8" r="5" fill="{a}"/><path fill="{a}" d="M3.7 21C3.7 16 7 12.7 12 12.7S20.3 16 20.3 21A1.2 1.2 0 0 1 19.1 22.2H4.9A1.2 1.2 0 0 1 3.7 21Z"/><path fill="{b}" d="M11.7 3.3A3.5 3.5 0 0 0 10 9.6C9.5 7.2 10 4.9 11.7 3.3ZM10.4 14.4C7.5 15 5.6 17.3 5.4 20.5H8.7C8.5 18.2 9 16.1 10.4 14.4Z"/>
