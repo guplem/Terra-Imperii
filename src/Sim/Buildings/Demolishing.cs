@@ -156,11 +156,11 @@ public static class Demolishing
         world.Destroy(entity);
         foreach (var good in GoodKinds.All)
         {
-            var amount = held[good] + (building.Kind.Cost[good] / 2);
+            var amount = held[good] + building.Kind.Rest(good);
             if (amount > 0)
             {
                 Piles.Drop(world, building.Entrance.Center, good, amount, city);
-                GoodsLog.Make(world, city, good, building.Kind.Cost[good] / 2);
+                GoodsLog.Make(world, city, good, building.Kind.Rest(good));
             }
         }
         // The town can change during the work, so the place needs a new check.

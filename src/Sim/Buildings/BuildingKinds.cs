@@ -45,6 +45,9 @@ public enum BuildingType : byte
 
     /// <summary>A roof of branches with a rack for spears and a pole for the game.</summary>
     HuntersCamp,
+
+    /// <summary>Round arches on piers, wide enough for two carts.</summary>
+    StoneBridge,
 }
 
 /// <summary>
@@ -349,6 +352,15 @@ public static class BuildingKinds
             Tool = ToolUse.Spear,
             Gathers = Good.Meat,
             OutputLimit = 20, // Two deer.
+        },
+        // StoneBridge: the wood holds each new arch, so it comes back at the end. `DeckCrew` needs this time for its stones.
+        new(2, 1, Amounts.Of((Good.Wood, 1), (Good.Stone, 4)), 150_000, 0)
+        {
+            Role = Role.Bridge,
+            Stage = 4,
+            Open = true,
+            Deck = new(12, 2, 45, 700, true) { Style = DeckStyle.Arches },
+            GivesBack = Amounts.Of((Good.Wood, 1)),
         },
     ];
 

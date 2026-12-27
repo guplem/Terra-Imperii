@@ -111,12 +111,26 @@ public static class Construction
             world.Remove<Costs.SiteWork>(site);
         }
         Open(world, site);
+        GiveBack(world, site);
         // The builders make the arms too, from what is left of the wood and the stone.
         if (world.Get<Building>(site).Role == Role.Training)
         {
             world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
+    }
+
+    // The goods lie on the ground before the way in.
+    private static void GiveBack(World world, Entity ready)
+    {
+        var building = world.Get<Building>(ready);
+        foreach (var good in GoodKinds.All.Where(good => building.Kind.GivesBack[good] > 0))
+        {
+            var (amount, door) = (building.Kind.GivesBack[good], building.Entrance);
+            var place = Crossings.Mouths(building).DefaultIfEmpty(door).MinBy(cell => Math.Abs(cell.C - door.C) + Math.Abs(cell.R - door.R));
+            Piles.Drop(world, place.Center, good, amount, Ownership.Of(world, ready));
+            GoodsLog.Make(world, Ownership.Of(world, ready), good, amount);
+        }
     }
 
     /// <summary>Takes a site away. The goods that came stay on the ground. A demolition stops.</summary>

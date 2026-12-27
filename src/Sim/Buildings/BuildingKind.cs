@@ -19,6 +19,16 @@ public sealed record HomeKind(int Beds, int Comfort);
 /// <param name="Work">The work for one batch. An average adult does 100 in a tick.</param>
 public sealed record Recipe(Deed Deed, Amounts In, Good Out, int Amount, int Work);
 
+/// <summary>How people make a floor over the ground. The rules only count the work, and the screen shows it.</summary>
+public enum DeckStyle : byte
+{
+    /// <summary>Logs and boards on piles.</summary>
+    Logs,
+
+    /// <summary>Round arches of stone on piers.</summary>
+    Arches,
+}
+
 /// <summary>
 /// A floor over the ground, such as the one of a bridge. The player drags it to its length, and its row gives the cost and
 /// the work of one cell of the length. People come on it only at its two ends.
@@ -28,7 +38,10 @@ public sealed record Recipe(Deed Deed, Amounts In, Good Out, int Amount, int Wor
 /// <param name="Rise">How much its middle is over its ends, in thousandths of its length.</param>
 /// <param name="BankRise">The largest difference of height between its ends, in millimetres.</param>
 /// <param name="TakesWheels">Carts can use it too.</param>
-public sealed record Deck(int Most, int Ramp, int Rise, int BankRise, bool TakesWheels);
+public sealed record Deck(int Most, int Ramp, int Rise, int BankRise, bool TakesWheels)
+{
+    public DeckStyle Style { get; init; }
+}
 
 /// <summary>One row of the table of buildings.</summary>
 /// <param name="Width">The cells along the front.</param>
@@ -136,6 +149,18 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The work to take it down, in thousandths of the work to build it.</summary>
     public int Down { get; init; } = 500;
 
+    /// <summary>What the builders need only during the work, such as the wood below a new arch. It lies beside the ready building.</summary>
+    public Amounts GivesBack { get; init; } = Amounts.Empty;
+
+    /// <summary>What comes back when people take the building down: half of the goods that are still in it.</summary>
+    public int Rest(Good good) => (Cost[good] - GivesBack[good]) / 2;
+
     /// <summary>The same row for a building of this length.</summary>
-    internal BuildingKind Along(int length) => this with { Depth = length, Cost = Cost.Times(length), Work = Work * length };
+    internal BuildingKind Along(int length) => this with
+    {
+        Depth = length,
+        Cost = Cost.Times(length),
+        GivesBack = GivesBack.Times(length),
+        Work = Work * length,
+    };
 }

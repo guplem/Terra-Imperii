@@ -20,7 +20,7 @@ public sealed class StoneBridgeTests
         new(ground: (c, _) => c >= 30 && c < 30 + width ? Ground.River : Ground.Grass);
 
     private static Building Planned(SmallTown town, int turn = 1) =>
-        Crossings.Plan(town.World, BuildingType.StoneBridge, new(turn == 1 ? 26 : 38, 20), turn);
+        Crossings.Plan(town.World, BuildingType.StoneBridge, new(turn == 1 ? 26 : 37, 20), turn);
 
     private static Refusal Check(SmallTown town, Building plan) => Placement.Check(town.World, plan, Ownership.FirstCity);
 
@@ -48,7 +48,7 @@ public sealed class StoneBridgeTests
     public void It_waits_for_the_knowledge_of_the_arch()
     {
         var town = WithRiver(4);
-        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known);
+        town.Run(1);
         Assert.Equal(Refusal.NotKnown, Check(town, Planned(town)));
         KnowledgeRules.Teach(town.World, [Piece.Arch]);
         Assert.Equal(Refusal.None, Check(town, Planned(town)));

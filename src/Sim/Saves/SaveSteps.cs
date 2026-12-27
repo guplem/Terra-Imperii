@@ -215,6 +215,9 @@ internal static class SaveSteps
                 saved.Drop(name);
             }
         },
+
+        // 35: a floor over the ground says how people make it. All older ones have logs.
+        saved => Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs"),
     ];
 
     // Not each old save has the kind.
