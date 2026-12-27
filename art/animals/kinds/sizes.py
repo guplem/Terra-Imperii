@@ -53,3 +53,10 @@ OX = Measures(height=1.30, length=1.05, legs=0.86, neck=1.0, head=1.28, width=1.
     (-0.400, 0.800), (-0.545, 0.890), (-0.685, 0.975), 0.082, ((0.545, 0.900), (0.605, 0.790), (0.625, 0.640), (0.630, 0.480))))
 DONKEY = Measures(height=1.08, length=0.98, legs=0.94, neck=0.95, head=1.34, width=1.20, works=True, pace=(1.6, 0.67, 0.8, 0.90), far=(148, 60), grain=0.754, cut=(0.48, 0.43), breast=0.50, chin=True, moved=_worker(
     (-0.400, 0.810), (-0.540, 1.000), (-0.640, 1.165), 0.040, ((0.545, 0.890), (0.600, 0.800), (0.622, 0.690), (0.630, 0.575))))
+
+# A wild pig has its highest point over the shoulders and a long head that it carries low. Its legs are short.
+_PIG = _worker((-0.385, 0.730), (-0.470, 0.800), (-0.560, 0.890), 0.070, ((0.540, 0.790), (0.575, 0.690), (0.590, 0.580), (0.592, 0.470)))
+_ROOTS = {"cut": (0.44, 0.41), "knee": (0.60, 0.40), "breast": 0.40, "chin": True, "apart": 0.040}
+BOAR = Measures(height=0.86, length=1.00, legs=0.80, head=1.36, bone=1.34, ear=0.74, **_ROOTS, moved=_PIG)
+SOW = Measures(height=0.72, length=1.05, legs=0.78, head=1.28, bone=1.28, ear=0.80, grain=1.05, **_ROOTS, moved=_PIG)
+PIGLET = Measures(height=0.34, length=0.94, legs=0.90, head=1.30, bone=1.36, ear=0.90, grain=0.85, **_ROOTS, moved=_PIG | {"Head": (0, -0.545, 0.900)})
