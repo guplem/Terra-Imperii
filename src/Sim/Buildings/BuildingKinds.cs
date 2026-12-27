@@ -355,14 +355,14 @@ public static class BuildingKinds
         },
         // StoneBridge: the wood holds each new arch, so it comes back at the end. Four builders need over three days
         // for a river of 16 m. This is the time in which `DeckCrew` can lay each stone.
-        new(2, 1, Amounts.Of((Good.Wood, 1), (Good.Stone, 4)), 430_000, 0)
+        new(2, 1, Amounts.Of((Good.Wood, 1), (Good.Stone, 4)), 450_000, 0)
         {
             Role = Role.Bridge,
             Stage = 4,
             Open = true,
             Deck = new(12, 2, 45, 700, true) { Style = DeckStyle.Arches },
             GivesBack = Amounts.Of((Good.Wood, 1)),
-            Down = 1_400,
+            Down = 1_350,
         },
     ];
 

@@ -8,6 +8,8 @@ public sealed partial class ArchPlan
     /// <summary>The length of the floor of logs.</summary>
     public const float StageLength = 13;
 
+    // The joints of the logs do not lie side by side, so the floor is one strong thing.
+    private const float LongLog = 8;
     private const int Logs = 8;
     private const int Boards = 8;
     private const float Over = 0.9f;
@@ -26,15 +28,16 @@ public sealed partial class ArchPlan
     // Four logs lie side by side, and four more go on from their ends. Eight groups of boards lie on them.
     private static DeckPose StagePose(int number, float front)
     {
+        const float low = -0.06f; // The road is not there yet.
         var tail = front - StageLength;
         if (number < Logs)
         {
             var x = (number % 4) switch { 0 => -0.8f, 1 => -0.27f, 2 => 0.27f, _ => 0.8f };
-            var from = tail + (number / 4 * StageLength / 2);
-            return new(new(x, 0, from), new(x, 0, from + (StageLength / 2)));
+            var joint = number % 4 is 0 or 3 ? LongLog : StageLength - LongLog;
+            return number < 4 ? new(new(x, low, tail), new(x, low, tail + joint)) : new(new(x, low, tail + joint), new(x, low, front));
         }
         var (at, size) = (tail + ((number - Logs) * StageLength / Boards), StageLength / Boards);
-        return new(new(0, 0, at), new(0, 0, at + size));
+        return new(new(0, low, at), new(0, low, at + size));
     }
 
     // From the wood on the bank. The boards of a group lie on the shoulder as one.

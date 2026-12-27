@@ -236,8 +236,10 @@ public sealed partial class ArchPlan
         var here = job.End;
         job.Do(OnFloorAfter, DeckHands.Arms, Ahead, Before(stones, here, Ahead, Lift(here.Y)));
         var lifted = job.Seconds;
+
+        // On the logs, the blocks go in the middle, so nobody at the edge is in the way.
         var gate = _stage is { } tail ? Math.Min(tail + 0.3f, to.Y) : to.Y;
-        foreach (var feet in (Vector2[])[new(MathF.Sign(here.X) * (_stage is null ? Beside : DeckPlan.Lane), gate), new(to.X, to.Y)])
+        foreach (var feet in (Vector2[])[new(_stage is null ? MathF.Sign(here.X) * Beside : 0, gate), new(to.X, to.Y)])
         {
             if (Vector2.Distance(job.End, feet) > 0.05f)
             {

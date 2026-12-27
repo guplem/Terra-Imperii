@@ -11,10 +11,10 @@ namespace Terra.Play.Build;
 public sealed partial class ArchPlan : DeckPlan
 {
     /// <summary>The boards of the builders lie so high over the floor.</summary>
-    public const float StageHigh = 0.2f;
+    public const float StageHigh = 0.14f;
 
     private const float Arm = 0.55f;
-    private const float Stand = 0.62f;
+    private const float Stand = 0.8f;
     private const float Fall = 2; // Metres in a second on a rope.
 
     private static readonly Vector2 Ahead = new(0, 1);
@@ -170,7 +170,7 @@ public sealed partial class ArchPlan : DeckPlan
         .Select(pair => new Trip([.. pair.OrderBy(stone => Math.Abs(stone.Middle.X))], () => Laid(DeckPart.Abutment, span, number => number / 4 == pair.Key.Row - 1), LetDown) { Aside = Step(pair.Key.Row) });
 
     private IEnumerable<Trip> PierTrips(int span) => StonesOf(DeckPart.Pier, span)
-        .GroupBy(stone => (Course: stone.Item.Number / 10, Column: stone.Item.Number % 10 is var k && k >= 8 || stone.Item.Number >= 60 ? 8 + (stone.Item.Number % 2) : k / 2))
+        .GroupBy(stone => (Course: stone.Item.Number / 10, Column: stone.Item.Number % 10 is var k && k >= 8 ? k : k / 2))
         .Select(pair => new Trip([.. pair], () => Laid(DeckPart.Pier, span, number => number / 10 == pair.Key.Course - 1), LetDown) { Aside = 0.7f * ((pair.Key.Column + (4 * pair.Key.Course)) / 2 % 3 - 1) });
 
     // Two stones side by side. Each wedge leans on the one before it, and the last one holds them all.
@@ -289,7 +289,7 @@ public sealed partial class ArchPlan : DeckPlan
     {
         var stones = trip.Stones;
         var side = MathF.Sign(stones[0].Middle.X);
-        var feet = new Vector2(side * 1.15f, stones.Average(stone => stone.Middle.Z));
+        var feet = new Vector2(side * 1.3f, stones.Average(stone => stone.Middle.Z));
         Carry(job, stones, feet, new(side, 0));
         job.Do(0.5f, DeckHands.Arms, new(side, 0), [.. stones.Select(stone => stone.Rest.Moved(new(0, 0.3f, 0)))]);
         job.Do(0.35f, DeckHands.Down, new(side, 0), [.. stones.Select(stone => stone.Rest)]);

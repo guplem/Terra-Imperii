@@ -22,9 +22,11 @@ RING = 0.46  # the height of the arch stones
 CROWN = 0.72  # from the floor down to the top of the opening
 SPRING = -CROWN - ROUND  # the height at which an arch begins
 DEEP = -6.4
-INSIDE = 1.72  # from the middle to a low wall
+INSIDE = 1.72  # from the middle to the edge of the road
+RAIL = 2.1  # to the middle of a low wall, so the wheel of an ox cart stays free
 WEDGES = 13
 COURSES = 6  # of a pier
+NOSE = 8  # courses of its sharp ends, which stand higher than the river
 ROWS, HIGH, TOP = 6, 0.47, -0.16  # of the wall
 GAP = 0.003
 PALE = c.STONE
@@ -89,6 +91,10 @@ def _pier(part):
         for k in range(4):
             for y0, y1 in ((-out, 0), (0, out)):
                 _block(part, -SIDE + k * SIDE / 2, -SIDE + (k + 1) * SIDE / 2, y0, y1, z, z + high, color)
+    for i in range(NOSE):
+        z = DEEP + i * high
+        color = WET if z < -4.4 else WARM
+        out = half + 0.1 * (i == 0) + r.uniform(-0.012, 0.012)
         for side in (-1, 1):
             shape = _nose(side, out, 0.0)
             inner = [(x * 0.992, y * 0.97) for x, y in shape]
@@ -97,6 +103,7 @@ def _pier(part):
                 [[(x, y, low) for x, y in shape], [(x, y, z + high - 0.04) for x, y in shape], [(x, y, z + high - GAP) for x, y in inner]],
                 color, smooth=False, vary=0.05, bottom=True,
             )  # fmt: skip
+    top = DEEP + NOSE * high
     for side in (-1, 1):
         # The hat of stone on the sharp end leads the rain away.
         foot = _nose(side, half, 0.03)
@@ -257,7 +264,7 @@ def _low_wall(part, length):
     """A low wall on each side, with round stones on top that many hands made smooth."""
     r = part.rng
     for side in (-1, 1):
-        x = side * (INSIDE + 0.19)
+        x = side * RAIL
         for row in range(2):
             for i in range(round(length)):
                 part.box(x, -(i + 0.5), 0.035 + row * 0.29, 0.32 + r.uniform(-0.015, 0.015), 1 - 0.02, 0.284, WARM if r.random() < 0.6 else PALE, bevel=0.0, bottom=True)
@@ -288,7 +295,7 @@ def _abutment(part):
 def _heads(part):
     """Two short pillars at the bank, where the road begins."""
     for side in (-1, 1):
-        x = side * (INSIDE + 0.19)
+        x = side * (RAIL + 0.14)
         part.box(x, 0, -0.9, 0.62, 0.62, 0.995, WARM, bevel=0.03, bottom=True)
         part.box(x, 0, 0.1, 0.52, 0.52, 0.775, PALE, bevel=0.03, bottom=True)
         part.box(x, 0, 0.88, 0.66, 0.66, 0.13, PALE, bevel=0.035, bottom=True)
@@ -316,11 +323,12 @@ STAGE = 13.0
 
 
 def _stage(part):
-    """The floor of the builders over the water: logs of 6.5 m with boards. z = 0 is its lower side."""
+    """The floor of the builders over the water: logs of 5 m and 8 m with boards. z = 0 is its lower side."""
     r = part.rng
     for i, x in enumerate((-0.8, -0.27, 0.27, 0.8)):
-        for start in (0, STAGE / 2):
-            part.rod((x, -start - 0.01, 0.075), (x, -start - STAGE / 2 + 0.01, 0.075), 0.072 + 0.004 * (i % 2), c.DARK_WOOD, sides=7, end_color=c.PALE_WOOD)
+        joint = 8 if i in (0, 3) else STAGE - 8
+        for start, end in ((0, joint), (joint, STAGE)):
+            part.rod((x, -start - 0.01, 0.075), (x, -end + 0.01, 0.075), 0.072 + 0.004 * (i % 2), c.DARK_WOOD, sides=7, end_color=c.PALE_WOOD)
     count = 48
     for i in range(count):
         size = STAGE / count

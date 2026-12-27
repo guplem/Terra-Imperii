@@ -20,6 +20,9 @@ public static class ArchStones
     public const int Courses = 6;
     public const int Rows = 6;
 
+    /// <summary>The courses of the sharp ends of a pier. They stand higher than the river.</summary>
+    public const int Noses = 8;
+
     /// <summary>The height at which an arch begins.</summary>
     public const float Spring = -3.02f;
 
@@ -60,7 +63,7 @@ public static class ArchStones
         var cells = (int)(isRamp ? Ramp : Arch);
         return part switch
         {
-            DeckPart.Pier => [.. PierStones().Select(stone => At(stone.Number, stone.Middle, stone.Size))],
+            DeckPart.Pier => [.. PierStones().OrderBy(stone => stone.Number).Select(stone => At(stone.Number, stone.Middle, stone.Size))],
             DeckPart.Abutment => [.. AbutmentStones().Select(stone => At(stone.Number, stone.Middle, stone.Size))],
             DeckPart.Ring => [.. Enumerable.Range(0, Wedges).Select(Inward).SelectMany(wedge => Enumerable.Range(0, 4).Select(k =>
                 At((wedge * 4) + k, Curve(wedge) with { X = (k - 1.5f) * Quarter }, new(Quarter, Thick, 0.6f), Turn(wedge))))],
@@ -71,7 +74,7 @@ public static class ArchStones
                 At((row * 5) + i, new((i + 0.5f + (row % 2 == 0 ? -0.2f : 0.2f) - 2.5f) * 0.69f, -0.05f, row + 0.5f), new(0.69f, 0.08f, 1))))],
             DeckPart.Parapet => [.. ParapetStones(cells).Select(stone => At(stone.Number, stone.Middle, stone.Size))],
             DeckPart.Head => [.. Enumerable.Range(0, 2).SelectMany(side => Enumerable.Range(0, 3).Select(k =>
-                At((side * 3) + k, new(Sign(side) * 1.91f, HeadHeight(k), 0), new(0.6f, k == 0 ? 1 : k == 1 ? 0.78f : 0.48f, 0.6f))))],
+                At((side * 3) + k, new(Sign(side) * 2.24f, HeadHeight(k), 0), new(0.6f, k == 0 ? 1 : k == 1 ? 0.78f : 0.48f, 0.6f))))],
             _ => [],
         };
     }
@@ -87,11 +90,7 @@ public static class ArchStones
         switch (part)
         {
             case DeckPart.Pier:
-                if (y > Spring + 0.06f)
-                {
-                    return (Courses * 10) + side;
-                }
-                var course = Math.Clamp((int)((y - Deep) / Course), 0, Courses - 1) * 10;
+                var course = Math.Clamp((int)((y - Deep) / Course), 0, Noses) * 10;
                 return Math.Abs(x) > Side ? course + 8 + side : course + (column * 2) + (z < 0 ? 0 : 1);
             case DeckPart.Abutment:
                 return y < Spring + 0.05f ? (Math.Clamp((int)((y - Deep) / Course), 0, Courses - 1) * 4) + column
@@ -147,14 +146,13 @@ public static class ArchStones
             {
                 yield return ((course * 10) + k, new(((k / 2) - 1.5f) * Quarter, y, k % 2 == 0 ? -0.365f : 0.365f), new(Quarter, Course, 0.73f));
             }
-            for (var side = 0; side < 2; side++)
-            {
-                yield return ((course * 10) + 8 + side, new(Sign(side) * 2.58f, y, 0), new(1.1f, Course, 1.4f));
-            }
         }
-        for (var side = 0; side < 2; side++)
+        for (var i = 0; i < (Noses + 1) * 2; i++)
         {
-            yield return ((Courses * 10) + side, new(Sign(side) * 2.5f, Spring + 0.35f, 0), new(1.1f, 0.9f, 1.4f));
+            // The last one on each side is the hat.
+            var isHat = i / 2 == Noses;
+            var y = Deep + (((i / 2) + 0.5f) * Course) + (isHat ? 0.16f : 0);
+            yield return ((i / 2 * 10) + 8 + (i % 2), new(Sign(i % 2) * (isHat ? 2.5f : 2.58f), y, 0), new(1.1f, isHat ? 0.9f : Course, 1.4f));
         }
     }
 
@@ -222,12 +220,12 @@ public static class ArchStones
         {
             for (var i = 0; i < 2 * cells; i++)
             {
-                yield return ((side * 20) + (i / cells * 6) + (i % cells), new(Sign(side) * 1.91f, 0.177f + (i / cells * 0.29f), (i % cells) + 0.5f), new(0.32f, 0.29f, 1));
+                yield return ((side * 20) + (i / cells * 6) + (i % cells), new(Sign(side) * 2.1f, 0.177f + (i / cells * 0.29f), (i % cells) + 0.5f), new(0.32f, 0.29f, 1));
             }
             for (var i = 0; i < tops; i++)
             {
                 var size = (float)cells / tops;
-                yield return ((side * 20) + 12 + i, new(Sign(side) * 1.91f, 0.69f, (i + 0.5f) * size), new(0.46f, 0.17f, size));
+                yield return ((side * 20) + 12 + i, new(Sign(side) * 2.1f, 0.69f, (i + 0.5f) * size), new(0.46f, 0.17f, size));
             }
         }
     }
