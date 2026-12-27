@@ -69,7 +69,7 @@ internal sealed partial class SelectionPanel
         return Card(
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
             () => BuildingNow.Of(World, Texts, id, World.Has<Site>(entity) && _play.Work.Left(World, entity) is null) is var now
-                ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper) : new(""),
+                ? new(now.Words, now.Level, !World.Has<Building>(entity) ? "" : kind.Thing == Thing.Building ? BuildingWords.State(World, Texts, id) : BuildingNow.Rest(World, Texts, id), now.Helper) : new(""),
             null, () => More(entity), Unready(entity), [.. parts]);
     }
 
@@ -161,8 +161,15 @@ internal sealed partial class SelectionPanel
     }
 
     // What comes back at the end of a demolition.
-    private VBoxContainer Returns(Entity place) =>
-        Style.Column(3, Style.Text(Texts["demolition.back"], Style.Small, Style.TerracottaDark), Counts(() => GoodCounts.Back(World, Texts, place)));
+    private VBoxContainer Returns(Entity place)
+    {
+        var counts = Counts(() => GoodCounts.Back(World, Texts, place));
+        var all = Style.Column(3, Style.Text(Texts["demolition.back"], Style.Small, Style.TerracottaDark), counts);
+
+        // A road gives nothing back.
+        _live.Add(() => all.Visible = counts.Visible);
+        return all;
+    }
 
     // The good trees near the camp are gone.
     private bool IsFar(Entity place) => World.TryGet<Building>(place, out var building) && LandWord.HasOne(World, building) && LandWord.OfBuilding(World, Texts, building, _play.Wood, place) is { IsGood: false };

@@ -94,13 +94,12 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
             : OfPeople(world, texts, site);
     }
 
-    // At night the people sleep, and they come back alone.
     private static BuildingNow OfPeople(World world, Texts texts, Entity place) =>
-        LacksPeople(world, place) ? new(texts["brief.site-people"], Level.Low)
-        : PlaceParts.Workers(world, place).Count == 0 ? new(texts["brief.site-night"], Level.Good) : AllGoesWell;
+        LacksPeople(world, place) ? new(texts["brief.site-people"], Level.Low) : AllGoesWell;
 
     private static Good[] Missing(World world, Entity site) => [.. GoodKinds.All.Where(good => Storage.Room(world, site, good) > 0)];
 
+    // At night nobody builds, and that is no problem.
     private static bool LacksPeople(World world, Entity place) => !Clock.IsNight(world.Now) && PlaceParts.Workers(world, place).Count == 0;
 
     // Who is full looks at the store. Who waits looks at the place that makes the good. The line names only this good, because

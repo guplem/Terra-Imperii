@@ -41,6 +41,9 @@ public sealed partial class SmartClick(World world)
     // The carts of this answer.
     private readonly HashSet<int> _taken = [];
 
+    // Errands of the last clicks that the rules did not start yet. Only a call for a volunteer knows them.
+    private IReadOnlyList<Send> _promised = [];
+
     /// <summary>The words for the answers of this click.</summary>
     public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders);
 
@@ -99,6 +102,7 @@ public sealed partial class SmartClick(World world)
             return fight;
         }
         _taken.Clear();
+        _taken.UnionWith(_promised.Select(send => send.Errand.By));
         if (IsWork(kind) && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);
@@ -159,7 +163,9 @@ public sealed partial class SmartClick(World world)
     // A site on trees needs an empty ground first, so all its people cut.
     private Response? Clear(List<int> people, Entity site)
     {
-        var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id).Select(item => item.Entity.Id).ToArray();
+        // A tree that nobody cuts yet comes first.
+        var cut = world.All<Errand>().Select(item => item.Component).Concat(_promised.Select(send => send.Errand)).Where(errand => errand.Kind == ErrandKind.Chop).Select(errand => errand.To).ToHashSet();
+        var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id).Select(item => item.Entity.Id).OrderBy(cut.Contains).ToArray();
         return trees.Length == 0
             ? null
             : new(Answer.Chop, "order.clear", [.. people.Select((id, i) => new Send(id, new(ErrandKind.Chop, trees[i % trees.Length])))]);
@@ -189,6 +195,10 @@ public sealed partial class SmartClick(World world)
         }
         List<Order> orders = [];
         var coming = new Coming(world, site);
+        foreach (var send in _promised.Where(send => send.Errand.Kind == ErrandKind.Haul && send.Errand.To == site.Id))
+        {
+            coming.Set(send.Person, send.Errand);
+        }
         var builders = 0;
         foreach (var id in people)
         {

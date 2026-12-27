@@ -69,7 +69,7 @@ A coin must come from somewhere and go somewhere. `CoinTests` counts all of them
 
 `Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
 
-A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
+A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/ShelfList` draws them: bars in a store and for an open good, and counts in a workshop.
 
 ## What the player asks a place for
 

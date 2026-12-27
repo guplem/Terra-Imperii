@@ -37,7 +37,12 @@ internal sealed partial class CountPart : HBoxContainer
     /// <param name="ink">The color of the sign. A warning colors the number too.</param>
     public void Set(string number, Sign sign, Color ink)
     {
-        _number.Text = number;
+        if (_number.Text != number)
+        {
+            // "9 of 12" has the room of "12 of 12", so nothing behind it moves with one more digit.
+            var widest = number.Split(' ') is [_, var of, var most] ? $"{most} {of} {most}" : number;
+            (_number.Text, _number.CustomMinimumSize) = (number, new(Mathf.Ceil(Style.WideOf(widest, Style.Body)), 0));
+        }
         _number.AddThemeColorOverride("font_color", sign == Interface.Sign.Warning ? ink : Style.Ink);
         _sign.Modulate = sign == Interface.Sign.None ? Colors.Transparent : Colors.White;
         if (sign != Interface.Sign.None)
@@ -80,6 +85,7 @@ internal sealed partial class CountList : HFlowContainer
         AddThemeConstantOverride("h_separation", Style.Apart);
         AddThemeConstantOverride("v_separation", 2);
         Style.Quiet(this);
+        Visible = false;
     }
 
     public void Refresh()

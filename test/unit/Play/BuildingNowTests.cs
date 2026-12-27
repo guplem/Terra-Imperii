@@ -93,14 +93,14 @@ public sealed class BuildingNowTests
         Assert.Equal("Nobody can walk there", BuildingNow.Of(_town.World, English, site.Id, true).Words);
     }
 
-    // At night the builders sleep and come back. Then "needs workers" would be false.
+    // At night all builders sleep and come back. Then a warning would be no help.
     [Fact]
-    public void A_site_with_its_goods_waits_for_the_morning()
+    public void A_site_with_its_goods_is_quiet_at_night()
     {
         var site = _town.Site(BuildingType.Hut, 60, 60);
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 6), (Good.Straw, 6))));
         _town.Run(Clock.NightStart + 1);
-        Assert.Equal(("Goes on in the morning", Level.Good), (Now(site).Words, Now(site).Level));
+        Assert.Equal(("", ""), (Now(site).Words, BuildingNow.Rest(_town.World, English, site.Id)));
     }
 
     [Fact]

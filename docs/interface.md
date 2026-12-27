@@ -9,11 +9,11 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 Each part has one meaning, one place, one color rule and one sign. Use these parts and no others.
 
 1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
-2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
+2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. Only a site has six, which are the words of the person. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
 3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
-4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
+4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
-6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a meter. A lock means "always". No sign means that the city decides.
+6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A lock means "always". No sign means that the city decides.
 7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
@@ -54,7 +54,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 One look must be enough. The person decided its parts (#520):
 
 - **The name says that it is not ready:** "Hut (being built)".
-- **The now line says what stops the work:** materials and workers, only the good by its name, only workers, or nothing when all goes well (`BuildingNow`).
+- **The now line says what stops the work:** materials and workers, only the good by its name, only workers, or nothing when all goes well and at night (`BuildingNow`).
 - **One bar:** the hammer and a percent. It has no hours and no tip. The hours stand on the card, before the click, and behind the arrow.
 - **The goods are counts.** The coins of a city that pays are one more count, and never a sign alone.
 - **Below them stand the people, and then the commands.** A site takes no orders for goods.
