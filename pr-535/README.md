@@ -13,3 +13,7 @@
 **All goods and nobody**
 
 ![All goods and nobody](all-goods-and-nobody-my66nmc5.webp)
+
+**In English: nothing is there**
+
+![In English: nothing is there](in-english-nothing-is-there-my66nqwq.webp)
