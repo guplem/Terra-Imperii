@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Sim.Buildings;
 
 namespace Terra.Play.Build;
 
@@ -16,6 +17,9 @@ public sealed class DeckCrew
     // No walk on a bridge takes so long, also behind slow people.
     private const float LongestWalk = 60;
 
+    // The crew looks so many seconds ahead.
+    private const float Farthest = 800;
+
     // The people walk back to this place on the bank before they leave.
     private const float Bank = 0.6f;
 
@@ -27,6 +31,9 @@ public sealed class DeckCrew
     private readonly SortedDictionary<int, DeckWorker> _people = [];
     private readonly DeckWork _work;
     private float? _left;
+
+    // After so many seconds of work, the crew looks ahead again.
+    private float _known;
     private bool _hasPiles;
 
     /// <param name="work">The parts of the bridge.</param>
@@ -75,7 +82,7 @@ public sealed class DeckCrew
     public DeckBody At(int person)
     {
         var worker = _people[person];
-        return worker.Body with { Feet = worker.Feet + worker.Reach };
+        return worker.Body with { Feet = worker.Feet + worker.Reach + worker.Room };
     }
 
     /// <summary>The seconds of the work that is left for the people who are here.</summary>
@@ -92,6 +99,7 @@ public sealed class DeckCrew
         }
         var (seconds, ends) = LookAhead();
         _left = ends ? seconds : Forever;
+        _known = Farthest / 2;
         return _left.Value;
     }
 
@@ -100,8 +108,15 @@ public sealed class DeckCrew
     {
         var copy = Copy();
         var (passed, last, done) = (0f, 0f, copy._state.At.Sum());
+        var (first, all) = (done, Plan.Jobs.Sum(job => job.Seconds));
         while (!copy.IsDone && passed < Forever && passed - last < LongestWalk)
         {
+            if (passed >= Farthest && Math.Abs(done - first) > 1)
+            {
+                // The rest of a long work goes on in the same way. The look into the whole of it would stop the picture.
+                var rest = _isDown ? done : all - done;
+                return (passed + (passed * rest / Math.Abs(done - first)), true);
+            }
             copy.Step(Longest, Longest);
             passed += Longest;
             if (copy._state.At.Sum() is var now && now != done)
@@ -166,7 +181,8 @@ public sealed class DeckCrew
             var (a, b) = (Math.Min(work, Longest), Math.Min(real, Longest));
             Step(a, b);
             (work, real) = (work - a, real - b);
-            _left = _left is { } left ? Math.Max(left - a, 0) : null;
+            _left = _left is { } left && _known > 0 ? Math.Max(left - a, 0) : null;
+            _known -= a;
         }
     }
 
@@ -293,7 +309,7 @@ public sealed class DeckCrew
 
     private void Step(float work, float real)
     {
-        var hasPiles = Plan.Jobs.Any(job => _state.Holder[job.Number] != 0 && job.Items[0].Part == DeckPart.Piles && (_state.LimitOf(job) != _state.At[job.Number] || _state.At[job.Number] > 0));
+        var hasPiles = _people.Values.Any(worker => worker.Job is { } job && _state.Holder[job.Number] != 0 && job.Items[0].Part == DeckPart.Piles && (_state.LimitOf(job) != _state.At[job.Number] || _state.At[job.Number] > 0));
         if (hasPiles != _hasPiles)
         {
             _hasPiles = hasPiles;
@@ -306,6 +322,14 @@ public sealed class DeckCrew
         {
             Move(person, worker, worker.Leaves ? real : work);
             worker.Stretch(worker.Leaves ? real : work);
+        }
+
+        if (_work.Style == DeckStyle.Arches)
+        {
+            foreach (var worker in _people.Values)
+            {
+                worker.MakeRoom(_people.Values, Math.Max(work, real));
+            }
         }
 
         // Somebody left the work, and now each one waits for that piece: the last one takes the own piece back.
@@ -395,6 +419,15 @@ public sealed class DeckCrew
                 return seconds - 0.001f;
             }
             return seconds;
+        }
+        if (job is { IsHaul: true, IsLoad: false })
+        {
+            var tail = job.PoseAt(0, at).Tail.Z;
+            var way = job.PoseAt(0, isBack ? at - step : at + step).Tail.Z - tail;
+            foreach (var other in _people.Values.Where(other => other != worker))
+            {
+                other.Ride(tail, tail + ArchPlan.StageLength, way);
+            }
         }
         _state.At[job.Number] = at = isBack ? at - step : at + step;
         var body = job.BodyAt(at);

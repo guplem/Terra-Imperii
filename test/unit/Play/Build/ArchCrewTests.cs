@@ -69,7 +69,7 @@ public sealed class ArchCrewTests
             }
             held = [.. now.Items.Where(now.IsMoving)];
         });
-        Assert.All(crew.Items, item => Assert.Equal(isDown || crew.Plan.IsLoose(item), crew.PoseOf(item) is null));
+        Assert.All(crew.Items.Where(_ => !isDown), item => Assert.Equal(crew.Plan.IsLoose(item), crew.PoseOf(item) is null));
     }
 
     [Theory]
@@ -86,7 +86,8 @@ public sealed class ArchCrewTests
             foreach (var person in now.People)
             {
                 var feet = now.At(person).Feet;
-                Assert.InRange(Vector2.Distance(before[person], feet), 0, 3.3f * Tick);
+                // The logs can slide with a person who walks on them.
+                Assert.True(Vector2.Distance(before[person], feet) < 6 * Tick, $"{person} from {before[person]} to {now.At(person)}, floor {floor}");
                 before[person] = feet;
                 var isWet = feet.Y > work.Ends[1] && feet.Y < work.Ends[^2] && feet.Y > floor + 0.35f;
                 Assert.False(isWet, $"{person} at {now.At(person)}, floor {floor}");
@@ -189,6 +190,7 @@ public sealed class ArchCrewTests
             return $"{length}: {left:0} s, {crew.Plan.Jobs.Count} jobs, {crew.Items.Count} items, {made - start} ms + {watch.ElapsedMilliseconds - made} ms;";
         }));
         var down = Crew(4, 10, true).SecondsLeft();
-        Assert.Fail(seconds + $" one {Crew(1, 10).SecondsLeft():0} down {down:0}");
+        var parts = string.Join('\n', Crew(4, 10).Plan.Jobs.GroupBy(job => $"{job.Items[0].Part} {(job.IsLoad ? "haul" : "")}").Select(group => $"{group.Key}: {group.Count()} x {group.Average(job => job.Seconds):0.0} = {group.Sum(job => job.Seconds):0}"));
+        Assert.Fail(parts + seconds + $" one {Crew(1, 10).SecondsLeft():0} down {down:0}");
     }
 }

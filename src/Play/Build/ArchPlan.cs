@@ -103,6 +103,13 @@ public sealed partial class ArchPlan : DeckPlan
 
     private ArchStone[] StonesOf(DeckPart part, int span) => [.. _parts.GetValueOrDefault((part, span), []).Select(item => _stones[item])];
 
+    // The jobs that no other job waits for. When they are done, all work so far is done.
+    private DeckJob[] Ends()
+    {
+        var known = Work.SelectMany(job => job.Waits).Where(wait => wait.From == 0 && wait.Moment >= wait.Other.Seconds).Select(wait => wait.Other).ToHashSet();
+        return [.. Work.Where(job => !known.Contains(job))];
+    }
+
     private float Lift(float along) => _stage is { } tail && along > tail ? StageHigh : 0;
 
     // The first stones on the bank, from the ground.
@@ -116,10 +123,10 @@ public sealed partial class ArchPlan : DeckPlan
 
     private void Span(int span)
     {
-        DeckJob[] before = [.. Work];
+        var before = Ends();
         if (span == 1)
         {
-            before = [.. before, .. Assemble()];
+            before = Assemble(before);
         }
         var push = Push(span, before);
         var front = _stage!.Value - 0.35f;
@@ -136,7 +143,7 @@ public sealed partial class ArchPlan : DeckPlan
 
     private void Road()
     {
-        DeckJob[] before = [.. Work];
+        var before = Ends();
         List<Trip> trips = [];
         for (var span = 0; span < _work.Spans; span++)
         {
@@ -147,16 +154,18 @@ public sealed partial class ArchPlan : DeckPlan
 
     private IEnumerable<Trip> AbutmentTrips(int span) => StonesOf(DeckPart.Abutment, span)
         .GroupBy(stone => (Row: stone.Item.Number / 4, Side: stone.Item.Number % 4 / 2))
-        .Select(pair => new Trip([.. pair.OrderBy(stone => Math.Abs(stone.Middle.X))], () => Laid(DeckPart.Abutment, span, number => number / 4 == pair.Key.Row - 1), LetDown));
+        .Select(pair => new Trip([.. pair.OrderBy(stone => Math.Abs(stone.Middle.X))], () => Laid(DeckPart.Abutment, span, number => number / 4 == pair.Key.Row - 1), LetDown) { Aside = Step(pair.Key.Row) });
 
     private IEnumerable<Trip> PierTrips(int span) => StonesOf(DeckPart.Pier, span)
         .GroupBy(stone => (Course: stone.Item.Number / 10, Column: stone.Item.Number % 10 is var k && k >= 8 || stone.Item.Number >= 60 ? 8 + (stone.Item.Number % 2) : k / 2))
-        .Select(pair => new Trip([.. pair], () => Laid(DeckPart.Pier, span, number => number / 10 == pair.Key.Course - 1), LetDown));
+        .Select(pair => new Trip([.. pair], () => Laid(DeckPart.Pier, span, number => number / 10 == pair.Key.Course - 1), LetDown) { Aside = 0.7f * ((pair.Key.Column + (4 * pair.Key.Course)) / 2 % 3 - 1) });
 
     // Two stones side by side. Each wedge leans on the one before it, and the last one holds them all.
     private IEnumerable<Trip> RingTrips(int span, DeckJob[] hung) => StonesOf(DeckPart.Ring, span)
         .GroupBy(stone => (Wedge: stone.Item.Number / 4, Side: stone.Item.Number % 4 / 2))
-        .Select(pair => new Trip([.. pair.OrderBy(stone => Math.Abs(stone.Middle.X))], () => hung.Concat(Laid(DeckPart.Ring, span, number => IsBefore(number / 4, pair.Key.Wedge) && number % 4 / 2 == pair.Key.Side)), LetDown));
+        .Select(pair => new Trip([.. pair.OrderBy(stone => Math.Abs(stone.Middle.X))], () => hung.Concat(Laid(DeckPart.Ring, span, number => IsBefore(number / 4, pair.Key.Wedge) && number % 4 / 2 == pair.Key.Side)), LetDown) { Aside = Step(pair.Key.Wedge) });
+
+    private static float Step(int number) => number % 2 == 0 ? -0.25f : 0.25f;
 
     private static bool IsBefore(int one, int wedge) => (wedge <= ArchStones.Wedges / 2 && one == wedge - 1) || (wedge >= ArchStones.Wedges / 2 && one == wedge + 1);
 
@@ -166,12 +175,12 @@ public sealed partial class ArchPlan : DeckPlan
         {
             foreach (var pair in Near(row))
             {
-                yield return new(pair, () => row.Key.Row == 0 ? Below(span) : [.. Below(span), .. Laid(DeckPart.Wall, span, number => number / 10 == (row.Key.Side * 10) + row.Key.Row - 1)], LetDown);
+                yield return new(pair, () => row.Key.Row == 0 ? Below(span) : [.. Below(span), .. Laid(DeckPart.Wall, span, number => number / 10 == (row.Key.Side * 10) + row.Key.Row - 1)], LetDown) { Aside = Step(row.Key.Row) };
             }
         }
         foreach (var side in StonesOf(DeckPart.Band, span).GroupBy(stone => stone.Item.Number / 10))
         {
-            foreach (var trip in side.Chunk(3))
+            foreach (var trip in side.Chunk(4))
             {
                 yield return new(trip, () => [.. Below(span), .. Laid(DeckPart.Wall, span, number => number / 100 == side.Key)], LetDown);
             }
@@ -205,14 +214,14 @@ public sealed partial class ArchPlan : DeckPlan
         }
         foreach (var row in StonesOf(DeckPart.Paving, span).GroupBy(stone => stone.Item.Number / 5).OrderBy(row => row.Average(stone => stone.Middle.Z)))
         {
-            foreach (var half in row.OrderBy(stone => stone.Middle.X).Chunk(3))
+            foreach (var half in row.OrderBy(stone => stone.Middle.X).Chunk(5))
             {
                 yield return new(half, () => [], LayAhead);
             }
         }
         foreach (var side in StonesOf(DeckPart.Parapet, span).GroupBy(stone => stone.Item.Number / 20))
         {
-            foreach (var trip in side.OrderBy(stone => stone.Middle.Y).ThenBy(stone => stone.Middle.Z).Chunk(2))
+            foreach (var trip in side.OrderBy(stone => stone.Middle.Y).ThenBy(stone => stone.Middle.Z).Chunk(4))
             {
                 yield return new(trip, () => [.. Laid(DeckPart.Paving, span), .. trip.SelectMany(stone => Under(stone, side))], LayAside);
             }
@@ -231,10 +240,11 @@ public sealed partial class ArchPlan : DeckPlan
     private Trip Heads(int span, int side) => new([.. StonesOf(DeckPart.Head, span).Where(stone => stone.Item.Number / 3 == side)], () => [], LayAside);
 
     // The stones hang beside the logs, go down, and come in to their place. Two of one wedge hang side by side.
-    private void LetDown(DeckJob job, ArchStone[] stones)
+    private void LetDown(DeckJob job, Trip trip)
     {
+        var stones = trip.Stones;
         var side = MathF.Sign(stones.Sum(stone => stone.Middle.X));
-        var along = stones.Average(stone => stone.Middle.Z);
+        var along = stones.Average(stone => stone.Middle.Z) + trip.Aside;
         along = _stage is { } tail ? Math.Min(along, _work.IsLast(stones[0].Item.Span) ? along : tail + StageLength - 0.4f) : Math.Min(along, _work.Ends[1] - 0.7f);
         Carry(job, stones, new(side * Stand, along), new(side, 0));
         var lift = Lift(along);
@@ -252,16 +262,18 @@ public sealed partial class ArchPlan : DeckPlan
     }
 
     // The road goes down before the feet.
-    private void LayAhead(DeckJob job, ArchStone[] stones)
+    private void LayAhead(DeckJob job, Trip trip)
     {
+        var stones = trip.Stones;
         var feet = new Vector2(stones.Average(stone => stone.Middle.X), stones.Average(stone => stone.Middle.Z) - 0.95f);
         Carry(job, stones, feet, Ahead);
         job.Do(0.5f, DeckHands.Down, Ahead, [.. stones.Select(stone => stone.Rest.Moved(new(0, 0.12f, 0)))]);
         job.Do(0.5f, DeckHands.Down, Ahead, [.. stones.Select(stone => stone.Rest)]);
     }
 
-    private void LayAside(DeckJob job, ArchStone[] stones)
+    private void LayAside(DeckJob job, Trip trip)
     {
+        var stones = trip.Stones;
         var side = MathF.Sign(stones[0].Middle.X);
         var feet = new Vector2(side * 1.15f, stones.Average(stone => stone.Middle.Z));
         Carry(job, stones, feet, new(side, 0));

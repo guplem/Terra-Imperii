@@ -35,26 +35,38 @@ public sealed partial class ArchPlan
     }
 
     // From the wood on the bank. The boards of a group lie on the shoulder as one.
-    private DeckJob[] Assemble()
+    private DeckJob[] Assemble(DeckJob[] needs)
     {
-        DeckJob[] logs = [.. Enumerable.Range(0, Logs / 2).Select(i => Fetch([StageLog(i * 2), StageLog((i * 2) + 1)], []))];
-        return [.. logs, .. Enumerable.Range(0, Boards).Select(i => Fetch([StageLog(Logs + i)], logs))];
+        DeckJob[] logs = [.. Enumerable.Range(0, Logs / 2).Select(i => Fetch([StageLog(i * 2), StageLog((i * 2) + 1)], needs, i))];
+        return [.. Enumerable.Range(0, Boards).Select(i => Fetch([StageLog(Logs + i)], logs, i))];
     }
 
-    private DeckJob Fetch(DeckItem[] items, DeckJob[] needs)
+    // Two people of one pair of logs stand on different sides, and nobody takes the wood at the place of another one.
+    private Vector2 AtStack(int number) => new(_work.Store + 0.8f, -2.4f - (number % 4 * 0.6f));
+
+    private static Vector2 AtStage(float along, int number) => new(number % 2 == 0 ? -1.9f : 1.9f, along);
+
+    private DeckJob Fetch(DeckItem[] items, DeckJob[] needs, int number)
     {
         DeckPose[] rests = [.. items.Select(item => StagePose(item.Number, Yard))];
         var along = (rests[0].Tail.Z + rests[0].Front.Z) / 2;
-        var stack = new Vector3(_work.Store, 0.4f, -3);
+        var (at, goal) = (AtStack(number), AtStage(along, number));
+        var side = new Vector2(-MathF.Sign(goal.X), 0);
+        var stack = new Vector3(_work.Store, 0.4f, at.Y);
         DeckPose Near(int i, Vector3 at) => rests[i].Moved(at - new Vector3(rests[0].Tail.X, 0, along));
-        var job = Job(0, items, new(_work.Store + 0.8f, -3), item => Near(Array.IndexOf(items, item), stack));
+        var job = Job(0, items, at, item => Near(Array.IndexOf(items, item), stack));
         job.Wait(needs);
         DeckPose[] Held(Vector2 feet) => [.. items.Select((_, i) => Near(i, new(feet.X, 0.9f, feet.Y)))];
         job.Do(0.5f, DeckHands.Hold, new(-1, 0), Held(job.End - new Vector2(0.5f, 0)));
-        var feet = new Vector2(-1.9f, along);
-        job.Walk(feet, DeckJob.Loaded, DeckHands.Hold, new(1, 0), Held(feet + new Vector2(0.5f, 0)));
-        job.Do(0.6f, DeckHands.Hold, new(1, 0), [.. rests.Select(rest => rest.Moved(new(0, 0.3f, 0)))]);
-        job.Do(0.3f, DeckHands.Down, new(1, 0), rests);
+        if (goal.X > 0)
+        {
+            // Around the end of the logs, not over them.
+            var around = new Vector2(goal.X, 0.2f + Yard);
+            job.Walk(around, DeckJob.Loaded, DeckHands.Hold, side, Held(around + (side * 0.5f)));
+        }
+        job.Walk(goal, DeckJob.Loaded, DeckHands.Hold, side, Held(goal + (side * 0.5f)));
+        job.Do(0.6f, DeckHands.Hold, side, [.. rests.Select(rest => rest.Moved(new(0, 0.3f, 0)))]);
+        job.Do(0.3f, DeckHands.Down, side, rests);
         Remember(job);
         return job;
     }
@@ -135,9 +147,9 @@ public sealed partial class ArchPlan
     // Each one waits before it takes the frame, so nobody holds one in the air for long.
     private void WaitToHang(DeckJob job)
     {
-        if (_lastReturn is not null)
+        foreach (var empty in _returns)
         {
-            job.Wait(_lastReturn, Math.Min(1, _lastReturn.Seconds));
+            job.Wait(empty, Math.Min(1, empty.Seconds));
         }
     }
 
@@ -170,7 +182,7 @@ public sealed partial class ArchPlan
     // After the last arch, all the wood goes home.
     private void Clear()
     {
-        DeckJob[] before = [.. Work];
+        var before = Ends();
         var span = _work.Spans - 2;
         var half = MiddleOf(span) - _work.Ends[span];
         List<DeckJob> home = [];
@@ -203,26 +215,31 @@ public sealed partial class ArchPlan
         _stage = null;
         for (var i = StageItems.Length - 1; i >= Logs; i--)
         {
-            _ = TakeHome([StageItems[i]], [pull]);
+            _ = TakeHome([StageItems[i]], [pull], i);
         }
         DeckJob[] boards = [.. Work.TakeLast(Boards)];
         for (var i = 0; i < Logs; i += 2)
         {
-            _ = TakeHome([StageItems[i], StageItems[i + 1]], boards);
+            _ = TakeHome([StageItems[i], StageItems[i + 1]], boards, i / 2);
         }
     }
 
-    private DeckJob TakeHome(DeckItem[] items, DeckJob[] needs)
+    private DeckJob TakeHome(DeckItem[] items, DeckJob[] needs, int number)
     {
         DeckPose[] now = [.. items.Select(item => _now[item])];
         var along = (now[0].Tail.Z + now[0].Front.Z) / 2;
-        var job = Job(0, items, new(-1.9f, along), item => _now[item]);
+        var start = AtStage(along, number);
+        var side = new Vector2(-MathF.Sign(start.X), 0);
+        var job = Job(0, items, start, item => _now[item]);
         job.Wait(needs);
         DeckPose[] Held(Vector2 at) => [.. now.Select(pose => pose.Moved(new(at.X - now[0].Tail.X, 0.8f, at.Y - along)))];
-        job.Do(0.6f, DeckHands.Hold, new(1, 0), Held(new(-1.4f, along)));
-        var feet = new Vector2(_work.Store + 0.8f, -3);
-        job.Walk(feet, DeckJob.Loaded, DeckHands.Hold, new(-1, 0), Held(feet - new Vector2(0.5f, 0)));
-        job.Do(0.5f, DeckHands.Down, new(-1, 0), [.. Held(new(_work.Store, -3)).Select(pose => pose.Moved(new(0, -0.5f, 0)))]);
+        job.Do(0.6f, DeckHands.Hold, side, Held(start + (side * 0.5f)));
+        Vector2[] path = start.X > 0 ? [start with { Y = 0.2f + Yard }, AtStack(number)] : [AtStack(number)];
+        foreach (var feet in path)
+        {
+            job.Walk(feet, DeckJob.Loaded, DeckHands.Hold, new(-1, 0), Held(feet - new Vector2(0.5f, 0)));
+        }
+        job.Do(0.5f, DeckHands.Down, new(-1, 0), [.. Held(new(_work.Store, AtStack(number).Y)).Select(pose => pose.Moved(new(0, -0.5f, 0)))]);
         Remember(job);
         return job;
     }
@@ -234,7 +251,7 @@ public sealed partial class ArchPlan
         foreach (var (trip, i) in heaps.OrderBy(heap => heap.Middle.Z).Chunk(2).Select((trip, i) => (trip, i)))
         {
             var way = i % 2 == 0 ? 1 : -1;
-            var feet = new Vector2(_work.Store + 0.9f, -1);
+            var feet = new Vector2(_work.Store + 0.9f, -1 - (i * 0.5f));
             var job = Job(0, [.. trip.Select(heap => heap.Item)], feet, item => Sunk(_stones[item]));
             job.Wait(Below(span).Concat(Laid(DeckPart.Wall, span)).Concat(Laid(DeckPart.Band, span)).Distinct());
             var along = trip.Average(heap => heap.Middle.Z);

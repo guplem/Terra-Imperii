@@ -8,6 +8,7 @@ internal sealed class DeckWorker
     // The smallest grown person is larger than this, and a child of 14 years is smaller.
     private const float Grown = 0.87f;
     private const float StretchSpeed = 0.5f; // metres in a second
+    private const float RoomSpeed = 0.7f;
 
     private readonly List<Vector2> _way = [];
 
@@ -18,6 +19,9 @@ internal sealed class DeckWorker
 
     /// <summary>A small person stands so much nearer to the thing in the hands.</summary>
     public Vector2 Reach { get; private set; }
+
+    /// <summary>The step aside for another person at the same place.</summary>
+    public Vector2 Room { get; private set; }
 
     /// <summary>A log is too heavy for a child.</summary>
     public bool IsSmall => Size < Grown;
@@ -44,7 +48,7 @@ internal sealed class DeckWorker
 
     public DeckWorker Copy()
     {
-        var copy = new DeckWorker { Number = Number, Size = Size, Feet = Feet, Body = Body, Reach = Reach, Job = Job, Leaves = Leaves, Returns = Returns, Going = Going, Spot = Spot };
+        var copy = new DeckWorker { Number = Number, Size = Size, Feet = Feet, Body = Body, Reach = Reach, Room = Room, Job = Job, Leaves = Leaves, Returns = Returns, Going = Going, Spot = Spot };
         copy._way.AddRange(_way);
         return copy;
     }
@@ -55,6 +59,43 @@ internal sealed class DeckWorker
         var way = DeckHold.Nearer(Body, Size) - Reach;
         var far = way.Length();
         Reach += far > seconds * StretchSpeed ? way * (seconds * StretchSpeed / far) : way;
+    }
+
+    /// <summary>
+    /// The stones of two people can come down at one place. Then the people stand beside each other along the bridge.
+    /// </summary>
+    public void MakeRoom(IEnumerable<DeckWorker> others, float seconds)
+    {
+        const float wide = 0.6f;
+        var (before, all) = (0, 1);
+        foreach (var other in others)
+        {
+            if (other != this && Vector2.DistanceSquared(other.Feet, Feet) < 0.45f * 0.45f)
+            {
+                all++;
+                before += Math.Abs(other.Feet.Y - Feet.Y) < 0.02f ? (other.Number < Number ? 1 : 0) : other.Feet.Y < Feet.Y ? 1 : 0;
+            }
+        }
+        var way = new Vector2(0, (before - ((all - 1) / 2f)) * wide) - Room;
+        var far = way.Length();
+        Room += far > seconds * RoomSpeed ? way * (seconds * RoomSpeed / far) : way;
+    }
+
+    /// <summary>People who stand on logs that slide go with them, and nobody walks over their end.</summary>
+    /// <param name="from">The near end of the logs.</param>
+    /// <param name="to">The far end.</param>
+    /// <param name="way">How far they slide now.</param>
+    public void Ride(float from, float to, float way)
+    {
+        if (Feet.Y <= from || Feet.Y > to + 0.5f || Math.Abs(Feet.X) >= 1)
+        {
+            return;
+        }
+        Feet += new Vector2(0, way - Math.Clamp(Feet.Y - to + 0.3f, 0, Math.Abs(way)));
+        if (Job is null)
+        {
+            _way.Clear();
+        }
     }
 
     /// <summary>Goes around the load, and on the right side of the floor, so that two people can pass.</summary>

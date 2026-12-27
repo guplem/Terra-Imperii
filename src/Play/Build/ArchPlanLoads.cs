@@ -7,7 +7,7 @@ public sealed partial class ArchPlan
 {
     private const float SledLength = 3.6f;
     private const float SledTop = 0.16f;
-    private const float Highest = 1.5f;
+    private const float Highest = 1.7f;
     private const float OnBank = -1.2f;
     private const float Beside = 1.12f;
 
@@ -15,17 +15,28 @@ public sealed partial class ArchPlan
     private const float Outside = 1.3f;
     private const float Shoulder = 1.45f;
 
+    // Sleds that come one behind the other, and go home before the next ones come.
+    private const int Train = 2;
+    private const float NextSled = SledLength + 0.9f;
+
+    private readonly List<DeckJob> _returns = [];
     private DeckJob? _lastHaul;
-    private DeckJob? _lastReturn;
+    private float _lastFront;
+    private int _train;
     private int _loads;
 
     /// <summary>What one person takes from the sled, and how it comes to its place.</summary>
-    private sealed record Trip(ArchStone[] Stones, Func<IEnumerable<DeckJob>> Needs, Action<DeckJob, ArchStone[]> Lay);
+    private sealed record Trip(ArchStone[] Stones, Func<IEnumerable<DeckJob>> Needs, Action<DeckJob, Trip> Lay)
+    {
+        /// <summary>The person stands so far beside the usual place, because the one before is still there.</summary>
+        public float Aside { get; init; }
+    }
 
     // As many trips as fit on one sled, and then the next sled.
     private void Bring(List<Trip> trips, Func<Trip, float> frontOf, IReadOnlyList<DeckJob> needs)
     {
-        for (var first = 0; first < trips.Count;)
+        _train = 0;
+        for (var first = 0; first < trips.Count; _train++)
         {
             var count = 1;
             var places = Pack(trips.GetRange(first, 1))!;
@@ -49,7 +60,7 @@ public sealed partial class ArchPlan
         {
             var (wide, high, length) = (stone.Size.X, stone.Size.Y, stone.Size.Z);
             var isNarrow = wide <= 0.51f;
-            var fits = stacks.FindIndex(stack => stack.Length >= length - 0.05f && stack.Wide >= wide - 0.05f && stack.Top + high <= Highest);
+            var fits = -1;
             if (half == 1 && isNarrow && stacks[^1].Length >= length - 0.05f)
             {
                 stacks.Add((0.27f, stacks[^1].Middle, stacks[^1].Length, 0.52f, SledTop));
@@ -64,15 +75,13 @@ public sealed partial class ArchPlan
             else
             {
                 // The lowest stack that is large enough.
-                var best = -1;
                 for (var i = 0; i < stacks.Count; i++)
                 {
-                    if (stacks[i].Length >= length - 0.05f && stacks[i].Wide >= wide - 0.05f && stacks[i].Top + high <= Highest && (best < 0 || stacks[i].Top < stacks[best].Top))
+                    if (stacks[i].Length >= length - 0.05f && stacks[i].Wide >= wide - 0.05f && stacks[i].Top + high <= Highest && (fits < 0 || stacks[i].Top < stacks[fits].Top))
                     {
-                        best = i;
+                        fits = i;
                     }
                 }
-                fits = best;
             }
             if (fits < 0)
             {
@@ -87,6 +96,15 @@ public sealed partial class ArchPlan
 
     private void Sled(List<Trip> trips, Dictionary<DeckItem, Vector3> places, float front, IReadOnlyList<DeckJob> needs)
     {
+        // A sled that would not reach the floor waits for the next group.
+        _train = _lastFront - NextSled > OnBank ? _train : 0;
+        var place = _train % Train;
+        var waits = place == 0 ? _returns.ToArray() : [];
+        front = place == 0 ? front : _lastFront - NextSled;
+        if (place == 0)
+        {
+            _returns.Clear();
+        }
         var sled = new DeckItem(DeckPart.Sled, 0, _loads);
         ArchStone[] stones = [.. trips.SelectMany(trip => trip.Stones)];
         DeckPose[] At(float x, float end) =>
@@ -109,19 +127,22 @@ public sealed partial class ArchPlan
         haul.IsOutAt = haul.Seconds;
         haul.Walk(new(0.9f, OnBank + 0.3f), DeckJob.Fast, DeckHands.Free, null, null);
         haul.Walk(new(0, OnBank + 0.75f), DeckJob.Fast, DeckHands.Free, null, null);
-        if (_lastReturn is not null)
+        if (waits.Length > 0)
         {
-            // The sled waits behind the other one until that one is empty.
-            var wait = front - SledLength - 1;
+            // The sled waits behind the other ones until they are empty.
+            var wait = Math.Min(front, _lastFront) - SledLength - 1;
             if (wait > OnBank)
             {
                 haul.Walk(new(0, wait + 0.75f), DeckJob.Loaded, DeckHands.Rope, Ahead, At(0, wait));
             }
-            haul.Wait(_lastReturn, Math.Min(_lastReturn.Seconds, wait > OnBank ? 1.2f : _lastReturn.Seconds));
+            foreach (var other in waits)
+            {
+                haul.Wait(other, wait > OnBank ? Math.Min(other.Seconds, 1.2f) : other.Seconds);
+            }
         }
         haul.Walk(new(0, front + 0.75f), DeckJob.Loaded, DeckHands.Rope, Ahead, At(0, front));
         haul.Walk(new(0.72f, front + 0.4f), DeckJob.Fast, DeckHands.Free, null, null);
-        _lastHaul = haul;
+        (_lastHaul, _lastFront) = (haul, front);
         Remember(haul);
 
         List<(DeckJob Job, float Moment)> taken = [];
@@ -145,7 +166,7 @@ public sealed partial class ArchPlan
         home = new(_work.Store + 0.9f, home.Y);
         empty.Walk(home, DeckJob.Loaded, DeckHands.Shoulder, new(-1, 0), [Edge(home)]);
         empty.Do(0.6f, DeckHands.Down, new(-1, 0), new DeckPose(new(_work.Store, 0, middle - (SledLength / 2)), new(_work.Store, 0, middle + (SledLength / 2))));
-        _lastReturn = empty;
+        _returns.Add(empty);
         Remember(empty);
     }
 
@@ -165,14 +186,14 @@ public sealed partial class ArchPlan
             job.Wait(other, moment);
         }
         job.Do(0.5f, DeckHands.Arms, new(-side, 0), InArms(trip.Stones, feet, new(-side, 0), 0));
-        var out1 = job.Seconds;
-        trip.Lay(job, trip.Stones);
+        var lifted = job.Seconds;
+        trip.Lay(job, trip);
         Remember(job);
         foreach (var stone in trip.Stones)
         {
             _lays[stone.Item] = job;
         }
-        return (job, out1 + 0.4f);
+        return (job, lifted + 0.4f);
     }
 
     // The place of each thing on its sled.

@@ -11,6 +11,12 @@ internal sealed class DeckState
     private readonly DeckPlan _plan;
     private readonly bool _isDown;
 
+    // So many jobs that nobody has can one person think about.
+    private const int Farthest = 60;
+
+    // All jobs before this one are done, in the order of the work.
+    private int _first;
+
     public DeckState(DeckPlan plan, bool isDown)
     {
         (_plan, _isDown) = (plan, isDown);
@@ -83,13 +89,21 @@ internal sealed class DeckState
     {
         var onlyLight = worker.IsSmall && people.Any(other => !other.IsSmall && !other.Leaves);
         var jobs = _plan.Jobs;
-        for (var i = 0; i < jobs.Count; i++)
+        while (_first < jobs.Count && IsDone[jobs[_isDown ? jobs.Count - 1 - _first : _first].Number])
+        {
+            _first++;
+        }
+
+        // The first job that is not done never waits for a later one, so nobody needs to look far.
+        var seen = 0;
+        for (var i = _first; i < jobs.Count && seen < Farthest; i++)
         {
             var job = jobs[_isDown ? jobs.Count - 1 - i : i];
             if (IsDone[job.Number] || Holder[job.Number] != 0)
             {
                 continue;
             }
+            seen++;
             if (!(onlyLight && job.IsHeavy) && IsFree(job, worker))
             {
                 return job;
