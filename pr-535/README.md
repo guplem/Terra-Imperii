@@ -17,3 +17,7 @@
 **In English: nothing is there**
 
 ![In English: nothing is there](in-english-nothing-is-there-my66nqwq.webp)
+
+**In English: a part of the goods**
+
+![In English: a part of the goods](in-english-a-part-of-the-goods-my66nvck.webp)
