@@ -4,7 +4,9 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
 using Terra.Sim.Moods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Money;
@@ -84,16 +86,18 @@ public sealed class BudgetTests
     public void With_no_tax_and_no_comforts_the_purses_grow_until_the_pay_is_short()
     {
         var town = Town();
-        var (before, foretold) = (Purses(town), 0);
+        var (before, foretold, hasNotice) = (Purses(town), 0, false);
         for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
         {
             foretold = Math.Max(foretold, town.Chest.ShortIn);
+            hasNotice |= town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFalls);
             town.Days(1);
         }
         Assert.True(town.Chest.Percent < 100);
 
         // The city knew it some days before.
         Assert.True(foretold >= 2);
+        Assert.True(hasNotice);
         Assert.True(Purses(town) > before);
     }
 
@@ -180,6 +184,45 @@ public sealed class BudgetTests
         Assert.Equal(Refusal.TooSoon, CityFeast.Check(town.World));
         town.Days(2);
         Assert.Contains(town.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason.Cause == MoodCause.Feast));
+    }
+
+    [Fact]
+    public void The_chest_tells_of_its_riches_only_after_a_year()
+    {
+        var town = Town((CoinLever.Tax, 2), (CoinLever.Pay, 0));
+        bool Tells() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFull);
+        town.Days(2);
+        Assert.Equal(Refusal.None, CityFeast.Check(town.World));
+        Assert.False(Tells());
+        town.Days(3);
+        Assert.True(Tells());
+        town.Town.Order(new HoldFeast());
+        town.Town.Run(200);
+        Assert.False(Tells());
+    }
+
+    [Fact]
+    public void The_work_that_comes_first_pays_a_quarter_more()
+    {
+        var (normal, gather) = (Town(), Town((CoinLever.First, (int)WorkPart.Gather)));
+        normal.Days(4);
+        gather.Days(4);
+        Assert.True(Share(gather) > Share(normal) * 11 / 10, $"{Share(gather)} against {Share(normal)}");
+
+        static long Share(CoinTown town) => town.Chest.Past.Items.TakeLast(3).Sum(day => day.Made) * 1_000 / town.Chest.Past.Items.TakeLast(3).Sum(day => day.Paid);
+    }
+
+    [Theory]
+    [InlineData(20)]
+    [InlineData(120)]
+    public void The_work_that_comes_first_gets_more_people(int people)
+    {
+        var adults = people * 2 / 3;
+        var usual = StoreWork.LeastFree(people, adults, 0);
+        Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Gather) < usual);
+        Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Build) > usual);
+        Assert.Equal(usual, StoreWork.LeastFree(people, adults, 0, WorkPart.Carry));
+        Assert.True(StoreWork.All(people, adults, WorkPart.Carry) > StoreWork.All(people, adults));
     }
 
     private static IEnumerable<Budget> All() =>

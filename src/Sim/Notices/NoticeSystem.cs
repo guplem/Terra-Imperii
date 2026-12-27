@@ -261,7 +261,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             add(NoticeKind.ChestFalls, Severity.Warning, Ownership.Middle(world, Ownership.FirstCity), chest.ShortIn, 0);
         }
-        else if (CityFeast.Check(world) == Refusal.None)
+        // In its first year, each chest is full.
+        else if (world.Now >= chest.SaleSince + Calendar.TicksPerYear && CityFeast.Check(world) == Refusal.None)
         {
             add(NoticeKind.ChestFull, Severity.Info, Ownership.Middle(world, Ownership.FirstCity), 1, 0);
         }
