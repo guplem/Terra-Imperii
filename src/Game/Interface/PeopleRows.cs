@@ -15,7 +15,7 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class SelectionPanel
 {
-    // More carriers become a number, so the builders of a site keep their room.
+    // More carriers become a number, so the builders of a site keep their room. The number needs the room of one face.
     private const int MostCarriers = 3;
     private const int ManyTiles = 9;
 
@@ -75,8 +75,8 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(faces);
-            var most = part == PeoplePart.Carry ? MostCarriers : shown.Count;
-            var tiles = Math.Min(most, shown.Count) + row.Free;
+            var most = part == PeoplePart.Carry && shown.Count > MostCarriers ? MostCarriers - 1 : shown.Count;
+            var tiles = most + row.Free;
             var gap = tiles > ManyTiles ? 4 : 5;
             faces.AddThemeConstantOverride("separation", gap);
             var side = Mathf.Clamp(Mathf.Floor((room - (gap * Math.Max(0, tiles - 1))) / Math.Max(1, tiles)), LeastTile, Tile.Side);

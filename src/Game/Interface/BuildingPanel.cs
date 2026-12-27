@@ -33,11 +33,11 @@ internal sealed partial class SelectionPanel
                 parts.Add(SiteCoins(entity));
             }
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
-            Asks(parts, entity, false);
+            var ask = Asks(parts, entity, true);
+            var builders = ask is null ? People(entity, PeoplePart.Work, Wide / 2) : People(entity, PeoplePart.Work, Wide / 2, ask);
 
             // Who builds has a place, and any number of people can carry.
-            var builders = People(entity, PeoplePart.Work, Wide / 2);
-            parts.Add(kind.Thing == Thing.Site ? Style.Row(Style.Apart, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
+            parts.Add(kind.Thing == Thing.Site ? Style.Row(0, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
         }
         else if (HomeWords.IsHome(World, id))
         {

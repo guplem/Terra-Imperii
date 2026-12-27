@@ -53,16 +53,19 @@ public static class PersonWords
             return texts["job.soldier"];
         }
         var isKeeper = Sim.Homes.Keepers.HomeOf(world, entity) != null;
-        var own = world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";
-        var words = ForNow(world, texts, entity, citizen) is not { } now ? own
-            : own.Length > 0 ? texts["job.and-own", now, $"{char.ToLowerInvariant(own[0])}{own[1..]}"] : now;
+        var (now, own) = (ForNow(world, texts, entity), Own(world, texts, entity));
+        var words = now.Length > 0 && own.Length > 0 ? texts["job.and-own", now, $"{char.ToLowerInvariant(own[0])}{own[1..]}"] : now + own;
         return words.Length == 0 ? texts[isKeeper ? "job.keeper" : "job.free"] : isKeeper ? texts["job.and-keeper", words] : words;
     }
 
-    // The work of some hours, such as "Builder at the farm". The own job waits for that time.
-    private static string? ForNow(World world, Texts texts, Entity person, Citizen citizen) =>
-        PlaceParts.ForNow(world, person) is not (> 0 and var id) || world.Get<Building>(new(id)) is not { } place ? null
-        : world.Has<Site>(new(id)) ? texts[$"job.builder.{citizen.Sex}", texts.In(place.Builders)[$"at.{place.Type}"]]
+    /// <summary>The own job alone, or nothing for a person with no fixed job.</summary>
+    public static string Own(World world, Texts texts, Entity person) =>
+        world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";
+
+    /// <summary>The work of some hours, such as "Builder at the farm", or nothing. The own job waits for that time.</summary>
+    public static string ForNow(World world, Texts texts, Entity person) =>
+        PlaceParts.ForNow(world, person) is not (> 0 and var id) || world.Get<Building>(new(id)) is not { } place ? ""
+        : world.Has<Site>(new(id)) ? texts[$"job.builder.{world.Get<Citizen>(person).Sex}", texts.In(place.Builders)[$"at.{place.Type}"]]
         : texts[world.Has<Demolition>(new(id)) ? "does.Demolish" : $"job.{place.Type}"];
 
     /// <param name="world">The world.</param>
