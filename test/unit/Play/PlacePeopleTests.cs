@@ -46,7 +46,7 @@ public sealed class PlacePeopleTests
         World.Set(_town.Person(29, 28), new Errand(ErrandKind.Build, site.Id));
         World.Set(_town.Person(12, 12), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
         Assert.Equal(["Work 1 of 4", "Bring goods 1"], Rows(site));
-        Assert.Equal(["Trabajo 1 de 4", "Traen bienes 1"], Rows(site, Spanish));
+        Assert.Equal(["Trabajo 1 de 4", "Traen material 1"], Rows(site, Spanish));
         Assert.Equal(3, PlacePeople.Of(World, English, site)[0].Free);
     }
 
@@ -60,9 +60,9 @@ public sealed class PlacePeopleTests
         World.Set(free, new Errand(ErrandKind.Build, site.Id));
         World.Set(miller, new Errand(ErrandKind.Build, site.Id));
         Assert.Equal("Builder at the farm", PersonWords.Job(World, English, free.Id));
-        Assert.Equal("Builder at the farm. Own job: works in the mill", PersonWords.Job(World, English, miller.Id));
+        Assert.Equal("Builder at the farm. Usually: works in the mill", PersonWords.Job(World, English, miller.Id));
         Assert.Equal("Constructora en la granja", PersonWords.Job(World, Spanish, free.Id));
-        Assert.Equal("Constructora en la granja. Su puesto: trabaja en el molino", PersonWords.Job(World, Spanish, miller.Id));
+        Assert.Equal("Constructora en la granja. Normalmente: trabaja en el molino", PersonWords.Job(World, Spanish, miller.Id));
 
         // Only to bring something is the work of a helper.
         World.Set(free, new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
@@ -94,6 +94,26 @@ public sealed class PlacePeopleTests
         Assert.Equal(("Builder at the hut", "Constructora en la cabaña"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
         World.Set(child, new Errand(ErrandKind.Haul, store.Id, 0, Good.Wood, 1));
         Assert.Equal(("Girl: helps the city", "Niña: ayuda a la ciudad"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
+    }
+
+    [Fact]
+    public void Only_places_with_a_limit_have_free_places()
+    {
+        var site = _town.Site(BuildingType.Hut, 30, 30);
+        World.Set(_town.Person(12, 12), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
+        Assert.Equal([true, false], PlacePeople.Of(World, English, site).Select(row => row.HasLimit));
+        World.Set(_town.Tree(31, 31), new Felling(site.Id));
+        var work = PlacePeople.Of(World, English, site)[0];
+        Assert.Equal(("0", 0, false), (work.Count, work.Free, work.HasLimit));
+    }
+
+    [Fact]
+    public void A_seller_of_the_market_has_a_name_for_the_job()
+    {
+        var market = _town.Building(BuildingType.Market, 30, 30);
+        var seller = _town.Settler(20, 20);
+        World.Set(seller, new Job(market.Id, false));
+        Assert.Equal(("Sells at the market", "Vende en el mercado"), (PersonWords.Job(World, English, seller.Id), PersonWords.Job(World, Spanish, seller.Id)));
     }
 
     [Fact]

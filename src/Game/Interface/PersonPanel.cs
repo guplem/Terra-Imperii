@@ -107,7 +107,7 @@ internal sealed partial class SelectionPanel
 
             // The lock belongs to the own job, so the work of these hours has a line of its own above it.
             Say(() => HasTwo() ? PersonWords.ForNow(World, Texts, entity) : null),
-            Style.Row(Style.Near, Live(Style.Text(""), () => !World.Has<Citizen>(entity) ? "" : HasTwo() ? PersonWords.Own(World, Texts, entity) : PersonWords.Job(World, Texts, id)), Push(), Chosen(id)), body,
+            Style.Row(Style.Near, Live(Style.Text(""), () => !World.Has<Citizen>(entity) ? "" : HasTwo() ? PersonWords.OwnAndHome(World, Texts, entity) : PersonWords.Job(World, Texts, id)), Push(), Chosen(id)), body,
             StoryTitle(id, _live), Story(id, Wide, _live));
 
         bool HasTwo() => World.Has<Citizen>(entity) && PlaceParts.ForNow(World, entity) != 0 && PersonWords.Own(World, Texts, entity).Length > 0;

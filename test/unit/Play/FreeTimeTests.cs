@@ -60,7 +60,7 @@ public sealed class FreeTimeTests
         Assert.Equal("Looks around at the market", PersonWords.Doing(_town.World, English, guest.Id));
         _town.World.Set(host, new Visit(Deed.Browse, market.Id, 0, 1));
         _town.World.Set(host, new Doing(Act.Visit(Deed.Browse, market, 90), 0, 90));
-        Assert.Equal("Shows things to friends at the market", PersonWords.Doing(_town.World, English, host.Id));
+        Assert.Equal("Shows things at the market for pleasure", PersonWords.Doing(_town.World, English, host.Id));
     }
 
     [Theory]

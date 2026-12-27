@@ -94,6 +94,9 @@ internal sealed partial class SelectionPanel
             {
                 Name = "Workplace",
                 Flag = FlagOf(now.Item2),
+
+                // The small picture is the own job, which waits.
+                Corner = site != 0 && World.TryGet<Job>(entity, out var own) && World.TryGet<Building>(new(own.Workplace), out var usual) ? _studio.Of(usual) : null,
                 Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), now.Item2 is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
             });
         });

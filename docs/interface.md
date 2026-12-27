@@ -38,12 +38,12 @@ Take the same words and the same order in the panels.
 Each panel of a building has at most two rows about people, in this order (`PlacePeople` in `src/Play/Panels`, drawn by `PeopleRows.cs`):
 
 - **Work** (Trabajo): who does something for the city there. A city with coins pays for it.
-- **Use** (Uso): who does something for itself there. At the right end stands what the use gives, such as knowledge or joy. A price stands there too, when a use has one.
+- **Use** (Uso): who does something for itself there. At the right end stands what the use gives, such as knowledge or joy. When a use gets a price, it stands there too.
 
 Each row has the same form: the word, how many of how many ("2 of 4"), a tile for each person, and an empty tile for each free place. A row that has no places is not there: nobody works in a temple, and to drink at a well has no limit.
 
 - **A site is a place of work** while people build it. Who brings goods stands apart, at the right end, because their number has no limit.
-- **Who works somewhere for some hours reads so everywhere,** such as "Builder at the farm". The own job comes behind it.
+- **Who works somewhere for some hours reads so everywhere,** such as "Builder at the farm". The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
 

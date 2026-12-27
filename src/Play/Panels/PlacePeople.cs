@@ -26,6 +26,9 @@ public enum PeoplePart : byte
 /// <param name="Free">The places with nobody.</param>
 public sealed record PeopleRow(PeoplePart Part, string Title, string Count, string Help, IReadOnlyList<Entity> People, int Free)
 {
+    /// <summary>Without a limit, there can be more people than the panel has room for.</summary>
+    public bool HasLimit { get; init; }
+
     /// <summary>What it gives to who uses the building, or to the city. The words are those of the card.</summary>
     public CardItem? Gives { get; init; }
 
@@ -49,7 +52,7 @@ public static class PlacePeople
             var (people, places) = (PlaceParts.Workers(world, place), PlaceParts.WorkPlaces(world, place));
             var (kind, free) = isSite ? (places == 0 ? "trees" : "site", "site")
                 : world.Has<Demolition>(place) ? ("down", "site")
-                : building.Kind.Jobs == 0 && building.Kind.Recipes.Count > 0 ? ("bench", "bench") : ("help", "");
+                : PlaceParts.IsBench(building.Kind) ? ("bench", "bench") : ("help", "");
             rows.Add(Row(PeoplePart.Work, texts["card.Work"], texts[$"people.Work.{kind}", Construction.MostBuilders], people, places) with
             {
                 FreeTip = free.Length > 0 ? (texts["people.free"], texts[$"people.free.{free}"])
@@ -73,7 +76,7 @@ public static class PlacePeople
 
         // An order of the player can send one more than there are places.
         PeopleRow Row(PeoplePart part, string title, string help, IReadOnlyList<Entity> people, int places) =>
-            new(part, title, places == 0 ? $"{people.Count}" : texts["people.count", people.Count, Math.Max(people.Count, places)], help, people, Math.Max(0, places - people.Count));
+            new(part, title, places == 0 ? $"{people.Count}" : texts["people.count", people.Count, Math.Max(people.Count, places)], help, people, Math.Max(0, places - people.Count)) { HasLimit = places > 0 };
     }
 
     /// <summary>Who was there keeps the order of before, and the new ones come behind. So no face moves away from the mouse without need.</summary>

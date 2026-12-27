@@ -15,8 +15,10 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class SelectionPanel
 {
-    // More carriers become a number, so the builders of a site keep their room. The number needs the room of one face.
+    // Without a limit, more people than these become a number, so each half of a site keeps its room. The number needs the
+    // room of one face.
     private const int MostCarriers = 3;
+    private const int MostCutters = 4;
     private const int ManyTiles = 9;
 
     private (long Tick, int Place, IReadOnlyList<PeopleRow> Rows) _people = (-1, 0, []);
@@ -56,7 +58,7 @@ internal sealed partial class SelectionPanel
         return all;
     }
 
-    private HBoxContainer Faces(Entity place, PeoplePart part, float room)
+    private HBoxContainer Faces(Entity place, PeoplePart part, float wide)
     {
         var faces = Style.Row(0);
         var before = "";
@@ -75,11 +77,12 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(faces);
-            var most = part == PeoplePart.Carry && shown.Count > MostCarriers ? MostCarriers - 1 : shown.Count;
+            var room = part == PeoplePart.Carry ? MostCarriers : MostCutters;
+            var most = !row.HasLimit && shown.Count > room ? room - 1 : shown.Count;
             var tiles = most + row.Free;
             var gap = tiles > ManyTiles ? 4 : 5;
             faces.AddThemeConstantOverride("separation", gap);
-            var side = Mathf.Clamp(Mathf.Floor((room - (gap * Math.Max(0, tiles - 1))) / Math.Max(1, tiles)), LeastTile, Tile.Side);
+            var side = Mathf.Clamp(Mathf.Floor((wide - (gap * Math.Max(0, tiles - 1))) / Math.Max(1, tiles)), LeastTile, Tile.Side);
             foreach (var (person, number) in shown.Take(most).Select((person, number) => (person, number)))
             {
                 var face = Face(person.Id, side);

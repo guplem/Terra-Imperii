@@ -61,6 +61,10 @@ public static class PersonWords
         PlaceParts.At(world, child) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School ? "pupil"
         : Sim.Money.WageSystem.Of(world, child) is not null ? "child-helper" : "child";
 
+    /// <summary>The own job with the care for the home, such as "Works in the mill. Keeps the home too". Nothing for a person with no fixed job.</summary>
+    public static string OwnAndHome(World world, Texts texts, Entity person) =>
+        Own(world, texts, person) is { Length: > 0 } own && Sim.Homes.Keepers.HomeOf(world, person) != null ? texts["job.and-keeper", own] : Own(world, texts, person);
+
     /// <summary>The own job alone, or nothing for a person with no fixed job.</summary>
     public static string Own(World world, Texts texts, Entity person) =>
         world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";

@@ -138,6 +138,21 @@ public sealed class PlacePartTests
         Assert.Equal((1, 11), (PlaceParts.WorkPlaces(World, market), PlaceParts.UsePlaces(World, market)));
         Assert.Equal([seller], PlaceParts.Workers(World, market));
         Assert.Equal([host, guest], PlaceParts.Users(World, market));
+
+        // In the evening the seller can walk around there, and still stands only in one row.
+        World.Remove<Errand>(seller);
+        Assert.Equal([host, guest], PlaceParts.Users(World, market));
+    }
+
+    // The rules end the visit one moment after the building went away, and the screen asks in between.
+    [Fact]
+    public void A_visit_to_a_building_that_went_away_is_no_use()
+    {
+        var market = _town.Building(BuildingType.Market, 30, 30);
+        var child = _town.Settler(20, 20, 8);
+        World.Set(child, new Visit(Deed.Browse, market.Id, 0, 1));
+        World.Destroy(market);
+        Assert.Null(PlaceParts.At(World, child));
     }
 
     [Fact]

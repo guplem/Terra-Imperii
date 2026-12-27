@@ -36,9 +36,9 @@ public static class PlaceParts
                 : WageSystem.Of(world, person) is null ? (PlacePart.Use, place, false)
                 : (PlacePart.Work, place, WageSystem.PartOf(errand.Kind, false) == WorkPart.Carry);
         }
-        if (world.TryGet<Visit>(person, out var visit) && visit.At != 0)
+        if (world.TryGet<Visit>(person, out var visit))
         {
-            return (PlacePart.Use, visit.At, false);
+            return BuildingOf(world, visit.At) is > 0 and var at ? (PlacePart.Use, at, false) : null;
         }
         // The player leads this body.
         return world.TryGet<Doing>(person, out var doing) && BuildingOf(world, doing.Act.Target) is > 0 and var target && WageSystem.IsWork(doing.Act.Deed) is { } isWork
@@ -84,10 +84,10 @@ public static class PlaceParts
         // A seller stands behind one of the tables.
         : PastimeKinds.In(Culture.Of(world, city), kind.Role) is { } pastime ? pastime.Places - Shops.Jobs(world, kind, city) : 0;
 
-    /// <summary>Who has one of these places now, or is on the way to it. Who only fetches something takes no place.</summary>
+    /// <summary>Who has one of these places now, or is on the way to it. Who only fetches something takes no place, and a worker is never a visitor too.</summary>
     public static IReadOnlyList<Entity> Users(World world, Entity place) =>
         UsePlaces(world, place) == 0 ? []
-        : [.. Who(world, place, PlacePart.Use, false).Where(person => world.TryGet<Errand>(person, out var errand) ? errand.Kind == ErrandKind.Learn : world.Has<Visit>(person) || world.Has<Controlled>(person))];
+        : [.. Who(world, place, PlacePart.Use, false).Where(person => (!world.TryGet<Job>(person, out var job) || job.Workplace != place.Id) && (world.TryGet<Errand>(person, out var errand) ? errand.Kind == ErrandKind.Learn : world.Has<Visit>(person) || world.Has<Controlled>(person)))];
 
     private static List<Entity> Who(World world, Entity place, PlacePart part, bool isCarrying)
     {
@@ -105,8 +105,8 @@ public static class PlaceParts
     private static bool IsForAll(World world, Entity place) =>
         world.TryGet<Building>(place, out var building) && (world.Has<Site>(place) || world.Has<Demolition>(place) || IsBench(building.Kind));
 
-    // Nobody has a job at the bench, so the next free person makes the tool.
-    private static bool IsBench(BuildingKind kind) => kind.Jobs == 0 && kind.Recipes.Count > 0;
+    /// <summary>Nobody has a job at such a bench, so the next free person makes the tool.</summary>
+    public static bool IsBench(BuildingKind kind) => kind.Jobs == 0 && kind.Recipes.Count > 0;
 
     private static int PlaceOf(World world, Errand errand) => BuildingOf(world, errand.Kind switch
     {
