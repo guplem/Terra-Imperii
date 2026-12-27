@@ -10,6 +10,9 @@ shift-click Hut:1
 expect selected:2
 key C
 expect mode:Replacing
+# The tool shows the better home first, and that is in the town. A dug well is in the village.
+expect stage:1
+click part:Stage0
 key E
 expect mode:Normal
 until down:Hut:2 3
