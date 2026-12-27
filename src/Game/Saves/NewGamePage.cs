@@ -79,6 +79,7 @@ internal abstract partial class MenuLayer
         }, Style.Name, ButtonKind.Quiet)
         { IsFlush = true, Sign = Sign.More };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        cities.Beyond = more;
 
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
 
@@ -87,7 +88,7 @@ internal abstract partial class MenuLayer
         // The way to the right goes to the chosen step, because Enter would take another one.
         void Join()
         {
-            var beside = cities.Holder;
+            var beside = cities.Holder ?? more;
             if (beside.IsInsideTree())
             {
                 cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
@@ -127,7 +128,7 @@ internal abstract partial class MenuLayer
         }
         map.Finished += Show;
         cities.Changed += Show;
-        cities.Grew += part => choices.Follow(part);
+        cities.Grew += part => choices.Follow(part, cities.Stops);
         foreach (var row in ofWorld.Append(ofSize))
         {
             row.Changed += Show;

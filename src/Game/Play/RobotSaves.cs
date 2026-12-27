@@ -120,6 +120,9 @@ internal sealed partial class Robot
         "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)) || Of<CityCards>().Any(cards => cards.Shows(key)),
 
+        // `keyboard:menu.neighbors.add`: the part of a menu that has the keyboard. With no name, it is any part.
+        "keyboard" => GetViewport().GuiGetFocusOwner() is { } holder && holder.IsVisibleInTree() && (key == "keyboard" || MenuLayer.RobotName(holder) == key),
+
         // `skills:Easy,Hard`: how well each neighbor plans, in their order.
         "skills" => string.Join(',', play.World.All<City>().Select(item => play.World.Get<Leadership>(item.Entity).Skill)) == key,
         "civilization" => Culture.Of(play.World).ToString() == key,
