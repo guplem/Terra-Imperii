@@ -62,11 +62,12 @@ internal static class HuntSteps
             return ways.CanReach(world, Cell.Of(at), Cell.Of(Herds.At(herd, world.Now))) ? Act.Wait(World.TicksPerSecond) : null;
         }
         var throwing = Act.Throw(target, animal.Value);
-        if (HuntRules.Check(world, person, throwing, at) == Refusal.None)
+        // The animals take some steps while the arm goes back.
+        var spot = Herds.Spot(herd, animal.Value, world.Now + HuntRules.ThrowTicks);
+        if (HuntRules.Check(world, person, throwing, at) == Refusal.None && Reach.Near(spot, at, herd.Life.Cast))
         {
             return throwing;
         }
-        var spot = Herds.Spot(herd, animal.Value, world.Now);
         return Approach(world, ways, at, spot, Reach.Near(at, spot, Look) ? herd.Life.Cast - Nearer : Look - Nearer);
     }
 
