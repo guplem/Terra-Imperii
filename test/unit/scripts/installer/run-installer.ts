@@ -27,6 +27,8 @@ export class FakeRelease {
   readonly installed = join(this.work, "installed");
   readonly temporary = join(this.work, "temporary");
   sent = 0;
+  /** The last part of the download waits as long as this is true. */
+  isHeld: () => boolean = () => false;
   private server: Server | undefined;
 
   constructor(private readonly options: ReleaseOptions) {
@@ -76,6 +78,10 @@ export class FakeRelease {
       const size = Math.ceil(bytes.length / parts);
       const next = (at: number): void => {
         if (response.destroyed) return;
+        if (at + size >= bytes.length && this.isHeld()) {
+          setTimeout(() => next(at), 50);
+          return;
+        }
         response.write(bytes.subarray(at, at + size));
         this.sent = Math.min(bytes.length, at + size);
         if (at + size < bytes.length) setTimeout(() => next(at + size), 50);
