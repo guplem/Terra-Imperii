@@ -9,12 +9,14 @@ namespace Terra.Game.Play;
 /// <summary>What a robot game asks about the money.</summary>
 internal sealed partial class Robot
 {
-    // `pays` (the city pays for work), `earned:3` (so many families have coins from their work), `sells` (families pay in the market),
+    // `day` (the sun is up), `pays` (the city pays for work), `earned:3` (so many families have coins from their work), `sells` (families pay in the market),
     // `bought:3` (so many families paid there), `chest:500` (so many coins lie in it) `sells-here:Store`, `money` (the page of the chest),
     // `budget:Tax:2` (the step of a control), `feast` (one comes),
     // and `coin:pay` or `coin:sale` (one is on the screen now).
     private bool? Coins(string[] parts, int number) => parts[0] switch
     {
+        // Nobody works at night, so nobody gets a pay then.
+        "day" => !Clock.IsNight(play.World.Now),
         "pays" => CoinRules.Pays(play.World) == (number != 0),
         "sells" => CoinRules.Sells(play.World) == (number != 0),
         "earned" => play.World.Ours<Purse>().Count(item => item.Component.Today.Earned + item.Component.Before.Earned > 0) >= number,
