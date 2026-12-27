@@ -25,6 +25,18 @@ public static class Credits
     /// <summary>The file beside the installed game with all license notices. `scripts/lib/licenses.ts` writes it.</summary>
     public const string LicensesFile = "LICENSES.txt";
 
+    /// <summary>The path of that file. On macOS the program is deep in an app, and the file is beside the app.</summary>
+    public static string LicensesPath(string program)
+    {
+        var folder = program[..program.LastIndexOf('/')];
+        const string Inside = ".app/Contents/MacOS";
+        if (folder.EndsWith(Inside, StringComparison.Ordinal))
+        {
+            folder = folder[..folder.LastIndexOf('/', folder.Length - Inside.Length)];
+        }
+        return $"{folder}/{LicensesFile}";
+    }
+
     /// <summary>The person who has the idea, directs the game and designs it.</summary>
     public static readonly Credit Author = new("author", [new("Guillem Poy", "https://triunitystudios.com/")]);
 

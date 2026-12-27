@@ -55,6 +55,7 @@ internal static class HerdStage
                 }
             }
         }
+        Position[] villages = [.. Ownership.Cities(world).Select(city => Ownership.Middle(world, city))];
         foreach (var type in HerdKinds.Wild)
         {
             for (var row = 0; row < land.Rows * Land.CellSize / Slot; row++)
@@ -70,7 +71,7 @@ internal static class HerdStage
                     {
                         var at = new Position(
                             (column * Slot) + noise.Below(Slot, Layer + 20 + (int)type, column + (i * 100), row), (row * Slot) + noise.Below(Slot, Layer + 30 + (int)type, column + (i * 100), row));
-                        if (IsGood(at, type, false))
+                        if (IsGood(at, type, false) && !villages.Any(village => Actions.Reach.Near(village, at, HerdKinds.Of(type).Wild!.FromVillage)))
                         {
                             Place(world, type, at);
                             break;

@@ -4,6 +4,7 @@ using Terra.Game.Curtains;
 using Terra.Game.Land;
 using Terra.Game.Shell;
 using Terra.Play.Keys;
+using Terra.Play.Sight;
 
 namespace Terra.Game.Camera;
 
@@ -35,13 +36,13 @@ public readonly record struct CameraView(float X, float Z, float Zoom, float Tur
 }
 
 /// <summary>
-/// The camera of the strategy view. WASD or the arrows move it, Q and E turn it, the wheel zooms,
+/// The camera of the strategy view. WASD or the arrows move it, Q and E turn it, the wheel or two fingers on a trackpad zoom,
 /// and the middle button turns and tilts it.
 /// </summary>
 public sealed partial class StrategyCamera(LandView land, CameraView start) : Node3D
 {
-    internal const float NearestZoom = 4f;
-    internal const float FarthestZoom = 900f;
+    internal const float NearestZoom = Zoom.Nearest;
+    internal const float FarthestZoom = Zoom.Farthest;
     private const float Snap = 14f;
 
     /// <summary>The camera is over the ground at this many places between it and its focus.</summary>
@@ -91,21 +92,30 @@ public sealed partial class StrategyCamera(LandView land, CameraView start) : No
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (IsLed)
+        // Another camera shows the picture when the player leads a body. Then no gesture may change this one.
+        if (IsLed || !_camera.Current)
         {
             return;
         }
-        if (IsFlying && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle })
+        if (IsFlying && @event is InputEventGesture
+            or InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.Middle })
         {
             _flight = null;
         }
         switch (@event)
         {
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp }:
-                _zoom = Mathf.Max(NearestZoom, _zoom * 0.88f);
+                _zoom = Zoom.Scroll(_zoom, -1);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown }:
-                _zoom = Mathf.Min(FarthestZoom, _zoom / 0.88f);
+                _zoom = Zoom.Scroll(_zoom, 1);
+                break;
+            // A Mac sends these for a trackpad, and no wheel.
+            case InputEventPanGesture pan:
+                _zoom = Zoom.Scroll(_zoom, pan.Delta.Y);
+                break;
+            case InputEventMagnifyGesture pinch:
+                _zoom = Zoom.Pinch(_zoom, pinch.Factor);
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
                 _turn -= motion.Relative.X * 0.005f;

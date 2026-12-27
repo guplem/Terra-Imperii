@@ -12,7 +12,7 @@ using Tree = Terra.Sim.Terrain.Tree;
 
 namespace Terra.Game.Play;
 
-/// <summary>`--hunt=Deer` (or `Rabbits`): a ready hunters' camp with spears, and a herd near it, for a picture of a hunt.</summary>
+/// <summary>`--hunt=Deer` (or `Rabbits`, or `WildPigs`): a ready hunters' camp with spears, and a herd near it, for a picture of a hunt.</summary>
 internal static class DemoHunt
 {
     // In metres from the door of the camp.
