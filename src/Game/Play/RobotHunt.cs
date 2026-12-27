@@ -1,6 +1,8 @@
 using Godot;
 using Terra.Play.Words;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
 using Terra.Sim.Work;
@@ -14,12 +16,15 @@ internal sealed partial class Robot
     private IEnumerable<Entity> Hunters() => play.World.All<Errand>().Where(item => item.Component.Kind == ErrandKind.Hunt)
         .OrderBy(item => ToHerd(item.Entity, item.Component)).Select(item => item.Entity);
 
+    // `game-carried`: who has meat in the hands.
+    private IEnumerable<Entity> Loaded() => play.World.All<Hands>().Where(item => item.Component.Load == Good.Meat).Select(item => item.Entity);
+
     // `deer` and `rabbits`: the nearest animal in the picture. When nobody sees one, it is the home of the nearest herd that the city knows.
     private Vector2 Herd(string kind)
     {
-        if (kind == "hunter")
+        if (kind is "hunter" or "game-carried")
         {
-            return Metres(play.World.Get<Position>(Hunters().First()));
+            return Metres(play.World.Get<Position>((kind == "hunter" ? Hunters() : Loaded()).First()));
         }
         // `game` is the animal that the hunter wants.
         var (type, near) = kind != "game" ? (Enum.Parse<HerdType>(kind, true), play.Camera.Target)
@@ -37,6 +42,7 @@ internal sealed partial class Robot
         // `stalks:20`: a hunter is so near to the herd, in metres.
         "stalks" => play.World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Hunt && ToHerd(item.Entity, item.Component) < number),
         "hunter" => Hunters().Any(),
+        "game-carried" => Loaded().Any(),
         "prey" => play.World.All<Prey>().Count >= number,
         "herd" => GetTree().Root.FindChildren("*", owned: false).OfType<Life.WildHerdsView>().Any(herds => herds.Animals.Count() >= number),
         _ => null,
