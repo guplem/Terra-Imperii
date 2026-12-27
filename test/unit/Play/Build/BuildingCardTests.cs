@@ -27,6 +27,8 @@ public sealed class BuildingCardTests
 
     private static string Read(CardRow row) => $"{row.Title}: {string.Join(" | ", row.Items.Select(item => $"{(item.IsMissing ? "!" : "")}{item.Text}"))}";
 
+    internal static string UseOf(World world, Texts texts, BuildingType type) => Read(BuildingCards.Of(world, texts, new(type)).Rows.Single(row => row.Part == CardPart.Use));
+
     private string[] Rows(Texts texts, BuildingType type) => [.. BuildingCards.Of(World, texts, new(type)).Rows.Select(Read)];
 
     [Fact]
@@ -59,7 +61,7 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.School, "Use: up to 8 pupils")]
     [InlineData(BuildingType.Shrine, "Use: up to 9 visitors")]
     [InlineData(BuildingType.Shrine, "Gives: up to +15 mood for each visitor")]
-    [InlineData(BuildingType.Market, "Use: up to 8 visitors")]
+    [InlineData(BuildingType.Market, "Use: up to 12 visitors")]
     [InlineData(BuildingType.Shelter, "Gives: room: 80 of each building good | 30 of each other good | 16 of each tool")]
     [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
     [InlineData(BuildingType.StoneBridge, "Needs: 1 wood | 4 stone | for each 2 m | wood comes back at the end")]
