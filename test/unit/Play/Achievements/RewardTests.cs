@@ -1,8 +1,11 @@
 using Terra.Play.Achievements;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
+using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests.Achievements;
@@ -63,6 +66,58 @@ public sealed class RewardTests
         Assert.Equal(("38 of 50 people", 0.76f, false), lines.Where(line => line.Name == "A town").Select(line => (line.State, line.Share, line.IsDone)).Single());
         Assert.Empty(lines.Single(line => line.Name == "The first child").State);
         Assert.Equal(("Spring, year 1", 1f, true), lines.Where(line => line.Name == "A real village").Select(line => (line.State, line.Share, line.IsDone)).Single());
+    }
+
+    [Fact]
+    public void The_page_names_the_workplaces_with_no_worker()
+    {
+        string Text() => AchievementWords.City(_world, English, Branch.Crafts).Single(line => line.Achievement == Achievement.AllCrafts).Text;
+        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: chopping place, quarry, small field and 9 more.", Text());
+
+        var types = AchievementKinds.IdleCrafts(_world);
+        foreach (var type in types.Except([BuildingType.ChoppingPlace, BuildingType.Mill]))
+        {
+            Work(type);
+        }
+        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: chopping place and mill.", Text());
+
+        // The city has the later building for the same work, so its own name helps more. A site counts too.
+        Building(BuildingType.WoodCamp);
+        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: wood camp and mill.", Text());
+        Work(BuildingType.Mill);
+        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: wood camp.", Text());
+        Earn(Achievement.AllCrafts);
+        Assert.Equal("Each kind of workplace has a worker.", Text());
+    }
+
+    [Theory]
+    [InlineData(BuildingType.ChoppingPlace)]
+    [InlineData(BuildingType.WoodCamp)]
+    public void The_first_woodcutter_counts_in_each_place_for_wood_so_the_words_name_no_building(BuildingType place)
+    {
+        Work(place);
+        Assert.True(AchievementKinds.Of(Achievement.FirstCamp).Look(_world).IsDone);
+        foreach (var texts in (Texts[])[English, Texts.Load("es")])
+        {
+            var words = texts["achievement.FirstCamp.help"] + texts["achievement.FirstCamp.done"];
+            Assert.DoesNotContain(texts["building.WoodCamp"], words, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(texts["building.ChoppingPlace"], words, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private Entity Building(BuildingType type)
+    {
+        var building = _world.Create();
+        _world.Set(building, new Building(type, 0, 0, 0));
+        _world.Set(building, Stock.Empty);
+        return building;
+    }
+
+    private void Work(BuildingType type)
+    {
+        var person = _world.Create();
+        _world.Set(person, new Citizen(Sex.Female, 0, 50, 50, 50));
+        _world.Set(person, new Job(Building(type).Id, false));
     }
 
     [Fact]
