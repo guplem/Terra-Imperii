@@ -98,34 +98,37 @@ public sealed class MapMarksTests
         Assert.Equal(before.Numbers.Select(number => number.Box), after.Numbers.Select(number => number.Box));
     }
 
+    // From the least size of the map on the page to the largest one, because a number can fit in one size and not in the next.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void No_number_covers_the_player_a_sign_of_the_map_or_another_number(bool isToExplore)
+    public void No_number_covers_a_true_place_the_player_a_sign_or_another_number(bool isToExplore) => Assert.All(NewGame.Maps.AsParallel().Select(name => (Name: name, Land: LandPreview.Of(GameChoices.At(name)))).ToArray(), item =>
     {
-        foreach (var name in NewGame.Maps)
+        var (name, land) = item;
+        for (var side = 320.0; side <= 600; side += 4)
         {
-            var land = LandPreview.Of(GameChoices.At(name));
-            foreach (var side in (double[])[Side, 440, 640])
+            var (home, mine, numbers) = Of(GameChoices.At(name) with { Neighbors = [On(1)], Vision = new(!isToExplore, true) }, land, side);
+            Box Real(Box box) => new(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);
+            Box Dot(Spot spot) => new((spot.East * side) - 4, (spot.South * side) - 4, (spot.East * side) + 4, (spot.South * side) + 4);
+            double Away(PlaceNumber number, Spot spot) => Math.Sqrt(Math.Pow(number.X - (spot.East * side), 2) + Math.Pow(number.Y - (spot.South * side), 2));
+            Box[] signs = [Real(land.Drawing.RegionPlace!.Value), .. isToExplore ? [] : land.Drawing.Signs.Select(Real)];
+            foreach (var number in numbers)
             {
-                var choices = GameChoices.At(name) with { Neighbors = [On(1)], Vision = new(!isToExplore, true) };
-                var (home, mine, numbers) = Of(choices, land, side);
-                Box[] others = [mine.Mark, mine.Name, new((home.East * side) - 4, (home.South * side) - 4, (home.East * side) + 4, (home.South * side) + 4)];
-                Box Real(Box box) => new(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);
-                Box[] signs = [Real(land.Drawing.RegionPlace!.Value), .. isToExplore ? [] : land.Drawing.Signs.Select(Real)];
-                Assert.All(numbers, number =>
-                {
-                    Assert.DoesNotContain(others.Concat(numbers.Where(other => other != number).Select(other => other.Box)), number.Box.Meets);
-                    Assert.DoesNotContain(signs, number.Box.Meets);
-                    // On one place there is no room without the edge of the clay.
-                    Assert.True(isToExplore || land.Drawing.Room.Signs(number.Box, side) < 0.06, $"{name} {side} {number}");
-                    Assert.True(number.Box.IsInside(0, side));
-                });
-                Assert.DoesNotContain(signs, mine.Mark.Meets);
-                Assert.DoesNotContain(signs, mine.Name.Meets);
+                var others = numbers.Where(other => other != number).ToArray();
+                var full = signs.Append(mine.Mark).Append(mine.Name).Append(Dot(home)).Concat(others.Select(other => other.Box)).Concat(others.Select(other => Dot(other.Spot)));
+                Assert.False(full.Any(number.Box.Meets), $"{name} {side} {number}");
+                Assert.True(number.Box.IsInside(0, side));
+
+                // The next true place is its own, and the line to it is short.
+                Assert.True(Away(number, number.Spot) < 44.1 && others.All(other => Away(number, number.Spot) <= Away(number, other.Spot)), $"{name} {side} {number}");
+
+                // Place 2 of Carthage stands between two heaps of clay, the stones and the player. It covers up to a third of its room.
+                var most = isToExplore ? 0 : (name, number.Place) is ("carthage", 2) ? 0.32 : 0.11;
+                Assert.True(land.Drawing.Room.For(isToExplore ? new(default, 0) : new(default, -1)).OnMaterial(number.Box, side) <= most, $"{name} {side} {number}");
             }
+            Assert.DoesNotContain(signs, sign => sign.Meets(mine.Mark) || sign.Meets(mine.Name));
         }
-    }
+    });
 
     // On a map to explore, a mark that makes room for a river would tell where the river is.
     [Fact]

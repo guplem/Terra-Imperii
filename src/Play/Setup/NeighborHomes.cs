@@ -26,12 +26,30 @@ public sealed partial class GameSetup
     /// <summary>The page knows the land, and the map shows these neighbors.</summary>
     /// <param name="room">How many places the land has, or null while nobody knows it.</param>
     /// <param name="seen">The number of the place of each neighbor, and null for a secret one.</param>
-    /// <param name="land">The land itself. Another one ends the way of the arrows, because its numbers are other places.</param>
-    public void See(int? room, IReadOnlyList<int?> seen, object? land = null)
+    /// <param name="game">The game with this land. Another land ends the way of the arrows, because its numbers are other places.</param>
+    public void See(int? room, IReadOnlyList<int?> seen, GameChoices? game = null)
     {
-        _move = ReferenceEquals(land, _land) && room == Room ? _move : null;
+        var land = LandOf(game);
+        _move = land == _land && room == Room ? _move : null;
         (Room, Seen, _land) = (room, seen, land);
+        _shown = seen.Index().Where(item => item.Item is not null && Home(item.Index) == KnownHome).ToDictionary(item => _cards[item.Index], item => item.Item!.Value);
     }
+
+    /// <summary>For a robot: the number that the player chose for each neighbor, or null.</summary>
+    public IReadOnlyList<int?> Chosen => [.. Enumerable.Range(0, NeighborCount).Select(neighbor => NumberOf(Home(neighbor)))];
+
+    private static (string, ulong, LandScale)? LandOf(GameChoices? game) => game is null ? null : (game.Place, game.Number, game.Scale);
+
+    // A known neighbor stays where the map shows it, until somebody takes its place. Else it would jump to a better place that
+    // becomes free, and nothing on the page says why.
+    private GameChoices Stay(GameChoices game) => LandOf(game) != _land ? game : game with
+    {
+        Neighbors =
+        [
+            .. game.Neighbors.Select((neighbor, at) => _shown.TryGetValue(_cards[at], out var place) && Home(at) == KnownHome && game.Neighbors.All(other => other.Place != place)
+                ? neighbor with { Place = place } : neighbor),
+        ],
+    };
 
     /// <summary>What the player can choose on this land. While nobody knows the land, it has no numbers.</summary>
     public IReadOnlyList<string> OptionsOf(SetupChoice choice) => choice.Topic != HomeTopic ? choice.Options
@@ -62,13 +80,13 @@ public sealed partial class GameSetup
     /// <returns>Another neighbor moves now.</returns>
     public bool Read(SetupChoice choice)
     {
-        if (choice is not { Topic: HomeTopic, Neighbor: { } neighbor } || !IsOnMap(neighbor) || Mover == neighbor)
-        {
-            return false;
-        }
-        _last = neighbor;
-        return true;
+        var isPassed = IsPassed(choice);
+        _last = isPassed ? choice.Neighbor : _last;
+        return isPassed;
     }
+
+    /// <summary>It is the location of a neighbor on the map, but a click there moves another one.</summary>
+    public bool IsPassed(SetupChoice choice) => choice is { Topic: HomeTopic, Neighbor: { } neighbor } && IsOnMap(neighbor) && Mover != neighbor;
 
     /// <summary>What a click on a number of the map does.</summary>
     /// <param name="number">The number of the place.</param>
@@ -99,10 +117,21 @@ public sealed partial class GameSetup
         var other = NumberOf(option) is null ? -1 : Array.FindIndex(move.Before, home => home == option);
         if (other >= 0 && other != neighbor && other < NeighborCount)
         {
-            this[HomeOf(other)] = NumberOf(move.Before[neighbor]) is { } old && old <= (Room ?? old) ? $"{old}" : FreeFor(other, neighbor, move);
+            var old = NumberOf(move.Before[neighbor]);
+            var next = other >= Room || old <= (Room ?? old) ? Or(old) : FreeFor(other, neighbor, move);
+
+            // A neighbor with no room here can hold that number for another land. It takes the number that nobody has now.
+            var absent = Enumerable.Range(0, NeighborCount).FirstOrDefault(at => at != other && at != neighbor && NumberOf(next) is not null && this[HomeOf(at)] == next, -1);
+            this[HomeOf(other)] = next;
+            if (absent >= 0)
+            {
+                this[HomeOf(absent)] = Or(old);
+            }
         }
         (_move, _last) = (move with { After = Homes() }, neighbor);
     }
+
+    private static string Or(int? number) => number is { } place ? $"{place}" : KnownHome;
 
     // The old place of the one that comes, when the map shows it. The place of a secret one would tell the secret, so then it is
     // the first one that looks free.
