@@ -192,6 +192,8 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
             // These motions follow the ticks of the rules, so they would stand still in the middle.
             motion = Move.Idle;
         }
+        var thrown = motion is Move.Idle or Move.Throw ? ThrowOf(world, clock.Blend, person, doing) : null;
+        motion = thrown is null ? motion : Move.Throw;
         var pulls = _carts.TryGetValue(person.Id, out var cart);
         if (pulls && motion is Move.Walk or Move.Idle)
         {
@@ -236,6 +238,10 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         else if (deed == Deed.Herd && motion != Move.Walk && world.TryGet<Terra.Sim.Herding.Flock>(new(doing!.Act.Target), out var flock))
         {
             face = Metres(flock.At) - place;
+        }
+        else if (thrown is { } aim)
+        {
+            face = aim.At - place;
         }
         else if (doing is { Act.Target: > 0 } && motion != Move.Walk && world.TryGet<Position>(new(doing.Act.Target), out var target))
         {
@@ -348,8 +354,9 @@ internal sealed partial class PeopleView(GameClock clock, LandView land, CityVie
         var hands = world.Get<Hands>(person);
         Soak(person, body, step * speed);
         var load = body.Swims ? Load.None : builder is { } carrier ? carrier.Load : LoadOf(person, doing?.Act, motion, pulls);
+        load = GameOf(world, person, load);
         load = porter is { Has: false } ? Load.None : porter is not null ? Motions.LoadOf(doing!.Act.Good, Culture.OfThing(world, person)) : load;
-        float? progress = porter is not null ? porter.Value.Beat : builder is not null ? builder.Value.Beat : motion is Move.Take or Move.Put && doing is { Until: > 0 }
+        float? progress = porter is not null ? porter.Value.Beat : builder is not null ? builder.Value.Beat : motion == Move.Throw ? thrown?.Progress : motion is Move.Take or Move.Put && doing is { Until: > 0 }
             ? Mathf.Clamp((world.Now - 1 + clock.Blend - doing.Since) / (doing.Until - doing.Since), 0, 1)
             : Swing.Cycle(motion) is var beat and > 0 ? body.Progress / beat : null;
         return new(

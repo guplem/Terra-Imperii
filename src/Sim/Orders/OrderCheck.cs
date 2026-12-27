@@ -80,6 +80,7 @@ internal static class OrderCheck
             ErrandKind.Demolish => world.Has<Demolition>(to),
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Gather => world.TryGet<Wilds.Wild>(to, out var wild) && Wilds.WildRules.Left(wild, world.Now) > 0,
+            ErrandKind.Hunt => Hunting.HuntRules.CanSend(world, person, errand),
             ErrandKind.Craft => Storage.IsReady(world, to) && world.TryGet<Building>(to, out var building) && building.Kind.Recipes.Count > 0,
             ErrandKind.Train => Drills.HasPlace(world, to, person),
             ErrandKind.Mourn => world.Has<Grave>(to),
@@ -137,7 +138,8 @@ internal static class OrderCheck
 
     private static bool IsErrand(Errand errand) =>
         // Nobody sends a person to eat, to sleep or to fetch for the home: people decide that alone.
-        Known(errand.Kind) && errand.Kind is < ErrandKind.Fetch and not ErrandKind.Sell && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)));
+        Known(errand.Kind) && errand.Kind is < ErrandKind.Fetch and not ErrandKind.Sell && (errand.Kind != ErrandKind.Haul || (IsGood(errand.Good) && IsAmount(errand.Amount)))
+        && (errand.Kind != ErrandKind.Hunt || errand.From == 0 || IsGood(errand.Good));
 
     private static bool IsAct(Act act) => Known(act.Deed) && act.Deed switch
     {

@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Money;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
@@ -34,6 +35,9 @@ public enum Thing : byte
     /// <summary>A bush, high grass or small stones: people gather it by hand.</summary>
     Wild,
     Grave,
+
+    /// <summary>Wild animals. A click on one of them means the whole herd.</summary>
+    Herd,
 
     /// <summary>A dog or a cat of a family. The rules do not know it, so its number is below zero.</summary>
     Pet,
@@ -74,6 +78,7 @@ public readonly record struct Kind(Thing Thing, BuildingType Type = default, boo
             : new(world.Has<Tree>(entity) ? Thing.Tree
             : world.Has<StoneOutcrop>(entity) ? Thing.Stone
             : world.Has<Wild>(entity) ? Thing.Wild
+            : world.Has<WildHerd>(entity) ? Thing.Herd
             : world.TryGet<Grave>(entity, out var grave) && grave.IsLaid && world.Has<Position>(entity) ? Thing.Grave
             : Thing.None);
     }

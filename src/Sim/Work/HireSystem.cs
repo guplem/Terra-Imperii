@@ -20,6 +20,7 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
+    private readonly Hunting.HuntPlan _hunting = new(ways);
 
     public void Tick(World world)
     {
@@ -88,7 +89,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
-        var openings = new Openings(world, city, _woods, _foraging, people, adults);
+        var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults);
         foreach (var (person, place) in openings.TooMany())
         {
             world.Remove<Job>(person);

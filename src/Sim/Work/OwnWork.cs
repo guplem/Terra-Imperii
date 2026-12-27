@@ -10,6 +10,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -18,7 +19,7 @@ using Terra.Sim.Wilds;
 namespace Terra.Sim.Work;
 
 /// <summary>Finds the next piece of work for a person in the own workplace.</summary>
-internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders, Foraging foraging)
+internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap trees, KnownBorders borders, Foraging foraging, HuntPlan hunting)
 {
     /// <summary>The logs so near to a camp go to its stack first, in millimetres.</summary>
     private const int LogsNear = 60_000;
@@ -37,6 +38,11 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), building.Entrance))
         {
             return null;
+        }
+        if (building.Role == Role.Hunt && Shots.ToFetch(world, ways, person) is { } shot)
+        {
+            // A drink or the night came between the throw and the way to it.
+            return Promise(new(ErrandKind.Hunt, shot.Id));
         }
         if (building.Kind.NeedsTool && ToolWork.ForWorker(world, ways, ledger, foraging, person, workplace, building.Kind.Tool) is { } tool)
         {
@@ -60,6 +66,10 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
             var city = Ownership.Of(world, workplace);
             var wanted = _wild.TryGetValue(city, out var known) ? known : _wild[city] = WildNeeds.Of(world, city);
             return foraging.ForCamp(world, person, workplace, wanted, id => ledger.Claims(id) > 0) is { } source ? Gather(city, source) : null;
+        }
+        if (building.Role == Role.Hunt)
+        {
+            return hunting.ForCamp(world, person, workplace, HuntPlan.Room(world, Ownership.Of(world, workplace)), id => ledger.Claims(id) > 0) is { } herd ? Promise(new(ErrandKind.Hunt, herd.Id)) : null;
         }
         if (building.Role == Role.Training)
         {

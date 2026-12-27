@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Transport;
 using Terra.Sim.Wilds;
 
@@ -42,6 +43,15 @@ internal sealed class Ledger
                 _toolsOut[(hands.ToolHome, hands.Tool)] = _toolsOut.GetValueOrDefault((hands.ToolHome, hands.Tool)) + 1;
             }
         }
+        foreach (var (pile, spear) in world.All<FlyingSpear>())
+        {
+            // Its hunter fetches it from the grass, so the camp lacks no spear.
+            if (spear.Home != 0 && Shots.IsKept(world, pile))
+            {
+                var tool = (spear.Home, world.Get<Pile>(pile).Good);
+                _toolsOut[tool] = _toolsOut.GetValueOrDefault(tool) + 1;
+            }
+        }
     }
 
     public void Add(Errand errand, Hands hands, Amounts? basket = null)
@@ -70,7 +80,7 @@ internal sealed class Ledger
             }
             return;
         }
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && hands.Tool != errand.Good)
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Hunt && hands.Tool != errand.Good)
         {
             Leave(errand.From, errand.Good, 1);
         }
@@ -142,6 +152,10 @@ internal sealed class Ledger
     public int Available(Entity from, Good good)
     {
         if (_world.TryGet<Carrier>(from, out var carrier) && (carrier.Leader != 0 || Claims(from.Id) > 0))
+        {
+            return 0;
+        }
+        if (Shots.IsKept(_world, from))
         {
             return 0;
         }

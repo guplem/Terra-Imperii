@@ -15,6 +15,9 @@ public enum Act
     Rest,
     StandUp,
 
+    /// <summary>The hunt: it falls on its side and stays there. <see cref="Habit"/> never does this by itself.</summary>
+    Fall,
+
     // --- Only pets do these. Their models have no movement to eat, to listen or to leap.
     Trot,
     SitDown,

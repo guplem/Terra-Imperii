@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
+using Terra.Sim.Hunting;
 using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
@@ -67,13 +68,14 @@ internal sealed class Openings
     private readonly int _city;
     private readonly Woods _woods;
     private readonly Foraging _foraging;
+    private readonly HuntPlan _hunting;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
     private readonly Lazy<bool> _lacksFuel;
 
-    public Openings(World world, int city, Woods woods, Foraging foraging, int people, int adults)
+    public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, int people, int adults)
     {
-        (_world, _city, _woods, _foraging) = (world, city, woods, foraging);
+        (_world, _city, _woods, _foraging, _hunting) = (world, city, woods, foraging, hunting);
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
@@ -164,8 +166,8 @@ internal sealed class Openings
         {
             return Rank.FirstOfShort;
         }
-        // A wall and a pot can wait, and a cold home cannot. So all cutters come before the first digger, but the player decides.
-        if (isFirst && !place.IsShort && place.Effort != Effort.More && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter) && _lacksFuel.Value)
+        // A wall, a pot and the hunt can wait, and a cold home cannot. So all cutters come before the first digger, but the player decides.
+        if (isFirst && !place.IsShort && place.Effort != Effort.More && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter or Role.Hunt) && _lacksFuel.Value)
         {
             return Rank.Usual;
         }
@@ -184,6 +186,7 @@ internal sealed class Openings
         {
             Role.Wood => _woods.HasTree(_world, place.Entity),
             Role.Gather => _foraging.HasSource(_world, place.Entity, WildNeeds.Of(_world, _city)),
+            Role.Hunt => _hunting.HasGame(_world, place.Entity),
             Role.Farm => Supply.HasFieldWork(_world, place.Entity),
 
             // While the homes get all the wood, nobody can work at a fire that is out.

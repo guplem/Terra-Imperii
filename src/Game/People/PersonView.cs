@@ -121,6 +121,9 @@ public enum Move : byte
 
     /// <summary>Stays at one place in deep water.</summary>
     Tread,
+
+    /// <summary>Throws the tool in the right hand. It leaves the hand at the end of the action, `HuntRules.ThrowTicks`.</summary>
+    Throw,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -151,6 +154,10 @@ public enum Tool : byte
     /// <summary>The first tools of the field are only of wood. The names without it have a stone edge.</summary>
     WoodHoe,
     WoodSickle,
+
+    /// <summary>The spears of the hunt. They fly away with the throw.</summary>
+    WoodSpear,
+    StoneSpear,
 }
 
 /// <summary>What the left hand holds. It stays in the hand in each movement.</summary>
@@ -187,6 +194,13 @@ public enum Load : byte
 
     /// <summary>The same basket with firewood and food.</summary>
     HomeWood,
+    MeatBasket,
+
+    /// <summary>An animal of the hunt, over the shoulder.</summary>
+    Deer,
+
+    /// <summary>Two of them, over the arms.</summary>
+    Rabbits,
 
     /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
     LongInArms,

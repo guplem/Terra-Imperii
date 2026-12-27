@@ -35,6 +35,9 @@ public enum Deed : byte
     /// <summary>Takes a thing of the land by hand: berries, straw or small stones.</summary>
     Gather,
 
+    /// <summary>Throws a spear at a wild animal, or a stone at a small one.</summary>
+    Throw,
+
     /// <summary>Makes a simple tool from what is in the hands, at any place.</summary>
     MakeTool,
     Dig,
@@ -138,6 +141,11 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
 
     /// <summary>Makes the tool from the load in the hands.</summary>
     public static Act MakeTool(Good tool) => new(Deed.MakeTool, Good: tool, Amount: 1);
+
+    /// <summary>
+    /// Throws at an animal of the herd. With a number, it is this one. Else it is the one that is nearest to the place, or to the person.
+    /// </summary>
+    public static Act Throw(Entity herd, int? animal = null, Position? toward = null) => new(Deed.Throw, herd.Id, Amount: animal + 1 ?? 0, Place: toward);
 
     /// <summary>Some time at a market, in a temple or at the own fire.</summary>
     public static Act Visit(Deed deed, Entity building, int ticks) => new(deed, building.Id, Amount: ticks);

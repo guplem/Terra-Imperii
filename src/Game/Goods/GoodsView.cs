@@ -12,6 +12,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Hunting;
 using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -67,7 +68,7 @@ internal sealed partial class GoodsView : Node3D
 
     public void Follow()
     {
-        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000));
+        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000) + (int)((_world.Revision<Prey>() + _world.Revision<FlyingSpear>()) * 7919));
         if (now == _seen)
         {
             return;
@@ -83,6 +84,11 @@ internal sealed partial class GoodsView : Node3D
         _sites = [];
         foreach (var (entity, pile) in _world.All<Pile>())
         {
+            if (_world.Has<Prey>(entity) || _world.Has<FlyingSpear>(entity))
+            {
+                // The animal lies there, and the spear has its own way: see `WildPack` and `SpearsView`.
+                continue;
+            }
             var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
             _world.TryGet<Laid>(entity, out var laid);
             var isTheirs = _isVeiled && _world.IsForeign(entity.Id);

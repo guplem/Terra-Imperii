@@ -94,12 +94,17 @@ internal static class GoodLooks
 
         [Good.Pot] = new(PotMeshes.Pot, new(0.42f, 0.44f, 0.42f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Sign, Tilt = 0.25f },
 
+        [Good.Meat] = Heaped(HuntMeshes.Legs, Load.MeatBasket, 5, Sound.BasketDown, HuntMeshes.LegSign),
+
         // They have their own place in the hands, and they are no load.
         [Good.StoneAxe] = Tool(ToolMeshes.Axe, GoodSigns.StoneAxe),
         [Good.StonePick] = Tool(ToolMeshes.Pick, GoodSigns.StonePick),
         [Good.WoodSpade] = Tool(ToolMeshes.Spade, GoodSigns.WoodSpade),
         [Good.WoodFieldTools] = Tool(ToolMeshes.WoodField, GoodSigns.WoodFieldTools),
         [Good.StoneFieldTools] = Tool(ToolMeshes.StoneField, GoodSigns.StoneFieldTools),
+
+        [Good.WoodSpear] = Long(HuntMeshes.WoodSpear, HuntMeshes.WoodSpearSign),
+        [Good.StoneSpear] = Long(HuntMeshes.StoneSpear, HuntMeshes.StoneSpearSign),
 
         // The arms of a soldier. The body holds them, so they are no load either.
         [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f, Photo = GoodSigns.Spears, Tilt = 0.2f },
@@ -126,6 +131,9 @@ internal static class GoodLooks
 
     private static GoodLook Tool(Action<Sculpt> draw, Action<Sculpt> photo) =>
         new(draw, ToolMeshes.Room, new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.04f, Photo = photo, Tilt = 0.2f };
+
+    private static GoodLook Long(Action<Sculpt> draw, Action<Sculpt> photo) =>
+        new(draw, HuntMeshes.Room, new(1, 5, 4), Load.None, Sound.Tool) { Turn = 0.02f, Photo = photo, Tilt = 0.2f };
 
     /// <summary>A sack of any crop or meal.</summary>
     /// <param name="content">The color of what the open neck shows.</param>

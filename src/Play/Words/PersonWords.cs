@@ -12,6 +12,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Hunting;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Transport;
 using Terra.Sim.Swimming;
@@ -162,6 +163,10 @@ public static class PersonWords
         {
             return errand.From != 0 ? texts["doing.fetch", texts[$"good.{GoodKinds.Of(errand.Good).Tool!.From}"]] : texts[isOnTheWay ? "goes.MakeTool" : "does.MakeTool", ToolWords.One(texts, errand.Good)];
         }
+        if (errand.Kind == ErrandKind.Hunt && (world.Has<Prey>(new(act.Target)) || world.Has<FlyingSpear>(new(act.Target))))
+        {
+            return texts[world.Has<Prey>(new(act.Target)) ? "doing.hunt.prey" : "doing.hunt.spear"];
+        }
         return FetchesTool(world, entity, errand, act) ? texts["doing.fetch-tool"] : Work(world, texts, errand, isOnTheWay);
     }
 
@@ -174,7 +179,8 @@ public static class PersonWords
     // Nobody needs a tool to say goodbye, and the walk goes to a place beside the grave.
     internal static bool FetchesTool(World world, Entity person, Errand errand, Act act) =>
         errand.Kind is not (ErrandKind.Mourn or ErrandKind.MakeTool or ErrandKind.Haul or ErrandKind.Park or ErrandKind.Fetch) and < ErrandKind.Eat && !ReturnsTool(world, person)
-        && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To));
+        && (act.Deed == Deed.Take || (act.Deed is Deed.Walk or Deed.Enter && act.Target != 0 && act.Target != errand.To))
+        && !world.Has<Prey>(new(act.Target)) && !world.Has<FlyingSpear>(new(act.Target));
 
     internal static string Work(World world, Texts texts, Errand errand, bool isOnTheWay)
     {
@@ -183,6 +189,7 @@ public static class PersonWords
             ErrandKind.Build when world.TryGet<Building>(new(errand.To), out var site) => $"Build.{site.Type}",
             ErrandKind.Craft when world.TryGet<Building>(new(errand.To), out var workshop) => $"Craft.{workshop.Type}",
             ErrandKind.Gather => WildWords.Work(world, errand),
+            ErrandKind.Hunt => HuntWords.Work(world, errand),
             _ => $"{errand.Kind}",
         };
 

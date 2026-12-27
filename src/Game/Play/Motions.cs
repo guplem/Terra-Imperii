@@ -22,6 +22,7 @@ internal static class Motions
         Deed.Sow => Move.Sow,
         Deed.Harvest or Deed.Shear => Move.Harvest,
         Deed.Gather => Move.Gather,
+        Deed.Throw => Move.Throw,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
 
@@ -69,13 +70,15 @@ internal static class Motions
         return hands.Tool switch
         {
             // Without a pick, a stone breaks the stone. In the grain, bare hands pull.
-            Good.None => motion == Move.DigStone ? Tool.Stone : Tool.None,
+            Good.None => motion == Move.DigStone || (motion == Move.Throw && DeedOf(world, person) == Deed.Throw) ? Tool.Stone : Tool.None,
             Good.StoneAxe => Tool.Axe,
             Good.StonePick => Tool.Pick,
             Good.WoodSpade => Tool.Spade,
             Good.WoodFieldTools or Good.StoneFieldTools when motion == Move.Sow => Tool.None,
             Good.WoodFieldTools => motion == Move.Harvest ? Tool.WoodSickle : Tool.WoodHoe,
             Good.StoneFieldTools => motion == Move.Harvest ? Tool.Sickle : Tool.Hoe,
+            Good.WoodSpear => Tool.WoodSpear,
+            Good.StoneSpear => Tool.StoneSpear,
             _ => Tool.None,
         };
     }

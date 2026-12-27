@@ -57,6 +57,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private GoodsView _goods = null!;
     private CoinsView _coins = null!;
     private PeopleView _people = null!;
+    private WildHerdsView _herds = null!;
     private CartsView _carts = null!;
     private const float FarBark = 22; // metres
 
@@ -113,6 +114,8 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(_goods = goods.Result);
         yield return part;
         AddChild(new FlockView(_clock, land, _city));
+        AddChild(_herds = new WildHerdsView(_clock, land, () => _people?.Figures ?? []));
+        AddChild(new SpearsView(_clock, land, paints));
         yield return new(part, models);
 
         var crowd = new Crowd(models.Result);
@@ -190,7 +193,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         yield return part;
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets, _herds);
         yield return part;
         if (Arguments.Value("robot") is { } script)
         {
@@ -212,7 +215,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, _paints);
-        var marks = new Marks(_play, land, _people, _carts, _pets);
+        var marks = new Marks(_play, land, _people, _carts, _pets, _herds);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);

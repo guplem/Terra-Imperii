@@ -42,6 +42,9 @@ public enum BuildingType : byte
 
     /// <summary>A dome of clay that bakes the bread.</summary>
     Oven,
+
+    /// <summary>A roof of branches with a rack for spears and a pole for the game.</summary>
+    HuntersCamp,
 }
 
 /// <summary>
@@ -96,6 +99,9 @@ public enum Role : byte
 
     /// <summary>It makes pots.</summary>
     Potter,
+
+    /// <summary>Its people hunt.</summary>
+    Hunt,
 }
 
 public static class BuildingKinds
@@ -247,7 +253,7 @@ public static class BuildingKinds
         {
             Role = Role.Tools,
             Stage = 1,
-            Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools)],
+            Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools), ToolAtBench(Good.WoodSpear), ToolAtBench(Good.StoneSpear)],
             OutputLimit = 4,
         },
         // Stable: an open roof with a stall for a donkey and one for two oxen. It has no job: whoever carries takes the animals.
@@ -332,6 +338,17 @@ public static class BuildingKinds
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
             OutputLimit = 24,
             LogTicks = 1_500,
+        },
+        // HuntersCamp: a low roof of branches against a pole, open to the front
+        new(4, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 20_000, 2_500)
+        {
+            Role = Role.Hunt,
+            Stage = 1,
+            Jobs = 2,
+            Skill = Skill.Hunting,
+            Tool = ToolUse.Spear,
+            Gathers = Good.Meat,
+            OutputLimit = 20, // Two deer.
         },
     ];
 

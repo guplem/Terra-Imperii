@@ -1,6 +1,9 @@
+using Terra.Play.Words;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Hunting;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -19,6 +22,9 @@ public enum LandWish
 
     /// <summary>A wood camp fits everywhere, but it lives from the trees around it.</summary>
     Wood,
+
+    /// <summary>A hunters' camp lives from the animals that its people can reach.</summary>
+    Game,
 }
 
 /// <summary>
@@ -45,11 +51,17 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
     {
         Role.Water when GroundWater.Of(world) is not null => LandWish.Water,
         Role.Wood => LandWish.Wood,
+        Role.Hunt => LandWish.Game,
         _ => LandWish.None,
     };
 
     /// <summary>It takes longer than one picture, so another thread makes it from a copy of the world.</summary>
-    public static GiftPicture Make(World world, LandWish wish) => wish == LandWish.Wood ? Wood(world) : Water(world);
+    public static GiftPicture Make(World world, LandWish wish) => wish switch
+    {
+        LandWish.Wood => Wood(world),
+        LandWish.Game => Game(world),
+        _ => Water(world),
+    };
 
     private static GiftPicture Water(World world)
     {
@@ -67,6 +79,41 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
             }
         });
         return new(wide, high, Land.CellSize / 1000f, Land.CellSize / 2000f, shades);
+    }
+
+    // A straight line on this side of the water is enough for a picture. The words at the pointer know the true way. Nearer to the
+    // herds it is a little better.
+    private static GiftPicture Game(World world)
+    {
+        var land = world.All<Land>()[0].Component;
+        var (wide, high) = ((land.Columns + Block - 1) / Block, (land.Rows + Block - 1) / Block);
+        const int size = Block * Land.CellSize / 1000;
+        var (borders, ways) = (new Territory(), new Ways());
+        var herds = HuntWords.Known(world).Where(herd => herd.Spare > 0 && HuntWords.IsFree(world, borders, herd)).ToArray();
+        var shades = new byte[wide * high];
+        for (var r = 0; r < high; r++)
+        {
+            for (var c = 0; c < wide; c++)
+            {
+                var middle = new Cell((c * Block) + (Block / 2), (r * Block) + (Block / 2));
+                if (land.StepCost(middle.C, middle.R) == 0)
+                {
+                    continue;
+                }
+                foreach (var herd in herds)
+                {
+                    long dx = herd.Home.X - middle.Center.X;
+                    long dz = herd.Home.Z - middle.Center.Z;
+                    var near = ((long)HuntRules.Near * HuntRules.Near) - (dx * dx) - (dz * dz);
+                    if (near >= 0 && ways.CanReach(world, middle, Cell.Of(herd.Home)))
+                    {
+                        var least = HuntWords.IsLarge(herd) ? Good : Fair;
+                        shades[(r * wide) + c] = (byte)Math.Max(shades[(r * wide) + c], least + (near * (Good - Fair - 1) / ((long)HuntRules.Near * HuntRules.Near)));
+                    }
+                }
+            }
+        }
+        return new(wide, high, size, size / 2f, shades);
     }
 
     // The straight way is enough for a picture. The words at the pointer know the true one.

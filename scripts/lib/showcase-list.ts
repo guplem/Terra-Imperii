@@ -177,9 +177,9 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "land",
-    options: ["--life=now", "--time=8.5"],
-    // The deer come to the wood that the camera sees, and they run away from a camera that is too near.
-    steps: ["view ground:-60,40 50 90 35", "wait 4", "view deer 27 90 13", "wait 11"],
+    options: ["--scene=hamlet", "--hunt=Deer", "--life=now", "--time=8.5"],
+    // Deer eat between the wood and the village. The hunters are still far from them.
+    steps: ["until stalks:75 60", "view game 19 62 13", "wait 11"],
     isMiddle: true,
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },

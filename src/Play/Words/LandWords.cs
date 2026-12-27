@@ -17,7 +17,7 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
 
     /// <summary>The panel of this building can have such a line.</summary>
     public static bool HasOne(World world, Building building) =>
-        building.Role == Role.Wood || (building.Role == Role.Water && GroundWater.Of(world) is not null) || building.Kind.Digs != Sim.Goods.Good.None;
+        building.Role is Role.Wood or Role.Hunt || (building.Role == Role.Water && GroundWater.Of(world) is not null) || building.Kind.Digs != Sim.Goods.Good.None;
 
     /// <summary>For the panel. A good well and a good camp say nothing there, and the state of a camp already tells that all trees are gone.</summary>
     public static LandWord? OfBuilding(World world, Texts texts, Building building, WoodAnswers wood, Entity self) =>
@@ -36,6 +36,7 @@ public sealed record LandWord(string Text, bool IsGood, string Brief)
         Role.Water => LandGifts.WaterUnder(world, building) == WaterBelow.Near ? new(texts["land.water-near"], true, texts["land.water-near.brief"]) : new(texts["land.water-deep"], false, texts["land.water-deep.brief"]),
         Role.Wood => OfWood(texts, wood.Of(world, building, self)),
         Role.Gather => WildWords.KnowsSomeNear(world, building.Entrance.Center) ? null : new(texts["land.wild-none"], false, texts["land.wild-none.brief"]),
+        Role.Hunt => HuntWords.Land(world, texts, building),
         _ => DigWords.Ground(world, texts, building) is { } ground ? new(ground.Text, LandGifts.Percent(world, building) >= GoodPace, ground.Brief) : null,
     };
 

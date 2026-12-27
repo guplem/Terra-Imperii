@@ -54,7 +54,7 @@ public static class BuildMenu
             // The player drags it too, from bank to bank.
             ('X', BuildingType.Footbridge),
             ('C', BuildingType.ClayPit),
-            ('V', BuildingType.Potter),
+            ('V', BuildingType.HuntersCamp),
         ]),
         new("Town",
         [
@@ -69,9 +69,7 @@ public static class BuildMenu
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Oven),
             ('C', BuildingType.School),
-
-            // Clothes are for a city that has its bread.
-            ('V', BuildingType.Weaver),
+            ('V', BuildingType.Potter),
         ]),
         new("City",
         [
@@ -84,6 +82,9 @@ public static class BuildMenu
 
             // The oven of clay has this key on the page before.
             ('X', BuildingType.Bakery),
+
+            // Clothes are for a city that has its bread.
+            ('V', BuildingType.Weaver),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

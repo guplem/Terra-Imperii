@@ -10,6 +10,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
@@ -87,6 +88,8 @@ public static class ActionRules
                 return Holds(world, person, act);
             case Deed.MakeTool:
                 return CheckMakeTool(world, person, act.Good);
+            case Deed.Throw:
+                return HuntRules.Check(world, person, act, from);
             case Deed.Herd:
                 return Flocks.CheckHerd(world, person, target, from);
             case >= Deed.Browse:
@@ -154,6 +157,7 @@ public static class ActionRules
         Deed.Chop => Skill.Woodcutting,
         Deed.Build or Deed.Demolish or Deed.Carve or Deed.MakeTool => Skill.Building,
         Deed.Sow or Deed.Harvest => Skill.Farming,
+        Deed.Throw => Skill.Hunting,
         Deed.Learn => Skill.None,
         >= Deed.Dig and < Deed.Eat when world.TryGet<Building>(new(act.Target), out var building) => building.Kind.Skill,
         _ => Skill.None,
@@ -177,6 +181,8 @@ public static class ActionRules
         var ticks = act.Deed switch
         {
             Deed.Wait => Math.Max(1, act.Amount),
+            Deed.Take when world.Has<Prey>(new(act.Target)) => HuntRules.LiftTicks,
+            Deed.Throw => HuntRules.ThrowTicks,
             Deed.Take or Deed.Put => HandlingTicks + (world.Has<Controlled>(person) || Carriers.Led(world, person) is not { } led ? 0 : world.Get<Carrier>(led).Kind.Carry),
             Deed.TakePoles => HandlingTicks + Beasts.Ticks(world, new(act.Target)),
             Deed.LetGo => 1,

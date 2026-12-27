@@ -35,7 +35,7 @@ window.spanish = {
     "Abre tu ciudad a la red de casa y pueden entrar hasta tres amigos. La construís entre todos y cuidáis de las mismas personas.",
   "land.title": "La tierra te da lo que necesitas",
   "land.text":
-    "Fruta, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir hacia dónde crece tu ciudad.",
+    "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir hacia dónde crece tu ciudad.",
   "places.text": "Funda tu ciudad en un lugar real: el Lacio, Atenas, Alejandría, Cartago o Nápoles.",
   "places.alt":
     "La página de una partida nueva con seis tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
@@ -44,6 +44,9 @@ window.spanish = {
     "Comercia, haz regalos o rompe una promesa. Cada pueblo vecino confía en ti o te teme según lo que haces.",
   "gather.text": "La primera comida la regala el campo.",
   "gather.alt": "Una persona se agacha junto a un arbusto verde con bayas rojas y las pone en una cesta.",
+  "hunt.text": "Los cazadores traen carne a casa y siempre dejan una pareja.",
+  "hunt.alt":
+    "Un cazador arroja su lanza a una manada de ciervos en un prado junto al río. Un ciervo cae y los demás huyen.",
   "zones.text": "Encuentra las zonas ricas en piedra.",
   "zones.alt":
     "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",

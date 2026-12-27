@@ -6,6 +6,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
@@ -105,6 +106,7 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         : world.Has<Grave>(new(thing)) ? StoryWords.NameOn(world, texts, thing)
         : world.Has<Tree>(new(thing)) ? texts["tree"]
         : world.TryGet<Wild>(new(thing), out var wild) ? texts[$"wild.{wild.Type}"]
+        : world.TryGet<WildHerd>(new(thing), out var herd) ? texts[$"herd.{herd.Type}"]
         : world.TryGet<Plot>(new(thing), out var plot) && world.TryGet<Building>(new(plot.Farm), out var farm) ? BuildingWords.Name(world, texts, farm)
         : "";
 

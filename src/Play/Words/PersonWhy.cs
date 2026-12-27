@@ -71,6 +71,7 @@ public static class PersonWhy
         ErrandKind.Craft => world.TryGet<Building>(new(errand.To), out var workshop) ? OfCraft(world, texts, person, workshop) : "",
         ErrandKind.MakeTool => texts["why.MakeTool", texts[$"tool.{ToolRules.UseOf(errand.Good)}"]],
         ErrandKind.Gather => world.TryGet<Wild>(new(errand.To), out var wild) ? OfWild(world, texts, person, wild.Kind.Good) : "",
+        ErrandKind.Hunt => texts["why.Hunt", texts[$"units.{Good.Meat}", CityGoods.Of(world, Ownership.Of(world, person))[Good.Meat]]],
         ErrandKind.Mourn => world.Has<Grave>(new(errand.To)) ? texts["why.Mourn", StoryWords.NameOn(world, texts, errand.To)] : "",
         ErrandKind.Eat => OfBody(world, texts, needs => needs.Food, person, "hungry"),
         ErrandKind.Drink => OfBody(world, texts, needs => needs.Water, person, "thirsty"),

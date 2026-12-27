@@ -1,0 +1,23 @@
+# options: --scene=hamlet --hunt=Deer --size=1600x900
+# The hunters of the camp bring the first deer home by themselves.
+wait 1
+speed 6
+until hunter 60
+until herd:4 120
+until prey:1 200
+until stored:Meat:10 200
+# The player looks at a herd, and sends somebody there with one click.
+until stalks:40 200
+speed 1
+key Space
+look deer
+click deer
+expect is:Herd
+view ground:0,0 45 30 50
+click person
+look deer
+right deer
+wait 0.4
+expect answer:order.hunt.Deer
+key Esc
+key Space

@@ -9,7 +9,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// Shows on the ground where a well finds water and where a camp finds wood, while the player holds one. The trees that the
+/// Shows on the ground where a well finds water and where a camp finds wood or wild animals, while the player holds one. The trees that the
 /// camp would cut shine too. The colors come and go softly.
 /// </summary>
 internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
@@ -23,6 +23,7 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
     {
         [LandWish.Water] = (new("2a7df0"), new("62b6e8")),
         [LandWish.Wood] = (new("2f9a1e"), new("e0a81c")),
+        [LandWish.Game] = (new("2f9a1e"), new("e0a81c")),
     };
 
     private readonly ImageTexture _picture = new();
@@ -72,7 +73,7 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
         Shine(wish == LandWish.Wood ? Plan : null, (float)delta);
     }
 
-    // The picture of the water stays for the whole game. The one of the wood follows the trees.
+    // The picture of the water stays for the whole game. The others follow the trees and the animals.
     private void Make(LandWish wish)
     {
         if (_work is { IsCompleted: true } done)
@@ -96,10 +97,10 @@ internal sealed partial class GiftView(SimWorld world, WoodAnswers wood) : Node
         {
             return;
         }
-        var trees = world.Revision<Sim.Terrain.Tree>() + world.Revision<Building>();
-        if (wish != _wish || _shown is null || (wish == LandWish.Wood && trees != _seen && _age > Pause))
+        var now = wish == LandWish.Game ? world.Revision<Sim.Herding.WildHerd>() : world.Revision<Sim.Terrain.Tree>() + world.Revision<Building>();
+        if (wish != _wish || _shown is null || (wish != LandWish.Water && now != _seen && _age > Pause))
         {
-            (_seen, _age) = (trees, 0);
+            (_seen, _age) = (now, 0);
             Begin(wish);
         }
     }

@@ -241,7 +241,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "clear" => _heads == 0,
             "led" => !_isPulled,
             "see-through" => _ghosts > 0 && _solids == 0 ? true : throw new InvalidOperationException($"The held building was see-through in {_ghosts} pictures and solid in {_solids}."),
-            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number) ?? Deeds(parts, number) ?? Coins(parts, number)) is { } answer => answer,
+            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number) ?? Deeds(parts, number) ?? Coins(parts, number) ?? Hunt(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -279,7 +279,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             Thing.Tree => 1.5f,
             Thing.Pet or Thing.Wild => 0.2f,
             _ when text == "wheels" => 0.7f,
-            _ when text == "grave" => 0.5f,
+            _ when text is "grave" or "deer" => 0.5f,
             _ => text.Split(':')[0] is "ground" or "place" or "theirs" or "their-place" or "bridge" or "shore" or "bank" or "Road" ? 0 : 1.2f,
         };
         var floor = Kinds(text) is Thing.Adult or Thing.Pet ? _floor : land.SurfaceAt(at.X, at.Y);
@@ -313,7 +313,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Of(world.Ours<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now) && world.Get<Hands>(item.Entity) == Hands.Empty).Select(item => item.Entity).First(CanClick));
             case "foe":
                 return Foe();
-            case "deer" or "rabbits":
+            case "deer" or "rabbits" or "hunter" or "game" or "game-carried":
                 return Herd(parts[0]);
             case "birds" or "landing":
                 return Birds(parts[0] == "landing");

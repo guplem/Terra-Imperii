@@ -115,7 +115,7 @@ internal sealed partial class Person
     public bool IsOnShoulder => OnShoulder && _clip.Kind is ("CarryShoulder" or "HoldShoulder");
 
     /// <summary>People carry this load on the shoulder.</summary>
-    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder;
+    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder or Load.Deer;
 
     /// <summary>The next tick of the rules.</summary>
     public void Next(PersonView view)
@@ -314,7 +314,7 @@ internal sealed partial class Person
         {
             return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
         }
-        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.WoodHoe or Tool.Spade or Tool.Spear;
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.WoodHoe or Tool.Spade or Tool.Spear or Tool.WoodSpear or Tool.StoneSpear;
         if (walks)
         {
             return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";

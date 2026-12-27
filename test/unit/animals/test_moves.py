@@ -14,7 +14,7 @@ from moves import all_clips  # noqa: E402
 from moves.keys import missed, slide, tip  # noqa: E402
 from moves.pose import LEGS, Skeleton  # noqa: E402
 
-CLIPS = {name: {clip.name: clip for clip in all_clips(Skeleton(measures_of(name)))} for name in KINDS}
+CLIPS = {name: {clip.name: clip for clip in all_clips(Skeleton(measures_of(name)), name)} for name in KINDS}
 PETS = [name for name in KINDS if measures_of(name).pet]
 SEATED = ("SitDown", "Sit", "GetUp", "LieDown", "Rest", "StandUp", "Wash")
 WILD = {name: clips for name, clips in CLIPS.items() if name not in PETS}
@@ -28,6 +28,8 @@ def places(pose):
 class Moves(unittest.TestCase):
     def test_a_foot_on_the_ground_does_not_slide(self):
         for name, clip in ALL:
+            if clip.name == "Fall":
+                continue  # a hunter hit it, so its legs give way
             with self.subTest(name):
                 self.assertLess(slide(clip), 0.005 if clip.loop else 0.025)  # a hoof that lifts or lands may move a little
 

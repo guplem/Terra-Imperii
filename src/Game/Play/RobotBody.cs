@@ -221,7 +221,7 @@ internal sealed partial class Robot
 
     private static Vector2 Door(Building building) => new(building.Entrance.Center.X / 1000f, building.Entrance.Center.Z / 1000f);
 
-    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "wild" => Thing.Wild, "pet" => Thing.Pet, _ => Thing.None };
+    private static Thing Kinds(string text) => text.Split(':')[0] switch { "person" or "other-person" or "carrier" or "parent" or "free-hands" or "their-person" or "doing" or "small-child" or "told" or "dog-friend" => Thing.Adult, "tree" => Thing.Tree, "wild" or "rabbits" => Thing.Wild, "pet" => Thing.Pet, _ => Thing.None };
 
     private static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
@@ -314,10 +314,6 @@ internal sealed partial class Robot
     private Vector2 Birds(bool fly) =>
         GetTree().Root.FindChildren("*", owned: false).OfType<Life.SmallBirds>().SelectMany(birds => birds.InGrass(fly)).Cast<Vector2?>().FirstOrDefault()
         ?? throw new InvalidOperationException(fly ? "No bird flies to the grass." : "No bird is in the grass.");
-
-    private Vector2 Herd(string kind) =>
-        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Where(group => group.Kind == kind).Select(group => group.Home).FirstOrDefault(at => at is not null)
-        ?? throw new InvalidOperationException($"No {kind} came.");
 
     // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second
     // click asks for an `other-person`, who is not selected yet. Else it can find the same person again.

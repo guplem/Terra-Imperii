@@ -142,6 +142,14 @@ public static class BuildingWords
             {
                 return new("state.nothing-wild");
             }
+            if (building.Role == Role.Hunt && HuntWords.Idle(world, entity) is { } idle)
+            {
+                return new(idle);
+            }
+            if (building.Role == Role.Hunt && Supply.Of(world, Ownership.Of(world, entity), building.Type) == SupplyLevel.Plenty)
+            {
+                return new("state.enough-game");
+            }
             if (building.Role == Role.Gather && Supply.Of(world, Ownership.Of(world, entity), building.Type) == SupplyLevel.Plenty)
             {
                 return new("state.enough-wild");

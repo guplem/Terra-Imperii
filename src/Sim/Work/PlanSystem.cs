@@ -9,6 +9,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
@@ -30,6 +31,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
     private readonly KnownBorders _borders = new();
     private readonly Pastures _pastures = new(ways);
     private readonly Foraging _foraging = new(ways);
+    private readonly HuntPlan _hunting = new(ways);
 
     public void Tick(World world)
     {
@@ -50,7 +52,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
                 && world.Has<Visit>(person) && (doing.Act.Deed is not (Deed.Browse or Deed.Pray) || Visits.Open(world, person, new(doing.Act.Target)) is null));
             if (isFree && !world.Has<Controlled>(person) && !Fighting.IsBusy(world, person))
             {
-                planner ??= new(world, ways, _trees, _springs, _borders, _pastures, _foraging);
+                planner ??= new(world, ways, _trees, _springs, _borders, _pastures, _foraging, _hunting);
                 planner.Next(person, citizen);
             }
         }
@@ -78,7 +80,7 @@ internal sealed class Planner
     private readonly PastimePlan _pastimes;
     private readonly Dictionary<int, TaskBoard> _boards = [];
 
-    public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures, Foraging foraging)
+    public Planner(World world, Ways ways, TreeMap trees, Springs springs, KnownBorders borders, Pastures pastures, Foraging foraging, HuntPlan hunting)
     {
         (_world, _ways, _ledger, _springs, _pastures, _foraging) = (world, ways, new(world), springs, pastures, foraging);
         _terms = new(world);
@@ -86,7 +88,7 @@ internal sealed class Planner
         _walks = new(world, ways, springs, _needs);
         _homes = new(world, ways, _ledger, _needs, _terms);
         _pastimes = new(world, ways, trees);
-        _own = new(world, ways, _ledger, trees, borders, foraging);
+        _own = new(world, ways, _ledger, trees, borders, foraging, hunting);
     }
 
     // The common work of the own city.
@@ -303,7 +305,7 @@ internal sealed class Planner
             var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
             // The family would pay for it, so it goes to the store where they buy.
             home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
-            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather ? own : Bring(person, hands.Load, hands, here, job, home);
+            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)
         {

@@ -1,4 +1,4 @@
-// What people gather by hand, for the web page.
+// What people gather and hunt, for the web page.
 
 import { loop, type Item } from "./showcase-item.ts";
 
@@ -21,5 +21,22 @@ export const gather: readonly Item[] = [
       "glide wild:BerryBush 5 34 18 7",
     ],
     video: { seconds: 6, rate: 1000, mostKilobytes: 1300 },
+  },
+  {
+    ...loop,
+    name: "hunt",
+    // A hunter of the camp comes near the deer and throws the spear. The others run away.
+    options: ["--scene=hamlet", "--hunt=Deer", "--time=9"],
+    steps: [
+      "roofs closed",
+      "speed 4",
+      "until stalks:21 200",
+      "speed 1",
+      "until doing:Throw 60",
+      "view doing:Throw 12 62 15",
+      "wait 5.5",
+    ],
+    isMiddle: true,
+    video: { seconds: 5, rate: 1300, mostKilobytes: 1300 },
   },
 ];
