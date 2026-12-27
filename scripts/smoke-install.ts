@@ -14,7 +14,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { assetName, gameProgram, hostPlatform, launcherAsset, launcherProgram } from "./lib/build-plan.ts";
+import {
+  assetName,
+  gameProgram,
+  hostPlatform,
+  launcherAsset,
+  launcherProgram,
+  programFolder,
+} from "./lib/build-plan.ts";
 import { leaksOf } from "./lib/capture-log.ts";
 import { licensesFile } from "./lib/licenses.ts";
 import { checksumsText, signChecksums } from "./lib/release-files.ts";
@@ -32,7 +39,10 @@ function makeRelease(version: string): void {
   const game = join(work, `game-${version}`);
   mkdirSync(folder, { recursive: true });
   cpSync(join(dist, "game"), game, { recursive: true });
-  writeFileSync(join(game, "override.cfg"), `[application]\nconfig/version="${version}"\n`);
+  writeFileSync(
+    join(game, programFolder(hostPlatform), "override.cfg"),
+    `[application]\nconfig/version="${version}"\n`,
+  );
   const zip = join(folder, assetName(hostPlatform));
   const command = windows
     ? [`${process.env["SystemRoot"]}\\System32\\tar.exe`, "-a", "-cf", zip, "*"]
@@ -80,9 +90,17 @@ const env = {
 };
 const version = (name: string, ...rest: string[]): string => join(installed, "versions", name, ...rest);
 
-const shortcut = join(work, windows ? "Terra Imperii.lnk" : "terra-imperii.desktop");
+const mac = hostPlatform === "macos";
+const shortcut = join(
+  work,
+  { windows: "Terra Imperii.lnk", linux: "terra-imperii.desktop", macos: "Terra Imperii.app" }[hostPlatform],
+);
 // The icon must not come from the folder of a version, because an update deletes that folder later.
-const lastingIcon = join(installed, windows ? "TerraImperii.exe" : "TerraImperii.png");
+// On macOS the shortcut is an app, and it has its own copy.
+const macIcons = join(shortcut, "Contents", "Resources");
+const lastingIcon = mac
+  ? join(macIcons, "icon.icns")
+  : join(installed, windows ? "TerraImperii.exe" : "TerraImperii.png");
 
 // A pin that Windows made from the window of version 0.67 or older opens the program of one version.
 const pin = join(work, "TaskBar", "Terra Imperii.lnk");
@@ -101,6 +119,10 @@ function targetOfPin(change?: string): string {
 
 /** The path of the icon in the shortcut. With `change`, it puts this path there first. */
 function iconOfShortcut(change?: string): string {
+  if (mac) {
+    const about = readFileSync(join(shortcut, "Contents", "Info.plist"), "utf8");
+    return join(macIcons, `${/<key>CFBundleIconFile<\/key><string>(.*?)</.exec(about)?.[1] ?? ""}.icns`);
+  }
   if (!windows) return /^Icon=(.*)$/m.exec(readFileSync(shortcut, "utf8"))?.[1] ?? "";
   const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
   const script = [
@@ -132,6 +154,7 @@ function hasNotices(name: string): boolean {
     "Copyright (c) .NET Foundation and Contributors",
     "License notice for zlib",
     ...(windows ? ["MICROSOFT .NET LIBRARY"] : []),
+    ...(hostPlatform === "macos" ? ["MoltenVK"] : []),
   ].every((notice) => text.includes(notice));
 }
 

@@ -4,7 +4,15 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import { basename, dirname, join } from "node:path";
 import { linkFolder } from "./lib/link-folder.ts";
 import { buildOutOfSight } from "./lib/out-of-sight.ts";
-import { downloadOf, fileMatches, parseToolNames, programPath, toolFolder, toolsHome } from "./lib/tools.ts";
+import {
+  downloadOf,
+  fileMatches,
+  godotFolder,
+  parseToolNames,
+  programPath,
+  toolFolder,
+  toolsHome,
+} from "./lib/tools.ts";
 
 function run(command: readonly string[]): void {
   const result = Bun.spawnSync([...command], { stdout: "inherit", stderr: "inherit" });
@@ -50,12 +58,15 @@ for (const name of parseToolNames(process.argv.slice(2))) {
 }
 
 // `_sc_` makes Godot keep its data in its own folder, so the templates need no system folder.
-const godot = dirname(programPath("godot", home));
+const godot = godotFolder(programPath("godot", home));
 if (existsSync(godot)) writeFileSync(join(godot, "_sc_"), "");
 const templates = dirname(programPath("templates", home));
 if (existsSync(templates)) {
-  // The archive holds each platform that Godot knows. We export only for two.
-  const needed = /^(version\.txt|icudt_godot\.dat|(windows|linux)_release[._]x86_64.*)$/;
+  // The archive holds each platform that Godot knows. We export for three, and only a Mac exports for macOS.
+  const needed =
+    process.platform === "darwin"
+      ? /^(version\.txt|icudt_godot\.dat|macos\.zip)$/
+      : /^(version\.txt|icudt_godot\.dat|(windows|linux)_release[._]x86_64.*)$/;
   for (const file of readdirSync(templates)) {
     if (!needed.test(file)) rmSync(join(templates, file), { recursive: true });
   }

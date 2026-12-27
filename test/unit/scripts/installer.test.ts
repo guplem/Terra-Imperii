@@ -190,6 +190,7 @@ for (const shell of shells) {
         const child = Bun.spawn(command, { env: from.env, stdout: "ignore", stderr: "ignore" });
         expect(await child.exited).toBe(0);
         expect(readdirSync(join(from.installed, "versions", "0.0.1")).sort()).toEqual([
+          ...(process.platform === "darwin" ? ["TerraImperiiGame.app"] : []),
           "game.pck",
           "icon.png",
         ]);

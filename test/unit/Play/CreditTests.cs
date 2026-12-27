@@ -43,5 +43,12 @@ public sealed class CreditTests
     public void The_tip_of_a_link_shows_a_web_page_or_only_the_name_of_a_file(string address, string tip) =>
         Assert.Equal(tip, new CreditLink("Name", address).Tip);
 
+    [Theory]
+    [InlineData("C:/Games/versions/1.0.0/TerraImperiiGame.exe", "C:/Games/versions/1.0.0/LICENSES.txt")]
+    [InlineData("/home/livia/versions/1.0.0/TerraImperiiGame.x86_64", "/home/livia/versions/1.0.0/LICENSES.txt")]
+    [InlineData("/Users/livia/versions/1.0.0/TerraImperiiGame.app/Contents/MacOS/Terra Imperii", "/Users/livia/versions/1.0.0/LICENSES.txt")]
+    public void The_licenses_are_beside_the_game_and_never_inside_an_app(string program, string file) =>
+        Assert.Equal(file, Credits.LicensesPath(program));
+
     private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 }

@@ -1,11 +1,17 @@
 #!/bin/sh
-# Installs Terra Imperii for this user: curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh
+# Installs Terra Imperii on Linux or macOS for this user: curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh
 # All work is in functions, and the last line starts it. So a script that arrives only in part does nothing.
 set -eu
 from="${TERRA_RELEASE_URL:-https://github.com/guplem/Terra-Imperii/releases/latest/download}"
 root="${TERRA_INSTALL_DIR:-$HOME/.local/share/terra-imperii}"
-zip=terra-imperii-linux-x64.zip
-launcher=terra-imperii-launcher-linux-x64
+system="$(uname -s)"
+if [ "$system" = Darwin ]; then
+  zip=terra-imperii-macos-arm64.zip
+  launcher=terra-imperii-launcher-macos-arm64
+else
+  zip=terra-imperii-linux-x64.zip
+  launcher=terra-imperii-launcher-linux-x64
+fi
 work="" child="" worker="" metronome="" picture=""
 
 # Names the work of this moment: <key> <size in bytes, or 0> <text>. The picture reads it from a file.
@@ -25,6 +31,32 @@ run() {
   child=""
 }
 
+sha256() {
+  if [ "$system" = Darwin ]; then shasum -a 256 "$1"; else sha256sum "$1"; fi | cut -d' ' -f1
+}
+
+# A small app that only starts the launcher, so the game is in the applications and in Spotlight.
+add_mac_app() {
+  app="${TERRA_SHORTCUT_DIR:-$HOME/Applications}/Terra Imperii.app/Contents"
+  mkdir -p "$app/MacOS" "$app/Resources"
+  cp "$target/TerraImperiiGame.app/Contents/Resources/icon.icns" "$app/Resources/icon.icns"
+  printf '#!/bin/sh\nexec "%s"\n' "$root/TerraImperii" > "$app/MacOS/start"
+  chmod 755 "$app/MacOS/start"
+  cat > "$app/Info.plist" << 'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Terra Imperii</string>
+<key>CFBundleIdentifier</key><string>com.triunitystudios.terra-imperii.start</string>
+<key>CFBundleExecutable</key><string>start</string>
+<key>CFBundleIconFile</key><string>icon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSArchitecturePriority</key><array><string>arm64</string></array>
+<key>LSUIElement</key><true/>
+</dict></plist>
+PLIST
+}
+
 install_game() {
   step list 0 "Downloading the list of files"
   run curl -fsSL "$from/SHA256SUMS" -o "$work/SHA256SUMS"
@@ -37,7 +69,7 @@ install_game() {
   run curl -fsSL "$from/$launcher" -o "$work/$launcher"
   step check 0 "Checking each file"
   for name in "$zip" "$launcher"; do
-    hash="$(sha256sum "$work/$name" | cut -d' ' -f1)"
+    hash="$(sha256 "$work/$name")"
     grep -qx "$hash  $name" "$work/SHA256SUMS" || { echo "$name is damaged. Try again." >&2; exit 1; }
   done
   target="$root/versions/$version"
@@ -53,7 +85,11 @@ install_game() {
   # Another installer was faster, so `mv` put our copy inside of its equal copy.
   rm -rf "$target/${fresh##*/}"
   install -m 755 "$work/$launcher" "$root/TerraImperii"
-  if [ -z "${TERRA_NO_SHORTCUT:-}" ]; then
+  if [ -n "${TERRA_NO_SHORTCUT:-}" ]; then
+    :
+  elif [ "$system" = Darwin ]; then
+    add_mac_app
+  else
     menu="${TERRA_SHORTCUT_DIR:-$HOME/.local/share/applications}"
     mkdir -p "$menu"
     # Outside the folder of the version, because an update deletes that folder later.
@@ -803,6 +839,11 @@ END {
 '
 
 main() {
+  # `uname -m` can say x86_64 on Apple Silicon, when the terminal runs in the translator for Intel programs.
+  if [ "$system" = Darwin ] && [ "$(sysctl -n hw.optional.arm64 2> /dev/null)" != 1 ]; then
+    echo "Terra Imperii needs a Mac with Apple Silicon (M1 or newer)." >&2
+    exit 1
+  fi
   work="$(mktemp -d)"
   trap tidy EXIT
   trap 'exit 130' INT

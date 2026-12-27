@@ -35,6 +35,11 @@ export class FakeRelease {
     const pack = randomBytes(options.megabytes * 1_000_000);
     writeFileSync(join(game, "game.pck"), pack);
     writeFileSync(join(game, "icon.png"), "icon");
+    if (process.platform === "darwin") {
+      const resources = join(game, "TerraImperiiGame.app", "Contents", "Resources");
+      mkdirSync(resources, { recursive: true });
+      writeFileSync(join(resources, "icon.icns"), "icon");
+    }
     const zip = join(this.work, assetName(hostPlatform));
     const command = windows
       ? [`${process.env["SystemRoot"]}\\System32\\tar.exe`, "-a", "-cf", zip, "*"]
