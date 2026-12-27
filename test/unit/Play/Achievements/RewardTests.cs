@@ -74,11 +74,14 @@ public sealed class RewardTests
         string Text() => AchievementWords.City(_world, English, Branch.Crafts).Single(line => line.Achievement == Achievement.AllCrafts).Text;
         Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place, quarry, small field and 9 more.", Text());
 
-        var types = AchievementKinds.IdleCrafts(_world);
-        foreach (var type in types.Except([BuildingType.ChoppingPlace, BuildingType.Mill]))
+        BuildingType[] last = [BuildingType.ChoppingPlace, BuildingType.Mill, BuildingType.Weaver, BuildingType.Potter];
+        foreach (var type in AchievementKinds.IdleCrafts(_world).Except(last))
         {
             Work(type);
         }
+        Assert.EndsWith("chopping place, mill, weaver and potter.", Text(), StringComparison.Ordinal);
+        Work(BuildingType.Weaver);
+        Work(BuildingType.Potter);
         Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place and mill.", Text());
 
         // The city has the later building for the same work, so its own name helps more. A site counts too.

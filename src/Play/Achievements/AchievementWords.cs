@@ -24,7 +24,7 @@ public sealed record AchievementLine(Achievement Achievement, string Name, strin
 /// <summary>The achievements in words.</summary>
 public static class AchievementWords
 {
-    // More names do not fit below the line, and the player builds one after the other.
+    // More names do not fit below the line, and the player builds one after the other. "And 1 more" is as long as the last name.
     private const int MostIdle = 3;
 
     public static string Name(Texts texts, Achievement achievement) => texts[$"achievement.{achievement}"];
@@ -76,7 +76,7 @@ public static class AchievementWords
         {
             [] => "",
             [var only] => texts["achievement.AllCrafts.idle", only],
-            { Length: <= MostIdle } => texts["achievement.AllCrafts.idle", $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
+            { Length: <= MostIdle + 1 } => texts["achievement.AllCrafts.idle", $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
             _ => texts["achievement.AllCrafts.idle", texts["achievement.AllCrafts.others", string.Join(", ", names[..MostIdle]), names.Length - MostIdle]],
         };
     }
