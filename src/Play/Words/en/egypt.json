@@ -32,7 +32,7 @@
   "home.no-shop.help@Egypt": "No place that sells is within {0} m. This home gets plain food and firewood for nothing, and its measures do not come back to the chest.",
   "till.title@Egypt": "The measures of yesterday",
   "budget.struck@Egypt": "New measures in the last year: {0}. The city adds them when families come. They are no income.",
-  "budget.year@Egypt": "In a year: {0} of {1} families have grain left, and the chest has about {2}.",
+  "budget.year@Egypt": "In a year: {2} here, and grain in {0} of {1} purses",
   "budget.families@Egypt": "In a year, {0} of {1} families have grain left in the evening",
   "ring.help@Egypt": "The grain goes around. A thin arrow shows where little of it passes.",
   "budget.chart@Egypt": "Measures at the end of each day",

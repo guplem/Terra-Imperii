@@ -1,0 +1,35 @@
+# options: --scene=town --coins=yes --size=1280x720 --quality=low
+# The page of the chest: the player opens it at the plate, moves a control, sees its result before the click, and holds a
+# feast. The switch of the game is off, so the option gives the city its chest.
+wait 1
+speed 30
+until pays:1 60
+until sells:1 280
+until bought:1 280
+speed 1
+expect money:0
+click part:OpenChest
+until money:1 3
+expect part:Ring
+expect part:Food1
+expect part:Tax3
+shot chest-page.png
+speed 30
+wait 60
+speed 1
+move part:Tax2
+wait 1
+shot chest-tip.png
+click part:Tax2
+until budget:Tax:2 5
+click part:Food2
+until budget:Food:2 5
+click part:PageMore
+until part:CoinChart 3
+shot chest-more.png
+expect part:Feast
+click part:Feast
+until feast:1 5
+shot chest-feast.png
+click part:OpenChest
+until money:0 3

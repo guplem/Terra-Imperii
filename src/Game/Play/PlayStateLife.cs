@@ -17,7 +17,7 @@ internal sealed partial class PlayState
     public bool IsLifeOpen { get; private set; }
 
     /// <summary>A page takes the left side of the screen.</summary>
-    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen;
+    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen || IsChestOpen;
 
     public LifePage LifePage { get; private set; }
 
@@ -45,6 +45,7 @@ internal sealed partial class PlayState
         IsRelationOpen = false;
         IsLifeOpen = false;
         IsKnowledgeOpen = false;
+        IsChestOpen = false;
     }
 
     /// <summary>How much of this work the player wants, also when the order still waits.</summary>

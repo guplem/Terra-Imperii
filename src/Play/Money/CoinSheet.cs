@@ -72,7 +72,7 @@ public sealed record CoinSheet(
         var outlook = CoinYear.Of(world).With(budget);
         var day = chest.Yesterday;
         return new(
-            new(Whole(chest.Coins), Whole(CoinRules.All(world) - chest.Coins), Whole(day.Paid + day.Feast), Whole(day.Sold), Whole(day.Tax), Whole(day.Struck)),
+            new(Whole(chest.Coins), Whole(Purses(world)), Whole(day.Paid + day.Feast), Whole(day.Sold), Whole(day.Tax), Whole(day.Struck)),
             State(world, texts, chest, outlook),
             [.. Always.Where(lever => lever != CoinLever.Comfort || budget.Comfort != Budget.Normal.Comfort || HasComforts(world)).Select(lever => Row(texts, lever, budget))],
             outlook is null ? texts["budget.unknown"] : texts["budget.year", outlook.Left, outlook.Families, CoinWords.Name(world, texts, outlook.Chest)],
@@ -118,6 +118,8 @@ public sealed record CoinSheet(
 
     private static int Whole(long hundredths) => CoinWords.Whole(hundredths);
 
+    private static long Purses(World world) => CoinRules.All(world) - (CoinRules.Of(world)?.Coins ?? 0);
+
     private static string Change(int more) => more == 0 ? "" : $" ({(more > 0 ? "+" : "−")}{Math.Abs(more)})";
 
     // The player reads no number of the mood.
@@ -140,7 +142,7 @@ public sealed record CoinSheet(
     private static string Meaning(World world, Texts texts, Budget budget, CoinLever lever, CoinOutlook? then) => lever switch
     {
         CoinLever.Tax when budget.Tax == 0 => texts["budget.Tax.none"],
-        CoinLever.Tax => texts["budget.Tax.of", budget.Percent(lever), CoinWords.Name(world, texts, then?.Tax ?? 0)],
+        CoinLever.Tax => texts["budget.Tax.of", budget.Percent(lever), CoinWords.Name(world, texts, then?.Tax ?? Purses(world) * budget.Percent(lever) / 100)],
         CoinLever.First => texts[budget.First == WorkPart.None ? "budget.First.none" : "budget.First.more", budget.Percent(lever)],
         CoinLever.Pay => texts["budget.Pay.is", CoinWords.Name(world, texts, (long)CoinRules.DayPay * budget.Percent(lever))],
         _ => texts[$"budget.{lever}.is", CoinWords.Name(world, texts, CoinRules.Price(Sample(lever), budget))],
@@ -188,7 +190,7 @@ public sealed record CoinSheet(
         var why = CityFeast.Check(world);
         var isOn = isAsked || CityFeast.Next(world) is not null || CityFeast.IsNow(world);
         var help = texts["feast.help", CoinWords.Name(world, texts, CityFeast.ForFamily * CoinRules.Hundred), CoinWords.Name(world, texts, CityFeast.Cost(world))];
-        return new(why, isOn, isOn ? texts["feast.comes"] : why switch
+        return new(why, isOn, isOn ? texts["feast.comes", CityWords.Date(texts, CityFeast.Next(world) ?? world.Now)] : why switch
         {
             Refusal.None => help,
             Refusal.NotEnoughCoins => $"{help}\n{texts["feast.needs", CoinWords.Name(world, texts, CityFeast.Wanted(world)), Whole(chest.Coins)]}",
