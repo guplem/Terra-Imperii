@@ -31,5 +31,8 @@ expect part:Feast
 click part:Feast
 until feast:1 5
 shot chest-feast.png
-click part:OpenChest
+move part:Pay2
+wait 1
+shot chest-pay.png
+click part:FarHomes
 until money:0 3
