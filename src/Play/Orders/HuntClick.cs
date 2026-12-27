@@ -62,11 +62,11 @@ internal static class HuntClick
         return orders.Count == 0 ? Response.No(Refusal.NeedsSpear) : new(Answer.Carry, $"order.hunt.{herd.Type}", orders);
     }
 
-    // The best ones first.
+    // The best ones first. The spears of a camp are for the hunt, so anybody whom the player sends may use them. They go back there.
     private static Queue<(Entity From, Good Good)> Spears(World world) => new(
         from good in GoodKinds.ToolsFor(ToolUse.Spear)
         from place in world.Ours<Stock>()
-        where Storage.IsReady(world, place.Entity) && Storage.Offers(world, place.Entity, good)
+        where Storage.IsReady(world, place.Entity) && (Storage.Offers(world, place.Entity, good) || world.Get<Building>(place.Entity).Role == Role.Hunt)
         from _ in Enumerable.Range(0, place.Component.Held[good])
         select (place.Entity, good));
 }

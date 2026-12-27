@@ -1,0 +1,146 @@
+using System.Numerics;
+using Terra.Play.Build;
+using Terra.Play.Direct;
+using Terra.Play.Orders;
+using Terra.Play.Selections;
+using Terra.Play.Words;
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Herding;
+using Terra.Sim.Hunting;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Play.Tests;
+
+/// <summary>What the player reads about the wild animals, and what a click and the action key do.</summary>
+public sealed class HuntPlayTests
+{
+    private static readonly Texts English = Texts.Load("en");
+    private static readonly Building Camp = new(BuildingType.HuntersCamp, 30, 30, 0);
+
+    private readonly SmallTown _town = new(200);
+
+    private World World => _town.World;
+
+    private Entity Herd(HerdType type, int c, int r, int grown = 6, int young = 0) => WildHerds.Add(World, type, SmallTown.At(c, r), grown, young);
+
+    private Response Click(IReadOnlyList<int> people, Entity herd) => new SmartClick(World).At(people, herd.Id, World.Get<Position>(herd))!;
+
+    [Fact]
+    public void Before_the_click_a_plan_says_how_many_animals_live_near()
+    {
+        string Say() => LandWord.Of(World, English, Camp, new())!.Text;
+        Assert.Equal("No wild animals live near this place", Say());
+        var rabbits = Herd(HerdType.Rabbits, 60, 40, 7, 1);
+        Assert.Equal("8 rabbits live near this place", Say());
+        Assert.False(LandWord.Of(World, English, Camp, new())!.IsGood);
+        Herd(HerdType.Deer, 40, 80);
+        Herd(HerdType.Deer, 60, 60);
+        Herd(HerdType.Deer, 190, 190);
+        Assert.Equal("12 deer and 8 rabbits live near this place", Say());
+        Assert.True(LandWord.Of(World, English, Camp, new())!.IsGood);
+        World.Destroy(rabbits);
+        foreach (var (herd, _) in World.All<WildHerd>().ToArray())
+        {
+            World.Destroy(herd);
+        }
+        Herd(HerdType.Deer, 60, 60, 2, 1);
+        Assert.Equal("Near this place live only 3 deer. Hunters leave a pair and the young", Say());
+    }
+
+    [Fact]
+    public void The_ground_shows_where_a_camp_finds_large_animals_and_where_only_rabbits()
+    {
+        Assert.Equal(LandWish.Game, GiftPicture.Of(World, BuildingType.HuntersCamp));
+        Herd(HerdType.Rabbits, 20, 20);
+        Herd(HerdType.Deer, 180, 180);
+        Herd(HerdType.Deer, 20, 180, 2);
+        var picture = GiftPicture.Make(World, LandWish.Game);
+        int At(int c, int r) => picture.Shades[(r / 4 * picture.Width) + (c / 4)];
+        Assert.InRange(At(20, 20), GiftPicture.Fair, GiftPicture.Good - 1);
+        Assert.InRange(At(180, 180), GiftPicture.Good, 255);
+        Assert.InRange(At(20, 180), 0, GiftPicture.Fair - 1);
+    }
+
+    [Fact]
+    public void One_click_sends_a_hunter_for_each_animal_that_is_free_and_a_spear_for_each()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.WoodSpear, 1), (Good.StoneSpear, 1));
+        int[] people = [.. Enumerable.Range(0, 4).Select(i => _town.Person(30 + i, 30).Id)];
+        var deer = Herd(HerdType.Deer, 60, 60);
+        var answer = Click(people, deer);
+        Assert.Equal((Answer.Carry, "order.hunt.Deer"), (answer.Answer, answer.Text));
+
+        // The best spear goes first, and nobody hunts a deer with empty hands.
+        Assert.Equal([Good.StoneSpear, Good.WoodSpear], answer.Orders.Cast<Send>().Select(order => order.Errand.Good));
+        Assert.All(answer.Orders.Cast<Send>(), order => Assert.Equal((ErrandKind.Hunt, deer.Id, store.Id), (order.Errand.Kind, order.Errand.To, order.Errand.From)));
+        Assert.Equal(4, Click(people, Herd(HerdType.Rabbits, 60, 80)).Orders.Count);
+    }
+
+    [Fact]
+    public void An_order_can_use_the_spears_of_a_camp()
+    {
+        _town.Building(BuildingType.Store, 20, 20);
+        var camp = _town.Building(BuildingType.HuntersCamp, 34, 34, 0, (Good.StoneSpear, 1));
+        Assert.Equal(camp.Id, Assert.IsType<Send>(Assert.Single(Click([_town.Person(30, 30).Id], Herd(HerdType.Deer, 60, 60)).Orders)).Errand.From);
+    }
+
+    [Fact]
+    public void A_click_that_sends_nobody_says_why()
+    {
+        int[] people = [_town.Person(30, 30).Id];
+        var deer = Herd(HerdType.Deer, 60, 60);
+        Assert.Equal("order.no-store", Click(people, deer).Text);
+        _town.Building(BuildingType.Store, 20, 20);
+        Assert.Equal("refusal.NeedsSpear", Click(people, deer).Text);
+        Assert.Equal("order.hunt.pair", Click(people, Herd(HerdType.Deer, 60, 90, 2, 1)).Text);
+    }
+
+    [Fact]
+    public void The_panel_of_a_herd_says_what_the_hunters_leave()
+    {
+        Assert.Equal(Thing.Herd, Kind.Of(World, Herd(HerdType.Deer, 60, 60).Id).Thing);
+        Assert.Equal("6 deer, and 2 of them are young. Hunters always leave a pair and the young.", HuntWords.State(World, English, Herd(HerdType.Deer, 60, 60, 4, 2).Id));
+        Assert.StartsWith("2 deer. Hunters leave this pair", HuntWords.State(World, English, Herd(HerdType.Deer, 60, 60, 2).Id), StringComparison.Ordinal);
+        Assert.Equal("", HuntWords.State(World, English, 9_999));
+    }
+
+    [Fact]
+    public void The_action_key_throws_at_the_animal_in_front_of_the_body()
+    {
+        var herd = World.Get<WildHerd>(Herd(HerdType.Deer, 80, 80));
+        var spot = Herds.Spot(herd, Herds.Nearest(herd, new(0, herd.From.Z), World.Now), World.Now);
+        var me = _town.Puppet(20, 20);
+        Hand Look(int metres, Good tool, float east = 1)
+        {
+            World.Set(me, new Position(spot.X - (metres * 1000), spot.Z));
+            World.Set(me, Hands.Empty with { Tool = tool });
+            return new Handwork(World, English, me.Id).Look(World.Get<Position>(me)!, new Vector2(east, 0));
+        }
+        Assert.Contains("closer", Look(30, Good.StoneSpear).Why, StringComparison.Ordinal);
+        Assert.DoesNotContain(Look(12, Good.StoneSpear, -1).Choices, choice => choice.Act.Deed == Deed.Throw);
+        Assert.False(Look(12, Good.None).IsSure);
+        var hand = Look(12, Good.StoneSpear);
+        Assert.True(hand.IsSure, hand.Why);
+        Assert.Equal("Hunt the deer. About 7 of 10 throws hit", hand.Choices[0].Text);
+        _town.Do(me, hand.Choices[0].Act);
+        Assert.Single(World.All<FlyingSpear>());
+    }
+
+    // The tip about a tool names its place, so each such place has words.
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void Each_place_with_tools_has_words(string language)
+    {
+        var texts = Texts.Load(language);
+        Assert.All(PeopleKinds.Of(Civilization.Rome).Buildings.Where(type => BuildingKinds.Of(type, Civilization.Rome).Tool != ToolUse.None), type => Assert.NotEqual($"in.{type}", texts[$"in.{type}"]));
+    }
+}

@@ -113,8 +113,8 @@ internal sealed partial class CommandCard : MarblePlate
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 6);
 
-        // Each page has the same size, so the buttons stay in their place. The last corner closes the menu.
-        foreach (var key in BuildMenu.Keys[..^1])
+        // Each page has the same size, so the buttons stay in their place.
+        foreach (var key in BuildMenu.Keys)
         {
             if (page.Of(key) is not { } design || KeyActions.Of(design) is not { } action || (isChange && !Replacing.CanBecome(design.Type)))
             {
@@ -126,7 +126,6 @@ internal sealed partial class CommandCard : MarblePlate
             _designs[design] = button;
             grid.AddChild(button);
         }
-        grid.AddChild(new SlotButton(Slot, "Esc", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") });
         List<Step> tabs = [];
         var open = -1;
         for (var i = 0; i < BuildMenu.Pages.Count; i++)
@@ -143,7 +142,8 @@ internal sealed partial class CommandCard : MarblePlate
         }
         var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new Steps(tabs, open)), grid);
+        var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
+        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new Steps(tabs, open), close), grid);
     }
 
     private Tip TipOf(Design design, KeyAction action)

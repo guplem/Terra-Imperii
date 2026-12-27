@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Words;
 using Terra.Sim.Core;
 using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
@@ -12,6 +13,19 @@ internal sealed partial class Robot
     // `hunter`: the one who is nearest to the own herd.
     private IEnumerable<Entity> Hunters() => play.World.All<Errand>().Where(item => item.Component.Kind == ErrandKind.Hunt)
         .OrderBy(item => ToHerd(item.Entity, item.Component)).Select(item => item.Entity);
+
+    // `deer` and `rabbits`: the nearest animal in the picture. When nobody sees one, it is the home of the nearest herd that the city knows.
+    private Vector2 Herd(string kind)
+    {
+        if (kind == "hunter")
+        {
+            return Metres(play.World.Get<Position>(Hunters().First()));
+        }
+        var (type, near) = (Enum.Parse<HerdType>(kind, true), play.Camera.Target);
+        return GetTree().Root.FindChildren("*", owned: false).OfType<Life.WildHerdsView>().Single().NearestOf(type, near)
+            ?? HuntWords.Known(play.World).Where(herd => herd.Type == type).Select(herd => (Vector2?)Metres(herd.Home)).MinBy(at => at!.Value.DistanceTo(near))
+            ?? throw new InvalidOperationException($"The city knows no {kind}.");
+    }
 
     private float ToHerd(Entity person, Errand errand) => play.World.TryGet<WildHerd>(new(errand.To), out var herd)
         ? Metres(Herds.At(herd, play.World.Now)).DistanceTo(Metres(play.World.Get<Position>(person))) : float.MaxValue;

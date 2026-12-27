@@ -42,9 +42,9 @@ internal sealed partial class WildHerdsView(GameClock clock, LandView land, Func
     /// <summary>All animals in the picture, except those that lie on the ground.</summary>
     public IEnumerable<ShownAnimal> Animals => _packs.SelectMany(pack => pack.Value.Animals(pack.Key));
 
-    /// <summary>The middle of the nearest herd of this kind in the picture, for the robot.</summary>
+    /// <summary>The nearest animal of this kind in the picture, for the robot.</summary>
     public Vector2? NearestOf(HerdType type, Vector2 to) =>
-        _packs.Values.Where(pack => pack.Type == type && !pack.IsGone).Select(pack => (Vector2?)pack.Middle).MinBy(at => at!.Value.DistanceTo(to));
+        _packs.Where(pack => pack.Value.Type == type).SelectMany(pack => pack.Value.Animals(pack.Key)).Select(animal => (Vector2?)Surroundings.Flat(animal.Place)).MinBy(at => at!.Value.DistanceTo(to));
 
     public override void _Process(double delta)
     {
