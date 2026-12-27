@@ -11,7 +11,6 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
-using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
@@ -109,7 +108,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Soldiers(world, Add);
         Fading(world, Add);
         Waiting(world, Add);
-        Coins(world, Add);
+        CoinNotices.Look(world, Add);
         return all;
     }
 
@@ -247,24 +246,6 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (full.Length > 0)
         {
             add(NoticeKind.GoodsWait, Severity.Info, world.Get<Building>(full[0].Place).Middle, full.Length, full[0].Place.Id);
-        }
-    }
-
-    // Both are only words about the chest, and nobody suffers.
-    private static void Coins(World world, Action<NoticeKind, Severity, Position, int, int> add)
-    {
-        if (CoinRules.Of(world) is not { SaleSince: >= 0 } chest)
-        {
-            return;
-        }
-        if (chest is { Percent: 100, ShortIn: > 0 })
-        {
-            add(NoticeKind.ChestFalls, Severity.Warning, Ownership.Middle(world, Ownership.FirstCity), chest.ShortIn, 0);
-        }
-        // In its first year, each chest is full.
-        else if (world.Now >= chest.SaleSince + Calendar.TicksPerYear && CityFeast.Check(world) == Refusal.None)
-        {
-            add(NoticeKind.ChestFull, Severity.Info, Ownership.Middle(world, Ownership.FirstCity), 1, 0);
         }
     }
 
