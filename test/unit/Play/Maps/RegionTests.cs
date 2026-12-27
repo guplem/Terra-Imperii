@@ -38,17 +38,17 @@ public sealed class RegionTests
 
     [Theory]
     [MemberData(nameof(Places))]
-    public void The_mark_is_at_the_true_place(string place)
+    public void The_mark_is_at_the_middleplace(string place)
     {
-        var (west, east, south, north) = Region.Of(place)!.Places[place];
+        var sides = Region.Of(place)!.Places[place];
         var picture = RegionDrawing.Draw(place, MapStyle.Atlas, Wide)!;
-        var true_ = RegionDrawing.On(Region.Of(place)!, (west + east) / 2, (south + north) / 2) * new Vector2(picture.Wide, picture.High);
+        var middle = RegionDrawing.On(Region.Of(place)!, (sides[0] + sides[1]) / 2, (sides[2] + sides[3]) / 2) * new Vector2(picture.Wide, picture.High);
 
         // The border is red too, so only what is inside it counts.
         var red = Enumerable.Range(0, picture.Wide * picture.High).Select(at => (X: at % picture.Wide, Y: at / picture.Wide, At: at * 4))
             .Where(pixel => pixel.X > 14 && pixel.Y > 14 && pixel.X < picture.Wide - 14 && pixel.Y < picture.High - 14 && picture.Pixels[pixel.At] > picture.Pixels[pixel.At + 1] + 70).ToArray();
         Assert.True(red.Length > 20, $"{red.Length}");
-        Assert.InRange(Vector2.Distance(new((float)red.Average(pixel => pixel.X), (float)red.Average(pixel => pixel.Y)), true_), 0, 2.5);
+        Assert.InRange(Vector2.Distance(new((float)red.Average(pixel => pixel.X), (float)red.Average(pixel => pixel.Y)), middle), 0, 2.5);
     }
 
     [Fact]
@@ -80,10 +80,11 @@ public sealed class RegionTests
         });
     }
 
+    // This strip of sea is too narrow for a ship.
     [Fact]
     public void It_takes_the_corner_with_the_open_sea()
     {
-        var sea = new LandDrawing(TestLand.Of((x, y) => x > 0.5 && y > 0.7 ? Ground.Sea : Ground.Grass));
+        var sea = new LandDrawing(TestLand.Of((x, y) => x > 0.5 && y > 0.92 ? Ground.Sea : Ground.Grass));
         var box = sea.RoomForRegion(0.4, 0.18);
         Assert.True(box.Left > 0.5 && box.Top > 0.7, $"{box}");
     }

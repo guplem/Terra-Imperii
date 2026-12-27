@@ -11,5 +11,6 @@
     <EmbeddedResource Include="Words/en/*.json" LogicalName="en/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Words/es/*.json" LogicalName="es/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Maps/Pictures/*.webp" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Maps/Regions/*.region" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
