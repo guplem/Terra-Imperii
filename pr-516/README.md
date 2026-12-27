@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![The school: one teacher works, eight pupils use it, before](the-school-one-teacher-works-eight-pupils-use-it-my61r6pn-before.webp) | ![The school: one teacher works, eight pupils use it, after](the-school-one-teacher-works-eight-pupils-use-it-my61r6pn.webp) |
+
+**The temple: only visitors, and what a visit gives**
+
+| Before | After |
+| --- | --- |
+| ![The temple: only visitors, and what a visit gives, before](the-temple-only-visitors-and-what-a-visit-gives-my61relj-before.webp) | ![The temple: only visitors, and what a visit gives, after](the-temple-only-visitors-and-what-a-visit-gives-my61relj.webp) |
