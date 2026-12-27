@@ -142,7 +142,7 @@ A job has a target. The target is a place or another entity. [P]
 
 - Days are longer than the 10 minutes of the first versions, so that the player has time to look at the town. [P] One day takes 15 minutes at normal speed: 10 minutes of light and 5 minutes of night. Each season is one day, so a year has four days and takes one hour. [A] (#548)
 - What a body eats, what a home burns and the pay of a day belong to the day, and do not grow with it. A walk, a piece of work and a fight keep their speed. So more work fits in a day, and life has more room. [A] (#548)
-- People sleep at night. The evening is long: they go out, talk and sit at the fire until about the middle of the night, and the windows go dark one after another. So the player never looks at a dead town for long. In winter nothing grows, and homes burn wood. [A] (#548)
+- People sleep at night. The evening is long: they go out, talk and sit at the fire until about the middle of the night, and the windows go dark one after another. So the player looks at an empty town only for a short time. In winter nothing grows, and homes burn wood. [A] (#548)
 - Warm clothes only give: less cold outside and longer work in the winter evening. A first village needs none. In winter, who has them wears a cloak or a shawl of their people, so the player sees who has none. [A]
 - The notice about missing clothes begins in the summer of the second year, as short advice. In autumn it is a warning, but only for a city with a sheepfold or a weaver. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people for two years. With no shepherd, the flock goes home alone, and no sheep dies. [A]

@@ -85,7 +85,8 @@ public sealed class MoneySystem(Ways ways) : ISystem
             }
             return;
         }
-        if (chest.SaleSince == world.Now)
+        // The time of an old save can lie between two beats.
+        if (world.Now - chest.SaleSince is >= 0 and < Beat)
         {
             Feast(world, city);
         }

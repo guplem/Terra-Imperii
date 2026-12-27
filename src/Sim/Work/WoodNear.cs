@@ -44,8 +44,8 @@ public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Year
 public sealed class WoodNear(Ways ways)
 {
     /// <summary>
-    /// What a camp cuts in a usual year. It is the mean of the camps of 16 played cities in five years. A city with a year of its own
-    /// history has a better number.
+    /// What a busy camp cuts in a year. The mean camp of 16 played cities in five years cuts 57, because it stops when the stores are
+    /// full. The larger number warns a little early. A city with a year of its own history has a better one.
     /// </summary>
     internal const int UsualYear = 85;
 
