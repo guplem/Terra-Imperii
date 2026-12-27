@@ -422,6 +422,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
 - The page of a new game shows the land as a beautiful map drawn by hand in the ancient world, in place of a picture from above. The game draws each land by itself, also a region of the Earth that a player selects later. [P]
+- A real land keeps the name of its region, such as Latium. A line of about 5 to 7 words below the name says where it is and why it is famous. [P] A random land has no line, because it has no story. [A] (#498)
 - Each people draws the map in its own style, and the person likes all three. [P] Rome paints a deep sea with a red meander, and Egypt a pale sea with a running wave. A third style in brown ink waits for the map of the explored land (#278). [A]
 - The map stays true: all of it comes from the data of the land. A small bright way over the river shows each ford, and stones show where the land is rich in stone. A ship and a rose of the winds stand only in empty sea. [A]
 - The mark of a city is a small temple with a flag in the color of the city, on the true place. When it would cover something, it stands beside, and a fine line shows the true place. [A]
