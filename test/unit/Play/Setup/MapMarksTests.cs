@@ -31,7 +31,6 @@ public sealed class MapMarksTests
         {
             var game = Latium with { Vision = vision };
             var nobody = Of(game with { Neighbors = [] });
-            Assert.Empty(nobody.Numbers);
 
             // The marks are the same for each luck, so also a player who looks closely learns nothing.
             Assert.All(Enumerable.Range(1, 30), luck =>
@@ -44,6 +43,23 @@ public sealed class MapMarksTests
             Assert.Equal([1, 2], beside.Numbers.Where(number => number.Neighbor is not null).Select(number => number.Neighbor!.Value).Order());
             Assert.All(Enumerable.Range(2, 30), luck => Assert.Equal(beside.Numbers, Of(game with { Neighbors = [Secret(luck), Known(5), On(2)] }).Numbers));
         }
+    }
+
+    // A mark that makes room for the places would tell where they are.
+    [Fact]
+    public void With_only_secret_neighbors_the_map_is_the_same_as_on_a_land_with_no_places()
+    {
+        GameChoices[] games = [.. NewGame.Maps.Select(GameChoices.At), .. Enumerable.Range(1, 4).Select(number => GameChoices.Land((ulong)number) with { Scale = number % 2 == 0 ? LandScale.Large : LandScale.Small })];
+        Assert.All(games.AsParallel().Select(game => (Game: game, Land: LandPreview.Of(game))).ToArray(), item =>
+        {
+            foreach (var (side, isToExplore) in (List<(double, bool)>)[(Side, false), (Side, true), (440, false), (440, true), (600, false), (600, true)])
+            {
+                var choices = item.Game with { Neighbors = [Secret(1), Secret(2)], Vision = new(true, !isToExplore) };
+                var (here, empty) = (Of(choices, item.Land, side), Of(choices, item.Land with { Neighbors = [] }, side));
+                Assert.Equal((empty.Home, empty.Mine), (here.Home, here.Mine));
+                Assert.Empty(here.Numbers);
+            }
+        });
     }
 
     [Fact]
@@ -92,7 +108,7 @@ public sealed class MapMarksTests
             var land = LandPreview.Of(GameChoices.At(name));
             foreach (var side in (double[])[Side, 440, 640])
             {
-                var choices = GameChoices.At(name) with { Neighbors = [On(1)], Vision = new(true, isToExplore) };
+                var choices = GameChoices.At(name) with { Neighbors = [On(1)], Vision = new(true, !isToExplore) };
                 var (home, mine, numbers) = Of(choices, land, side);
                 Box[] others = [mine.Mark, mine.Name, new((home.East * side) - 4, (home.South * side) - 4, (home.East * side) + 4, (home.South * side) + 4)];
                 Box Real(Box box) => new(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);

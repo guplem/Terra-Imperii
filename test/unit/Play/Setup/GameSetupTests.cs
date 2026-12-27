@@ -32,7 +32,8 @@ public sealed class GameSetupTests
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
         Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Vision = Usual }, New(Rome).Choose(12, 0) with { Neighbors = [] });
-        Assert.Equal((Rome, Egypt), (NeighborsOf(New(Rome)).Single().People, NeighborsOf(New(Rome, Egypt)).Single().People));
+        Assert.Equal([new(Rome)], NeighborsOf(New(Rome)));
+        Assert.Equal([new(Egypt)], NeighborsOf(New(Rome, Egypt)));
     }
 
     [Fact]

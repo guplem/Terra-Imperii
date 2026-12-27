@@ -25,19 +25,30 @@ public sealed class NeighborSeatTests
         Assert.Equal([1, 3, 2], Seats(Rome, new(Rome, Place: 3), Rome));
 
     [Fact]
-    public void Luck_uses_each_near_place_and_a_far_one_only_when_no_other_is_free()
+    public void Luck_uses_each_near_place_and_no_far_one_while_two_near_ones_are_free()
     {
-        Assert.Equal([1, 2, 3, 4], Enumerable.Range(1, 60).Select(luck => Seats(Lucky(luck))[0]).Distinct().Order());
-        Assert.All(Enumerable.Range(1, 20), luck => Assert.Equal(5, Seats([.. Enumerable.Range(0, 5).Select(at => Lucky((luck * 10) + at))])[4]));
+        Assert.Equal([1, 2, 3, 4], Chances(Five, 0));
+        Assert.Equal([3, 4], Chances(Five, 2));
     }
 
-    // Else the third neighbor of Alexandria would always live on the same place, and no secret would be left.
-    [Fact]
-    public void Chance_also_chooses_among_the_far_places()
+    // Else a secret would be certain, such as the third neighbor of Alexandria.
+    [Theory]
+    [InlineData(0, 1, 3)]
+    [InlineData(1, 3, 4)]
+    [InlineData(2, 2, 4)]
+    [InlineData(3, 2)]
+    public void Chance_has_two_places_as_long_as_the_land_has_them(int taken, params int[] expected)
     {
-        Position[] places = [At(100), At(300), At(400), At(500)];
-        Assert.Equal([2, 3, 4], Enumerable.Range(1, 40).Select(luck => NeighborSeats.Of([new(Rome, Place: 1), Lucky(luck)], Home, places)[1]).Distinct().Order());
+        // Only the first one is near. The second one is the farthest.
+        Position[] places = [At(100), At(500), At(300), At(400)];
+        int[] order = [1, 3, 4];
+        NeighborChoice[] others = [.. order.Take(taken).Select(place => new NeighborChoice(Rome, Place: place))];
+        Assert.Equal(expected, Enumerable.Range(1, 40).Select(luck => NeighborSeats.Of([.. others, Lucky(luck)], Home, places)[taken]).Distinct().Order());
     }
+
+    // Each place that chance can give to one more neighbor when the first places have somebody.
+    private static IEnumerable<int> Chances(Position[] places, int taken) => Enumerable.Range(1, 60)
+        .Select(luck => NeighborSeats.Of([.. Enumerable.Range(1, taken).Select(place => new NeighborChoice(Rome, Place: place)), Lucky(luck)], Home, places)[taken]).Distinct().Order();
 
     [Fact]
     public void Two_neighbors_never_have_one_place()

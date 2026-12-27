@@ -189,6 +189,47 @@ public sealed class NeighborHomeTests
         Assert.Equal(["2", "4"], Homes(setup));
         setup.Turn(Row(setup, 1), 1);
         Assert.Equal(["2", "5"], Homes(setup));
+
+        // From 2 over 1 and 3 to 4.
+        var three = New(3);
+        foreach (var (neighbor, number) in (List<(int, int)>)[(0, 1), (2, 3), (1, 2)])
+        {
+            three.Settle(neighbor, number);
+        }
+        string[] homes = [.. ((int[])[1, 3, 4]).Select(number =>
+        {
+            three.MoveTo(number);
+            return string.Join(',', Homes(three));
+        })];
+        Assert.Equal(["2,1,3", "2,3,1", "2,4,1"], homes);
+    }
+
+    [Fact]
+    public void An_exchange_never_gives_a_number_that_this_land_does_not_have()
+    {
+        var setup = New(2);
+        setup.Settle(0, 5);
+        setup.Settle(1, 1);
+
+        // Place 5 is not here, so chance gave the first one place 2.
+        setup.See(2, [2, 1]);
+        setup.Settle(0, 1);
+        Assert.Equal(["1", "2"], Homes(setup));
+    }
+
+    [Fact]
+    public void Another_land_ends_the_way_of_the_arrows()
+    {
+        var setup = New(2);
+        setup.Settle(1, 2);
+        setup.See(5, [4, 2], "one");
+        setup[GameSetup.HomeOf(0)] = Known;
+        setup.Turn(Row(setup, 0), 1);
+        setup.See(5, [1, 2], "two");
+
+        // The first one lives on place 1 here. Place 4 was its home on the other land.
+        setup.Turn(Row(setup, 0), 1);
+        Assert.Equal(["2", "1"], Homes(setup));
     }
 
     [Fact]
