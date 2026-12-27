@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Terra.Sim.Saves;
 
 /// <summary>What the list of saves shows. It has nothing about the computer or the name of the player.</summary>
@@ -52,6 +54,10 @@ public sealed record SaveHeader
 
     /// <summary>The stage that the menu of buildings shows. It is a number of <c>PeopleKind.Stages</c>.</summary>
     public int MenuStage { get; init; }
+
+    /// <summary>What the player chose outside of the rules. The world does not change with it, but a save without it is old.</summary>
+    [JsonIgnore]
+    public (string Wins, string Wish, string Pins, int MenuStage) Choices => (Wins, Wish, Pins, MenuStage);
 
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }

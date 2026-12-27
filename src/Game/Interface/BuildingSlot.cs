@@ -8,19 +8,20 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The corners of a building in the menu, always in the same places: what it gives at the top left, why it must wait at the
-/// top right, whose it is at the bottom left, and its key at the bottom right.
+/// The corners of a building in the menu, always in the same places: what it gives at the top left, what is missing at the top
+/// right, whose it is or that it is the better one at the bottom left, and its key at the bottom right.
 /// </summary>
 internal sealed class BuildingSlot
 {
-    private const float Side = 23;
-    private const float Inner = 19;
-    private const float SignSide = 16;
-    private const float FlagSide = 16;
+    private const float Side = 26;
+    private const float Inner = 23;
+    private const float SignSide = 18;
+    private const float FlagSide = 18;
     private const float MarkSide = 12;
-    private const float Edge = 3;
-    private (bool, Texture2D?, bool) _shown;
-    private Control? _state;
+    private const float Edge = 2;
+    private (MenuMarks, Texture2D?) _shown;
+    private Control? _missing;
+    private Control? _better;
 
     public BuildingSlot(SlotButton button, SimWorld world, IconStudio studio, Design design)
     {
@@ -29,39 +30,44 @@ internal sealed class BuildingSlot
         button.AddChild(Corner("Gives", new(Edge, Edge), gives.Good != Good.None ? Painted(studio.Of(gives.Good)) : Drawn(CardRows.SignOf(gives.Sign))));
         if (design.People is { } people)
         {
-            button.AddChild(Corner("Whose", new(Edge, button.CustomMinimumSize.Y - Side - Edge), new FlagSign(CityFlag.Of(people), FlagSide)));
+            button.AddChild(Corner("Whose", LowerLeft, new FlagSign(CityFlag.Of(people), FlagSide)));
         }
     }
 
     public SlotButton Button { get; }
 
-    /// <summary>Shows at the top right why the building must wait, or that it is the better one.</summary>
-    /// <param name="isLocked">The city lacks a piece of knowledge.</param>
-    /// <param name="lacks">The picture of the material that the city never had, or null.</param>
-    /// <param name="isBetter">The replace tool offers it first.</param>
-    public void Show(bool isLocked, Texture2D? lacks, bool isBetter)
+    /// <summary>Shows what is missing, and that it is the better one.</summary>
+    /// <param name="marks">What the rules say.</param>
+    /// <param name="lacks">The picture of the missing material, or null.</param>
+    public void Show(MenuMarks marks, Texture2D? lacks)
     {
-        var now = (isLocked, lacks, isBetter);
-        if (now == _shown)
+        if ((marks, lacks) == _shown)
         {
             return;
         }
-        _shown = now;
-        Button.IsPale = isLocked || lacks is not null;
-        _state?.Free();
-        _state = null;
-        Control? sign = isLocked ? Drawn(Sign.Lock) : lacks is not null ? Painted(lacks) : isBetter ? new Glyph(Sign.Up, SignSide, Style.Good) : null;
-        if (sign is null)
+        _shown = (marks, lacks);
+        Button.IsPale = marks.IsLocked;
+        _missing?.Free();
+        _better?.Free();
+        (_missing, _better) = (null, null);
+        if (marks.IsLocked || lacks is not null)
         {
-            return;
+            _missing = Corner(marks.IsLocked ? "Locked" : "Lacks", new(Button.CustomMinimumSize.X - Side - Edge, Edge), marks.IsLocked ? Drawn(Sign.Lock) : Painted(lacks));
+            if (!marks.IsLocked)
+            {
+                _missing.AddChild(new Glyph(Sign.Warning, MarkSide, Style.Care) { Size = Vector2.One * MarkSide, Position = new(-4, Side - MarkSide + 3) });
+            }
+            Button.AddChild(_missing);
         }
-        _state = Corner(isLocked ? "Locked" : lacks is not null ? "Lacks" : "Better", new(Button.CustomMinimumSize.X - Side - Edge, Edge), sign);
-        if (!isLocked && lacks is not null)
+        if (marks.IsBetter)
         {
-            _state.AddChild(new Glyph(Sign.Warning, MarkSide, Style.Care) { Size = Vector2.One * MarkSide, Position = new(-4, Side - MarkSide + 3) });
+            _better = Corner("Better", LowerLeft, new Glyph(Sign.Up, SignSide, Style.Good));
+            Button.AddChild(_better);
         }
-        Button.AddChild(_state);
     }
+
+    // No building has both signs of this place: the replace tool never offers one of another people.
+    private Vector2 LowerLeft => new(Edge, Button.CustomMinimumSize.Y - Side - Edge);
 
     private static Panel Corner(string name, Vector2 place, Control sign)
     {

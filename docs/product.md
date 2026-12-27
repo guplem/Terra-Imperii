@@ -110,7 +110,7 @@ A job has a target. The target is a place or another entity. [P]
 - Tools, weapons and goods are real objects in an inventory. Hands are limited: a citizen with a sword cannot carry a log. [P]
 - A citizen takes the tool of the job at the workplace, and leaves it there after work. [P]
 - Citizens take jobs on their own, or the player gives one. The player can fix a person in a job. Without that, the person can go to more important work. [P] (#322)
-- A job from the player lasts until food is short, or wood while nobody cuts any. Who took a job alone goes first. An order in a time of shortage counts for one day. An anchor in the panel, or "Always work here" in the list of a long right click, keeps the person there always. In a workplace, a flag on a face means that the player chose this person, and a lock means that the person always stays. [A] (#322)
+- A job from the player lasts until food is short, or wood while nobody cuts any. Who took a job alone goes first. An order in a time of shortage counts for one day. An anchor in the panel, or "Always work here" in the list of a long right click, keeps the person there always. In a workplace, a flag on a face means that the player chose this person, and an anchor means that the person always stays. [A] (#322)
 - The player can see what each person does, why, and where they go. Load, work, home and family are separate parts of the panel. [P] The game never invents a reason. [A] (#317)
 - The reason has its number, such as "The building site still needs 4 stones". When the rules are not sure, the panel shows no reason. Soft dots on the ground show the direction of the goal and not the exact way. The story of a life has its own page beside the mood. [A] (#317)
 - When the person whom the player leads dies, the message names the cause. [A] (#272)
@@ -166,12 +166,12 @@ A job has a target. The target is a place or another entity. [P]
 - The first type has what a city builds most. The menu opens there each time, and the stage stays as the player left it. Tab goes through the types and not through the stages. [P] A save keeps the stage. The key T changes it, and Shift with Tab or T goes back. [A]
 - Nearly each kind of building has something in each stage, but not always the same building. One simple building can become several special ones. [P] A building with no better version stays in the later stages. [A]
 - Each button has the sign of what the building gives in a corner. A building that is not possible yet looks locked, and the mouse over it says why. [P] The lock is only for this. A person who always works in one place has an anchor. [A]
-- Only one thing is gray: a building of this type and this stage that the city cannot build yet. A closed stage does not open with a click, and the mouse over it says what is missing. [P] Today all stages are open. [A] (#505)
-- The stages are for Rome. Other peoples can divide them in another way. [P] The village has what mud, straw and wood can make, and the simplest building of each work that the first year needs, such as the mill. In Egypt the village already has its store, well, farm and bakery. [A]
+- Only one thing is gray: a building of this type and this stage that the city cannot build yet. A closed stage does not open with a click, and the mouse over it says what is missing. [P] Today all stages are open, so no player sees this yet. [A] (#505) A missing material makes nothing gray: the site waits for it, and only its small picture with "!" stands on the button. [A]
+- The stages are for Rome. Other peoples can divide them in another way. [P] The village has what mud, straw and wood can make, and the simplest building of each work that the first year needs, such as the mill. In Egypt the village already has its store, well, farm and bakery. Its first temple is a large work of stone that people must learn, so it belongs to the city. [A]
 - One job has one key in each stage, so the brick house has the key of the hut. A key that a player changed moves with its building. When it cannot stay, the start menu says it one time. [A]
 - A type with nothing in the open stage keeps its tab, but pale. So no tab ever moves. [A]
 - A building that the city learned from another people stands in its own type, with the flag of its people. [A]
-- The replace tool opens at the next better building for the same job, with a green sign on it. [A]
+- The replace tool opens at the next better building for the same job, with a green sign on it, also when it is locked. [A]
 - The bridge of wood stays beside the bridge of stone, because a small stream needs no arch. [A]
 
 ## Goods and tools

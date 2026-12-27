@@ -44,8 +44,8 @@ public sealed class OldKeysTests
     {
         var choice = Read(("Hut", KeyActions.NextStage.Key));
         Assert.Equal(KeyActions.NextStage.Key, choice[Of(BuildingType.Hut)]);
-        Assert.Empty(KeyActions.All.Where(action => action != Of(BuildingType.Hut) && action != KeyActions.NextStage && choice[action] != action.Key));
-        Assert.Empty(KeyActions.All.Where(action => action.Meets(KeyActions.NextStage) && choice[action] == choice[KeyActions.NextStage]));
+        Assert.DoesNotContain(KeyActions.All, action => action != Of(BuildingType.Hut) && action != KeyActions.NextStage && choice[action] != action.Key);
+        Assert.DoesNotContain(KeyActions.All, action => action.Meets(KeyActions.NextStage) && choice[action] == choice[KeyActions.NextStage]);
         Assert.Empty(choice.Lost);
     }
 

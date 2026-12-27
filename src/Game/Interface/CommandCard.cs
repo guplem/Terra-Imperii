@@ -19,7 +19,11 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class CommandCard : MarblePlate
 {
-    private const float Slot = 66;
+    private const float LeastSlot = 66;
+    private const float MostSlot = 80;
+
+    // A small screen must have room for the card of a building above the menu.
+    private const float SlotOfScreen = 0.1f;
     private const int Between = 6;
     private const float TabsTop = 6;
 
@@ -103,10 +107,8 @@ internal sealed partial class CommandCard : MarblePlate
         foreach (var (design, slot) in _designs)
         {
             slot.Button.IsActive = _play.Mode == Mode.Placing && design == _play.Held;
-            slot.Show(
-                KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown,
-                BuildMenu.LacksMaterial(_play.World, design) is { } material ? _studio.Of(material) : null,
-                _play.Mode == Mode.Replacing && _play.Menu.Better == design.Type && design.People is null);
+            var marks = _play.Menu.MarksOf(design);
+            slot.Show(marks, marks.Lacks is { } material ? _studio.Of(material) : null);
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -118,34 +120,6 @@ internal sealed partial class CommandCard : MarblePlate
         var isChange = _play.Mode == Mode.Replacing;
         var menu = _play.Menu;
         var page = menu.Shown;
-        var grid = Style.Column(Between);
-        HBoxContainer line = null!;
-
-        // Each page has the same size, so the buttons stay in their place.
-        foreach (var key in BuildMenu.Keys)
-        {
-            if (BuildMenu.Keys.IndexOf(key, StringComparison.Ordinal) % BuildMenu.Columns == 0)
-            {
-                grid.AddChild(line = Style.Row(0));
-            }
-            else
-            {
-                // The buttons share the room below the stages, so both ends stand below the ends of the title.
-                line.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Between, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill }));
-            }
-            var entry = page.FirstOrDefault(entry => entry.Key == key);
-            if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
-            {
-                line.AddChild(new EmptySlot(Slot));
-                continue;
-            }
-            var design = entry.Design;
-            var action = KeyActions.Of(design)!;
-            var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Name = $"Build{design.People}{design.Type}", Tip = () => TipOf(design, action) };
-            _buttons[action] = button;
-            _designs[design] = new(button, _play.World, _studio, design);
-            line.AddChild(button);
-        }
         var stages = menu.Stages.Select((stage, number) => new Step(
             Texts[$"stage.{stage.Name}"], () => menu.TakeStage(number), $"Stage{number}",
             () => new(Texts[$"stage.{stage.Name}"], Texts[$"stage.{stage.Name}.help"], Key: Texts.KeyOf(KeyActions.NextStage)))
@@ -159,6 +133,36 @@ internal sealed partial class CommandCard : MarblePlate
         title.CustomMinimumSize = new(Enum.GetNames<MenuType>().Select(type => $"menu.{type}").Append("command.replace").Max(key => Style.Title.GetStringSize(Texts[key], fontSize: Style.Name).X), 0);
         var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
         var top = Style.Row(8, title, new Steps([.. stages], menu.Stage), Style.KeyChip(Texts.KeyOf(KeyActions.NextStage)), close);
+
+        // The buttons fill the width below the title, and all gaps are equal.
+        var most = Mathf.Clamp(GetViewportRect().Size.Y * SlotOfScreen, LeastSlot, MostSlot);
+        var slot = Mathf.Clamp(Mathf.Floor((top.GetCombinedMinimumSize().X - (Between * (BuildMenu.Columns - 1))) / BuildMenu.Columns), LeastSlot, most);
+        var grid = Style.Column(Between);
+        HBoxContainer line = null!;
+
+        // Each page has the same size, so the buttons stay in their place.
+        foreach (var key in BuildMenu.Keys)
+        {
+            if (BuildMenu.Keys.IndexOf(key, StringComparison.Ordinal) % BuildMenu.Columns == 0)
+            {
+                grid.AddChild(line = Style.Row(Between));
+
+                // Long names make the title wider than the grid. Then the grid stands in the middle, and its gaps stay equal.
+                line.Alignment = BoxContainer.AlignmentMode.Center;
+            }
+            var entry = page.FirstOrDefault(entry => entry.Key == key);
+            if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
+            {
+                line.AddChild(new EmptySlot(slot));
+                continue;
+            }
+            var design = entry.Design;
+            var action = KeyActions.Of(design)!;
+            var button = new SlotButton(slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Name = $"Build{design.People}{design.Type}", Tip = () => TipOf(design, action) };
+            _buttons[action] = button;
+            _designs[design] = new(button, _play.World, _studio, design);
+            line.AddChild(button);
+        }
         return Style.Column(6, top, grid);
     }
 

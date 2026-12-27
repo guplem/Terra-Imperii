@@ -149,16 +149,14 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     }
 
     /// <summary>The city of this moment, for a new scene with another language.</summary>
-    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedChoices: (Saved.Wish, Saved.Pins));
+    public Start Now() => new(play.Clock.Whole.Copy([]), Header(), File: _saver.FileOf(play.Clock.Whole), SavedChoices: Saved);
 
     // A save that failed leaves the old choices on the disk.
-    private (string Wins, string Wish, string Pins) Saved => _saver.Saved is { } last ? (last.Wins, last.Wish, last.Pins)
-        : start.SavedChoices is { } choices ? (start.Header.Wins, choices.Wish, choices.Pins)
-        : (start.Header.Wins, start.Header.Wish, start.Header.Pins);
+    private (string Wins, string Wish, string Pins, int MenuStage) Saved => _saver.Saved?.Choices ?? start.SavedChoices ?? start.Header.Choices;
 
     // After an error the city may be broken, so it must not replace a good save. A paused city can have new orders,
     // and the player can see a win there.
-    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State, play.Pins.State));
+    private bool IsSafe => !_isByItself || play.Problem is not null || (_saver.IsSafe(play.Clock.Whole) && Saved == (rewards.Wins, play.Wishes.State, play.Pins.State, play.Menu.Saved));
 
     private void SaveByItself()
     {

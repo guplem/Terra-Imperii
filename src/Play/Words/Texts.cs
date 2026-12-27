@@ -5,6 +5,7 @@ using Terra.Play.Build;
 using Terra.Play.Keys;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
 
 namespace Terra.Play.Words;
 
@@ -64,17 +65,24 @@ public sealed partial class Texts
     /// <summary>The key of an action, as the player reads it.</summary>
     public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
 
-    /// <summary>The way from the city to this building in the menu, such as "B, Food, Town, then Q".</summary>
-    public string PathTo(BuildingType type) => PathTo(type, name => name);
+    /// <summary>The way from the city to this building in the menu, such as "B, Town, Food, then Q".</summary>
+    public string PathTo(World world, BuildingType type) => PathTo(type, Culture.PeopleOf(world).Stages[StageRules.Of(world, type)], name => name);
 
-    // The menu opens at the first type, so the way does not name it. The stage is always the one that the player left.
+    // A text with a way inside knows no land. It never names a building whose stage depends on the land.
     private string PathTo(BuildingType type, Func<string, string> safe)
     {
+        var stages = PeopleKinds.Of(People).Stages;
+        return PathTo(type, stages.FirstOrDefault(stage => stage.Buildings.Contains(type)) ?? stages[0], safe);
+    }
+
+    // The menu opens at the first type, so the way does not name it. The stage is always the one that the player left, and it
+    // comes first, because a type with nothing in that stage does not open.
+    private string PathTo(BuildingType type, CityStage stage, Func<string, string> safe)
+    {
         var tab = BuildMenu.CellOf(type)!.Type;
-        var stage = PeopleKinds.Of(People).Stages.FirstOrDefault(stage => stage.Buildings.Contains(type))?.Name ?? CityStage.Shared[0].Name;
         return WithKeys(Find(tab == default ? "menu.path.first" : "menu.path")!, safe)
             .Replace("{0}", safe(KeyOf(KeyActions.Of(type)!)), StringComparison.Ordinal)
-            .Replace("{1}", this[$"stage.{stage}"], StringComparison.Ordinal)
+            .Replace("{1}", this[$"stage.{stage.Name}"], StringComparison.Ordinal)
             .Replace("{2}", this[$"menu.{tab}"], StringComparison.Ordinal);
     }
 

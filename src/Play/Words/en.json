@@ -18,7 +18,7 @@
   "stage.City": "City",
   "stage.City.help": "Stone and large works.",
   "menu.path.first": "[Build], {1}, then {0}",
-  "menu.path": "[Build], {2}, {1}, then {0}",
+  "menu.path": "[Build], {1}, {2}, then {0}",
   "need.Food": "Food",
   "need.Food.Good": "Ate well.",
   "need.Food.Low": "Goes to eat soon.",

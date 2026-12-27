@@ -24,8 +24,8 @@ namespace Terra.Game.Saves;
 /// <param name="File">The file that has exactly this city, or null for a city that is not on the disk.</param>
 /// <param name="IsTrip">The camera trip of the benchmark goes through it.</param>
 /// <param name="Turns">The other players of a shared city, or null.</param>
-/// <param name="SavedChoices">The wish and the pins that are on the disk, when the header already has newer ones.</param>
-public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, (string Wish, string Pins)? SavedChoices = null)
+/// <param name="SavedChoices">The choices of the player that are on the disk, when the header already has newer ones.</param>
+public sealed record Start(SimWorld World, SaveHeader Header, bool IsMenu = false, FileMark? File = null, bool IsTrip = false, ITurns? Turns = null, (string Wins, string Wish, string Pins, int MenuStage)? SavedChoices = null)
 {
     /// <summary>
     /// A saved city behind the start menu. Its rules stand still, so "Continue" goes on from the moment on the screen.

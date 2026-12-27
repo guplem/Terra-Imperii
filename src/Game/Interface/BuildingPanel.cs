@@ -248,7 +248,7 @@ internal sealed partial class SelectionPanel
         Good CarrierOf(Entity worker) => Storage.IsStore(World, building) ? CarrierWords.Brings(World, worker) : Good.None;
     }
 
-    // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.
+    // A flag for the choice of the player, and an anchor for a person who always stays. Who came alone has no sign.
     private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Always, JobHold.Yours => Sign.Pennant, _ => Sign.None };
 
     // What it needs, makes and keeps, as meters with a least and a most.

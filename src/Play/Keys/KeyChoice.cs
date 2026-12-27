@@ -79,6 +79,14 @@ public sealed class KeyChoice
             .Select(action => (Action: action, Key: KeyActions.Before(action).Select(old => Free(old.Name)).Prepend(Free(action.Name)).FirstOrDefault(key => key.Length > 0, "")))
             .Where(item => item.Key.Length > 0).ToArray();
         var all = KeyActions.All.ToDictionary(action => action, action => wanted.FirstOrDefault(item => item.Action == action).Key ?? action.Key);
+
+        // The key of the stages is newer than the keys of the player, so it gives way alone. A swap would move whole types.
+        var stages = KeyActions.NextStage;
+        if (wanted.All(item => item.Action != stages) && !IsAlone(stages.Key))
+        {
+            all[stages] = wanted.Select(item => item.Action.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, stages.Key);
+        }
+        bool IsAlone(string key) => KeyActions.All.All(other => !stages.Meets(other) || all[other] != key);
         var choice = Of(all);
         if (KeyActions.All.Any(action => KeyActions.All.Any(other => action.Meets(other) && all[action] == all[other])))
         {

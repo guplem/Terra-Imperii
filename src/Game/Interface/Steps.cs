@@ -10,7 +10,7 @@ namespace Terra.Game.Interface;
 /// <param name="Picture">A small picture before the word, such as a flag.</param>
 internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? Tip = null, Control? Picture = null)
 {
-    /// <summary>It is not possible yet: it has a lock and takes no click, and its tip says what is missing.</summary>
+    /// <summary>It is not possible yet: it has a lock and takes no click. Its <see cref="Tip"/> must say what is missing.</summary>
     public bool IsLocked { get; init; }
 }
 

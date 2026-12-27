@@ -32,6 +32,7 @@ public sealed class GoodPhotoTests
     // sign must be broad and high. A thin axe that lies down is not.
     [Theory]
     [InlineData(Good.Flour)]
+    [InlineData(Good.Bread)]
     [InlineData(Good.StoneAxe)]
     [InlineData(Good.StonePick)]
     [InlineData(Good.WoodSpade)]
