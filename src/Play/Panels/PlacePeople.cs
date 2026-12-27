@@ -19,7 +19,7 @@ public enum PeoplePart : byte
 
 /// <summary>Some people of a building: how many, how many more fit in, and who they are.</summary>
 /// <param name="Part">What they do there.</param>
-/// <param name="Title">The same word as on the card in the menu.</param>
+/// <param name="Title">The same word in each panel.</param>
 /// <param name="Count">Such as "2 of 4", or only a number when there is no limit.</param>
 /// <param name="Help">What it means here.</param>
 /// <param name="People">One face for each.</param>
@@ -28,6 +28,9 @@ public sealed record PeopleRow(PeoplePart Part, string Title, string Count, stri
 {
     /// <summary>Without a limit, there can be more people than the panel has room for.</summary>
     public bool HasLimit { get; init; }
+
+    /// <summary>A click on a free place sends the nearest free person, so that place shows a plus.</summary>
+    public bool CanSend { get; init; }
 
     /// <summary>What it gives to who uses the building, or to the city. The words are those of the card.</summary>
     public CardItem? Gives { get; init; }
@@ -50,13 +53,18 @@ public static class PlacePeople
         if (PlaceParts.HasWork(world, place))
         {
             var (people, places) = (PlaceParts.Workers(world, place), PlaceParts.WorkPlaces(world, place));
-            var (kind, free) = isSite ? (places == 0 ? "trees" : "site", "site")
-                : world.Has<Demolition>(place) ? ("down", "site")
+            var canSend = isSite || world.Has<Demolition>(place) || !PlaceParts.IsBench(building.Kind);
+            var (kind, free) = isSite ? (places == 0 ? "trees" : "site", "send")
+                : world.Has<Demolition>(place) ? ("down", "send")
                 : PlaceParts.IsBench(building.Kind) ? ("bench", "bench") : ("help", "");
-            rows.Add(Row(PeoplePart.Work, texts["card.Work"], texts[$"people.Work.{kind}", Construction.MostBuilders], people, places) with
+            rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}", Construction.MostBuilders], people, places) with
             {
+                CanSend = canSend,
+
+                // Any number of people can cut the trees of a site, so there is always one more place.
+                Free = places == 0 ? 1 : Math.Max(0, places - people.Count),
                 FreeTip = free.Length > 0 ? (texts["people.free"], texts[$"people.free.{free}"])
-                    : (texts["workers.free"], $"{texts["workers.free.help"]}\n{CarrierWords.Count(world, texts, place, people.Count, places)}"),
+                    : (texts["workers.free"], $"{texts["people.free.send"]}\n{CarrierWords.Count(world, texts, place, people.Count, places)}"),
             });
         }
         if (PlaceParts.UsePlaces(world, place) is var seats and > 0)

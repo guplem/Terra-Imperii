@@ -16,7 +16,7 @@ internal sealed partial class SelectionPanel
     private const float LeastTile = 30;
 
     // The food and the wood, and then who lives here, with the keeper first. An empty tile is a free bed.
-    private Control[] Home(Entity home) => [Meters(() => GoodMeters.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
+    private Control[] Home(Entity home) => [Counts(() => GoodCounts.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
 
     private HFlowContainer FarFromShops(Entity home) =>
         Reasons(() => World.Has<Building>(home) && CoinWords.Far(World, Texts, home.Id) is { } far ? [(far.Words, far.More, false)] : []);

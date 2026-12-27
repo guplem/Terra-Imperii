@@ -54,11 +54,11 @@ public static class WorkWords
     public static string Parts(Texts texts, CostEstimate? cost) => cost is null ? "" : string.Join(", ", new[] { ("work.carry", cost.Carry.Total), ("work.build", cost.Build), ("work.clear", cost.Clear) }
         .Where(part => part.Item2 > 0).Select(part => texts[part.Item1, Time(texts, part.Item2)]));
 
-    /// <summary>What people did for a site, and what is still to go.</summary>
+    /// <summary>What is still to go at a site. What people did counts also their walks with goods, so it does not fit to the bar.</summary>
     public static string Site(Texts texts, CostEstimate done, CostEstimate? left) => done.Total == 0 ? About(texts, left)
         : left is null ? texts["work.site-no-way", Time(texts, done.Total), texts["work.no-way"]]
         : left.Total == 0 ? Whole(texts, done.Total)
-        : texts["work.site", Time(texts, done.Total), Near(texts, left.Total)];
+        : texts["work.site", Near(texts, left.Total)];
 
     /// <summary>The true cost of a ready building, with the reason when it is far from what the player read before the click.</summary>
     public static string Took(Texts texts, SiteWork work)

@@ -11,7 +11,7 @@ namespace Terra.Game.Interface;
 
 /// <summary>
 /// The people of a building in the same two rows everywhere: who works there, and who uses it. Each row has its word, how
-/// many of how many, a face for each person and an empty tile for each free place.
+/// many of how many, a face for each person and an empty tile for each free place. A plus in it calls somebody.
 /// </summary>
 internal sealed partial class SelectionPanel
 {
@@ -36,8 +36,9 @@ internal sealed partial class SelectionPanel
     /// <param name="place">The building.</param>
     /// <param name="part">Which people.</param>
     /// <param name="room">The width for the faces.</param>
+    /// <param name="link">What stands at the right end of the title, such as the way to a new order.</param>
     /// <param name="beside">What stands at the right of the faces, such as the choice of more or less work.</param>
-    private VBoxContainer People(Entity place, PeoplePart part, float room, params Control[] beside)
+    private VBoxContainer People(Entity place, PeoplePart part, float room, Control? link = null, params Control[] beside)
     {
         var title = Style.Text("", Style.Small, Style.TerracottaDark);
         var count = Style.Text("", Style.Small, Style.SoftInk);
@@ -46,6 +47,11 @@ internal sealed partial class SelectionPanel
         {
             head.AddChild(Push());
             head.AddChild(CardRows.Item(_studio, gives, Wide, Style.Small));
+        }
+        if (link is not null)
+        {
+            head.AddChild(Push());
+            head.AddChild(link);
         }
         var all = Style.Column(3, head, Style.Row(Style.Near, [Faces(place, part, room), .. beside]));
         all.Name = $"People{part}";
@@ -96,7 +102,7 @@ internal sealed partial class SelectionPanel
             }
             for (var i = 0; i < row.Free; i++)
             {
-                faces.AddChild(TipLayer.For(new Tile(EmptyTile.Person, side) { Name = $"{(part == PeoplePart.Work ? "FreeJob" : "FreeUse")}{shown.Count + i}" }, () => RowOf(place, part) is { } state ? new(state.FreeTip.Title, state.FreeTip.Help) : new("")));
+                faces.AddChild(TipLayer.For(new Tile(row.CanSend ? EmptyTile.Job : EmptyTile.Person, side, row.CanSend ? () => _play.Call(place) : null) { Name = $"{(part == PeoplePart.Work ? "FreeJob" : "FreeUse")}{shown.Count + i}" }, () => RowOf(place, part) is { } state ? new(state.FreeTip.Title, state.FreeTip.Help) : new("")));
             }
         });
         return faces;

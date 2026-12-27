@@ -9,11 +9,11 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 Each part has one meaning, one place, one color rule and one sign. Use these parts and no others.
 
 1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
-2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
-3. **Meter** (`Meter`). _How much of how much._ It has fixed columns: picture, bar, "!", numbers. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
-4. **Count.** _An amount or a price with no limit._ It is a picture and a number. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
-5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free job, a free place, a free bed or an empty hand. The name and the kin are in its tip.
-6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a meter. A lock means "always". No sign means that the city decides.
+2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. Only a site has six, which are the words of the person. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
+3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
+4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
+5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
+6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A lock means "always". No sign means that the city decides.
 7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
@@ -27,7 +27,7 @@ Before the click, the card says what a building is for, what it needs, how long 
 
 - **The order is fixed:** name and key, the reason that blocks it (amber with "!"), what it is for, the rows, and what happens after the click.
 - **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Better. A row with nothing to say is not there.
-- **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two words, see below.
+- **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two rows, see below.
 - **Better compares with the simpler building of the same role,** and only when the rules give more. A second price for the same thing is not better.
 - **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
 
@@ -37,19 +37,33 @@ Take the same words and the same order in the panels.
 
 Each panel of a building has at most two rows about people, in this order (`PlacePeople` in `src/Play/Panels`, drawn by `PeopleRows.cs`):
 
-- **Work** (Trabajo): who does something for the city there. A city with coins pays for it.
+- **Working here** (Trabajan aquí): who does something for the city there. This is the Work of the card, and each panel has this title. A city with coins pays for it.
 - **Use** (Uso): who does something for itself there. At the right end stands what the use gives, such as knowledge or joy. When a use gets a price, it stands there too.
 
 Each row has the same form: the word, how many of how many ("2 of 4"), a tile for each person, and an empty tile for each free place. A row that has no places is not there: nobody works in a temple, and to drink at a well has no limit.
 
+- **Each free place of work has a plus.** A place of use has none, because people choose their free time alone.
+- **A new order for goods has words** ("New order") at the end of the title. A plus beside the people would look like one more place.
 - **A site is a place of work** while people build it. Who brings goods stands apart, at the right end, because their number has no limit.
 - **Who works somewhere for some hours reads so everywhere,** such as "Builder at the farm". The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
 
+## The panel of a site
+
+One look must be enough. The person decided its parts (#520):
+
+- **The name says that it is not ready:** "Hut (being built)".
+- **The now line says what stops the work:** materials and workers, only the good by its name, only workers, or nothing when all goes well and at night (`BuildingNow`).
+- **One bar:** the hammer and a percent. It has no hours and no tip. The hours stand on the card, before the click, and behind the arrow.
+- **The goods are counts.** The coins of a city that pays are one more count, and never a sign alone.
+- **Below them stand the people, and then the commands.** A site takes no orders for goods.
+
+A demolition has the same panel. Its counts are what comes back.
+
 ## The order
 
-- **In a panel:** head and now line, then meters, then tiles and steps, then commands. "More" is always at the top right.
+- **In a panel:** head and now line, then meters and counts, then tiles and steps, then commands. "More" is always at the top right.
 - **Each panel of a selection has the same width,** so nothing jumps between two selections. The bottom row stays in its place.
 - **The right corner has only "Build".** It never moves, and its menu opens there.
 - **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest.

@@ -27,17 +27,13 @@ internal sealed partial class SelectionPanel
         List<Control> parts = [];
         if (kind.Thing != Thing.Building)
         {
-            parts.Add(Progress(entity, kind.Thing == Thing.Site));
-            if (kind.Thing == Thing.Site)
-            {
-                parts.Add(SiteCoins(entity));
-            }
-            parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
-            var ask = Asks(parts, entity, true);
-            var builders = ask is null ? People(entity, PeoplePart.Work, Wide / 2) : People(entity, PeoplePart.Work, Wide / 2, ask);
+            var isSite = kind.Thing == Thing.Site;
+            parts.Add(Progress(entity));
+            parts.Add(isSite ? Counts(() => OfSite(entity)) : Returns(entity));
+            var builders = People(entity, PeoplePart.Work, isSite ? Wide / 2 : Wide);
 
             // Who builds has a place, and any number of people can carry.
-            parts.Add(kind.Thing == Thing.Site ? Style.Row(0, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
+            parts.Add(isSite ? Style.Row(0, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
         }
         else if (HomeWords.IsHome(World, id))
         {
@@ -50,7 +46,7 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
-            var plus = Asks(parts, entity, PlaceParts.HasWork(World, entity));
+            var order = Asks(parts, entity, PlaceParts.HasWork(World, entity));
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Coins(entity));
             if (building.Kind.Jobs > 0)
@@ -58,13 +54,12 @@ internal sealed partial class SelectionPanel
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
                 var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
-                parts.Add(plus is null ? People(entity, PeoplePart.Work, Wide - StepsWide, Push(), hammer, effort)
-                    : People(entity, PeoplePart.Work, Wide - StepsWide - AskTable.PlusSide - Style.Near, plus, Push(), hammer, effort));
+                parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), hammer, effort));
             }
             else if (PlaceParts.HasWork(World, entity))
             {
                 // A market needs only its seller, and a bench the next free person. So there is no choice of more or less work.
-                parts.Add(plus is null ? People(entity, PeoplePart.Work, Wide) : People(entity, PeoplePart.Work, Wide / 2, plus));
+                parts.Add(People(entity, PeoplePart.Work, Wide, order));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)
             {
@@ -73,17 +68,29 @@ internal sealed partial class SelectionPanel
         }
         return Card(
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
-            () => BuildingNow.Of(World, Texts, id) is var now ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper, now.Lacks) : new(""),
-            null, () => More(entity), [.. parts]);
+            () => BuildingNow.Of(World, Texts, id, World.Has<Site>(entity) && _play.Work.Left(World, entity) is null) is var now
+                ? new(now.Words, now.Level, !World.Has<Building>(entity) ? "" : kind.Thing == Thing.Building ? BuildingWords.State(World, Texts, id) : BuildingNow.Rest(World, Texts, id), now.Helper) : new(""),
+            null, () => More(entity), Unready(entity), [.. parts]);
     }
 
-    // What the site cost until now, and what is still to go.
-    private CoinRow SiteCoins(Entity site)
+    // It stands on the line of the letters of the name, and not in their middle.
+    private Label? Unready(Entity place)
     {
-        var row = new CoinRow(() => World.Has<Building>(site) && CoinWords.Site(World, Texts, site, _play.Work.Left(World, site)) is { Number.Length: > 0 } coins ? new(coins.Number, "", coins.Words) : null, Texts["site.coins"]) { Name = "SiteCoins" };
-        _live.Add(row.Refresh);
-        return row;
+        var words = BuildingWords.Unready(World, Texts, place);
+        if (words.Length == 0)
+        {
+            return null;
+        }
+        var label = Style.Text(words, Style.Body, Style.SoftInk);
+        var below = Style.Title.GetDescent(Style.Part) - ThemeDB.GetDefaultTheme().DefaultFont.GetDescent(Style.Body);
+        label.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginBottom = Mathf.Max(0, below) });
+        label.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        return label;
     }
+
+    // The goods of a site, and in a city that pays also its coins.
+    private IReadOnlyList<GoodCount> OfSite(Entity site) => !World.Has<Site>(site) ? []
+        : [.. GoodCounts.Site(World, Texts, site), .. new[] { GoodCounts.Coins(World, Texts, site, _play.Work.Left(World, site)) }.OfType<GoodCount>()];
 
     // What the people of the place cost and what it sold. A store has the choice to sell beside it.
     private HBoxContainer Coins(Entity place)
@@ -113,8 +120,8 @@ internal sealed partial class SelectionPanel
     }
 
     // What the player asked this place for. The panel stands on its lower edge, so the lines stay under the mouse when the
-    // meters above them go away. The way to a new order stands beside the workers, or alone when nobody works here.
-    private Tile? Asks(List<Control> parts, Entity place, bool hasWorkers)
+    // meters above them go away. The way to a new order stands beside the title of the workers, or alone when nobody works here.
+    private WordButton? Asks(List<Control> parts, Entity place, bool hasWorkers)
     {
         if (AskRows.Choices(World, [], place).Count == 0)
         {
@@ -132,34 +139,36 @@ internal sealed partial class SelectionPanel
         parts.Add(asks);
         if (!hasWorkers)
         {
-            parts.Add(Style.Row(0, asks.Plus));
+            parts.Add(Style.Row(0, asks.New));
         }
-        return asks.Plus;
+        return asks.New;
     }
 
-    // The bar with the hammer: how far the work is, and the time to go.
-    private Meter Progress(Entity place, bool isSite)
+    // The only bar of a site: how far the work is. The time stands on the card of the menu, before the click.
+    private Meter Progress(Entity place)
     {
-        var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: isSite) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
-            ? new(Texts["card.Build"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}\n{line.CoinsMore}".TrimEnd() : "")
-            : new(Texts["work"]));
+        var meter = new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: false) { Name = "Work0" };
         _live.Add(() =>
         {
             if (World.Has<Building>(place))
             {
-                meter.Set(isSite ? GoodMeters.SiteWork(World, Texts, place, _play.Work.Left(World, place))
-                    : new(Demolishing.Progress(World, place), 1000, Words: $"{Demolishing.Progress(World, place) / 10} %"));
+                var state = GoodCounts.Work(World, place);
+                meter.Set(state);
+                meter.AccessibilityName = $"{Texts["work"]}: {state.Text}";
             }
         });
         return meter;
     }
 
-    // What still lies in a place that people take down.
-    private GoodTable Left(Entity place)
+    // What comes back at the end of a demolition.
+    private VBoxContainer Returns(Entity place)
     {
-        var table = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? "")));
-        _live.Add(() => table.Set([.. GoodLines.Inside(World, Texts, place).Select(line => line with { Title = "" })]));
-        return table;
+        var counts = Counts(() => GoodCounts.Back(World, Texts, place));
+        var all = Style.Column(3, Style.Text(Texts["demolition.back"], Style.Small, Style.TerracottaDark), counts);
+
+        // A road gives nothing back.
+        _live.Add(() => all.Visible = counts.Visible);
+        return all;
     }
 
     // The good trees near the camp are gone.
@@ -215,7 +224,7 @@ internal sealed partial class SelectionPanel
         if (World.Has<SiteWork>(place))
         {
             var work = new GoodTable(_studio, Wide, workTip: more => new(Texts["card.Build"], more));
-            _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [line] : []));
+            _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [isReady ? line : line with { Title = "" }] : []));
             parts.AddChild(work);
         }
         return parts;

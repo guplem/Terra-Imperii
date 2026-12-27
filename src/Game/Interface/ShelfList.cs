@@ -8,9 +8,9 @@ using Terra.Sim.Goods;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The goods of a store or a workplace as meters in two columns. In a workshop, what goes in stands before the arrow, and
-/// what comes out behind it. A click on a meter opens it, and then its two marks move. Nobody has to open one: the city
-/// sets good numbers.
+/// The goods of a store as meters in two columns, because a store is about how full it is. In a workshop they are counts: what
+/// goes in stands before the arrow, and what comes out behind it. A click on a good opens it, and then its two marks move.
+/// Nobody has to open one: the city sets good numbers.
 /// </summary>
 internal sealed partial class ShelfList : VBoxContainer
 {
@@ -23,7 +23,7 @@ internal sealed partial class ShelfList : VBoxContainer
     private readonly Entity _place;
     private readonly bool _hasAll;
     private readonly Func<ShelfRow, Tip> _tip;
-    private readonly List<(ShelfGauge Gauge, Label Number, Glyph Sign, HBoxContainer Line)> _lines = [];
+    private readonly List<(ShelfGauge? Gauge, Action<string, Sign, Color> Say, HBoxContainer Line)> _lines = [];
     private Label? _least;
     private Label? _most;
     private Good _open;
@@ -55,7 +55,7 @@ internal sealed partial class ShelfList : VBoxContainer
     /// <summary>Shows the numbers of now. A mark in the hand of the player stays there.</summary>
     public void Refresh()
     {
-        if (_lines.Any(line => line.Gauge.IsMoving))
+        if (_lines.Any(line => line.Gauge?.IsMoving == true))
         {
             return;
         }
@@ -114,6 +114,16 @@ internal sealed partial class ShelfList : VBoxContainer
             AddChild(Style.Row(12, Column(rest), new Glyph(Interface.Sign.Into, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, into));
             return;
         }
+        if (!IsStore)
+        {
+            var flow = Style.Quiet(new HFlowContainer());
+            foreach (var row in _rows)
+            {
+                flow.AddChild(Line(row, false));
+            }
+            AddChild(flow);
+            return;
+        }
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
         grid.AddThemeConstantOverride("h_separation", 24);
         grid.AddThemeConstantOverride("v_separation", 0);
@@ -128,25 +138,23 @@ internal sealed partial class ShelfList : VBoxContainer
         AddChild(grid);
     }
 
-    private VBoxContainer Column(IEnumerable<ShelfRow> rows)
-    {
-        var column = Style.Column(0, [.. rows.Select(row => Line(row, false))]);
-        column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        return column;
-    }
+    private bool IsStore => Sim.Buildings.Storage.IsStore(_play.World, _place);
+
+    private VBoxContainer Column(IEnumerable<ShelfRow> rows) => Style.Column(0, [.. rows.Select(row => Line(row, false))]);
 
     private HBoxContainer Line(ShelfRow row, bool isOpen)
     {
-        var gauge = new ShelfGauge(row, isOpen, Move);
-        var number = Style.Text("", Style.Small);
-        number.HorizontalAlignment = HorizontalAlignment.Right;
-        number.CustomMinimumSize = new(NumberWide, 0);
-
-        // The sign keeps its place, so all bars have the same length.
-        var sign = new Glyph(Interface.Sign.Warning, SignSide, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        var line = Style.Row(7, TopBar.Picture(_studio.Of(row.Good), PictureSide), gauge, sign, number);
-        (line.Name, line.SizeFlagsHorizontal) = ($"{(isOpen ? "Open" : "Good")}{row.Good}", SizeFlags.ExpandFill);
-        _lines.Add((gauge, number, sign, line));
+        HBoxContainer line;
+        if (!isOpen && !IsStore)
+        {
+            var count = new CountPart(TopBar.Picture(_studio.Of(row.Good), PictureSide), TopBar.Capital(row.Name));
+            _lines.Add((null, count.Set, line = count));
+        }
+        else
+        {
+            line = Bar(row, isOpen);
+        }
+        (line.Name, line.SizeFlagsHorizontal) = ($"{(isOpen ? "Open" : "Good")}{row.Good}", _lines[^1].Gauge is null ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill);
         TipLayer.For(line, () => _rows.FirstOrDefault(now => now.Good == row.Good) is { } now ? _tip(now) : new(""));
         if (row.CanChoose)
         {
@@ -169,6 +177,28 @@ internal sealed partial class ShelfList : VBoxContainer
             };
         }
         return line;
+    }
+
+    private HBoxContainer Bar(ShelfRow row, bool isOpen)
+    {
+        var gauge = new ShelfGauge(row, isOpen, Move);
+        var number = Style.Text("", Style.Small);
+        number.HorizontalAlignment = HorizontalAlignment.Right;
+        number.CustomMinimumSize = new(NumberWide, 0);
+
+        // The sign keeps its place, so all bars have the same length.
+        var sign = new Glyph(Interface.Sign.Warning, SignSide, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var line = Style.Row(7, TopBar.Picture(_studio.Of(row.Good), PictureSide), gauge, sign, number);
+        _lines.Add((gauge, Say, line));
+        return line;
+
+        void Say(string text, Sign mark, Color ink)
+        {
+            number.Text = text;
+            number.AddThemeColorOverride("font_color", mark == Interface.Sign.Warning ? ink : Style.Ink);
+            (sign.Sign, sign.Color) = (mark, ink);
+            sign.Modulate = mark == Interface.Sign.None ? Colors.Transparent : Colors.White;
+        }
     }
 
     // Below the bar of the open one: both numbers, and the ways back to the numbers of the city.
@@ -206,14 +236,12 @@ internal sealed partial class ShelfList : VBoxContainer
     }
 
     // A flag says that the player chose the numbers. What is missing is more important.
-    private void Say(ShelfRow row, (ShelfGauge Gauge, Label Number, Glyph Sign, HBoxContainer Line) line)
+    private void Say(ShelfRow row, (ShelfGauge? Gauge, Action<string, Sign, Color> Say, HBoxContainer Line) line)
     {
-        line.Gauge.Set(row);
-        var text = row.Most > 0 && row.Held <= row.Most ? $"{row.Held}/{row.Most}" : $"{row.Held}";
-        line.Number.Text = text;
-        line.Number.AddThemeColorOverride("font_color", row.IsMissing ? Style.Care : Style.Ink);
-        (line.Sign.Sign, line.Sign.Color) = row.IsMissing ? (Interface.Sign.Warning, Style.Care) : (Interface.Sign.Pennant, Style.TerracottaDark);
-        line.Sign.Modulate = row.IsMissing || row.IsOwn ? Colors.White : Colors.Transparent;
+        line.Gauge?.Set(row);
+        var text = row.Most == 0 || row.Held > row.Most ? $"{row.Held}" : line.Gauge is null ? Texts["goods.of", row.Held, row.Most] : $"{row.Held}/{row.Most}";
+        var (sign, ink) = row.IsMissing ? (Interface.Sign.Warning, Style.Care) : row.IsOwn ? (Interface.Sign.Pennant, Style.TerracottaDark) : (Interface.Sign.None, Style.Ink);
+        line.Say(text, sign, ink);
         line.Line.AccessibilityName = $"{row.Name}: {text}. {row.Rule}";
         if (row.Good == _open)
         {
