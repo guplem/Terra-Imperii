@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Game.Water;
 using Terra.Game.World;
 using Terra.Play.Loading;
@@ -247,17 +248,17 @@ public sealed partial class LandView : Node3D
         yield return part;
 
         // These need only the land, so other threads make them at the same time.
-        var shapes = Task.Run(() => Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
-        var country = Task.Run(() => PlantedTrees.OfCountry(_relief));
-        var woods = Task.Run(async () => new ForestView(_world, _relief, Watch, foliage, near, changing, thinning, await country.ConfigureAwait(false)) { Winter = Winter });
-        var terrain = Task.Run(() => TerrainMesh.Build(_relief, ground));
-        var waters = Task.Run(() => new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
-        var wet = Task.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
-        var trails = Task.Run(() => new TrailView(_world, _relief.Land.Columns, _relief.Fords).Prepare());
-        var rocks = Task.Run(() => new Outcrops(_world, _relief, Watch, stone));
-        var digs = Task.Run(async () => new DugView(_world, [ground, dug], await rocks.ConfigureAwait(false)));
-        var carpet = Task.Run(() => new GrassCarpet(_relief, grass));
-        var fords = Task.Run(() => new FordStones(_relief, stone));
+        var shapes = Beside.Run(() => Undergrowth.Shapes(Low("foliage"), Low("changing_foliage"), Low("stone")));
+        var country = Beside.Run(() => PlantedTrees.OfCountry(_relief));
+        var woods = Beside.Run(async () => new ForestView(_world, _relief, Watch, foliage, near, changing, thinning, await country.ConfigureAwait(false)) { Winter = Winter });
+        var terrain = Beside.Run(() => TerrainMesh.Build(_relief, ground));
+        var waters = Beside.Run(() => new WaterView(_relief, water, WaterLook.Of(NewGame.MapOf(_relief.Land))));
+        var wet = Beside.Run(() => new WetGround(_world, _relief, [ground, dug, grass]).Prepare());
+        var trails = Beside.Run(() => new TrailView(_world, _relief.Land.Columns, _relief.Fords).Prepare());
+        var rocks = Beside.Run(() => new Outcrops(_world, _relief, Watch, stone));
+        var digs = Beside.Run(async () => new DugView(_world, [ground, dug], await rocks.ConfigureAwait(false)));
+        var carpet = Beside.Run(() => new GrassCarpet(_relief, grass));
+        var fords = Beside.Run(() => new FordStones(_relief, stone));
 
         AddChild(Watch);
         AddChild(new WarmUp(new MeshInstance3D { Mesh = new PlaneMesh(), MaterialOverride = dug }));
