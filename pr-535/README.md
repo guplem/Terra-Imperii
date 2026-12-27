@@ -9,3 +9,7 @@
 **A part of the goods is there**
 
 ![A part of the goods is there](a-part-of-the-goods-is-there-my66nhtk.webp)
+
+**All goods and nobody**
+
+![All goods and nobody](all-goods-and-nobody-my66nmc5.webp)
