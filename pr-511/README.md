@@ -7,3 +7,7 @@
 **She brings the first two logs home**
 
 ![She brings the first two logs home](she-brings-the-first-two-logs-home-my5v91rd.webp)
+
+**The same panel in Spanish**
+
+![The same panel in Spanish](the-same-panel-in-spanish-my5v96zm.webp)
