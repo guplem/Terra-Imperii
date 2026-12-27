@@ -11,11 +11,10 @@ namespace Terra.Sim.Cities;
 public static class NeighborSeats
 {
     /// <summary>
-    /// In cells of the straight line from the player. Chance takes a farther place only when no other is free. In the fog,
-    /// neighbors up to here found the player in at most 4 days, and many of those behind 300 cells needed 10 days or never
-    /// came: see `bun run rivals places`.
+    /// In cells of the straight line from the player. Chance takes a farther place only when no other is free. In the fog, a
+    /// neighbor up to here sends 3 to 9 messengers in 3 years, and one behind it 0 to 2: see `bun run rivals places`.
     /// </summary>
-    private const int Far = 250;
+    private const int Far = 230;
 
     /// <summary>
     /// The place of each neighbor, from 1. A land with too few places leaves out the last neighbors. First come the chosen

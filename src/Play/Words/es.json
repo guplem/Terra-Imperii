@@ -1978,6 +1978,7 @@
   "setup.home.4": "Lugar 4",
   "setup.home.5": "Lugar 5",
   "setup.home.walk": "A unos {0} min a pie de ti",
+  "setup.home.walk.one": "A cerca de un minuto a pie de ti",
   "setup.home.here": "{0} vive aquí",
   "setup.home.moves": "{0} se muda aquí",
   "setup.home.change": "{0} y {1} se cambian el lugar",

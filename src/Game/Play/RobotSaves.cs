@@ -122,11 +122,11 @@ internal sealed partial class Robot
         "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)) || Of<CityCards>().Any(cards => cards.Shows(key)),
 
-        // `on-map:secret,3`: the place where the map of a new game shows each neighbor.
-        "on-map" => Of<LandMap>().Any(map => map.Room is not null && string.Join(',', map.Seen.Select(place => place is not null ? $"{place}" : "secret")) == key == (number > 0)),
+        // `on-map:secret,known,3`: what the map of a new game shows of each neighbor. A number is only there when the player chose it.
+        "on-map" => Of<LandMap>().Any(map => map.Room is not null && string.Join(',', map.Seen.Zip(map.Chosen, (seen, chosen) => seen is null ? "secret" : seen == chosen ? $"{seen}" : "known")) == key),
 
         // `lives-on:2=3`: the city of neighbor 2 really stands on place 3.
-        "lives-on" => key.Split('=').Select(int.Parse).ToArray() is [var who, var there] && LandPreview.Of(GameChoices.Of(play.World)!).NumberOf(play.World.All<City>()[who - 1].Component.Middle) == there == (number > 0),
+        "lives-on" => key.Split('=').Select(int.Parse).ToArray() is [var who, var there] && LandPreview.Of(GameChoices.Of(play.World)!).NumberOf(play.World.All<City>()[who - 1].Component.Middle) == there,
 
         // `keyboard:menu.neighbors.add`: the part of a menu that has the keyboard. With no name, it is any part.
         "keyboard" => GetViewport().GuiGetFocusOwner() is { } holder && holder.IsVisibleInTree() && (key == "keyboard" || MenuLayer.RobotName(holder) == key),

@@ -438,10 +438,17 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The page shows only what works today. A new choice comes with its part of the game. The two choices of the view are behind "More". [A]
 - With fog or with a map to explore, only the cities that we met have a flag in the bar and a page. Before we meet anybody, there is one gray flag with no name, so nothing tells how many there are. [A]
 - A small person on a flag says that a messenger of this city waits. The key N opens the page of that city first. [A]
-- Each city has its own card on this page: one is the player, and each neighbor has another one. So nobody is confused about whom a setting is for. [P] A place without a neighbor has no settings, only a button that adds one. [P] The card of a neighbor shows its civilization, its flag and later its location. [P] (#496)
-- The card of a neighbor has its skill in sight and its character behind an arrow, and a button that takes it away. The others then move up and keep their choices. The flag belongs to the number, so "Neighbor 2" always has the same one. What counts for the whole world stays behind "More". [A] (#496)
+- Each city has its own card on this page: one is the player, and each neighbor has another one. So nobody is confused about whom a setting is for. [P] A place without a neighbor has no settings, only a button that adds one. [P] The card of a neighbor shows its civilization, its flag and its location. [P] (#496)
+- The card of a neighbor has its skill and its location in sight and its character behind an arrow, and a button that takes it away. The others then move up and keep their choices. The flag belongs to the number, so "Neighbor 2" always has the same one. What counts for the whole world stays behind "More". [A] (#496)
 - A neighbor with no room on the land keeps its card, but the card says so and shows no settings. On a land with more room, it is back with its choices. [A] (#496)
-- With fog or with a map to explore, the page does not show where the neighbors start. With a map to explore, it shows only the land around the first huts. [A]
+- The location of a neighbor is unknown, known, or a place that the player chooses, on the card of each neighbor. It is unknown at the start, also with "See all". [P] (#497) Unknown means that chance chose the place and nothing on the page tells it. After the start, a player who sees all can go there with the camera. [P]
+- Each land has up to five numbered places for a city. The numbers stand on the map while a neighbor has one, and a click on a number moves the neighbor that the player set last. [A] The map shows which place it is. [P] (#497)
+- The choice of the location never changes what the people know. With fog, they must still find a neighbor that the page showed. [P] (#497)
+- Two neighbors never have one place. When a neighbor gets the number of another one, the two change places. A neighbor with a known location makes room, and chance gives it another place. [A] (#497)
+- Chance takes only a place up to 460 m from the player while one is free, because a neighbor farther away often never finds the player. The player can still choose a far place, and the tip of its number says how long the walk is. [A] (#497)
+- On a real place, chance is new in each game. The number of a new land also decides the places of its neighbors. [A] (#497)
+- The page remembers unknown and known, but no number, because each land has other places. [A] (#497)
+- With a map to explore, the page shows only the land around the first huts. The marks and the numbers of the neighbors then stand on empty paper. [A]
 - The page remembers only a choice that is not the usual option. So a player who never chose follows a better usual option. [A]
 - One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)

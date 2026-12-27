@@ -41,7 +41,7 @@ public sealed record MapMarks(IReadOnlyList<MapCity> Cities, IReadOnlyList<Place
         var seats = land.SeatsOf(choices.Neighbors);
         var hasNumbers = seats.Zip(choices.Neighbors).Any(item => item.Second.Place == item.First);
         var name = choices.Neighbors.Count == 1 ? neighbor : "";
-        var width = Math.Max(name.Length == 0 ? 0 : widthOf(name), 2 * PlaceNumber.Radius);
+        var width = name.Length == 0 ? 0 : widthOf(name);
 
         // The mark of the player also leaves room for the neighbors that are not there, so it never moves when one comes.
         var rooms = MarkPlaces.Of(

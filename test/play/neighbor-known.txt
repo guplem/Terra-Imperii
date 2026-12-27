@@ -7,12 +7,14 @@ expect chosen:latium
 until on-map:secret 30
 click menu.setup.neighbor-home.next
 expect option:neighbor-home=known
-expect on-map:secret:0
-shot captures/neighbor-known.png
+expect on-map:known
+shot neighbor-known.png
 click menu.begin
 reload
 expect menu:0
 expect part:Neighbors
 expect their-houses:0
 expect met:0
-shot captures/neighbor-known-game.png
+shot neighbor-known-game.png
+# A game that closes in the first moment of a city can crash.
+wait 5

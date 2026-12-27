@@ -118,6 +118,9 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>The number of the place where the map shows each neighbor. It is null for a secret one.</summary>
     public IReadOnlyList<int?> Seen => Now?.SeenOf(_wish().Neighbors) ?? [];
 
+    /// <summary>For a robot: the number that the player chose for each neighbor, or 0.</summary>
+    public IEnumerable<int> Chosen => _wish().Neighbors.Select(neighbor => neighbor.Place);
+
     /// <summary>The neighbor that goes to a number after a click. Its own number is gold.</summary>
     public int? Mover { get; set; }
 
@@ -217,6 +220,8 @@ internal sealed partial class LandMap : PanelContainer
             CustomMinimumSize = new(side, side),
             Size = new(side, side),
         };
+        // The tip would cover the flag that just came.
+        button.Pressed += () => TipLayer.Show(null, button);
         ChoiceStrip.Explain(button, () => new(_texts[$"setup.home.{place}"], $"{SayOfPlace?.Invoke(place)}\n{_texts["setup.home.walk", Now?.MinutesTo(place) ?? 0]}"));
         _marks.AddChild(button);
         return button;
