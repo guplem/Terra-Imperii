@@ -2,6 +2,11 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Terrain.Generation;
 
+/// <summary>The way of one river.</summary>
+/// <param name="Line">Places along it, about one metre apart, from the source into the sea.</param>
+/// <param name="Fords">The number of low places where people cross on foot. The ways between them are equally long.</param>
+internal sealed record RiverCourse(IReadOnlyList<(int X, int Z)> Line, int Fords);
+
 /// <summary>Digs the bed and the banks of the river, and puts its water.</summary>
 internal static class RiverCarver
 {
@@ -19,9 +24,10 @@ internal static class RiverCarver
 
     private readonly record struct Sample(int Level, int Width, int Depth);
 
-    public static void Run(LandDraft draft, List<(int X, int Z)> line)
+    public static void Run(LandDraft draft, RiverCourse river)
     {
-        var samples = Samples(draft, line);
+        var line = river.Line;
+        var samples = Samples(draft, river);
         var nearest = new int[draft.Count];
         var distance = new long[draft.Count];
         Array.Fill(distance, long.MaxValue);
@@ -41,8 +47,9 @@ internal static class RiverCarver
     }
 
     // The level follows the ground down and never rises. It is 0 at the sea.
-    private static Sample[] Samples(LandDraft draft, List<(int X, int Z)> line)
+    private static Sample[] Samples(LandDraft draft, RiverCourse river)
     {
+        var (line, fords) = river;
         var along = new long[line.Count];
         var inland = 0L;
         for (var i = 1; i < line.Count; i++)
@@ -68,8 +75,6 @@ internal static class RiverCarver
         {
             levels[i] = (int)Math.Min(levels[i], levels[i + 1] + ((along[i + 1] - along[i]) * Fall / 100));
         }
-        // A longer river has more fords, so that the way to one is never long.
-        var fords = 2 << (int)draft.Scale;
         var samples = new Sample[line.Count];
         for (var i = 0; i < line.Count; i++)
         {

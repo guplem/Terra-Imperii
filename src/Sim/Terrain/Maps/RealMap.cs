@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
+using Terra.Sim.Terrain.Generation;
 
 namespace Terra.Sim.Terrain.Maps;
 
@@ -72,11 +73,15 @@ internal sealed class RealMap
             _height[i] = BinaryPrimitives.ReadInt16LittleEndian(Take(2));
         }
         _kind = Take(_wide * _high).ToArray();
-        var rivers = new List<(int X, int Z)>[Count(4, MostRivers)];
+        var rivers = new RiverCourse[Count(8, MostRivers)];
         for (var i = 0; i < rivers.Length; i++)
         {
-            var count = Count(8, int.MaxValue);
-            rivers[i] = [.. Enumerable.Range(0, count).Select(_ => (Whole(), Whole()))];
+            var (fords, places) = (Whole(), Count(8, int.MaxValue));
+            if (fords is < 0 or > MostKinds)
+            {
+                throw new InvalidDataException("The map has a wrong count.");
+            }
+            rivers[i] = new([.. Enumerable.Range(0, places).Select(_ => (Whole(), Whole()))], fords);
         }
         Rivers = rivers;
         if (next != bytes.Length)
@@ -108,8 +113,7 @@ internal sealed class RealMap
     /// <summary>The famous quarries and mines of the place, each with its richest point.</summary>
     internal IReadOnlyList<(MaterialKind Kind, Position At)> Famous { get; }
 
-    /// <summary>Places along each river, about one metre apart, from the source into the sea.</summary>
-    public IReadOnlyList<List<(int X, int Z)>> Rivers { get; }
+    public IReadOnlyList<RiverCourse> Rivers { get; }
 
     public static RealMap Load(string name)
     {

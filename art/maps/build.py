@@ -18,6 +18,9 @@ HERE = Path(__file__).parent
 TARGET = HERE.parents[1] / "src" / "Sim" / "Terrain" / "Maps"
 FORMAT = 3
 
+# People cross a river on foot only at a ford, so a recipe can ask for more.
+FORDS = 2
+
 # The rows of `src/Sim/Deposits/MaterialKinds.cs`, in the same order.
 MATERIALS = ["stone"]
 
@@ -38,7 +41,7 @@ def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarra
     columns, rows = area.place(*frame.earth(*shape.grid(frame)))
     game = shape.stretched(height, shape.shore(height, area, recipe), recipe["stretch"])
     land = shape.raise_hills(shape.at_points(game, columns, rows), frame, recipe["hills"])
-    rivers = [shape.river(height, area, frame, river["course"]) for river in recipe["rivers"]]
+    rivers = [(river.get("fords", FORDS), shape.river(height, area, frame, river["course"])) for river in recipe["rivers"]]
     kinds = sorted(set(biomes.flat))
     nearest = biomes[np.clip(np.floor(rows + 0.5).astype(int), 0, area.rows - 1),
                      np.clip(np.floor(columns + 0.5).astype(int), 0, area.columns - 1)]
@@ -54,8 +57,8 @@ def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarra
         np.floor(land * 100 + 0.5).astype("<i2").tobytes(),
         np.searchsorted(kinds, nearest).astype(np.uint8).tobytes(),
         struct.pack("<i", len(rivers)),
-        *(struct.pack("<i", len(line)) + b"".join(struct.pack("<2i", whole(x * 1000), whole(z * 1000)) for x, z in line)
-          for line in rivers),
+        *(struct.pack("<2i", fords, len(line)) + b"".join(struct.pack("<2i", whole(x * 1000), whole(z * 1000)) for x, z in line)
+          for fords, line in rivers),
     ])
 
 

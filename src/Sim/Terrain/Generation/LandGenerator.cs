@@ -14,7 +14,9 @@ internal static class LandGenerator
         var draft = new LandDraft(scale);
         var noise = new FixedNoise(seed);
         HeightStage.Run(draft, noise);
-        Finish(world, draft, noise, RiverRoute.All(draft, noise), materials, kinds ?? MaterialKinds.All);
+        // A longer river has more fords, so that the way to one is never long.
+        var fords = 2 << (int)scale;
+        Finish(world, draft, noise, [.. RiverRoute.All(draft, noise).Select(line => new RiverCourse(line, fords))], materials, kinds ?? MaterialKinds.All);
     }
 
     /// <summary>The land of a real place. Its file gives the heights, the rivers, the plants and the famous quarries.</summary>
@@ -25,7 +27,7 @@ internal static class LandGenerator
     }
 
     private static void Finish(
-        World world, LandDraft draft, FixedNoise noise, IReadOnlyList<List<(int X, int Z)>> rivers, Materials materials, IReadOnlyList<MaterialKind> kinds)
+        World world, LandDraft draft, FixedNoise noise, IReadOnlyList<RiverCourse> rivers, Materials materials, IReadOnlyList<MaterialKind> kinds)
     {
         foreach (var river in rivers)
         {
