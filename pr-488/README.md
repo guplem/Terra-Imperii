@@ -7,3 +7,7 @@
 **The hunter carries the deer home**
 
 ![The hunter carries the deer home](the-hunter-carries-the-deer-home-my5ec6cl.webp)
+
+**A click on a herd shows what it gives**
+
+![A click on a herd shows what it gives](a-click-on-a-herd-shows-what-it-gives-my5ecatb.webp)
