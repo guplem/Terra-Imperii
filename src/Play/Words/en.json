@@ -1042,6 +1042,7 @@
   "order.hunt.few.Deer": "Too few are left here to hunt. More are born in spring",
   "order.hunt.few.Rabbits": "Too few are left here to hunt. More are born from spring to autumn",
   "order.hunt.few.WildPigs": "Too few are left here to hunt. More are born in spring",
+  "order.hunt.weak": "This animal is too heavy for these people",
   "order.hunt.full": "The stores have no room for more meat",
   "hunt.hits": "About {0} of 10 throws hit",
   "order.gather.HighGrass.site": "Straw for the building site",

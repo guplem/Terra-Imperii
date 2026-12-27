@@ -22,7 +22,7 @@ from .sizes import BOAR, PIGLET, SOW
 COAT, BACK, BELLY = rgb("5B493C"), rgb("382D27"), rgb("77634F")
 SOW_COAT, SOW_BACK = rgb("6A5441"), rgb("46372B")
 LEG, CHEEK, DISC, HOLE = rgb("3C302A"), rgb("9A846C"), rgb("7D5F55"), rgb("2A1E1B")
-YOUNG, YOUNG_BACK, STRIPE = rgb("9A6B42"), rgb("6A4629"), rgb("E9CF9F")
+YOUNG, YOUNG_BACK, STRIPE = rgb("80593A"), rgb("5E4028"), rgb("C6A778")
 TUSK, TUFT = rgb("EDE3CB"), rgb("2F2622")
 
 HEAD = [

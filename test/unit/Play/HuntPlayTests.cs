@@ -89,6 +89,16 @@ public sealed class HuntPlayTests
     }
 
     [Fact]
+    public void Who_cannot_carry_the_animal_stays_and_another_person_gets_the_spear()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneSpear, 1));
+        var (weak, strong) = (_town.Person(30, 30, 75, 25).Id, _town.Person(32, 30).Id);
+        var pigs = Herd(HerdType.WildPigs, 60, 60);
+        Assert.Equal("order.hunt.weak", Click([weak], pigs).Text);
+        Assert.Equal(strong, Assert.IsType<Send>(Assert.Single(Click([weak, strong], pigs).Orders)).Person);
+    }
+
+    [Fact]
     public void An_order_can_use_the_spears_of_a_camp()
     {
         _town.Building(BuildingType.Store, 20, 20);

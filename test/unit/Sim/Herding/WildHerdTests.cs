@@ -98,6 +98,7 @@ public class WildHerdTests
             var middle = Ownership.Middle(world, city);
             var near = herds.Where(herd => Reach.Near(herd.Home, middle, 150_000)).Select(herd => herd.Type).ToArray();
             Assert.Contains(HerdType.Deer, near);
+            Assert.DoesNotContain(herds, herd => herd.Type == HerdType.WildPigs && Reach.Near(herd.Home, middle, 100_000));
             Assert.True(near.Count(type => type == HerdType.Rabbits) >= 2, $"{city}: {string.Join(' ', near)}");
         }
         Assert.Contains(herds, herd => herd.Type == HerdType.WildPigs);

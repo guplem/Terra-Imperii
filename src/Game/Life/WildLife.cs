@@ -8,7 +8,7 @@ namespace Terra.Game.Life;
 
 /// <summary>
 /// The small life of the world: birds, gulls, fish, dolphins, butterflies, fireflies and leaves. It is only for the eye. No rule
-/// of play knows it. The deer and the rabbits are in <see cref="WildHerdsView"/>, because people hunt them. `--life=now` makes every event come soon and near, for pictures.
+/// of play knows it. The deer, the wild pigs and the rabbits are in <see cref="WildHerdsView"/>, because people hunt them. `--life=now` makes every event come soon and near, for pictures.
 /// </summary>
 /// <param name="land">The land.</param>
 /// <param name="day">The light.</param>

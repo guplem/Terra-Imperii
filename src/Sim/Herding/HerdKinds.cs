@@ -45,6 +45,9 @@ public sealed class WildLife(int meat, int fear, int flight, int range, int cast
     /// <summary>In thousandths of all squares of the land with a side of <see cref="HerdStage.Slot"/>, that have such a herd.</summary>
     public int Share { get; init; } = 1_000;
 
+    /// <summary>So far from the first houses at the start of a game, in millimetres.</summary>
+    public int FromVillage { get; init; }
+
     public int Meat => meat;
 
     public int Fear => fear;
@@ -75,8 +78,8 @@ public static class HerdKinds
         // Rabbits: they have young again and again.
         new(10, 80, 650, 1_300) { Wild = new(2, 4_500, 20_000, 12_000, 10_000, Season.Spring, Season.Summer, Season.Autumn) { IsSmall = true } },
 
-        // Wild pigs: they give the most, and only some places have them.
-        new(7, 85, 800, 1_800) { Wild = new(12, 8_000, 45_000, 30_000, 14_000, Season.Spring) { Share = 600 } },
+        // Wild pigs: they give the most, and only some places have them, away from the first houses.
+        new(7, 85, 800, 1_800) { Wild = new(12, 8_000, 45_000, 30_000, 14_000, Season.Spring) { Share = 600, FromVillage = 100_000 } },
     ];
 
     public static HerdKind Of(HerdType type) => Kinds[(int)type];
