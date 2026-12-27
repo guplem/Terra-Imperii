@@ -54,6 +54,20 @@ public sealed class OwnHandsTests
     }
 
     [Fact]
+    public void The_last_log_of_a_near_store_is_still_quicker_than_a_tree()
+    {
+        var (town, store, home) = Edge(20);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 1))));
+        town.World.Set(home, new Stock(Amounts.Of((Good.Bread, 8))));
+        for (var i = 0; i < 300 && town.Stored(store, Good.Wood) > 0; i++)
+        {
+            town.Run(5);
+            Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component.Why == OwnReason.StoreIsFar);
+        }
+        Assert.Equal(0, town.Stored(store, Good.Wood));
+    }
+
+    [Fact]
     public void Nobody_begins_to_cut_a_tree_in_the_evening()
     {
         var late = new SmallTown(128);

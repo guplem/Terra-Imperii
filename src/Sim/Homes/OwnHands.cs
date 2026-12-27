@@ -124,7 +124,9 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
     {
         var at = Reach.Goal(world, store);
         var ticks = Ticks(person, (long)ways.Distance(world, Here(person), at) + ways.Distance(world, at, Reach.Goal(world, home)));
-        var units = Math.Max(1, Math.Min(Lift(person, need), Math.Min(missing, ledger.Available(store, need))));
+
+        // A near store with one log is still near, so what it has left does not count.
+        var units = Math.Max(1, Math.Min(Lift(person, need), missing));
         return (new(ticks, ticks, (long)units * (need == Good.Wood ? 1 : Needs.FoodIn(need))), units);
     }
 
