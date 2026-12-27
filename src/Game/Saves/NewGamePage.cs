@@ -47,7 +47,8 @@ internal abstract partial class MenuLayer
         }
         number.TextSubmitted += _ => Start();
 
-        var map = new LandMap(side, Texts, Choices) { Later = NewLand, SayOfPlace = place => setup.SayOfPlace(place, Texts) };
+        var map = new LandMap(side, Texts, Choices) { Later = NewLand };
+        map.Marks.SayOfPlace = place => setup.SayOfPlace(place, Texts);
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
 
         // The map and the facts show the land, and one line says why it is famous. The sentence about it is in the tip of its name.
@@ -106,7 +107,7 @@ internal abstract partial class MenuLayer
             ofNumber.Visible = isNew;
 
             var people = KindOf(setup[GameSetup.People]);
-            (map.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
+            (map.Marks.Mine, map.Hand) = (new(people.Palette!.Band), people.Map!.Value);
             if (hand != map.Hand)
             {
                 hand = map.Hand;
@@ -121,9 +122,9 @@ internal abstract partial class MenuLayer
             }
             facts.Show(map.Facts, isKnown);
             setup.See(map.Room, map.Seen);
-            map.Mover = setup.Mover;
+            map.Marks.Mover = setup.Mover;
             map.Refresh();
-            cities.Refresh(map.Mine, map.Room);
+            cities.Refresh(map.Marks.Mine, map.Room);
             foreach (var row in ofWorld.Append(ofSize))
             {
                 row.Refresh();
@@ -131,7 +132,7 @@ internal abstract partial class MenuLayer
             Join();
         }
         map.Finished += Show;
-        map.PlaceChosen += place =>
+        map.Marks.PlaceChosen += place =>
         {
             setup.Settle(setup.Mover ?? 0, place);
             Show();

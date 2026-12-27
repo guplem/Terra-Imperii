@@ -126,7 +126,7 @@ internal sealed partial class Robot
         "on-map" => Of<LandMap>().Any(map => map.Room is not null && string.Join(',', map.Seen.Zip(map.Chosen, (seen, chosen) => seen is null ? "secret" : seen == chosen ? $"{seen}" : "known")) == key),
 
         // `lives-on:2=3`: the city of neighbor 2 really stands on place 3.
-        "lives-on" => key.Split('=').Select(int.Parse).ToArray() is [var who, var there] && LandPreview.Of(GameChoices.Of(play.World)!).NumberOf(play.World.All<City>()[who - 1].Component.Middle) == there,
+        "lives-on" => key.Split('=').Select(int.Parse).ToArray() is [var who, var there] && LandPreview.Of(GameChoices.Of(play.World)!).NumberOf(play.World.All<City>().ElementAt(who - 1).Component.Middle) == there,
 
         // `keyboard:menu.neighbors.add`: the part of a menu that has the keyboard. With no name, it is any part.
         "keyboard" => GetViewport().GuiGetFocusOwner() is { } holder && holder.IsVisibleInTree() && (key == "keyboard" || MenuLayer.RobotName(holder) == key),
