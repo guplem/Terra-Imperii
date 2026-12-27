@@ -2,6 +2,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Herding;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
@@ -56,6 +57,7 @@ public static class NewGame
             Village.Settle(world, seed, city.Id);
         }
         WildStage.Grow(world, seed);
+        HerdStage.Settle(world, seed);
         Sights.Begin(world, choices.Vision);
         return world;
     }

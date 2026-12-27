@@ -113,4 +113,7 @@ public enum Refusal : byte
 
     /// <summary>The place has as many lines as its panel can show. See <c>Sim.Asks</c>.</summary>
     ListFull,
+
+    /// <summary>Nobody catches a large animal with empty hands. See <c>Sim.Hunting</c>.</summary>
+    NeedsSpear,
 }

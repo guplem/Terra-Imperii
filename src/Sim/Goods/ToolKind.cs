@@ -16,6 +16,9 @@ public enum ToolUse : byte
 
     /// <summary>A hoe and a sickle in one bundle, so nobody walks for another tool in each season.</summary>
     Field,
+
+    /// <summary>It flies at wild animals.</summary>
+    Spear,
 }
 
 /// <summary>What a tool does. A tool of a new material is one more good with such a row.</summary>
@@ -38,4 +41,7 @@ public sealed class ToolKind(ToolUse use, Good from, int speed, int days)
 
     /// <summary>Any adult makes it alone from what is in the hands. A finer tool needs a bench.</summary>
     public bool IsByHand { get; init; } = true;
+
+    /// <summary>For a spear: so many of a hundred throws hit, from the hand of a beginner.</summary>
+    public int Hits { get; init; }
 }

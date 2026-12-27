@@ -8,6 +8,7 @@ using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -51,6 +52,10 @@ internal static class ErrandSteps
         if (errand.Kind == ErrandKind.Sell)
         {
             return Money.SellWork.Next(world, ways, person, errand);
+        }
+        if (errand.Kind == ErrandKind.Hunt)
+        {
+            return HuntSteps.Collect(world, ways, person, hands) ?? Tool(world, ways, person, errand, hands) ?? HuntSteps.Next(world, ways, person, errand, hands);
         }
         var target = new Entity(errand.To);
         if (!world.Has<Position>(target))
@@ -187,6 +192,7 @@ internal static class ErrandSteps
         // Whoever takes a cart needs both hands for its poles.
         var isByCart = errand.By != 0;
         var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Gather ? world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == hands.Load
+            : errand.Kind == ErrandKind.Hunt ? hands.Load == Good.Meat
             : errand.Kind == ErrandKind.MakeTool ? GoodKinds.Of(errand.Good).Tool?.From == hands.Load
             : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)
@@ -246,7 +252,7 @@ internal static class ErrandSteps
         {
             return null;
         }
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish)
+        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish || (errand.Kind == ErrandKind.Hunt && errand.From != 0))
         {
             var store = new Entity(errand.From);
             return errand.From != 0 && Storage.Held(world, store, errand.Good) > 0 ? GoTo(world, ways, person, store) ?? Act.Take(store, errand.Good, 1) : null;
@@ -296,6 +302,7 @@ internal static class ErrandSteps
         ErrandKind.Sow => Deed.Sow,
         ErrandKind.Harvest => Deed.Harvest,
         ErrandKind.Gather => Deed.Gather,
+        ErrandKind.Hunt => Deed.Throw,
         ErrandKind.Demolish => Deed.Demolish,
         ErrandKind.Learn => Deed.Learn,
         ErrandKind.Train => Deed.Train,

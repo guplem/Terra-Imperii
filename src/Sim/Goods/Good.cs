@@ -46,6 +46,13 @@ public enum Good : byte
 
     /// <summary>A jar of burned clay with a lid. Food stays good in it.</summary>
     Pot,
+
+    /// <summary>From wild animals. It stays good only for some time.</summary>
+    Meat,
+
+    // The spears of the hunt. A hunter needs a free hand for the meat, so they are tools and no arms.
+    WoodSpear,
+    StoneSpear,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -225,6 +232,13 @@ public static class GoodKinds
 
         // Pot
         new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 12, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3 },
+
+        // Meat: a piece in the skin. A whole deer lies over one shoulder.
+        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Meat, 12), Home = HomeUse.Fresh },
+
+        // The spears of the hunt: a pointed pole, and one with a head of flint
+        new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spear, Good.Wood, 70, 4) { Hits = 50 } },
+        new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Spear, Good.Stone, 100, 8) { Hits = 67, IsByHand = false } },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

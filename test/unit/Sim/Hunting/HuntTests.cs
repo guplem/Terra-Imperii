@@ -19,10 +19,11 @@ public class HuntTests
 
     private Entity Herd(HerdType type, int c, int r, int grown = 6, int young = 0) => WildHerds.Add(World, type, SmallTown.At(c, r), grown, young);
 
-    // The person stands so near to the first animal, on its west side.
+    // The person stands so near to the herd, on its west side.
     private Entity Hunter(Entity herd, int metres, Good spear)
     {
-        var at = Herds.Spot(World.Get<WildHerd>(herd), 0, World.Now);
+        var group = World.Get<WildHerd>(herd);
+        var at = Herds.Spot(group, Herds.Nearest(group, new(0, Herds.At(group, World.Now).Z), World.Now), World.Now);
         var person = _town.Puppet(10, 10);
         World.Set(person, new Position(at.X - (metres * 1000), at.Z));
         World.Set(person, Hands.Empty with { Tool = spear });

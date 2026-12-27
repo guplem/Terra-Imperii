@@ -39,7 +39,7 @@ public static class ToolNeeds
     internal static IEnumerable<(Good Good, int Held, int Least)> Of(World world, int city, BuildingKind maker)
     {
         var buildings = Ownership.All<Building>(world, city);
-        for (var use = ToolUse.Axe; use <= ToolUse.Field; use++)
+        for (var use = ToolUse.Axe; use <= ToolUse.Spear; use++)
         {
             Good[] tools = [.. GoodKinds.ToolsFor(use).Where(maker.Makes)];
             if (tools.Length == 0)

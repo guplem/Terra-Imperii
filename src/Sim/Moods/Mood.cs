@@ -44,6 +44,8 @@ public enum MoodCause : byte
 
     /// <summary>The home has a pot for its food.</summary>
     Pots,
+
+    Meat,
 }
 
 /// <summary>One part of the mood.</summary>

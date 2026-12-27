@@ -26,6 +26,7 @@ public static class ToolRules
     {
         Deed.Chop => ToolUse.Axe,
         Deed.Sow or Deed.Harvest => ToolUse.Field,
+        Deed.Throw => ToolUse.Spear,
         Deed.Dig when world.TryGet<Building>(new(act.Target), out var pit) => pit.Kind.Tool,
         Deed.Build or Deed.Demolish when world.TryGet<Building>(new(act.Target), out var site) && site.Role == Role.Canal => ToolUse.Spade,
         _ => ToolUse.None,
@@ -52,13 +53,22 @@ public static class ToolRules
     /// </summary>
     internal static void Wear(World world, Entity person, Doing doing)
     {
-        if (!world.TryGet<Hands>(person, out var hands) || hands.ToolHome == 0 || UseOf(hands.Tool) is not (not ToolUse.None and var use)
-            || UseOf(world, doing.Act) != use || !world.Has<Building>(new(hands.ToolHome)) || world.Has<Controlled>(person))
+        if (world.TryGet<Hands>(person, out var hands) && UseOf(hands.Tool) is not ToolUse.None and var use && UseOf(world, doing.Act) == use)
+        {
+            Wear(world, person, (int)(world.Now - doing.Since));
+        }
+    }
+
+    /// <summary>The same for a tool that is in the hands now, after so many ticks of work.</summary>
+    internal static void Wear(World world, Entity person, int ticks)
+    {
+        var hands = world.Get<Hands>(person);
+        if (hands.ToolHome == 0 || !world.Has<Building>(new(hands.ToolHome)) || world.Has<Controlled>(person))
         {
             return;
         }
         var home = new Entity(hands.ToolHome);
-        var worn = (world.TryGet<ToolWear>(home, out var before) ? before.Ticks : Amounts.Empty).With(hands.Tool, (int)(world.Now - doing.Since));
+        var worn = (world.TryGet<ToolWear>(home, out var before) ? before.Ticks : Amounts.Empty).With(hands.Tool, ticks);
         var city = Ownership.Of(world, home);
         var life = Life(world, city, hands.Tool);
         if (worn[hands.Tool] >= life)

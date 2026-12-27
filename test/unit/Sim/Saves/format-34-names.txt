@@ -77,6 +77,7 @@ enum Terra.Sim.Actions.Deed
   TakePoles
   Talk
   Teach
+  Throw
   Train
   Wait
   Walk
@@ -126,6 +127,7 @@ enum Terra.Sim.Buildings.BuildingType
   FieldChest
   Footbridge
   GatherersCamp
+  HuntersCamp
   Hut
   Market
   Mill
@@ -166,6 +168,7 @@ enum Terra.Sim.Buildings.Role
   Gather
   Herd
   Home
+  Hunt
   Kitchen
   Market
   Mill
@@ -235,6 +238,7 @@ enum Terra.Sim.Citizens.Skill
   Farming
   Fighting
   Herding
+  Hunting
   Milling
   None
   Pottery
@@ -314,6 +318,7 @@ enum Terra.Sim.Core.Refusal
   ListFull
   Malformed
   MessengerOnTheWay
+  NeedsSpear
   NeedsStone
   NoGroundWater
   NoJobs
@@ -748,6 +753,7 @@ enum Terra.Sim.Goods.Good
   Flour
   Grain
   Greens
+  Meat
   None
   Pot
   Shield
@@ -757,12 +763,14 @@ enum Terra.Sim.Goods.Good
   StoneAxe
   StoneFieldTools
   StonePick
+  StoneSpear
   Straw
   Sword
   Water
   Wood
   WoodFieldTools
   WoodSpade
+  WoodSpear
   Wool
 record Terra.Sim.Goods.Pile
   Amount Number
@@ -779,6 +787,21 @@ record Terra.Sim.Herding.Flock
   ShornIn Number
   Stop Thing Terra.Sim.Core.Position
   Until Number
+enum Terra.Sim.Herding.HerdType
+  Deer
+  Rabbits
+  Sheep
+record Terra.Sim.Herding.WildHerd
+  Animals Number
+  Day Number
+  Flees Number
+  From Thing Terra.Sim.Core.Position
+  Home Thing Terra.Sim.Core.Position
+  Since Number
+  To Thing Terra.Sim.Core.Position
+  Type Name Terra.Sim.Herding.HerdType
+  Until Number
+  Young Number
 record Terra.Sim.History.CityHistory
   Marks Thing Terra.Sim.History.Marks
   Samples Thing Terra.Sim.History.Samples
@@ -834,6 +857,20 @@ record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.Table
   Last Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Hunting.FlyingSpear
+  By Number
+  From Thing Terra.Sim.Core.Position
+  Home Number
+  IsHit Number
+  Lands Number
+  Since Number
+record Terra.Sim.Hunting.Prey
+  Animal Number
+  By Number
+  Falls Number
+  Herd Number
+  IsYoung Number
+  Type Name Terra.Sim.Herding.HerdType
 record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings
@@ -1026,6 +1063,7 @@ enum Terra.Sim.Moods.MoodCause
   LongWalk
   Market
   MarketFar
+  Meat
   NoWork
   Porridge
   Pots
@@ -1426,6 +1464,7 @@ enum Terra.Sim.Work.ErrandKind
   Harvest
   Haul
   Herd
+  Hunt
   Learn
   MakeTool
   Mourn

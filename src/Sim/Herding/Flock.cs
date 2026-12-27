@@ -25,7 +25,7 @@ public sealed record Flock(int Count, Position At, int Fleece, long DrankAt, int
 public static class Flocks
 {
     /// <summary>The sheep of one sheepfold. Their wool dresses about 60 people, because clothes hold two years.</summary>
-    public const int Sheep = 12;
+    public static readonly int Sheep = HerdKinds.Of(HerdType.Sheep).Most;
     public const int WoolOfASheep = 3;
 
     /// <summary>The ticks on good grass for all the wool. It is about two days, so one bad day costs nothing.</summary>

@@ -17,8 +17,8 @@ public sealed class FlockSystem(Ways ways) : ISystem
     private const int Interval = 10;
 
     // In millimetres of one tick. A flock that is behind runs, so it never loses the shepherd.
-    private const int Pace = 190;
-    private const int Run = 300;
+    private static readonly int Pace = HerdKinds.Of(HerdType.Sheep).Pace;
+    private static readonly int Run = HerdKinds.Of(HerdType.Sheep).Run;
     private const int Behind = 5_000;
     private const int FarBehind = 9_000;
 

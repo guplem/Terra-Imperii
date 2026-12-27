@@ -7,6 +7,7 @@ using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
@@ -50,6 +51,7 @@ public static class Supply
         Role.Clay => OfDug(world, city, Good.Clay),
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
+        Role.Hunt => HuntPlan.Level(world, city),
         var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city, type),
         _ => SupplyLevel.Fine,
     };
@@ -58,7 +60,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Clay or Role.Gather or Role.Store => Urgency.None,
+        Role.Stone or Role.Clay or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
