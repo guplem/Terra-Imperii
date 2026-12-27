@@ -41,7 +41,7 @@ public static class BuildingCards
         [
             Needs(texts, kind, copies, missing),
             Build(world, texts, kind, copies, cost),
-            Makes(texts, kind),
+            Makes(world, texts, kind),
             Gives(world, texts, kind),
             Row(texts, CardPart.Work, Work(world, texts, kind)),
             Row(texts, CardPart.Use, Use(world, texts, kind)),
@@ -58,15 +58,20 @@ public static class BuildingCards
 
     /// <summary>The jobs of a building, such as "3 jobs", or null when nobody works there.</summary>
     public static CardItem? Work(World world, Texts texts, BuildingKind kind) =>
-        Shops.Jobs(world, kind, Ownership.FirstCity) is var jobs and > 0 ? new(texts["card.jobs", jobs]) { Sign = CardSign.Person } : null;
+        PlaceParts.IsBench(kind) ? new(texts["card.bench", 1]) { Sign = CardSign.Person }
+        : Shops.Jobs(world, kind, Ownership.FirstCity) is var jobs and > 0 ? new(texts["card.jobs", jobs]) { Sign = CardSign.Person } : null;
 
     /// <summary>
     /// How many people use the building at one time and do not work there, or null. Drinking has no limit, and a home says its
     /// beds.
     /// </summary>
     public static CardItem? Use(World world, Texts texts, BuildingKind kind) =>
-        kind.Role == Role.School ? new(texts["card.pupils", Schools.Seats]) { Sign = CardSign.People }
-        : Pastime(world, kind) is { Places: > 0 } visit ? new(texts["card.visitors", visit.Places - visit.Hosts]) { Sign = CardSign.People }
+        PlaceParts.UsePlaces(world, kind, Ownership.FirstCity) is var places and > 0 ? new(texts[kind.Role == Role.School ? "card.pupils" : "card.visitors", places]) { Sign = CardSign.People } : null;
+
+    /// <summary>What the use gives: knowledge to the city, or joy to the visitor. Null for a building with no such places.</summary>
+    public static CardItem? UseGives(World world, Texts texts, BuildingKind kind) =>
+        kind.Role == Role.School ? new(texts["card.knowledge"]) { Sign = CardSign.Knowledge }
+        : Pastime(world, kind) is { Joy: > 0 and var joy } ? new(texts["card.joy", joy]) { Sign = CardSign.Mood }
         : null;
 
     private static (string Block, string Note) Reasons(World world, Texts texts, Design design, Replacing? change, Amounts missing, CostEstimate cost)
@@ -115,7 +120,7 @@ public static class BuildingCards
     // The price of a road, a canal and a bridge is the one of a single cell.
     private static string Piece(Texts texts) => texts["goods.each-piece", Land.CellSize / 1000];
 
-    private static CardRow? Makes(Texts texts, BuildingKind kind)
+    private static CardRow? Makes(World world, Texts texts, BuildingKind kind)
     {
         CardItem Of(Good good) => new(texts[$"good.{good}"]) { Good = good };
         List<CardItem> made = kind.Role switch
@@ -123,7 +128,7 @@ public static class BuildingCards
             // Each plot gives one sack.
             Role.Farm => [new(texts["card.harvest", texts[$"units.{kind.Gathers}", kind.MostPlots]]) { Good = kind.Gathers }],
             Role.Gather => [.. WildKinds.Goods.Select(Of)],
-            Role.School => [new(texts["card.knowledge"]) { Sign = CardSign.Knowledge }],
+            Role.School => [UseGives(world, texts, kind)!],
             Role.Herd => [.. kind.Recipes.Select(recipe => new CardItem(texts["card.in-spring", texts[$"good.{recipe.Out}"]]) { Good = recipe.Out })],
             _ when kind.Recipes.Count > MostGoods && kind.Recipes.All(recipe => GoodKinds.IsTool(recipe.Out)) => [new(texts["card.tools"]) { Good = kind.Recipes[0].Out }],
             _ => [.. kind.Recipes.Select(recipe => recipe.Out).Append(kind.Gathers).Where(good => good != Good.None).Select(Of)],
@@ -151,9 +156,9 @@ public static class BuildingCards
                 gives.Add(new(texts["card.mood", home.Comfort]) { Sign = CardSign.Mood });
             }
         }
-        if (Pastime(world, kind) is { Joy: > 0 and var joy })
+        if (kind.Role != Role.School && UseGives(world, texts, kind) is { } joy)
         {
-            gives.Add(new(texts["card.joy", joy]) { Sign = CardSign.Mood });
+            gives.Add(joy);
         }
         if (kind.ShelfLimit > 0)
         {

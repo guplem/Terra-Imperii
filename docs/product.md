@@ -122,6 +122,8 @@ A job has a target. The target is a place or another entity. [P]
 - A child belongs to the family of the parents until the wedding. [A] (#353)
 - Not every citizen knows where each thing is. [P]
 - Children grow three times faster than the calendar, so a child is an adult after about three hours at normal speed. An adult follows the calendar. Without this, a player waits nine hours for each new adult. [A]
+- **At a building, a person works or uses it.** Work (Trabajo) is what somebody does for the city, in a place of work, and it gets pay. To build is such a work. Use (Uso) is all else: to visit a temple, to play or to enjoy something. A use can cost coins, a good or nothing, and it can give joy, a good or nothing. All of the game follows these two words, with few systems. [P] (#508)
+- A site has four places of work, and who carries goods there takes none of them. Such a work lasts some hours: people come alone, and each one keeps the own job. The tool bench and a demolition are the same. To learn is a use. To teach, to carry and to practice with weapons are work. Before coins, all people in a market are visitors, also those behind the tables. [A] (#508)
 - Free people visit the market, the temple, the well and friends, and children play near home. After the work, each adult goes out once, except in winter. Then the family sits at its fire. The player can also send them with a right click. In winter, a visitor turns back in time to be home at bedtime. An order also counts at night, but only as long as the person is warm enough for the way back. [A]
 - Work comes first. A visitor on the way turns around for it. Who is already at a stall or prays ends that first, for at most 18 seconds. [A]
 - The joy comes from the visit and not from the building. It lasts three and a half days, so it carries a person over the winter day. A market or a temple that is far from home helps less, and the mood says so. [A]
@@ -277,7 +279,7 @@ A job has a target. The target is a place or another entity. [P]
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough. [A]
-- A lesson uses bread and wood. Children and free adults sit in it. More pupils make it faster and not cheaper. A hungry or cold city gives nothing to the school, and takes back what lies there. A school never stops the growth of the city. [A]
+- A lesson uses bread and wood. Children sit in it, and adults with nothing else to do. More pupils make it faster and not cheaper. A hungry or cold city gives nothing to the school, and takes back what lies there. A school never stops the growth of the city. [A]
 - People hold the knowledge, and pass it to their children and to those who work long in the same trade. When the last one dies, the city forgets the piece after a year, and half of the way stays. A school or a standing building keeps it. The game warns early. [A]
 - A city from an old save knows everything that it already built. A building that stands works and stays, also when its knowledge is gone. [A]
 - Each piece keeps the name of the person who found it, and how. [A]
