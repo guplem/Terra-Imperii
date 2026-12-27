@@ -44,9 +44,7 @@ public static class PersonWords
         }
         if (!Body.IsAdult(citizen, world.Now))
         {
-            // To learn is a use of the school, and not a job.
-            var isPupil = PlaceParts.At(world, entity) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School;
-            return texts[$"job.{(isPupil ? "pupil" : "child")}.{citizen.Sex}"];
+            return ForNow(world, texts, entity) is { Length: > 0 } work ? work : texts[$"job.{ChildKey(world, entity)}.{citizen.Sex}"];
         }
         if (world.Has<Duty>(entity))
         {
@@ -57,6 +55,11 @@ public static class PersonWords
         var words = now.Length > 0 && own.Length > 0 ? texts["job.and-own", now, $"{char.ToLowerInvariant(own[0])}{own[1..]}"] : now + own;
         return words.Length == 0 ? texts[isKeeper ? "job.keeper" : "job.free"] : isKeeper ? texts["job.and-keeper", words] : words;
     }
+
+    // To learn is a use of the school, and older children help to carry.
+    private static string ChildKey(World world, Entity child) =>
+        PlaceParts.At(world, child) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School ? "pupil"
+        : Sim.Money.WageSystem.Of(world, child) is not null ? "child-helper" : "child";
 
     /// <summary>The own job alone, or nothing for a person with no fixed job.</summary>
     public static string Own(World world, Texts texts, Entity person) =>

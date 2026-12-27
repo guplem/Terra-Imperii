@@ -83,6 +83,19 @@ public sealed class PlacePeopleTests
         Assert.Equal(["Work 1 of 1"], Rows(bench));
     }
 
+    // A child of eight years helps to carry and to build. Then "plays near home" would be false.
+    [Fact]
+    public void A_child_who_helps_does_not_read_as_a_child_who_plays()
+    {
+        var (site, store) = (_town.Site(BuildingType.Hut, 30, 30), _town.Building(BuildingType.Store, 10, 10));
+        var child = _town.Settler(29, 28, 9);
+        Assert.Equal("Girl: plays near home", PersonWords.Job(World, English, child.Id));
+        World.Set(child, new Errand(ErrandKind.Build, site.Id));
+        Assert.Equal(("Builder at the hut", "Constructora en la cabaña"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
+        World.Set(child, new Errand(ErrandKind.Haul, store.Id, 0, Good.Wood, 1));
+        Assert.Equal(("Girl: helps the city", "Niña: ayuda a la ciudad"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
+    }
+
     [Fact]
     public void A_face_keeps_its_place_when_others_come_and_go()
     {

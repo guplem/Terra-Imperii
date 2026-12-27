@@ -889,6 +889,8 @@
   "job.builder.Female": "Constructora {0}",
   "job.builder.Male": "Constructor {0}",
   "job.and-own": "{0}. Su puesto: {1}",
+  "job.child-helper.Female": "Niña: ayuda a la ciudad",
+  "job.child-helper.Male": "Niño: ayuda a la ciudad",
   "job.pupil.Female": "Niña: aprende en la escuela",
   "job.pupil.Male": "Niño: aprende en la escuela",
   "people.count": "{0} de {1}",

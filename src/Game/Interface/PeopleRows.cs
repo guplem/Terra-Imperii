@@ -39,7 +39,7 @@ internal sealed partial class SelectionPanel
     {
         var title = Style.Text("", Style.Small, Style.TerracottaDark);
         var count = Style.Text("", Style.Small, Style.SoftInk);
-        var head = Style.Row(Style.Near, TipLayer.For(Style.Row(6, title, count), () => new(RowOf(place, part) is { } row ? $"{row.Title}: {row.Count}" : "", RowOf(place, part)?.Help ?? "")));
+        var head = Style.Row(Style.Near, TipLayer.For(Named(Style.Row(6, title, count), $"Title{part}"), () => new(RowOf(place, part) is { } row ? $"{row.Title}: {row.Count}" : "", RowOf(place, part)?.Help ?? "")));
         if (RowOf(place, part)?.Gives is { } gives)
         {
             head.AddChild(Push());
@@ -102,6 +102,12 @@ internal sealed partial class SelectionPanel
         JobHold HoldHere(Entity person) => World.TryGet<Job>(person, out var job) && job.Workplace == place.Id ? _play.HoldOf(person.Id) : JobHold.None;
 
         Good Brings(Entity person) => part == PeoplePart.Carry || (part == PeoplePart.Work && Storage.IsStore(World, place)) ? CarrierWords.Brings(World, person) : Good.None;
+    }
+
+    private static HBoxContainer Named(HBoxContainer row, string name)
+    {
+        row.Name = name;
+        return row;
     }
 
     private static string NameOf(PeoplePart part) => part switch { PeoplePart.Work => "Worker", PeoplePart.Use => "User", _ => "Carrier" };

@@ -12,8 +12,9 @@ until part:User1 300
 speed 1
 key Space
 shot people-school.png
-move part:PeopleUse
-wait 0.5
+move part:TitleUse
+until part:Tip 3
+shot people-school-tip.png
 key Space
 
 # Visitors of the temple and of the market. Nobody works there before the city has coins.
