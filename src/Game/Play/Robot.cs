@@ -41,9 +41,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private const int FramesOfShot = 12;
 
     private readonly bool _isSteady = Arguments.Value("steady") is not null;
-
-    // `picture off` lasts until `picture on`, and not only until the end of its step.
-    private bool _isDark;
     private readonly bool _isNext = _left is not null;
     private readonly Queue<string> _steps = _left ??= new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
