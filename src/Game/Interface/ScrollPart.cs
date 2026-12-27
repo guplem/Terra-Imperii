@@ -65,6 +65,19 @@ internal sealed partial class ScrollPart : MarginContainer
         }
     }
 
+    /// <summary>Moves the list only as far as this part needs, for example after a new row above it.</summary>
+    public async void Follow(Control part)
+    {
+        for (var frame = 0; frame < 2; frame++)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        if (IsInstanceValid(this) && IsInstanceValid(part) && IsInsideTree())
+        {
+            _scroll.EnsureControlVisible(part);
+        }
+    }
+
     // A list can have nothing that takes the keyboard, and its end must be possible to read without a mouse.
     public override void _UnhandledKeyInput(InputEvent @event)
     {

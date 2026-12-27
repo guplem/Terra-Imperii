@@ -12,7 +12,7 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Saves;
 
 /// <summary>
-/// The page that sets up a game: the lands, a large map with the start of each city, and a row for each city. The rows come
+/// The page that sets up a game: the lands, a large map with the start of each city, and a card for each city. The choices come
 /// from <see cref="GameSetup"/>. Each choice has a value already, so the button "Start" is enough.
 /// </summary>
 internal abstract partial class MenuLayer
@@ -58,15 +58,14 @@ internal abstract partial class MenuLayer
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number, other);
-        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part is not (SetupPart.Map or SetupPart.Land) && (choice.Part != SetupPart.Neighbor || setup.HasNeighborRows)).Select(choice => new SetupRow(setup, choice, Texts, words))];
+        var cities = new CityCards(setup, Texts, words);
+        SetupRow[] ofWorld = [.. setup.Choices.Where(choice => choice.Part == SetupPart.World).Select(choice => new SetupRow(setup, choice, Texts, words))];
         var ofSize = new SetupRow(setup, setup.Choices.Single(choice => choice.Key == GameSetup.Size), Texts, words, () => LandSize.Of(NewLand()).Say(Texts));
-        rows.Add(ofSize);
-        SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
-        // A button for more is there only when a part of the game has a choice for it.
+        // What counts for the whole world is not a part of a city.
         var behind = Style.Quiet(new MarginContainer { Visible = false });
         behind.AddThemeConstantOverride("margin_top", Style.Near);
-        behind.AddChild(Style.Column(Style.Near, [.. Rows(SetupPart.More)]));
+        behind.AddChild(Style.Column(Style.Near, ofWorld));
         StoneButton more = null!;
         ScrollPart choices = null!;
         more = new("setup.more", Texts["setup.more"], () =>
@@ -78,7 +77,7 @@ internal abstract partial class MenuLayer
                 choices.MoveTo(more);
             }
         }, Style.Name, ButtonKind.Quiet)
-        { IsFlush = true, Sign = Sign.More, Visible = Rows(SetupPart.More).Length > 0 };
+        { IsFlush = true, Sign = Sign.More };
         more.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
@@ -88,7 +87,7 @@ internal abstract partial class MenuLayer
         // The way to the right goes to the chosen step, because Enter would take another one.
         void Join()
         {
-            var beside = rows.Except([ofSize]).Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
+            var beside = cities.Holder;
             if (beside.IsInsideTree())
             {
                 cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
@@ -119,29 +118,20 @@ internal abstract partial class MenuLayer
             }
             facts.Show(map.Facts, isKnown);
             map.Refresh();
-            var isFull = map.Room is { } room && room < setup.NeighborCount;
-            foreach (var row in rows.Except(Rows(SetupPart.Neighbor)))
+            cities.Refresh(map.Mine, map.Room);
+            foreach (var row in ofWorld.Append(ofSize))
             {
-                row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
-                    : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
-                row.ShowFlags(setup.NeighborCount, map.Room);
-                if (row.Key is GameSetup.NeighborSkill or GameSetup.NeighborTrait)
-                {
-                    // Nobody lives there, so nobody plans.
-                    row.Show(true, setup.NeighborCount > 0 && map.Room != 0);
-                }
-            }
-
-            // The rows that nobody needs are away. They come and go below the number, so nothing moves under the mouse.
-            foreach (var (place, row) in Rows(SetupPart.Neighbor).Index())
-            {
-                row.Refresh(CityFlag.Of(place));
-                row.Show(place < setup.NeighborCount, map.Room is null || place < map.Room);
+                row.Refresh();
             }
             Join();
         }
         map.Finished += Show;
-        rows.ForEach(row => row.Changed += Show);
+        cities.Changed += Show;
+        cities.Grew += part => choices.Follow(part);
+        foreach (var row in ofWorld.Append(ofSize))
+        {
+            row.Changed += Show;
+        }
         foreach (var (at, card) in cards.Index())
         {
             card.Chosen += () =>
@@ -162,7 +152,7 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), .. Rows(SetupPart.Neighbor), new PartLine(), more, behind]));
+        choices = new ScrollPart(Style.Column(Style.Near, cities, new PartLine(), more, behind));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),

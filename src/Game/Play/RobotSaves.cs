@@ -118,7 +118,10 @@ internal sealed partial class Robot
         "others" => (play.World.All<City>() is { Count: > 0 } cities ? string.Join(',', cities.Select(item => Culture.Of(play.World, item.Entity.Id))) : "none") == key,
         "scale" => $"{GameChoices.Of(play.World)?.Scale}" == key,
         "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
-        "option" => Of<SetupRow>().Any(row => row.Shows(key)),
+        "option" => Of<SetupRow>().Any(row => row.Shows(key)) || Of<CityCards>().Any(cards => cards.Shows(key)),
+
+        // `skills:Easy,Hard`: how well each neighbor plans, in their order.
+        "skills" => string.Join(',', play.World.All<City>().Select(item => play.World.Get<Leadership>(item.Entity).Skill)) == key,
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,
         "menu" => GetTree().Root.FindChildren("*", owned: false).OfType<MenuLayer>().Any(menu => menu.IsOpen) == (number > 0),

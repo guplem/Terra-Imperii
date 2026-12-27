@@ -274,9 +274,11 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 To add a choice:
 
 1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
-2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it is a city or behind "More". The page, the keyboard and the memory of the last game then work.
+2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it stands on a card or behind "More". The page, the keyboard and the memory of the last game then work.
 3. `Play/Words/en.json` and `es.json`: `setup.<key>`, and `setup.<key>.<option>` with `.help` for each option. A test names the missing ones.
 4. `test/play/choose-people.txt`: change it, start, and look at the world.
+
+A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
 ## Add a map of a real place
 
