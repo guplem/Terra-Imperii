@@ -2320,7 +2320,7 @@
   "achievement.OwnBread.done": "Del campo al horno: el pan es de casa.",
   "achievement.AllCrafts": "Todos los oficios",
   "achievement.AllCrafts.help": "Cada tipo de lugar de trabajo tiene gente.",
-  "achievement.AllCrafts.idle": " Aún no trabaja nadie aquí: {0}.",
+  "achievement.AllCrafts.idle": " Falta gente en: {0}.",
   "achievement.AllCrafts.others": "{0} y {1} más",
   "achievement.AllCrafts.progress": "{0} de {1} oficios",
   "achievement.AllCrafts.done": "Tu ciudad conoce todos los oficios.",

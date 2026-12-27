@@ -2320,7 +2320,7 @@
   "achievement.OwnBread.done": "From the field to the oven: the bread is yours.",
   "achievement.AllCrafts": "Every craft",
   "achievement.AllCrafts.help": "Each kind of workplace has a worker.",
-  "achievement.AllCrafts.idle": " Nobody works here yet: {0}.",
+  "achievement.AllCrafts.idle": " Still without a worker: {0}.",
   "achievement.AllCrafts.others": "{0} and {1} more",
   "achievement.AllCrafts.progress": "{0} of {1} workplaces",
   "achievement.AllCrafts.done": "Your city knows every craft.",

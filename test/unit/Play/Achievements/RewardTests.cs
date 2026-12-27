@@ -72,20 +72,20 @@ public sealed class RewardTests
     public void The_page_names_the_workplaces_with_no_worker()
     {
         string Text() => AchievementWords.City(_world, English, Branch.Crafts).Single(line => line.Achievement == Achievement.AllCrafts).Text;
-        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: chopping place, quarry, small field and 9 more.", Text());
+        Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place, quarry, small field and 9 more.", Text());
 
         var types = AchievementKinds.IdleCrafts(_world);
         foreach (var type in types.Except([BuildingType.ChoppingPlace, BuildingType.Mill]))
         {
             Work(type);
         }
-        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: chopping place and mill.", Text());
+        Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place and mill.", Text());
 
         // The city has the later building for the same work, so its own name helps more. A site counts too.
         Building(BuildingType.WoodCamp);
-        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: wood camp and mill.", Text());
+        Assert.Equal("Each kind of workplace has a worker. Still without a worker: wood camp and mill.", Text());
         Work(BuildingType.Mill);
-        Assert.Equal("Each kind of workplace has a worker. Nobody works here yet: wood camp.", Text());
+        Assert.Equal("Each kind of workplace has a worker. Still without a worker: wood camp.", Text());
         Earn(Achievement.AllCrafts);
         Assert.Equal("Each kind of workplace has a worker.", Text());
     }
