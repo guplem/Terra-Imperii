@@ -117,6 +117,22 @@ public class HuntTests
     }
 
     [Fact]
+    public void From_the_click_on_the_ground_to_the_first_meat_are_some_minutes()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Straw, 6), (Good.Stone, 6));
+        Herd(HerdType.Deer, 56, 56);
+        Herd(HerdType.Rabbits, 40, 60);
+        for (var i = 0; i < 6; i++)
+        {
+            _town.Person(30 + i, 30);
+        }
+        _town.Order(new PlaceBuilding(BuildingType.HuntersCamp, 34, 34, 0));
+
+        // Nobody has a spear yet. Ten ticks are a second, so this is less than seven minutes at the normal speed.
+        _town.Until(() => _town.Total(Good.Meat) > 0, 4_000);
+    }
+
+    [Fact]
     public void With_no_spear_the_people_of_a_camp_catch_only_rabbits()
     {
         _town.Building(BuildingType.Store, 20, 20);

@@ -19,7 +19,7 @@ MEAT, FAT = rgb("A64B3A"), rgb("E9CDB0")
 def _pole(t, tip):
     """The hand holds it a little behind the middle, so that it flies with its point ahead."""
     t.bar([(0, 0, -0.78), (0.006, 0, -0.25), (-0.004, 0.004, 0.30), (0, 0, tip)], 0.0155, WOOD, 7)
-    t.rod((0, 0, -0.07), (0, 0, 0.07), 0.0195, DARK, 7)
+    t.rod((0, 0, -0.07), (0, 0, 0.07), 0.0245, DARK, 7)
 
 
 def wood_spear():

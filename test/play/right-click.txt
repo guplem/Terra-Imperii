@@ -60,8 +60,8 @@ look their-house
 move their-house
 wait 0.7
 expect tells:Go_to_the_
-look Road:9
-move Road:9
+look Road:14
+move Road:14
 wait 0.7
 expect tells:Go_to_the_road
 look Store
