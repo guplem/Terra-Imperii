@@ -191,6 +191,7 @@ public static class BuildingCards
             isLarger ? texts["better.field", Times(texts, kind.MostPlots, before.MostPlots)] : null,
             room > 0 ? texts["better.room", room] : null,
             jobs > 0 ? texts["better.jobs", jobs] : null,
+            before.Reach > 0 && kind.Reach > before.Reach ? texts["better.reach", kind.Reach - before.Reach] : null,
             isThrifty ? texts["better.fire", 100 - (before.LogTicks * 100 / kind.LogTicks)] : null,
         ];
         string[] all = [.. more.OfType<string>()];
