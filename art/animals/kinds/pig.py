@@ -19,15 +19,15 @@ from .cattle import _rows, _thick
 from .deer import _mix
 from .sizes import BOAR, PIGLET, SOW
 
-COAT, BACK, BELLY = rgb("6E594A"), rgb("463830"), rgb("8E7762")
-SOW_COAT, SOW_BACK = rgb("7E664F"), rgb("574536")
+COAT, BACK, BELLY = rgb("5B493C"), rgb("382D27"), rgb("77634F")
+SOW_COAT, SOW_BACK = rgb("6A5441"), rgb("46372B")
 LEG, CHEEK, DISC, HOLE = rgb("3C302A"), rgb("9A846C"), rgb("7D5F55"), rgb("2A1E1B")
 YOUNG, YOUNG_BACK, STRIPE = rgb("9A6B42"), rgb("6A4629"), rgb("E9CF9F")
 TUSK, TUFT = rgb("EDE3CB"), rgb("2F2622")
 
 HEAD = [
-    (-0.12, 0.150, 0.090, 0.130), (0.00, 0.270, 0.190, 0.270), (0.16, 0.285, 0.205, 0.320), (0.32, 0.255, 0.188, 0.300), (0.47, 0.210, 0.162, 0.250),
-    (0.63, 0.172, 0.142, 0.196), (0.79, 0.146, 0.130, 0.154), (0.93, 0.138, 0.128, 0.134), (1.00, 0.130, 0.122, 0.122),
+    (-0.12, 0.165, 0.100, 0.145), (0.00, 0.300, 0.210, 0.300), (0.16, 0.320, 0.228, 0.365), (0.32, 0.292, 0.212, 0.352), (0.47, 0.246, 0.190, 0.306),
+    (0.63, 0.205, 0.172, 0.248), (0.79, 0.176, 0.160, 0.198), (0.93, 0.164, 0.154, 0.166), (1.00, 0.154, 0.146, 0.148),
 ]  # fmt: skip
 SHORT_HEAD = [(s, w * 1.12, up * 1.16, low * 1.05) for s, w, up, low in HEAD]
 
@@ -95,12 +95,12 @@ def snout(beast):
     def ring(wide, high, out, at=(0.0, 0.0)):
         return [middle + HEAD_WAY * out * long + side * (at[0] + np.cos(a) * wide) * long + over * (at[1] + np.sin(a) * high) * long for a in 2 * np.pi * np.arange(sides) / sides]
 
-    rings = [ring(0.134, 0.126, -0.060), ring(0.152, 0.142, 0.004), ring(0.143, 0.134, 0.036), ring(0.070, 0.064, 0.043)]
+    rings = [ring(0.158, 0.150, -0.060), ring(0.178, 0.168, 0.004), ring(0.168, 0.158, 0.040), ring(0.082, 0.076, 0.048)]
     beast.skin.loft(rings, head, SKIN, DISC, flip=beast._turned(rings), end=True)
     if beast.level > 1:
         return
     for sign in (1, -1):
-        hole = ring(0.028, 0.039, 0.046, (0.057 * sign, 0.004))
+        hole = ring(0.033, 0.045, 0.051, (0.067 * sign, 0.004))
         if np.dot(np.cross(hole[1] - hole[0], hole[2] - hole[1]), HEAD_WAY) < 0:
             hole.reverse()
         beast.skin.patch(hole, head, FIXED, HOLE)
