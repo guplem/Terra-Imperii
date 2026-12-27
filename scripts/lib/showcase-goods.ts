@@ -35,7 +35,14 @@ export const goods: readonly Item[] = [
       {
         seconds: 5,
         options: [...day, "--play-for=200"],
-        steps: ["picture off", "until doing:Bake 60", "picture on", "view doing:Bake 10 72 46", "wait 5"],
+        steps: [
+          "picture off",
+          "until doing:Bake 60",
+          "wait 2",
+          "picture on",
+          "view doing:Bake 9 36 48",
+          "wait 5",
+        ],
       },
     ],
     video: { seconds: 11, rate: 1500, mostKilobytes: 2100 },

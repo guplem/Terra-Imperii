@@ -56,7 +56,7 @@ export const lives: readonly Item[] = [
     options: harvest,
     steps: farmer,
     clips: [
-      { seconds: 6, options: harvest, steps: [...farmer, "key F", "key Space", "wait 7"] },
+      { seconds: 6, options: harvest, steps: [...farmer, "key F", "key Space", "wait 6.1"] },
       {
         seconds: 4,
         options: harvest,
@@ -82,8 +82,8 @@ export const lives: readonly Item[] = [
     name: "family",
     // The children sleep. The last one comes home, lies down, and the light goes out.
     options: ["--scene=town", "--citizens=100", "--play-for=1086"],
-    steps: ["view ground:65,-7 6 200 58", "wait 14.5"],
-    video: { seconds: 11, rate: 1500, mostKilobytes: 1700 },
+    steps: ["view ground:65,-7.6 6 200 62", "wait 17"],
+    video: { seconds: 13, rate: 1500, mostKilobytes: 2000 },
   },
   {
     ...panels,
@@ -91,7 +91,7 @@ export const lives: readonly Item[] = [
     ...cutter,
     clips: [
       { seconds: 7.6, ...cutter, steps: [...cutter.steps, "wait 2.6"] },
-      { seconds: 6, ...cutter, steps: [...cutter.steps, "until falls 90", "wait 5.6"] },
+      { seconds: 6, ...cutter, steps: [...cutter.steps, "until falls 90", "wait 6.4"] },
     ],
     video: { seconds: 12, rate: 1500, mostKilobytes: 2400 },
   },

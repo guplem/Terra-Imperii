@@ -27,8 +27,7 @@ export const neighbors: readonly Item[] = [
   {
     ...loop,
     name: "neighbor",
-    // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she
-    // stays there and looks at the people. The small window makes the words larger.
+    // The first messenger of the neighbor waits near our store. A click opens the page with the answers. The small window makes the words larger.
     options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1440x810"],
     steps: [
       "speed 40",
@@ -38,16 +37,18 @@ export const neighbors: readonly Item[] = [
       "wait 1",
       "click part:WishClose",
       "move 800,740",
-      "view door:Store 12 0 18",
+      "picture off",
       "until messenger:Greet 120",
-      // An achievement can cover the middle for a moment.
-      "wait 5",
+      "picture on",
+      // Where the messenger stands is not the same in each version, so the camera looks for the person.
+      "view messenger 11 0 20",
+      "wait 4",
       "move messenger",
       "click messenger",
       // Else a ring around the store shows that the mouse is on it.
       "move 800,740",
       "expect part:AnswerWelcome",
-      "wait 9",
+      "wait 8",
     ],
     video: { seconds: 10, rate: 1000, mostKilobytes: 1700 },
     languages: ["en", "es"],
@@ -55,7 +56,7 @@ export const neighbors: readonly Item[] = [
   {
     ...picture,
     name: "deal",
-    // Four logs for stone. The page says before the click what they will answer.
+    // Wood for peace. The page says before the click what they will answer.
     options: ["--scene=hamlet", "--citizens=30", "--play-for=60", "--time=16.5", "--size=1280x720"],
     steps: [
       ...quiet,
@@ -79,7 +80,7 @@ export const neighbors: readonly Item[] = [
       "wait 0.3",
       "click part:GiveWood",
       "wait 0.3",
-      "click part:GetStone",
+      "click part:GetPeace",
       "wait 0.3",
       "move 900,600",
       "wait 6",
@@ -148,7 +149,8 @@ export const neighbors: readonly Item[] = [
       ...quiet,
       "click part:WishClose",
       // The names of the players show the address of this computer when the mouse lies on them.
-      "move 640,690",
+      // The middle of the view is a street, so no ring lies around a house.
+      "move 640,360",
       "view ground:-8,2 30 40 26",
       "wait 4",
       "glide ground:0,0 700 40 65 9",
