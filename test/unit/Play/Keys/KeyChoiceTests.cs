@@ -2,6 +2,7 @@ using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Money;
 using Xunit;
 
 namespace Terra.Play.Tests.Keys;
@@ -18,6 +19,14 @@ public sealed class KeyChoiceTests
         AssertNoneCollide(KeyChoice.Default);
         Assert.All(KeyActions.All, action => Assert.True(KeyNames.IsFree(action.Key), action.Name));
         Assert.All(KeyActions.All, action => Assert.NotEqual(KeyTime.None, action.At));
+    }
+
+    // Its action is away while the switch of the coins is off. When the switch turns on, its key must be free.
+    [Fact]
+    public void The_page_of_the_chest_waits_for_the_coins_and_has_a_free_key()
+    {
+        Assert.Equal(CoinRules.IsOn, KeyActions.All.Contains(KeyActions.Chest));
+        Assert.All(KeyActions.All.Where(action => action != KeyActions.Chest && action.Meets(KeyActions.Chest)), action => Assert.NotEqual(KeyActions.Chest.Key, action.Key));
     }
 
     [Fact]
@@ -58,7 +67,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Of(Command.First), KeyActions.Rotate, KeyActions.Of(BuildingType.Canal)!, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(new Design(BuildingType.Temple, Civilization.Egypt))!], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Of(Command.First), KeyActions.Rotate, KeyActions.Of(BuildingType.Canal)!, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(new Design(BuildingType.BrickHouse, Civilization.Egypt))!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 

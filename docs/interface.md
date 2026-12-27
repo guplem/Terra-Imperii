@@ -27,6 +27,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 - **Each panel of a selection has the same width,** so nothing jumps between two selections. The bottom row stays in its place.
 - **The right corner has only "Build".** It never moves, and its menu opens there.
 - **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest.
+- **A page can have one picture that explains,** such as a chart or the ring of the coins (`RingView`). It is no control: its numbers are counts, and its words are in its tip.
 - **A menu has the same strips** (`ChoiceStrip.cs`): the topic at the left, the choices at the right, one line for each. A sentence about a choice is in its tip.
 - **A page that sets up several cities has a card for each one** (`CityCard.cs`): the head, then its strips. The band and the flag say whose it is, and the card has no box. The arrow in the head opens the rest, and the cross at the right end takes the city away. The button with "+" for one more stands below the last card, and the reason takes its place when nobody else fits.
 - **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.

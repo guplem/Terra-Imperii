@@ -11,6 +11,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -25,7 +26,7 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.Hut, -3, 70_000, 2),
         new PlaceFarm(4, 5, 1, new([new(7, 7), new(8, 7), new(6, 9)])),
         new PlaceRoad(new([new(int.MaxValue, int.MinValue), new(0, 0)])),
-        new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3),
+        new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3), new PlaceBridge(BuildingType.StoneBridge, new(30, 31), 3, Civilization.Rome),
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
@@ -38,7 +39,7 @@ public sealed class DamageTests
         new ChooseEffort(BuildingType.Quarry, Effort.More),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
         new Remember(4, true), new Remember(4, false),
-        new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false),
+        new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false), new ChooseCoins(CoinLever.Tax, 3), new HoldFeast(),
         new FixShelf(5, Good.Stone, 40, 80, true), new AskFor(5, Good.Stone, AskForm.Bring, 10), new StopAsking(5, Good.Stone, true), new StopAsking(5, Good.Spear, false), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
     ];
 
@@ -172,7 +173,7 @@ public sealed class DamageTests
             : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(21) switch
+            guest.Clock!.Give(random.Next(22) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
@@ -194,6 +195,7 @@ public sealed class DamageTests
                 17 => new FixJob(random.Next(3_000), random.Next(2) == 0),
                 18 => new AskFor(random.Next(3_000), Kind<Good>(), Kind<AskForm>(), random.Next(1_100)),
                 19 => new StopAsking(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
+                20 => new ChooseCoins(Kind<CoinLever>(), Number()),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

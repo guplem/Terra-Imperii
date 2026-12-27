@@ -252,6 +252,8 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
+record Terra.Sim.Civilizations.PeopleList
+  _items List Name Terra.Sim.Civilizations.Civilization
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -320,11 +322,13 @@ enum Terra.Sim.Core.Refusal
   NeedsStone
   NoGroundWater
   NoJobs
+  NoOpenMarket
   NoRoom
   NoWay
   NoWayIn
   NobodyCanGo
   None
+  NotEnoughCoins
   NotFertile
   NotKnown
   NotMet
@@ -344,6 +348,7 @@ enum Terra.Sim.Core.Refusal
   TooFarFromTheFarm
   TooHeavyToSwim
   TooLarge
+  TooSoon
   TooSteep
   TooWide
   TooYoung
@@ -994,30 +999,55 @@ record Terra.Sim.Living.Needs
   Sleep Number
   Warmth Number
   Water Number
+record Terra.Sim.Money.Budget
+  Comfort Number
+  First Name Terra.Sim.Money.WorkPart
+  Food Number
+  Fuel Number
+  Pay Number
+  Tax Number
 record Terra.Sim.Money.Chest
+  Budget Thing Terra.Sim.Money.Budget
   City Number
   Coins Number
   Families Number
+  FeastAt Number
   Gone Number
   Number Number
+  Past Thing Terra.Sim.Money.CoinDays
   PaySince Number
   Percent Number
   SaleSince Number
   Shops Number
   ShopsSince Number
+  ShortIn Number
   Struck Number
   Today Thing Terra.Sim.Money.CoinDay
   Yesterday Thing Terra.Sim.Money.CoinDay
 record Terra.Sim.Money.CoinDay
   Built Number
   Carried Number
+  Chest Number
+  Comfort Number
   Due Number
+  Feast Number
   Food Number
   Fuel Number
   Given Number
   Made Number
   Percent Number
+  Purses Number
   Struck Number
+  Tax Number
+record Terra.Sim.Money.CoinDays
+  _items List Thing Terra.Sim.Money.CoinDay
+enum Terra.Sim.Money.CoinLever
+  Comfort
+  First
+  Food
+  Fuel
+  Pay
+  Tax
 record Terra.Sim.Money.NearShops
   Asked Number
   First Number
@@ -1030,11 +1060,19 @@ record Terra.Sim.Money.Purse
   Before Thing Terra.Sim.Money.PurseDay
   Coins Number
   Number Number
+  Past Thing Terra.Sim.Money.PurseDays
   Today Thing Terra.Sim.Money.PurseDay
 record Terra.Sim.Money.PurseDay
+  Comfort Number
   Earned Number
+  Food Number
+  Fuel Number
   Given Number
   Spent Number
+  Tax Number
+  Work Number
+record Terra.Sim.Money.PurseDays
+  _items List Thing Terra.Sim.Money.PurseDay
 record Terra.Sim.Money.Selling
 record Terra.Sim.Money.SitePay
   Paid Number
@@ -1052,6 +1090,11 @@ record Terra.Sim.Money.TillDay
   Cost Number
   Sold Number
   Units Number
+enum Terra.Sim.Money.WorkPart
+  Build
+  Carry
+  Gather
+  None
 record Terra.Sim.Moods.Mood
   IdleSince Number
   LowSince Number
@@ -1060,10 +1103,15 @@ record Terra.Sim.Moods.Mood
 enum Terra.Sim.Moods.MoodCause
   Berries
   Bread
+  CheapGoods
   CityBread
+  CityTax
   Cold
+  DearGoods
   DifferentFoods
+  Feast
   GoodHome
+  GoodPay
   Greens
   Grief
   Homeless
@@ -1071,9 +1119,11 @@ enum Terra.Sim.Moods.MoodCause
   Ill
   LessPay
   LongWalk
+  LowPay
   Market
   MarketFar
   Meat
+  NoTax
   NoWork
   Porridge
   Pots
@@ -1101,6 +1151,8 @@ record Terra.Sim.Notices.Notice
   Until Number
 enum Terra.Sim.Notices.NoticeKind
   Birth
+  ChestFalls
+  ChestFull
   DealAgreed
   DealDone
   DealLapsed
@@ -1172,6 +1224,9 @@ record Terra.Sim.Orders.AssignJob
   Workplace Number
 record Terra.Sim.Orders.CancelSite
   Site Number
+record Terra.Sim.Orders.ChooseCoins
+  Lever Name Terra.Sim.Money.CoinLever
+  Step Number
 record Terra.Sim.Orders.ChooseEffort
   Effort Name Terra.Sim.Work.Effort
   Type Name Terra.Sim.Buildings.BuildingType
@@ -1207,6 +1262,7 @@ record Terra.Sim.Orders.GoFirst
 record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
+record Terra.Sim.Orders.HoldFeast
 record Terra.Sim.Orders.LeaveJob
   Person Number
 record Terra.Sim.Orders.PendingOrder
@@ -1358,7 +1414,9 @@ record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
   Materials Name Terra.Sim.Deposits.Materials
-  Neighbors Thing Terra.Sim.Terrain.NeighborList
+  NeighborSkill Name Terra.Sim.Cities.RivalSkill
+  NeighborTrait Name Terra.Sim.Diplomacy.Trait
+  Neighbors Thing Terra.Sim.Civilizations.PeopleList
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -1386,12 +1444,6 @@ enum Terra.Sim.Terrain.LandScale
   Large
   Small
   VeryLarge
-record Terra.Sim.Terrain.NeighborChoice
-  People Name Terra.Sim.Civilizations.Civilization
-  Skill Name Terra.Sim.Cities.RivalSkill
-  Trait Name Terra.Sim.Diplomacy.Trait
-record Terra.Sim.Terrain.NeighborList
-  _items List Thing Terra.Sim.Terrain.NeighborChoice
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number

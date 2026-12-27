@@ -216,7 +216,24 @@ internal static class SaveSteps
             }
         },
 
-        // 35: each neighbor has its own skill and character. Before, one choice counted for all of them.
+        // 35: the chest got the choices of the player and a memory. The switch of the coins was off in each release, so only
+        // the saves of the tests have a chest.
+        saved =>
+        {
+            foreach (var name in new[] { "Terra.Sim.Money.Chest", "Terra.Sim.Money.CoinDay", "Terra.Sim.Money.Purse", "Terra.Sim.Money.PurseDay" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
+
+        // 36: a floor over the ground says how people make it. All older ones have logs. A city can learn a bridge of others.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs");
+            Add(saved, "Terra.Sim.Orders.PlaceBridge", "Builders", null);
+        },
+
+        // 37: each neighbor has its own skill and character. Before, one choice counted for all of them.
         saved =>
         {
             const string Choices = "Terra.Sim.Terrain.GameChoices";

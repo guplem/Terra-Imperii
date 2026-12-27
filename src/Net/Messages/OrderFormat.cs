@@ -8,6 +8,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -107,7 +108,7 @@ internal static class OrderFormat
                 Cells(to, canal.Cells);
                 break;
             case PlaceBridge bridge:
-                Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn);
+                Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn, Number(bridge.Builders));
                 break;
             case GoOut visit:
                 Start(to, 23, visit.Person, visit.Building);
@@ -150,6 +151,12 @@ internal static class OrderFormat
             case SellHere sell:
                 Start(to, 37, sell.Store, sell.IsOn ? 1 : 0);
                 break;
+            case ChooseCoins choose:
+                Start(to, 38, (int)choose.Lever, choose.Step);
+                break;
+            case HoldFeast:
+                Start(to, 39);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -181,7 +188,7 @@ internal static class OrderFormat
             19 => new EndDuty(from.Int()),
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
             21 => new PlaceCanal(Cells(from)),
-            22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
+            22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int(), People(from)),
             23 => new GoOut(from.Int(), from.Int()),
             24 => new Remember(from.Int(), from.Count(1) == 1),
             25 => new GiveIn(from.Int()),
@@ -197,6 +204,8 @@ internal static class OrderFormat
             35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
             36 => new ChooseKeeper(from.Int(), from.Int()),
             37 => new SellHere(from.Int(), from.Count(1) == 1),
+            38 => new ChooseCoins(Known<CoinLever>(from), from.Int()),
+            39 => new HoldFeast(),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

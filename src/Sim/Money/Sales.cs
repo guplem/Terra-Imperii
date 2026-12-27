@@ -131,24 +131,30 @@ internal static class Sales
     // Two families can share one home and its shelf. Then each person pays the same part, from the purse of the own family.
     private static long Charge(World world, List<Entity> people, Entity place, Good good, int units)
     {
-        var price = (long)CoinRules.Price(good) * units;
+        var city = people.Count == 0 ? Ownership.FirstCity : Ownership.Of(world, people[0]);
+        var price = (long)CoinRules.Price(good, CoinRules.BudgetOf(world, city)) * units;
         if (price <= 0 || people.Count == 0)
         {
             return 0;
         }
-        var (paid, left) = (0L, price);
+        var lever = Levers.Of(good);
+        var (paid, left, usual) = (0L, price, (long)CoinRules.Price(good, Budget.Normal) * units);
         for (var i = 0; i < people.Count; i++)
         {
-            var part = left / (people.Count - i);
-            paid += Purses.Spend(world, people[i], part);
-            left -= part;
+            var (part, normal) = (left / (people.Count - i), usual / (people.Count - i));
+            paid += Purses.Spend(world, people[i], part, normal, lever);
+            (left, usual) = (left - part, usual - normal);
         }
-        CoinRules.Change(world, Ownership.Of(world, people[0]), chest => chest with
+        CoinRules.Change(world, city, chest => chest with
         {
             Coins = chest.Coins + paid,
-            Today = GoodKinds.Of(good).Home == HomeUse.Winter
-                ? chest.Today with { Fuel = chest.Today.Fuel + paid, Given = chest.Today.Given + price - paid }
-                : chest.Today with { Food = chest.Today.Food + paid, Given = chest.Today.Given + price - paid },
+            Today = chest.Today with
+            {
+                Food = chest.Today.Food + (lever == CoinLever.Food ? paid : 0),
+                Fuel = chest.Today.Fuel + (lever == CoinLever.Fuel ? paid : 0),
+                Comfort = chest.Today.Comfort + (lever == CoinLever.Comfort ? paid : 0),
+                Given = chest.Today.Given + price - paid,
+            },
         });
         if (paid > 0 && Shops.Sells(world, place))
         {

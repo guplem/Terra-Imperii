@@ -14,12 +14,6 @@ internal sealed partial class BridgeView : Node3D
 {
     private const float FadeSeconds = 0.6f;
 
-    // The form of the posts in `footbridge.py`: from the middle, over the floor and below it, and how far the foot goes out.
-    private const float Side = 1.09f;
-    private const float Top = 1.1f;
-    private const float Deep = 4.6f;
-    private const float Foot = 0.42f;
-
     // The snow of a thing counts from its origin, and the floor of a bridge must have some.
     private const float Below = 4;
 
@@ -28,6 +22,7 @@ internal sealed partial class BridgeView : Node3D
     private readonly DeckWork _work;
     private readonly bool _isVeiled;
     private readonly DeckMeshes _meshes;
+    private readonly DeckGround? _ground;
     private readonly MeshInstance3D _whole = new() { Visible = false };
     private readonly MeshInstance3D _yard;
     private readonly Vector2 _front;
@@ -62,6 +57,11 @@ internal sealed partial class BridgeView : Node3D
         _front = middle - (_ahead * _work.Length / 2);
         Position = new(middle.X, _land.FloorOf(building, _front.X, _front.Y) - Below, middle.Y);
 
+        if (_work.Style == DeckStyle.Arches)
+        {
+            _ground = new(_work.Length, at => Place(0, at, 0).Y, at => HeightOf(World(0, at)) - Position.Y);
+        }
+
         // The feet of the people keep the ground bare, also a little before the first board.
         Cell[] earth = [.. building.Cells().Where(cell => !Crossings.IsOver(building, cell)), .. Crossings.Mouths(building)];
         _yard = new MeshInstance3D
@@ -79,6 +79,9 @@ internal sealed partial class BridgeView : Node3D
     }
 
     public Building Building { get; }
+
+    /// <summary>From the middle line to the side of its cells.</summary>
+    public float Half => _work.Half;
 
     public bool IsHovered { get; set; }
 
@@ -157,9 +160,17 @@ internal sealed partial class BridgeView : Node3D
     public Vector2 World(float lateral, float along) => _front + (_ahead.Orthogonal() * lateral) + (_ahead * along);
 
     /// <summary>The height for the feet of a builder: on the floor that already lies, or on the ground.</summary>
-    public float StandAt(Vector2 at) => Local(at).Y is var along && along >= 0 && along <= (IsReady || _crew is null ? _work.Length : _crew.FloorTo) + 0.4f
-        ? _land.FloorOf(Building, at.X, at.Y)
-        : _land.HeightAt(at.X, at.Y);
+    public float StandAt(Vector2 at)
+    {
+        var here = Local(at);
+        if (_ground is not null && !IsReady && _crew is not null && Mathf.Abs(here.X) <= _work.Half)
+        {
+            return Place(here.X, here.Y, 0).Y + Position.Y + _ground.Feet(here.X, here.Y);
+        }
+        return here.Y >= 0 && here.Y <= (IsReady || _crew is null ? _work.Length : _crew.FloorTo) + 0.4f ? _land.FloorOf(Building, at.X, at.Y) : HeightOf(at);
+    }
+
+    private float HeightOf(Vector2 at) => _land.HeightAt(at.X, at.Y);
 
     /// <summary>A person comes to work here.</summary>
     /// <param name="person">The number of the person.</param>
@@ -196,7 +207,7 @@ internal sealed partial class BridgeView : Node3D
     {
         get
         {
-            var at = World(-3.2f, 0.4f);
+            var at = World(_work.Store, 0.4f);
             return new(new Basis(Vector3.Up, Mathf.Atan2(_ahead.Y, -_ahead.X)), new(at.X, _land.HeightAt(at.X, at.Y), at.Y));
         }
     }
@@ -208,7 +219,7 @@ internal sealed partial class BridgeView : Node3D
         [World(-wide, -more), World(wide, -more), World(wide, _work.Length + more), World(-wide, _work.Length + more)];
 
     /// <summary>The four corners of the ground below the stack.</summary>
-    public Vector2[] StoreGround => [World(-4.4f, -4.6f), World(-2, -4.6f), World(-2, 2.1f), World(-4.4f, 2.1f)];
+    public Vector2[] StoreGround => [World(_work.Store - 1.2f, -4.6f), World(_work.Store + 1.2f, -4.6f), World(_work.Store + 1.2f, 2.1f), World(_work.Store - 1.2f, 2.1f)];
 
     public override void _Process(double delta)
     {
@@ -259,7 +270,7 @@ internal sealed partial class BridgeView : Node3D
         {
             _crew.Skip(Done);
         }
-        _items = new(_work, _crew, _meshes, at => Place(at.X, at.Z, at.Y)) { Paint = (part, shown) => Paint(part, Mathf.Min(shown, _left)) };
+        _items = new(_work, _crew, _meshes, at => Place(at.X, at.Z, at.Y), _ground) { Paint = (part, shown) => Paint(part, Mathf.Min(shown, _left)) };
         AddChild(_items);
     }
 
@@ -296,13 +307,6 @@ internal sealed partial class BridgeView : Node3D
         Draw(seconds);
     }
 
-    // The height of the ground below a place of the floor.
-    private float Bed(float along)
-    {
-        var (left, right) = (World(-Side - Foot, along), World(Side + Foot, along));
-        return ((_land.HeightAt(left.X, left.Y) + _land.HeightAt(right.X, right.Y)) / 2) - _land.FloorOf(Building, left.X, left.Y);
-    }
-
     private void Draw(float seconds = 0)
     {
         // A ready bridge is one mesh.
@@ -318,6 +322,7 @@ internal sealed partial class BridgeView : Node3D
             _items.Visible = !isWhole || _missing > 0;
             if (!isWhole && _left >= 1)
             {
+                _ground?.Follow(_crew!, seconds);
                 _items.Follow(seconds);
             }
             if (_left < 1)
@@ -336,22 +341,6 @@ internal sealed partial class BridgeView : Node3D
         }
     }
 
-    // The piles that stand in the bed of the river, also while people still hit them.
-    private IEnumerable<(int Side, float Along)> StandingPiles()
-    {
-        foreach (var piece in _work.Pieces.Where(piece => piece.Part == DeckPart.Piles))
-        {
-            for (var side = 0; side < 2; side++)
-            {
-                var pose = Shown >= 1 || _crew is null ? null : _crew.PoseOf(new(DeckPart.Piles, piece.Span, side));
-                if (Shown >= 1 || (pose is { } now && Mathf.Abs(now.Front.Z - now.Tail.Z) < 0.5f))
-                {
-                    yield return ((side * 2) - 1, piece.To);
-                }
-            }
-        }
-    }
-
     private void Paint(MeshInstance3D part, float shown)
     {
         part.Visible = shown > 0;
@@ -359,23 +348,6 @@ internal sealed partial class BridgeView : Node3D
         part.SetInstanceShaderParameter("shown", Mathf.Clamp(shown, 0, 1));
         part.SetInstanceShaderParameter("built", 1000f);
         part.SetInstanceShaderParameter("glow", _glow);
-    }
-
-    // The river makes foam at the piles that stand in it.
-    private void Stir()
-    {
-        List<Vector2> places = [];
-        foreach (var (side, along) in StandingPiles())
-        {
-            var post = World(side * Side, along);
-            var (water, top) = (_land.WaterAt(post.X, post.Y), _land.FloorOf(Building, post.X, post.Y) + Top);
-            var at = World(side * (Side + (Foot * (top - water) / (Top + Deep))), along);
-            if (_land.DepthAt(at.X, at.Y) > 0)
-            {
-                places.Add(at);
-            }
-        }
-        _land.StirAt(this, places);
     }
 
     // From the bridge to this node.
