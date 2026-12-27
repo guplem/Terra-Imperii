@@ -464,6 +464,7 @@
   "doing.fetch-tool": "Va a por su herramienta",
   "doing.return-tool": "Devuelve la herramienta",
   "doing.bring": "Lleva {0} {1}",
+  "doing.own": "{0} para su casa",
   "doing.with-cart": "{0} con el carro",
   "doing.with-cart.Donkey": "{0} con el burro",
   "doing.with-cart.OxCart": "{0} con el carro de bueyes",

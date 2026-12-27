@@ -1,9 +1,11 @@
-# In autumn, the family of a home far from the store cuts a tree for its own fire. The panel says why, and the logs go home.
-# options: --scene=village --citizens=26 --play-for=1195 --size=1280x720 --quality=low
+# In autumn, a family cuts a tree for its own fire. The panel says why, and the logs go home.
+# options: --scene=first --also=Hut,Hut --play-for=1195 --size=1280x720 --quality=low
 wait 1
 speed 4
 catch own-cutter 200
 view selected 14 40 25
+move part:Now
+wait 1
 shot own-cutter.png
 key Escape
 pause off
