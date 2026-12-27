@@ -795,6 +795,7 @@ enum Terra.Sim.Herding.HerdType
   Deer
   Rabbits
   Sheep
+  WildPigs
 record Terra.Sim.Herding.WildHerd
   Animals Number
   Day Number
