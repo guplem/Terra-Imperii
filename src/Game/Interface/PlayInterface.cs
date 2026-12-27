@@ -196,7 +196,7 @@ internal sealed partial class PlayInterface : CanvasLayer
         Hud.PageEnd = pageFoot > height - MessageRoom ? pageEnd : 0;
         // A panel that fades still counts. The message comes down when the panel is gone.
         Hud.Panels = [.. _hand.Plates.Append(_selection).Append(_commands).Where(plate => plate.Visible)
-            .Select(plate => new PanelBox(plate.Position.X, plate.Position.X + plate.Size.X, plate.Position.Y))];
+            .Select(plate => plate is MarblePlate marble ? marble.Whole : plate.GetRect()).Select(box => new PanelBox(box.Position.X, box.End.X, box.Position.Y))];
     }
 
     public override void _ExitTree() => (Hud.Panels, Hud.PageEnd) = ([], 0);

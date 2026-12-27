@@ -3,11 +3,10 @@
 wait 1
 key B
 key Tab
-move button:X
+move part:BuildOven
 until part:Tip 3
 key Tab
-key Tab
-key C
+key E
 expect mode:Placing
 wait 2
 key F

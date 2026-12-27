@@ -74,7 +74,8 @@ internal static class SignArt
             <path fill="{a}" d="M11.8 10.4H17V7.2a.8.8 0 0 1 1.3-.6L23.2 11.4a.8.8 0 0 1 0 1.2L18.3 17.4a.8.8 0 0 1-1.3-.6V13.6H11.8Z"/>
             """,
         [Sign.Lock] = """<path fill="none" stroke="{a}" stroke-width="2.8" d="M7.3 12V8a4.7 4.7 0 0 1 9.4 0v4"/>""" + Chest,
-        [Sign.Unlock] = """<path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" d="M7.3 12V6.4a4.7 4.7 0 0 1 9.4 0v1.2"/>""" + Chest,
+        [Sign.Always] = Anchor,
+        [Sign.NotAlways] = Without("""<path stroke="black" stroke-width="6" d="M1 21 21 1"/>""", Anchor) + """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M3 20.6 20.6 3"/>""",
         [Sign.PutDown] = """
             <path fill="{a}" d="M9 2.6A1.1 1.1 0 0 1 10.1 1.5H13.9A1.1 1.1 0 0 1 15 2.6V8.2H18.2A1 1 0 0 1 18.9 9.9L12.8 16.2A1.1 1.1 0 0 1 11.2 16.2L5.1 9.9A1 1 0 0 1 5.8 8.2H9Z"/><path fill="{b}" d="M10.7 3.2H12.2V13.4L8.2 9.9H10.7Z"/>
             <path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" d="M3 21H21"/>
@@ -168,9 +169,35 @@ internal static class SignArt
             <path fill="{a}" d="M10.5 12H13.5L14.3 22.5H9.7Z"/><path fill="{a}" d="M12 1.2C15 1.2 17.2 3.2 17.4 5.8 20 6.3 21.7 8.3 21.7 10.8 21.7 13.7 19.4 15.9 16.5 15.9H7.5C4.6 15.9 2.3 13.7 2.3 10.8 2.3 8.3 4 6.3 6.6 5.8 6.8 3.2 9 1.2 12 1.2Z"/><path fill="{b}" d="M12.4 3C10 3 8.4 4.7 8.4 7.3 5.7 7.2 4 8.8 4 10.9 4 12.3 4.8 13.4 6 13.9 6.5 10.5 11.8 10.5 11.3 7.3 11.2 5.4 11.5 4 12.4 3Z"/>
             """,
         [Sign.Rock] = """<path fill="{a}" stroke="{a}" stroke-width="1.6" stroke-linejoin="round" d="M1.8 20.5 4.5 11.5 10 5.5 14.2 9.5 17.8 9.8 21.2 13.8 22.2 20.5Z"/><path fill="{b}" d="M3.8 18.8 6 12.3 10 7.9 9 13 11.3 18.8ZM14.6 11.4 17 11.6 15.5 14.3 16.2 18.8H13.6Z"/>""",
+
+        // What a building gives.
+        [Sign.Home] = Move(1.1f, 0, House),
+        [Sign.Store] = """
+            <path fill="{a}" d="M1.6 2.6A1.2 1.2 0 0 1 4.2 2.6V10H19.8V2.6A1.2 1.2 0 0 1 22.4 2.6V21.6A1.2 1.2 0 0 1 19.8 21.6V20.6H4.2V21.6A1.2 1.2 0 0 1 1.6 21.6ZM4.2 12.4V18.2H19.8V12.4Z"/>
+            <path fill="{a}" d="M5.4 4.4H11V10.4H5.4ZM15.4 3.4C17.4 3.4 18.6 5.4 18.6 7.4S17.8 10.4 15.4 10.4 12.2 9.4 12.2 7.4 13.4 3.4 15.4 3.4ZM12.8 13.6H18.6V18.6H12.8Z"/><circle cx="8.4" cy="15.9" r="2.8" fill="{a}"/><path fill="{b}" d="M6.4 5.4H9.4V8.6H6.4ZM13.4 7.6C13.4 5.8 14.2 4.6 15.4 4.5 14.6 5.8 14.4 7.2 14.8 9 13.8 8.8 13.4 8.4 13.4 7.6ZM13.8 14.6H16.8V17.4H13.8Z"/>
+            """,
+        [Sign.Road] = """
+            <path fill="{a}" d="M7.6 1.5H16.4L23.4 22.5H.6Z"/><path fill="{b}" d="M9 3H11.4L11.1 7H7.7ZM7.1 8.8H13.4L13.8 13.6H5.5ZM13.6 15.4H18.9L20.6 20.8H14.1Z"/><path fill="none" stroke="{c}" stroke-width="1.3" d="M6 7.9H18M4.1 14.5H20M12.2 1.5 12 7.9M14.4 7.9 14.8 14.5M9.6 14.5 8.8 22.5"/>
+            """,
+        [Sign.Bridge] = """
+            <path fill="{a}" d="M.8 9.6C6 4.4 18 4.4 23.2 9.6V19.4H18.7A6.7 6.7 0 0 0 5.3 19.4H.8Z"/><path fill="{b}" d="M2.4 10.4C7 6.6 14 6.2 18.6 8.4 11 7.8 6.4 9.6 3.6 13.6 3 14.6 2.6 15.8 2.4 17.6Z"/><path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" d="M7.2 22.4H10.4M13.6 22.4H16.8"/>
+            """,
+        [Sign.Canal] = """
+            <path fill="none" stroke="{a}" stroke-width="12" d="M6.5 24C6.5 13 17.5 13 17.5 0"/><path fill="none" stroke="{b}" stroke-width="7" d="M6.5 24C6.5 13 17.5 13 17.5 0"/>
+            <path fill="none" stroke="{c}" stroke-width="1.6" stroke-linecap="round" d="M15.6 5.2C16.6 4.2 17.4 6.2 18.8 5M10.4 12.6C11.4 11.6 12.2 13.6 13.6 12.4M5 19.6C6 18.6 6.8 20.6 8.2 19.4"/>
+            """,
+        [Sign.Animals] = """
+            <g fill="{a}"><ellipse cx="6.9" cy="5.6" rx="2.5" ry="5.6" transform="rotate(-24 6.9 5.6)"/><ellipse cx="17.1" cy="5.6" rx="2.5" ry="5.6" transform="rotate(24 17.1 5.6)"/><path d="M12 6.6C16 6.6 17.8 9.2 17.2 12.8L16.2 18.4C15.6 21.6 14.2 23.2 12 23.2S8.4 21.6 7.8 18.4L6.8 12.8C6.2 9.2 8 6.6 12 6.6Z"/></g>
+            <g fill="{b}"><ellipse cx="6.7" cy="5.4" rx="1" ry="3.6" transform="rotate(-24 6.7 5.4)"/><ellipse cx="17.3" cy="5.4" rx="1" ry="3.6" transform="rotate(24 17.3 5.4)"/><ellipse cx="12" cy="19.4" rx="2.9" ry="2.4"/></g><g fill="{c}"><circle cx="9.3" cy="12.4" r="1.2"/><circle cx="14.7" cy="12.4" r="1.2"/></g>
+            """,
+
         [Sign.Pin] = """<path stroke="{a}" stroke-width="2" stroke-linecap="round" d="M12 14V22.5"/><path fill="{a}" d="M8 1.5H16A1.2 1.2 0 0 1 16 5H15.3L15.8 9.6C17.9 10.7 19.3 12.4 19.6 14.5A.9.9 0 0 1 18.7 15.5H5.3A.9.9 0 0 1 4.4 14.5C4.7 12.4 6.1 10.7 8.2 9.6L8.7 5H8A1.2 1.2 0 0 1 8 1.5Z"/><path fill="{b}" d="M10.3 5H12L11.7 13.7H6.7C7.3 12.3 8.3 11.3 9.8 10.7Z"/>""",
     };
 
+    private const string Anchor = """
+        <circle cx="12" cy="4" r="2.6" fill="none" stroke="{a}" stroke-width="2.2"/><path fill="none" stroke="{a}" stroke-width="3" stroke-linecap="round" d="M12 7V20.5M7.4 10.2H16.6"/>
+        <path fill="none" stroke="{a}" stroke-width="3" d="M3.7 14.5C4.4 19 7.6 21 12 21S19.6 19 20.3 14.5"/><path fill="{a}" d="M3.3 11 7.4 16.4 .8 17.2ZM20.7 11 23.2 17.2 16.6 16.4Z"/><path stroke="{b}" stroke-width="1.1" stroke-linecap="round" d="M11.6 8.2V18.6"/>
+        """;
     private const string Dark = "{a}";
     private const string Light = "{b}";
     private const string Chest = """<rect x="3.6" y="10.6" width="16.8" height="11.8" rx="2" fill="{a}"/><path fill="{b}" d="M5.3 12.9A.7.7 0 0 1 6 12.2H18A.7.7 0 0 1 18.7 12.9V15H5.3Z"/><circle cx="12" cy="16.6" r="1.7" fill="{c}"/><path stroke="{c}" stroke-width="1.5" d="M12 16.5V20"/>""";

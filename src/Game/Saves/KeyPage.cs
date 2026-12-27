@@ -37,14 +37,14 @@ internal abstract partial class MenuLayer
         foreach (var action in KeyActions.All.Where(action => action.Group == _keyGroup && IsShown(action)))
         {
             var key = action == waiting ? Texts["keys.press"] : Texts.KeyOf(action);
-            rows.AddChild(new KeyRow(action, Texts[action.Words], key, action == waiting, width, () => Go(() => ShowKeys(action))));
+            rows.AddChild(new KeyRow(action, KeyActions.WordsOf(Texts, action), key, action == waiting, width, () => Go(() => ShowKeys(action))));
         }
         var back = Choice("keys.all-back", BringBack, Style.Name);
         (back.Disabled, back.Why) = (Keyboard.Choice.IsDefault, Texts["keys.are-back"]);
         SettingsPage("menu.keys",
         [
             groups,
-            Style.Sentence(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", Texts[waiting.Words]], SettingsWidth, Style.Body, waiting is null ? Style.SoftInk : Style.TerracottaDark),
+            Style.Sentence(waiting is null ? Texts["keys.help"] : Texts["keys.waiting", KeyActions.WordsOf(Texts, waiting)], SettingsWidth, Style.Body, waiting is null ? Style.SoftInk : Style.TerracottaDark),
             rows,
             Help("keys.fixed"),
         ], back);
@@ -100,7 +100,7 @@ internal abstract partial class MenuLayer
     private void AskSwap(KeyAction action, string name, KeySwap swap)
     {
         _asked = action;
-        string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Where(IsShown).Select(item => Texts[item.Words]));
+        string Names(IEnumerable<KeyAction> actions) => string.Join(", ", actions.Where(IsShown).Select(item => KeyActions.WordsOf(Texts, item)));
         Label Line(string text, Color? color = null) => Style.Paragraph(text, PageWidth, Style.Lead, color);
         var (key, old) = (Texts.NameOf(name), Texts.KeyOf(action));
         Page(

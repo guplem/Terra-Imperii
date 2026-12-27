@@ -82,9 +82,9 @@ internal sealed partial class PointerWords : Control
         {
             _plate.ResetSize();
             var place = Style.Inside(_controls.Mouse + new Vector2(26, 24), _plate.Size, Size);
-            if (Menu is { IsOpen: true } menu && new Rect2(place, _plate.Size).Intersects(menu.GetRect().Grow(6)))
+            if (Menu is { IsOpen: true } menu && new Rect2(place, _plate.Size).Intersects(menu.Whole.Grow(6)))
             {
-                place = Style.Inside(new(Mathf.Min(place.X, menu.Position.X - _plate.Size.X - 8), place.Y), _plate.Size, Size);
+                place = Style.Inside(new(Mathf.Min(place.X, menu.Whole.Position.X - _plate.Size.X - 8), place.Y), _plate.Size, Size);
 
                 // Beside a mouse that is near the menu there is no room, so the plate stands above it.
                 place.Y = new Rect2(place, _plate.Size).HasPoint(_controls.Mouse) ? Mathf.Max(8, _controls.Mouse.Y - _plate.Size.Y - 18) : place.Y;

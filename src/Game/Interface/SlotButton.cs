@@ -111,8 +111,8 @@ internal sealed partial class SlotButton : Control, IKeyButton
         }
     }
 
-    /// <summary>The city does not know this yet. The picture is pale and has a scroll, but a click still tells the way.</summary>
-    public bool IsUnknown
+    /// <summary>The city cannot build it yet. The picture is pale, but a click still tells the way.</summary>
+    public bool IsPale
     {
         get;
         set
@@ -120,42 +120,6 @@ internal sealed partial class SlotButton : Control, IKeyButton
             if (field != value)
             {
                 field = value;
-                if (value)
-                {
-                    var scroll = Style.Quiet(new Glyph(Sign.Knowledge, Size.X * 0.34f, Style.TerracottaDark) { Name = "Scroll", Position = new(5, 5) });
-                    AddChild(scroll);
-                }
-                else
-                {
-                    GetNodeOrNull("Scroll")?.QueueFree();
-                }
-                QueueRedraw();
-            }
-        }
-    }
-
-    /// <summary>The material that the city never had, or null. The picture is pale and has this material on its corner.</summary>
-    public Texture2D? Lacks
-    {
-        get;
-        set
-        {
-            if (field != value)
-            {
-                field = value;
-                GetNodeOrNull("Lacks")?.Free();
-                if (value is not null)
-                {
-                    AddChild(Style.Quiet(new TextureRect
-                    {
-                        Name = "Lacks",
-                        Texture = value,
-                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                        Position = new(3, 3),
-                        Size = Vector2.One * Size.X * 0.42f,
-                    }));
-                }
                 QueueRedraw();
             }
         }
@@ -221,7 +185,7 @@ internal sealed partial class SlotButton : Control, IKeyButton
         if (_picture != null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown || Lacks is not null ? 0.38f : 1));
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsPale ? 0.38f : 1));
         }
         if (_key.Length > 0)
         {

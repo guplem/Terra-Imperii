@@ -57,7 +57,7 @@ internal sealed partial class CardRows : Container
         }
     }
 
-    private static Sign SignOf(CardSign sign) => sign switch
+    internal static Sign SignOf(CardSign sign) => sign switch
     {
         CardSign.Hammer => Sign.Build,
         CardSign.Coin => Sign.Coin,
@@ -66,6 +66,11 @@ internal sealed partial class CardRows : Container
         CardSign.Bed => Sign.Bed,
         CardSign.Mood => Sign.Happy,
         CardSign.Knowledge => Sign.Knowledge,
+        CardSign.Store => Sign.Store,
+        CardSign.Road => Sign.Road,
+        CardSign.Bridge => Sign.Bridge,
+        CardSign.Canal => Sign.Canal,
+        CardSign.Animals => Sign.Animals,
         _ => Sign.None,
     };
 

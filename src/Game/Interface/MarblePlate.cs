@@ -57,6 +57,9 @@ internal partial class MarblePlate : PanelContainer
     /// <summary>It is the menu of buildings, so the words about a button stand right above it and are as wide as it is.</summary>
     public bool HasWideTips { get; set; }
 
+    /// <summary>Its place on the screen with all that stands out at its side.</summary>
+    public virtual Rect2 Whole => GetRect();
+
     /// <summary>A page of a menu lies higher over the world than a panel, and it has more room at its edge.</summary>
     public bool IsPage
     {

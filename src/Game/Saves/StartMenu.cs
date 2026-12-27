@@ -49,7 +49,7 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
         version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize, 14);
         Root.MoveChild(version, 0);
         Go(ShowFirst);
-        Say(Together.TakeLastWords());
+        Say(Together.TakeLastWords() is { Length: > 0 } last ? last : Keyboard.TakeLost());
     }
 
     public override void _Process(double delta)

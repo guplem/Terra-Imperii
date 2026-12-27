@@ -19,11 +19,14 @@ internal enum Sign
     GiveWork,
     LeaveJob,
 
-    /// <summary>A closed lock: the person stays in this job.</summary>
-    Lock,
+    /// <summary>An anchor: the person stays in this job, or the people always make this good.</summary>
+    Always,
 
-    /// <summary>An open lock.</summary>
-    Unlock,
+    /// <summary>The anchor with a cut: the person can change the job.</summary>
+    NotAlways,
+
+    /// <summary>A closed lock: this is not possible yet.</summary>
+    Lock,
     PutDown,
     ShowWorkers,
     BuildAnother,
@@ -82,6 +85,16 @@ internal enum Sign
     Fields,
     Woods,
     Rock,
+
+    /// <summary>What a building gives, when it makes no good: room, or a way for people, water or animals.</summary>
+    Store,
+    Road,
+    Bridge,
+    Canal,
+    Animals,
+
+    /// <summary>A house alone: the buildings that each city needs first.</summary>
+    Home,
 
     /// <summary>Two feet: people only go there.</summary>
     Feet,

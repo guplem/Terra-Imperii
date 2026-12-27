@@ -49,6 +49,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         play.HasGoals = !start.Header.Hints.EndsWith('-');
         play.Wishes = new(start.Header.Wish);
         play.Pins = new(start.Header.Pins);
+        play.Menu.Saved = start.Header.MenuStage;
         if (start is { Turns: null, Header.Speed: 0 })
         {
             play.PausedWords = "saves.paused";
@@ -201,6 +202,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
         Wins = rewards.Wins,
         Wish = play.Wishes.State,
         Pins = play.Pins.State,
+        MenuStage = play.Menu.Saved,
         Speed = HeldSpeed ?? (play.Clock.IsPaused ? 0 : play.Clock.Speed),
     };
 

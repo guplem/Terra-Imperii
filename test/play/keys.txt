@@ -9,7 +9,9 @@ key H
 wait 1.5
 expect hint:1
 key B
-key A
+key Tab
+key Tab
+key Q
 click place:ChoppingPlace:-14,10
 until site:ChoppingPlace 3
 until idle:1 60

@@ -162,7 +162,7 @@ internal sealed partial class AskTable : VBoxContainer
         // The hammer is work, and the two feet are a walk.
         parts.AddChild(KindOf(row.IsBring));
         parts.AddChild(TopBar.Picture(_studio.Of(row.Good), PictureSide));
-        var meter = new Meter(row.Form == AskForm.Always ? new Glyph(Interface.Sign.Lock, 13, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null);
+        var meter = new Meter(row.Form == AskForm.Always ? new Glyph(Interface.Sign.Always, 13, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null);
         _meters.Add(meter);
         parts.AddChild(meter);
         head.CustomMinimumSize = new(width, 0);

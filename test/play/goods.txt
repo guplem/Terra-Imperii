@@ -20,15 +20,15 @@ click Hut
 expect part:GoodBread
 key Esc
 look place:Bakery:30,40
-# The bakery is on the third page.
+# The bakery is a food of the town.
 key B
+key T
 key Tab
-key Tab
-move button:X
+move button:S
 wait 1
 expect part:Tip
 expect part:GoodStone
-key X
+key S
 move place:Bakery:30,40
 wait 0.5
 expect part:GoodStone

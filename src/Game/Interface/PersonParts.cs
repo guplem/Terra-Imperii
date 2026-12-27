@@ -66,7 +66,7 @@ internal sealed partial class SelectionPanel
         return Titled("hands.title", slots);
     }
 
-    // The picture of the workplace leads there. A flag says that the player chose it, and a lock that it never changes.
+    // The picture of the workplace leads there. A flag says that the player chose it, and an anchor that it never changes.
     private VBoxContainer Work(int id)
     {
         var entity = new Entity(id);
@@ -98,10 +98,10 @@ internal sealed partial class SelectionPanel
         return Titled("work.title", place);
     }
 
-    // Beside the title: who chose the work, and the lock. One click fixes the person in it, or opens it again.
+    // Beside the title: who chose the work, and the anchor. One click fixes the person in it, or lets it go again.
     private HBoxContainer Chosen(int id)
     {
-        var sign = new Glyph(Sign.Unlock, LockSize);
+        var sign = new Glyph(Sign.NotAlways, LockSize);
         var lockButton = new SlotButton(LockSize + 4, "", () => _play.TurnLock(id))
         {
             Name = "Lock",
@@ -119,7 +119,7 @@ internal sealed partial class SelectionPanel
             var hold = _play.HoldOf(id);
             row.Visible = hold != JobHold.None;
             words.Text = hold == JobHold.None ? "" : Texts[$"work.{hold}"];
-            (sign.Sign, sign.Color) = hold == JobHold.Fixed ? (Sign.Lock, Style.TerracottaDark) : (Sign.Unlock, Style.SoftInk);
+            (sign.Sign, sign.Color) = hold == JobHold.Fixed ? (Sign.Always, Style.TerracottaDark) : (Sign.NotAlways, Style.SoftInk);
         });
         return row;
     }

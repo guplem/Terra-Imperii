@@ -19,6 +19,10 @@ until ready:School 200
 until knows:Weights 280
 speed 1
 key B
+key T
+key Tab
+key Tab
+key Tab
 key Tab
 key Tab
 key E

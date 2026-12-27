@@ -8,11 +8,16 @@ namespace Terra.Game.Interface;
 /// <param name="Name">The name for a robot game.</param>
 /// <param name="Tip">What the choice does.</param>
 /// <param name="Picture">A small picture before the word, such as a flag.</param>
-internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? Tip = null, Control? Picture = null);
+internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? Tip = null, Control? Picture = null)
+{
+    /// <summary>It is not possible yet: it has a lock and takes no click, and its tip says what is missing.</summary>
+    public bool IsLocked { get; init; }
+}
 
 /// <summary>One of a few, on one strip. The chosen one is gold. A choice with more than five steps is a list instead.</summary>
 internal sealed partial class Steps : PanelContainer
 {
+    private const float LockSide = 13;
     private readonly HBoxContainer _row = Style.Row(0);
 
     public Steps()
@@ -35,7 +40,9 @@ internal sealed partial class Steps : PanelContainer
         for (var i = 0; i < steps.Count; i++)
         {
             var step = steps[i];
-            var tab = new PageTab(step.Text, i == chosen, step.Press, picture: step.Picture) { Name = step.Name };
+            var tab = step.IsLocked
+                ? new PageTab(step.Text, false, () => { }, picture: new Glyph(Sign.Lock, LockSide, Style.SoftInk)) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f), MouseDefaultCursorShape = CursorShape.Arrow }
+                : new PageTab(step.Text, i == chosen, step.Press, picture: step.Picture) { Name = step.Name };
             _row.AddChild(step.Tip is { } tip ? TipLayer.For(tab, tip) : tab);
         }
     }

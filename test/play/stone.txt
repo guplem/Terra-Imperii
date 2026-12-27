@@ -1,7 +1,8 @@
 # From the menu to a quarry on the far stone, with the guide.
 key B
 key Tab
-key S
+key Tab
+key W
 expect mode:Placing
 wait 2
 key F
@@ -18,6 +19,7 @@ expect mode:Normal
 key H
 wait 1
 key B
-key D
+key Tab
+key Q
 key Esc
 expect mode:Normal

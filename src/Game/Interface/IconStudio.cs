@@ -81,10 +81,12 @@ internal sealed partial class IconStudio : Node
     public Texture2D Of(Good good) => Of(good, CityLook.Civilization);
 
     /// <summary>A good of a people. Two peoples with the same look share the photo.</summary>
-    public Texture2D Of(Good good, Civilization people)
+    public Texture2D Of(Good good, Civilization people) => Photo(good, people, isAsked: true);
+
+    private ImageTexture Photo(Good good, Civilization people, bool isAsked)
     {
         var look = GoodLooks.Of(good, people);
-        return Photo(look, SignShape.Good, _things, () => true, () => _things.Sit(HeapOf(look), look.Tilt));
+        return Photo(look, SignShape.Good, _things, () => true, () => _things.Sit(HeapOf(look), look.Tilt), isAsked);
     }
 
     /// <summary>A basket for all food, because no single food is in each city.</summary>
@@ -130,6 +132,15 @@ internal sealed partial class IconStudio : Node
         foreach (var design in designs)
         {
             Photo(design.Type, design.People ?? CityLook.Civilization, isAsked: false);
+        }
+    }
+
+    /// <summary>The same for the goods on the buttons of the menu.</summary>
+    public void Prepare(IEnumerable<Good> goods)
+    {
+        foreach (var good in goods)
+        {
+            Photo(good, CityLook.Civilization, isAsked: false);
         }
     }
 
