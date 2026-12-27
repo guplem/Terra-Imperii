@@ -81,16 +81,17 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
         return new(wide, high, Land.CellSize / 1000f, Land.CellSize / 2000f, shades);
     }
 
-    // The same distance and the same herds as in the words at the pointer. Nearer to them it is a little better.
+    // A straight line on this side of the water is enough for a picture. The words at the pointer know the true way. Nearer to the
+    // herds it is a little better.
     private static GiftPicture Game(World world)
     {
         var land = world.All<Land>()[0].Component;
         var (wide, high) = ((land.Columns + Block - 1) / Block, (land.Rows + Block - 1) / Block);
         const int size = Block * Land.CellSize / 1000;
-        var borders = new Territory();
+        var (borders, ways) = (new Territory(), new Ways());
         var herds = HuntWords.Known(world).Where(herd => herd.Spare > 0 && HuntWords.IsFree(world, borders, herd)).ToArray();
         var shades = new byte[wide * high];
-        Parallel.For(0, high, r =>
+        for (var r = 0; r < high; r++)
         {
             for (var c = 0; c < wide; c++)
             {
@@ -104,14 +105,14 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
                     long dx = herd.Home.X - middle.Center.X;
                     long dz = herd.Home.Z - middle.Center.Z;
                     var near = ((long)HuntRules.Near * HuntRules.Near) - (dx * dx) - (dz * dz);
-                    if (near >= 0)
+                    if (near >= 0 && ways.CanReach(world, middle, Cell.Of(herd.Home)))
                     {
                         var least = HuntWords.IsLarge(herd) ? Good : Fair;
                         shades[(r * wide) + c] = (byte)Math.Max(shades[(r * wide) + c], least + (near * (Good - Fair - 1) / ((long)HuntRules.Near * HuntRules.Near)));
                     }
                 }
             }
-        });
+        }
         return new(wide, high, size, size / 2f, shades);
     }
 

@@ -10,7 +10,7 @@ from .thing import Thing
 
 WOOD, DARK, PALE = rgb("A67548"), rgb("6B472D"), rgb("CFA268")
 FLINT, FLINT_EDGE, CORD = rgb("8F887C"), rgb("C9C3B4"), rgb("D9C08A")
-HAIR, BELLY, TAIL = rgb("A9713F"), rgb("D8B88C"), rgb("F2E8D6")
+HAIR, BELLY, TAIL, BACK = rgb("A9713F"), rgb("D8B88C"), rgb("F2E8D6"), rgb("8E5B31")
 GRAY, SOFT = rgb("94785C"), rgb("CDB99C")
 MEAT, FAT = rgb("A64B3A"), rgb("E9CDB0")
 
@@ -35,7 +35,7 @@ def stone_spear():
     _pole(t, 0.84)
     for i in range(3):
         z = 0.755 + i * 0.033
-        t.rod((0, 0, z - 0.012), (0, 0, z + 0.012), 0.0235, CORD if i % 2 else DARK, 7)
+        t.rod((0, 0, z - 0.012), (0, 0, z + 0.012), 0.0275, CORD if i % 2 else DARK, 7)
     leaf = [(0.80, 0.014, 0.010), (0.87, 0.040, 0.013), (0.93, 0.034, 0.010), (1.05, 0.003, 0.003)]
     t.loft([[(-d, 0, z), (0, -w, z), (d, 0, z), (0, w, z)] for z, w, d in leaf], lambda r, i: FLINT_EDGE if (r + i) % 2 else FLINT, flat=True, start=True, end=True)
     return t.skin
@@ -48,9 +48,9 @@ def _leg(t, points, size, color):
 def deer():
     """Over the right shoulder: the head and the front legs hang before the breast, and the back legs behind."""
     t = Thing("Load")
-    path = [(0.02, -0.40, -0.16), (0.0, -0.27, 0.05), (0.0, -0.08, 0.135), (0.0, 0.12, 0.135), (0.0, 0.32, 0.06), (0.0, 0.42, -0.09)]
-    sizes = [(0.085, 0.10), (0.125, 0.135), (0.125, 0.135), (0.120, 0.125), (0.130, 0.135), (0.075, 0.085)]
-    t.bar(path, sizes, lambda r, i: BELLY if i in (3, 4) else HAIR, 9, up=(1, 0, 0))
+    path = [(0.02, -0.41, -0.15), (0.01, -0.36, -0.04), (0.0, -0.26, 0.07), (0.0, -0.13, 0.135), (0.0, 0.02, 0.155), (0.0, 0.17, 0.130), (0.0, 0.30, 0.065), (0.0, 0.39, -0.03), (0.0, 0.425, -0.12)]
+    sizes = [0.080, 0.112, 0.132, 0.136, 0.130, 0.128, 0.138, 0.112, 0.060]
+    t.bar(path, sizes, lambda r, i: BELLY if i in (5, 6, 7) else BACK if i in (11, 0, 1) else HAIR, 12, up=(1, 0, 0))
     # The neck and the head hang down.
     t.bar([(0.01, -0.38, -0.10), (0.015, -0.435, -0.25), (0.02, -0.445, -0.37)], [0.062, 0.050, 0.046], HAIR, 7)
     t.skin.ball((0.02, -0.455, -0.46), np.array((0.048, 0.052, 0.105)), t.bone, FIXED, HAIR, sides=8, rows=5)

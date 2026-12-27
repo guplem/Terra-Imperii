@@ -16,6 +16,9 @@ internal sealed class OpenLand
     private const int Yard = 9_000;
 
     private readonly List<Position> _houses = [];
+
+    /// <summary>Some cells of each field.</summary>
+    private readonly List<Position[]> _fields = [];
     private World _world = null!;
     private Land _land = null!;
     private (long Buildings, long Fields) _seen;
@@ -31,6 +34,7 @@ internal sealed class OpenLand
         }
         (_world, _land, _seen) = (world, Placement.TheLand(world), now);
         _houses.Clear();
+        _fields.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
             // A road closes no way, but nobody walks through a ditch.
@@ -40,10 +44,7 @@ internal sealed class OpenLand
             }
             if (world.TryGet<Field>(entity, out var field))
             {
-                for (var i = 0; i < field.Cells.Count; i += 4)
-                {
-                    _houses.Add(field.Cells[i].Center);
-                }
+                _fields.Add([.. field.Cells.Where((_, i) => i % 4 == 0).Select(cell => cell.Center)]);
             }
         }
         return this;
@@ -67,14 +68,26 @@ internal sealed class OpenLand
         }
         foreach (var house in _houses)
         {
-            // Who built beside the herd did not catch it: it may always go farther from the house.
-            if (IsNearLine(house, from, to) && !(Reach.Near(house, from, Yard) && Herds.Apart(house, to) > Herds.Apart(house, from) && !Reach.Near(house, to, Yard)))
+            // Who built beside the herd did not catch it: it may always walk away from the house.
+            if (IsNearLine(house, from, to) && !(Reach.Near(house, from, Yard) && !Reach.Near(house, to, Yard) && LeadsAway(house, from, to)))
+            {
+                return false;
+            }
+        }
+        foreach (var field in _fields)
+        {
+            // Who stands in a new field may leave it on each way.
+            var isInside = field.Any(cell => Reach.Near(cell, from, Yard));
+            if (field.Any(cell => isInside ? Reach.Near(cell, to, Yard) : IsNearLine(cell, from, to)))
             {
                 return false;
             }
         }
         return true;
     }
+
+    private static bool LeadsAway(Position house, Position from, Position to) =>
+        (((long)to.X - from.X) * (from.X - house.X)) + (((long)to.Z - from.Z) * (from.Z - house.Z)) >= 0;
 
     /// <summary>Dry grass that is flat enough.</summary>
     public bool IsGrass(Position at)
@@ -94,7 +107,7 @@ internal sealed class OpenLand
                 return false;
             }
         }
-        return true;
+        return !_fields.Any(field => field.Any(cell => Reach.Near(cell, at, distance)));
     }
 
     /// <summary>No tree stands so near. A herd of deer wants some room between the trunks.</summary>
@@ -118,7 +131,7 @@ internal sealed class OpenLand
             return false;
         }
         var along = Math.Clamp((((long)house.X - from.X) * (to.X - from.X)) + (((long)house.Z - from.Z) * (to.Z - from.Z)), 0, length) * 1_000 / length;
-var (x, z) = (house.X - from.X - ((to.X - from.X) * along / 1_000), house.Z - from.Z - ((to.Z - from.Z) * along / 1_000));
+        var (x, z) = (house.X - from.X - ((to.X - from.X) * along / 1_000), house.Z - from.Z - ((to.Z - from.Z) * along / 1_000));
         return (x * x) + (z * z) <= (long)Yard * Yard;
     }
 }

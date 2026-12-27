@@ -122,7 +122,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
     private Building? NearGame(BuildingType type)
     {
         Cell[] game = [.. world.All<WildHerd>().Select(item => item.Component)
-            .Where(herd => Herds.Knows(world, city, herd) && Cell.Of(herd.Home) is var home && Apart(home, _middle) <= HuntPlan.Farthest / CostMap.Flat && IsFree(home))
+            .Where(herd => Herds.Knows(world, city, herd) && Cell.Of(herd.Home) is var home && Apart(home, _middle) <= HuntRules.FarthestWay / CostMap.Flat && IsFree(home))
             .Select(herd => Cell.Of(herd.Home))];
         return game.Length == 0 ? null : Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + (2 * game.Min(home => Apart(place.Entrance, home))) + Row(place));
     }

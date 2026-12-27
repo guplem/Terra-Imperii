@@ -57,43 +57,32 @@ public static class Shots
         return by != 0 && (world.Has<Controlled>(new(by)) || (world.TryGet<Errand>(new(by), out var errand) && errand.Kind == ErrandKind.Hunt));
     }
 
-    /// <summary>What this hunter can fetch now from the last throw, or null. The spear goes first.</summary>
+    /// <summary>What this hunter can fetch now from the last throws, or null. A spear goes first, and then the nearest animal.</summary>
     internal static Entity? ToFetch(World world, Ways ways, Entity hunter)
     {
-        var hands = world.Get<Hands>(hunter);
-        return hands.Load is not (Good.None or Good.Meat) ? null
-            : hands.Tool == Good.None && SpearOf(world, hunter) is { } spear && CanReach(world, ways, hunter, spear) ? spear
-            : PreyOf(world, hunter) is { } prey && CanReach(world, ways, hunter, prey) && ActionRules.Units(world, hunter, Act.Take(prey, Good.Meat, int.MaxValue)) > 0 ? prey : null;
-    }
-
-    private static bool CanReach(World world, Ways ways, Entity person, Entity pile) =>
-        ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, pile));
-
-    /// <summary>The spear of this hunter that still lies in the land, or null.</summary>
-    internal static Entity? SpearOf(World world, Entity hunter)
-    {
+        var (hands, at) = (world.Get<Hands>(hunter), world.Get<Position>(hunter));
+        if (hands.Load is not (Good.None or Good.Meat))
+        {
+            return null;
+        }
         foreach (var (pile, spear) in world.All<FlyingSpear>())
         {
-            if (spear.By == hunter.Id)
+            if (hands.Tool == Good.None && spear.By == hunter.Id && CanReach(world, ways, at, pile))
             {
                 return pile;
             }
         }
-        return null;
-    }
-
-    /// <summary>The nearest animal of this hunter that still lies in the land, or null.</summary>
-    internal static Entity? PreyOf(World world, Entity hunter)
-    {
-        var at = world.Get<Position>(hunter);
         var (best, nearest) = (default(Entity?), long.MaxValue);
         foreach (var (pile, prey) in world.All<Prey>())
         {
-            if (prey.By == hunter.Id && Herds.Apart(world.Get<Position>(pile), at) is var apart && apart < nearest)
+            if (prey.By == hunter.Id && Herds.Apart(world.Get<Position>(pile), at) is var apart && apart < nearest && CanReach(world, ways, at, pile)
+                && ActionRules.Units(world, hunter, Act.Take(pile, Good.Meat, int.MaxValue)) > 0)
             {
                 (best, nearest) = (pile, apart);
             }
         }
         return best;
     }
+
+    private static bool CanReach(World world, Ways ways, Position at, Entity pile) => ways.CanReach(world, Cell.Of(at), Reach.Goal(world, pile));
 }

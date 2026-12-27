@@ -118,7 +118,7 @@ public sealed class Veil
         foreach (var (id, track) in _tracks.ToList())
         {
             var entity = new Entity(id);
-            if (!whole.Has<WildHerd>(entity) && Sights.Of(whole, Us, track.Home) == View.Seen)
+            if ((!whole.TryGet<WildHerd>(entity, out var herd) || herd.Home != track.Home) && Sights.Of(whole, Us, track.Home) == View.Seen)
             {
                 _tracks.Remove(id);
             }

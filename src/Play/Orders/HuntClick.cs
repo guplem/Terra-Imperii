@@ -20,7 +20,7 @@ internal static class HuntClick
     public static IEnumerable<string> Answers => HerdKinds.Wild.Select(type => $"order.hunt.{type}");
 
     /// <summary>The answers that send nobody.</summary>
-    public static IEnumerable<string> Refusals => ["order.hunt.pair", "order.hunt.full"];
+    public static IEnumerable<string> Refusals => [.. HerdKinds.Wild.Select(type => $"order.hunt.few.{type}"), "order.hunt.full"];
 
     /// <summary>
     /// One hunter for each animal that they may take, the nearest people first. Who has no spear fetches one from a store. For rabbits, a
@@ -35,7 +35,7 @@ internal static class HuntClick
         }
         if (Herds.Spare(herd) == 0)
         {
-            return Response.No("order.hunt.pair");
+            return Response.No($"order.hunt.few.{herd.Type}");
         }
         var stores = world.Ours<Stock>().Select(item => item.Entity).Where(place => Storage.IsStore(world, place)).ToArray();
         if (!stores.Any(place => Storage.Room(world, place, Good.Meat) >= herd.Life.Meat))

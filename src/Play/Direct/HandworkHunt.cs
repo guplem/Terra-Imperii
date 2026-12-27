@@ -6,6 +6,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 
 namespace Terra.Play.Direct;
 
@@ -16,6 +18,8 @@ public sealed partial class Handwork
     private const float InSight = 45;
     private const float Aimed = 0.93f;
 
+    private readonly Ways _ways = new();
+
     private void Hunt(Vector2 front)
     {
         if (_led != null || !Body.IsAdult(world.Get<Citizen>(_me), world.Now))
@@ -24,8 +28,12 @@ public sealed partial class Handwork
         }
         if (!Hands.HasTool && Thrown() is { } lies)
         {
-            _why = lies;
-            return;
+            if (lies.IsNear)
+            {
+                _why = lies.Text;
+                return;
+            }
+            _tip = lies.Text;
         }
         var (best, found) = (Aimed, default((Entity Entity, WildHerd Herd, int Animal, float Far)?));
         foreach (var (entity, herd) in world.All<WildHerd>())
@@ -69,7 +77,7 @@ public sealed partial class Handwork
     }
 
     // The own spear lies in the land, and the animal beside it when the throw hit.
-    private string? Thrown()
+    private (string Text, bool IsNear)? Thrown()
     {
         foreach (var (entity, spear) in world.All<FlyingSpear>())
         {
@@ -77,15 +85,16 @@ public sealed partial class Handwork
             {
                 // Somebody can have the animal already.
                 var isThere = world.All<Prey>().Any(item => item.Component.By == _me.Id);
-                return world.Now < spear.Lands ? texts["hand.spear-flies"]
-                    : texts[!spear.IsHit ? "hand.spear-missed" : isThere ? "hand.spear-hit" : "hand.spear-lies", far];
+                // One that is far away, or across a river, is no reason to throw no stone.
+                return (world.Now < spear.Lands ? texts["hand.spear-flies"]
+                    : texts[!spear.IsHit ? "hand.spear-missed" : isThere ? "hand.spear-hit" : "hand.spear-lies", far], far < InSight && _ways.CanReach(world, Cell.Of(_at), Reach.Goal(world, entity)));
             }
         }
         foreach (var (_, stone) in world.All<FlyingStone>())
         {
             if (stone.By == _me.Id && world.Now >= stone.Lands)
             {
-                return texts[stone.IsHit ? "hand.stone-hit" : "hand.stone-missed"];
+                return (texts[stone.IsHit ? "hand.stone-hit" : "hand.stone-missed"], true);
             }
         }
         return null;

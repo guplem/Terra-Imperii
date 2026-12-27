@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -57,8 +58,8 @@ internal static class HuntSteps
             .Select(number => (int?)number).MinBy(number => Herds.Apart(Herds.Spot(herd, number!.Value, world.Now), at));
         if (animal is null)
         {
-            // They all stand across the water. Some moments later, another one is on this side.
-            return Act.Wait(World.TicksPerSecond);
+            // They all stand across the water. Some moments later, another one can be on this side.
+            return ways.CanReach(world, Cell.Of(at), Cell.Of(Herds.At(herd, world.Now))) ? Act.Wait(World.TicksPerSecond) : null;
         }
         var throwing = Act.Throw(target, animal.Value);
         if (HuntRules.Check(world, person, throwing, at) == Refusal.None)
@@ -71,7 +72,7 @@ internal static class HuntSteps
 
     // The herd ran away from the hunters of a camp. They go home, and look which one is near now. The player can send somebody farther.
     private static bool IsTooFar(World world, Entity person, WildHerd herd) =>
-        world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var camp) && camp.Role == Role.Hunt
+        !Sent.Is(world, person) && world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var camp) && camp.Role == Role.Hunt
         && !Reach.Near(Herds.At(herd, world.Now), camp.Middle, HuntRules.Near + Longer);
 
     /// <summary>The hands have room for one more animal of this herd.</summary>

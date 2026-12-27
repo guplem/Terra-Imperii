@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
@@ -60,7 +61,11 @@ public sealed class HuntCareTests
             town.World.Set(pile, new Pile(Good.WoodSpear, 1, 0));
             town.World.Set(pile, new FlyingSpear(SmallTown.At(48, 48), hunter.Id, camp.Id, 0, 1, false));
         }
-        town.Until(() => town.Total(Good.Meat) >= 20, 30_000);
+        town.Until(() => town.Total(Good.Meat) >= 30, 30_000);
+
+        // Each hunter goes on with another spear, and fetches this one after each throw.
+        Assert.Equal(2, town.Total(Good.StoneSpear));
+        Assert.Equal(2, town.World.All<FlyingSpear>().Count(item => town.World.Get<Pile>(item.Entity).Good == Good.WoodSpear));
     }
 
     [Fact]
@@ -70,6 +75,41 @@ public sealed class HuntCareTests
         _town.Building(BuildingType.Hut, 49, 49);
         _town.Run(6_000);
         Assert.False(Reach.Near(Herds.At(World.Get<WildHerd>(herd), World.Now), SmallTown.At(50, 50), 12_000));
+    }
+
+    [Fact]
+    public void A_herd_leaves_a_new_field()
+    {
+        var herd = Herd(HerdType.Deer, 50, 50);
+        var farm = _town.Building(BuildingType.Farm, 30, 50);
+        World.Set(farm, new Field(new([.. Enumerable.Range(0, 120).Select(i => new Cell(45 + (i % 11), 45 + (i / 11)))]), 0));
+        _town.Run(6_000);
+        Assert.False(Reach.Near(Herds.At(World.Get<WildHerd>(herd), World.Now), SmallTown.At(50, 50), 15_000));
+    }
+
+    [Fact]
+    public void No_herd_walks_through_a_house()
+    {
+        _town.Building(BuildingType.Hut, 50, 50);
+        var house = World.All<Building>()[0].Component.Middle;
+        var beside = new Position(house.X - 8_000, house.Z);
+        var land = OpenLand.Of(World);
+        Assert.False(land.HasWay(beside, new(house.X + 40_000, house.Z)));
+        Assert.True(land.HasWay(beside, new(house.X - 40_000, house.Z)));
+    }
+
+    [Fact]
+    public void The_player_can_send_somebody_who_carries_wood_and_a_hunter_of_a_camp_far_away()
+    {
+        var town = new SmallTown(200);
+        var store = town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneSpear, 1));
+        var camp = town.Building(BuildingType.HuntersCamp, 34, 34);
+        var person = town.Person(30, 30);
+        town.World.Set(person, new Hands(Good.Wood, 1, Good.None));
+        town.World.Set(person, new Job(camp.Id, false));
+        var herd = WildHerds.Add(town.World, HerdType.Deer, SmallTown.At(160, 160), 6, 0);
+        town.Order(new Send(person.Id, new(ErrandKind.Hunt, herd.Id, store.Id, Good.StoneSpear)));
+        town.Until(() => town.World.Get<Hands>(person).Load == Good.Meat, 12_000);
     }
 
     [Fact]

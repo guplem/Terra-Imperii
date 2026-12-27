@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Hunting;
 
 namespace Terra.Sim.Work;
 
@@ -32,6 +33,8 @@ public static class ToolNeeds
         var has = GoodKinds.ToolsFor(least.Use).Sum(tool => Counts(tool) ? held[tool] : 0)
             + world.All<Hands>().Count(item => item.Component.ToolHome == place.Id && Counts(item.Component.Tool))
             + world.All<Errand>().Count(item => item.Component.Kind == ErrandKind.MakeTool && item.Component.To == place.Id && Counts(item.Component.Good) && !world.Get<Hands>(item.Entity).HasTool);
+        // Its hunter fetches it from the grass.
+        has += world.All<FlyingSpear>().Count(item => item.Component.Home == place.Id && Shots.IsKept(world, item.Entity) && Counts(world.Get<Pile>(item.Entity).Good));
         return new(HireSystem.Workers(world, place).Count, has);
     }
 

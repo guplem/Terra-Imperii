@@ -28,6 +28,8 @@ def places(pose):
 class Moves(unittest.TestCase):
     def test_a_foot_on_the_ground_does_not_slide(self):
         for name, clip in ALL:
+            if clip.name == "Fall":
+                continue  # a hunter hit it, so its legs give way
             with self.subTest(name):
                 self.assertLess(slide(clip), 0.005 if clip.loop else 0.025)  # a hoof that lifts or lands may move a little
 

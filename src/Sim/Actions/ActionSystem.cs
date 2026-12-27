@@ -109,31 +109,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 HuntRules.Throw(world, person, act);
                 break;
             case Deed.Take:
-                var shot = (world.TryGet<FlyingSpear>(target, out var thrown) ? thrown : null, world.TryGet<Prey>(target, out var fallen) ? fallen : null);
-                var taken = ActionRules.Units(world, person, act);
-                Money.Sales.Take(world, person, target, act.Good, taken);
-                GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
-                if (world.Has<Pile>(target))
-                {
-                    Piles.Take(world, target, taken);
-                }
-                else if (world.TryGet<Carrier>(target, out var source))
-                {
-                    world.Set(target, source.With(act.Good, -taken));
-                }
-                else
-                {
-                    Storage.Change(world, target, act.Good, -taken);
-                }
-                // A spade for a canal or a spear for a hunt goes back to the store that gave it.
-                var isHome = world.TryGet<Building>(target, out var place)
-                    && (place.Kind.NeedsTool || (world.TryGet<Errand>(person, out var errand) && errand.Kind is ErrandKind.Build or ErrandKind.Demolish or ErrandKind.Hunt && errand.From == target.Id));
-                Carriers.Change(world, person, act.Good, taken);
-                if (GoodKinds.IsTool(act.Good) && isHome && Carriers.Led(world, person) == null)
-                {
-                    world.Set(person, world.Get<Hands>(person) with { ToolHome = target.Id });
-                }
-                HuntRules.Took(world, person, act.Good, shot, target);
+                Taking.Finish(world, person, act);
                 break;
             case Deed.TakePoles:
                 world.Set(target, world.Get<Carrier>(target) with { Leader = person.Id });

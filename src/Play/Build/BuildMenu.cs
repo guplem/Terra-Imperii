@@ -68,10 +68,8 @@ public static class BuildMenu
             ('F', BuildingType.Sheepfold),
             ('Z', BuildingType.Mill),
             ('X', BuildingType.Oven),
-            ('C', BuildingType.Potter),
-
-            // Clothes are for a city that has its bread.
-            ('V', BuildingType.Weaver),
+            ('C', BuildingType.School),
+            ('V', BuildingType.Potter),
         ]),
         new("City",
         [
@@ -84,7 +82,9 @@ public static class BuildMenu
 
             // The oven of clay has this key on the page before.
             ('X', BuildingType.Bakery),
-            ('C', BuildingType.School),
+
+            // Clothes are for a city that has its bread.
+            ('V', BuildingType.Weaver),
         ]),
 
         // What a city can learn from other peoples. It is empty until the first one.

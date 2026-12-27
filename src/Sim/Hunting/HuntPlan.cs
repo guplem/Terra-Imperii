@@ -15,9 +15,6 @@ namespace Terra.Sim.Hunting;
 /// <summary>Finds the herd for the people of a hunters' camp, and says how much meat the city still takes.</summary>
 internal sealed class HuntPlan(Ways ways)
 {
-    /// <summary>The same distance as <see cref="HuntRules.Near"/>, in the cost of a flat way.</summary>
-    public const int Farthest = HuntRules.Near / Land.CellSize * CostMap.Flat;
-
     /// <summary>A walk of so much cost is worth one unit of meat.</summary>
     private const int WayForMeat = 25;
 
@@ -48,8 +45,8 @@ internal sealed class HuntPlan(Ways ways)
             }
             var cell = Cell.Of(Herds.At(herd, world.Now));
             var score = CostMap.Straight(cell, door) - (herd.Life.Meat * WayForMeat);
-            if (score < best && CostMap.Straight(cell, door) <= Farthest && Herds.Knows(world, city, herd)
-                && (territory.At(world, cell) is not { } holder || holder == city) && ways.Distance(world, cell, door) <= Farthest)
+            if (score < best && CostMap.Straight(cell, door) <= HuntRules.FarthestWay && Herds.Knows(world, city, herd)
+                && (territory.At(world, cell) is not { } holder || holder == city) && ways.Distance(world, cell, door) <= HuntRules.FarthestWay)
             {
                 (best, found) = (score, entity);
             }

@@ -6,6 +6,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.History;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Hunting;
@@ -18,6 +20,9 @@ public static class HuntRules
 
     /// <summary>People of a camp go this far to a herd, in millimetres of a straight line.</summary>
     public const int Near = 160_000;
+
+    /// <summary>The same distance, in the cost of a flat way.</summary>
+    public const int FarthestWay = Near / Land.CellSize * CostMap.Flat;
 
     /// <summary>In millimetres of a tick.</summary>
     private const int SpearPace = 2_200;
@@ -59,11 +64,22 @@ public static class HuntRules
     }
 
     /// <summary>Somebody can send this person to a herd: some animals are free to take, and a spear is there when they need one.</summary>
-    internal static bool CanSend(World world, Entity person, Errand errand) =>
-        world.TryGet<WildHerd>(new(errand.To), out var herd) && Herds.Spare(herd) > 0 && HuntSteps.HasRoom(world, person, world.Get<Hands>(person) with { Tool = errand.From == 0 ? world.Get<Hands>(person).Tool : errand.Good }, herd) && Body.IsAdult(world.Get<Citizen>(person), world.Now)
-        && (errand.From == 0 ? herd.Life.IsSmall || HasSpear(world.Get<Hands>(person))
-            : ToolRules.UseOf(errand.Good) == ToolUse.Spear && world.Has<Stock>(new(errand.From)) && Storage.Held(world, new(errand.From), errand.Good) > 0
-                && Ownership.Of(world, new(errand.From)) == Ownership.Of(world, person));
+    internal static bool CanSend(World world, Entity person, Errand errand)
+    {
+        if (!world.TryGet<WildHerd>(new(errand.To), out var herd) || Herds.Spare(herd) == 0 || !Body.IsAdult(world.Get<Citizen>(person), world.Now))
+        {
+            return false;
+        }
+        var hands = world.Get<Hands>(person);
+        var spear = errand.From == 0 ? hands.Tool : errand.Good;
+
+        // They put another load down before they go.
+        var free = hands.Load == Good.Meat ? hands with { Tool = spear } : Hands.Empty with { Tool = spear };
+        return HuntSteps.HasRoom(world, person, free, herd)
+            && (errand.From == 0 ? herd.Life.IsSmall || HasSpear(hands)
+                : ToolRules.UseOf(errand.Good) == ToolUse.Spear && world.Has<Stock>(new(errand.From)) && Storage.Held(world, new(errand.From), errand.Good) > 0
+                    && Ownership.Of(world, new(errand.From)) == Ownership.Of(world, person));
+    }
 
     /// <summary>The animal that this throw is for, or -1 when it is too far away.</summary>
     public static int Aim(World world, WildHerd herd, Act act, Position from)
@@ -106,6 +122,7 @@ public static class HuntRules
             var stone = world.Create();
             world.Set(stone, isHit ? spot : new Position(spot.X + 500, spot.Z + 300));
             world.Set(stone, new FlyingStone(from, person.Id, world.Now, lands, isHit));
+            Ownership.Give(world, stone, city);
         }
         world.Set(person, skills.After(Skill.Hunting, Practice));
         if (world.Has<WildHerd>(target))

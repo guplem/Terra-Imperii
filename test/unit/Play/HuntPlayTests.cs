@@ -100,7 +100,7 @@ public sealed class HuntPlayTests
         Assert.Equal("order.no-store", Click(people, deer).Text);
         _town.Building(BuildingType.Store, 20, 20);
         Assert.Equal("refusal.NeedsSpear", Click(people, deer).Text);
-        Assert.Equal("order.hunt.pair", Click(people, Herd(HerdType.Deer, 60, 90, 2, 1)).Text);
+        Assert.Equal("order.hunt.few.Deer", Click(people, Herd(HerdType.Deer, 60, 90, 2, 1)).Text);
     }
 
     [Fact]

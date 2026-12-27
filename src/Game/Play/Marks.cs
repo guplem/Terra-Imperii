@@ -125,8 +125,9 @@ internal sealed partial class Marks : Node3D
         }
         foreach (var animal in _herds.Animals.Where(animal => animal.Herd == Hover || _play.Selection.Has(animal.Herd)))
         {
-            // An order is for the herd, so each of its animals has a ring.
-            Ring(animal.Place, Mathf.Max(animal.Tall * 0.75f, eye.DistanceTo(animal.Place) * 0.006f), _play.Selection.Has(animal.Herd) ? Selected : Hovered);
+            // An order is for the whole herd, so its rings are quiet: together they say one thing.
+            var ring = _play.Selection.Has(animal.Herd) ? Selected : Hovered;
+            Ring(animal.Place, Mathf.Max(animal.Tall * 0.6f, eye.DistanceTo(animal.Place) * 0.005f), ring with { A = ring.A * 0.5f });
         }
         foreach (var (id, place) in _carts.Places)
         {
