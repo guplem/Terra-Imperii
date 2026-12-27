@@ -1,4 +1,4 @@
-// The pictures of the light, the seasons and the small places of the town on the web page.
+// The pictures of the light, the seasons and the small places of the town on the web page, in the README and in docs/look.md.
 
 import { loop, picture, town, type Item } from "./showcase-item.ts";
 
@@ -18,7 +18,7 @@ export const year: readonly Item[] = [
     name: "seasons",
     options: town,
     steps: [],
-    // One camera, so only the year changes.
+    // One camera, so the town stays in its place.
     clips: [
       { seconds: 3.6, options: [...town, "--time=6.4"], steps: sameView },
       { seconds: 3.6, options: [...town, "--season=0.62", "--time=16.5"], steps: sameView },

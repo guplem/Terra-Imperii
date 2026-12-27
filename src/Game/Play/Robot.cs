@@ -41,6 +41,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     private const int FramesOfShot = 12;
 
     private readonly bool _isSteady = Arguments.Value("steady") is not null;
+
+    // `picture off` lasts until `picture on`, and not only until the end of its step.
+    private bool _isDark;
     private readonly bool _isNext = _left is not null;
     private readonly Queue<string> _steps = _left ??= new(File.ReadAllLines(file).Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0));
     private Vector2 _mouse;
@@ -106,7 +109,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     // the land only for a moment after each step. That still finds an error of the drawing.
     private async Task Draw(int count, string? file = null)
     {
-        GetViewport().Disable3D = false;
+        GetViewport().Disable3D = _isDark;
         if (_isSteady)
         {
             await Frames(count);
@@ -116,7 +119,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             GetViewport().GetTexture().GetImage().SavePng(file);
         }
-        GetViewport().Disable3D = _isSteady;
+        GetViewport().Disable3D = _isSteady || _isDark;
     }
 
     private async Task Do(string[] words)
@@ -223,7 +226,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             // The first plate shows this problem.
             "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
 
-            // So many people of one family are at home now, and at least two are awake.
+            // So many people of one family are at home now.
             "together" => Together().Any(home => home.Count >= number),
             // So many people with a load are on a bridge now.
             "crossing" => world.Ours<Hands>().Count(item => item.Component.Load != Good.None && world.All<Building>().Any(floor => floor.Component.Kind.Deck != null && Crossings.IsOver(floor.Component, Cell.Of(world.Get<Position>(item.Entity))))) >= number,

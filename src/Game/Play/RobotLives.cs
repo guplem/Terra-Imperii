@@ -69,7 +69,8 @@ internal sealed partial class Robot
                 _closesWins = words[1] == "off";
                 return true;
             case "picture":
-                GetViewport().Disable3D = words[1] == "off";
+                _isDark = words[1] == "off";
+                GetViewport().Disable3D = _isDark;
                 return true;
             default:
                 return false;

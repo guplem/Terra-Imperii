@@ -20,7 +20,7 @@ window.spanish = {
   "body.text": "Mira tu ciudad con sus ojos.",
   "body.alt":
     "Una persona cruza un puente de madera con barandilla, hacia las cabañas que hay bajo los árboles de la otra orilla",
-  "family.text": "Las familias viven juntas y se cuidan.",
+  "family.text": "Las familias viven juntas, y por la noche todos vuelven a casa.",
   "market.text": "Después del trabajo queda tiempo para el mercado, el templo y una charla junto al pozo.",
   "market.alt":
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
@@ -53,7 +53,7 @@ window.spanish = {
   "explore.title": "Descubre qué hay tras el horizonte",
   "explore.text":
     "Empieza con un mapa vacío. Tu gente lo dibuja por donde camina, y a lo lejos quizá espere otro pueblo.",
-  "visitor.text": "Un mensajero llega a pie y tú eliges la respuesta.",
+  "visitor.text": "Un mensajero espera tu respuesta.",
   "visitor.alt":
     "Un mensajero espera de pie en el pueblo. Una página muestra sus palabras y tres respuestas.",
   "defend.title": "Defiende tu hogar",
@@ -162,13 +162,13 @@ window.spanish = {
   "sunset.text": "Se pone el sol y salen las estrellas.",
   "sunset.alt": "El sol se pone detrás del pueblo. Se encienden las lámparas y llega la noche.",
   "family.alt":
-    "Una casa con el tejado abierto al anochecer. Los niños duermen, llega el último, se acuesta y se apaga la luz.",
-  "follow.text": "Acompaña a una persona todo un día, del campo a la cama.",
+    "Una casa con el tejado abierto al anochecer. La familia duerme, llega una mujer, se acuesta y se apaga la luz.",
+  "follow.text": "Acompaña a una persona durante todo un día, del campo a la cama.",
   "follow.alt":
     "Una mujer siega el trigo y se lo lleva. Por la noche cena en casa y luego duerme. El panel dice qué hace en cada momento.",
-  "control.text": "Métete en su piel y tala tú el árbol.",
+  "control.text": "Toma el control y tala tú el árbol.",
   "control.alt":
-    "Un hombre camina hasta un árbol con un hacha. Un cartel le ofrece el trabajo, tala, y el árbol cae.",
+    "Un hombre camina hasta un árbol con un hacha. Un cartel le ofrece talarlo, él da hachazos y el árbol cae.",
   "send.text": "O manda a un grupo entero a donde haga falta.",
   "send.alt":
     "Varios constructores tienen un círculo a los pies. Tras un clic en un árbol, dejan la casa y caminan hacia el bosque.",
@@ -180,11 +180,11 @@ window.spanish = {
     "Una persona siega trigo maduro mientras otra siembra. Después, alguien saca un saco de harina del molino y otra persona trabaja junto al horno.",
   "wool.text": "Las ovejas dan la lana, y del telar sale la ropa.",
   "wool.alt":
-    "Una pastora está junto a sus ovejas blancas en la hierba. Después, alguien teje en un telar, con telas de muchos colores en el estante.",
+    "Alguien cuida de unas ovejas blancas en la hierba. Después, alguien teje en un telar, con telas de muchos colores en el estante.",
   "seasons.text": "Niebla, bosques dorados, nieve: tu pueblo nunca es el mismo.",
   "seasons.alt":
     "El mismo pueblo tres veces: con la niebla de la mañana, con árboles naranjas en otoño y con nieve en invierno.",
-  "deal.text": "Propón un trato y mira qué les parece antes de enviarlo.",
+  "deal.text": "Mira qué les parece un trato antes de proponerlo.",
   "deal.alt":
     "La página de un trato. Damos madera y recibimos paz, y la página dice que seguramente aceptarán.",
   "battle.text": "Llama a los tuyos y luchad juntos.",
