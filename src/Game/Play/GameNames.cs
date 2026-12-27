@@ -15,7 +15,7 @@ namespace Terra.Game.Play;
 public sealed partial class GameView
 {
     internal IReadOnlyList<(BuildingType Type, Vector3 Place)> Buildings =>
-        [.. _city.Views.Values.Select(view => (view.Building.Type, view.Position))];
+        [.. _city.Views.Values.Select(view => (view.Building.Type, view.Position)), .. City.Bridges.Values.Select(bridge => (bridge.Building.Type, bridge.Position))];
 
     /// <summary>True keeps every roof closed. False opens the ones near the camera, as in play.</summary>
     internal void CloseRoofs(bool isClosed)

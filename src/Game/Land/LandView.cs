@@ -93,6 +93,11 @@ public sealed partial class LandView : Node3D
     public Func<float, float, float> BelowWheels(Vector2 middle)
     {
         var land = _ditches.BelowWheels(middle);
+        if (_floors.HeightAt(middle.X, middle.Y) is not null)
+        {
+            // The whole cart is on a bridge, or one axle still stands on the bank.
+            return (x, z) => _floors.HeightAt(x, z) ?? land(x, z);
+        }
         var isOver = Raised.HeightAt(middle.X, middle.Y) is not null;
 
         // One wheel never jumps up a wall while its cart passes beside it.

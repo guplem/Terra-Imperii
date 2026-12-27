@@ -10,7 +10,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Homes;
 
 /// <summary>What the keeper of a home fetches, and where. One walk brings all that the place has and the arms can carry.</summary>
-internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms)
+internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms, OwnHands land)
 {
     /// <summary>One log burns for a long time, so nobody walks for a single one.</summary>
     private const int FewLogs = 2;
@@ -37,14 +37,34 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         var held = world.Get<Stock>(home).Held;
         var here = Cell.Of(world.Get<Position>(person));
         // Without a way home, the goods would go out of the store and back into it for ever.
-        if (Loudest(here, home, household, held) is not { } loud || !ways.CanReach(world, here, Actions.Reach.Goal(world, home)))
+        if (!ways.CanReach(world, here, Actions.Reach.Goal(world, home)))
         {
             return null;
         }
-        var places = needs.Places(Cities.Ownership.Of(world, person));
-        if (Place(here, home, household, held, loud, places) is not { } from)
+        var logs = Missing(home, household, held, Good.Wood);
+        var isHungry = IsHungry(home, household, held);
+
+        // A cold home comes first, then an empty table, then the wood for later.
+        var foodFirst = isHungry && !(Clock.IsWinter(world.Now) && Pantry.Hurry(world, home, Good.Wood) >= Pantry.Hungry);
+        if (!foodFirst && land.Rest(person, home, logs) is { } rest)
         {
-            return null;
+            return rest;
+        }
+        if (foodFirst && Meal() is { } meal)
+        {
+            return meal;
+        }
+        var places = needs.Places(Cities.Ownership.Of(world, person));
+        var call = Loudest(here, home, household, held);
+        var store = call is { } wanted ? Place(here, home, household, held, wanted, places) : null;
+        if ((call ?? (logs >= FewLogs ? Good.Wood : null)) is { } need && (need == Good.Wood || GoodKinds.Of(need).Meal != null)
+            && land.Instead(person, home, need, Missing(home, household, held, need), store) is { } own)
+        {
+            return own;
+        }
+        if (call is not { } loud || store is not { } from)
+        {
+            return foodFirst ? land.Rest(person, home, logs) : isHungry ? Meal() : null;
         }
         var list = Amounts.Empty;
         Add(loud);
@@ -56,6 +76,10 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             }
         }
         return list.Total == 0 ? null : new(ErrandKind.Fetch, home.Id, from.Id, loud, list[loud]) { List = list };
+
+        // No store has food that the family can fetch, so only the land can still give some.
+        Errand? Meal() => GoodKinds.Foods.Any(food => HasSome(here, home, food)) ? null
+            : land.Instead(person, home, Good.Bread, Missing(home, household, held, Good.Bread), null);
 
         void Add(Good good)
         {
@@ -109,6 +133,10 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         }
         return null;
     }
+
+    // Not each person has a meal at home, also when all food arrives that is on the way.
+    private bool IsHungry(Entity home, Household household, Amounts held) =>
+        Pantry.Hurry(world, home, Good.Bread) >= Pantry.Hungry && GoodKinds.Foods.Sum(food => held[food] + ledger.Coming(home, food)) < household.People;
 
     // The good that starts the walk: the wood of a cold home, then the best food that runs out, then the wood for later.
     // A good that nobody can fetch now never hides another one.

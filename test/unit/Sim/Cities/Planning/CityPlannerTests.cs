@@ -230,7 +230,7 @@ public sealed class CityPlannerTests
     [InlineData(RivalSkill.VeryHard, "very-hard")]
     public void The_choice_of_the_game_says_how_well_each_neighbor_plans(RivalSkill skill, string name)
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome, Civilization.Egypt], NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [new(Civilization.Rome, skill, Trait.Proud), new(Civilization.Egypt, skill, Trait.Proud)] }, GameRules.Systems());
         var cities = Ownership.Cities(world);
         Assert.Equal(3, cities.Count);
         Assert.All(cities.Skip(1), city => Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal));
@@ -263,7 +263,7 @@ public sealed class CityPlannerTests
     {
         // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet. Its free hands gather what a site waits for, so it needs no camp for it.
-        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.TrainingGround];
+        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingGround];
         foreach (var people in Enum.GetValues<Civilization>().Select(PeopleKinds.Of))
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))

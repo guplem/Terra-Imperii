@@ -146,20 +146,15 @@ public sealed class MoodSystem : ISystem
         }
     }
 
-    // Small reasons: nobody goes away because of them alone.
     private static void AddCoins(World world, Entity person, Action<MoodCause, int> add)
     {
-        if (!CoinRules.Pays(world, Cities.Ownership.Of(world, person)))
+        foreach (var reason in CoinMood.Of(world, person))
         {
-            return;
+            add(reason.Cause, reason.Value);
         }
-        if (Purses.LivesFromCity(world, person))
+        if (Joys.Of(world, person, MoodCause.Feast) is { } feast && Joys.Value(feast, CityFeast.Joy, world.Now) is var joy and > 0)
         {
-            add(MoodCause.CityBread, -4);
-        }
-        if (CoinRules.Of(world, Cities.Ownership.Of(world, person)) is { Percent: < 100 })
-        {
-            add(MoodCause.LessPay, -3);
+            add(MoodCause.Feast, joy);
         }
     }
 

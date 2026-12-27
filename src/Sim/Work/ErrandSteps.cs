@@ -55,10 +55,10 @@ internal static class ErrandSteps
         }
         if (errand.Kind == ErrandKind.Hunt)
         {
-            return HuntSteps.Collect(world, ways, person) ?? Tool(world, ways, person, errand, hands) ?? HuntSteps.Next(world, ways, person, errand, hands);
+            return HuntSteps.Collect(world, ways, person) ?? (HasOwnShare(errand, hands) ? null : Tool(world, ways, person, errand, hands) ?? HuntSteps.Next(world, ways, person, errand, hands));
         }
         var target = new Entity(errand.To);
-        if (!world.Has<Position>(target))
+        if (!world.Has<Position>(target) || (errand.Kind == ErrandKind.Gather && HasOwnShare(errand, hands)))
         {
             return null;
         }
@@ -86,6 +86,9 @@ internal static class ErrandSteps
         return GoTo(world, ways, person, target)
             ?? (isInside ? Act.Work(DeedOf(world, errand), target) : Act.Enter(target));
     }
+
+    /// <summary>The hands hold all that the own home takes, so the work for it is done.</summary>
+    internal static bool HasOwnShare(Errand errand, Hands hands) => errand.ForHome != 0 && hands.Holds(errand.Good) >= errand.Amount;
 
     private static Act? MakeTool(World world, Ways ways, Entity person, Errand errand, Hands hands)
     {

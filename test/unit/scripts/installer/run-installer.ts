@@ -18,6 +18,8 @@ export type ReleaseOptions = {
   /** A server that does not tell the size. */
   hideSize?: boolean;
   damaged?: boolean;
+  /** The newest release has no files for this system. The one before has them. */
+  incomplete?: boolean;
 };
 
 export class FakeRelease {
@@ -25,6 +27,8 @@ export class FakeRelease {
   readonly installed = join(this.work, "installed");
   readonly temporary = join(this.work, "temporary");
   sent = 0;
+  /** The last part of the download waits as long as this is true. */
+  isHeld: () => boolean = () => false;
   private server: Server | undefined;
 
   constructor(private readonly options: ReleaseOptions) {
@@ -58,7 +62,12 @@ export class FakeRelease {
 
   async start(): Promise<void> {
     this.server = createServer((request, response) => {
-      const name = (request.url ?? "").slice(1);
+      const path = (request.url ?? "").slice(1);
+      if (this.options.incomplete === true && !path.startsWith("before/")) {
+        response.end(path === "releases" ? this.list : `# version 0.0.2\n${"0".repeat(64)}  other.zip\n`);
+        return;
+      }
+      const name = path.replace("before/", "");
       const bytes = readFileSync(join(this.work, name));
       if (this.options.hideSize !== true) response.setHeader("Content-Length", bytes.length);
       if (name !== assetName(hostPlatform)) {
@@ -69,6 +78,10 @@ export class FakeRelease {
       const size = Math.ceil(bytes.length / parts);
       const next = (at: number): void => {
         if (response.destroyed) return;
+        if (at + size >= bytes.length && this.isHeld()) {
+          setTimeout(() => next(at), 50);
+          return;
+        }
         response.write(bytes.subarray(at, at + size));
         this.sent = Math.min(bytes.length, at + size);
         if (at + size < bytes.length) setTimeout(() => next(at + size), 50);
@@ -79,11 +92,28 @@ export class FakeRelease {
     await new Promise<void>((done) => this.server?.listen(0, "127.0.0.1", done));
   }
 
+  private get address(): string {
+    return `http://127.0.0.1:${(this.server?.address() as AddressInfo).port}`;
+  }
+
+  // As GitHub writes it: the newest release first.
+  private get list(): string {
+    const release = (folder: string, names: string[]): object => ({
+      assets: names.map((name) => ({ name, browser_download_url: `${this.address}/${folder}/${name}` })),
+    });
+    return JSON.stringify([
+      release("newest", ["SHA256SUMS", "other.zip"]),
+      release("before", ["SHA256SUMS", launcherAsset(hostPlatform), assetName(hostPlatform)]),
+      release("oldest", [assetName(hostPlatform)]),
+    ]);
+  }
+
   get env(): Record<string, string | undefined> {
     const { NO_COLOR: _color, TERRA_PLAIN: _plain, ...rest } = process.env;
     return {
       ...rest,
-      TERRA_RELEASE_URL: `http://127.0.0.1:${(this.server?.address() as AddressInfo).port}`,
+      TERRA_RELEASE_URL: this.address,
+      TERRA_RELEASE_LIST: `${this.address}/releases`,
       TERRA_INSTALL_DIR: this.installed,
       TERRA_SHORTCUT_DIR: this.work,
       HOME: this.work,

@@ -108,6 +108,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Soldiers(world, Add);
         Fading(world, Add);
         Waiting(world, Add);
+        CoinNotices.Look(world, Add);
         return all;
     }
 

@@ -78,7 +78,7 @@ for (const shell of shells) {
       "draws each beat, one after the other, also when one picture is slow",
       async () => {
         const from = await released({ milliseconds: 6000 });
-        const drawn = await drawnFrames(from, shell, 120, 6);
+        const drawn = await drawnFrames(from, shell, 120, 6, 25);
         const frieze = readFrieze(await Bun.file(join(root, "art", "installer", "frieze.txt")).text());
         const rgb = (letter: string): string =>
           `2;${[0, 2, 4].map((at) => parseInt((frieze.colors.get(letter) ?? "").slice(at, at + 2), 16)).join(";")}`;
@@ -305,3 +305,12 @@ test.if(!windows)("a Mac that cannot play hears it before the download", async (
   expect(from.sent).toBe(0);
   expect(existsSync(from.installed)).toBe(false);
 });
+
+test("a release with no files for this system leads to the newest one that has them", async () => {
+  const from = await released({ milliseconds: 100, incomplete: true });
+  const child = Bun.spawn(installCommand(), { env: from.env, stdout: "pipe", stderr: "ignore" });
+  const said = await new Response(child.stdout).text();
+  expect(await child.exited).toBe(0);
+  expect(said).toContain("Terra Imperii 0.0.1 is ready.");
+  expect(readdirSync(join(from.installed, "versions"))).toEqual(["0.0.1"]);
+}, 120_000);

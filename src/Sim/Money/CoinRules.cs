@@ -52,8 +52,15 @@ public static class CoinRules
         }
     }
 
+    /// <summary>What the player chose for this city.</summary>
+    public static Budget BudgetOf(World world, int city = Ownership.FirstCity) => Of(world, city)?.Budget ?? Budget.Normal;
+
     /// <summary>What a family pays for one unit, in hundredths, or 0 when the good is not for sale.</summary>
-    public static int Price(Good good) => GoodKinds.Of(good).HomePrice * Hundred;
+    public static int Price(Good good, Budget budget) => GoodKinds.Of(good).HomePrice * budget.Percent(Levers.Of(good)) * (Hundred / 100);
+
+    /// <summary>What the city pays now, in percent of the normal pay: the step of the player, and what the chest can give.</summary>
+    public static int PayPercent(World world, int city = Ownership.FirstCity) =>
+        Of(world, city) is { } chest ? chest.Budget.Percent(CoinLever.Pay) * chest.Percent / 100 : 100;
 
     /// <summary>The normal pay for so much work, in hundredths.</summary>
     public static long PayFor(long ticks, bool isFirst = false) =>

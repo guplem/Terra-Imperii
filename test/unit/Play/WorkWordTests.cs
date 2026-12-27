@@ -29,42 +29,37 @@ public sealed class WorkWordTests
     private static CostEstimate Cost(int wood, int stone, int build, int clear = 0) => new(Amounts.Of((Good.Wood, wood), (Good.Stone, stone)), build, clear);
 
     [Theory]
-    [InlineData(100, "less than an hour", "menos de una hora")]
-    [InlineData(500, "1 hour", "1 hora")]
-    [InlineData(1_750, "4 hours", "4 horas")]
-    [InlineData(3_550, "7 hours", "7 horas")]
-    [InlineData(6_000, "12 hours", "12 horas")]
-    [InlineData(7_100, "1 day", "1 día")]
-    [InlineData(10_650, "a day and a half", "un día y medio")]
-    [InlineData(17_750, "2 and a half days", "2 días y medio")]
-    [InlineData(71_000, "10 days", "10 días")]
-    [InlineData(120_000, "15 days", "15 días")]
-    public void Work_is_the_time_of_two_people(int ticks, string english, string spanish) =>
+    [InlineData(1, "10 min", "10 min")]
+    [InlineData(221, "50 min", "50 min")]
+    [InlineData(250, "1 h", "1 h")]
+    [InlineData(1_000, "4 h", "4 h")]
+    [InlineData(6_100, "24 h", "24 h")]
+    [InlineData(7_100, "2 days of work", "2 jornadas")]
+    [InlineData(8_875, "2.5 days of work", "2,5 jornadas")]
+    [InlineData(21_300, "6 days of work", "6 jornadas")]
+    [InlineData(71_000, "20 days of work", "20 jornadas")]
+    public void Work_is_the_time_of_one_person(int ticks, string english, string spanish) =>
         Assert.Equal((english, spanish), (WorkWords.Time(English, ticks), WorkWords.Time(Spanish, ticks)));
 
     [Fact]
     public void More_work_never_reads_as_less()
     {
-        string[] order = [.. Enumerable.Range(0, 2_000).Select(i => WorkWords.Time(English, i * 100)).Distinct()];
-        Assert.Equal(order.Length, Enumerable.Range(0, 2_000).Select(i => WorkWords.Time(English, i * 100)).Aggregate((Count: 0, Last: ""), (all, now) => now == all.Last ? all : (all.Count + 1, now)).Count);
+        string[] order = [.. Enumerable.Range(0, 2_000).Select(i => WorkWords.Time(English, i * 20)).Distinct()];
+        Assert.Equal(order.Length, Enumerable.Range(0, 2_000).Select(i => WorkWords.Time(English, i * 20)).Aggregate((Count: 0, Last: ""), (all, now) => now == all.Last ? all : (all.Count + 1, now)).Count);
     }
 
     [Fact]
     public void A_price_ends_with_the_work_and_its_tip_has_the_parts()
     {
         var work = Cost(1_000, 500, 1_000, 500);
-        Assert.Equal("3 hours to carry, 2 hours to build, 1 hour to cut the trees", WorkWords.Parts(English, work));
+        Assert.Equal("6 h to carry, 4 h to build, 2 h to cut the trees", WorkWords.Parts(English, work));
         var line = GoodLines.Costs(English, Amounts.Of((Good.Wood, 8)), Amounts.Empty, work: WorkWords.About(English, work), parts: "x");
-        Assert.Equal(("about 6 hours for two people", "x", ""), (line.Work, line.WorkMore, line.Words));
-        Assert.Equal("Costs 8 logs. Work: about 6 hours for two people", line.Name);
-        Assert.Equal("from 3 hours", GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Hut, default), 1, Amounts.Empty).Work);
-
-        // A canal takes no goods, so the work alone says it.
-        Assert.Equal(("", "from 1 hour"), (GoodLines.Costs(English, BuildingKinds.Of(BuildingType.Canal, default), 1, Amounts.Empty) is var canal ? canal.Words : "", canal.Work));
+        Assert.Equal(("about 12 h in total", "x", ""), (line.Work, line.WorkMore, line.Words));
+        Assert.Equal("Costs 8 logs. Work: about 12 h in total", line.Name);
     }
 
     [Theory]
-    [InlineData(1_000, 1_000, 1_000, "6 hours")]
+    [InlineData(1_000, 1_000, 1_000, "12 h in total")]
     [InlineData(200, 500, 500, "less than we thought")]
     [InlineData(1_000, 4_000, 1_000, "it took longer to bring stone")]
     [InlineData(4_000, 1_000, 1_000, "it took longer to bring wood")]
@@ -111,15 +106,15 @@ public sealed class WorkWordTests
         GoodLine? Line() => GoodLines.Work(World, English, site, () => _answers.Left(World, site));
         Assert.Null(Line());
         World.Set(site, new SiteWork(CostEstimate.Nothing, Cost(1_000, 0, 1_000)));
-        Assert.StartsWith("Work: about ", Line()!.Name, StringComparison.Ordinal);
+        Assert.StartsWith("To build: about ", Line()!.Name, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 1_000)));
-        Assert.StartsWith("2 hours done, about ", Line()!.Work, StringComparison.Ordinal);
-        Assert.EndsWith(" to go for two people", Line()!.Work, StringComparison.Ordinal);
-        Assert.Equal("2 hours done. Nobody can walk there", GoodLines.Work(World, English, site, () => null)!.Work);
-        Assert.StartsWith("Done: 2 hours to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
+        Assert.StartsWith("4 h done, about ", Line()!.Work, StringComparison.Ordinal);
+        Assert.EndsWith(" to go, up to 4 builders", Line()!.Work, StringComparison.Ordinal);
+        Assert.Equal("4 h done. Nobody can walk there", GoodLines.Work(World, English, site, () => null)!.Work);
+        Assert.StartsWith("Done: 4 h to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 200)));
         World.Remove<Site>(site);
-        Assert.Equal("Took: 2 hours for two people", Line()!.Name);
+        Assert.Equal("Took: 4 h in total", Line()!.Name);
     }
 
     [Fact]

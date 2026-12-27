@@ -36,35 +36,6 @@ public static class GoodLines
             Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
         };
 
-    /// <summary>The price of a building of the menu.</summary>
-    /// <param name="texts">The words.</param>
-    /// <param name="kind">The building.</param>
-    /// <param name="copies">How many of them.</param>
-    /// <param name="missing">The part of the price that the city does not have.</param>
-    /// <param name="change">The work to put them in the place of others, or null when no place exists yet.</param>
-    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
-    {
-        var least = CostEstimates.Least(kind);
-        return Costs(
-            texts,
-            kind.Cost.Times(copies),
-            missing,
-            kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000],
-            change is null ? WorkWords.From(texts, least) : WorkWords.About(texts, change),
-            WorkWords.Parts(texts, change ?? least),
-            change is null ? texts["work.from", WorkWords.Brief(texts, least.Total)] : WorkWords.Brief(texts, change.Total));
-    }
-
-    /// <summary>The price of a building of the menu, and behind an arrow what it makes: a good, or lessons.</summary>
-    public static GoodLine Offer(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
-    {
-        var price = Costs(texts, kind, copies, missing, change);
-        var made = kind.Recipe?.Out is { } good and not Good.None ? good : kind.Gathers;
-        return made != Good.None ? price with { Into = [new(made, texts[$"good.{made}"], "")], Name = $"{price.Name}. {texts["recipe.gathers", texts[$"good.{made}"]]}" }
-            : kind.Recipe is null ? price
-            : price with { Words = texts["goods.lessons"], MakesWords = true };
-    }
-
     /// <summary>The work of a site, done and to go, or the true work of a ready building. It is null when nobody counted it.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
@@ -81,9 +52,9 @@ public static class GoodLines
             return new GoodLine(texts["work.took"], []) { Work = WorkWords.Took(texts, work), WorkMore = WorkWords.Parts(texts, work.Done) }.With(CoinWords.Site(world, texts, building, null));
         }
         var still = left();
-        return new GoodLine(texts["work"], [])
+        return new GoodLine(texts["card.Build"], [])
         {
-            Work = WorkWords.Site(texts, work.Done, still),
+            Work = $"{WorkWords.Site(texts, work.Done, still)}{(still is null ? "" : $", {WorkWords.Builders(texts)}")}",
             WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2 is { Total: > 0 }).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
         }.With(CoinWords.Site(world, texts, building, still));
     }

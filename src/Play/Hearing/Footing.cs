@@ -43,6 +43,7 @@ public static class Footings
     private static Footing Floor(Building building) => building switch
     {
         { Role: Role.Store } when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
+        { Kind.Deck.Style: DeckStyle.Arches } => Footing.Paved,
         { Role: Role.Bridge } => Footing.Wood,
         { Role: Role.Road } or { Role: Role.Temple, Kind.Stage: > 1 } or { Role: Role.Home, Kind.Stage: >= 3 } => Footing.Paved,
         _ => Footing.Earth,

@@ -45,6 +45,9 @@ internal sealed class Player(bool isGood)
     /// the player builds the same markets and the city has no coins, so only the money is another one.</summary>
     public static int Coins { get; set; }
 
+    /// <summary>What the player chooses at the first pay. See `--tax=3` and the others.</summary>
+    public static Budget Budget { get; set; } = Budget.Normal;
+
     private readonly Woods _woods = new(new Ways());
     private readonly HashSet<BuildingType> _impossible = [];
 
@@ -60,6 +63,13 @@ internal sealed class Player(bool isGood)
             foreach (var (store, _) in buildings.Where(item => Shops.CanChoose(world, item.Entity) && !world.Has<Selling>(item.Entity)))
             {
                 OrderSystem.Give(world, new SellHere(store.Id, true));
+            }
+        }
+        if (Coins > 0 && CoinRules.Pays(world))
+        {
+            foreach (var lever in Enum.GetValues<CoinLever>().Where(lever => CoinRules.BudgetOf(world)[lever] != Budget[lever]))
+            {
+                OrderSystem.Give(world, new ChooseCoins(lever, Budget[lever]));
             }
         }
         var people = Ownership.All<Needs>(world, Ownership.FirstCity).Count;

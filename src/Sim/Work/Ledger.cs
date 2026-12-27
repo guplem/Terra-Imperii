@@ -84,6 +84,11 @@ internal sealed class Ledger
         {
             Leave(errand.From, errand.Good, 1);
         }
+        if (errand.ForHome != 0 && errand.Kind != ErrandKind.Haul)
+        {
+            // What the family cuts or gathers for itself is on the way to its home.
+            _coming[(errand.ForHome, errand.Good)] = Coming(new(errand.ForHome), errand.Good) + errand.Amount;
+        }
         if (errand.Kind is not (ErrandKind.Haul or ErrandKind.Eat or ErrandKind.Dress))
         {
             _claims[errand.To] = Claims(errand.To) + 1;
@@ -155,12 +160,12 @@ internal sealed class Ledger
         {
             return 0;
         }
-        if (Shots.IsKept(_world, from))
-        {
-            return 0;
-        }
-        return Storage.Held(_world, from, good) - _leaving.GetValueOrDefault((from.Id, good));
+        return Shots.IsKept(_world, from) || OwnLogs.IsKept(_world, from) ? 0 : Left(from, good);
     }
+
+    /// <summary>The same for the family that these logs wait for.</summary>
+    public int Left(Entity from, Good good) =>
+        Storage.Held(_world, from, good) - _leaving.GetValueOrDefault((from.Id, good));
 
     /// <summary>The room that nobody else fills. The tools of the workers at work keep their place.</summary>
     public int Room(Entity into, Good good)

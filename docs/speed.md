@@ -25,5 +25,5 @@ The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in t
 ## Measure the rules
 
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
-- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
+- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. With `--coins=1` the city pays, and `--food=2 --fuel=2 --pay=0 --tax=3 --work=3` choose the steps of its budget. The table says who died, how much wood lay around and how long. It takes some minutes.
 - `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.

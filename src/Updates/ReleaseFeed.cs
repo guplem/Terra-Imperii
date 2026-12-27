@@ -52,10 +52,15 @@ public sealed class ReleaseFeed(string root, string publicKey, HttpMessageHandle
         var links = release.RootElement.GetProperty("assets").EnumerateArray().ToDictionary(
             asset => asset.GetProperty("name").GetString()!,
             asset => new Uri(asset.GetProperty("browser_download_url").GetString()!));
+        // A release leaves out a system when its build failed. The player there keeps the version that runs, until the next one.
+        if (!links.TryGetValue(AssetName, out var game))
+        {
+            return null;
+        }
         var checksums = await client.GetStringAsync(links["SHA256SUMS"], cancel);
         var signature = await client.GetStringAsync(links["SHA256SUMS.sig"], cancel);
         var installer = new ReleaseInstaller(root, publicKey);
-        await using (var zip = await Download(client, links[AssetName], version, cancel))
+        await using (var zip = await Download(client, game, version, cancel))
         {
             installer.Install(version, AssetName, checksums, signature, zip);
         }

@@ -35,6 +35,16 @@ public enum DeckHands : byte
     Down,
     Hammer,
     Nail,
+
+    /// <summary>Stones lie in both arms.</summary>
+    Arms,
+
+    /// <summary>A rope holds the thing that goes down beside the floor.</summary>
+    Lower,
+    Basket,
+
+    /// <summary>The basket is empty again.</summary>
+    Empty,
 }
 
 /// <summary>Where each thing of a bridge lies: in the load that somebody pulls, and in the ready bridge.</summary>

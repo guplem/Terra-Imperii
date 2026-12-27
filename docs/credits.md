@@ -8,10 +8,11 @@ An installed game also has the file `LICENSES.txt` beside the program, and the p
 
 ## Maps of real places
 
-We changed both sources: the maps are smaller, their heights are stretched, some coasts are corrected, and rivers and hills are added by hand.
+We changed all three sources: the maps are smaller, the coasts of the small map have fewer points, the heights are stretched, some coasts are corrected, and rivers and hills are added by hand.
 
 - **Height map:** [ETOPO 2022](https://doi.org/10.25921/fd45-gt74) ([its page](https://www.ncei.noaa.gov/products/etopo-global-relief-model)). NOAA National Centers for Environmental Information. 2022: ETOPO 2022 15 Arc-Second Global Relief Model. <https://doi.org/10.25921/fd45-gt74>. Accessed 23 December 2026. It is free for all uses.
 - **Map of forests and plants:** [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/), by Dinerstein et al., "An Ecoregion-Based Approach to Protecting Half the Terrestrial Realm" (<https://doi.org/10.1093/biosci/bix014>). License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Coasts of the small map:** [Natural Earth](https://www.naturalearthdata.com/), land at 1:50 million, version 4.1.0. It is in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/), and it is free for all uses.
 
 ## People
 

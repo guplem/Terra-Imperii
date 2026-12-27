@@ -35,7 +35,7 @@ public sealed class BridgeDraftTests
         Assert.True(draft.Building.Entrance.C < 40);
 
         var order = Assert.IsType<PlaceBridge>(draft.Order);
-        Assert.Equal(draft.Building, Crossings.Plan(_town.World, order.Type, order.From, order.Turn));
+        Assert.Equal(draft.Building, Crossings.Plan(_town.World, new(order.Type, order.Builders), order.From, order.Turn));
         Assert.Equal(draft.Building, Waiting.Drafts(_town.World, [order]).Single().Building);
         _town.Order(order);
         _town.Run(1);

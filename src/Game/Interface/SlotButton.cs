@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Goods;
 
@@ -12,6 +13,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 
     /// <summary>What it makes and costs, as signs.</summary>
     public TipGoods Goods { get; init; } = new([]);
+
+    /// <summary>The whole card of a building of the menu, in place of the other words.</summary>
+    public BuildingCard? Card { get; init; }
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>

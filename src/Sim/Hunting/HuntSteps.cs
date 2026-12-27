@@ -50,7 +50,7 @@ internal static class HuntSteps
         {
             return Act.Wait(World.TicksPerSecond);
         }
-        if (IsTooFar(world, person, herd))
+        if (IsTooFar(world, person, errand, herd))
         {
             return null;
         }
@@ -71,9 +71,10 @@ internal static class HuntSteps
         return Approach(world, ways, at, spot, Reach.Near(at, spot, Look) ? herd.Life.Cast - Nearer : Look - Nearer);
     }
 
-    // The herd ran away from the hunters of a camp. They go home, and look which one is near now. The player can send somebody farther.
-    private static bool IsTooFar(World world, Entity person, WildHerd herd) =>
-        !Sent.Is(world, person) && world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var camp) && camp.Role == Role.Hunt
+    // The herd ran away from the hunters of a camp or of a family. They go home, and look which one is near now. The player can send somebody farther.
+    private static bool IsTooFar(World world, Entity person, Errand errand, WildHerd herd) => errand.ForHome != 0
+        ? !world.TryGet<Building>(new(errand.ForHome), out var home) || !Reach.Near(Herds.At(herd, world.Now), home.Middle, HuntRules.Near)
+        : !Sent.Is(world, person) && world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var camp) && camp.Role == Role.Hunt
         && !Reach.Near(Herds.At(herd, world.Now), camp.Middle, HuntRules.Near + Longer);
 
     /// <summary>The hands have room for one more animal of this herd.</summary>

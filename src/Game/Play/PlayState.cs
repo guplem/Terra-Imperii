@@ -226,6 +226,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             OpenKnowledge(piece);
             return;
         }
+        if (notice.Key is "notice.ChestFalls" or "notice.ChestFull" or "notice.LessPay")
+        {
+            OpenChest();
+            return;
+        }
         if (RelationWords.IsOnThePage(notice))
         {
             OpenRelation(notice.Target);

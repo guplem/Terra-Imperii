@@ -1,4 +1,6 @@
+using Terra.Play.Setup;
 using Terra.Sim.Core;
+using Terra.Sim.Terrain;
 
 namespace Terra.Play.Maps.Drawing;
 
@@ -24,7 +26,16 @@ public sealed class LandDrawing
     public LandDrawing(World world)
     {
         _chart = new(world);
-        Room = new(_chart);
+        (Room, Signs) = (new(_chart), SeaSigns.Of(_chart));
+        var place = NewGame.MapOf(world.All<Land>()[0].Component) ?? "";
+        Region = Region.Of(place);
+
+        // The page shows the small map before the land is ready, so both use the corner of the file.
+        RegionPlace = RegionCorner.Known(place) ?? FindRegionPlace();
+        if (RegionPlace is { } box)
+        {
+            Room.Keep(box);
+        }
     }
 
     /// <summary>The color of the bare paper, such as "efdcb2". The names on a map have an edge of it.</summary>
@@ -37,11 +48,26 @@ public sealed class LandDrawing
     /// <summary>What a mark on the large map may cover.</summary>
     public MapRoom Room { get; }
 
+    /// <summary>The room of the ship and of the rose of the winds.</summary>
+    public IReadOnlyList<Box> Signs { get; }
+
+    /// <summary>Where on the Earth the land is. Null when it is not on the Earth.</summary>
+    public Region? Region { get; }
+
+    /// <summary>The corner for the small map of the region.</summary>
+    public Box? RegionPlace { get; }
+
     /// <summary>The large map, as rows of red, green, blue and cover bytes from the north-west corner. Its worn edge covers less.</summary>
     public byte[] Large(MapStyle style, int side = LargeSide) => Draw(MapLook.Of(style), new(side, false));
 
     /// <summary>The picture for a card, in the same form.</summary>
     public byte[] Small(MapStyle style, int side = SmallSide) => Draw(MapLook.Of(style), new(side, true));
+
+    /// <summary>The corner where the small map of this land hides the least. It is null when the land is not on the Earth.</summary>
+    internal Box? FindRegionPlace() => Region is null ? null : RoomForRegion(RegionDrawing.Share, RegionDrawing.Share * RegionDrawing.HighOf(Region));
+
+    /// <summary>The corner where a small map of this size hides the least.</summary>
+    internal Box RoomForRegion(double wide, double high) => RegionCorner.Of(_chart, Signs, wide, high);
 
     private byte[] Draw(MapLook look, MapFrame frame)
     {

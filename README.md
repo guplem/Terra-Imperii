@@ -2,7 +2,7 @@
 
 # Terra Imperii
 
-**Build a calm Roman city where every citizen has a name and a life of their own.** Terra Imperii is a free city builder for Windows and Linux, with the controls of a classic strategy game.
+**Build a calm Roman city where every citizen has a name and a life of their own.** Terra Imperii is a free city builder for Windows, macOS and Linux, with the controls of a classic strategy game.
 
 [**See the trailer and more pictures**](https://triunitystudios.com/Terra-Imperii/) (in English and Spanish / en inglés y español)
 
@@ -30,7 +30,7 @@ The game is young. Later come other peoples, from old Egypt to Mali and the Azte
 irm https://github.com/guplem/Terra-Imperii/releases/latest/download/install.ps1 | iex
 ```
 
-**Linux:** open a terminal and run:
+**Linux, or a Mac with Apple Silicon:** open a terminal and run:
 
 ```sh
 curl -fsSL https://github.com/guplem/Terra-Imperii/releases/latest/download/install.sh | sh
@@ -51,4 +51,4 @@ Coding agents develop this game. [AGENTS.md](AGENTS.md) explains how, and [docs/
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): you can play, change and share the game, but not for commercial purposes. [Credits](docs/credits.md).
 
-The maps of real places use the heights of ETOPO 2022 (NOAA) and the plants of [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We changed both for the game.
+The maps of real places use the heights of ETOPO 2022 (NOAA) and the plants of [RESOLVE Ecoregions 2017](https://ecoregions.appspot.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The small map in the corner has the coasts of [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain. We changed all three for the game.

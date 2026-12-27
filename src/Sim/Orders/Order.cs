@@ -47,7 +47,7 @@ public sealed record PlaceCanal(CellList Cells) : Order
 /// A bridge over the water in front of a cell. The rules find its two ends, so the player only says from where and to which
 /// side. <see cref="Crossings.Plan"/> shows it.
 /// </summary>
-public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn) : Order;
+public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn, Civilization? Builders = null) : Order;
 
 /// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
@@ -97,6 +97,14 @@ public sealed record FreeShelf(int Place, Good Good, bool IsForAll = false) : Or
 
 /// <summary>Opens a store for families, or closes it. They pay there, in a city with coins.</summary>
 public sealed record SellHere(int Store, bool IsOn) : Order;
+
+/// <summary>Moves one lever of the budget, in a city that pays.</summary>
+/// <param name="Lever">What the player changes.</param>
+/// <param name="Step">The number of the step. <see cref="Money.Levers"/> has them.</param>
+public sealed record ChooseCoins(Money.CoinLever Lever, int Step) : Order;
+
+/// <summary>Pays a feast for the whole city from the chest.</summary>
+public sealed record HoldFeast : Order;
 
 /// <summary>Asks a place to make or to bring goods. A second one for the same good changes the line that is there.</summary>
 /// <param name="Place">A workplace with several recipes, or any place that carriers can fill.</param>

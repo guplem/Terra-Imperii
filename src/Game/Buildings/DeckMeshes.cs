@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Play.Build;
+using Terra.Sim.Buildings;
 
 namespace Terra.Game.Buildings;
 
@@ -16,6 +17,10 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
     /// <summary>A bridge over flat water, for a photo.</summary>
     public static ArrayMesh Photo(DeckPieces pieces)
     {
+        if (pieces.Has("Pier1"))
+        {
+            return PhotoOfArches(pieces);
+        }
         const float end = SpanLength + (2 * RampLength);
         var weld = new DeckPieces.Weld(pieces, (lateral, along, high) =>
             new(-lateral, high + (0.9f * Mathf.Sin(Mathf.Pi * Mathf.Clamp(along / end, 0, 1))), (end / 2) - along));
@@ -33,6 +38,29 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
         foreach (var along in (float[])[RampLength, end - RampLength])
         {
             weld.Stand("Cap1", along, 1);
+        }
+        return weld.Build();
+    }
+
+    private static ArrayMesh PhotoOfArches(DeckPieces pieces)
+    {
+        const float end = ArchStones.Arch + (2 * ArchStones.Ramp);
+        const float arch = ArchStones.Arch;
+        const float ramp = ArchStones.Ramp;
+        var weld = new DeckPieces.Weld(pieces, (lateral, along, high) =>
+            new(-lateral, high + (1.2f * Mathf.Sin(Mathf.Pi * Mathf.Clamp(along / end, 0, 1))), (end / 2) - along));
+        foreach (var (start, stop, turn) in (ReadOnlySpan<(float, float, int)>)[(0, ramp, 1), (end, ramp + arch, -1)])
+        {
+            foreach (var name in (ReadOnlySpan<string>)["RampWall", "RampBand", "RampRoad", "RampRail"])
+            {
+                weld.Lay(name, start, stop, ramp);
+            }
+            weld.Stand("Heads", start, turn);
+            weld.Stand("Abutment", stop, turn);
+        }
+        foreach (var name in (ReadOnlySpan<string>)["Arch1", "Wall1", "FirstTooth", "LastTooth", "Band", "Road1", "Rail1"])
+        {
+            weld.Lay(name, ramp, ramp + arch, arch);
         }
         return weld.Build();
     }
@@ -59,6 +87,10 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
     /// <summary>One thing of a piece at its last place: a log, a board, a pile, or the rail of one side.</summary>
     public ArrayMesh Of(DeckItem item)
     {
+        if (work.Style == DeckStyle.Arches)
+        {
+            return Stone(item);
+        }
         var piece = work.Pieces.First(piece => piece.Part == item.Part && piece.Span == item.Span);
         var boards = work.Boards(item.Span);
 
@@ -79,15 +111,39 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
         return weld.Build();
     }
 
+    // A stone at its last place, or a thing of the builders with its tail at 0.
+    private ArrayMesh Stone(DeckItem item)
+    {
+        if (item.Part is not (DeckPart.Centre or DeckPart.Stage or DeckPart.Sled))
+        {
+            var stone = new DeckPieces.Weld(pieces, place) { Only = (item.Part, item.Number) };
+            Put(stone, work.Pieces.First(piece => piece.Part == item.Part && piece.Span == item.Span));
+            return stone.Build();
+        }
+        var tail = item.Part == DeckPart.Stage ? ArchPlan.InStage(item.Number) : default;
+        var stretch = item.Part == DeckPart.Centre ? (work.Ends[2] - work.Ends[1]) / ArchStones.Arch : 1;
+        var weld = new DeckPieces.Weld(pieces, (lateral, along, high) => new(lateral - tail.X, high, along - tail.Y))
+        {
+            Only = item.Part == DeckPart.Stage ? (item.Part, item.Number) : null,
+        };
+        weld.Lay($"{item.Part}", 0, stretch, 1);
+        return weld.Build();
+    }
+
     private void Put(DeckPieces.Weld weld, DeckPiece piece)
     {
         var (part, span, from, to) = piece;
         var number = span + first;
         var isRamp = work.IsRamp(span);
-        var length = isRamp ? RampLength : SpanLength;
-
         // The model of a ramp begins on the bank.
-        var (start, end) = work.IsLast(span) ? (to, from) : (from, to);
+        var isLast = work.IsLast(span);
+        var (start, end) = isLast ? (to, from) : (from, to);
+        if (work.Style == DeckStyle.Arches)
+        {
+            PutArch(weld, piece, start, end);
+            return;
+        }
+        var length = isRamp ? RampLength : SpanLength;
         switch (part)
         {
             case DeckPart.Piles or DeckPart.Cap:
@@ -104,8 +160,54 @@ internal sealed class DeckMeshes(DeckWork work, DeckPieces pieces, DeckPlace pla
                 if (isRamp)
                 {
                     // The first posts on the bank.
-                    weld.Stand("Heads", start, work.IsLast(span) ? -1 : 1);
+                    weld.Stand("Heads", start, isLast ? -1 : 1);
                 }
+                break;
+        }
+    }
+
+    private void PutArch(DeckPieces.Weld weld, DeckPiece piece, float start, float end)
+    {
+        var (part, span, _, to) = piece;
+        var number = span + first;
+        var isRamp = work.IsRamp(span);
+        var length = isRamp ? ArchStones.Ramp : ArchStones.Arch;
+        var turn = work.IsLast(span) ? -1 : 1;
+        void Lay(string name) => weld.Lay(isRamp ? $"Ramp{name}" : pieces.Pick(name, number), start, end, length);
+        switch (part)
+        {
+            case DeckPart.Pier:
+                weld.Stand(pieces.Pick("Pier", number), to, 1);
+                break;
+            case DeckPart.Abutment:
+                weld.Stand("Abutment", end, turn);
+                break;
+            case DeckPart.Ring:
+                Lay("Arch");
+                break;
+            case DeckPart.Wall:
+                Lay("Wall");
+                if (!isRamp)
+                {
+                    // Each second row of blocks goes over the pier, but it ends at the bank.
+                    weld.Lay(span == 1 ? "FirstTooth" : "Tooth", start, end, length);
+                }
+                if (work.IsLast(span + 1))
+                {
+                    weld.Lay("LastTooth", start, end, length);
+                }
+                break;
+            case DeckPart.Paving:
+                Lay("Road");
+                break;
+            case DeckPart.Parapet:
+                Lay("Rail");
+                break;
+            case DeckPart.Head:
+                weld.Stand("Heads", start, turn);
+                break;
+            default:
+                Lay($"{part}");
                 break;
         }
     }
