@@ -131,9 +131,10 @@ internal sealed partial class Tile : Control
             DrawStyleBox(Style.Box(new Color(Style.MarbleShade, _isDown ? 0.9f : 0.45f), _press is not null && _isHovered ? Style.Terracotta : new Color(Style.Bronze, 0.3f)), at);
             if (_empty == EmptyTile.Job)
             {
-                var (middle, arm) = (Size / 2, Size.X * 0.2f);
-                DrawLine(middle - new Vector2(arm, 0), middle + new Vector2(arm, 0), Style.SoftInk, 2, true);
-                DrawLine(middle - new Vector2(0, arm), middle + new Vector2(0, arm), Style.SoftInk, 2, true);
+                // Four of them stand beside each other, so they are quiet until the mouse comes.
+                var (middle, arm, ink) = (Size / 2, Size.X * 0.17f, new Color(Style.SoftInk, _isHovered ? 1 : 0.6f));
+                DrawLine(middle - new Vector2(arm, 0), middle + new Vector2(arm, 0), ink, 2, true);
+                DrawLine(middle - new Vector2(0, arm), middle + new Vector2(0, arm), ink, 2, true);
             }
             if (_empty == EmptyTile.Person)
             {

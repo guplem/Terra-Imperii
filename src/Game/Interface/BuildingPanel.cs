@@ -70,7 +70,22 @@ internal sealed partial class SelectionPanel
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
             () => BuildingNow.Of(World, Texts, id, World.Has<Site>(entity) && _play.Work.Left(World, entity) is null) is var now
                 ? new(now.Words, now.Level, World.Has<Building>(entity) ? BuildingWords.State(World, Texts, id) : "", now.Helper) : new(""),
-            null, () => More(entity), kind.Thing == Thing.Building ? null : Style.Text(BuildingWords.Unready(World, Texts, entity), Style.Body, Style.SoftInk), [.. parts]);
+            null, () => More(entity), Unready(entity), [.. parts]);
+    }
+
+    // It stands on the line of the letters of the name, and not in their middle.
+    private Label? Unready(Entity place)
+    {
+        var words = BuildingWords.Unready(World, Texts, place);
+        if (words.Length == 0)
+        {
+            return null;
+        }
+        var label = Style.Text(words, Style.Body, Style.SoftInk);
+        var below = Style.Title.GetDescent(Style.Part) - ThemeDB.GetDefaultTheme().DefaultFont.GetDescent(Style.Body);
+        label.AddThemeStyleboxOverride("normal", new StyleBoxEmpty { ContentMarginBottom = Mathf.Max(0, below) });
+        label.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        return label;
     }
 
     // The goods of a site, and in a city that pays also its coins.
@@ -202,7 +217,7 @@ internal sealed partial class SelectionPanel
         if (World.Has<SiteWork>(place))
         {
             var work = new GoodTable(_studio, Wide, workTip: more => new(Texts["card.Build"], more));
-            _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [line] : []));
+            _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [isReady ? line : line with { Title = "" }] : []));
             parts.AddChild(work);
         }
         return parts;

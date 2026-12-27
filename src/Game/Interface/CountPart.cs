@@ -20,7 +20,7 @@ internal sealed partial class CountPart : HBoxContainer
     }
 
     /// <param name="picture">The good, or the sign of the coins.</param>
-    /// <param name="name">Its name.</param>
+    /// <param name="name">Its name, or nothing when the picture must say it.</param>
     public CountPart(Control picture, string name)
     {
         AddThemeConstantOverride("separation", 5);
@@ -29,6 +29,7 @@ internal sealed partial class CountPart : HBoxContainer
         {
             AddChild(part);
         }
+        GetChild<Label>(1).Visible = name.Length > 0;
     }
 
     /// <param name="number">Such as "0 of 2".</param>
@@ -58,6 +59,9 @@ internal sealed partial class CountList : HFlowContainer
 {
     private const float PictureSide = 24;
     private const float CoinSide = 18;
+
+    // A full store that goes away gives back ten goods. Their names stand in the tips then.
+    private const int MostNames = 6;
     private readonly IconStudio _studio;
     private readonly Func<IReadOnlyList<GoodCount>> _find;
     private readonly List<CountPart> _parts = [];
@@ -73,7 +77,7 @@ internal sealed partial class CountList : HFlowContainer
     public CountList(IconStudio studio, Func<IReadOnlyList<GoodCount>> find)
     {
         (_studio, _find) = (studio, find);
-        AddThemeConstantOverride("h_separation", Style.Near);
+        AddThemeConstantOverride("h_separation", Style.Apart);
         AddThemeConstantOverride("v_separation", 2);
         Style.Quiet(this);
     }
@@ -94,9 +98,9 @@ internal sealed partial class CountList : HFlowContainer
                 // The tip asks for the count of now, because its picture stays while the numbers change.
                 var good = count.Good;
                 Control picture = good == Good.None ? new Glyph(Interface.Sign.Coin, CoinSide, Style.SoftInk) : TopBar.Picture(_studio.Of(good), PictureSide);
-                var part = new CountPart(picture, count.Name) { Name = good == Good.None ? "SiteCoins" : $"Good{good}" };
+                var part = new CountPart(picture, now.Count > MostNames ? "" : count.Name) { Name = good == Good.None ? "SiteCoins" : $"Good{good}" };
                 _parts.Add(part);
-                AddChild(TipLayer.For(part, () => _shown.FirstOrDefault(one => one.Good == good) is { More.Length: > 0 } one ? new(one.Name, one.More) : new("")));
+                AddChild(TipLayer.For(part, () => _shown.FirstOrDefault(one => one.Good == good) is { } one && (one.More.Length > 0 || now.Count > MostNames) ? new(one.Name, one.More) : new("")));
             }
         }
         _shown = now;

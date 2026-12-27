@@ -65,7 +65,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
     /// <summary>The whole sentence, when it says more than the few words.</summary>
     public static string Rest(World world, Texts texts, int id)
     {
-        if (world.Has<Demolition>(new(id)) || (world.Has<Site>(new(id)) && Missing(world, new(id)).Length == 0 && Construction.IsClear(world, new(id))))
+        if (world.Has<Building>(new(id)) && BuildingWords.StateOf(world, texts, id).Key is "state.site" or "state.demolition" or "state.replace")
         {
             // The bar and the line say all of it.
             return "";
