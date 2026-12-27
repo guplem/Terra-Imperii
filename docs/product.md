@@ -148,6 +148,7 @@ A job has a target. The target is a place or another entity. [P]
 ## From the hut to the rich city
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
+- What the city makes at the start keeps its first people for ever, with very little extra. A hunger or a death in the first winter is no reason for much worry. [P] So the check of the start is a village where nobody gives an order. Nobody dies of hunger or thirst, and nobody goes away. The food lasts between one day and eight days, and no heap grows for ever. A city that grows can have problems, when the player sees the cause in time and has a way out. [A] (#530)
 - Rome begins with three huts of mud and straw, an open shelter and a small field. The goods of the start pay for the first small buildings, and all else comes from the hands: straw, small stones and logs. A neighbor of the same people begins with the same. Each people has its own first goods. [A] (#340)
 - The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
 - The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
