@@ -20,7 +20,7 @@ test("GitHub runs each part on Linux, and the tests that touch the system on Win
     os,
   ]);
   expect(jobs).toEqual([...parts.map((part) => [part, "ubuntu"]), ["windows", "windows"]]);
-  expect(names("windows")).toEqual(["update tests", "network tests", "script tests"]);
+  expect(names("windows")).toEqual(["play tests", "update tests", "network tests", "script tests"]);
 });
 
 test("each folder with tests in C# or Python has a check", () => {

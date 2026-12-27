@@ -79,7 +79,8 @@ export function allChecks({ dotnet, python, platform }: Programs): readonly Chec
     { name: "game tests", part: "style", command: plain("Game"), ...built },
     { name: "rule tests", part: "rules", command: measured("Sim"), ...built },
     { name: "new food tests", part: "play", command: plain("Goods"), ...built },
-    { name: "play tests", part: "play", command: measured("Play"), ...built },
+    // The saves are real files, and Windows locks a file in another way.
+    { name: "play tests", part: "play", command: measured("Play"), ...built, touchesSystem: true },
     { name: "update tests", part: "play", command: measured("Updates"), ...built, touchesSystem: true },
     { name: "network tests", part: "play", command: measured("Net"), ...built, touchesSystem: true },
     { name: "computer players", part: "play", command: ["bun", "scripts/rivals.ts", "quick"], ...built },
@@ -111,7 +112,7 @@ export function chosen(checks: readonly Check[], choice: Choice, fast: boolean):
 export function buildsFor(choice: Choice, dotnet: string): readonly (readonly string[])[] {
   const build = (target: string): string[] => [dotnet, "build", target, "-v", "quiet"];
   const projects: Record<Exclude<Choice, "all" | "style">, readonly string[]> = {
-    windows: ["test/unit/Updates", "test/unit/Net"],
+    windows: ["test/unit/Play", "test/unit/Updates", "test/unit/Net"],
     rules: ["test/unit/Sim"],
     play: ["test/unit/Goods", "test/unit/Play", "test/unit/Updates", "test/unit/Net"],
     scripts: [],
