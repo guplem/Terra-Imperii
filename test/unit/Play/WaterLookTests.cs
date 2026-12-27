@@ -31,10 +31,11 @@ public sealed class WaterLookTests
     });
 
     [Fact]
-    public void The_nile_carries_more_earth_than_the_tiber()
+    public void The_nile_and_the_llobregat_carry_more_earth_than_the_tiber()
     {
         static int Earth(WaterLook look) => Parts(look.RiverDeep) is var (red, _, blue) ? red - blue : 0;
         Assert.True(Earth(WaterLook.Of("alexandria")) > Earth(WaterLook.Of("latium")) + 20);
+        Assert.True(Earth(WaterLook.Of("barcelona")) > Earth(WaterLook.Of("latium")) + 20);
         Assert.Equal(WaterLook.Of(null), WaterLook.Of("atlantis"));
     }
 }

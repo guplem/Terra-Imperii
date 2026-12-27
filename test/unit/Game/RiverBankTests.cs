@@ -59,12 +59,13 @@ public sealed class RiverBankTests
         Assert.True(alone * 10 < reeds.Count, $"{alone} of {reeds.Count} reeds are alone.");
     }
 
-    // The number is the count of the reeds before some of them became thick. The low quality must not cost more than that.
+    // The number is the count of the reeds before some of them became thick. A land that came later has its first count. The low
+    // quality must not cost more than that.
     // On a real map most reeds grow at the coast, where nobody crosses the water, so a ford takes only a few away.
     [Theory]
     [InlineData("alexandria", 824)]
     [InlineData("athens", 721)]
-    [InlineData("barcelona", 1100)]
+    [InlineData("barcelona", 1026)]
     [InlineData("carthage", 638)]
     [InlineData("latium", 705)]
     [InlineData("naples", 356)]

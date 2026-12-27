@@ -51,14 +51,13 @@ public sealed class RealPlaceTests
         var world = Play("barcelona", Civilization.Rome, 0, neighbors: GameChoices.MostNeighbors);
         var cities = Ownership.Cities(world);
         Assert.Equal(1 + GameChoices.MostNeighbors, cities.Count);
-        Assert.All(cities, city =>
-        {
-            var log = CityLog.Of(world, city);
-            var people = Ownership.All<Needs>(world, city).Count;
-            Assert.True(people >= 14, $"{people} people, {log}");
-            // A messenger of a city far away has a long way, and nobody answers here. So one of them can have bad luck.
-            Assert.True(log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold <= 1, $"{people} people, {log}");
-        });
+        Assert.All(cities, city => Assert.True(Ownership.All<Needs>(world, city).Count >= 14, $"{CityLog.Of(world, city)}"));
+
+        // A messenger of a city far away has a long way, and nobody answers here. In twelve games, one of them died, and people
+        // left a city in two games. So a little bad luck is possible, but only for one of the six.
+        var logs = cities.Select(city => CityLog.Of(world, city)).ToList();
+        Assert.InRange(logs.Sum(log => log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold), 0, 1);
+        Assert.InRange(logs.Sum(log => log.Left), 0, 2);
     }
 
     private static World Play(string name, Civilization civilization, int game, int neighbors = 0)

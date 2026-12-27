@@ -47,6 +47,23 @@ public sealed class LandDrawingTests
         Assert.True(Sign(Good.Clay).Red > Sign(Good.Stone).Red + 9, $"{Sign(Good.Clay)} {Sign(Good.Stone)}");
     }
 
+    // The hill of a quarry, such as Montjuïc, tells the player where he is. So its stones do not take its place on the map.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_hill_that_stands_alone_rises_behind_its_quarry(bool isSmall)
+    {
+        int BrownAbove(int high)
+        {
+            var world = TestLand.Of((_, _) => Ground.Grass, (x, y) => 5 + (int)(high * Math.Max(0, 1 - (Math.Sqrt(Math.Pow(x - 0.52, 2) + Math.Pow(y - 0.49, 2)) / 0.05))), hasZones: true);
+            world.Set(world.Create(), new Deposit(1, Good.Stone, 100, 100, new Cell(48, 48).Center));
+            var drawing = new LandDrawing(world);
+            var picture = isSmall ? drawing.Small(MapStyle.Atlas, Side) : drawing.Large(MapStyle.Atlas, Side);
+            return Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(1, 20).Select(y => At(picture, 0.5 + (x * 0.005), 0.49 - (y * 0.005)))).Count(pixel => pixel.Red > pixel.Blue + 90);
+        }
+        Assert.True(BrownAbove(40) > BrownAbove(0) + 5, $"{BrownAbove(40)} {BrownAbove(0)}");
+    }
+
     [Fact]
     public void A_large_map_has_a_worn_edge_and_a_small_one_fills_its_card()
     {

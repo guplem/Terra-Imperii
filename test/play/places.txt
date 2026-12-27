@@ -8,6 +8,8 @@ click menu.place.latium
 expect chosen:latium
 click menu.place.carthage
 key Up
+expect chosen:barcelona
+key Up
 expect chosen:athens
 key Right
 expect option:neighbors=1

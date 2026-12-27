@@ -78,6 +78,10 @@ public sealed class RealMapTests
         int High(int x, int z) => land.HeightRange((x - 60) * 1000, (z - 60) * 1000, 120_000, 120_000).High;
         Assert.True(High(518, 940) > 38_000, "Tibidabo");
         Assert.InRange(High(637, 1185), 14_000, 30_000);
+
+        // Collserola is one ridge, from Sant Pere Màrtir in the south to the slopes before the Besòs.
+        Assert.All(Enumerable.Range(0, 11).Select(i => 840 + (i * 20)), z =>
+            Assert.True(Enumerable.Range(220, 81).Max(x => land.HeightAt(x * 2_000, z * 1_000)) > 20_000, $"row {z}"));
         Assert.InRange(land.HeightAt(650_000, 1_010_000), 0, 8_000);
         Assert.InRange(High(800, 560), 0, 15_000);
 
