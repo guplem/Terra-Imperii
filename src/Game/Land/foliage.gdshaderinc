@@ -21,8 +21,6 @@ varying float mist;
 varying flat vec3 sight;
 // The light of a lamp is on the ground, so the top of a tree gets less of it.
 varying float lamp_part;
-// 1 for a tree that loses its leaves in winter.
-varying float falls;
 #ifdef NEAR
 varying float gone;
 #endif
@@ -95,7 +93,8 @@ void vertex() {
 	leaf = COLOR.a;
 	// The mark in UV.y is 1 for a petal and 0.5 for the middle of a flower.
 	COLOR.rgb = UV.y > 0.75 ? INSTANCE_CUSTOM.rgb : UV.y > 0.25 ? mix(INSTANCE_CUSTOM.rgb, vec3(1.0, 0.86, 0.45), 0.6) : COLOR.rgb;
-	falls = UV.y > 0.1 && UV.y < 0.24 ? 1.0 : 0.0;
+	// 1 for a tree that loses its leaves in winter. Not a varying: Metal has room for only 31.
+	float falls = UV.y > 0.1 && UV.y < 0.24 ? 1.0 : 0.0;
 	// A flower opens in spring and goes away in autumn. No two flowers do it at the same moment.
 	bool flower = INSTANCE_CUSTOM.r > 0.0;
 	VERTEX *= flower ? smoothstep(any_of(root) * 0.5, any_of(root) * 0.5 + 0.5, bloom()) : 1.0;

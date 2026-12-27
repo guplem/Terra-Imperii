@@ -190,6 +190,7 @@ for (const shell of shells) {
         const child = Bun.spawn(command, { env: from.env, stdout: "ignore", stderr: "ignore" });
         expect(await child.exited).toBe(0);
         expect(readdirSync(join(from.installed, "versions", "0.0.1")).sort()).toEqual([
+          ...(process.platform === "darwin" ? ["TerraImperiiGame.app"] : []),
           "game.pck",
           "icon.png",
         ]);
@@ -284,3 +285,23 @@ test("TERRA_PLAIN=1 shows plain lines in a terminal too", async () => {
   expect(output).toContain("Unpacking the city...");
   expect(output).not.toMatch(block);
 }, 120_000);
+
+// Programs with the names of the ones on a Mac give the answers, so this needs no Mac.
+test.if(!windows)("a Mac that cannot play hears it before the download", async () => {
+  const from = await released({ milliseconds: 100 });
+  const answers = join(from.work, "answers");
+  mkdirSync(answers);
+  const refusal = async (chip: string, system: string): Promise<string> => {
+    for (const [name, answer] of Object.entries({ uname: "Darwin", sysctl: chip, sw_vers: system }))
+      writeFileSync(join(answers, name), `#!/bin/sh\necho ${answer}\n`, { mode: 0o755 });
+    const env = { ...from.env, PATH: `${answers}:${process.env["PATH"]}` };
+    const child = Bun.spawn(installCommand(), { env, stdout: "ignore", stderr: "pipe" });
+    const said = await new Response(child.stderr).text();
+    expect(await child.exited).toBe(1);
+    return said;
+  };
+  expect(await refusal("0", "15.1")).toContain("needs a Mac with Apple Silicon");
+  expect(await refusal("1", "14.7.2")).toContain("needs macOS 15 or newer");
+  expect(from.sent).toBe(0);
+  expect(existsSync(from.installed)).toBe(false);
+});
