@@ -186,6 +186,10 @@ public sealed class TownEarTests
         _town.Building(BuildingType.Road, 44, 10);
         Assert.Equal(Footing.Paved, On(44, 10));
 
+        World.Set(World.Create(), new Building(BuildingType.Footbridge, 50, 20, 1) { Length = 6 });
+        World.Set(World.Create(), new Building(BuildingType.StoneBridge, 50, 30, 1) { Length = 6 });
+        Assert.Equal((Footing.Wood, Footing.Paved), (On(52, 20), On(52, 30)));
+
         // An Egyptian granary is an open court.
         World.Set(store, World.Get<Building>(store) with { Builders = Civilization.Egypt });
         Assert.Equal(Footing.Earth, On(12, 12));

@@ -39,11 +39,13 @@ public sealed class StockPlaceTests
         }
     }
 
-    [Fact]
-    public void The_goods_of_the_longest_bridge_have_room_beside_it()
+    [Theory]
+    [InlineData(BuildingType.Footbridge)]
+    [InlineData(BuildingType.StoneBridge)]
+    public void The_goods_of_the_longest_bridge_have_room_beside_it(BuildingType type)
     {
-        var deck = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome).Deck!;
-        var cost = BuildingKinds.Of(BuildingType.Footbridge, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
+        var deck = BuildingKinds.Of(type, Civilization.Rome).Deck!;
+        var cost = BuildingKinds.Of(type, Civilization.Rome, deck.Most + (2 * deck.Ramp)).Cost;
         Assert.All(GoodKinds.All.Where(good => cost[good] > 0), good => Assert.True(StockPlaces.OfBridge(Civilization.Rome, good).Most(GoodLooks.Of(good, Civilization.Rome)) >= cost[good]));
     }
 
