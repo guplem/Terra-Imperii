@@ -22,6 +22,11 @@ public sealed partial class Handwork
         {
             return;
         }
+        if (!Hands.HasTool && Thrown() is { } lies)
+        {
+            _why = lies;
+            return;
+        }
         var (best, found) = (Aimed, default((Entity Entity, WildHerd Herd, int Animal, float Far)?));
         foreach (var (entity, herd) in world.All<WildHerd>())
         {
@@ -40,8 +45,7 @@ public sealed partial class Handwork
         {
             return;
         }
-        // The own spear still lies in the land: the player fetches this one, and no other.
-        if (!HuntRules.HasSpear(Hands) && _tip.Length == 0 && !world.All<FlyingSpear>().Any(item => item.Component.By == _me.Id))
+        if (!HuntRules.HasSpear(Hands) && _tip.Length == 0)
         {
             _tip = WhereIs(ToolUse.Spear);
             _lacks = ToolUse.Spear;
@@ -51,5 +55,21 @@ public sealed partial class Handwork
         Offer(
             Act.Throw(target, number), texts["hand.aim", name, HuntWords.Chance(world, texts, _me.Id, Hands.Tool)],
             group.IsRunning(world.Now) ? texts["hand.herd-runs"] : missing > 0 && (HuntRules.HasSpear(Hands) || group.Life.IsSmall) ? texts["hand.herd-closer", missing] : null);
+    }
+
+    // The own spear lies in the land, and the animal beside it when the throw hit.
+    private string? Thrown()
+    {
+        foreach (var (entity, spear) in world.All<FlyingSpear>())
+        {
+            if (spear.By == _me.Id && Apart(world.Get<Position>(entity)) is var far)
+            {
+                // Somebody can have the animal already.
+                var isThere = world.All<Prey>().Any(item => item.Component.By == _me.Id);
+                return world.Now < spear.Lands ? texts["hand.spear-flies"]
+                    : texts[!spear.IsHit ? "hand.spear-missed" : isThere ? "hand.spear-hit" : "hand.spear-lies", far];
+            }
+        }
+        return null;
     }
 }
