@@ -11,3 +11,7 @@
 **One lift of the spear, one throw**
 
 ![One lift of the spear, one throw](one-lift-of-the-spear-one-throw-my5gm65a.webp)
+
+**A hunter carries the wild pig home**
+
+![A hunter carries the wild pig home](a-hunter-carries-the-wild-pig-home-my5gzteu.webp)
