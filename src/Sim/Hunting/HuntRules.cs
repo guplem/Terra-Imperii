@@ -64,7 +64,7 @@ public static class HuntRules
     }
 
     /// <summary>Somebody can send this person to a herd: some animals are free to take, and a spear is there when they need one.</summary>
-    internal static bool CanSend(World world, Entity person, Errand errand)
+    public static bool CanSend(World world, Entity person, Errand errand)
     {
         if (!world.TryGet<WildHerd>(new(errand.To), out var herd) || Herds.Spare(herd) == 0 || !Body.IsAdult(world.Get<Citizen>(person), world.Now))
         {

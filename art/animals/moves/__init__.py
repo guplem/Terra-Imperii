@@ -14,7 +14,7 @@ RUNS = (gait.gallop, gait.leap)
 
 
 # People hunt these.
-FALLS = {"Stag": rest.fall, "Doe": rest.fall, "Fawn": rest.fall, "Rabbit": hop.fall, "Kit": hop.fall}
+FALLS = {"Stag": rest.fall, "Doe": rest.fall, "Fawn": rest.fall, "Rabbit": hop.fall, "Kit": hop.fall, "Boar": rest.fall, "Sow": rest.fall, "Piglet": rest.fall}
 
 
 def all_clips(skeleton, name=None):

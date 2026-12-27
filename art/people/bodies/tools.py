@@ -365,8 +365,8 @@ def amphora():
 
 
 TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits}
-SHOULDER = ("Log", "Sack", "Amphora", "Deer")
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits, "WildPig": hunting.wild_pig}
+SHOULDER = ("Log", "Sack", "Amphora", "Deer", "WildPig")
 
 
 def make_thing(name):

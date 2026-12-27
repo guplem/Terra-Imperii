@@ -351,7 +351,7 @@ public static class BuildingKinds
             Skill = Skill.Hunting,
             Tool = ToolUse.Spear,
             Gathers = Good.Meat,
-            OutputLimit = 20, // Two deer.
+            OutputLimit = 20, // Two deer, or one wild pig.
         },
         // StoneBridge: the wood holds each new arch, so it comes back at the end. Four builders need two days
         // for a river of 16 m. This is the time in which `DeckCrew` can lay each stone.

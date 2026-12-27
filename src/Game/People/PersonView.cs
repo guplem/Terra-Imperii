@@ -202,6 +202,9 @@ public enum Load : byte
     /// <summary>Two of them, over the arms.</summary>
     Rabbits,
 
+    /// <summary>Over the shoulder, as a deer.</summary>
+    WildPig,
+
     /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
     LongInArms,
 

@@ -65,13 +65,14 @@ For each change that a player can see, before the review:
 ## 7. Review
 
 - **Start reviewers that did not write the change:** one for a small change. For the others, three (one strong and two mid-size models). Give them the issue and the diff, not your conclusions. One looks for errors, one compares with the issue and the product brief, and one is a player who sees it for the first time.
+- **When the rules of play change, one reviewer is the player and judges the whole game,** also for a small change: is it still calm, fun and fair, not too hard and not too easy? Give this reviewer the tables that `src/Sim/AGENTS.md` asks for.
 - Correct each valid finding. For a large change, two new reviewers get the findings that you rejected, with your reasons.
 - **When you cannot start a sub-agent,** read the diff again as if somebody else wrote it. For rules, saves, network or a new look that is not enough: add the label `needs-review`, leave auto-merge off, and review one PR with this label in return. Begin with the comment `<!-- review-claim -->`.
 
 ## 8. Merge
 
 1. Delete the plan. Write what changed, why, what a player gets, and `Closes #N`. Name each decision of an agent.
-2. Join `origin/main`, run the whole `bun run check`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
+2. Join `origin/main`. When it brings other rules of play, make these tables again, and repair what got worse. Do it now, and never wait for another day. Run the whole `bun run check`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
 3. **Stay until it is merged.** A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran. When the repair needs more than a few hours, make it the first issue, `priority: high`, repair it in its own PR, and then come back to yours.
 4. Take the label `auto-developing` off the issue and the PR, and delete your clone. When the web page changed, open the live page once. Tell the person what a player gets, and in which version. When a PR waits with the label `needs-recording` and this computer has a graphics card, say that too.
 

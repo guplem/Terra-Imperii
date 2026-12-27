@@ -1,10 +1,24 @@
 import { expect, test } from "bun:test";
-import { assetName, withVersion } from "../../../scripts/lib/build-plan.ts";
+import { assetName, launcherAsset, platformOf, withVersion } from "../../../scripts/lib/build-plan.ts";
 
 test("the asset names are the ones that installed games look for", () => {
-  expect([assetName("windows"), assetName("linux")]).toEqual([
+  expect([assetName("windows"), assetName("linux"), assetName("macos")]).toEqual([
     "terra-imperii-windows-x64.zip",
     "terra-imperii-linux-x64.zip",
+    "terra-imperii-macos-arm64.zip",
+  ]);
+  expect([launcherAsset("windows"), launcherAsset("linux"), launcherAsset("macos")]).toEqual([
+    "terra-imperii-launcher-windows-x64.exe",
+    "terra-imperii-launcher-linux-x64",
+    "terra-imperii-launcher-macos-arm64",
+  ]);
+});
+
+test("a Mac builds for macOS, and not for Linux", () => {
+  expect([platformOf("win32"), platformOf("linux"), platformOf("darwin")]).toEqual([
+    "windows",
+    "linux",
+    "macos",
   ]);
 });
 

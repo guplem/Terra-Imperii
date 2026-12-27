@@ -8,6 +8,7 @@ import {
   outputOf,
   runtimePackageOf,
   windowsLicense,
+  withMacLibraries,
 } from "../../../scripts/lib/licenses.ts";
 
 const notices = {
@@ -82,6 +83,15 @@ test("on Windows, the file names the two files of .NET that are not under the MI
   }
   // Another version of .NET can bring another text. Then a person must look at it.
   expect(() => windowsLicense("The MIT License")).toThrow(/Library/);
+});
+
+test("on macOS, the file names the library that turns Vulkan into Metal, with its license", () => {
+  const engine = { ...notices.engine, licenses: { "Apache-2.0": "Text of Apache" } };
+  const mac = licensesText({ ...notices, engine: withMacLibraries(engine) });
+  expect(mac).toContain("MoltenVK\n  Copyright 2015-2026, The Brenwill Workshop Ltd.\n  License: Apache-2.0");
+  expect(mac).toContain("Text of Apache");
+  expect(text).not.toContain("MoltenVK");
+  expect(() => withMacLibraries(notices.engine)).toThrow(/Apache/);
 });
 
 test("the credits of the maps and the people come from the document, without its notes for us", () => {

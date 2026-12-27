@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Life;
 using Terra.Game.People;
 using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
@@ -46,5 +47,5 @@ internal sealed partial class PeopleView
 
     /// <summary>Who hunts carries the animal itself, and not a basket with its meat.</summary>
     private static Load GameOf(SimWorld world, Entity person, Load load) =>
-        load == Load.MeatBasket && world.TryGet<Carries>(person, out var game) ? HerdKinds.Of(game.Type).Wild!.IsSmall ? Load.Rabbits : Load.Deer : load;
+        load == Load.MeatBasket && world.TryGet<Carries>(person, out var game) ? HerdLook.Of(game.Type).Load : load;
 }

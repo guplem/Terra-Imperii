@@ -46,6 +46,10 @@ public sealed class HuntPlayTests
         Herd(HerdType.Deer, 190, 190);
         Assert.Equal("Wild animals near: 12 deer and 8 rabbits", Say());
         Assert.True(LandWord.Of(World, English, Camp, new())!.IsGood);
+        var pigs = Herd(HerdType.WildPigs, 40, 60, 3, 1);
+        Assert.Equal("Wild animals near: 12 deer, 8 rabbits and 4 wild pigs", Say());
+        Assert.Equal("24 wild animals near", LandWord.Of(World, English, Camp, new())!.Brief);
+        World.Destroy(pigs);
         World.Destroy(rabbits);
         foreach (var (herd, _) in World.All<WildHerd>().ToArray())
         {
@@ -82,6 +86,16 @@ public sealed class HuntPlayTests
         Assert.Equal([Good.StoneSpear, Good.WoodSpear], answer.Orders.Cast<Send>().Select(order => order.Errand.Good));
         Assert.All(answer.Orders.Cast<Send>(), order => Assert.Equal((ErrandKind.Hunt, deer.Id, store.Id), (order.Errand.Kind, order.Errand.To, order.Errand.From)));
         Assert.Equal(4, Click(people, Herd(HerdType.Rabbits, 60, 80)).Orders.Count);
+    }
+
+    [Fact]
+    public void Who_cannot_carry_the_animal_stays_and_another_person_gets_the_spear()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneSpear, 1));
+        var (weak, strong) = (_town.Person(30, 30, 75, 25).Id, _town.Person(32, 30).Id);
+        var pigs = Herd(HerdType.WildPigs, 60, 60);
+        Assert.Equal("order.hunt.weak", Click([weak], pigs).Text);
+        Assert.Equal(strong, Assert.IsType<Send>(Assert.Single(Click([weak, strong], pigs).Orders)).Person);
     }
 
     [Fact]

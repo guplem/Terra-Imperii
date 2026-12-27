@@ -14,6 +14,8 @@ walk deer 24
 aim deer
 wait 0.5
 walk deer 11.5
+# The herd can take some steps meanwhile.
+walk deer 11.5
 aim deer
 wait 0.3
 until offer:Throw 3

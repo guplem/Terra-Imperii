@@ -1,4 +1,4 @@
-"""What the ground answers: steps on stone, wood and snow, the hooves of deer, a wall that falls, and the winter wind."""
+"""What the ground answers: steps on stone, wood and snow, the hooves of deer and wild pigs, a wall that falls, and the winter wind."""
 
 import numpy as np
 
@@ -44,7 +44,7 @@ def step_snow(rng) -> np.ndarray:
 
 
 def hooves(rng) -> np.ndarray:
-    """A few deer run away over grass. Each jump is a quick group of beats, and they get farther."""
+    """A few deer or wild pigs run away over grass. Each jump is a quick group of beats, and they get farther."""
     total = np.zeros(seconds(3.2))
     for _ in range(4):
         at, far = rng.uniform(0.02, 0.28), 1.0

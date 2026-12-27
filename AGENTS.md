@@ -77,7 +77,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 ## Commands
 
 - `bun run setup`: installs the exact versions of .NET, Godot and Blender. Add names to install only some.
-- `bun run check`: every check and test. `bun run check fast` leaves out the tests.
+- `bun run check`: every check and test. `bun run check fast` leaves out the tests. `bun run check rules` runs one part: `style`, `rules`, `play` or `scripts`. GitHub gives each part its own machine.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it. `docs/pictures.md` lists the options and the trips of `motion`.
 - `bun run showcase [name]`: makes the pictures and videos of the web page and the README again, from `scripts/lib/showcase-list.ts`. Open `captures/showcase/sheet.jpg` and look at each one. Then `bun run showcase --publish` uploads the videos and opens a pull request.
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
@@ -103,7 +103,7 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`.
 - **Keep files small.** `check` refuses a code file with more than 400 lines. Split it by concern.
 - **Put a rule of play in `src/Sim`,** never in `src/Game`. Then a test can prove it with no screen.
 - **Everything that we make has its source here:** the scripts of the models, the scores of the music and the synthesizer. Commit the source and the result together.
-- **Never open a window in front of the person.** `capture`, `motion`, `play-test` and `bun run godot` hide theirs, so never run `play` and never set `TERRA_SHOW`. Start an installed game as `<tools>/out-of-sight/OutOfSight.exe <install>/versions/<version>/TerraImperiiGame.exe`, not by its launcher: the game ends with the launcher.
+- **Never open a window in front of the person.** `capture`, `motion`, `play-test` and `bun run godot` hide theirs, so never run `play` and never set `TERRA_SHOW`. On a Mac nothing hides them: read "macOS" in `docs/setup.md`. Start an installed game as `<tools>/out-of-sight/OutOfSight.exe <install>/versions/<version>/TerraImperiiGame.exe`, not by its launcher: the game ends with the launcher.
 - **Look at each visual change.** Take a capture and open it. A passed test does not show if a scene looks good. Then run `bun run motion`, because a flicker or a jump shows only in motion.
 - **Name the origin of each decision** in the issue: the person or an agent.
 - **Free material only:** CC0, or a license that allows a paid game. Add the credit to `docs/credits.md`.

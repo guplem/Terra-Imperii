@@ -20,7 +20,7 @@ internal static class HuntClick
     public static IEnumerable<string> Answers => HerdKinds.Wild.Select(type => $"order.hunt.{type}");
 
     /// <summary>The answers that send nobody.</summary>
-    public static IEnumerable<string> Refusals => [.. HerdKinds.Wild.Select(type => $"order.hunt.few.{type}"), "order.hunt.full"];
+    public static IEnumerable<string> Refusals => [.. HerdKinds.Wild.Select(type => $"order.hunt.few.{type}"), "order.hunt.full", "order.hunt.weak"];
 
     /// <summary>
     /// One hunter for each animal that they may take, the nearest people first. Who has no spear fetches one from a store. For rabbits, a
@@ -43,27 +43,31 @@ internal static class HuntClick
             return Response.No(stores.Length > 0 ? "order.hunt.full" : "order.no-store");
         }
         List<Order> orders = [];
-        var spears = Spears(world);
+        var (spears, isWeak) = (Spears(world), false);
         foreach (var person in people)
         {
             if (orders.Count == Herds.Spare(herd))
             {
                 break;
             }
-            if (HuntRules.HasSpear(world.Get<Hands>(new(person))))
+            var isArmed = HuntRules.HasSpear(world.Get<Hands>(new(person)));
+            if (!isArmed && spears.Count == 0 && !herd.Life.IsSmall)
             {
-                orders.Add(new Send(person, new(ErrandKind.Hunt, target.Id)));
+                continue;
             }
-            else if (spears.TryDequeue(out var spear))
+            var errand = !isArmed && spears.TryPeek(out var spear) ? new Errand(ErrandKind.Hunt, target.Id, spear.From.Id, spear.Good) : new(ErrandKind.Hunt, target.Id);
+            if (!HuntRules.CanSend(world, new(person), errand))
             {
-                orders.Add(new Send(person, new(ErrandKind.Hunt, target.Id, spear.From.Id, spear.Good)));
+                isWeak = true;
+                continue;
             }
-            else if (herd.Life.IsSmall)
+            if (errand.From != 0)
             {
-                orders.Add(new Send(person, new(ErrandKind.Hunt, target.Id)));
+                spears.Dequeue();
             }
+            orders.Add(new Send(person, errand));
         }
-        return orders.Count == 0 ? Response.No(Refusal.NeedsSpear) : new(Answer.Carry, $"order.hunt.{herd.Type}", orders);
+        return orders.Count == 0 ? isWeak ? Response.No("order.hunt.weak") : Response.No(Refusal.NeedsSpear) : new(Answer.Carry, $"order.hunt.{herd.Type}", orders);
     }
 
     // The best ones first. The spears of a camp are for the hunt, so anybody whom the player sends may use them. They go back there.
