@@ -100,7 +100,7 @@ export const neighbors: readonly Item[] = [
       "speed 20",
       "until raid:Gather 60",
       "speed 1",
-      "recruit 6",
+      "recruit 8",
       "key Z",
       "until soldiers:5 5",
       "speed 5",
@@ -116,12 +116,12 @@ export const neighbors: readonly Item[] = [
       // Else a circle lies around each of our soldiers.
       "key Esc",
       "until doing:Strike 60",
-      "wait 3",
       "picture on",
       "view doing:Strike 13 40 26",
-      "wait 14.5",
+      "wait 10",
     ],
-    video: { seconds: 11, rate: 2000, mostKilobytes: 3000 },
+    // It ends before somebody falls, because the page is calm.
+    video: { seconds: 9, rate: 2000, mostKilobytes: 2600 },
   },
   {
     ...picture,

@@ -171,16 +171,16 @@ window.spanish = {
     "Un hombre camina hasta un árbol con un hacha. Un cartel le ofrece el trabajo, tala, y el árbol cae.",
   "send.text": "O manda a un grupo entero a donde haga falta.",
   "send.alt":
-    "Cinco constructores tienen un círculo a los pies. Tras un clic en un árbol, dejan la casa y caminan hacia el bosque.",
+    "Varios constructores tienen un círculo a los pies. Tras un clic en un árbol, dejan la casa y caminan hacia el bosque.",
   "job.text": "Elige quién hace cada trabajo.",
   "job.alt":
     "El panel de un constructor. Tras un clic en el campamento de leñadores, cambia de trabajo y camina hacia allí.",
   "bread.text": "Trigo, harina, fuego y pan: siempre hay alguien detrás.",
   "bread.alt":
-    "Una mujer siega trigo maduro, alguien saca un saco de harina del molino y un panadero trabaja junto al horno.",
+    "Una persona siega trigo maduro mientras otra siembra. Después, alguien saca un saco de harina del molino y otra persona trabaja junto al horno.",
   "wool.text": "Las ovejas dan la lana, y del telar sale la ropa.",
   "wool.alt":
-    "Unas ovejas blancas comen junto a una casa. Después, alguien teje en un telar, con telas de muchos colores en el estante.",
+    "Una pastora está junto a sus ovejas blancas en la hierba. Después, alguien teje en un telar, con telas de muchos colores en el estante.",
   "seasons.text": "Niebla, bosques dorados, nieve: tu pueblo nunca es el mismo.",
   "seasons.alt":
     "El mismo pueblo tres veces: con la niebla de la mañana, con árboles naranjas en otoño y con nieve en invierno.",
@@ -188,8 +188,7 @@ window.spanish = {
   "deal.alt":
     "La página de un trato. Damos madera y recibimos paz, y la página dice que seguramente aceptarán.",
   "battle.text": "Llama a los tuyos y luchad juntos.",
-  "battle.alt":
-    "Muchos soldados con escudos rojos luchan en la orilla verde de un río, hasta que algunos huyen.",
+  "battle.alt": "Soldados con lanzas y escudos corren hasta la orilla verde de un río y luchan juntos.",
   "city.text": "Levantad juntos una ciudad, con vecinos alrededor.",
   "city.alt":
     "La vista sube desde una calle llena de gente hasta que se ve toda la tierra, con otras dos ciudades junto al río.",

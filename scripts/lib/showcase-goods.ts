@@ -12,10 +12,10 @@ export const goods: readonly Item[] = [
     steps: [],
     clips: [
       {
-        // A woman cuts the last wheat of the row and lifts the sack.
+        // One person cuts the last wheat, and another one sows the new.
         seconds: 5,
-        options: [...day, "--play-for=665"],
-        steps: ["roofs closed", "until doing:Harvest 60", "view doing:Harvest 6.5 300 22", "wait 5.5"],
+        options: [...day, "--play-for=640"],
+        steps: ["roofs closed", "until doing:Harvest 60", "view doing:Harvest 6 120 26", "wait 5.5"],
       },
       {
         // The roof of the mill stays closed, because the miller does not stand at the beam. Somebody brings the flour out.

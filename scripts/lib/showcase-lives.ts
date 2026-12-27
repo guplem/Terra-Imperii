@@ -3,12 +3,12 @@
 import { loop, panels, quiet, workTown, type Item } from "./showcase-item.ts";
 
 // The harvest of the first summer. The robot selects a woman in the field, and it is the same one in each clip.
-const harvest = [...workTown, "--play-for=665", "--size=1280x720"];
+const harvest = [...workTown, "--play-for=680", "--size=1280x720"];
 const farmer = [
   ...quiet,
   "click part:WishClose",
   "until doing:Harvest 60",
-  "view doing:Harvest 7.5 300 34",
+  "view doing:Harvest 7.5 120 34",
   "key Space",
   "wait 0.5",
   "click doing:Harvest",
@@ -56,7 +56,7 @@ export const lives: readonly Item[] = [
     options: harvest,
     steps: farmer,
     clips: [
-      { seconds: 6, options: harvest, steps: [...farmer, "key F", "key Space", "wait 6.1"] },
+      { seconds: 7.6, options: harvest, steps: [...farmer, "key F", "key Space", "wait 7.7"] },
       {
         seconds: 4,
         options: harvest,
@@ -75,7 +75,7 @@ export const lives: readonly Item[] = [
         ],
       },
     ],
-    video: { seconds: 12, rate: 1300, mostKilobytes: 2200 },
+    video: { seconds: 13.8, rate: 1300, mostKilobytes: 2500 },
   },
   {
     ...loop,
@@ -116,7 +116,8 @@ export const lives: readonly Item[] = [
     options: builders.options,
     steps: [
       ...builders.steps,
-      "click doing:Build",
+      // The builder at the hut that no panel covers.
+      "click 763,462",
       "wait 1.2",
       "move WoodCamp",
       "wait 2.4",

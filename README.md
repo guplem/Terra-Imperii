@@ -14,7 +14,7 @@ Each person has a name, an age, a body and a trade. Someone carries each log and
 | :----------------------------------------------------------------------------------: | :------------------------------------------------------------------------: |
 |                                Everybody has a name.                                 |                       Come near, and the roof opens.                       |
 |    ![A person walks over a wooden bridge to the other bank](site/media/body.webp)    | ![A family goes to bed in a hut with an open roof](site/media/family.webp) |
-|                     Live as one of them and cross your bridges.                      |                        A winter night needs a fire.                        |
+|                     Live as one of them and cross your bridges.                      |                      At night, everybody comes home.                       |
 
 ![The town in winter, with snow on the roofs](site/media/winter.webp)
 
