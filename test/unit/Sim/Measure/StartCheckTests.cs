@@ -1,0 +1,65 @@
+using Terra.Measure;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Sim.Tests.Measure;
+
+// `bun run measure-rules --player=none` plays 20 lands. Here one land is enough to prove that the check can fail.
+public sealed class StartCheckTests
+{
+    private static readonly CityLog Calm = new(1, 0, 0, 0, 0, 0, 0);
+
+    private static StartLife Life(ulong land, CityLog? log = null) =>
+        new(land, 14, 15, log ?? Calm, new(210, 400, 600), [12, 9, 14, 8, 11]);
+
+    [Fact]
+    public void A_village_that_feeds_itself_passes_and_two_deaths_of_cold_are_luck()
+    {
+        Assert.Empty(StartCheck.Faults([Life(1), Life(2, Calm with { DiedOfCold = 2 }), Life(3, Calm with { DiedOfAge = 1 })]));
+    }
+
+    [Fact]
+    public void Each_fault_says_in_plain_words_what_happened_and_where()
+    {
+        Assert.Equal("Land 2: 1 person died of hunger.", Fault(Life(2, Calm with { DiedOfHunger = 1 })));
+        Assert.Equal("Land 2: 2 people died of thirst.", Fault(Life(2, Calm with { DiedOfThirst = 2 })));
+        Assert.Equal("Land 2: 4 people went away, because life was bad.", Fault(Life(2, Calm with { Left = 4 })));
+        Assert.Contains("3 people died of cold on all lands together", Fault(Life(2, Calm with { DiedOfCold = 3 })), StringComparison.Ordinal);
+        Assert.Contains("Land 2: the food fell to 0.4 days", Fault(Life(2) with { Food = new(40, 300, 500) }), StringComparison.Ordinal);
+        Assert.Contains("Land 2: the food grew to 30.0 days", Fault(Life(2) with { Food = new(210, 900, 3_000) }), StringComparison.Ordinal);
+        Assert.Contains("Land 2: the goods on the ground grew each year, from 20 to 90", Fault(Life(2) with { OnGround = [20, 35, 50, 70, 90] }), StringComparison.Ordinal);
+
+        static string Fault(StartLife bad) => Assert.Single(StartCheck.Faults([Life(1), bad]));
+    }
+
+    [Fact]
+    public void A_start_with_no_farm_and_no_food_fails()
+    {
+        var world = StartCheck.Village(1);
+        foreach (var (entity, _) in world.All<Building>().Where(item => item.Component.Role == Role.Farm).ToArray())
+        {
+            world.Destroy(entity);
+        }
+        foreach (var (entity, _) in world.All<Stock>().ToArray())
+        {
+            world.Set(entity, Stock.Empty);
+        }
+        Assert.NotEmpty(StartCheck.Faults([StartCheck.Live(world, 1, years: 1)]));
+    }
+
+    [Fact]
+    public void The_village_of_the_game_lives_a_year_with_no_orders()
+    {
+        var world = StartCheck.Village(1);
+        var life = StartCheck.Live(world, 1, years: 1);
+        Assert.Empty(StartCheck.Faults([life]));
+        Assert.Equal(Calendar.TicksPerYear, world.Now);
+        Assert.Equal(life.First, Ownership.All<Living.Needs>(world, Ownership.FirstCity).Count);
+        Assert.Empty(world.All<Site>());
+    }
+}
