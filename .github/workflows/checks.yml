@@ -54,13 +54,40 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: bun scripts/check-commits.ts --title "$TITLE"
 
-  # The life of an installed game: export, install, start, signed update, start again.
-  game:
+  # The systems of the job `game`. GitHub has few machines with macOS, and a job can wait for one for more than ten minutes.
+  # So a pull request asks for one only when it changes something that can break the game on a Mac. Each release tests
+  # macOS again before it publishes.
+  systems:
     # A draft is work in progress, so it does not hold the machines.
     if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          TOUCHES_A_MAC: ^(\.github/|install/|scripts/|src/Updates/|src/Launcher/|src/Game/(export_presets\.cfg|project\.godot)$|global\.json$|Directory\.)|\.csproj$
+        run: |
+          list='["ubuntu-latest", "windows-latest"]'
+          if [ "$IS_PULL_REQUEST" = true ]; then
+            gh api --paginate "$FILES?per_page=100" --jq '.[].filename' > files
+            if grep -Eq "$TOUCHES_A_MAC" files; then list='["ubuntu-latest", "windows-latest", "macos-latest"]'; fi
+          fi
+          echo "list=$list" | tee -a "$GITHUB_OUTPUT"
+
+  # The life of an installed game: export, install, start, signed update, start again.
+  game:
+    needs: systems
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.systems.outputs.list) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -111,7 +138,7 @@ jobs:
   check:
     name: ${{ github.event.pull_request.draft && 'draft' || 'check' }}
     if: always()
-    needs: [code, game, picture, secrets]
+    needs: [code, systems, game, picture, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
