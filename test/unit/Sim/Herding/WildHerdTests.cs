@@ -42,7 +42,7 @@ public class WildHerdTests
         town.WaitUntil(Year - 100);
         Assert.Empty(town.World.All<WildHerd>());
         town.WaitUntil(Year + 10);
-        Assert.Equal([HerdType.Deer, HerdType.Rabbits], town.World.All<WildHerd>().Select(item => item.Component.Type).Order());
+        Assert.Equal([HerdType.Deer, HerdType.Rabbits, HerdType.WildPigs], town.World.All<WildHerd>().Select(item => item.Component.Type).Order());
         Assert.All(town.World.All<WildHerd>(), item =>
         {
             var at = Cell.Of(Herds.At(item.Component, town.World.Now));
@@ -98,9 +98,11 @@ public class WildHerdTests
             var middle = Ownership.Middle(world, city);
             var near = herds.Where(herd => Reach.Near(herd.Home, middle, 150_000)).Select(herd => herd.Type).ToArray();
             Assert.Contains(HerdType.Deer, near);
+            Assert.DoesNotContain(herds, herd => herd.Type == HerdType.WildPigs && Reach.Near(herd.Home, middle, 100_000));
             Assert.True(near.Count(type => type == HerdType.Rabbits) >= 2, $"{city}: {string.Join(' ', near)}");
         }
-        Assert.InRange(herds.Length, 12, 30);
+        Assert.Contains(herds, herd => herd.Type == HerdType.WildPigs);
+        Assert.InRange(herds.Length, 14, 40);
         Assert.All(herds, herd =>
         {
             Assert.DoesNotContain(world.All<Building>(), building => Reach.Near(building.Component.Middle, herd.Home, 20_000));
@@ -117,7 +119,7 @@ public class WildHerdTests
         {
             town.Building(BuildingType.HuntersCamp, c, r);
         }
-        foreach (var (type, c, r) in new[] { (HerdType.Deer, 20, 20), (HerdType.Deer, 76, 76), (HerdType.Rabbits, 20, 76), (HerdType.Rabbits, 76, 20) })
+        foreach (var (type, c, r) in new[] { (HerdType.Deer, 20, 20), (HerdType.Deer, 76, 76), (HerdType.Rabbits, 20, 76), (HerdType.Rabbits, 76, 20), (HerdType.WildPigs, 48, 14) })
         {
             WildHerds.Add(town.World, type, SmallTown.At(c, r), 4, 0);
         }

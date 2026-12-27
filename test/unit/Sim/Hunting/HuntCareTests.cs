@@ -129,6 +129,38 @@ public sealed class HuntCareTests
         Assert.False(World.Has<Carries>(person));
     }
 
+    [Theory]
+    [InlineData(HerdType.Deer)]
+    [InlineData(HerdType.WildPigs)]
+    public void A_hunter_who_lifts_the_spear_also_throws_it(HerdType type)
+    {
+        var (lifted, thrown) = (0, 0);
+        for (var i = 0; i < 25; i++)
+        {
+            var town = new SmallTown(96);
+            town.Run(i * 7);
+            var store = town.Building(BuildingType.Store, 20, 20, 0, (Good.StoneSpear, 1));
+            var person = town.Person(24, 24);
+            var herd = WildHerds.Add(town.World, type, SmallTown.At(48, 48 + (i % 5)), 6, 0);
+
+            // They walk away from the hunter, slower than a person.
+            var calm = town.World.Get<WildHerd>(herd);
+            town.World.Set(herd, calm with { To = SmallTown.At(82, 82), Since = town.World.Now, Until = town.World.Now + 1_000 });
+            town.Order(new Send(person.Id, new(ErrandKind.Hunt, herd.Id, store.Id, Good.StoneSpear)));
+            var before = false;
+            for (var tick = 0; tick < 2_500 && !town.World.All<FlyingSpear>().Any(); tick++)
+            {
+                town.Run(1);
+                var now = town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Throw;
+                lifted += now && !before ? 1 : 0;
+                before = now;
+            }
+            thrown += town.World.All<FlyingSpear>().Any() ? 1 : 0;
+        }
+        Assert.InRange(thrown, 24, 25);
+        Assert.InRange(lifted, thrown, thrown + 1);
+    }
+
     [Fact]
     public void A_stone_flies_to_the_rabbit_and_soon_nobody_finds_it()
     {

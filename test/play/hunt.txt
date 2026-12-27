@@ -10,12 +10,13 @@ until stored:Meat:10 200
 until stalks:40 200
 speed 1
 key Space
-look deer
+# From high above, no tree hides the animal.
+view deer 18 30 70
 click deer
 expect is:Herd
 view ground:0,0 45 30 50
 click person
-look deer
+view deer 18 30 70
 right deer
 wait 0.4
 expect answer:order.hunt.Deer
