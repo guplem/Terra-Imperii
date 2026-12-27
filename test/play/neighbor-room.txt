@@ -39,6 +39,7 @@ expect keyboard:menu.neighbor.remove
 # Enter on "+" fills the land, so "+" goes away again. The keyboard goes to the new card, and one more Enter loses nothing.
 key Down
 key Down
+key Down
 expect keyboard:menu.neighbors.add
 key Enter
 expect option:neighbors=2
