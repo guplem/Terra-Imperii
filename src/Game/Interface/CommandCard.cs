@@ -118,16 +118,25 @@ internal sealed partial class CommandCard : MarblePlate
         var isChange = _play.Mode == Mode.Replacing;
         var menu = _play.Menu;
         var page = menu.Shown;
-        var grid = Style.Quiet(new GridContainer { Columns = BuildMenu.Columns, SizeFlagsHorizontal = SizeFlags.ShrinkCenter });
-        grid.AddThemeConstantOverride("v_separation", Between);
+        var grid = Style.Column(Between);
+        HBoxContainer line = null!;
 
         // Each page has the same size, so the buttons stay in their place.
         foreach (var key in BuildMenu.Keys)
         {
+            if (BuildMenu.Keys.IndexOf(key, StringComparison.Ordinal) % BuildMenu.Columns == 0)
+            {
+                grid.AddChild(line = Style.Row(0));
+            }
+            else
+            {
+                // The buttons share the room below the stages, so both ends stand below the ends of the title.
+                line.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(Between, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill }));
+            }
             var entry = page.FirstOrDefault(entry => entry.Key == key);
             if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
             {
-                grid.AddChild(new EmptySlot(Slot));
+                line.AddChild(new EmptySlot(Slot));
                 continue;
             }
             var design = entry.Design;
@@ -135,7 +144,7 @@ internal sealed partial class CommandCard : MarblePlate
             var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Name = $"Build{design.People}{design.Type}", Tip = () => TipOf(design, action) };
             _buttons[action] = button;
             _designs[design] = new(button, _play.World, _studio, design);
-            grid.AddChild(button);
+            line.AddChild(button);
         }
         var stages = menu.Stages.Select((stage, number) => new Step(
             Texts[$"stage.{stage.Name}"], () => menu.TakeStage(number), $"Stage{number}",
@@ -150,8 +159,6 @@ internal sealed partial class CommandCard : MarblePlate
         title.CustomMinimumSize = new(Enum.GetNames<MenuType>().Select(type => $"menu.{type}").Append("command.replace").Max(key => Style.Title.GetStringSize(Texts[key], fontSize: Style.Name).X), 0);
         var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
         var top = Style.Row(8, title, new Steps([.. stages], menu.Stage), Style.KeyChip(Texts.KeyOf(KeyActions.NextStage)), close);
-        var spare = (top.GetCombinedMinimumSize().X - (BuildMenu.Columns * Slot)) / (BuildMenu.Columns - 1);
-        grid.AddThemeConstantOverride("h_separation", Mathf.Max(Between, Mathf.FloorToInt(spare)));
         return Style.Column(6, top, grid);
     }
 

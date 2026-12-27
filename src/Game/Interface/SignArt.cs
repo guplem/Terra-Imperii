@@ -183,8 +183,8 @@ internal static class SignArt
             <path fill="{a}" d="M.8 9.6C6 4.4 18 4.4 23.2 9.6V19.4H18.7A6.7 6.7 0 0 0 5.3 19.4H.8Z"/><path fill="{b}" d="M2.4 10.4C7 6.6 14 6.2 18.6 8.4 11 7.8 6.4 9.6 3.6 13.6 3 14.6 2.6 15.8 2.4 17.6Z"/><path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" d="M7.2 22.4H10.4M13.6 22.4H16.8"/>
             """,
         [Sign.Canal] = """
-            <path fill="none" stroke="{a}" stroke-width="12" d="M6.5 24C6.5 13 17.5 13 17.5 0"/><path fill="none" stroke="{b}" stroke-width="7" d="M6.5 24C6.5 13 17.5 13 17.5 0"/>
-            <path fill="none" stroke="{c}" stroke-width="1.6" stroke-linecap="round" d="M15.6 5.2C16.6 4.2 17.4 6.2 18.8 5M10.4 12.6C11.4 11.6 12.2 13.6 13.6 12.4M5 19.6C6 18.6 6.8 20.6 8.2 19.4"/>
+            <path fill="{a}" d="M.6 3.4H5.4V21H.6ZM18.6 3.4H23.4V21H18.6ZM.6 19.4H23.4V22.4H.6Z"/><path fill="{b}" d="M1.8 4.8H3V19.4H1.8ZM19.8 4.8H21V19.4H19.8Z"/>
+            <path fill="none" stroke="{a}" stroke-width="2.2" stroke-linecap="round" d="M7.4 9.4C8.9 7.2 10.5 7.2 12 9.4S15.1 11.6 16.6 9.4M7.4 15C8.9 12.8 10.5 12.8 12 15S15.1 17.2 16.6 15"/>
             """,
         [Sign.Animals] = """
             <g fill="{a}"><ellipse cx="6.9" cy="5.6" rx="2.5" ry="5.6" transform="rotate(-24 6.9 5.6)"/><ellipse cx="17.1" cy="5.6" rx="2.5" ry="5.6" transform="rotate(24 17.1 5.6)"/><path d="M12 6.6C16 6.6 17.8 9.2 17.2 12.8L16.2 18.4C15.6 21.6 14.2 23.2 12 23.2S8.4 21.6 7.8 18.4L6.8 12.8C6.2 9.2 8 6.6 12 6.6Z"/></g>

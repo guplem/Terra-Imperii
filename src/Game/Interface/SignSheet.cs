@@ -27,7 +27,7 @@ internal sealed partial class SignSheet : PanelContainer
         GrowVertical = GrowDirection.Both;
         if (goods == "all")
         {
-            var all = new GridContainer { Columns = 10 };
+            var all = new GridContainer { Columns = 12 };
             AddChild(all);
             foreach (var sign in Enum.GetValues<Sign>().Where(sign => sign != Sign.None))
             {
