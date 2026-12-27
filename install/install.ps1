@@ -44,6 +44,22 @@ $install = {
     Step 'list' 'Downloading the list of files'
     Save-File 'SHA256SUMS'
     $sums = Get-Content -LiteralPath (Join-Path $work 'SHA256SUMS')
+    if (-not ($sums -match "  $([regex]::Escape($zip))$")) {
+        # A release leaves out a system when its build failed. Then take the newest one that has it.
+        $list = if ($env:TERRA_RELEASE_LIST) { $env:TERRA_RELEASE_LIST } else { 'https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=100' }
+        $request = [Net.WebRequest]::Create($list)
+        # GitHub refuses a program with no name.
+        $request.UserAgent = 'TerraImperii'
+        $state.Request = $request
+        $answer = $request.GetResponse()
+        try { $releases = (New-Object IO.StreamReader($answer.GetResponseStream())).ReadToEnd() }
+        finally { $answer.Dispose() }
+        $found = [regex]::Match($releases, '"browser_download_url": *"(http[^"]*)/' + [regex]::Escape($zip) + '"')
+        if (-not $found.Success) { throw 'No release has files for this computer.' }
+        $from = $found.Groups[1].Value
+        Save-File 'SHA256SUMS'
+        $sums = Get-Content -LiteralPath (Join-Path $work 'SHA256SUMS')
+    }
     if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
     $version = $Matches[1]
     $state.Version = $version

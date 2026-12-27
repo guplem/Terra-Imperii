@@ -4,6 +4,7 @@
   "east": 24.095,
   "south": 37.62,
   "north": 38.2,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 490,
   "city": { "name": "Athens, at the foot of the Acropolis", "at": [23.722, 37.992] },

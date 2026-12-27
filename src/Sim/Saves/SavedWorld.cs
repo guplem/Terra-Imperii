@@ -79,16 +79,21 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
     }
 
     /// <summary>A new list with a type of its own, such as a list of peoples, for a field that a step adds.</summary>
-    public SavedThing MakeList(string type, string field, object?[] items)
+    public SavedThing MakeList(string type, string field, object?[] items) => Make(type, (field, items));
+
+    /// <summary>A new record for a field or a list that a step adds. All records of the type have the same fields.</summary>
+    public SavedThing Make(string type, params (string Name, object? Value)[] fields)
     {
         var kind = Kinds.FirstOrDefault(kind => kind.Name == type);
         if (kind is null)
         {
-            kind = new(type, false) { Fields = { field } };
+            kind = new(type, false);
+            kind.Fields.AddRange(fields.Select(field => field.Name));
             Kinds.Add(kind);
             Things[kind] = [];
         }
-        var made = new SavedThing(kind) { Values = { items } };
+        var made = new SavedThing(kind);
+        made.Values.AddRange(fields.Select(field => field.Value));
         Things[kind].Add(made);
         return made;
     }

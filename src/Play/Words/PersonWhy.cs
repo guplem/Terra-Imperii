@@ -65,6 +65,7 @@ public static class PersonWhy
     private static string OfErrand(World world, Texts texts, Entity person, Errand errand) => errand.Kind switch
     {
         _ when PersonWords.ReturnsTool(world, person) => texts["why.tool-home"],
+        _ when errand.Why != OwnReason.None => texts[$"why.own.{(errand.Good == Good.Wood ? "Wood" : "Food")}.{errand.Why}"],
         ErrandKind.Haul or ErrandKind.Fetch => OfLoad(world, texts, person, errand),
         ErrandKind.Build => world.Has<Site>(new(errand.To)) ? texts["why.Build", Construction.Progress(world, new(errand.To)) / 10] : texts["why.Build", 100],
         ErrandKind.Chop => !world.Has<Tree>(new(errand.To)) ? texts["why.falls"] : world.Has<Felling>(new(errand.To)) ? texts["why.fell"] : OfStock(world, texts, person, Good.Wood),

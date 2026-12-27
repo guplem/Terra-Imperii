@@ -11,12 +11,18 @@ internal sealed class DeckState
     private readonly DeckPlan _plan;
     private readonly bool _isDown;
 
+    // So many jobs that nobody has can one person think about.
+    private const int Farthest = 60;
+
+    // All jobs before this one are done, in the order of the work.
+    private int _first;
+
     public DeckState(DeckPlan plan, bool isDown)
     {
         (_plan, _isDown) = (plan, isDown);
         At = [.. plan.Jobs.Select(job => isDown ? job.Seconds : 0)];
         (IsDone, Holder) = (new bool[plan.Jobs.Count], new int[plan.Jobs.Count]);
-        _hauls = [.. plan.Jobs.Where(job => job.IsHaul).OrderBy(job => job.Load)];
+        _hauls = [.. plan.Jobs.Where(job => job.IsLoad).OrderBy(job => job.Load)];
         _waiting = [.. plan.Jobs.Select(_ => new List<(DeckJob, DeckWait)>())];
         foreach (var job in plan.Jobs)
         {
@@ -44,7 +50,8 @@ internal sealed class DeckState
 
     public float GoalOf(DeckJob job) => _isDown ? 0 : job.Seconds;
 
-    public float StartOf(DeckJob job) => _isDown ? job.Seconds : 0;
+    public float StartOf(DeckJob job) => _isDown ? job.Seconds
+        : job.OnFloor is { } floor && At[job.Number] > floor.Leaves ? Math.Clamp(At[job.Number], floor.From, floor.To) : 0;
 
     /// <summary>How far the job can go now. Backwards, a job first needs that the others gave back what they waited for.</summary>
     public float LimitOf(DeckJob job) => _isDown
@@ -65,7 +72,7 @@ internal sealed class DeckState
         }
     }
 
-    /// <summary>The thing goes back to the start of its job. A load only stays where it is.</summary>
+    /// <summary>The thing goes back to the start of its job, or to the floor. A load only stays where it is.</summary>
     public void Release(DeckWorker worker)
     {
         if (worker.Job is { } job)
@@ -83,10 +90,22 @@ internal sealed class DeckState
     {
         var onlyLight = worker.IsSmall && people.Any(other => !other.IsSmall && !other.Leaves);
         var jobs = _plan.Jobs;
-        for (var i = 0; i < jobs.Count; i++)
+        while (_first < jobs.Count && IsDone[jobs[_isDown ? jobs.Count - 1 - _first : _first].Number])
+        {
+            _first++;
+        }
+
+        // The first job that is not done never waits for a later one, so nobody needs to look far.
+        var seen = 0;
+        for (var i = _first; i < jobs.Count && seen < Farthest; i++)
         {
             var job = jobs[_isDown ? jobs.Count - 1 - i : i];
-            if (!IsDone[job.Number] && Holder[job.Number] == 0 && !(onlyLight && job.IsHeavy) && IsFree(job, worker))
+            if (IsDone[job.Number] || Holder[job.Number] != 0)
+            {
+                continue;
+            }
+            seen++;
+            if (!(onlyLight && job.IsHeavy) && IsFree(job, worker))
             {
                 return job;
             }
@@ -95,7 +114,7 @@ internal sealed class DeckState
     }
 
     /// <summary>A load is out of the wood on the bank. When people take a bridge down, only the last load that came back lies there.</summary>
-    public bool IsOut(DeckJob haul) => At[haul.Number] > 0 || (_isDown && (haul.Load == 0 || !IsDone[_hauls[haul.Load - 1].Number]));
+    public bool IsOut(DeckJob haul) => At[haul.Number] > 0 || (_isDown && haul.IsLoad && (haul.Load == 0 || !IsDone[_hauls[haul.Load - 1].Number]));
 
     // Somebody can go there when the work can begin, or when others already do all that comes first.
     private bool IsFree(DeckJob job, DeckWorker worker)

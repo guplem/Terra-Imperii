@@ -10,3 +10,5 @@ expect place:none
 expect civilization:Rome
 expect others:Egypt
 expect speed:1
+# A game that closes in the first moment of a city can crash.
+wait 5

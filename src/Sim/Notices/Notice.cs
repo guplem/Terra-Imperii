@@ -155,6 +155,12 @@ public enum NoticeKind : byte
 
     /// <summary>The chest of the city is nearly empty, so everybody earns less.</summary>
     LessPay,
+
+    /// <summary>It lasts like a problem: when the next year is like the last one, the chest is nearly empty in it. The count is the days until then.</summary>
+    ChestFalls,
+
+    /// <summary>It lasts like a problem: the chest can pay a feast for the city.</summary>
+    ChestFull,
 }
 
 public enum Severity : byte

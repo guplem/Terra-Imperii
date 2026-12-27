@@ -22,8 +22,9 @@ internal sealed partial class ChestPlate : MarblePlate
         Name = "Chest";
         CustomMinimumSize = new(0, TopBar.High);
         Visible = false;
-        AddChild(TipLayer.For(Style.Row(4, _sign, _coins), () => new(
-            play.Texts["chest.title", CoinWords.ChestName(play.World, play.Texts)], CoinWords.ChestMore(play.World, play.Texts))));
+        AddChild(TipLayer.For(new WordButton(Style.Row(4, _sign, _coins), () => _play.ToggleChest()) { Name = "OpenChest", IsLink = true }, () => new(
+            play.Texts["chest.title", CoinWords.ChestName(play.World, play.Texts)], $"{CoinWords.ChestMore(play.World, play.Texts)}\n{play.Texts["chest.open"]}",
+            Key: play.ChestKey)));
     }
 
     public void Refresh()

@@ -98,7 +98,7 @@ public static class AskRows
         var missing = GoodKinds.All.Aggregate(Amounts.Empty, (all, good) => all.With(good, Math.Max(0, cost[good] - there[good] - held[good])));
         var people = Math.Max(1, HireSystem.Workers(world, place).Count);
         var work = recipe.Work * batches / Pace;
-        return [GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : "", WorkWords.With(texts, work, people), time: WorkWords.Brief(texts, work, people))];
+        return [GoodLines.Costs(texts, cost, missing, row.Form == AskForm.Always ? texts["ask.each"] : "", WorkWords.With(texts, work, people), time: WorkWords.Time(texts, work / people))];
     }
 
     /// <summary>The nearest thing to a remedy: a place of the city that makes the material that is missing.</summary>

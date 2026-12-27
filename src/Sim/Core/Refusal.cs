@@ -119,4 +119,13 @@ public enum Refusal : byte
 
     /// <summary>Hunters leave the young and the last pair. See <c>Sim.Hunting</c>.</summary>
     Spared,
+
+    /// <summary>A feast needs an open market.</summary>
+    NoOpenMarket,
+
+    /// <summary>The last feast was less than a year ago, or one comes soon.</summary>
+    TooSoon,
+
+    /// <summary>The chest must still pay the work after it.</summary>
+    NotEnoughCoins,
 }

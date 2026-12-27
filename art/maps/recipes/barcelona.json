@@ -4,6 +4,7 @@
   "east": 2.5,
   "south": 41.25,
   "north": 41.7,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 15,
   "city": { "name": "Between Mons Taber, the hill of Barcino, and the Besòs", "at": [2.187, 41.393] },

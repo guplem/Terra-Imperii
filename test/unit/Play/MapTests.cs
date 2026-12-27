@@ -28,6 +28,27 @@ public sealed class MapTests
         Assert.Empty(RealPlaces.MapOf("atlantis", MapStyle.Atlas));
     }
 
+    // It stands on one row, also with very large letters on the smallest page.
+    [Fact]
+    public void Each_real_place_says_in_one_short_line_why_it_is_famous()
+    {
+        const int Longest = 45;
+        foreach (var texts in Texts.Languages.Select(Texts.Load))
+        {
+            Assert.All(RealPlaces.Names, name =>
+            {
+                Assert.True(texts.Has($"place.{name}.famous"), $"{name} needs place.{name}.famous");
+                var line = texts[$"place.{name}.famous"];
+                Assert.InRange(line.Split(' ').Length, 4, 8);
+                Assert.InRange(line.Length, 1, Longest);
+                Assert.False(line.EndsWith('.'), line);
+            });
+            Assert.Contains("Rom", texts["place.latium.famous"], StringComparison.Ordinal);
+            // A new land has no story.
+            Assert.False(texts.Has("place.new.famous"));
+        }
+    }
+
     [Fact]
     public void Each_real_place_has_its_own_ground_and_a_new_land_has_the_usual_one()
     {

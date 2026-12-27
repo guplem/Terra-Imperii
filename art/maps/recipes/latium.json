@@ -4,6 +4,7 @@
   "east": 13.09,
   "south": 41.44,
   "north": 42.34,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 753,
   "city": { "name": "Campus Martius", "at": [12.474, 41.898] },

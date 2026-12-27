@@ -46,6 +46,7 @@ internal static class SignArt
 
         // People.
         [Sign.Person] = Bust(12, 0),
+        [Sign.People] = Move(0, 3.6f, Small(6.1f) + Small(17.9f)),
         [Sign.Free] = Bust(8.8f, 0) + Plus(19.2f, 12),
         [Sign.Idle] = Bust(8.8f, 1.5f) + """<path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.2 2.8h5.4l-5.4 6.2h5.4"/>""",
         [Sign.ShowWorkers] = Without(Move(-4.1f, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(16.2f, -1.2f)) + Bust(7.9f, .8f),
@@ -112,6 +113,10 @@ internal static class SignArt
             <circle cx="12" cy="12" r="11" fill="{a}"/><circle cx="12" cy="12" r="8.8" fill="{c}"/><path fill="{b}" d="M12 3.2A8.8 8.8 0 0 0 5.4 17.8C5 10.5 9 5.4 17.4 5A8.7 8.7 0 0 0 12 3.2Z"/>
             <path fill="{a}" d="M12 5.6 18.2 10.6H5.8ZM7.4 11.4h2.6v4.4H7.4ZM14 11.4h2.6v4.4H14ZM6.2 16.4h11.6v2H6.2Z"/>
             """,
+        [Sign.Feast] = """
+            <path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" d="M12 8V1.6"/><path fill="{a}" d="M12.6 6.6C13 2.6 17 .6 21.8 1.6 21.4 5.8 17.4 8 12.6 6.6Z"/><path fill="{b}" d="M14.4 5.6C15.4 3.6 17.4 2.8 19.8 2.9 18.6 4.8 16.8 5.8 14.4 5.6Z"/>
+            <g fill="{a}"><circle cx="6.2" cy="10.4" r="3.3"/><circle cx="12" cy="10.4" r="3.3"/><circle cx="17.8" cy="10.4" r="3.3"/><circle cx="9.1" cy="15" r="3.3"/><circle cx="14.9" cy="15" r="3.3"/><circle cx="12" cy="19.7" r="3.3"/></g><g fill="{b}"><circle cx="5.3" cy="9.5" r="1.3"/><circle cx="11.1" cy="9.5" r="1.3"/><circle cx="16.9" cy="9.5" r="1.3"/><circle cx="8.2" cy="14.1" r="1.3"/><circle cx="14" cy="14.1" r="1.3"/><circle cx="11.1" cy="18.8" r="1.3"/></g>
+            """,
         [Sign.Wish] = """
             <path fill="{a}" stroke="{a}" stroke-width="1.6" stroke-linejoin="round" d="M12 1.8 15 8.8 22.6 9.5 16.9 14.5 18.6 22 12 18 5.4 22 7.1 14.5 1.4 9.5 9 8.8Z"/><path fill="{b}" d="M12 3.3V12.6L9.7 9.9ZM12 12.6 7.9 14.1 3.2 10.2ZM12 12.6V17L6.5 20.4ZM12 12.6 14.3 9.9 20.8 10.2Z"/>
             """,
@@ -153,6 +158,7 @@ internal static class SignArt
         [Sign.Right] = Chevron("M8.5 4.5 16 12 8.5 19.5"),
         [Sign.More] = Chevron("M4.5 8.5 12 16 19.5 8.5"),
         [Sign.Less] = Chevron("M4.5 15.5 12 8 19.5 15.5"),
+        [Sign.Plus] = """<path stroke="{a}" stroke-width="3.4" stroke-linecap="round" d="M12 4V20M4 12H20"/>""",
         [Sign.Into] = """<path fill="{a}" d="M2 10.6H14.6V6.6A.9.9 0 0 1 16.1 5.9L22.7 11.3A.9.9 0 0 1 22.7 12.7L16.1 18.1A.9.9 0 0 1 14.6 17.4V13.4H2A1.4 1.4 0 0 1 2 10.6Z"/>""",
 
         // What a land has.
@@ -178,6 +184,9 @@ internal static class SignArt
     private static string Bust(float x, float y) => Move(x - 12, y, """
         <circle cx="12" cy="6.8" r="5" fill="{a}"/><path fill="{a}" d="M3.7 21C3.7 16 7 12.7 12 12.7S20.3 16 20.3 21A1.2 1.2 0 0 1 19.1 22.2H4.9A1.2 1.2 0 0 1 3.7 21Z"/><path fill="{b}" d="M11.7 3.3A3.5 3.5 0 0 0 10 9.6C9.5 7.2 10 4.9 11.7 3.3ZM10.4 14.4C7.5 15 5.6 17.3 5.4 20.5H8.7C8.5 18.2 9 16.1 10.4 14.4Z"/>
         """);
+
+    // One of two people beside each other.
+    private static string Small(float x) => FormattableString.Invariant($"""<g transform="translate({x - 8.4f} 0) scale(.7 .76)">""") + Bust(12, 0) + "</g>";
 
     // Cuts a form out of a drawing, so any ground shows through it.
     private static string Without(string cut, string art) => $"""<mask id="cut"><rect width="24" height="24" fill="white"/>{cut}</mask><g mask="url(#cut)">{art}</g>""";

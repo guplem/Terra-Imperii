@@ -12,7 +12,7 @@ namespace Terra.Game.History;
 /// </summary>
 internal sealed partial class ChartView : Control
 {
-    private const float Left = 34;
+    private const float LeastLeft = 34;
     private const float Right = 8;
     private const float Legend = 20;
     private const float MarkHigh = 14;
@@ -33,6 +33,7 @@ internal sealed partial class ChartView : Control
     private Chart? _details;
     private LifeSheet? _sheet;
     private float _over = -1;
+    private float _left = LeastLeft;
     private bool _isOverBars;
 
     public ChartView()
@@ -50,6 +51,9 @@ internal sealed partial class ChartView : Control
     // One line needs no legend, because the title names it. Then the chart has its room.
     private bool HasLegend => _chart!.Lines.Count + _chart.Bars.Count >= 2;
 
+    // A large number needs more room. The scale stays the same at each width.
+    private float Left => _left;
+
     private float Top => HasLegend ? Legend : 0;
 
     private Rect2 Plot => new(Left, Top + MarkHigh, Size.X - Left - Right, Size.Y - Top - MarkHigh - Below);
@@ -65,6 +69,8 @@ internal sealed partial class ChartView : Control
     public void Show(Chart chart, LifeSheet sheet, Chart? details = null)
     {
         (_chart, _sheet, _details) = (chart, sheet, details ?? chart);
+        _left = chart.IsMood || chart.Lines.Count == 0 ? LeastLeft
+            : Mathf.Max(LeastLeft, Wide($"{ChartScale.OfLines(new(0, 0, 1, 1), chart, sheet.From, sheet.To).High / chart.Unit}") + 7);
         if (chart.IsMood && _faces.Count == 0)
         {
             foreach (var level in (Level[])[Level.Good, Level.Low, Level.Bad])

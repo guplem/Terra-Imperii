@@ -1,6 +1,6 @@
 """Builds the maps of the real Earth. `bun run maps [name]` starts it.
 
-Each recipe in `recipes/` becomes one file in `src/Sim/Terrain/Maps`. AGENTS.md explains the recipe and the file.
+Each recipe in `recipes/` becomes one file in `src/Sim/Terrain/Maps`, and `regions.py` makes the small maps. AGENTS.md explains the recipe and the file.
 """
 
 import json
@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 import earth
+import regions
 import shape
 from plants import BIOMES
 
@@ -82,6 +83,7 @@ def main(wanted: list[str]) -> None:
         TARGET.mkdir(parents=True, exist_ok=True)
         (TARGET / f"{name}.map").write_bytes(data)
         print(f"{name}: {len(data) / 1024:.0f} KB")
+    regions.build()
 
 
 if __name__ == "__main__":

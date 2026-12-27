@@ -1,0 +1,56 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# The player sets up two neighbors with only the keyboard, and takes one of them away again.
+wait 1
+key Enter
+wait 1
+expect chosen:new
+key Down
+expect chosen:latium
+
+# From the lands to the skill of the first neighbor, one step more, and then two more neighbors.
+key Right
+key Right
+key Enter
+expect option:neighbor-skill=Hard
+key Down
+key Enter
+key Enter
+expect option:neighbors=3
+wait 0.3
+
+# The third neighbor plans well too. Then the second one goes, so the third one moves up.
+key Up
+key Right
+key Right
+key Enter
+wait 0.3
+key Up
+key Up
+key Right
+key Enter
+expect option:neighbors=2
+expect option:neighbor-skill=Hard
+wait 0.3
+
+# The arrow beside the cross opens the character.
+key Left
+expect keyboard:menu.neighbor2.more
+key Enter
+key Down
+key Down
+expect keyboard:menu.setup.neighbor2-trait
+key Right
+expect option:neighbor2-trait=Patient
+
+# The way down ends at "Start".
+key Down
+key Down
+key Down
+expect keyboard:menu.begin
+key Enter
+reload
+expect menu:0
+expect skills:Hard,Hard
+expect place:latium
+# A game that closes in the first moment of a city can crash.
+wait 5

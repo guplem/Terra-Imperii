@@ -213,7 +213,7 @@ internal sealed partial class Marks : Node3D
     private ArrayMesh Outline(BridgeView bridge)
     {
         var (from, to) = (bridge.World(0, 0), bridge.World(0, bridge.Building.Kind.Depth * 2));
-        var ground = new Rect2(from, Vector2.Zero).Expand(to).Grow(0.9f);
+        var ground = new Rect2(from, Vector2.Zero).Expand(to).Grow(bridge.Half - 0.1f);
         var middle = (from + to) / 2;
         var water = _land.WaterAt(middle.X, middle.Y);
         return Outline(ground, Transform3D.Identity, (x, z) => Mathf.Max(_land.HeightAt(x, z), water), Wide);

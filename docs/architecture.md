@@ -43,7 +43,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 ## What a building costs
 
-`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the whole work of one person. Coins (#353) are the same ticks in other words, so they need no second count.
 
 `bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
 
@@ -56,7 +56,10 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 - **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
 - **`WageSystem` pays** at the end of a task, for the ticks since the last pay. `Stint` keeps the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
 - **`Shops` says who sells,** and `Sales` moves the coins when goods change hands. The needs, the keeper and the task board ask `Terms` where a family may take a good. A home with no open store near takes it from each store, for nothing.
-- **`MoneySystem` is slow:** it begins the pay and the sale, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
+- **`Budget` has the choices of the player,** as steps. The order `ChooseCoins` moves one `CoinLever`, and `Levers` has the numbers of the steps. `CoinMood` is the only place that says what the money adds to the mood. `CityFeast` is the feast from the chest, with the order `HoldFeast`.
+- **`CoinYear` is the look into the future.** The chest keeps its last days in `Past`, and each purse its last year at normal prices and normal pay. `CoinYear` plays this year again with another `Budget`. It changes nothing and uses no chance. New families, and what people then do in another way, are not in it.
+- **The page** is `ChestPanel` in `Game/Money`. `Play/Money/CoinSheet` has all of its words and numbers, `CoinReasons` says why the chest falls, and `OpenSites` what the sites still cost.
+- **`MoneySystem` is slow:** it begins the pay and the sale, takes the tax in the evening, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
 
 A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --coins` stops when they do not add up.
 
@@ -87,6 +90,8 @@ A pick-up point is a place that makes goods, with its own shelf: the stack of a 
 ## The keeper of a home
 
 `Keepers` in `Homes/` chooses one adult for each home and writes the component `Keeper` on the building. `KeeperPlan` makes the walk: an errand `Fetch` with a `List` of goods. The goods lie in the component `Basket` of the person, and never in `Hands`. So each place that counts the goods in the hands must count the baskets too. `TaskBoard` leaves the wishes of a home to a keeper with time (`Keepers.Brings`), until `Pantry.Hurry` says that the home is hungry or cold soon. A new food needs nothing here: the walk reads `GoodKind.Home`.
+
+`OwnHands` is one more place for the keeper: the trees, the bushes and the small animals near the home. It compares two times, and `Money/Thrift` makes time of a price. Such an errand has `ForHome` and the reason `Why`, so nobody pays it (`WageSystem.Of`), its load goes home, and the panel says the true reason. `OwnLogs` on a pile keeps the rest of the tree for the family.
 
 ## Carts, animals and boats
 
@@ -169,10 +174,11 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 - **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
 - **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
 - **The work**: in the rules, the builders stand on the first cell and only count work. On the screen, `Play/Build/DeckPlan` has one job for each log, pile and group of boards, and `DeckCrew` gives the jobs to the people. `BridgeView` gives the crew as much time as the rules say. A job goes backwards when people take the bridge down. Nothing moves without a person who holds it, and `DeckCrewTests` keep it so. When you change a job, change the work in `BuildingKinds` too, or the people run.
+- **The two kinds of work**: `Deck.Style` says it. `LogPlan` is for wood. `ArchPlan` is for stone: `ArchStones` knows the place of each stone, and `ArchStoneTests` compares it with the model. A stone in the model is one closed thing, and `Stones` finds it by the middle of its box. The forms, the floor of logs and the sleds are loose: they have no last place in the bridge. `DeckGround` is the height of the feet while the floor of stone is not ready.
 - **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
 - **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
 
-`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there.
+`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there. `--bridge-type=StoneBridge` takes the other bridge.
 
 ## Combat
 
@@ -274,15 +280,17 @@ Three things are different in a shared city (`GameClock.IsShared`): the speed is
 To add a choice:
 
 1. A field of `GameChoices`, and what it does in `NewGame` or in a system. The field needs a step in `Sim/Saves/SaveSteps.cs`, with a good value for the older games.
-2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it is a city or behind "More". The page, the keyboard and the memory of the last game then work.
+2. `Play/Setup/GameSetup.cs`: one row with its options. `SetupPart` says if it stands on a card or behind "More". The page, the keyboard and the memory of the last game then work.
 3. `Play/Words/en.json` and `es.json`: `setup.<key>`, and `setup.<key>.<option>` with `.help` for each option. A test names the missing ones.
 4. `test/play/choose-people.txt`: change it, start, and look at the world.
+
+A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the rivers and the hills. Read `art/maps/AGENTS.md`.
-2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
-3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code.
+2. `src/Play/Words/en.json` and `es.json`: `place.<name>`, `place.<name>.famous` (one line of 4 to 8 words, at most 45 characters and with no period, that says where it is and why it is famous) and `place.<name>.help`.
+3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code. The `region` of the recipe gives the place its small map in the corner (`src/Play/Maps/Drawing/RegionDrawing.cs`).
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
 6. `bun run capture <file.png> --map=<name>`: look at it.
@@ -377,7 +385,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row, with a `Role` and a `Stage`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
-3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
+3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. `about.Bakery` says only the purpose: the card in the menu takes each number from the rules (`Play/Build/BuildingCards`). A new role needs `card.where.<Role>` when its place matters, and a building with a better one of the same role needs `than.<Building>`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
 4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 

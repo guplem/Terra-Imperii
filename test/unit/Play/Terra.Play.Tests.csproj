@@ -12,6 +12,7 @@
     <Compile Include="../Sim/Deals/DealTown.cs" />
     <Compile Include="../Sim/Civilizations/MaizePeople.cs" />
     <Compile Include="../Sim/Living/Settlers.cs" />
+    <Compile Include="../Sim/Money/CoinTown.cs" />
     <Compile Include="../Sim/Combat/Arena.cs" />
   </ItemGroup>
 </Project>

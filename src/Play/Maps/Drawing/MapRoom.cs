@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Setup;
 
 namespace Terra.Play.Maps.Drawing;
 
@@ -29,6 +30,19 @@ public sealed class MapRoom
             if (place == Vector2.Clamp(place, Vector2.Zero, Vector2.One))
             {
                 _places[at] = (byte)(IsKept(place) ? 2 : Fields.At(chart.Dry, place) < 0.5f ? 1 : 0);
+            }
+        }
+    }
+
+    /// <summary>No mark may cover this box from now on.</summary>
+    internal void Keep(Box box)
+    {
+        for (var at = 0; at < _places.Length; at++)
+        {
+            var (x, y) = ((at % Side) / (double)Side, (at / Side) / (double)Side);
+            if (box.Meets(new(x, y, x + (1.0 / Side), y + (1.0 / Side))))
+            {
+                _places[at] = 2;
             }
         }
     }

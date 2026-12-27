@@ -9,6 +9,9 @@ internal enum Sign
     Middle,
     Fast,
     Person,
+
+    /// <summary>Two people beside each other: who uses a place and does not work there.</summary>
+    People,
     Free,
     Idle,
     Build,
@@ -75,6 +78,9 @@ internal enum Sign
     More,
     Less,
 
+    /// <summary>One more of the same, such as another neighbor.</summary>
+    Plus,
+
     /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
     Fields,
     Woods,
@@ -98,6 +104,9 @@ internal enum Sign
 
     /// <summary>Money: the chest, a purse, a pay or the coins of a price.</summary>
     Coin,
+
+    /// <summary>Grapes: a feast of the city.</summary>
+    Feast,
 
     /// <summary>A pin that keeps a good in the top bar.</summary>
     Pin,

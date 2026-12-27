@@ -15,12 +15,45 @@ public sealed record CoinDay(long Made, long Carried, long Built, long Food, lon
 {
     public static CoinDay None { get; } = new(0, 0, 0, 0, 0, 0, 0);
 
-    /// <summary>The normal pay of all this work, also when the chest gave less.</summary>
+    /// <summary>The full pay of all this work, also when the chest gave less.</summary>
     public long Due { get; init; }
+
+    /// <summary>What families paid for comforts, such as a pot.</summary>
+    public long Comfort { get; init; }
+
+    /// <summary>What came from the savings in the evening.</summary>
+    public long Tax { get; init; }
+
+    /// <summary>What the chest gave for a feast.</summary>
+    public long Feast { get; init; }
+
+    /// <summary>What lay in the chest at the end of the day.</summary>
+    public long Chest { get; init; }
+
+    /// <summary>What lay in all purses at the end of the day.</summary>
+    public long Purses { get; init; }
 
     public long Paid => Made + Carried + Built;
 
-    public long Sold => Food + Fuel;
+    public long Sold => Food + Fuel + Comfort;
+}
+
+/// <summary>The last days of the chest, the oldest first. The list has a text of its own, so that the state hash sees it.</summary>
+public sealed class CoinDays(IEnumerable<CoinDay> items)
+{
+    /// <summary>Eight years.</summary>
+    public const int Most = 8 * Calendar.DaysPerYear;
+
+    // An array, because a save can keep it.
+    private readonly CoinDay[] _items = [.. items];
+
+    public static CoinDays None { get; } = new([]);
+
+    public IReadOnlyList<CoinDay> Items => _items;
+
+    internal CoinDays With(CoinDay day) => new(_items.Append(day).TakeLast(Most));
+
+    public override string ToString() => string.Join(' ', Items);
 }
 
 /// <summary>
@@ -39,6 +72,18 @@ public sealed record Chest(int City, long Coins, long PaySince = -1, long SaleSi
     public CoinDay Today { get; init; } = CoinDay.None;
 
     public CoinDay Yesterday { get; init; } = CoinDay.None;
+
+    /// <summary>The whole days since the first pay. The last one is <see cref="Yesterday"/>.</summary>
+    public CoinDays Past { get; init; } = CoinDays.None;
+
+    /// <summary>What the player chose.</summary>
+    public Budget Budget { get; init; } = Budget.Normal;
+
+    /// <summary>The evening of the last or the next feast, or -1.</summary>
+    public long FeastAt { get; init; } = -1;
+
+    /// <summary>In so many days all earn less, when the next year is like the last one. It is 0 when the coins last for a year.</summary>
+    public int ShortIn { get; init; }
 
     /// <summary>All coins that the city ever struck.</summary>
     public long Struck { get; init; }
@@ -61,7 +106,61 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
 {
     public static PurseDay None { get; } = new(0, 0, 0);
 
-    public long Saved => Earned - Spent;
+    /// <summary>The normal pay for the work of this day. The forecast plays the day again with another pay.</summary>
+    public long Work { get; init; }
+
+    /// <summary>What the food of this day costs at the normal price, paid or not.</summary>
+    public long Food { get; init; }
+
+    /// <summary>The same for the firewood.</summary>
+    public long Fuel { get; init; }
+
+    /// <summary>The same for the comforts.</summary>
+    public long Comfort { get; init; }
+
+    /// <summary>What went to the city in the evening.</summary>
+    public long Tax { get; init; }
+
+    public long Saved => Earned - Spent - Tax;
+
+    /// <summary>The price of all that the family took from the stores that sell.</summary>
+    public long Due => Spent + Given;
+
+    /// <summary>Two families become one, or a person brings a part of the old one along.</summary>
+    internal PurseDay Plus(PurseDay other, int parts) => new(Earned + (other.Earned / parts), Spent + (other.Spent / parts), Given + (other.Given / parts))
+    {
+        Work = Work + (other.Work / parts),
+        Food = Food + (other.Food / parts),
+        Fuel = Fuel + (other.Fuel / parts),
+        Comfort = Comfort + (other.Comfort / parts),
+        Tax = Tax + (other.Tax / parts),
+    };
+}
+
+/// <summary>The last whole days of a purse, the oldest first. The list has a text of its own, so that the state hash sees it.</summary>
+public sealed class PurseDays(IEnumerable<PurseDay> items)
+{
+    // An array, because a save can keep it.
+    private readonly PurseDay[] _items = [.. items];
+
+    public static PurseDays None { get; } = new([]);
+
+    public IReadOnlyList<PurseDay> Items => _items;
+
+    // The last days of both are the same day.
+    internal PurseDays Plus(PurseDays other, int parts)
+    {
+        var count = Math.Max(_items.Length, other._items.Length);
+        return new(Enumerable.Range(0, count).Select(i => Day(this, i).Plus(Day(other, i), parts)));
+
+        PurseDay Day(PurseDays days, int number) => number - count + days._items.Length is >= 0 and var at ? days._items[at] : PurseDay.None;
+    }
+
+    // After a gap, the days between were empty.
+    internal PurseDays With(PurseDay day, long empty) =>
+        new(_items.Append(day).Concat(Enumerable.Repeat(PurseDay.None, (int)Math.Min(empty, Calendar.DaysPerYear))).TakeLast(Calendar.DaysPerYear));
+
+    public override string ToString() => string.Join(' ', Items);
 }
 
 /// <summary>The coins of one family. It is a component of the head of the family, and all its people share it.</summary>
@@ -73,7 +172,11 @@ public sealed record Purse(long Coins, long Number, PurseDay Today, PurseDay Bef
     /// <summary>What happened since this sunrise.</summary>
     public PurseDay Now(long now) => Days.Of(now) == Number ? Today : PurseDay.None;
 
-    internal Purse At(long now) => Days.Of(now) == Number ? this : new(Coins, Days.Of(now), PurseDay.None, Yesterday(now));
+    /// <summary>The whole days of the last year.</summary>
+    public PurseDays Past { get; init; } = PurseDays.None;
+
+    internal Purse At(long now) => Days.Of(now) == Number ? this
+        : new(Coins, Days.Of(now), PurseDay.None, Yesterday(now)) { Past = Past.With(Today, Days.Of(now) - Number - 1) };
 }
 
 /// <summary>What one place cost and sold in one day.</summary>

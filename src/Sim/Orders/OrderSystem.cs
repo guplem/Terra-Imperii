@@ -141,7 +141,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         ChooseEffort choose => Choose(world, city, choose),
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
-        SellHere sell => Money.Shops.Choose(world, new(sell.Store), sell.IsOn),
+        SellHere or ChooseCoins or HoldFeast => Money.CoinOrders.Do(world, order, city),
         AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
         StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
@@ -182,11 +182,11 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
     private static Refusal Bridge(World world, PlaceBridge order, int city)
     {
-        if (Culture.PeopleOf(world, city).Of(order.Type).Deck == null)
+        if (PeopleKinds.Of(order.Builders ?? Culture.Of(world, city)).Of(order.Type).Deck == null)
         {
             return Refusal.WrongPlace;
         }
-        var bridge = Crossings.Plan(world, order.Type, order.From, order.Turn, city);
+        var bridge = Crossings.Plan(world, new(order.Type, order.Builders), order.From, order.Turn, city);
         var refusal = Placement.Check(world, bridge, city);
         if (refusal == Refusal.None)
         {

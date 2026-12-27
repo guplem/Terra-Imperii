@@ -109,7 +109,7 @@ public sealed class NewBuildingTests
 
     private static (World World, int City) Play(Civilization people, int years)
     {
-        var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [people], NeighborSkill = RivalSkill.Hard }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [new(people, RivalSkill.Hard)] }, GameRules.Systems());
         for (var i = 0; i < years * Calendar.TicksPerYear; i++)
         {
             world.Tick();

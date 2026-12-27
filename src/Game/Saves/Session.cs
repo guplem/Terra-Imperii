@@ -89,7 +89,7 @@ internal static class Session
 
     /// <summary>The next page of a new game begins with these choices.</summary>
     public static void Remember(GameSetup setup) =>
-        Settings.Set(LastGame, write => setup.Choices.ToList().ForEach(choice => write(choice.Key, setup.MemoryOf(choice))));
+        Settings.Set(LastGame, write => setup.Memory.ToList().ForEach(each => write(each.Key, each.Option)));
 
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
     public static Start New(GameChoices choices) =>
@@ -121,7 +121,7 @@ internal static class Session
 
     private static LandScale ScaleOfOptions() => Enum.TryParse<LandScale>(Arguments.Value("land"), true, out var scale) ? scale : LandScale.Small;
 
-    private static PeopleList NeighborsOf(Civilization people, ulong number)
+    private static NeighborList NeighborsOf(Civilization people, ulong number)
     {
         if (Arguments.Value("neighbor") is { } wished && !int.TryParse(wished, CultureInfo.InvariantCulture, out _))
         {

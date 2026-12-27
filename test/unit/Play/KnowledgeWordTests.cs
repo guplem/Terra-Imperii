@@ -38,7 +38,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((0.25f, "Each batch gives 7 loaves, not 6"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
-        Assert.Equal("It opens: Temple", far.Gives);
+        Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
         Assert.Equal("School: 18 lessons, with 18 logs and 54 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
         Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
@@ -56,10 +56,10 @@ public sealed class KnowledgeWordTests
     }
 
     [Fact]
-    public void A_building_that_nobody_knows_says_what_is_missing_and_how_to_get_it()
+    public void A_building_that_nobody_knows_says_what_is_missing()
     {
         _town.Run(1);
-        Assert.Equal("The city does not know this yet: Fired bricks. A school can teach it", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
+        Assert.Equal("Not known yet: fired bricks", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
         Assert.Equal("First: Lime mortar and wedges for stone.", KnowledgeWords.First(English, Card(Piece.Arch)));
         Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
