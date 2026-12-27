@@ -42,3 +42,5 @@ reload
 expect menu:0
 expect skills:Hard,Hard
 expect place:latium
+# A game that closes in the first moment of a city can crash.
+wait 5
