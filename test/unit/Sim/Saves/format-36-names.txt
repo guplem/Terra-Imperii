@@ -140,6 +140,7 @@ enum Terra.Sim.Buildings.BuildingType
   Shelter
   Shrine
   Stable
+  StoneBridge
   Store
   Temple
   ToolBench
@@ -152,7 +153,11 @@ record Terra.Sim.Buildings.Deck
   Most Number
   Ramp Number
   Rise Number
+  Style Name Terra.Sim.Buildings.DeckStyle
   TakesWheels Number
+enum Terra.Sim.Buildings.DeckStyle
+  Arches
+  Logs
 record Terra.Sim.Buildings.Demolition
   Next Thing Terra.Sim.Buildings.Building
   Since Number
@@ -860,10 +865,6 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
-record Terra.Sim.Homes.OwnLogs
-  Home Number
-  Since Number
-  Why Name Terra.Sim.Work.OwnReason
 record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.Table
@@ -1277,6 +1278,7 @@ record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
 record Terra.Sim.Orders.PlaceBridge
+  Builders Name Terra.Sim.Civilizations.Civilization
   From Thing Terra.Sim.Terrain.Cell
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
@@ -1516,13 +1518,11 @@ enum Terra.Sim.Work.Effort
 record Terra.Sim.Work.Errand
   Amount Number
   By Number
-  ForHome Number
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
   List Thing Terra.Sim.Goods.Amounts
   To Number
-  Why Name Terra.Sim.Work.OwnReason
 enum Terra.Sim.Work.ErrandKind
   Build
   Chop
@@ -1553,12 +1553,6 @@ record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
   Workplace Number
-enum Terra.Sim.Work.OwnReason
-  EmptyPurse
-  None
-  NothingInStores
-  SavesCoins
-  StoreIsFar
 record Terra.Sim.Work.ToolWear
   Ticks Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Work.WorkChoice

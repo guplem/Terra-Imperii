@@ -1,0 +1,16 @@
+# options: --scene=crossing --bridge-type=StoneBridge --bridge=960 --citizens=24
+# The crew lays the last stones of a bridge of stone, and its wood stays on the bank. Then the city takes it down again.
+until doing:Build 200
+speed 6
+until ready:StoneBridge 400
+wait 4
+speed 1
+wait 1
+click bridge
+wait 0.5
+expect is:Building
+key X
+expect answer:done.Demolish
+until down:StoneBridge 60
+until doing:Build 200
+wait 20

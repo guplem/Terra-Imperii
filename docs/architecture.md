@@ -174,10 +174,11 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 - **The ways**: `CostMap.Pave` puts the floor in the map of the ways. Two bits of each cell say along which axis its floor goes, so people come on it only at its ends. The third value of these bits is free for the floor of a city wall (#248).
 - **The height**: `Floors.HeightAt` in the rules. On the screen, use `LandView.FloorAt` for the feet, and `WaterAt` for the water below a bridge.
 - **The work**: in the rules, the builders stand on the first cell and only count work. On the screen, `Play/Build/DeckPlan` has one job for each log, pile and group of boards, and `DeckCrew` gives the jobs to the people. `BridgeView` gives the crew as much time as the rules say. A job goes backwards when people take the bridge down. Nothing moves without a person who holds it, and `DeckCrewTests` keep it so. When you change a job, change the work in `BuildingKinds` too, or the people run.
+- **The two kinds of work**: `Deck.Style` says it. `LogPlan` is for wood. `ArchPlan` is for stone: `ArchStones` knows the place of each stone, and `ArchStoneTests` compares it with the model. A stone in the model is one closed thing, and `Stones` finds it by the middle of its box. The forms, the floor of logs and the sleds are loose: they have no last place in the bridge. `DeckGround` is the height of the feet while the floor of stone is not ready.
 - **The model** has pieces and no fixed size. `Game/Buildings/DeckPieces` bends them along the bridge, and it moves only the points. So a long thing in the model needs many points along its length.
 - **The river**: `LandView.StirAt` makes the foam at a thing that stands in the water.
 
-`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there.
+`--scene=crossing` shows a bridge with homes on the other bank, and `--bridge=400` stops the work there. `--bridge-type=StoneBridge` takes the other bridge.
 
 ## Combat
 

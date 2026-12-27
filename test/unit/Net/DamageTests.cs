@@ -26,7 +26,7 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.Hut, -3, 70_000, 2),
         new PlaceFarm(4, 5, 1, new([new(7, 7), new(8, 7), new(6, 9)])),
         new PlaceRoad(new([new(int.MaxValue, int.MinValue), new(0, 0)])),
-        new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3),
+        new PlaceBridge(BuildingType.Footbridge, new(30, 31), 3), new PlaceBridge(BuildingType.StoneBridge, new(30, 31), 3, Civilization.Rome),
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),

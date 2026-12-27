@@ -83,6 +83,9 @@ public static class BuildMenu
             // The oven of clay has this key on the page before.
             ('X', BuildingType.Bakery),
 
+            // The player drags it from bank to bank, as the bridge of wood.
+            ('A', BuildingType.StoneBridge),
+
             // Clothes are for a city that has its bread.
             ('V', BuildingType.Weaver),
         ]),

@@ -21,7 +21,7 @@ public static class Waiting
         {
             PlaceBuilding place => new Draft(Culture.Plan(world, new(place.Type, place.Builders), place.Column, place.Row, place.Turn) with { Slant = place.Slant }, new([]), Refusal.None, []),
             PlaceFarm farm => new Draft(Culture.Plan(world, farm.Type, farm.Column, farm.Row, farm.Turn) with { Slant = farm.Slant }, farm.Field, Refusal.None, []),
-            PlaceBridge bridge => new Draft(Crossings.Plan(world, bridge.Type, bridge.From, bridge.Turn), new([]), Refusal.None, []),
+            PlaceBridge bridge => new Draft(Crossings.Plan(world, new(bridge.Type, bridge.Builders), bridge.From, bridge.Turn), new([]), Refusal.None, []),
             PlaceRoad road => new Draft(Culture.First(world, Role.Road, road.Cells[0].C, road.Cells[0].R, 0), road.Cells, Refusal.None, []),
             PlaceCanal canal => new Draft(Culture.First(world, Role.Canal, canal.Cells[0].C, canal.Cells[0].R, 0), canal.Cells, Refusal.None, []),
             _ => null,

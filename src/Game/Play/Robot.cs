@@ -353,7 +353,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Ripe();
             case "shore":
                 // `shore:0` and `shore:1` are the two ends of a bridge that nobody has ordered yet.
-                var wanted = DemoBridge.Find(world)!;
+                var wanted = DemoBridge.Find(world, DemoBridge.Type)!;
                 var cell = number == 0 ? wanted.Entrance : (wanted with { Turn = (wanted.Turn + 2) % 4 }).Entrance;
                 return new(cell.Center.X / 1000f, cell.Center.Z / 1000f);
             case "bridge":

@@ -35,6 +35,7 @@ public sealed class DeckJob
 
     private readonly List<Step> _steps = [];
     private readonly List<DeckWait> _waits = [];
+    private float[]? _rests;
 
     internal DeckJob(int number, int load, IReadOnlyList<DeckItem> items, Vector2 feet, DeckPose[] poses)
     {
@@ -52,11 +53,20 @@ public sealed class DeckJob
 
     public IReadOnlyList<DeckItem> Items { get; }
 
-    /// <summary>It brings a whole load from the bank.</summary>
+    /// <summary>The thing stays where it is when its person goes away, such as a load on the floor.</summary>
     public bool IsHaul { get; internal set; }
 
-    /// <summary>A whole load, a log or a pile.</summary>
-    public bool IsHeavy => IsHaul || Items[0].Part is DeckPart.Piles or DeckPart.Beams or DeckPart.Cap;
+    /// <summary>
+    /// The thing leaves its sled at the first moment, and it stands on the floor from the second one to the third one. Without
+    /// its person, it stays there. It is null for a thing that goes back to its start.
+    /// </summary>
+    internal (float Leaves, float From, float To)? OnFloor { get; set; }
+
+    /// <summary>It brings a whole load from the bank.</summary>
+    public bool IsLoad { get; internal set; }
+
+    /// <summary>A whole load, a log, a pile or a large stone.</summary>
+    public bool IsHeavy => IsHaul || Items[0].Part is not (DeckPart.Floor or DeckPart.Rail or DeckPart.Band or DeckPart.Fill or DeckPart.Paving or DeckPart.Parapet);
 
     /// <summary>The moment at which the load of this job is out of the wood on the bank.</summary>
     public float IsOutAt { get; internal set; }
@@ -91,6 +101,11 @@ public sealed class DeckJob
     /// <summary>Where the rope of a load holds it: at both piles, or at two logs of the last load.</summary>
     internal (Vector3 Left, Vector3 Right) Ropes(float seconds)
     {
+        if (Items[0].Part == DeckPart.Sled)
+        {
+            var front = PoseAt(0, seconds).Front;
+            return (front + new Vector3(-0.36f, 0.2f, 0), front + new Vector3(0.36f, 0.2f, 0));
+        }
         var piles = Items.Any(item => item.Part == DeckPart.Piles);
         Vector3[] ends =
         [
@@ -99,8 +114,14 @@ public sealed class DeckJob
         return (ends[0], ends[^1]);
     }
 
-    /// <summary>The moment from which an item stays at its last place.</summary>
+    /// <summary>The moment from which an item stays at its last place. Ask only for a job with all its steps.</summary>
     public float RestsAt(int item)
+    {
+        _rests ??= [.. Enumerable.Range(0, Items.Count).Select(FindRest)];
+        return _rests[item];
+    }
+
+    private float FindRest(int item)
     {
         for (var i = _steps.Count - 1; i > 0; i--)
         {

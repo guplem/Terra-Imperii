@@ -37,7 +37,7 @@ public sealed class KnowledgeTests
         var town = New();
         town.Run(1);
         BuildingType[] closed = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
-        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type is not (BuildingType.Quarry or BuildingType.ClayPit or BuildingType.Footbridge)))
+        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type is not (BuildingType.Quarry or BuildingType.ClayPit or BuildingType.Footbridge or BuildingType.StoneBridge)))
         {
             Assert.Equal(closed.Contains(type) ? Refusal.NotKnown : Refusal.None, Place(town, type));
         }

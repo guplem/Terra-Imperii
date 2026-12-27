@@ -226,7 +226,14 @@ internal static class SaveSteps
             }
         },
 
-        // 36: a family can cut, gather and hunt for its own home. Before, all of this work was for the city.
+        // 36: a floor over the ground says how people make it. All older ones have logs. A city can learn a bridge of others.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs");
+            Add(saved, "Terra.Sim.Orders.PlaceBridge", "Builders", null);
+        },
+
+        // 37: a family can cut, gather and hunt for its own home. Before, all of this work was for the city.
         saved =>
         {
             Add(saved, "Terra.Sim.Work.Errand", "ForHome", 0L);

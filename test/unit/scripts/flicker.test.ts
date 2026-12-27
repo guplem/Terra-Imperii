@@ -66,7 +66,20 @@ test.each(names.filter((name) => name.startsWith("road-")))("no face of %s flick
 });
 
 // The pieces of one span lie together in the game.
-test.each(bridges)("no face of %s flickers", (name) => {
+test("no face of a bridge of stone flickers", () => {
+  const facesOver = (span: string[]) => words(flickers(open("stone-bridge", span), span));
+  for (const number of [1, 2]) {
+    const teeth = number === 1 ? ["FirstTooth"] : ["Tooth", "LastTooth"];
+    const over = [`Arch${number}`, `Wall${number}`, ...teeth, "Band", "Fill", `Road${number}`];
+    expect(facesOver([`Pier${number}`])).toEqual([]);
+    expect(facesOver([...over, `Rail${number}`])).toEqual([]);
+  }
+  expect(facesOver(["RampWall", "RampBand", "RampFill", "RampRoad", "RampRail"])).toEqual([]);
+  for (const alone of ["Heads", "Abutment", "Centre", "Stage", "Sled"])
+    expect(facesOver([alone])).toEqual([]);
+});
+
+test.each(bridges.filter((name) => name !== "stone-bridge"))("no face of %s flickers", (name) => {
   for (const number of [1, 2, 3]) {
     const kind = number === 3 ? 1 : number;
     const span = [`Piles${kind}`, `Cap${kind}`, "Beams", `Floor${number}`, `Rail${number}`];

@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Sim.Buildings;
 
 namespace Terra.Play.Build;
 
@@ -6,46 +7,47 @@ namespace Terra.Play.Build;
 /// The people on a bridge that they build or take down, and each thing in their hands. The rules only know how much of the
 /// work is done, so the screen gives the crew that much time. Nothing moves without a person who holds it.
 /// </summary>
-public sealed class DeckCrew
+public sealed partial class DeckCrew
 {
     private const float Longest = 0.1f;
-
-    /// <summary>The seconds that are left when the work has no end.</summary>
-    public const float Forever = 3_000;
-
-    // No walk on a bridge takes so long, also behind slow people.
-    private const float LongestWalk = 60;
 
     // The people walk back to this place on the bank before they leave.
     private const float Bank = 0.6f;
 
     private readonly bool _isDown;
     private readonly DeckState _state;
-    private readonly Dictionary<DeckItem, (DeckJob Haul, int HaulIndex, DeckJob? Job, int Index)> _of = [];
-    private readonly Dictionary<DeckItem, float> _restsAt = [];
+
+    // The jobs that move each thing, in their order. A copy only reads them.
+    private readonly Dictionary<DeckItem, List<(DeckJob Job, int Index)>> _of;
     private readonly SortedDictionary<int, DeckWorker> _people = [];
     private readonly DeckWork _work;
-    private float? _left;
     private bool _hasPiles;
 
     /// <param name="work">The parts of the bridge.</param>
     /// <param name="isDown">People take it down.</param>
     /// <param name="bed">The height of the ground below a place of the floor.</param>
     public DeckCrew(DeckWork work, bool isDown, Func<float, float>? bed = null)
-        : this(work, isDown, new DeckPlan(work, bed))
+        : this(work, isDown, DeckPlan.Of(work, bed), [])
     {
     }
 
-    private DeckCrew(DeckWork work, bool isDown, DeckPlan plan)
+    private DeckCrew(DeckWork work, bool isDown, DeckPlan plan, Dictionary<DeckItem, List<(DeckJob Job, int Index)>> of)
     {
-        (_work, _isDown, Plan) = (work, isDown, plan);
+        (_work, _isDown, Plan, _of) = (work, isDown, plan, of);
         _state = new(plan, isDown);
+        if (of.Count > 0)
+        {
+            return;
+        }
         foreach (var job in plan.Jobs)
         {
             for (var i = 0; i < job.Items.Count; i++)
             {
-                _restsAt[job.Items[i]] = job.RestsAt(i);
-                _of[job.Items[i]] = job.IsHaul ? (job, i, null, 0) : _of[job.Items[i]] with { Job = job, Index = i };
+                if (!of.TryGetValue(job.Items[i], out var jobs))
+                {
+                    of[job.Items[i]] = jobs = [];
+                }
+                jobs.Add((job, i));
             }
         }
     }
@@ -61,47 +63,13 @@ public sealed class DeckCrew
     public bool IsDone => Array.TrueForAll(_state.IsDone, done => done);
 
     /// <summary>The far end of the last board that lies, in metres. People can walk up to it.</summary>
-    public float FloorTo => _work.FloorTo((span, board) => IsPlaced(new(DeckPart.Floor, span, board)));
+    public float FloorTo => Plan.FloorTo(IsPlaced, PoseOf);
 
     /// <summary>Where a person is and what the hands do.</summary>
     public DeckBody At(int person)
     {
         var worker = _people[person];
-        return worker.Body with { Feet = worker.Feet + worker.Reach };
-    }
-
-    /// <summary>The seconds of the work that is left for the people who are here.</summary>
-    public float SecondsLeft()
-    {
-        // A guess can end a little too early.
-        if (_left is { } known && (known > 0 || IsDone))
-        {
-            return known;
-        }
-        if (!HasWorkers)
-        {
-            return Forever;
-        }
-        var (seconds, ends) = LookAhead();
-        _left = ends ? seconds : Forever;
-        return _left.Value;
-    }
-
-    // Does the work in a copy. When no job goes on for a long time, it never ends, and the seconds are the ones of the rest.
-    private (float Seconds, bool Ends) LookAhead()
-    {
-        var copy = Copy();
-        var (passed, last, done) = (0f, 0f, copy._state.At.Sum());
-        while (!copy.IsDone && passed < Forever && passed - last < LongestWalk)
-        {
-            copy.Step(Longest, Longest);
-            passed += Longest;
-            if (copy._state.At.Sum() is var now && now != done)
-            {
-                (last, done) = (passed, now);
-            }
-        }
-        return copy.IsDone ? (passed, true) : (last, false);
+        return worker.Body with { Feet = worker.Feet + worker.Reach + worker.Room };
     }
 
     /// <summary>Somebody comes to work, from a place on the bank or on the floor. The size is a part of the usual height.</summary>
@@ -148,91 +116,28 @@ public sealed class DeckCrew
         _left = null;
     }
 
-    /// <summary>Lets time go by.</summary>
-    /// <param name="work">The seconds for the people who work. It follows the work in the rules.</param>
-    /// <param name="real">The seconds for the people who only finish something and leave.</param>
-    public void Pass(float work, float real = 0)
-    {
-        while (work > 0 || real > 0)
-        {
-            var (a, b) = (Math.Min(work, Longest), Math.Min(real, Longest));
-            Step(a, b);
-            (work, real) = (work - a, real - b);
-            _left = _left is { } left ? Math.Max(left - a, 0) : null;
-        }
-    }
-
-    /// <summary>
-    /// The people do a part of the work that is left. When a job cannot end, they do what they can, and the last part puts
-    /// the other things at their places. So the bridge is ready when the rules say it.
-    /// </summary>
-    /// <param name="share">The part, from 0 to 1.</param>
-    /// <param name="real">The seconds for the people who only finish something and leave.</param>
-    public void Follow(float share, float real)
-    {
-        if (SecondsLeft() is var left && left < Forever)
-        {
-            Pass(share * left, real);
-        }
-        else
-        {
-            Pass(real, real);
-            if (share >= 1)
-            {
-                Finish();
-            }
-        }
-    }
-
-    /// <summary>Does a part of the work that is left, when nobody is there. No thing is in a hand after it.</summary>
-    /// <returns>False when the share is too small for a whole job.</returns>
-    public bool Skip(float share)
-    {
-        var before = _state.IsDone.Count(done => done);
-        for (var i = 1; i <= 4; i++)
-        {
-            Join(-i, new(0, -1));
-        }
-
-        // The people who leave get time too: the others can wait for the piece that one of them still has.
-        var seconds = LookAhead().Seconds * share;
-        Pass(seconds, seconds);
-        if (share >= 1 && !IsDone)
-        {
-            Finish();
-        }
-        foreach (var person in _people.Keys.Where(person => person < 0).ToArray())
-        {
-            Drop(person);
-        }
-        return _state.IsDone.Count(done => done) > before;
-    }
-
-    // Each thing goes to its last place, and nobody has one in the hands any more.
-    private void Finish()
-    {
-        foreach (var worker in _people.Values)
-        {
-            (worker.Job, worker.Returns) = (null, false);
-        }
-        _state.Finish();
-        _left = 0;
-    }
-
     /// <summary>Where a thing is, or null when it is still in the wood on the bank.</summary>
     public DeckPose? PoseOf(DeckItem item)
     {
-        var (haul, index, job, own) = _of[item];
-        if (job is not null && _state.At[job.Number] > 0)
+        var jobs = _of[item];
+        for (var i = jobs.Count - 1; i >= 0; i--)
         {
-            return _state.At[job.Number] >= job.Seconds ? Plan.Rest(item)
-                : DeckHold.Lower(job.PoseAt(own, _state.At[job.Number]), _people.GetValueOrDefault(_state.Holder[job.Number])?.Size ?? 1);
+            var (job, index) = jobs[i];
+            var at = _state.At[job.Number];
+            if (at >= job.Seconds && i == jobs.Count - 1)
+            {
+                return Plan.IsLoose(item) ? null : Plan.Rest(item);
+            }
+            if (at > 0)
+            {
+                return job.IsHaul ? job.PoseAt(index, at) : DeckHold.Lower(job.PoseAt(index, at), _people.GetValueOrDefault(_state.Holder[job.Number])?.Size ?? 1);
+            }
         }
-        return _state.IsOut(haul) ? haul.PoseAt(index, _state.At[haul.Number]) : null;
+        return _state.IsOut(jobs[0].Job) ? jobs[0].Job.PoseAt(jobs[0].Index, 0) : null;
     }
 
-    /// <summary>The thing is at its last place, also while somebody still nails it.</summary>
-    public bool IsPlaced(DeckItem item) => _of[item].Job is { } job && _state.At[job.Number] >= _restsAt[item];
+    /// <summary>The thing is at its last place, also while somebody still nails it. Nobody lays a stone that is in the ground.</summary>
+    public bool IsPlaced(DeckItem item) => !_of.TryGetValue(item, out var jobs) || (jobs[^1] is var (job, index) && _state.At[job.Number] >= job.RestsAt(index));
 
     /// <summary>The thing is on its way now.</summary>
     public bool IsMoving(DeckItem item) => HolderOf(item) != 0;
@@ -249,27 +154,28 @@ public sealed class DeckCrew
         return job.Ropes(_state.At[job.Number]);
     }
 
+    /// <summary>The things that this person holds on ropes beside the floor.</summary>
+    public IReadOnlyList<DeckPose> HangingFrom(int person) =>
+        _people.TryGetValue(person, out var worker) && worker is { Job: { } job, IsOnTheWay: false, Body.Hands: DeckHands.Lower }
+            ? [.. Enumerable.Range(0, job.Items.Count).Select(i => job.PoseAt(i, _state.At[job.Number]))] : [];
+
     private int HolderOf(DeckItem item)
     {
-        var (haul, _, job, _) = _of[item];
-        return job is not null && _state.Holder[job.Number] != 0 ? _state.Holder[job.Number] : job is null || _state.At[job.Number] <= 0 ? _state.Holder[haul.Number] : 0;
-    }
-
-    private DeckCrew Copy()
-    {
-        var copy = new DeckCrew(_work, _isDown, Plan);
-        _state.CopyTo(copy._state);
-        copy._hasPiles = _hasPiles;
-        foreach (var (person, worker) in _people)
+        var jobs = _of[item];
+        for (var i = jobs.Count - 1; i >= 0; i--)
         {
-            copy._people[person] = worker.Copy();
+            var number = jobs[i].Job.Number;
+            if (_state.Holder[number] != 0 || _state.At[number] > 0)
+            {
+                return _state.Holder[number];
+            }
         }
-        return copy;
+        return 0;
     }
 
     private void Step(float work, float real)
     {
-        var hasPiles = Plan.Jobs.Any(job => _state.Holder[job.Number] != 0 && job.Items[0].Part == DeckPart.Piles && (_state.LimitOf(job) != _state.At[job.Number] || _state.At[job.Number] > 0));
+        var hasPiles = _people.Values.Any(worker => worker.Job is { } job && _state.Holder[job.Number] != 0 && job.Items[0].Part == DeckPart.Piles && (_state.LimitOf(job) != _state.At[job.Number] || _state.At[job.Number] > 0));
         if (hasPiles != _hasPiles)
         {
             _hasPiles = hasPiles;
@@ -282,6 +188,14 @@ public sealed class DeckCrew
         {
             Move(person, worker, worker.Leaves ? real : work);
             worker.Stretch(worker.Leaves ? real : work);
+        }
+
+        if (_work.Style == DeckStyle.Arches)
+        {
+            foreach (var worker in _people.Values)
+            {
+                worker.MakeRoom(_people.Values, Math.Max(work, real));
+            }
         }
 
         // Somebody left the work, and now each one waits for that piece: the last one takes the own piece back.
@@ -372,6 +286,15 @@ public sealed class DeckCrew
             }
             return seconds;
         }
+        if (job is { IsHaul: true, IsLoad: false })
+        {
+            var tail = job.PoseAt(0, at).Tail.Z;
+            var way = job.PoseAt(0, isBack ? at - step : at + step).Tail.Z - tail;
+            foreach (var other in _people.Values.Where(other => other != worker))
+            {
+                other.Ride(tail, tail + ArchPlan.StageLength, way);
+            }
+        }
         _state.At[job.Number] = at = isBack ? at - step : at + step;
         var body = job.BodyAt(at);
         worker.Body = isBack ? DeckWorker.Backwards(body, job) : body;
@@ -392,8 +315,7 @@ public sealed class DeckCrew
     private Vector2 Rest(int person, DeckWorker worker)
     {
         // Nobody waits on boards that somebody takes away.
-        var floor = _work.FloorTo((span, board) => new DeckItem(DeckPart.Floor, span, board) is var item
-            && IsPlaced(item) && (!_isDown || _state.Holder[_of[item].Job!.Number] == 0));
+        var floor = Plan.FloorTo(item => IsPlaced(item) && (!_isDown || _state.Holder[_of[item][^1].Job.Number] == 0), PoseOf);
         return DeckSpots.Free(Plan, floor, _hasPiles || _isDown, person, worker, _people);
     }
 }
