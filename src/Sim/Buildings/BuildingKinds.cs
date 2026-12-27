@@ -348,7 +348,7 @@ public static class BuildingKinds
             Skill = Skill.Hunting,
             Tool = ToolUse.Spear,
             Gathers = Good.Meat,
-            OutputLimit = 24, // Two of the largest animals.
+            OutputLimit = 20, // Two deer, or one wild pig.
         },
     ];
 

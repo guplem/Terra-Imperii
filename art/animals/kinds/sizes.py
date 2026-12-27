@@ -58,5 +58,5 @@ DONKEY = Measures(height=1.08, length=0.98, legs=0.94, neck=0.95, head=1.34, wid
 _PIG = _worker((-0.385, 0.730), (-0.470, 0.800), (-0.560, 0.890), 0.070, ((0.540, 0.790), (0.575, 0.690), (0.590, 0.580), (0.592, 0.470)))
 _ROOTS = {"cut": (0.44, 0.41), "knee": (0.60, 0.40), "breast": 0.40, "chin": True, "apart": 0.040}
 BOAR = Measures(height=0.86, length=1.00, legs=0.80, head=1.18, bone=1.34, ear=0.74, **_ROOTS, moved=_PIG)
-SOW = Measures(height=0.72, length=1.05, legs=0.78, head=1.12, bone=1.28, ear=0.80, grain=1.05, **_ROOTS, moved=_PIG)
+SOW = Measures(height=0.72, length=1.05, legs=0.78, head=1.12, bone=1.28, ear=0.80, grain=1.03, **_ROOTS, moved=_PIG)
 PIGLET = Measures(height=0.34, length=0.94, legs=0.90, head=1.18, bone=1.36, ear=0.90, grain=0.85, **_ROOTS, moved=_PIG | {"Head": (0, -0.545, 0.900)})
