@@ -1,0 +1,153 @@
+using Terra.Play.Build;
+using Terra.Play.Civilizations;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
+using Terra.Sim.Tests;
+using Xunit;
+
+namespace Terra.Play.Tests.Build;
+
+// Before the click, the player knows what a building is for, what it needs, how long it takes and what it gives.
+public sealed class BuildingCardTests
+{
+    private static readonly Texts English = Texts.Load("en");
+    private static readonly Texts Spanish = Texts.Load("es");
+    private readonly SmallTown _town = new();
+
+    private World World => _town.World;
+
+    // The city has enough of everything, so no number has a warning.
+    private void Fill() => _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 80), (Good.Stone, 80), (Good.Straw, 80), (Good.Clay, 80));
+
+    private static string Read(CardRow row) => $"{row.Title}: {string.Join(" | ", row.Items.Select(item => $"{(item.IsMissing ? "!" : "")}{item.Text}"))}";
+
+    private string[] Rows(Texts texts, BuildingType type) => [.. BuildingCards.Of(World, texts, new(type)).Rows.Select(Read)];
+
+    [Fact]
+    public void The_card_of_a_well_says_all_of_it_with_simple_words()
+    {
+        Fill();
+        Assert.Equal(
+            ["Needs: 2 wood | 4 stone", "To build: 4 h in total | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
+            Rows(English, BuildingType.DugWell));
+        Assert.Equal(
+            ["Necesita: 2 madera | 4 piedra", "Obra: 4 h en total | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
+            Rows(Spanish, BuildingType.DugWell));
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Farm, "To build: 3 h in total | up to 4 builders")]
+    [InlineData(BuildingType.School, "To build: 11 h in total | up to 4 builders")]
+    [InlineData(BuildingType.BrickHouse, "To build: 12 h in total | up to 4 builders")]
+    [InlineData(BuildingType.Road, "To build: 50 min for each 2 m | up to 4 builders")]
+    [InlineData(BuildingType.Farm, "Makes: up to 120 sacks of grain each harvest")]
+    [InlineData(BuildingType.Farm, "Better: field 3 times as large and 1 more job than the small field")]
+    [InlineData(BuildingType.WoodCamp, "Better: 1 more job than the chopping place")]
+    [InlineData(BuildingType.BrickHouse, "Better: 1 more bed and a better mood than the hut")]
+    [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
+    [InlineData(BuildingType.Bakery, "Makes: bread | with flour, water and wood")]
+    [InlineData(BuildingType.Bakery, "Better: burns 50% less wood than the clay oven")]
+    [InlineData(BuildingType.School, "Makes: knowledge | with wood and bread")]
+    [InlineData(BuildingType.School, "Work: 1 job")]
+    [InlineData(BuildingType.School, "Use: up to 8 pupils")]
+    [InlineData(BuildingType.Shrine, "Use: up to 9 visitors")]
+    [InlineData(BuildingType.Shrine, "Gives: up to +15 mood for each visitor")]
+    [InlineData(BuildingType.Market, "Use: up to 8 visitors")]
+    [InlineData(BuildingType.Shelter, "Gives: room for 80 of each building good | room for 30 of each food")]
+    [InlineData(BuildingType.Store, "Gives: room for 80 of each good")]
+    [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
+    public void Each_number_comes_from_the_rules(BuildingType type, string row)
+    {
+        Fill();
+        Assert.Contains(row, Rows(English, type));
+    }
+
+    // Both do the same today, so a row that promises something better would be false.
+    [Theory]
+    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.Temple)]
+    [InlineData(BuildingType.Hut)]
+    public void A_building_that_gives_nothing_more_does_not_say_that_it_is_better(BuildingType type) =>
+        Assert.DoesNotContain(BuildingCards.Of(World, English, new(type)).Rows, row => row.Part == CardPart.Better);
+
+    [Fact]
+    public void A_good_that_the_city_lacks_shows_how_much_is_there()
+    {
+        _town.Building(BuildingType.Store, 4, 4, 0, (Good.Wood, 80), (Good.Stone, 1));
+        var card = BuildingCards.Of(World, English, new(BuildingType.DugWell));
+        Assert.Equal("Needs: 2 wood | !1/4 stone", Read(card.Rows[0]));
+        Assert.Equal(("", "The site waits for the missing goods."), (card.Block, card.Note));
+    }
+
+    [Fact]
+    public void The_reason_that_blocks_a_building_has_its_own_place()
+    {
+        Fill();
+        Assert.Equal("", BuildingCards.Of(World, English, new(BuildingType.Hut)).Block);
+        _town.Run(1);
+        var card = BuildingCards.Of(World, English, new(BuildingType.BrickHouse));
+        Assert.StartsWith("Not known yet: ", card.Block, StringComparison.Ordinal);
+        Assert.Equal("Click: see all ways to learn it", card.Note);
+        Assert.NotEmpty(card.Rows);
+    }
+
+    // The seller is the work of a market, and only a city with coins needs one.
+    [Fact]
+    public void With_coins_a_market_has_work_and_each_building_says_what_its_work_costs()
+    {
+        Fill();
+        Assert.DoesNotContain(Rows(English, BuildingType.Market), row => row.StartsWith("Work", StringComparison.Ordinal));
+        World.Set(World.Create(), new Chest(Ownership.FirstCity, 50_000, 0));
+        Assert.Contains("Work: 1 job", Rows(English, BuildingType.Market));
+        Assert.Matches(@"^To build: 4 h in total \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
+    }
+
+    [Fact]
+    public void A_change_of_many_buildings_has_the_price_of_all_of_them()
+    {
+        Fill();
+        int[] huts = [_town.Building(BuildingType.Hut, 20, 20).Id, _town.Building(BuildingType.Hut, 30, 20).Id];
+        var design = new Design(BuildingType.DugWell);
+        var change = Replacing.Of(World, huts, design);
+        var card = BuildingCards.Of(World, English, design, change, new WorkAnswers().Of(World, change));
+        Assert.Equal("Needs: 4 wood | 8 stone", Read(card.Rows[0]));
+        Assert.EndsWith("| up to 8 builders", Read(card.Rows[1]), StringComparison.Ordinal);
+        Assert.Equal("2 of 2 fit", card.Note);
+        var bad = Replacing.Of(World, [_town.Site(BuildingType.Hut, 40, 40).Id], design);
+        Assert.NotEmpty(BuildingCards.Of(World, English, design, bad, null).Block);
+    }
+
+    // A new building of a people must bring all its words, in each language.
+    [Fact]
+    public void Each_building_of_each_people_has_a_whole_card_in_each_language()
+    {
+        foreach (var civilization in CivilizationKinds.Offered)
+        {
+            var town = new SmallTown(8);
+            town.Deposit(1, 100, Good.Clay);
+            Culture.Settle(town.World, civilization);
+            var designs = PeopleKinds.Of(civilization).Buildings.Select(type => new Design(type))
+                .Concat(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is { } people && people != civilization));
+            foreach (var (texts, design) in Texts.Languages.Select(language => Texts.Load(language).In(civilization)).SelectMany(texts => designs.Select(design => (texts, design))))
+            {
+                var card = BuildingCards.Of(town.World, texts, design);
+                var words = $"{card.Name}. {card.About} {string.Join(". ", card.Rows.Select(row => row.Name))}";
+                Assert.DoesNotMatch(@"[a-z]\.[A-Za-z]|\{|@", words);
+                Assert.DoesNotContain(card.Rows, row => row.Items.Count == 0);
+                Assert.Contains(card.Rows, row => row.Part == CardPart.Build);
+
+                // Only a road, a bridge and a canal have nothing to show but their purpose.
+                Assert.True(BuildingKinds.IsOpen(design.Type) || BuildingKinds.RoleOf(design.Type) == Role.Stable
+                    || card.Rows.Any(row => row.Part is CardPart.Makes or CardPart.Gives), $"{design}: {words}");
+                Assert.DoesNotMatch(@"\b(from [0-9a]|for two|desde [0-9]|para dos)", words);
+                Assert.True(card.About.Split(' ').Length <= 10, card.About);
+            }
+        }
+    }
+}
