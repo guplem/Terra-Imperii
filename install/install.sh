@@ -844,6 +844,10 @@ main() {
     echo "Terra Imperii needs a Mac with Apple Silicon (M1 or newer)." >&2
     exit 1
   fi
+  if [ "$system" = Darwin ] && [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 15 ]; then
+    echo "Terra Imperii needs macOS 15 or newer. Update your Mac, and run this line again." >&2
+    exit 1
+  fi
   work="$(mktemp -d)"
   trap tidy EXIT
   trap 'exit 130' INT
