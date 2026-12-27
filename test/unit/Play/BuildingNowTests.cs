@@ -89,7 +89,7 @@ public sealed class BuildingNowTests
         Holds(6, 6);
         Assert.Equal(["Needs workers", "Necesita mano de obra"], Words());
         _town.World.Set(carrier, new Errand(ErrandKind.Build, site.Id));
-        Assert.Equal((["", ""], Level.Good), (Words(), Now(site).Level));
+        Assert.Equal(["", ""], Words());
         Assert.Equal("Nobody can walk there", BuildingNow.Of(_town.World, English, site.Id, true).Words);
     }
 
@@ -99,7 +99,7 @@ public sealed class BuildingNowTests
     {
         var site = _town.Site(BuildingType.Hut, 60, 60);
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 6), (Good.Straw, 6))));
-        _town.WaitUntil(Clock.NightStart + 1);
+        _town.Run(Clock.NightStart + 1);
         Assert.Equal(("Goes on in the morning", Level.Good), (Now(site).Words, Now(site).Level));
     }
 

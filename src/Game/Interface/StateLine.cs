@@ -14,7 +14,6 @@ internal sealed partial class StateLine : HBoxContainer
     private const int Gap = 7;
     private readonly Glyph _sign = new(Sign.Warning, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _words = Style.Text("", Style.Lead);
-    private readonly HBoxContainer _counts = Style.Row(Style.Near);
     private readonly HBoxContainer _link = Style.Row(0);
     private (string, Level) _shown;
 
@@ -23,11 +22,11 @@ internal sealed partial class StateLine : HBoxContainer
         AddThemeConstantOverride("separation", Gap);
         Style.Quiet(this);
         _words.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        foreach (var part in (Control[])[_sign, _words, _counts, _link])
+        foreach (var part in (Control[])[_sign, _words, _link])
         {
             AddChild(part);
         }
-        (_counts.Visible, _link.Visible) = (false, false);
+        _link.Visible = false;
         Visible = false;
     }
 
@@ -62,18 +61,6 @@ internal sealed partial class StateLine : HBoxContainer
         Fit();
     }
 
-    /// <summary>Goods with their numbers behind the words.</summary>
-    public void Count(IReadOnlyList<Control> counts)
-    {
-        Style.Clear(_counts);
-        _counts.Visible = counts.Count > 0;
-        foreach (var count in counts)
-        {
-            _counts.AddChild(count);
-        }
-        Fit();
-    }
-
     /// <summary>A link to a place, with an arrow, its picture and its name.</summary>
     public static WordButton Link(Texture2D? picture, string name, Action press)
     {
@@ -93,7 +80,7 @@ internal sealed partial class StateLine : HBoxContainer
     private void Fit()
     {
         var wide = Mathf.Ceil(Style.WideOf(_words.Text, Style.Lead)) + 1;
-        float Rest() => (_sign.Visible ? SignSize + Gap : 0) + (_counts.Visible ? _counts.GetCombinedMinimumSize().X + Gap : 0) + (_link.Visible ? _link.GetCombinedMinimumSize().X + Gap : 0);
+        float Rest() => (_sign.Visible ? SignSize + Gap : 0) + (_link.Visible ? _link.GetCombinedMinimumSize().X + Gap : 0);
         if (_link.FindChild(LinkName, true, false) is Label name)
         {
             name.Visible = true;

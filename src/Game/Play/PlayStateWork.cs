@@ -1,5 +1,6 @@
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
 
 namespace Terra.Game.Play;
 
@@ -11,6 +12,9 @@ internal sealed partial class PlayState
 
     /// <summary>The trees around a camp.</summary>
     public WoodAnswers Wood { get; } = new();
+
+    /// <summary>The nearest free person comes to work at this place.</summary>
+    public void Call(Entity place) => Answer(SmartClick.Call(place, clock.Waiting), PlaceOf(place.Id));
 
     /// <summary>What a type of building would do with the selection.</summary>
     public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);

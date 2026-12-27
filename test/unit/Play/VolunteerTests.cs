@@ -39,7 +39,7 @@ public sealed class VolunteerTests
         Assert.Equal(far.Id, Assert.IsType<Send>(Call(site, order).Orders.Single()).Person);
         World.Set(near, new Errand(ErrandKind.Build, site.Id));
         World.Set(far, new Errand(ErrandKind.Sleep, mill.Id));
-        Assert.Equal(("order.nobody-free", 0), (Call(site).Text, Call(site).Orders.Count));
+        Assert.Equal(("call.nobody", 0), (Call(site).Text, Call(site).Orders.Count));
         Assert.Equal(9, Body.Age(World.Get<Citizen>(child), World.Now));
     }
 
@@ -55,7 +55,7 @@ public sealed class VolunteerTests
 
         // The player already sent this one somewhere.
         World.Set(busy, new Sent(ErrandKind.Build, other.Id));
-        Assert.Equal("order.nobody-free", Call(site).Text);
+        Assert.Equal("call.nobody", Call(site).Text);
     }
 
     [Fact]

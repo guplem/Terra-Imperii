@@ -10,7 +10,7 @@ namespace Terra.Game.Interface;
 
 /// <summary>
 /// What the player asked a place for. Each line is a meter, and a click opens it: its number, how long it counts, and what
-/// it costs. The empty tile with a plus shows all that the place can make or get.
+/// it costs. The words "new order" show all that the place can make or get.
 /// </summary>
 internal sealed partial class AskTable : VBoxContainer
 {
@@ -19,8 +19,7 @@ internal sealed partial class AskTable : VBoxContainer
     private const float SignSide = 15;
     private const int BetweenColumns = 16;
 
-    /// <summary>The side of the tile with the plus.</summary>
-    public const float PlusSide = 28;
+    private const float MakerSide = 28;
     private const ulong ShowsTheEnd = 3_000; // milliseconds
 
     private readonly PlayState _play;
@@ -38,7 +37,7 @@ internal sealed partial class AskTable : VBoxContainer
     private Label? _number;
     private Control? _maker;
     private Entity? _shownMaker;
-    private Tile? _plus;
+    private WordButton? _new;
     private bool _canAsk;
 
     /// <param name="play">It gives the orders.</param>
@@ -63,9 +62,12 @@ internal sealed partial class AskTable : VBoxContainer
     /// <summary>A line or the choices are open. They need the room of the bars above them.</summary>
     public bool IsWide => _isChoosing || _rows.Any(IsOpen);
 
-    /// <summary>The way to a new order. It stands beside the workers, so a place with no order needs no line for it.</summary>
-    public Tile Plus => _plus ??= TipLayer.For(
-        new Tile(EmptyTile.New, PlusSide, () => (_isChoosing, _open) = (!_isChoosing && _canAsk, null)) { Name = "AskNew" }, () => new(Texts["ask.new"], Texts["ask.new.help"]));
+    /// <summary>
+    /// The way to a new order. It has words, because a plus beside the workers means one more person. It stands on the line of
+    /// their title, so a place with no order needs no line for it.
+    /// </summary>
+    public WordButton New => _new ??= TipLayer.For(
+        new WordButton(Style.Text(Texts["ask.new"], Style.Small), () => (_isChoosing, _open) = (!_isChoosing && _canAsk, null)) { Name = "AskNew", IsLink = true }, () => new(Texts["ask.new"], Texts["ask.new.help"]));
 
     public void Refresh()
     {
@@ -78,7 +80,7 @@ internal sealed partial class AskTable : VBoxContainer
         var choices = AskRows.Choices(_play.World, _rows, _place);
         _canAsk = choices.Count > 0;
         _isChoosing &= _canAsk;
-        Plus.Visible = _canAsk;
+        New.Visible = _canAsk;
         var shape = $"{_isChoosing}|{open?.Form}|{open?.Good}|{string.Join(',', _rows.Select(row => $"{row.Good}{row.IsBring}{row.Form == AskForm.Always}"))}|{(_isChoosing ? string.Join(',', choices) : "")}";
         if (shape != _shape)
         {
@@ -207,7 +209,7 @@ internal sealed partial class AskTable : VBoxContainer
 
 
         // The way to a remedy keeps its room, so "end" never moves under the mouse.
-        (_maker, _shownMaker) = (Style.Quiet(new Control { CustomMinimumSize = new(PlusSide, PlusSide) }), null);
+        (_maker, _shownMaker) = (Style.Quiet(new Control { CustomMinimumSize = new(MakerSide, MakerSide) }), null);
         choices.AddChild(_maker);
         choices.AddChild(Small("AskStop", new Glyph(Interface.Sign.Close, 14, Style.SoftInk), "ask.stop", () =>
         {
@@ -234,10 +236,10 @@ internal sealed partial class AskTable : VBoxContainer
         Style.Clear(_maker);
         if (maker is { } place)
         {
-            _maker.AddChild(new Tile(_studio.Of(_play.World.Get<Terra.Sim.Buildings.Building>(place)), () => _play.Show([place.Id]), PlusSide)
+            _maker.AddChild(new Tile(_studio.Of(_play.World.Get<Terra.Sim.Buildings.Building>(place)), () => _play.Show([place.Id]), MakerSide)
             {
                 Name = "AskMaker",
-                Size = new(PlusSide, PlusSide),
+                Size = new(MakerSide, MakerSide),
                 Tip = () => new(Texts["ask.maker"]),
             });
         }

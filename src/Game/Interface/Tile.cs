@@ -8,16 +8,16 @@ internal enum EmptyTile
     /// <summary>A hand with nothing in it.</summary>
     Thing,
 
-    /// <summary>An open job or a free bed.</summary>
+    /// <summary>A free bed or a free place, which somebody takes alone.</summary>
     Person,
 
-    /// <summary>One more line of a list. A click begins it.</summary>
-    New,
+    /// <summary>A free place of work. A click sends somebody there.</summary>
+    Job,
 }
 
 /// <summary>
 /// A person, a place or a thing in the hands. The line around it says that a click leads there. An empty one is pale, and
-/// it shows a free job, a free bed or an empty hand.
+/// it shows a free place, a free bed or an empty hand.
 /// </summary>
 internal sealed partial class Tile : Control
 {
@@ -129,7 +129,7 @@ internal sealed partial class Tile : Control
         if (_picture is null)
         {
             DrawStyleBox(Style.Box(new Color(Style.MarbleShade, _isDown ? 0.9f : 0.45f), _press is not null && _isHovered ? Style.Terracotta : new Color(Style.Bronze, 0.3f)), at);
-            if (_empty == EmptyTile.New)
+            if (_empty == EmptyTile.Job)
             {
                 var (middle, arm) = (Size / 2, Size.X * 0.2f);
                 DrawLine(middle - new Vector2(arm, 0), middle + new Vector2(arm, 0), Style.SoftInk, 2, true);

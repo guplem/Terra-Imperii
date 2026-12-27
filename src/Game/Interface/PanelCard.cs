@@ -13,9 +13,8 @@ namespace Terra.Game.Interface;
 /// <param name="Level">Low waits, and bad is a danger.</param>
 /// <param name="More">The whole sentence, for a tip.</param>
 /// <param name="Helper">The place that can help, or 0.</param>
-/// <param name="Lacks">Goods behind the words.</param>
 /// <param name="HelperName">Its name, when it is another one than that of the building.</param>
-internal sealed record Now(string Words, Level Level = Level.Good, string More = "", int Helper = 0, IReadOnlyList<GoodSign>? Lacks = null, string HelperName = "");
+internal sealed record Now(string Words, Level Level = Level.Good, string More = "", int Helper = 0, string HelperName = "");
 
 /// <summary>The frame of each panel of a selection: the head with its line, the parts below it, and the rest behind the arrow.</summary>
 internal sealed partial class SelectionPanel
@@ -25,7 +24,6 @@ internal sealed partial class SelectionPanel
     private const float AfterPicture = 12;
     private const float MoreSide = 26;
     private const float AgeWide = 34;
-    private const float GoodSide = 24;
 
     // The top bar and a little land stay free above an open panel.
     private const float OverPanel = 84;
@@ -48,7 +46,7 @@ internal sealed partial class SelectionPanel
     private VBoxContainer Card(int id, Texture2D picture, Func<string> title, Func<Now> now, Control? beside, Func<Control>? more, params Control[] parts) =>
         Card(id, picture, title, now, beside, more, null, parts);
 
-    /// <param name="after">A small number behind the name, such as the age.</param>
+    /// <param name="after">A few small letters behind the name, such as the age. Below a long name, they get a line of their own.</param>
     private VBoxContainer Card(int id, Texture2D picture, Func<string> title, Func<Now> now, Control? beside, Func<Control>? more, Label? after, params Control[] parts)
     {
         var room = Wide - PictureSide - AfterPicture - (more is null ? 0 : MoreSide + AfterPicture) - (beside is null ? 0 : beside.GetCombinedMinimumSize().X + AfterPicture);
@@ -56,11 +54,14 @@ internal sealed partial class SelectionPanel
         // An Egyptian child has a long name, with the name of the father. It gets a second line, and not a wider panel.
         // A short one is no wider than its letters, so the age stands right behind it.
         var called = title();
-        var wide = after is null ? room : Mathf.Min(Mathf.Ceil(Style.Title.GetStringSize(called, fontSize: Style.Part).X) + 1, room - AgeWide);
+        var letters = Mathf.Ceil(Style.Title.GetStringSize(called, fontSize: Style.Part).X) + 1;
+        var small = after is null ? 0 : Mathf.Max(AgeWide, after.GetCombinedMinimumSize().X + Style.Near);
+        var isBelow = small > AgeWide && letters + small > room;
+        var wide = after is null || isBelow ? room : Mathf.Min(letters, room - small);
         Control name = Live(Style.Paragraph(called, wide, Style.Part, Style.TerracottaDark, true), title);
         if (after is not null)
         {
-            name = Style.Row(Style.Near, name, after);
+            name = isBelow ? Style.Column(0, name, after) : Style.Row(Style.Near, name, after);
         }
         var words = Style.Column(1, name, Line(now, room));
         (words.SizeFlagsHorizontal, words.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
@@ -145,28 +146,26 @@ internal sealed partial class SelectionPanel
     {
         var line = new StateLine { Name = "Now", Room = room };
         TipLayer.For(line, () => now() is { More.Length: > 0 } state ? new(state.More) : new(now().Words));
-        var (helper, lacks) = (0, "");
+        var helper = 0;
         _live.Add(() =>
         {
             var state = now();
             line.Set(state.Words, state.Level);
             line.AccessibilityName = state.More.Length > 0 ? state.More : state.Words;
-            var goods = string.Join(',', (state.Lacks ?? []).Select(sign => $"{sign.Good}{sign.Number}"));
-            if (helper == state.Helper && lacks == goods)
+            if (helper == state.Helper)
             {
                 return;
             }
-            (helper, lacks) = (state.Helper, goods);
+            helper = state.Helper;
             var name = state.HelperName.Length > 0 ? state.HelperName : World.TryGet<Building>(new(helper), out var place) ? BuildingWords.Name(World, Texts, place) : "";
             var goal = state.Helper;
             line.LinkTo(goal != 0 && name.Length > 0
                 ? StateLine.Link(PictureOf(goal), name, state.HelperName.Length > 0 ? () => _play.GoTo([goal]) : () => Visit(goal)) : null);
-            line.Count([.. (state.Lacks ?? []).Select(sign => Style.Row(Style.Tight, TopBar.Picture(_studio.Of(sign.Good), GoodSide), Style.Text(sign.Number, Style.Lead, Style.Care)))]);
         });
         return line;
     }
 
-    // Two columns of meters. Each one keeps its place, also with one alone.
+    // Two columns of meters.
     private static GridContainer Two()
     {
         var grid = Style.Quiet(new GridContainer { Columns = 2 });
@@ -175,40 +174,11 @@ internal sealed partial class SelectionPanel
         return grid;
     }
 
-    private GridContainer Meters(Func<IReadOnlyList<GoodMeter>> find)
+    private CountList Counts(Func<IReadOnlyList<GoodCount>> find)
     {
-        var grid = Two();
-        List<Meter> meters = [];
-        IReadOnlyList<GoodMeter> rows = [];
-        var before = "";
-        _live.Add(() =>
-        {
-            rows = find();
-            var now = $"|{string.Join(',', rows.Select(row => row.Good))}";
-            if (now != before)
-            {
-                before = now;
-                Style.Clear(grid);
-                meters.Clear();
-                for (var i = 0; i < rows.Count; i++)
-                {
-                    var (number, good) = (i, rows[i].Good);
-                    var meter = new Meter(TopBar.Picture(_studio.Of(good), GoodSide)) { Name = $"Good{good}" };
-                    grid.AddChild(TipLayer.For(meter, () => rows.ElementAtOrDefault(number) is { } row ? new(TopBar.Capital(row.Name), row.More) : new("")));
-                    meters.Add(meter);
-                }
-                if (rows.Count == 1)
-                {
-                    grid.AddChild(Push());
-                }
-            }
-            foreach (var (row, meter) in rows.Zip(meters))
-            {
-                meter.Set(row.Meter);
-                meter.AccessibilityName = $"{row.Name}: {row.Meter.Text}";
-            }
-        });
-        return grid;
+        var list = new CountList(_studio, find);
+        _live.Add(list.Refresh);
+        return list;
     }
 
     // Only what is wrong: a red triangle and at most four words. The whole sentence is in the tip.

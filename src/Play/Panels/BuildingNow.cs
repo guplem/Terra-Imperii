@@ -1,5 +1,4 @@
 using Terra.Play.Cities;
-using Terra.Play.Goods;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -12,63 +11,97 @@ namespace Terra.Play.Panels;
 /// <param name="Words">The words, or nothing.</param>
 /// <param name="Level">Low waits for something, and bad is a danger.</param>
 /// <param name="Helper">The place that can help, or 0.</param>
-/// <param name="Lacks">The goods that the city itself lacks, behind the words.</param>
-public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnlyList<GoodSign> Lacks)
+public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
 {
+    private static readonly BuildingNow AllGoesWell = new("", Level.Good);
+
+    // With more names, the line is too long.
+    private const int MostNames = 2;
+
     // All other states are no problem: the city has enough, or the season is not the right one.
     private static readonly HashSet<string> Waits =
     [
-        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "no-fire", "store-full", "site-waits",
+        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "no-fire", "store-full",
     ];
 
-    public static BuildingNow Of(World world, Texts texts, int id)
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="id">The building.</param>
+    /// <param name="isCutOff">Nobody can walk to the site.</param>
+    public static BuildingNow Of(World world, Texts texts, int id, bool isCutOff = false)
     {
         var entity = new Entity(id);
         if (!world.Has<Building>(entity))
         {
-            return new("", Level.Good, 0, []);
+            return AllGoesWell;
+        }
+        if (world.Has<Site>(entity))
+        {
+            return OfSite(world, texts, entity, isCutOff);
+        }
+        if (world.TryGet<Demolition>(entity, out var demolition))
+        {
+            return OfPeople(world, texts, entity) is { Words.Length: > 0 } people ? people
+                : demolition.Next is { } next ? new(texts["brief.replace", BuildingWords.Name(world, texts, next)], Level.Good) : AllGoesWell;
         }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count > 0)
         {
-            return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad, 0, [])
-                : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad, 0, [])
-                : new("", Level.Good, 0, []);
+            return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad)
+                : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad)
+                : AllGoesWell;
         }
         var state = BuildingWords.StateOf(world, texts, id);
         var name = state.Key["state.".Length..];
         var key = $"brief.{name}";
         if (!texts.Has(key))
         {
-            return new("", Level.Good, 0, []);
-        }
-
-        // A price in a sentence is long. Here the goods are signs.
-        GoodSign[] lacks = [];
-        if (name == "site-waits")
-        {
-            var there = SiteWords.There(world);
-            var goods = SiteWords.Lacks(world, entity, there);
-            lacks = [.. Signs(texts, goods)];
-
-            // The city can have the goods for an older site. Then "the city lacks them" would be false.
-            key = GoodKinds.All.Any(good => goods[good] > 0 && SiteWords.IsBehind(world, entity, good, there, goods)) ? "brief.site-behind" : key;
+            return AllGoesWell;
         }
         var (helper, missing) = HelperOf(world, entity, name);
         object[] values = missing == Good.None ? state.Values : [texts[$"good.{missing}"]];
-        return new(new Saying(key, values).In(texts), Waits.Contains(name) ? Level.Low : Level.Good, helper, lacks);
+        return new(new Saying(key, values).In(texts), Waits.Contains(name) ? Level.Low : Level.Good, helper);
     }
 
     /// <summary>The whole sentence, when it says more than the few words.</summary>
     public static string Rest(World world, Texts texts, int id)
     {
+        if (world.Has<Demolition>(new(id)) || (world.Has<Site>(new(id)) && Missing(world, new(id)).Length == 0 && Construction.IsClear(world, new(id))))
+        {
+            // The bar and the line say all of it.
+            return "";
+        }
         var (words, whole) = (Of(world, texts, id).Words, BuildingWords.StateBesideGoods(world, texts, id));
 
         // The line names only one good, so "flour and water" says more.
         return words.Length > 0 && !whole.Contains(texts["and"], StringComparison.Ordinal) && whole.Split(' ').Length <= words.Split(' ').Length + 2 ? "" : whole;
     }
 
-    private static IEnumerable<GoodSign> Signs(Texts texts, Amounts goods) =>
-        GoodKinds.All.Where(good => goods[good] > 0).Select(good => new GoodSign(good, texts[$"good.{good}"], $"{goods[good]}", true));
+    // What stops the work now: the goods, the people or both. A number at each good says how much of it is missing.
+    private static BuildingNow OfSite(World world, Texts texts, Entity site, bool isCutOff)
+    {
+        if (isCutOff)
+        {
+            return new(texts["brief.site-no-way"], Level.Low);
+        }
+        if (!Construction.IsClear(world, site))
+        {
+            return new(texts["brief.site-trees"], Level.Good);
+        }
+        var missing = Missing(world, site);
+        var (canBuild, lacksPeople) = (missing.Length == 0 || Construction.CanBuild(world, site), LacksPeople(world, site));
+        return missing.Length > 0 && lacksPeople && PlaceParts.Carriers(world, site).Count == 0 ? new(texts["brief.site-both"], Level.Low)
+            : !canBuild ? new(texts["brief.site-goods", missing.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], missing.Select(good => texts[$"good.{good}"]))], Level.Low)
+            : OfPeople(world, texts, site);
+    }
+
+    // At night the people sleep, and they come back alone.
+    private static BuildingNow OfPeople(World world, Texts texts, Entity place) =>
+        LacksPeople(world, place) ? new(texts["brief.site-people"], Level.Low)
+        : PlaceParts.Workers(world, place).Count == 0 ? new(texts["brief.site-night"], Level.Good) : AllGoesWell;
+
+    private static Good[] Missing(World world, Entity site) => [.. GoodKinds.All.Where(good => Storage.Room(world, site, good) > 0)];
+
+    private static bool LacksPeople(World world, Entity place) => !Clock.IsNight(world.Now) && PlaceParts.Workers(world, place).Count == 0;
 
     // Who is full looks at the store. Who waits looks at the place that makes the good. The line names only this good, because
     // the meters show all of them.
