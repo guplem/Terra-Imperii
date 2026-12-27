@@ -59,8 +59,8 @@ Read the issue again against the code and the words of the person. For a large o
 
 ## 6. Keep the other issues true
 
-A new decision can make an older open issue wrong or unclear. Look for these issues by meaning, not only by their words.
+A new decision of the person can make an older open issue wrong or unclear. Look for these issues by meaning, not only by their words.
 
-- **The issue now says something false:** correct its description, and say which decision changed it.
+- **The issue now says something false:** correct its description. Say there what changed, and who decided it.
 - **It is only less clear:** add a short comment with the new direction and a link.
 - **An agent works on it now** (`auto-developing`): leave the description, and write a comment on its PR, or on the issue when it has no PR.
