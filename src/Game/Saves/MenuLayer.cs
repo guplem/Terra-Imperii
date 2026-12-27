@@ -34,6 +34,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     private readonly Control _all = new();
     private readonly CenterContainer _middle = new();
     private readonly WordStrip _message = new(18, true);
+    private readonly CenterContainer _said = new();
     private Action _page = () => { };
     private string? _title;
 
@@ -62,11 +63,10 @@ internal abstract partial class MenuLayer : CanvasLayer
         _middle.MinimumSizeChanged += Fit;
         Picture.ScreenSwitched += ShowSwitch;
         TreeExiting += () => Picture.ScreenSwitched -= ShowSwitch;
-        var place = Style.Quiet(new CenterContainer());
-        place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        (place.OffsetTop, place.OffsetBottom) = (-106, -66);
-        place.AddChild(_message);
-        _all.AddChild(place);
+        _said.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        (_said.OffsetTop, _said.OffsetBottom) = (-106, -66);
+        _said.AddChild(_message);
+        _all.AddChild(Style.Quiet(_said));
         _all.AddChild(new TipLayer());
     }
 
@@ -114,7 +114,13 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     private bool _isBeside;
 
-    protected void Say(string text) => _message.Text = text;
+    // The first page has buttons down to its foot, so the words stand beside it.
+    protected void Say(string text)
+    {
+        _said.OffsetLeft = _isBeside ? Mathf.Min(_all.Size.X / 2, BesideWidth) : 0;
+        _message.Text = text;
+        _message.FitIn(_all.Size.X - _said.OffsetLeft - (2 * AroundPage));
+    }
 
     protected void Go(Action page)
     {

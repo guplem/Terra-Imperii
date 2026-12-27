@@ -114,6 +114,7 @@ pass 14000
 speed 1
 view ground:0,10 90 0 60
 key B
+click part:Stage1
 key Tab
 key Tab
 key Q
@@ -122,6 +123,7 @@ shift-click place:WoodCamp:0,74
 back
 until menu:0 10
 key B
+click part:Stage0
 key Q
 look place:Hut:10,20
 shift-click place:Hut:10,20
@@ -159,6 +161,7 @@ speed 400
 pass 7000
 speed 1
 key B
+click part:Stage1
 key Tab
 key Tab
 key Q
@@ -167,6 +170,7 @@ shift-click place:WoodCamp:35,60
 back
 until menu:0 10
 key B
+click part:Stage0
 key Q
 look place:Hut:30,40
 shift-click place:Hut:30,40
