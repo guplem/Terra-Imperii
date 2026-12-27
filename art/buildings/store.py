@@ -51,6 +51,9 @@ def build(m):
     m.marker("StockGreens_1x1x3", -2.8, -3.1, FLOOR)
     m.marker("StockClay_2x1x2_each10", 1.45, 2.6, FLOOR)
     m.marker("StockPot_2x1x2_each5", 1.21, 1.42, FLOOR, 90)
+    m.marker("StockMeat_1x1x3", 1.35, 0.3, FLOOR)
+    m.marker("StockWoodSpear_1x4x4", -1.2, 0.3, FLOOR, 90)
+    m.marker("StockStoneSpear_1x4x4", -1.2, 2.55, FLOOR, 90)
     stages.brick_site(m, stages.Shape(corners, H, 2.1, "y"))
 
 

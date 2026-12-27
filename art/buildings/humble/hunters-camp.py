@@ -29,7 +29,7 @@ def build(m):
     m.marker("StockMeat_2x1x2", 2.75, -1.15, 0.5)
     m.marker("StockWoodSpear_1x3x1", 0.35, RACK[1], 0.06, 90)
     m.marker("StockStoneSpear_1x3x1", 1.35, RACK[1], 0.06, 90)
-    m.marker("SiteWood_2x1x2", -2.6, -3.9, 0)
+    m.marker("SiteWood_3x1x2", -2.6, -3.9, 0)
     m.marker("SiteStraw_2x1x1", 1.6, -3.9, 0)
     _site(m.stages)
 
