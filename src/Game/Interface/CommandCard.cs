@@ -136,7 +136,7 @@ internal sealed partial class CommandCard : MarblePlate
 
         // The buttons fill the width below the title, and all gaps are equal.
         var most = Mathf.Clamp(GetViewportRect().Size.Y * SlotOfScreen, LeastSlot, MostSlot);
-        var slot = Mathf.Clamp(Mathf.Floor((top.GetCombinedMinimumSize().X - (Between * (BuildMenu.Columns - 1))) / BuildMenu.Columns), LeastSlot, most);
+        var slot = Mathf.Clamp(Mathf.Floor((WideOf(top) - (Between * (BuildMenu.Columns - 1))) / BuildMenu.Columns), LeastSlot, most);
         var grid = Style.Column(Between);
         HBoxContainer line = null!;
 
@@ -164,6 +164,15 @@ internal sealed partial class CommandCard : MarblePlate
             line.AddChild(button);
         }
         return Style.Column(6, top, grid);
+    }
+
+    // The letters have their size only in the scene.
+    private float WideOf(Control part)
+    {
+        AddChild(part);
+        var wide = part.GetCombinedMinimumSize().X;
+        RemoveChild(part);
+        return wide;
     }
 
     private Tip TipOf(Design design, KeyAction action)
