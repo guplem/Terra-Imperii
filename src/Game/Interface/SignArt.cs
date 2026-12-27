@@ -112,6 +112,10 @@ internal static class SignArt
             <circle cx="12" cy="12" r="11" fill="{a}"/><circle cx="12" cy="12" r="8.8" fill="{c}"/><path fill="{b}" d="M12 3.2A8.8 8.8 0 0 0 5.4 17.8C5 10.5 9 5.4 17.4 5A8.7 8.7 0 0 0 12 3.2Z"/>
             <path fill="{a}" d="M12 5.6 18.2 10.6H5.8ZM7.4 11.4h2.6v4.4H7.4ZM14 11.4h2.6v4.4H14ZM6.2 16.4h11.6v2H6.2Z"/>
             """,
+        [Sign.Feast] = """
+            <path fill="none" stroke="{a}" stroke-width="2.2" stroke-linecap="round" d="M5.4 5.2C.6 4.2 1 11.6 6.8 12.2M18.6 5.2C23.4 4.2 23 11.6 17.2 12.2"/>
+            <path fill="{a}" d="M4.6 2.2H19.4C19.8 9.4 18.2 14 13.6 15.4V18.4C15.6 18.9 17.2 19.9 17.6 21.8H6.4C6.8 19.9 8.4 18.9 10.4 18.4V15.4C5.8 14 4.2 9.4 4.6 2.2Z"/><path fill="{b}" d="M6.4 4H11.4C9.8 6.8 9.4 9.8 10.4 13.2C7.6 11.8 6.4 8.6 6.4 4Z"/>
+            """,
         [Sign.Wish] = """
             <path fill="{a}" stroke="{a}" stroke-width="1.6" stroke-linejoin="round" d="M12 1.8 15 8.8 22.6 9.5 16.9 14.5 18.6 22 12 18 5.4 22 7.1 14.5 1.4 9.5 9 8.8Z"/><path fill="{b}" d="M12 3.3V12.6L9.7 9.9ZM12 12.6 7.9 14.1 3.2 10.2ZM12 12.6V17L6.5 20.4ZM12 12.6 14.3 9.9 20.8 10.2Z"/>
             """,

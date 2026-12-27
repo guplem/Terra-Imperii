@@ -95,11 +95,11 @@ public sealed class WageSystem : ISystem
         var full = CoinRules.PayFor(world.Now - stint.Since, stint.IsFirst || part == chest.Budget.First) * chest.Budget.Percent(CoinLever.Pay) / 100;
         CoinRules.Change(world, city, now => now with { Today = now.Today with { Due = now.Today.Due + full } });
         var coins = Math.Min(full * chest.Percent / 100, chest.Coins);
+        Purses.Earn(world, person, coins, work);
         if (coins <= 0)
         {
             return;
         }
-        Purses.Earn(world, person, coins, work);
         CoinRules.Change(world, city, now => now with
         {
             Coins = now.Coins - coins,

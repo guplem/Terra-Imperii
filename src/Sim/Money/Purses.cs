@@ -110,7 +110,7 @@ public static class Purses
             if (!world.Has<Leaving>(person) && FamilyUnits.HeadOf(world, person) is var head && head != person)
             {
                 world.Remove<Purse>(person);
-                Give(world, head, purse.Coins);
+                Join(world, head, purse.Coins, purse, 1);
             }
         }
     }
@@ -145,8 +145,23 @@ public static class Purses
         Give(world, heads[0], left.Purse.Coins - (part * heads.Length));
         foreach (var head in heads)
         {
-            Give(world, head, part);
+            Join(world, head, part, left.Purse, heads.Length);
         }
+    }
+
+    // The coins come with their part of the last days. Without them, the look into the future would forget the work of a year
+    // after each wedding.
+    private static void Join(World world, Entity person, long coins, Purse from, int parts)
+    {
+        Give(world, person, coins);
+        var (head, days) = (FamilyUnits.HeadOf(world, person), from.At(world.Now));
+        var purse = world.Get<Purse>(head);
+        world.Set(head, purse with
+        {
+            Today = purse.Today.Plus(days.Today, parts),
+            Before = purse.Before.Plus(days.Before, parts),
+            Past = purse.Past.Plus(days.Past, parts),
+        });
     }
 
     private static List<Entity> People(World world, Entity head)

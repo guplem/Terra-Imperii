@@ -110,7 +110,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
     }
 
     /// <summary>How often a family comes when a home is free, in percent of the moments when one can come. A good mood brings more.</summary>
-    internal static int Chance(World world, int city) => IsGoodPlace(world, city) ? 25 + Mood.Average(world, city) : 0;
+    internal static int Chance(World world, int city) => IsGoodPlace(world, city) ? (25 + Mood.Average(world, city)) * Money.CoinMood.StillCome(world, city) / 100 : 0;
 
     /// <summary>A couple would come here if it had a home.</summary>
     internal static bool IsGoodPlace(World world, int city) =>

@@ -125,6 +125,16 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
 
     /// <summary>The price of all that the family took from the stores that sell.</summary>
     public long Due => Spent + Given;
+
+    /// <summary>Two families become one, or a person brings a part of the old one along.</summary>
+    internal PurseDay Plus(PurseDay other, int parts) => new(Earned + (other.Earned / parts), Spent + (other.Spent / parts), Given + (other.Given / parts))
+    {
+        Work = Work + (other.Work / parts),
+        Food = Food + (other.Food / parts),
+        Fuel = Fuel + (other.Fuel / parts),
+        Comfort = Comfort + (other.Comfort / parts),
+        Tax = Tax + (other.Tax / parts),
+    };
 }
 
 /// <summary>The last whole days of a purse, the oldest first. The list has a text of its own, so that the state hash sees it.</summary>
@@ -136,6 +146,15 @@ public sealed class PurseDays(IEnumerable<PurseDay> items)
     public static PurseDays None { get; } = new([]);
 
     public IReadOnlyList<PurseDay> Items => _items;
+
+    // The last days of both are the same day.
+    internal PurseDays Plus(PurseDays other, int parts)
+    {
+        var count = Math.Max(_items.Length, other._items.Length);
+        return new(Enumerable.Range(0, count).Select(i => Day(this, i).Plus(Day(other, i), parts)));
+
+        PurseDay Day(PurseDays days, int number) => number - count + days._items.Length is >= 0 and var at ? days._items[at] : PurseDay.None;
+    }
 
     // After a gap, the days between were empty.
     internal PurseDays With(PurseDay day, long empty) =>

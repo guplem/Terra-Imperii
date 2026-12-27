@@ -176,7 +176,7 @@ public static class CoinWords
 
     /// <summary>What a job pays.</summary>
     public static string Job(World world, Texts texts) => !HasCoins(world) ? ""
-        : texts["job.pays", Name(world, texts, (long)CoinRules.DayPay * CoinRules.Of(world)!.Percent)];
+        : texts["job.pays", Name(world, texts, (long)CoinRules.DayPay * CoinRules.PayPercent(world))];
 
     /// <summary>What a family pays for one unit, or nothing when nobody sells it to a family.</summary>
     public static string Price(World world, Texts texts, Good good) =>

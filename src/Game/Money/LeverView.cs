@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Play.Money;
+using Terra.Sim.Money;
 
 namespace Terra.Game.Money;
 
@@ -14,13 +15,17 @@ internal sealed partial class LeverView : HBoxContainer
     // The tip asks in each picture, and the look into the future takes a moment.
     private const ulong Fresh = 700;
     private readonly PlayState _play;
+    private readonly Action _chosen;
     private readonly Steps _steps = new();
     private (int Step, ulong At, string Text) _more = (-1, 0, "");
     private int _shown = -1;
 
-    public LeverView(PlayState play, LeverRow row)
+    /// <param name="play">It gives the order.</param>
+    /// <param name="row">The control.</param>
+    /// <param name="chosen">The page shows the new step at once.</param>
+    public LeverView(PlayState play, LeverRow row, Action chosen)
     {
-        _play = play;
+        (_play, _chosen) = (play, chosen);
         Name = $"Lever{row.Lever}";
         AddThemeConstantOverride("separation", 5);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -33,7 +38,7 @@ internal sealed partial class LeverView : HBoxContainer
     }
 
     public LeverView()
-        : this(null!, new(default, "", [], 0, false))
+        : this(null!, new(default, "", [], 0, false), () => { })
     {
     }
 
@@ -45,7 +50,14 @@ internal sealed partial class LeverView : HBoxContainer
         }
         _shown = row.Chosen;
         (_more, AccessibilityName) = ((-1, 0, ""), $"{row.Name}: {row.Steps.ElementAtOrDefault(row.Chosen)}");
-        _steps.Set([.. row.Steps.Select((word, step) => new Step(word, () => _play.Choose(row.Lever, step), $"{row.Lever}{step}", () => new($"{row.Name}: {word}", MoreOf(row, step))))], row.Chosen);
+        _steps.Set([.. row.Steps.Select((word, step) => new Step(word, () => Choose(row.Lever, step), $"{row.Lever}{step}", () => new($"{row.Name}: {word}", MoreOf(row, step))))], row.Chosen);
+    }
+
+    // The buttons are made again, so the click ends first.
+    private void Choose(CoinLever lever, int step)
+    {
+        _play.Choose(lever, step);
+        Callable.From(_chosen).CallDeferred();
     }
 
     private string MoreOf(LeverRow row, int step)

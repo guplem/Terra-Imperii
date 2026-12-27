@@ -34,7 +34,7 @@ public sealed record ShopRow(int Place, string Name, CoinCount Coins, bool IsClo
 /// <param name="Homes">Their numbers.</param>
 /// <param name="Words">How many they are, or nothing.</param>
 /// <param name="More">What helps them.</param>
-/// <param name="Store">A store near them that can sell to families after one click, or 0.</param>
+/// <param name="Store">The place near them that can help: one with no seller, or a store that can sell after one click. Or 0.</param>
 public sealed record FarHomes(IReadOnlyList<int> Homes, string Words, string More, int Store);
 
 /// <summary>The feast from the chest.</summary>
@@ -54,6 +54,10 @@ public sealed record CoinSheet(
 {
     // In one year, a smaller change of the chest is no change, in percent.
     private const int Steady = 5;
+    private const int Fast = 33;
+
+    // The forecast is not better than this part of all coins, in percent.
+    private const int Known = 1;
 
     // In hundredths of the mood of a person.
     private const int SomeMood = 50;
@@ -101,7 +105,8 @@ public sealed record CoinSheet(
         }
         var isSame = budget[lever] == step;
         lines.Add(texts["budget.families", then.Left, then.Families] + Change(then.Left - now.Left));
-        lines.Add(texts["budget.chest", CoinWords.Name(world, texts, then.Chest)] + Change(Whole(then.Chest) - Whole(now.Chest)));
+        var more = Math.Abs(then.Chest - now.Chest) * 100 > CoinRules.All(world) * Known ? Whole(then.Chest) - Whole(now.Chest) : 0;
+        lines.Add(texts["budget.chest", CoinWords.Name(world, texts, then.Chest)] + Change(more));
         if (then.Percent < 100 || then.ShortIn > 0)
         {
             lines.Add(texts["budget.short"]);
@@ -153,7 +158,7 @@ public sealed record CoinSheet(
         var reasons = CoinReasons.Say(world, texts);
         if (chest.Percent < 100)
         {
-            return new(texts["short.LessPay"], Level.Bad, $"{texts["chest.less", chest.Percent]} {reasons}".Trim());
+            return new(texts["budget.less", chest.Percent], Level.Bad, $"{texts["chest.less", chest.Percent]} {texts["budget.safe"]} {texts["budget.help"]} {reasons}".Trim());
         }
         if (!CoinRules.Sells(world))
         {
@@ -164,8 +169,8 @@ public sealed record CoinSheet(
             return new(texts["budget.begins"], Level.Good, texts["budget.unknown"]);
         }
         var change = (outlook.Chest - chest.Coins) * 100 / Math.Max(1, chest.Coins);
-        return outlook.ShortIn > 0 ? new(texts["budget.ends"], Level.Low, $"{texts["budget.ends.help"]} {reasons}".Trim())
-            : change <= -Steady ? new(texts["budget.falls"], Level.Good, $"{texts["budget.falls.help"]} {reasons}".Trim())
+        return outlook.RunsDry ? new(texts["budget.ends"], Level.Low, $"{texts["budget.ends.help"]} {texts["budget.help"]} {reasons}".Trim())
+            : change <= -Steady ? new(texts[change <= -Fast ? "budget.falls.fast" : "budget.falls"], Level.Good, $"{texts[outlook.ShortIn > 0 ? "budget.short" : "budget.falls.help"]} {reasons}".Trim())
             : new(texts[change >= Steady ? "budget.grows" : "budget.steady"], Level.Good, texts[change >= Steady ? "budget.grows.help" : "budget.steady.help"]);
     }
 
@@ -176,11 +181,21 @@ public sealed record CoinSheet(
         {
             return new(homes, "", "", 0);
         }
-        var first = world.Get<Position>(new(homes[0]));
+        var help = texts["home.no-shop.help", Sim.Money.Shops.Near];
+        var closed = homes.SelectMany(home => world.TryGet<NearShops>(new(home), out var near) ? (int[])[near.First, near.Second, near.Third] : [])
+            .FirstOrDefault(shop => shop != 0 && Sim.Money.Shops.Sells(world, new(shop)));
+        if (closed != 0)
+        {
+            return new(homes, texts["budget.far", homes.Length], $"{help} {texts["budget.far.seller"]}", closed);
+        }
+
+        // A real way is longer than the straight line, so a store at the edge would help nobody.
+        var places = homes.Select(home => world.Get<Position>(new(home))).ToArray();
+        int Helped(Entity store) => places.Count(home => Metres(home, world.Get<Position>(store)) <= Sim.Money.Shops.Near * 2 / 3);
         var store = world.Ours<Building>().Select(item => item.Entity)
-            .Where(place => Sim.Money.Shops.CanChoose(world, place) && !Sim.Money.Shops.Sells(world, place) && Metres(first, world.Get<Position>(place)) <= Sim.Money.Shops.Near)
-            .OrderBy(place => Metres(first, world.Get<Position>(place))).Select(place => place.Id).FirstOrDefault();
-        return new(homes, texts["budget.far", homes.Length], $"{texts["home.no-shop.help", Sim.Money.Shops.Near]} {texts[store != 0 ? "budget.far.store" : "budget.far.market"]}", store);
+            .Where(place => Sim.Money.Shops.CanChoose(world, place) && !Sim.Money.Shops.Sells(world, place))
+            .Select(place => (place.Id, Homes: Helped(place))).Where(item => item.Homes > 0).OrderByDescending(item => item.Homes).ThenBy(item => item.Id).FirstOrDefault().Id;
+        return new(homes, texts["budget.far", homes.Length], $"{help} {texts[store != 0 ? "budget.far.store" : "budget.far.market"]}", store);
     }
 
     private static int Metres(Position from, Position to) => (int)(Math.Sqrt(Math.Pow(from.X - to.X, 2) + Math.Pow(from.Z - to.Z, 2)) / 1000);
@@ -190,7 +205,7 @@ public sealed record CoinSheet(
         var why = CityFeast.Check(world);
         var isOn = isAsked || CityFeast.Next(world) is not null || CityFeast.IsNow(world);
         var help = texts["feast.help", CoinWords.Name(world, texts, CityFeast.ForFamily * CoinRules.Hundred), CoinWords.Name(world, texts, CityFeast.Cost(world))];
-        return new(why, isOn, isOn ? texts["feast.comes", CityWords.Date(texts, CityFeast.Next(world) ?? world.Now)] : why switch
+        return new(why, isOn, CityFeast.IsNow(world) ? texts["feast.now"] : isOn ? texts["feast.comes", CityWords.Date(texts, CityFeast.Next(world) ?? world.Now)] : why switch
         {
             Refusal.None => help,
             Refusal.NotEnoughCoins => $"{help}\n{texts["feast.needs", CoinWords.Name(world, texts, CityFeast.Wanted(world)), Whole(chest.Coins)]}",

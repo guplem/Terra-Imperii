@@ -110,7 +110,7 @@ public sealed class BudgetTests
         normal.Bake(300);
         hard.Bake(300);
         Assert.True(MoodFromCoins(hard) <= MoodFromCoins(normal) - 8);
-        Assert.True(MigrationSystem.Chance(hard.World, 0) < MigrationSystem.Chance(normal.World, 0));
+        Assert.InRange(MigrationSystem.Chance(hard.World, 0), 1, MigrationSystem.Chance(normal.World, 0) / 2);
         Assert.True(hard.World.All<Needs>().Count >= 12);
     }
 
@@ -166,6 +166,22 @@ public sealed class BudgetTests
 
         // The people do not live the same year twice, but the direction and the size are right.
         Assert.InRange(town.Chest.Coins, taxed.Chest * 7 / 10, taxed.Chest * 13 / 10);
+        Assert.True(Math.Abs(town.Chest.Coins - taxed.Chest) < Math.Abs(town.Chest.Coins - same.Chest));
+    }
+
+    // Else the city would see a year with no work after each wedding.
+    [Fact]
+    public void The_days_of_a_family_go_on_after_a_wedding()
+    {
+        var town = Town();
+        town.Days(4);
+        long Known() => town.World.All<Purse>().Sum(item => item.Component.At(town.World.Now).Past.Items.Sum(day => day.Work));
+        var (wife, man) = town.Couples[0];
+        var (before, coins) = (Known(), CoinRules.All(town.World));
+        Terra.Sim.Money.Purses.Marry(town.World, wife, man, () => town.World.Remove<Family>(wife));
+        Assert.InRange(Known(), before * 99 / 100, before);
+        Assert.Equal(coins, CoinRules.All(town.World));
+        Assert.All(town.World.All<Purse>(), item => Assert.InRange(item.Component.Past.Items.Count, 0, Calendar.DaysPerYear));
     }
 
     [Fact]

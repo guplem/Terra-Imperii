@@ -97,7 +97,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
         if (world.Now % (Calendar.TicksPerDay / LooksPerDay) == 0)
         {
             SetPay(world, city);
-            var soon = CoinYear.Of(world, city).With(CoinRules.BudgetOf(world, city))?.ShortIn ?? 0;
+            var soon = CoinYear.Of(world, city).With(CoinRules.BudgetOf(world, city)) is { RunsDry: true } year ? year.ShortIn : 0;
             CoinRules.Change(world, city, now => now with { ShortIn = soon });
         }
     }

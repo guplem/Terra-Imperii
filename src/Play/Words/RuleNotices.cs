@@ -51,6 +51,8 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
+        // Both say the same, and the empty chest is the worse one.
+        (notice.Kind == NoticeKind.ChestFalls && Find(world, NoticeKind.LessPay) is not null) ||
         (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
         // The end of a zone or of a wood is far away, and a full chest is no need. So the city hears of it once in a year. An empty quarry is a short word each day.
         (notice.Kind is NoticeKind.LittleLeftToDig or NoticeKind.FewTrees or NoticeKind.ChestFull && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
@@ -122,7 +124,7 @@ internal static class RuleNotices
             >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
             NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
-            NoticeKind.ChestFalls => $"{texts[notice.Key]}. {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
+            NoticeKind.ChestFalls => $"{texts[notice.Key]}. {texts["budget.help"]} {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
             _ => texts[notice.Key, notice.Count],
         };
         // A well near these homes would find nothing, so the way out is another place for the homes.

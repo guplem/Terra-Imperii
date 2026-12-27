@@ -103,6 +103,27 @@ public sealed class CoinSheetTests
         Assert.Contains(English["budget.far.market"], Look(town).Far.More, StringComparison.Ordinal);
     }
 
+    // Another market helps nobody when the first one only lacks its seller.
+    [Fact]
+    public void A_place_with_no_seller_is_the_way_out_of_its_homes()
+    {
+        var town = Selling();
+        town.World.Remove<Terra.Sim.Work.Job>(Shops.SellerOf(town.World, town.Market)!.Value);
+        var far = Look(town).Far;
+        Assert.NotEmpty(far.Homes);
+        Assert.Equal(town.Market.Id, far.Store);
+        Assert.Contains(English["budget.far.seller"], far.More, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_job_says_the_pay_that_the_player_chose()
+    {
+        var town = Selling();
+        town.Town.Order(new ChooseCoins(CoinLever.Pay, 2));
+        town.Town.Run(1);
+        Assert.Contains("48", CoinWords.Job(town.World, English), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Each_place_that_sells_has_its_day()
     {

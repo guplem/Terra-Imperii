@@ -69,11 +69,16 @@ internal sealed partial class ChestPanel : PageFrame
 
     protected override void Again()
     {
+        // A new part would go away below the finger.
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && _shape.Length > 0)
+        {
+            return;
+        }
         _looked = Time.GetTicksMsec();
         _sites.Look(_play.World, site => _work.Left(_play.World, site));
         var sheet = _play.Coins;
-        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{sheet.Shops.Count}{sheet.More.Count}{CoinChart.Of(_play.World, Texts) is null}";
-        if (shape != _shape && !Input.IsMouseButtonPressed(MouseButton.Left))
+        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{CoinChart.Of(_play.World, Texts) is null}";
+        if (shape != _shape)
         {
             _shape = shape;
             Build(sheet);
@@ -114,7 +119,7 @@ internal sealed partial class ChestPanel : PageFrame
         HBoxContainer? half = null;
         foreach (var row in sheet.Levers)
         {
-            var view = new LeverView(_play, row);
+            var view = new LeverView(_play, row, Again);
             _live.Add(next => view.Show(next.Levers.FirstOrDefault(item => item.Lever == row.Lever) ?? row));
             if (!row.HasCoins)
             {
@@ -139,7 +144,6 @@ internal sealed partial class ChestPanel : PageFrame
         TipLayer.For(sites, () => new(sites.AccessibilityName, Texts["budget.sites.help"]));
         var far = new StateLine { Name = "Far", Room = Wide };
         var (shown, more) = ((-1, -1), "");
-        TipLayer.For(far, () => new(far.AccessibilityName, more));
         _live.Add(next =>
         {
             sites.Set(sites.AccessibilityName = _sites.Say(_play.World, Texts));
@@ -151,7 +155,10 @@ internal sealed partial class ChestPanel : PageFrame
                 far.LinkTo(next.Far.Homes.Count == 0 ? null : LinkTo(next.Far));
             }
         });
-        return Style.Column(3, sites, far);
+        var homes = new WordButton(far, () => _play.Show(_play.Coins.Far.Homes)) { Name = "FarHomes", IsBare = true };
+        TipLayer.For(homes, () => new(far.AccessibilityName, $"{more}\n{Texts["budget.far.show"]}"));
+        _live.Add(next => homes.Visible = next.Far.Homes.Count > 0);
+        return Style.Column(3, sites, homes);
     }
 
     private WordButton LinkTo(FarHomes far) => _play.World.TryGet<Building>(new(far.Store), out var store)
@@ -161,6 +168,11 @@ internal sealed partial class ChestPanel : PageFrame
     private VBoxContainer More(CoinSheet sheet)
     {
         var parts = Style.Column(5);
+        parts.AddChild(Style.Text(Texts["budget.shops"], Style.Small, Style.SoftInk));
+        foreach (var shop in sheet.Shops)
+        {
+            parts.AddChild(Shop(shop));
+        }
         if (CoinChart.Of(_play.World, Texts) is { } first)
         {
             var chart = new ChartView(Texts, Wide, ChartHigh) { Name = "CoinChart" };
@@ -174,11 +186,6 @@ internal sealed partial class ChestPanel : PageFrame
             parts.AddChild(Style.Text(first.Charts[0].Title, Style.Small, Style.SoftInk));
             parts.AddChild(chart);
         }
-        parts.AddChild(Style.Text(Texts["budget.shops"], Style.Small, Style.SoftInk));
-        foreach (var shop in sheet.Shops)
-        {
-            parts.AddChild(Shop(shop.Place));
-        }
         for (var i = 0; i < sheet.More.Count; i++)
         {
             var number = i;
@@ -188,12 +195,16 @@ internal sealed partial class ChestPanel : PageFrame
         return parts;
     }
 
-    private HBoxContainer Shop(int place)
+    private HBoxContainer Shop(ShopRow shop)
     {
-        var world = _play.World;
+        var (world, place, now) = (_play.World, shop.Place, shop.Coins);
         var building = world.Get<Building>(new(place));
-        var coins = new CoinRow(() => _play.Coins.Shops.FirstOrDefault(row => row.Place == place)?.Coins, Texts["till.title"]);
-        _live.Add(_ => coins.Refresh());
+        var coins = new CoinRow(() => now, Texts["till.title"]);
+        _live.Add(next =>
+        {
+            now = next.Shops.FirstOrDefault(row => row.Place == place)?.Coins ?? now;
+            coins.Refresh();
+        });
         var row = Style.Row(8, StateLine.Link(_studio.Of(building), BuildingWords.Name(world, Texts, building), () => _play.Show([place])), coins);
         if (CoinWords.Closed(world, Texts, new(place)) is var (words, _))
         {
@@ -213,7 +224,7 @@ internal sealed partial class ChestPanel : PageFrame
     private CommandRow Commands()
     {
         var more = "";
-        var feast = new CommandButton(Sign.Happy, Texts["verb.Feast"], "", _play.HoldFeast, CommandWide) { Name = "Feast", Tip = () => new(Texts["feast.title"], more) };
+        var feast = new CommandButton(Sign.Feast, Texts["verb.Feast"], "", _play.HoldFeast, CommandWide) { Name = "Feast", Tip = () => new(Texts["feast.title"], more) };
         _live.Add(next =>
         {
             more = next.Feast.More;

@@ -35,6 +35,25 @@ public static class CoinMood
         MoodCause.CityBread, MoodCause.LessPay, MoodCause.DearGoods, MoodCause.CheapGoods, MoodCause.LowPay, MoodCause.GoodPay, MoodCause.CityTax, MoodCause.NoTax,
     ];
 
+    // For each point of the mean mood that a hard choice takes, so many percent of the families stay away. A family looks at
+    // the city many times in a day, so a small loss would keep nobody away.
+    private const int StayAway = 6;
+
+    /// <summary>
+    /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. It is
+    /// 100 in a city with no coins.
+    /// </summary>
+    internal static int StillCome(World world, int city)
+    {
+        if (CoinRules.Of(world, city) is not { PaySince: >= 0 })
+        {
+            return 100;
+        }
+        var all = Ownership.All<Mood>(world, city);
+        var bad = all.Sum(item => item.Component.Reasons.Items.Where(reason => reason.Cause is MoodCause.DearGoods or MoodCause.LowPay or MoodCause.CityTax).Sum(reason => reason.Value));
+        return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count)));
+    }
+
     internal static IReadOnlyList<MoodReason> Of(World world, Entity person)
     {
         if (CoinRules.Of(world, Ownership.Of(world, person)) is not { PaySince: >= 0 } chest || Purses.Of(world, person) is not { } purse)

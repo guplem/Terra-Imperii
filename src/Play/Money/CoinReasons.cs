@@ -1,5 +1,4 @@
 using Terra.Play.Words;
-using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Money;
 
@@ -8,7 +7,7 @@ namespace Terra.Play.Money;
 /// <summary>Where the coins of the chest go and do not come back soon.</summary>
 public enum Drain
 {
-    /// <summary>Families earn more than they spend, so the coins rest in their purses.</summary>
+    /// <summary>The purses grow, so the coins rest there.</summary>
     Saved,
 
     /// <summary>A building sells nothing.</summary>
@@ -16,9 +15,6 @@ public enum Drain
 
     /// <summary>To carry goods costs coins, and a short way costs less.</summary>
     Carried,
-
-    /// <summary>Homes with no store near get their food for nothing.</summary>
-    Far,
 
     /// <summary>Families with an empty purse get their food for nothing.</summary>
     Fed,
@@ -45,7 +41,7 @@ public static class CoinReasons
             new(Drain.Saved, days.Length == 1 ? 0 : (days[^1].Purses - days[0].Purses) / (days.Length - 1)),
             new(Drain.Built, Mean(day => day.Built)),
             new(Drain.Carried, Mean(day => day.Carried)),
-            new(Shops.FarHomes(world, Ownership.FirstCity) > 0 ? Drain.Far : Drain.Fed, Mean(day => day.Given)),
+            new(Drain.Fed, Mean(day => day.Given)),
         ];
         return [.. all.Where(reason => reason.Coins >= CoinRules.Hundred).OrderByDescending(reason => reason.Coins)];
     }

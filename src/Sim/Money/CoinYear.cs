@@ -17,7 +17,11 @@ namespace Terra.Sim.Money;
 /// <param name="Percent">The part of the pay that the chest can give at the end.</param>
 /// <param name="Mood">What the money adds to the mood of a person then, in hundredths.</param>
 /// <param name="ShortIn">The days until all earn less, or 0 when the coins last.</param>
-public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses, long Paid, long Sold, long Tax, int Percent, int Mood, int ShortIn);
+public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses, long Paid, long Sold, long Tax, int Percent, int Mood, int ShortIn)
+{
+    /// <summary>At the end of the year, the chest is still too empty for the pay. One short day alone is no reason to worry.</summary>
+    public bool RunsDry => Percent < 100 && ShortIn > 0;
+}
 
 /// <summary>
 /// The last year of the money of a city. It plays this year again with other choices, so the seasons are in it. It only
