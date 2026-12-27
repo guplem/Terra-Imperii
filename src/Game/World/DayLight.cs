@@ -86,7 +86,7 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     public Func<float, float, float> Ground { get; set; } = (_, _) => 0;
 
     /// <summary>The picture of the clouds. It is the same in each city, and another thread makes it once.</summary>
-    public static Task<ImageTexture> Clouds() => _clouds ??= Task.Run(() =>
+    public static Task<ImageTexture> Clouds() => _clouds ??= Beside.Run(() =>
     {
         using var noise = new FastNoiseLite { Seed = 5, Frequency = 0.016f, FractalOctaves = 4 };
         var clouds = noise.GetSeamlessImage(256, 256);

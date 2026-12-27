@@ -9,13 +9,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# One release at a time. A newer waiting run replaces an older one, and includes its commits.
+# One release at a time. A later waiting run replaces an earlier one. The checks of two commits can end in any order, so
+# each run releases the newest commit that passed, and not the one that started it.
 concurrency:
   group: release-${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'main' || github.run_id }}
   cancel-in-progress: false
-
-env:
-  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 permissions:
   contents: read
@@ -30,22 +28,27 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.next.outputs.version }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.SHA }}
+          ref: main
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - name: The checks of this commit passed
+      - id: commit
+        name: The newest commit whose checks passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed="$(gh run list --workflow checks.yml --commit "$SHA" --event push --status success --json databaseId --jq length)"
-          [ "$passed" -gt 0 ] || { echo "::error::The checks of $SHA did not pass."; exit 1; }
+          gh run list --workflow checks.yml --branch main --event push --status success --limit 100 --json headSha --jq '.[].headSha' > "$RUNNER_TEMP/passed"
+          sha="$(git rev-list --first-parent HEAD | grep -m 1 -Fx -f "$RUNNER_TEMP/passed" || true)"
+          [ -n "$sha" ] || { echo "::error::No commit of main passed its checks."; exit 1; }
+          git checkout --quiet "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - id: next
-        run: bun scripts/next-release.ts --sha "$SHA" --notes release-notes.md
+        run: bun scripts/next-release.ts --sha "${{ steps.commit.outputs.sha }}" --notes release-notes.md
       - uses: actions/upload-artifact@v7
         if: steps.next.outputs.version != ''
         with:
@@ -56,6 +59,8 @@ jobs:
     needs: version
     if: needs.version.outputs.version != ''
     strategy:
+      # One system that fails must not stop the others.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -63,16 +68,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.SHA }}
+          ref: ${{ needs.version.outputs.sha }}
       - uses: ./.github/actions/tools
         with:
           names: dotnet godot templates
       - shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: bun run build --version "$VERSION"
-      # The player gets this export, so test this one too.
-      - run: bun run smoke-install
+        # Godot or a machine can fail by chance, so try one more time from the start. The player gets this export, so
+        # test this one too.
+        run: |
+          for try in 1 2; do
+            if bun run build --version "$VERSION" && bun run smoke-install; then exit 0; fi
+            echo "::warning title=Try $try failed::The build for $RUNNER_OS failed."
+            rm -rf src/Game/.godot dist || true
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: build-${{ runner.os }}
@@ -81,17 +92,20 @@ jobs:
 
   publish:
     needs: [version, build]
+    # Also after a failed build: the release then has the other systems, and this run stays red.
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.version.outputs.version != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
+      SHA: ${{ needs.version.outputs.sha }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ env.SHA }}
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:

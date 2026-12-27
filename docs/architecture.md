@@ -18,7 +18,7 @@ src/Updates, src/Launcher   the new versions. They know nothing about the game.
 2. Can a test check it with no screen? Put it in `Play`.
 3. Only then put it in `Game`.
 
-A new part needs its test project in the list of `scripts/check.ts`. Without that line, its tests never run.
+A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Without that line, its tests never run.
 
 ## From a click to the picture
 

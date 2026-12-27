@@ -7,8 +7,9 @@ on:
     branches: [main]
 
 concurrency:
-  group: checks-${{ github.ref }}
-  # On main each run must finish, because a release waits for it.
+  # On main each run must finish, because a release waits for it. So each commit there has its own group, and none waits
+  # for the one before.
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -19,10 +20,19 @@ jobs:
     # A draft is work in progress, so it does not hold the machines.
     if: ${{ !github.event.pull_request.draft }}
     strategy:
+      # Each part shows its own result, also when another one failed.
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # The parts of `scripts/lib/check-plan.ts`. The rules use no number that differs between systems, and a test proves
+        # it, so Linux is enough for them. Windows runs only what touches the system.
+        include:
+          - { part: style, os: ubuntu-latest }
+          - { part: rules, os: ubuntu-latest }
+          - { part: play, os: ubuntu-latest }
+          - { part: scripts, os: ubuntu-latest }
+          - { part: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -32,25 +42,52 @@ jobs:
           names: dotnet
       # The tests of the synthesizer need numpy. One system is enough, because they are plain math.
       - uses: actions/setup-python@v7
-        if: runner.os == 'Linux'
+        if: matrix.part == 'scripts'
         with:
           python-version: "3.12"
       - run: python -m pip install -r art/music/requirements.txt
-        if: runner.os == 'Linux'
-      - run: bun run check
+        if: matrix.part == 'scripts'
+      - run: bun run check ${{ matrix.part }}
       - name: Check the pull request title
-        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        if: github.event_name == 'pull_request' && matrix.part == 'style'
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: bun scripts/check-commits.ts --title "$TITLE"
 
-  # The life of an installed game: export, install, start, signed update, start again.
-  game:
+  # The systems of the job `game`. GitHub has few machines with macOS, and a job can wait for one for more than ten minutes.
+  # So a pull request asks for one only when it changes something that can break the game on a Mac. Each release tests
+  # macOS again before it publishes.
+  systems:
     # A draft is work in progress, so it does not hold the machines.
     if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          IS_PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          TOUCHES_A_MAC: ^(\.github/|install/|scripts/|src/Updates/|src/Launcher/|src/Game/(export_presets\.cfg|project\.godot)$|global\.json$|Directory\.)|\.csproj$
+        run: |
+          list='["ubuntu-latest", "windows-latest"]'
+          if [ "$IS_PULL_REQUEST" = true ]; then
+            gh api --paginate "$FILES?per_page=100" --jq '.[].filename' > files
+            if grep -Eq "$TOUCHES_A_MAC" files; then list='["ubuntu-latest", "windows-latest", "macos-latest"]'; fi
+          fi
+          echo "list=$list" | tee -a "$GITHUB_OUTPUT"
+
+  # The life of an installed game: export, install, start, signed update, start again.
+  game:
+    needs: systems
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.systems.outputs.list) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -101,7 +138,7 @@ jobs:
   check:
     name: ${{ github.event.pull_request.draft && 'draft' || 'check' }}
     if: always()
-    needs: [code, game, picture, secrets]
+    needs: [code, systems, game, picture, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
