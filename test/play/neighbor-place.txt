@@ -36,11 +36,11 @@ expect option:neighbor2-home=5
 click menu.place.3
 expect option:neighbor2-home=3
 
-# The keyboard reads the row of neighbor 2, and its words stay open. The mouse sets neighbor 3 after that, so this one moves.
-click menu.setup.neighbor2-home.before
-expect option:neighbor2-home=2
-click menu.setup.neighbor2-home.next
+# The keyboard reads the row of neighbor 2, and its words stay open while the mouse rests on an arrow of neighbor 3. A click there
+# sets neighbor 3, so this one moves from then on.
 click menu.setup.neighbor2-skill.Hard
+click menu.setup.neighbor3-home.next
+expect moves:3
 key Down
 expect keyboard:menu.setup.neighbor2-home
 wait 0.5
@@ -49,6 +49,8 @@ click menu.setup.neighbor3-home.next
 wait 0.5
 expect moves:3
 click menu.setup.neighbor3-home.before
+click menu.setup.neighbor3-home.before
+expect option:neighbor3-home=known
 click menu.neighbor3.remove
 expect on-map:secret,3
 click menu.begin
