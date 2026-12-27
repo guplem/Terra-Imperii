@@ -16,6 +16,9 @@ public static class HuntRules
     /// <summary>The arm goes back, and the spear leaves the hand at the end.</summary>
     public const int ThrowTicks = 12;
 
+    /// <summary>People of a camp go this far to a herd, in millimetres of a straight line.</summary>
+    public const int Near = 160_000;
+
     /// <summary>In millimetres of a tick.</summary>
     private const int SpearPace = 2_200;
 

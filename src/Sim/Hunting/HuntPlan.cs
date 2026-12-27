@@ -15,11 +15,8 @@ namespace Terra.Sim.Hunting;
 /// <summary>Finds the herd for the people of a hunters' camp, and says how much meat the city still takes.</summary>
 internal sealed class HuntPlan(Ways ways)
 {
-    /// <summary>A hunter goes this far from the camp, in the cost of the way: 10 for each cell of 2 m.</summary>
-    public const int Farthest = 800;
-
-    /// <summary>The same as a straight line in millimetres, for the words before the click.</summary>
-    public const int Near = Farthest / CostMap.Flat * Land.CellSize;
+    /// <summary>The same distance as <see cref="HuntRules.Near"/>, in the cost of a flat way.</summary>
+    public const int Farthest = HuntRules.Near / Land.CellSize * CostMap.Flat;
 
     /// <summary>A walk of so much cost is worth one unit of meat.</summary>
     private const int WayForMeat = 25;

@@ -85,6 +85,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             _why = world.All<Falling>().Any(tree => Reach.Near(at, world.Get<Position>(tree.Entity), Fall)) ? texts["hand.falls"] : ToDoor();
         }
+        if (_choices.Count == 0)
+        {
+            Hunt(front);
+        }
         _choices.AddRange(_body.Later);
         if (_choices.Count == 0 && _company.Near(at, front) is { } talk)
         {

@@ -111,6 +111,7 @@ public sealed partial class SmartClick(World world)
         {
             Thing.Tree => Chop(adults, target),
             Thing.Wild => GatherClick.At(world, adults, new(target), _ways, _borders),
+            Thing.Herd => HuntClick.At(world, adults, new(target), _borders),
             Thing.Site => Raise(adults, new(target)),
             Thing.Demolition => TakeDown(adults, target),
             Thing.Pile => Tidy(adults, new(target)),
@@ -126,7 +127,7 @@ public sealed partial class SmartClick(World world)
         };
     }
 
-    private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Wild or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
+    private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Wild or Thing.Herd or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
         || (kind is { Thing: Thing.Building, HasJobs: true } && BuildingKinds.RoleOf(kind.Type) != Role.Store);
 
     // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
