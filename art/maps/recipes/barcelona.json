@@ -78,7 +78,12 @@
   "hills": [
     { "name": "Montjuïc", "at": [2.1586, 41.3636], "radius": 34, "height": 14 },
     { "name": "Mons Taber", "at": [2.1765, 41.383], "radius": 14, "height": 2 },
-    { "name": "Sant Pere Màrtir, the west end of Collserola", "at": [2.0978, 41.3937], "radius": 34, "height": 11 },
+    {
+      "name": "Sant Pere Màrtir, the west end of Collserola",
+      "at": [2.0978, 41.3937],
+      "radius": 34,
+      "height": 11
+    },
     { "name": "Tibidabo, higher to stand out", "at": [2.1187, 41.4225], "radius": 60, "height": 9 }
   ]
 }
