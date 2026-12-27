@@ -26,13 +26,13 @@ public sealed class GameSetup
 
     /// <summary>How many cities the computer leads.</summary>
     public const string Neighbors = "neighbors";
-    public const string NeighborSkill = "skill";
-    public const string NeighborTrait = "trait";
     public const string Amount = "materials";
     public const string Map = "map";
     public const string Sight = "sight";
 
     private const string Surprise = "surprise";
+    private const string SkillTopic = "skill";
+    private const string TraitTopic = "trait";
 
     /// <summary>One neighbor gives the calm start that we know best.</summary>
     private const int UsualNeighbors = 1;
@@ -58,32 +58,39 @@ public sealed class GameSetup
             // Only the sizes that keep 30 pictures in a second on the laptop of the person. The very large one does not.
             new(Size, SetupPart.Land, ["large", "small"], "setup.size", (game, option, _) =>
                 game.Place.Length > 0 ? game : game with { Scale = Enum.Parse<LandScale>(option, true) }),
-            new(People, SetupPart.City, [.. names, .. surprise], "civilization", (game, option, luck) =>
+            new(People, SetupPart.You, [.. names, .. surprise], "civilization", (game, option, luck) =>
                 game with { People = Of(option, offered[(int)(luck % (ulong)offered.Count)]) }),
-            new(Neighbors, SetupPart.City, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>
+            new(Neighbors, SetupPart.Count, [.. Enumerable.Range(0, GameChoices.MostNeighbors + 1).Select(count => $"{count}")], "number", (game, option, _) =>
                 game with { Neighbors = [.. Enumerable.Repeat(game.People, int.Parse(option, CultureInfo.InvariantCulture))] }) { Usual = $"{UsualNeighbors}" },
-            new(NeighborSkill, SetupPart.City, [$"{RivalSkill.Easy}", $"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}"], "skill", (game, option, _) =>
-                game with { NeighborSkill = Enum.Parse<RivalSkill>(option) })
-            {
-                Usual = $"{RivalSkill.Normal}",
-            },
-            .. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new SetupChoice(
-                NeighborAt(place), SetupPart.Neighbor, [.. surprise, .. names], "civilization", (game, option, luck) =>
-                {
-                    Civilization[] before = [game.People, .. game.Neighbors.Take(place)];
-                    return place >= game.Neighbors.Count ? game
-                        : game with { Neighbors = [.. game.Neighbors.Take(place), Of(option, CivilizationKinds.NeighborOf(before, offered, luck)), .. game.Neighbors.Skip(place + 1)] };
-                }) { Topic = "neighbor" }),
-            new(Amount, SetupPart.More, [.. Enum.GetNames<Materials>().Select(name => name.ToLowerInvariant())], "setup.materials", (game, option, _) =>
+            .. Enumerable.Range(0, GameChoices.MostNeighbors).SelectMany(OfNeighbor),
+            new(Amount, SetupPart.World, [.. Enum.GetNames<Materials>().Select(name => name.ToLowerInvariant())], "setup.materials", (game, option, _) =>
                 game with { Materials = Enum.Parse<Materials>(option, true) }),
-            new(NeighborTrait, SetupPart.More, [Surprise, .. Enum.GetValues<Trait>().Where(trait => trait != Trait.None).Select(trait => $"{trait}")], "trait", (game, option, _) =>
-                game with { NeighborTrait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }),
-            new(Map, SetupPart.More, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
-            new(Sight, SetupPart.More, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
+            new(Map, SetupPart.World, [Known, Explore], "setup.map", (game, option, _) => game with { Vision = game.Vision with { IsMapKnown = option == Known } }),
+            new(Sight, SetupPart.World, [Fog, All], "setup.sight", (game, option, _) => game with { Vision = game.Vision with { HasFog = option == Fog } }),
         ];
-        // Older versions had no number, only a neighbor or none.
-        string Last(string key) => last(key) is { Length: 0 } && key == Neighbors && last(NeighborAt(0)) == "none" ? "0" : last(key);
-        _chosen = Choices.ToDictionary(choice => choice.Key, choice => Last(choice.Key) is var option && choice.Options.Contains(option) ? option : choice.Usual);
+        // Older versions had no number, only a neighbor or none. Later ones had one skill and one character for all neighbors.
+        string Last(SetupChoice choice) => last(choice.Key) is { Length: > 0 } option ? option
+            : choice.Key == Neighbors && last(NeighborAt(0)) == "none" ? "0"
+            : choice.Topic is SkillTopic or TraitTopic ? last(choice.Topic) : "";
+        _chosen = Choices.ToDictionary(choice => choice.Key, choice => Last(choice) is var option && choice.Options.Contains(option) ? option : choice.Usual);
+        for (var place = NeighborCount; place < GameChoices.MostNeighbors; place++)
+        {
+            Forget(place);
+        }
+
+        // A new choice for a neighbor is one more row here, and its card shows it.
+        IEnumerable<SetupChoice> OfNeighbor(int place) =>
+        [
+            new(NeighborAt(place), SetupPart.Neighbor, [.. surprise, .. names], "civilization", (game, option, luck) =>
+                With(game, place, neighbor => neighbor with { People = Of(option, CivilizationKinds.NeighborOf([game.People, .. game.Neighbors.Take(place).Select(before => before.People)], offered, luck)) }))
+            { Topic = "neighbor", Neighbor = place },
+            new(SkillOf(place), SetupPart.Neighbor, [$"{RivalSkill.Easy}", $"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}"], SkillTopic, (game, option, _) =>
+                With(game, place, neighbor => neighbor with { Skill = Enum.Parse<RivalSkill>(option) }))
+            { Topic = SkillTopic, Neighbor = place, Usual = $"{RivalSkill.Normal}" },
+            new(TraitOf(place), SetupPart.BehindNeighbor, [Surprise, .. Enum.GetNames<Trait>().Where(trait => trait != $"{Trait.None}")], TraitTopic, (game, option, _) =>
+                With(game, place, neighbor => neighbor with { Trait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }))
+            { Topic = TraitTopic, Neighbor = place },
+        ];
     }
 
     public IReadOnlyList<SetupChoice> Choices { get; }
@@ -91,11 +98,41 @@ public sealed class GameSetup
     /// <summary>The choice of the people of a neighbor, by its place in the list.</summary>
     public static string NeighborAt(int place) => place == 0 ? "neighbor" : $"neighbor{place + 1}";
 
+    /// <summary>The choice of how well a neighbor plans.</summary>
+    public static string SkillOf(int place) => $"{NeighborAt(place)}-{SkillTopic}";
+
+    /// <summary>The choice of the character of a neighbor.</summary>
+    public static string TraitOf(int place) => $"{NeighborAt(place)}-{TraitTopic}";
+
     /// <summary>The number of the neighbors that the player wants. A small land can have room for fewer.</summary>
     public int NeighborCount => int.Parse(this[Neighbors], CultureInfo.InvariantCulture);
 
-    /// <summary>The player can choose the people of each neighbor. With only one civilization, five rows would all say the same.</summary>
-    public bool HasNeighborRows => Choices.Any(choice => choice is { Part: SetupPart.Neighbor, Options.Count: > 1 });
+    /// <summary>One more neighbor, with the usual choices. Nothing happens when nobody else can come.</summary>
+    public void Add() => this[Neighbors] = $"{Math.Min(NeighborCount + 1, GameChoices.MostNeighbors)}";
+
+    /// <summary>A neighbor goes away. The ones after it move up and keep their choices.</summary>
+    /// <param name="place">Its place in the list.</param>
+    public void Remove(int place)
+    {
+        for (var at = place; at < NeighborCount - 1; at++)
+        {
+            foreach (var (here, next) in Of(at).Zip(Of(at + 1)))
+            {
+                this[here.Key] = this[next.Key];
+            }
+        }
+        Forget(NeighborCount - 1);
+        this[Neighbors] = $"{NeighborCount - 1}";
+    }
+
+    /// <summary>The choices of one neighbor.</summary>
+    public IEnumerable<SetupChoice> Of(int place) => Choices.Where(choice => choice.Neighbor == place);
+
+    /// <summary>Why nobody else can come, or nothing while there is room.</summary>
+    /// <param name="room">How many neighbors fit on the land, or null while nobody knows it.</param>
+    public string WhyFull(int? room, Texts texts) =>
+        room < GameChoices.MostNeighbors && room <= NeighborCount ? room == 0 ? texts["setup.neighbors.no-room"] : texts["setup.neighbors.room", room.Value]
+        : NeighborCount == GameChoices.MostNeighbors ? texts["setup.neighbors.most", GameChoices.MostNeighbors] : "";
 
     /// <summary>The option of a choice.</summary>
     public string this[string key]
@@ -107,10 +144,11 @@ public sealed class GameSetup
     }
 
     /// <summary>
-    /// What the next game should remember of a choice. The usual option is no memory, so when another option becomes the
-    /// usual one, a player who never chose gets it too.
+    /// What the next game should remember, by the key of each choice. The usual option is no memory, so when another option
+    /// becomes the usual one, a player who never chose gets it too. The one skill and character of older versions go away.
     /// </summary>
-    public string MemoryOf(SetupChoice choice) => this[choice.Key] is var option && option == choice.Usual ? "" : option;
+    public IEnumerable<(string Key, string Option)> Memory =>
+        [.. Choices.Select(choice => (choice.Key, this[choice.Key] is var option && option == choice.Usual ? "" : option)), (SkillTopic, ""), (TraitTopic, "")];
 
     /// <summary>The option some places after the one of this moment. After the last one comes the first one.</summary>
     public void Turn(SetupChoice choice, int step)
@@ -139,6 +177,18 @@ public sealed class GameSetup
 
     public static string HelpOf(SetupChoice choice, string option, Texts texts) =>
         texts[((string[])[$"{Own(choice, option)}.help", $"{choice.Words}.{option}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];
+
+    private static GameChoices With(GameChoices game, int place, Func<NeighborChoice, NeighborChoice> choose) => place >= game.Neighbors.Count
+        ? game
+        : game with { Neighbors = [.. game.Neighbors.Select((neighbor, at) => at == place ? choose(neighbor) : neighbor)] };
+
+    private void Forget(int place)
+    {
+        foreach (var choice in Of(place))
+        {
+            this[choice.Key] = choice.Usual;
+        }
+    }
 
     private static string Own(SetupChoice choice, string option) => $"setup.{choice.Topic}.{option}";
 }

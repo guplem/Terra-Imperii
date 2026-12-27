@@ -45,15 +45,15 @@ public static class NewGame
         Culture.Settle(world, choices.People);
         Village.Settle(world, seed);
         // All places before the first hut, so that a village never changes the place of the next one.
-        PeopleList neighbors = [.. choices.Neighbors.Take(GameChoices.MostNeighbors)];
-        var names = NeighborSite.Names(neighbors, seed);
+        NeighborList neighbors = [.. choices.Neighbors.Take(GameChoices.MostNeighbors)];
+        var names = NeighborSite.Names([.. neighbors.Select(neighbor => neighbor.People)], seed);
         foreach (var (at, site) in NeighborSite.Find(world, neighbors.Count, place is null ? choices.Scale : LandScale.Small).Index())
         {
             var city = world.Create();
             world.Set(city, new City(names[at], site));
-            world.Set(city, Character.Create(seed, at).With(choices.NeighborTrait));
-            world.Set(city, new Leadership(choices.NeighborSkill));
-            Culture.Settle(world, neighbors[at], city.Id);
+            world.Set(city, Character.Create(seed, at).With(neighbors[at].Trait));
+            world.Set(city, new Leadership(neighbors[at].Skill));
+            Culture.Settle(world, neighbors[at].People, city.Id);
             Village.Settle(world, seed, city.Id);
         }
         WildStage.Grow(world, seed);
