@@ -1,0 +1,56 @@
+using Terra.Play.Build;
+using Terra.Play.Keys;
+using Terra.Sim.Buildings;
+using Xunit;
+
+namespace Terra.Play.Tests.Keys;
+
+/// <summary>Before, each building had its own key. Now a key belongs to a cell of the menu, and a player keeps what they chose.</summary>
+public sealed class OldKeysTests
+{
+    private static KeyChoice Read(params (string Name, string Key)[] file) => KeyChoice.Read(name => file.FirstOrDefault(row => row.Name == name).Key ?? "");
+
+    private static KeyAction Of(BuildingType type) => KeyActions.Of(type)!;
+
+    [Fact]
+    public void A_cell_takes_the_key_that_the_player_gave_to_its_building()
+    {
+        var choice = Read(("Farm", "J"));
+        Assert.Equal(("J", "J", "W"), (choice[Of(BuildingType.Farm)], choice[Of(BuildingType.FieldChest)], choice[Of(BuildingType.GatherersCamp)]));
+        Assert.Empty(choice.Lost);
+        Assert.Equal("P", Read(("NextPage", "P"))[KeyActions.NextMenuType]);
+    }
+
+    // The page of the neighbors had the key Q, and all buildings on Q went to N. The other cells on Q go there too.
+    [Fact]
+    public void A_swap_of_before_stays_whole()
+    {
+        var choice = Read(("Neighbors", "Q"), ("Hut", "N"), ("BrickHouse", "N"));
+        Assert.Equal(("Q", "N", "N"), (choice[KeyActions.Neighbors], choice[Of(BuildingType.Hut)], choice[Of(BuildingType.FieldChest)]));
+        Assert.Empty(choice.Lost);
+    }
+
+    [Fact]
+    public void The_new_key_of_the_stages_takes_no_key_from_the_player()
+    {
+        var choice = Read(("Neighbors", KeyActions.NextStage.Key));
+        Assert.Equal((KeyActions.NextStage.Key, "N"), (choice[KeyActions.Neighbors], choice[KeyActions.NextStage]));
+        Assert.Empty(choice.Lost);
+    }
+
+    // The two stand in one cell now, so only one of the keys can stay.
+    [Fact]
+    public void A_key_that_cannot_stay_has_a_name_for_the_player()
+    {
+        var choice = Read(("Hut", "J"), ("BrickHouse", "G"));
+        Assert.Equal("J", choice[Of(BuildingType.BrickHouse)]);
+        Assert.Equal(["building.BrickHouse"], choice.Lost);
+
+        // The file is new now, so the game says it only once.
+        Dictionary<string, string> file = new() { ["Hut"] = "J", ["BrickHouse"] = "G" };
+        choice.Write((name, key) => file[name] = key);
+        var again = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
+        Assert.Empty(again.Lost);
+        Assert.Equal("J", again[Of(BuildingType.Hut)]);
+    }
+}
