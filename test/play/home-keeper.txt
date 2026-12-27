@@ -1,6 +1,6 @@
 # One person keeps the home: out with an empty basket, and home with several goods. A long right click on the own home
 # chooses the keeper, and the panel of the home shows who it is.
-# options: --scene=village --citizens=26 --play-for=1725 --size=1280x720 --quality=low
+# options: --scene=village --citizens=26 --play-for=1720 --size=1280x720 --quality=low
 wait 1
 speed 4
 catch keeper-out 120

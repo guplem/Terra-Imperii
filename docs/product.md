@@ -142,7 +142,7 @@ A job has a target. The target is a place or another entity. [P]
 
 - Days are longer than the 10 minutes of the first versions, so that the player has time to look at the town. [P] One day takes 15 minutes at normal speed: 10 minutes of light and 5 minutes of night. Each season is one day, so a year has four days and takes one hour. [A] (#548)
 - What a body eats, what a home burns and the pay of a day belong to the day, and do not grow with it. A walk, a piece of work and a fight keep their speed. So more work fits in a day, and life has more room. [A] (#548)
-- People sleep at night. In winter nothing grows, and homes burn wood. [A]
+- People sleep at night. The evening is long: they go out, talk and sit at the fire until about the middle of the night, and the windows go dark one after another. So the player never looks at a dead town for long. In winter nothing grows, and homes burn wood. [A] (#548)
 - Warm clothes only give: less cold outside and longer work in the winter evening. A first village needs none. In winter, who has them wears a cloak or a shawl of their people, so the player sees who has none. [A]
 - The notice about missing clothes begins in the summer of the second year, as short advice. In autumn it is a warning, but only for a city with a sheepfold or a weaver. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people for two years. With no shepherd, the flock goes home alone, and no sheep dies. [A]
@@ -422,7 +422,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
 - The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
-- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
+- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needed more than a day of 10 minutes, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
 - Barcelona is one of the real maps, with its mountains, because the person comes from there. The neighbors live on the coast too, and perhaps some in the interior. [P] (#499)
 - The first neighbor of Barcelona begins near Baetulo, on the coast. The others have places at the Llobregat and behind Collserola. The Llobregat ends beside Montjuïc, where an arm of it flowed in the time of Rome, and the sea has no harbor of today. [A] (#499)
