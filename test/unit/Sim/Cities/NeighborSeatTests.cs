@@ -31,6 +31,14 @@ public sealed class NeighborSeatTests
         Assert.All(Enumerable.Range(1, 20), luck => Assert.Equal(5, Seats([.. Enumerable.Range(0, 5).Select(at => Lucky((luck * 10) + at))])[4]));
     }
 
+    // Else the third neighbor of Alexandria would always live on the same place, and no secret would be left.
+    [Fact]
+    public void Chance_also_chooses_among_the_far_places()
+    {
+        Position[] places = [At(100), At(300), At(400), At(500)];
+        Assert.Equal([2, 3, 4], Enumerable.Range(1, 40).Select(luck => NeighborSeats.Of([new(Rome, Place: 1), Lucky(luck)], Home, places)[1]).Distinct().Order());
+    }
+
     [Fact]
     public void Two_neighbors_never_have_one_place()
     {

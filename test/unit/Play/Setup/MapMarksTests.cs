@@ -22,7 +22,7 @@ public sealed class MapMarksTests
 
     private static NeighborChoice On(int place) => new(Civilization.Rome, Place: place);
 
-    private static MapMarks Of(GameChoices choices) => MapMarks.Of(Land.Value, choices, Side, _ => 60, "You", "Neighbor");
+    private static MapMarks Of(GameChoices choices, LandPreview? land = null, double side = Side) => MapMarks.Of(land ?? Land.Value, choices, side, 60);
 
     [Fact]
     public void With_each_map_and_view_a_secret_neighbor_leaves_no_trace()
@@ -30,65 +30,86 @@ public sealed class MapMarksTests
         foreach (var vision in (Vision[])[new(true, true), new(true, false), new(false, true), new(false, false)])
         {
             var game = Latium with { Vision = vision };
-            var alone = Of(game with { Neighbors = [Secret(1)] });
-            Assert.Null(Assert.Single(alone.Cities).Neighbor);
-            Assert.Empty(alone.Numbers);
+            var nobody = Of(game with { Neighbors = [] });
+            Assert.Empty(nobody.Numbers);
 
             // The marks are the same for each luck, so also a player who looks closely learns nothing.
-            Assert.All(Enumerable.Range(2, 30), luck => Assert.Equal(alone.Cities, Of(game with { Neighbors = [Secret(luck)] }).Cities));
-            var beside = Of(game with { Neighbors = [Secret(1), Known(5), On(2)] });
-            Assert.Equal([null, 1, 2], beside.Cities.Select(city => city.Neighbor));
-            Assert.All(Enumerable.Range(2, 30), luck =>
+            Assert.All(Enumerable.Range(1, 30), luck =>
             {
-                var other = Of(game with { Neighbors = [Secret(luck), Known(5), On(2)] });
-                Assert.Equal(beside.Cities, other.Cities);
-                Assert.Equal(beside.Numbers, other.Numbers);
+                var alone = Of(game with { Neighbors = [Secret(luck), Secret(luck + 30)] });
+                Assert.Equal(nobody.Mine, alone.Mine);
+                Assert.Empty(alone.Numbers);
             });
+            var beside = Of(game with { Neighbors = [Secret(1), Known(5), On(2)] });
+            Assert.Equal([1, 2], beside.Numbers.Where(number => number.Neighbor is not null).Select(number => number.Neighbor!.Value).Order());
+            Assert.All(Enumerable.Range(2, 30), luck => Assert.Equal(beside.Numbers, Of(game with { Neighbors = [Secret(luck), Known(5), On(2)] }).Numbers));
         }
     }
 
     [Fact]
-    public void With_fog_too_a_known_neighbor_has_its_mark_where_its_city_really_begins()
+    public void With_fog_too_a_known_neighbor_has_its_flag_on_the_place_where_its_city_really_begins()
     {
         for (var luck = 1; luck <= 3; luck++)
         {
             var choices = Latium with { Neighbors = [Known(luck)], Vision = new(true, true) };
             var middle = NewGame.Create(choices, []).All<City>().Single().Component.Middle;
-            var mark = Of(choices).Cities[1];
-            Assert.Equal(Land.Value.Neighbors[Land.Value.SeatsOf(choices.Neighbors)[0] - 1], mark.Spot);
-            Assert.Equal(middle.X / (768.0 * Terra.Sim.Terrain.Land.CellSize), (mark.Spot.East - LandDrawing.Rim) / (1 - (2 * LandDrawing.Rim)), 3);
+            var number = Of(choices).Numbers.Single(each => each.Neighbor == 0);
+            Assert.Equal(Land.Value.Neighbors[number.Place - 1], number.Spot);
+            Assert.Equal(middle.X / (768.0 * Terra.Sim.Terrain.Land.CellSize), (number.Spot.East - LandDrawing.Rim) / (1 - (2 * LandDrawing.Rim)), 3);
         }
     }
 
+    // So a player with a known neighbor finds out that there is a choice.
     [Fact]
-    public void The_numbers_stand_on_the_map_while_a_neighbor_has_one()
+    public void The_numbers_stand_on_the_map_while_it_shows_a_neighbor()
     {
-        Assert.Empty(Of(Latium with { Neighbors = [Known(3)] }).Numbers);
-        var marks = Of(Latium with { Neighbors = [Secret(3), On(3)] });
-        Assert.Equal(Enumerable.Range(1, Land.Value.Neighbors.Count), marks.Numbers.Select(number => number.Place));
-        Assert.Equal((3, 1), (marks.Numbers.Single(number => number.Neighbor is not null).Place, marks.Numbers[2].Neighbor));
-
-        // The land has no such place, so nobody lives on a number.
-        Assert.Empty(Of(Latium with { Neighbors = [new(Civilization.Rome, Place: 9, Luck: 2)] }).Numbers);
+        foreach (var choice in (NeighborChoice[])[On(3), Known(4), new(Civilization.Rome, Place: 9, Luck: 2)])
+        {
+            var marks = Of(Latium with { Neighbors = [Secret(3), choice] });
+            Assert.Equal(Enumerable.Range(1, Land.Value.Neighbors.Count), marks.Numbers.Select(number => number.Place));
+            Assert.Equal(1, Assert.Single(marks.Numbers, number => number.Neighbor is not null).Neighbor);
+        }
+        Assert.Equal(1, Of(Latium with { Neighbors = [Secret(3), On(3)] }).Numbers[2].Neighbor);
     }
 
-    // Two flags that move for the choice of a third one would make the player search.
+    // The room is the same for each choice, so one look at each land is enough for each number of neighbors.
     [Fact]
-    public void A_mark_and_a_number_stay_where_they_are_when_another_neighbor_moves()
+    public void A_mark_and_a_number_stay_where_they_are_whoever_lives_there()
     {
-        var (before, after) = (Of(Latium with { Neighbors = [On(1), On(2)] }), Of(Latium with { Neighbors = [On(1), On(4)] }));
-        Assert.Equal(before.Cities.Take(2), after.Cities.Take(2));
-        Assert.Equal(before.Numbers[2], after.Numbers[2]);
+        var before = Of(Latium with { Neighbors = [On(1)] });
+        var after = Of(Latium with { Neighbors = [On(2), Known(1), On(4), Secret(2), On(1)] });
+        Assert.Equal(before.Mine, after.Mine);
+        Assert.Equal(before.Numbers.Select(number => number.Box), after.Numbers.Select(number => number.Box));
     }
 
-    [Fact]
-    public void No_mark_covers_a_number_of_another_place()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void No_number_covers_the_player_a_sign_of_the_map_or_another_number(bool isToExplore)
     {
         foreach (var name in NewGame.Maps)
         {
             var land = LandPreview.Of(GameChoices.At(name));
-            var marks = MapMarks.Of(land, GameChoices.At(name) with { Neighbors = [.. Enumerable.Range(1, land.Neighbors.Count).Select(On)] }, Side, _ => 60, "You", "Neighbor");
-            Assert.All(marks.Numbers, number => Assert.DoesNotContain(marks.Cities.Where(city => city.Neighbor != number.Neighbor), city => city.At.Mark.Meets(number.Box) || city.At.Name.Meets(number.Box)));
+            foreach (var side in (double[])[Side, 440, 640])
+            {
+                var choices = GameChoices.At(name) with { Neighbors = [On(1)], Vision = new(true, isToExplore) };
+                var (home, mine, numbers) = Of(choices, land, side);
+                Box[] others = [mine.Mark, mine.Name, new((home.East * side) - 4, (home.South * side) - 4, (home.East * side) + 4, (home.South * side) + 4)];
+                Box Real(Box box) => new(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);
+                Box[] signs = [Real(land.Drawing.RegionPlace!.Value), .. isToExplore ? [] : land.Drawing.Signs.Select(Real)];
+                Assert.All(numbers, number =>
+                {
+                    Assert.DoesNotContain(others.Concat(numbers.Where(other => other != number).Select(other => other.Box)), number.Box.Meets);
+                    Assert.DoesNotContain(signs, number.Box.Meets);
+                    Assert.True(isToExplore || land.Drawing.Room.Signs(number.Box, side) == 0, $"{name} {side} {number}");
+                    Assert.True(number.Box.IsInside(0, side));
+
+                    // Near enough to be true: about 40 cells of the land.
+                    Assert.InRange(Math.Sqrt(Math.Pow(number.X - (number.Spot.East * side), 2) + Math.Pow(number.Y - (number.Spot.South * side), 2)), 0, 40);
+                });
+                Assert.DoesNotContain(signs, mine.Mark.Meets);
+                Assert.DoesNotContain(signs, mine.Name.Meets);
+            }
         }
     }
 

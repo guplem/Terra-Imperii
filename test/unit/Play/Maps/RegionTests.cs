@@ -96,9 +96,9 @@ public sealed class RegionTests
         // The sizes of the map on the page: the least one, the smallest canvas, 1280x720 and the largest one.
         Assert.All((double[])[320, 378, 473, 600], side =>
         {
-            var marks = MarkPlaces.Of([.. land.Neighbors.Prepend(land.Mine).Select((spot, i) => (spot.East * side, spot.South * side, i == 0 ? 50.0 : 0))], side, land.Drawing.Room);
+            var marks = MapMarks.Of(land, GameChoices.At(place) with { Neighbors = [new(Civilization.Rome, Place: 1)] }, side, 50);
             var here = new Box(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);
-            Assert.DoesNotContain(marks, mark => mark.Mark.Meets(here) || mark.Name.Meets(here));
+            Assert.DoesNotContain(marks.Numbers.Select(number => number.Box).Append(marks.Mine.Mark).Append(marks.Mine.Name), here.Meets);
         });
     }
 

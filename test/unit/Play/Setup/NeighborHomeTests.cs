@@ -143,6 +143,67 @@ public sealed class NeighborHomeTests
         Assert.Equal(0, setup.Mover);
     }
 
+    // The tip of a row says that a click moves its neighbor, so the row that the player reads must count.
+    [Fact]
+    public void A_click_on_the_map_moves_the_neighbor_whose_row_the_player_reads()
+    {
+        var setup = New(3);
+        setup.Settle(0, 1);
+        setup.Settle(1, 2);
+        Assert.True(setup.Read(Row(setup, 0)));
+        Assert.Equal(0, setup.Mover);
+        Assert.False(setup.Read(Row(setup, 0)));
+
+        // Nobody may move a secret one, and another row says nothing about a move.
+        Assert.False(setup.Read(Row(setup, 2)));
+        Assert.False(setup.Read(setup.Of(1).First()));
+        setup.MoveTo(4);
+        Assert.Equal(["4", "2", Unknown], Homes(setup));
+    }
+
+    [Fact]
+    public void A_click_moves_a_known_neighbor_too_and_a_click_on_its_own_place_changes_nothing()
+    {
+        var setup = New(2);
+        setup.MoveTo(4);
+        Assert.Equal([Unknown, Unknown], Homes(setup));
+        setup[GameSetup.HomeOf(1)] = Known;
+        setup.See(5, [null, 3]);
+        Assert.Equal(1, setup.Mover);
+        setup.MoveTo(3);
+        Assert.Equal([Unknown, Known], Homes(setup));
+        setup.MoveTo(4);
+        Assert.Equal([Unknown, "4"], Homes(setup));
+    }
+
+    // The tip said only that this neighbor moves, so the other one must not go back.
+    [Fact]
+    public void Each_click_begins_with_the_places_that_the_player_sees()
+    {
+        var setup = New(2);
+        setup.Settle(0, 1);
+        setup.Settle(1, 2);
+        setup.MoveTo(1);
+        Assert.Equal(["2", "1"], Homes(setup));
+        setup.MoveTo(4);
+        Assert.Equal(["2", "4"], Homes(setup));
+        setup.Turn(Row(setup, 1), 1);
+        Assert.Equal(["2", "5"], Homes(setup));
+    }
+
+    [Fact]
+    public void A_neighbor_with_no_room_on_this_land_does_not_move()
+    {
+        var setup = New(3);
+        setup.Settle(0, 2);
+        setup.Settle(2, 1);
+        setup.See(2, [2, 1]);
+        Assert.Equal(0, setup.Mover);
+        Assert.False(setup.Read(Row(setup, 2)));
+        setup[GameSetup.HomeOf(0)] = Unknown;
+        Assert.Null(setup.Mover);
+    }
+
     [Fact]
     public void The_others_keep_their_place_and_their_luck_when_a_neighbor_goes()
     {
@@ -174,9 +235,14 @@ public sealed class NeighborHomeTests
         setup.Settle(1, 2);
         setup.See(5, [1, 2, null]);
         Assert.Equal("Neighbor 2 lives here", setup.SayOfPlace(2, english));
-        Assert.Equal("Neighbor 2 and neighbor 1 change places", setup.SayOfPlace(1, english));
+        Assert.Equal("Neighbor 2 and neighbor 1 swap places", setup.SayOfPlace(1, english));
         Assert.Equal("Neighbor 2 moves here", setup.SayOfPlace(4, english));
         Assert.Equal("El vecino 2 se muda aquí", setup.SayOfPlace(4, spanish));
+
+        // Chance gives a known one another place, and that is not the old one of the other.
+        setup[GameSetup.HomeOf(0)] = Known;
+        Assert.Equal("Neighbor 2 moves here, and neighbor 1 goes to another place", setup.SayOfPlace(1, english));
+        Assert.Equal("El vecino 2 se muda aquí y el vecino 1 se va a otro lugar", setup.SayOfPlace(1, spanish));
         setup.Remove(0);
         setup.Remove(1);
         setup.See(5, [2]);
