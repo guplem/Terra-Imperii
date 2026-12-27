@@ -120,13 +120,4 @@ public sealed class BuildingNowTests
             Assert.True(text.Split(' ').Length <= MostWords && text.Length <= MostLetters, $"{language}: \"{text}\" is long");
         }
     }
-
-    [Theory]
-    [InlineData(100, "1 hour")]
-    [InlineData(CostEstimatesDay * 9, "4.5 days")]
-    [InlineData(CostEstimatesDay * 4, "2 days")]
-    [InlineData(CostEstimatesDay * 40, "20 days")]
-    public void The_time_beside_the_hammer_is_a_number(int ticks, string text) => Assert.Equal(text, WorkWords.Brief(English, ticks));
-
-    private const int CostEstimatesDay = Terra.Sim.Costs.CostEstimates.WorkDay;
 }

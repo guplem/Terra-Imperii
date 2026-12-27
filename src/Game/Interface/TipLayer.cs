@@ -9,6 +9,12 @@ internal sealed partial class TipLayer : Control
     private const int Around = 12;
     private const float UsualWidth = 290;
 
+    /// <summary>The card of a building is wider than its menu, so that most of its rows stay on one line.</summary>
+    private const float CardWidth = 386;
+
+    /// <summary>The top bar, which the card leaves free.</summary>
+    private const float TopBarHeight = 60;
+
     // Each menu has its own on its canvas. The one of the city lies on a canvas over all panels, so it serves all other controls.
     private static readonly List<TipLayer> Layers = [];
 
@@ -80,13 +86,17 @@ internal sealed partial class TipLayer : Control
             plate = plate.GetParent();
         }
         var menu = plate is MarblePlate { HasWideTips: true } wide ? wide.GetGlobalRect() : new Rect2();
-        var width = menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
         var now = _tip();
+        var width = now.Card is not null ? CardWidth : menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
         if (now != _shown || width != _width)
         {
             _width = width;
             _shown = now;
             Fill(now);
+            if (now.Card is not null && _plate.GetCombinedMinimumSize().Y > menu.Position.Y - 8 - TopBarHeight)
+            {
+                Fill(now, true);
+            }
         }
         _plate.ResetSize();
 
@@ -98,8 +108,8 @@ internal sealed partial class TipLayer : Control
 
         if (menu.HasArea())
         {
-            // The words stand right above the menu, with the same two edges.
-            _plate.Position = Style.Inside(new(menu.Position.X, menu.Position.Y - size.Y - 8), size, Size);
+            // The words stand right above the menu, with the same right edge.
+            _plate.Position = Style.Inside(new(menu.End.X - size.X, menu.Position.Y - size.Y - 8), size, Size);
             _plate.IsOpen = true;
             return;
         }
@@ -135,7 +145,7 @@ internal sealed partial class TipLayer : Control
         _plate.IsOpen = true;
     }
 
-    private void Fill(Tip tip)
+    private void Fill(Tip tip, bool isTight = false)
     {
         Style.Clear(_plate);
         var lines = Style.Column(4);
@@ -154,6 +164,16 @@ internal sealed partial class TipLayer : Control
             {
                 lines.AddChild(Style.Paragraph(text, _width, Style.Body, color));
             }
+        }
+        if (tip.Card is { } card)
+        {
+            if (card.Block.Length > 0)
+            {
+                lines.AddChild(Style.Row(6, new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(card.Block, _width - 22, Style.Body, Style.Care)));
+            }
+            Add(card.About, Style.Ink);
+            lines.AddChild(new CardRows(Studio, card.Rows, _width, isTight));
+            Add(card.Note, Style.SoftInk);
         }
         Add(tip.Body, Style.Ink);
         foreach (var line in tip.Conditions.Lines)
