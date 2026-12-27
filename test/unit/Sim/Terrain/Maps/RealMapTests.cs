@@ -63,21 +63,21 @@ public sealed class RealMapTests
     [InlineData("alexandria", 1370, 230, false, "the cape of Rosetta")]
     [InlineData("alexandria", 720, 640, false, "the drained lake of Abu Qir")]
     [InlineData("barcelona", 800, 1200, true, "the sea before Barcino")]
-    [InlineData("barcelona", 643, 1175, false, "Montjuïc")]
+    [InlineData("barcelona", 637, 1185, false, "Montjuïc")]
     [InlineData("barcelona", 400, 1350, false, "the delta of the Llobregat")]
     [InlineData("barcelona", 1393, 545, false, "Iluro, on the straight coast to the north-east")]
     [InlineData("barcelona", 1300, 800, true, "the sea before that coast")]
     public void The_coast_is_where_it_is_on_the_earth(string name, int x, int z, bool isSea, string place) =>
         Assert.True((LandOf(name).GroundAt(x * 1000, z * 1000) == Ground.Sea) == isSea, place);
 
-    // One metre is about 30 real ones, and a little less in the city.
+    // One metre is about 33 real ones, and about 20 in the city.
     [Fact]
     public void Barcelona_lies_between_its_mountains_its_hill_and_two_rivers()
     {
         var land = LandOf("barcelona");
         int High(int x, int z) => land.HeightRange((x - 60) * 1000, (z - 60) * 1000, 120_000, 120_000).High;
-        Assert.True(High(528, 940) > 45_000, "Tibidabo");
-        Assert.InRange(High(643, 1176), 14_000, 30_000);
+        Assert.True(High(518, 940) > 38_000, "Tibidabo");
+        Assert.InRange(High(637, 1185), 14_000, 30_000);
         Assert.InRange(land.HeightAt(650_000, 1_010_000), 0, 8_000);
         Assert.InRange(High(800, 560), 0, 15_000);
 

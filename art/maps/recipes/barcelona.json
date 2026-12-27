@@ -1,0 +1,83 @@
+{
+  "about": "The coast of Barcelona from the Llobregat to Mataró, with Collserola and the plain of the Vallès behind it. About 50 km become 1.5 km.",
+  "west": 1.9,
+  "east": 2.5,
+  "south": 41.25,
+  "north": 41.7,
+  "cells": 768,
+  "seed": 15,
+  "city": { "name": "Between Mons Taber, the hill of Barcino, and the Besòs", "at": [2.187, 41.393] },
+  "famous": [{ "name": "The sandstone of Montjuïc", "material": "stone", "at": [2.156, 41.3645] }],
+  "lens": { "at": [2.2, 41.41], "radius": 430, "magnify": 1.65 },
+  "stretch": [
+    [0, 1.6],
+    [5, 2.3],
+    [20, 3.4],
+    [60, 5],
+    [150, 9],
+    [300, 20],
+    [512, 38],
+    [1000, 60],
+    [1700, 72]
+  ],
+  "rivers": [
+    {
+      "name": "Llobregat. In the time of Rome an arm of it flowed close to Montjuïc, so it ends there (Julià and Riera, QUARHIS 8, 2012)",
+      "fords": 5,
+      "course": [
+        [1.88, 41.545],
+        [1.935, 41.475],
+        [1.975, 41.447],
+        [2.01, 41.413],
+        [2.045, 41.36],
+        [2.085, 41.347],
+        [2.125, 41.345],
+        [2.147, 41.338],
+        [2.16, 41.33]
+      ]
+    },
+    {
+      "name": "Besòs, with the Congost above it",
+      "fords": 5,
+      "course": [
+        [2.276, 41.71],
+        [2.29, 41.683],
+        [2.283, 41.66],
+        [2.292, 41.635],
+        [2.279, 41.607],
+        [2.264, 41.585],
+        [2.247, 41.55],
+        [2.222, 41.533],
+        [2.205, 41.512],
+        [2.188, 41.485],
+        [2.205, 41.45],
+        [2.23, 41.42],
+        [2.245, 41.41]
+      ]
+    }
+  ],
+  "wet": [
+    {
+      "name": "The port and the Barceloneta, which people made since the 15th century. The sea was beside Montjuïc",
+      "ring": [
+        [2.187, 41.38],
+        [2.178, 41.373],
+        [2.172, 41.361],
+        [2.16, 41.352],
+        [2.147, 41.341],
+        [2.135, 41.328],
+        [2.124, 41.31],
+        [2.115, 41.297],
+        [2.115, 41.28],
+        [2.25, 41.28],
+        [2.25, 41.38],
+        [2.205, 41.387]
+      ]
+    }
+  ],
+  "hills": [
+    { "name": "Montjuïc", "at": [2.1586, 41.3636], "radius": 34, "height": 14 },
+    { "name": "Mons Taber", "at": [2.1765, 41.383], "radius": 14, "height": 2 },
+    { "name": "Tibidabo, higher to stand out", "at": [2.1187, 41.4225], "radius": 60, "height": 9 }
+  ]
+}
