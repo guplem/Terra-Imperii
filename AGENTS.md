@@ -77,7 +77,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 ## Commands
 
 - `bun run setup`: installs the exact versions of .NET, Godot and Blender. Add names to install only some.
-- `bun run check`: every check and test. `bun run check fast` leaves out the tests.
+- `bun run check`: every check and test. `bun run check fast` leaves out the tests. `bun run check rules` runs one part: `style`, `rules`, `play` or `scripts`. GitHub gives each part its own machine.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it. `docs/pictures.md` lists the options and the trips of `motion`.
 - `bun run showcase [name]`: makes the pictures and videos of the web page and the README again, from `scripts/lib/showcase-list.ts`. Open `captures/showcase/sheet.jpg` and look at each one. Then `bun run showcase --publish` uploads the videos and opens a pull request.
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
