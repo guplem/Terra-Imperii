@@ -93,7 +93,7 @@ jobs:
   publish:
     needs: [version, build]
     # Also after a failed build: the release then has the other systems, and this run stays red.
-    if: ${{ !cancelled() && needs.version.outputs.version != '' }}
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.version.outputs.version != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
