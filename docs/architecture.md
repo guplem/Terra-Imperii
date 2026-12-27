@@ -56,7 +56,10 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 - **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
 - **`WageSystem` pays** at the end of a task, for the ticks since the last pay. `Stint` keeps the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
 - **`Shops` says who sells,** and `Sales` moves the coins when goods change hands. The needs, the keeper and the task board ask `Terms` where a family may take a good. A home with no open store near takes it from each store, for nothing.
-- **`MoneySystem` is slow:** it begins the pay and the sale, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
+- **`Budget` has the choices of the player,** as steps. The order `ChooseCoins` moves one `CoinLever`, and `Levers` has the numbers of the steps. `CoinMood` is the only place that says what the money adds to the mood. `CityFeast` is the feast from the chest, with the order `HoldFeast`.
+- **`CoinYear` is the look into the future.** The chest keeps its last days in `Past`, and each purse its last year at normal prices and normal pay. `CoinYear` plays this year again with another `Budget`. It changes nothing and uses no chance. New families, and what people then do in another way, are not in it.
+- **The page** is `ChestPanel` in `Game/Money`. `Play/Money/CoinSheet` has all of its words and numbers, `CoinReasons` says why the chest falls, and `OpenSites` what the sites still cost.
+- **`MoneySystem` is slow:** it begins the pay and the sale, takes the tax in the evening, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
 
 A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --coins` stops when they do not add up.
 

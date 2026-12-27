@@ -89,6 +89,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
+        var first = Money.CoinRules.BudgetOf(world, city).First;
         var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults);
         foreach (var (person, place) in openings.TooMany())
         {
@@ -109,7 +110,7 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
 
         // A carrier is still a helper.
-        bool CanLose(int carriers) => free.Count > StoreWork.LeastFree(people, adults, openings.Carriers + carriers);
+        bool CanLose(int carriers) => free.Count > StoreWork.LeastFree(people, adults, openings.Carriers + carriers, first);
     }
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but

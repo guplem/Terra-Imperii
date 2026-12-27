@@ -11,6 +11,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -38,7 +39,7 @@ public sealed class DamageTests
         new ChooseEffort(BuildingType.Quarry, Effort.More),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
         new Remember(4, true), new Remember(4, false),
-        new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false),
+        new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false), new ChooseCoins(CoinLever.Tax, 3), new HoldFeast(),
         new FixShelf(5, Good.Stone, 40, 80, true), new AskFor(5, Good.Stone, AskForm.Bring, 10), new StopAsking(5, Good.Stone, true), new StopAsking(5, Good.Spear, false), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
     ];
 
@@ -172,7 +173,7 @@ public sealed class DamageTests
             : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(21) switch
+            guest.Clock!.Give(random.Next(22) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
@@ -194,6 +195,7 @@ public sealed class DamageTests
                 17 => new FixJob(random.Next(3_000), random.Next(2) == 0),
                 18 => new AskFor(random.Next(3_000), Kind<Good>(), Kind<AskForm>(), random.Next(1_100)),
                 19 => new StopAsking(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
+                20 => new ChooseCoins(Kind<CoinLever>(), Number()),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

@@ -20,6 +20,7 @@ until knows:Weights 280
 speed 1
 key B
 key Tab
+key Tab
 key E
 expect mode:Placing
 look place:Market:8,24
@@ -46,6 +47,7 @@ speed 1
 look Hut
 click Hut
 expect part:Purse0
+look Store
 click Store
 expect part:SellYes
 click part:SellYes

@@ -8,6 +8,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Civilizations;
@@ -68,6 +69,11 @@ public sealed class BadOrderTests
         { "first place for nothing", new GoFirst(Far, true) },
         { "a sale at nothing", new SellHere(Far, true) },
         { "a sale in a city with no coins", new SellHere(Store, true) },
+        { "a price in a city with no coins", new ChooseCoins(CoinLever.Food, 1) },
+        { "a feast in a city with no coins", new HoldFeast() },
+        { "an unknown lever of the budget", new ChooseCoins((CoinLever)77, 1) },
+        { "a tax with no step", new ChooseCoins(CoinLever.Tax, 4) },
+        { "a price below the first step", new ChooseCoins(CoinLever.Food, -1) },
         { "first place for a ready store", new GoFirst(Store, true) },
         { "demolition of nothing", new Demolish(Far) },
         { "unknown replacement", new Replace(Store, (BuildingType)200) },
