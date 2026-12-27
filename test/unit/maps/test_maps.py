@@ -24,7 +24,7 @@ RECIPE = {
     "city": {"at": [10.5, 40.5]}, "famous": [{"material": "stone", "at": [10.8, 40.8]}],
     "lens": {"at": [10.5, 40.5], "radius": 40, "magnify": 5},
     "stretch": [[0, 1], [100, 10], [1000, 50]],
-    "rivers": [{"course": [[10.99, 40.6], [10.4, 40.5], [10.05, 40.45]]}, {"course": [[10.99, 40.2], [10.05, 40.15]]}],
+    "rivers": [{"course": [[10.99, 40.6], [10.4, 40.5], [10.05, 40.45]]}, {"fords": 5, "course": [[10.99, 40.2], [10.05, 40.15]]}],
     "hills": [{"at": [10.55, 40.55], "radius": 16, "height": 6}],
 }
 
@@ -159,11 +159,12 @@ class Build(unittest.TestCase):
         rivers = struct.unpack_from("<i", data, at)[0]
         self.assertEqual(rivers, 2)
         at += 4
-        for north, south in ((40, 80), (90, 115)):
-            count = struct.unpack_from("<i", data, at)[0]
-            line = np.frombuffer(data, "<i4", 2 * count, at + 4).reshape(-1, 2)
+        for wanted, north, south in ((2, 40, 80), (5, 90, 115)):
+            fords, count = struct.unpack_from("<2i", data, at)
+            self.assertEqual(fords, wanted)
+            line = np.frombuffer(data, "<i4", 2 * count, at + 8).reshape(-1, 2)
             self.assertTrue((line[:, 1] > north * 1000).all() and (line[:, 1] < south * 1000).all(), line)
-            at += 4 + 8 * count
+            at += 8 + 8 * count
         self.assertEqual(len(data), at)
 
     def test_each_recipe_has_its_city_and_its_famous_places_on_the_map(self):

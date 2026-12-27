@@ -82,7 +82,7 @@ public sealed class RealMapTests
         Assert.InRange(High(800, 560), 0, 15_000);
 
         // On the row of the village, the Llobregat is behind Collserola, and the Besòs in the north-east.
-        var (llobregat, besos) = (RealMap.Load("barcelona").Rivers[0], RealMap.Load("barcelona").Rivers[1]);
+        var (llobregat, besos) = (RealMap.Load("barcelona").Rivers[0].Line, RealMap.Load("barcelona").Rivers[1].Line);
         Assert.True(llobregat.MinBy(at => Math.Abs(at.Z - land.Start.Z)).X < 400_000);
         Assert.All(besos, at => Assert.True(at.X > 700_000 && at.Z < land.Start.Z));
         Assert.All(new[] { llobregat, besos }, river => Assert.Equal(Ground.Sea, land.GroundAt(river[^1].X, river[^1].Z)));
@@ -138,14 +138,14 @@ public sealed class RealMapTests
         WalkingTests.AllCanBeReached(world);
     }
 
-    // The middle of a river is too deep to walk, but not in its two fords.
+    // The middle of a river is too deep to walk, but not in its fords.
     [Theory]
     [MemberData(nameof(Names))]
-    public void A_walker_can_cross_each_river_at_two_fords(string name)
+    public void A_walker_can_cross_each_river_at_its_fords(string name)
     {
         var land = LandOf(name);
         var reached = SettlementTests.Walkable(land);
-        Assert.All(RealMap.Load(name).Rivers, river => Assert.Equal(2, FordsOf(land, reached, river)));
+        Assert.All(RealMap.Load(name).Rivers, river => Assert.Equal(river.Fords, FordsOf(land, reached, river.Line)));
     }
 
     private static int FordsOf(Land land, bool[,] reached, IEnumerable<(int X, int Z)> river)
@@ -189,19 +189,22 @@ public sealed class RealMapTests
     public void A_map_can_have_more_than_one_river()
     {
         var known = RealMap.Load("alexandria").Rivers;
+        const int fords = 3;
         List<(int X, int Z)> line = [.. Enumerable.Range(0, 600).Select(metre => (250_000 + (metre * 50), 1_240_000 - (metre * 1_000)))];
-        // The list of the rivers is the last part of the file: its count, and then the count and the places of each river.
+        // The list of the rivers is the last part of the file: its count, and then the fords, the count of the places and the places of each river.
         var bytes = BytesOf("alexandria");
-        var rivers = bytes.Length - known.Sum(river => 4 + (8 * river.Count)) - 4;
+        var rivers = bytes.Length - known.Sum(river => 8 + (8 * river.Line.Count)) - 4;
         bytes[rivers] = 2;
-        var map = RealMap.Read([.. bytes, .. Ints([line.Count, .. line.SelectMany(at => (int[])[at.X, at.Z])])]);
-        Assert.Equal([known[0], line], map.Rivers);
+        var map = RealMap.Read([.. bytes, .. Ints([fords, line.Count, .. line.SelectMany(at => (int[])[at.X, at.Z])])]);
+        Assert.Equal([known[0].Line, line], map.Rivers.Select(river => river.Line));
+        Assert.Equal([2, fords], map.Rivers.Select(river => river.Fords));
 
         var world = new World(1, []);
         LandGenerator.Fill(world, map);
         var land = world.All<Land>().Single().Component;
         Assert.Equal(Ground.River, land.GroundAt(260_000, 1_040_000));
         Assert.Equal(0, land.FreshWaterDistance(260_000, 1_040_000));
+        Assert.Equal(fords, FordsOf(land, SettlementTests.Walkable(land), line));
         RiverTests.NeverRises(land);
         RiverTests.BanksHold(land);
         RiverTests.WaterHasNoStep(land);
