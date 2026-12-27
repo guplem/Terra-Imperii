@@ -21,8 +21,6 @@ window.spanish = {
   "body.alt":
     "Una persona cruza un puente de madera con barandilla, hacia las cabañas que hay bajo los árboles de la otra orilla",
   "family.text": "Las familias viven juntas y se cuidan.",
-  "family.alt":
-    "Una casa con el tejado abierto en una tarde de invierno. La familia está junta cerca del fuego y fuera hay nieve.",
   "market.text": "Después del trabajo queda tiempo para el mercado, el templo y una charla junto al pozo.",
   "market.alt":
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
@@ -57,7 +55,7 @@ window.spanish = {
     "Empieza con un mapa vacío. Tu gente lo dibuja por donde camina, y a lo lejos quizá espere otro pueblo.",
   "visitor.text": "Un mensajero llega a pie y tú eliges la respuesta.",
   "visitor.alt":
-    "Un mensajero espera en la puerta del almacén. Una página muestra sus palabras y tres respuestas.",
+    "Un mensajero espera de pie en el pueblo. Una página muestra sus palabras y tres respuestas.",
   "defend.title": "Defiende tu hogar",
   "defend.text":
     "Si las palabras no bastan, llama a tu gente y dirígela. También puedes ceder, y sus soldados se vuelven a casa.",
@@ -158,26 +156,41 @@ window.spanish = {
   "grow.title": "Mira crecer tu ciudad",
   "grow.text":
     "Gente feliz, familias grandes o buenos talleres: tú decides qué es el éxito. Y si te gustan los números, aquí los tienes todos.",
-  "city.text": "Una ciudad para todos.",
-  "city.alt": "Un pueblo con los nombres de dos jugadores, Livia y Marcus, en la barra de arriba",
-  "citizen.text": "Conoce la cara, la familia y el ánimo de cualquiera.",
-  "citizen.alt":
-    "Una habitante en el pueblo. El panel muestra su nombre, su edad, su trabajo y su ánimo, y retratos pequeños de su familia.",
-  "bakery.text": "El pan necesita harina, agua y una panadera.",
-  "bakery.alt":
-    "Una panadería con el tejado abierto. Alguien trabaja junto al horno y hay pan en los estantes.",
-  "flock.text": "Las ovejas dan la lana para la ropa de abrigo.",
-  "flock.alt":
-    "Un pastor vigila las ovejas blancas en la hierba, junto a una casa. Detrás hay un campo de trigo maduro.",
-  "autumn.text": "El otoño vuelve dorados los bosques.",
-  "autumn.alt": "El pueblo en otoño, con árboles naranjas junto al río",
-  "winter.text": "Después, la nieve lo deja todo en silencio.",
-  "winter.alt": "El pueblo en invierno, con nieve en el suelo y en los tejados",
   "defend-now.text": "Toma tú la espada o dirige a los demás.",
   "defend-now.alt":
     "Dos personas luchan con espadas y escudos junto al pueblo. Una ataca y la otra levanta el escudo.",
   "sunset.text": "Se pone el sol y salen las estrellas.",
   "sunset.alt": "El sol se pone detrás del pueblo. Se encienden las lámparas y llega la noche.",
-  "dawn.text": "Por la mañana, la niebla se queda entre las primeras cabañas.",
-  "dawn.alt": "Las primeras cabañas entre la niebla de la mañana",
+  "family.alt":
+    "Una casa con el tejado abierto al anochecer. Los niños duermen, llega el último, se acuesta y se apaga la luz.",
+  "follow.text": "Acompaña a una persona todo un día, del campo a la cama.",
+  "follow.alt":
+    "Una mujer siega el trigo y se lo lleva. Por la noche cena en casa y luego duerme. El panel dice qué hace en cada momento.",
+  "control.text": "Métete en su piel y tala tú el árbol.",
+  "control.alt":
+    "Un hombre camina hasta un árbol con un hacha. Un cartel le ofrece el trabajo, tala, y el árbol cae.",
+  "send.text": "O manda a un grupo entero a donde haga falta.",
+  "send.alt":
+    "Cinco constructores tienen un círculo a los pies. Tras un clic en un árbol, dejan la casa y caminan hacia el bosque.",
+  "job.text": "Elige quién hace cada trabajo.",
+  "job.alt":
+    "El panel de un constructor. Tras un clic en el campamento de leñadores, cambia de trabajo y camina hacia allí.",
+  "bread.text": "Trigo, harina y pan: siempre hay alguien detrás.",
+  "bread.alt":
+    "Una mujer siega trigo maduro, alguien saca un saco de harina del molino y un panadero trabaja junto al horno.",
+  "wool.text": "Las ovejas dan la lana, y del telar sale la ropa.",
+  "wool.alt":
+    "Unas ovejas blancas comen junto a una casa. Después, alguien teje en un telar, con telas de muchos colores en el estante.",
+  "seasons.text": "Niebla, bosques dorados, nieve: tu pueblo nunca es el mismo.",
+  "seasons.alt":
+    "El mismo pueblo tres veces: con la niebla de la mañana, con árboles naranjas en otoño y con nieve en invierno.",
+  "deal.text": "Propón un trato y mira qué les parece antes de enviarlo.",
+  "deal.alt":
+    "La página de un trato. Damos madera y recibimos paz, y la página dice que seguramente aceptarán.",
+  "battle.text": "Llama a los tuyos y luchad juntos.",
+  "battle.alt":
+    "Muchos soldados con escudos rojos luchan en la orilla verde de un río, hasta que algunos huyen.",
+  "city.text": "Levantad juntos una ciudad, con vecinos alrededor.",
+  "city.alt":
+    "La vista sube desde una calle llena de gente hasta que se ve toda la tierra, con otras dos ciudades junto al río.",
 };
