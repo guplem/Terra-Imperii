@@ -3,8 +3,16 @@
 click menu.new
 wait 1
 expect number:12
+until on-map:secret 30
+click menu.setup.neighbor-home.next
+click menu.setup.neighbor-home.next
+expect on-map:1
 click menu.other-map
 expect other-number:12
+
+# Nobody knows the new land yet, so the row has no place 2. After place 1, it begins again.
+click menu.setup.neighbor-home.next
+expect option:neighbor-home=unknown
 click setup.number
 key Ctrl+A
 key 4
@@ -18,3 +26,5 @@ reload
 expect menu:0
 expect place:none
 expect land:4711
+# A game that closes in the first moment of a city can crash.
+wait 5

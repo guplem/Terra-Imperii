@@ -26,7 +26,8 @@ public sealed class LandDrawing
     public LandDrawing(World world)
     {
         _chart = new(world);
-        (Room, Signs) = (new(_chart), SeaSigns.Of(_chart));
+        Signs = SeaSigns.Of(_chart);
+        Room = new(_chart, Signs);
         var place = NewGame.MapOf(world.All<Land>()[0].Component) ?? "";
         Region = Region.Of(place);
 

@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Setup;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
@@ -164,10 +165,15 @@ public sealed class LandDrawingTests
     }
 
     [Fact]
-    public void A_mark_knows_the_sea_the_rivers_and_the_stone()
+    public void A_mark_knows_the_sea_its_signs_the_rivers_and_the_stone()
     {
-        var room = new LandDrawing(TestLand.Of((x, y) => x < 0.3 ? Ground.Sea : Math.Abs(y - 0.5) < 0.02 ? Ground.River : x > 0.7 && x < 0.8 && y > 0.8 && y < 0.9 ? Ground.Stone : Ground.Grass)).Room;
-        Assert.Equal((0, 1), room.In(0.1, 0.1, 0.2, 0.2));
+        var drawing = new LandDrawing(TestLand.Of((x, y) => x < 0.3 ? Ground.Sea : Math.Abs(y - 0.5) < 0.02 ? Ground.River : x > 0.7 && x < 0.8 && y > 0.8 && y < 0.9 ? Ground.Stone : Ground.Grass));
+        var room = drawing.Room;
+
+        // Up and down the sea, each place is bare water or has a part of the ship or the rose.
+        Box[] seas = [.. Enumerable.Range(2, 16).Select(at => new Box(0.14, at * 0.05, 0.16, (at * 0.05) + 0.02))];
+        Assert.All(seas, sea => Assert.Equal(drawing.Signs.Any(sign => sign.Meets(new(sea.Left - 0.01, sea.Top - 0.01, sea.Right + 0.01, sea.Bottom + 0.01))), room.In(sea.Left, sea.Top, sea.Right, sea.Bottom) != (0, 1)));
+        Assert.Contains(seas, sea => room.In(sea.Left, sea.Top, sea.Right, sea.Bottom) == (0, 1));
         Assert.Equal((0, 0), room.In(0.6, 0.1, 0.8, 0.3));
         Assert.True(room.In(0.6, 0.45, 0.7, 0.55).Kept > 0.1);
         Assert.True(room.In(0.68, 0.76, 0.76, 0.84).Kept > 0.3);

@@ -10,7 +10,10 @@ namespace Terra.Sim.Terrain;
 /// <param name="People">Its civilization. It alone is a whole choice too, because the other fields have a usual value.</param>
 /// <param name="Skill">How well it plans.</param>
 /// <param name="Trait">Its clearest trait, or none to leave it to the seed.</param>
-public sealed record NeighborChoice(Civilization People, RivalSkill Skill = RivalSkill.Normal, Trait Trait = Trait.None)
+/// <param name="Place">The number of its place on the land, from 1. With 0, chance decides, and also when the land has no such place.</param>
+/// <param name="Luck">What chance takes. With 0, it is the first free place.</param>
+/// <param name="IsSecret">Nobody saw its place before the game, so it makes room for the others.</param>
+public sealed record NeighborChoice(Civilization People, RivalSkill Skill = RivalSkill.Normal, Trait Trait = Trait.None, int Place = 0, ulong Luck = 0, bool IsSecret = false)
 {
     public static implicit operator NeighborChoice(Civilization people) => new(people);
 }
