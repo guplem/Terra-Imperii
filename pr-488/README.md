@@ -11,3 +11,7 @@
 **A click on a herd shows what it gives**
 
 ![A click on a herd shows what it gives](a-click-on-a-herd-shows-what-it-gives-my5ecatb.webp)
+
+**Before the click, the game counts the animals near the camp**
+
+![Before the click, the game counts the animals near the camp](before-the-click-the-game-counts-the-animals-near-the-camp-my5ecfc8.webp)
