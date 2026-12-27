@@ -1,5 +1,5 @@
 # In autumn, a family cuts a tree for its own fire. The panel says why, and the logs go home.
-# options: --scene=first --also=Hut,Hut --play-for=1195 --size=1280x720 --quality=low
+# options: --scene=first --also=Hut,Hut,Hut,Hut --citizens=34 --play-for=1195 --size=1280x720 --quality=low
 wait 1
 speed 4
 catch own-cutter 200
