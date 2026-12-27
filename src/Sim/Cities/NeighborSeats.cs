@@ -11,10 +11,13 @@ namespace Terra.Sim.Cities;
 public static class NeighborSeats
 {
     /// <summary>
-    /// In cells of the straight line from the player. Chance takes a farther place only when no other is free. In the fog, a
+    /// In cells of the straight line from the player. Chance takes a farther place only when fewer than two others are free. In the fog, a
     /// neighbor up to here sends 3 to 9 messengers in 3 years, and one behind it 0 to 2: see `bun run rivals places`.
     /// </summary>
     private const int Far = 230;
+
+    // With only one, each player who counts the places knows the secret.
+    private const int FewestToChoose = 2;
 
     /// <summary>
     /// The place of each neighbor, from 1. A land with too few places leaves out the last neighbors. First come the chosen
@@ -35,7 +38,10 @@ public static class NeighborSeats
         }
         foreach (var at in Enumerable.Range(0, seats.Length).Where(at => seats[at] == 0).OrderBy(at => neighbors[at].IsSecret))
         {
-            seats[at] = Enumerable.Range(1, places.Count).Where(place => !seats.Contains(place)).MinBy(place => Wish(neighbors[at].Luck, home, places[place - 1], place));
+            var free = Enumerable.Range(1, places.Count).Where(place => !seats.Contains(place));
+            seats[at] = neighbors[at].Luck is not 0 and var luck
+                ? free.OrderBy(place => Away(home, places[place - 1])).Where((place, order) => order < FewestToChoose || Away(home, places[place - 1]) <= Far).MinBy(place => Wish(luck, place))
+                : free.First();
         }
         return seats;
     }
@@ -46,9 +52,8 @@ public static class NeighborSeats
     /// <param name="isSecret">The page does not show the place.</param>
     public static ulong LuckOf(ulong luck, int card, bool isSecret) => new FixedNoise(luck).Hash(1, card, isSecret ? 1 : 0) | 1;
 
-    // Each neighbor has its own list of wishes, so it stays where it is when another one comes or goes on another place.
-    private static (int Away, ulong Luck) Wish(ulong luck, Position home, Position place, int number) =>
-        luck == 0 ? (0, (ulong)number) : (Math.Max(0, Away(home, place) - Far), new FixedNoise(luck).Hash(0, number, 0));
+    // Each neighbor has its own list of wishes, so it seldom moves when another one comes or goes on another place.
+    private static ulong Wish(ulong luck, int number) => new FixedNoise(luck).Hash(0, number, 0);
 
     private static int Away(Position a, Position b)
     {

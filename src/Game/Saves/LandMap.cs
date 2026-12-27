@@ -99,7 +99,8 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
     public IReadOnlyList<LandFact> Facts => Now?.Facts ?? [];
 
-    private LandPreview? Now => _lands.GetValueOrDefault(KeyOf(_wish()));
+    /// <summary>The land of this moment, or null until it is ready.</summary>
+    public LandPreview? Now => _lands.GetValueOrDefault(KeyOf(_wish()));
 
     public override void _Process(double delta)
     {
@@ -121,7 +122,7 @@ internal sealed partial class LandMap : PanelContainer
         {
             _before.Texture = null;
         }
-        var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && Marks.IsReady(wish.Neighbors.Count);
+        var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && Marks.IsReady;
         Marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(Marks.Modulate.A, 1, step) : 0);
 
         // Nobody can click on a number that is not in sight.

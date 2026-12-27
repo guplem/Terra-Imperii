@@ -121,7 +121,7 @@ internal abstract partial class MenuLayer
                 cards[0].Picture = isKnown ? card : null;
             }
             facts.Show(map.Facts, isKnown);
-            setup.See(map.Room, map.Seen);
+            setup.See(map.Room, map.Seen, map.Now);
             map.Marks.Mover = setup.Mover;
             map.Refresh();
             cities.Refresh(map.Marks.Mine, map.Room);
@@ -132,9 +132,13 @@ internal abstract partial class MenuLayer
             Join();
         }
         map.Finished += Show;
+
+        // The cards may not speak of the land before this one, and a land that is ready already never finishes again.
+        number.TextChanged += _ => Show();
+        other.Pressed += Show;
         map.Marks.PlaceChosen += place =>
         {
-            setup.Settle(setup.Mover ?? 0, place);
+            setup.MoveTo(place);
             Show();
         };
         cities.Changed += Show;

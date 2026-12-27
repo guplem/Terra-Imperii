@@ -53,6 +53,8 @@ public sealed partial class GameSetup
     // Which card stands on each place of the list. It gives the luck, so a neighbor that moves up keeps its place on the land.
     private readonly List<int> _cards = [.. Enumerable.Range(0, GameChoices.MostNeighbors)];
     private HomeMove? _move;
+    private int? _last;
+    private object? _land;
 
     /// <param name="offered">The civilizations that a player can choose.</param>
     /// <param name="last">The option of the last game for the name of a choice. A strange one gives the first option.</param>
@@ -140,7 +142,7 @@ public sealed partial class GameSetup
         }
         _cards.Add(_cards[place]);
         _cards.RemoveAt(place);
-        _move = _move is { } move && move.Neighbor != place ? move with { Neighbor = move.Neighbor - (move.Neighbor > place ? 1 : 0) } : null;
+        (_move, _last) = (null, _last == place ? null : _last - (_last > place ? 1 : 0));
         Forget(NeighborCount - 1);
         this[Neighbors] = $"{NeighborCount - 1}";
     }

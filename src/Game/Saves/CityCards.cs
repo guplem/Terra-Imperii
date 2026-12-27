@@ -102,10 +102,7 @@ internal sealed partial class CityCards : VBoxContainer
             return;
         }
         var lines = _neighbors.Prepend(_mine).Where(card => card.Visible).SelectMany(card => card.Lines).ToList();
-        if ((_add.Visible ? _add : Beyond) is { } below)
-        {
-            lines.Add(([below], below));
-        }
+        lines.AddRange(((Control?[])[_add.Visible ? _add : null, Beyond]).OfType<Control>().Select(part => ((IReadOnlyList<Control>, Control))([part], part)));
         foreach (var (upper, lower) in lines.Zip(lines.Skip(1)))
         {
             foreach (var part in upper.Parts)

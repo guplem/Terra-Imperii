@@ -57,7 +57,15 @@ internal sealed partial class SetupRow : HBoxContainer
                     Turn(step);
                 }
             };
-            ChoiceStrip.Explain(_option, () => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)));
+            ChoiceStrip.Explain(_option, () =>
+            {
+                // The words can say what a click on the map does, so they must count from the moment that the player sees them.
+                if (setup.Read(choice))
+                {
+                    Changed?.Invoke();
+                }
+                return new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts));
+            });
             var inside = Style.Quiet(new MarginContainer());
             inside.AddThemeConstantOverride("margin_left", 8);
             inside.AddThemeConstantOverride("margin_right", 8);
@@ -71,7 +79,7 @@ internal sealed partial class SetupRow : HBoxContainer
         AddChild(ChoiceStrip.Line(_whose, options, width));
     }
 
-    /// <summary>The player chose another option.</summary>
+    /// <summary>The player chose another option, or a click on the map does something else now.</summary>
     public event Action? Changed;
 
     public string Key => _choice.Key;

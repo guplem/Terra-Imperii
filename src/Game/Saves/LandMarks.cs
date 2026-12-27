@@ -11,12 +11,12 @@ using Terra.Sim.Terrain;
 namespace Terra.Game.Saves;
 
 /// <summary>
-/// The marks of the cities on the large map of a new game, and the numbers of the places for a neighbor.
+/// The mark of the player on the large map of a new game, and the numbers of the places for the neighbors.
 /// <see cref="MapMarks"/> knows what is a secret, so nothing here asks where a neighbor lives.
 /// </summary>
 internal sealed partial class LandMarks : Control
 {
-    // The names of the cities.
+    // The name of the city of the player.
     private const int Letters = 21;
     private const int Outline = 4;
 
@@ -26,7 +26,7 @@ internal sealed partial class LandMarks : Control
 
     // The flag on the mark: the top of its pole over the foot, and its cloth. It is a little larger than the drawn one.
     private const float PoleTop = 35;
-    private static readonly Vector2 Cloth = new(18, 11);
+    private static readonly Vector2 Cloth = new((float)PlaceNumber.FlagWide, (float)PlaceNumber.FlagHigh);
 
     private readonly Dictionary<(Color Color, MapStyle Style), Texture2D?> _markPictures = [];
     private readonly StoneButton[] _numbers;
@@ -65,7 +65,7 @@ internal sealed partial class LandMarks : Control
     /// <summary>How the people of the first city draw a map.</summary>
     public MapStyle Hand { get; set; }
 
-    /// <summary>The neighbor that goes to a number after a click. Its own number is gold.</summary>
+    /// <summary>The neighbor that goes to a number after a click. Its number is gold.</summary>
     public int? Mover { get; set; }
 
     /// <summary>What a click on a number does, in one sentence.</summary>
@@ -74,14 +74,14 @@ internal sealed partial class LandMarks : Control
     /// <summary>The player clicked on the number of a place.</summary>
     public event Action<int>? PlaceChosen;
 
-    /// <summary>The pictures of all marks are ready. The marks and the names wait for each other.</summary>
-    public bool IsReady(int neighbors) => MarkOf(Mine) is not null && Enumerable.Range(0, neighbors).All(other => MarkOf(new(CityFlag.Of(other).Cloth)) is not null);
+    /// <summary>The picture of the mark is ready. The mark and the numbers wait for it.</summary>
+    public bool IsReady => MarkOf(Mine) is not null;
 
     /// <summary>Takes the choices of this moment.</summary>
     public void Arrange()
     {
         var side = Size.X;
-        _now = _land() is { } land && side > 0 ? MapMarks.Of(land, _wish(), side, WidthOf, _texts["setup.people"], _texts["setup.neighbor"]) : null;
+        _now = _land() is { } land && side > 0 ? MapMarks.Of(land, _wish(), side, WidthOf(_texts["setup.people"])) : null;
         foreach (var (at, button) in _numbers.Index())
         {
             var number = _now?.Numbers.ElementAtOrDefault(at) ?? default;
@@ -102,37 +102,57 @@ internal sealed partial class LandMarks : Control
         }
         var side = Size.X;
         var paper = new Color(LandDrawing.PaperOf(Hand));
-        var shown = now.Cities.Select(city => (City: city, Flag: city.Neighbor is { } neighbor ? CityFlag.Of(neighbor) : CityFlag.Ours(Mine.ToHtml(false)))).ToArray();
-        foreach (var (city, flag) in shown.Where(item => item.City.At.IsBeside))
+        Vector2 On(Spot spot) => new((float)(spot.East * side), (float)(spot.South * side));
+        foreach (var number in now.Numbers)
         {
-            DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), city.At, new(flag.Cloth), paper);
+            var (from, to) = (On(number.Spot), new Vector2((float)number.X, (float)number.Y));
+            if (from.DistanceTo(to) > PlaceNumber.Radius)
+            {
+                DrawWay(from, to, number.Neighbor is { } who ? new(CityFlag.Of(who).Cloth) : paper, paper);
+            }
+        }
+        if (now.Mine.IsBeside)
+        {
+            // The mark comes later, so it covers the end of the line.
+            DrawWay(On(now.Home), new((float)now.Mine.X, (float)(now.Mine.Mark.Top + now.Mine.Mark.Bottom) / 2), Mine, paper);
         }
         foreach (var number in now.Numbers)
         {
-            DrawCircle(new((float)number.X, (float)number.Y), (float)PlaceNumber.Radius, paper, true, -1, true);
+            DrawNumber(number, number.Neighbor is { } who ? CityFlag.Of(who) : null, paper);
         }
-        foreach (var (city, flag) in shown)
+        if (MarkOf(Mine) is { } mark)
         {
-            if (MarkOf(new(flag.Cloth)) is not { } mark)
-            {
-                continue;
-            }
-            var place = city.At;
+            var (place, name) = (now.Mine, _texts["setup.people"]);
             DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
-            // The figure of the flag too, because the color alone does not tell the neighbors apart for everybody.
-            FlagSign.DrawCloth(this, new((float)place.X, (float)place.Y - PoleTop), Cloth, flag, 1.2f, Style.Ink);
+            FlagSign.DrawCloth(this, new((float)place.X, (float)place.Y - PoleTop), Cloth, CityFlag.Ours(Mine.ToHtml(false)), 1.2f, Style.Ink);
             var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
-            DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
-            DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
+            DrawStringOutline(Style.Title, at, name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
+            DrawString(Style.Title, at, name, HorizontalAlignment.Left, -1, Letters, Style.Ink);
         }
     }
 
-    // A dot on the true place, and a fine line from there to the mark.
-    private void DrawWay(Vector2 from, MarkPlace place, Color color, Color paper)
+    // The ground below the button of a number. The figure of the flag counts too, because the color alone does not tell the
+    // neighbors apart for everybody.
+    private void DrawNumber(PlaceNumber number, CityFlag? flag, Color paper)
     {
-        // The mark comes later, so it covers the end of the line.
-        var to = new Vector2((float)place.X, (float)(place.Mark.Top + place.Mark.Bottom) / 2);
-        var dot = (float)MarkPlaces.Dot;
+        var at = new Vector2((float)number.X, (float)number.Y);
+        const float radius = (float)PlaceNumber.Radius;
+        if (flag is not null)
+        {
+            const float ring = radius + (float)PlaceNumber.Ring;
+            var top = at + new Vector2((float)number.Flag.X, (float)number.Flag.Y);
+            DrawLine(top, new(top.X, at.Y + (number.HasFlagBeside ? radius : 0)), Style.Ink, 2, true);
+            FlagSign.DrawCloth(this, top, Cloth, flag, 1.2f, Style.Ink);
+            DrawCircle(at, ring, Style.Ink, true, -1, true);
+            DrawCircle(at, ring - 0.8f, new(flag.Cloth), true, -1, true);
+        }
+        DrawCircle(at, radius, paper, true, -1, true);
+    }
+
+    // A dot on the true place, and a fine line from there.
+    private void DrawWay(Vector2 from, Vector2 to, Color color, Color paper)
+    {
+        const float dot = (float)MarkPlaces.Dot;
         DrawLine(from, to, paper, 3.5f, true);
         DrawLine(from, to, Style.Ink, 1.3f, true);
         DrawCircle(from, dot + 1.5f, paper, true, -1, true);
@@ -140,7 +160,7 @@ internal sealed partial class LandMarks : Control
         DrawCircle(from, dot - 1.2f, color, true, -1, true);
     }
 
-    // Null until another thread has drawn it. The marks and the names wait for each other.
+    // Null until another thread has drawn it. The mark and the numbers wait for it.
     private Texture2D? MarkOf(Color color)
     {
         if (!_markPictures.TryGetValue((color, Hand), out var mark))

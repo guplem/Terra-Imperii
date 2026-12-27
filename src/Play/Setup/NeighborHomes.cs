@@ -17,14 +17,21 @@ public sealed partial class GameSetup
     public IReadOnlyList<int?> Seen { get; private set; } = [];
 
     /// <summary>
-    /// The neighbor that goes to a number when the player clicks on it: the last one with a new home, or else the first one
-    /// with a number. It is null when none has a number, and never a secret one.
+    /// The neighbor that goes to a number when the player clicks on it: the last one with a new home or with a row that the
+    /// player read, or else the first one on the map. It is never a secret one, and never one with no room on this land.
     /// </summary>
-    public int? Mover => _move is { Neighbor: var last } && last < NeighborCount && Home(last) != UnknownHome ? last
-        : Enumerable.Range(0, NeighborCount).Where(neighbor => NumberOf(Home(neighbor)) is not null).Select(neighbor => (int?)neighbor).FirstOrDefault();
+    public int? Mover => _last is { } last && IsOnMap(last) ? last
+        : Enumerable.Range(0, NeighborCount).Where(IsOnMap).Select(neighbor => (int?)neighbor).FirstOrDefault();
 
     /// <summary>The page knows the land, and the map shows these neighbors.</summary>
-    public void See(int? room, IReadOnlyList<int?> seen) => (Room, Seen) = (room, seen);
+    /// <param name="room">How many places the land has, or null while nobody knows it.</param>
+    /// <param name="seen">The number of the place of each neighbor, and null for a secret one.</param>
+    /// <param name="land">The land itself. Another one ends the way of the arrows, because its numbers are other places.</param>
+    public void See(int? room, IReadOnlyList<int?> seen, object? land = null)
+    {
+        _move = ReferenceEquals(land, _land) && room == Room ? _move : null;
+        (Room, Seen, _land) = (room, seen, land);
+    }
 
     /// <summary>What the player can choose on this land. While nobody knows the land, it has no numbers.</summary>
     public IReadOnlyList<string> OptionsOf(SetupChoice choice) => choice.Topic != HomeTopic ? choice.Options
@@ -34,7 +41,34 @@ public sealed partial class GameSetup
     public string Now(SetupChoice choice) => this[choice.Key] is var option && OptionsOf(choice).Contains(option) ? option : KnownHome;
 
     /// <summary>The neighbor goes to this number. The one that has it goes to the old place of the first one.</summary>
-    public void Settle(int neighbor, int number) => Settle(neighbor, $"{number}");
+    public void Settle(int neighbor, int number)
+    {
+        // This is one whole step, and not the way of the arrows over many numbers.
+        _move = null;
+        Settle(neighbor, $"{number}");
+        _move = null;
+    }
+
+    /// <summary>The player clicked on a number of the map.</summary>
+    public void MoveTo(int number)
+    {
+        if (Mover is { } mover && Seen.ElementAtOrDefault(mover) != number)
+        {
+            Settle(mover, number);
+        }
+    }
+
+    /// <summary>The player reads the words of a row. When it is the location of a neighbor, a click on the map moves this neighbor from now on.</summary>
+    /// <returns>Another neighbor moves now.</returns>
+    public bool Read(SetupChoice choice)
+    {
+        if (choice is not { Topic: HomeTopic, Neighbor: { } neighbor } || !IsOnMap(neighbor) || Mover == neighbor)
+        {
+            return false;
+        }
+        _last = neighbor;
+        return true;
+    }
 
     /// <summary>What a click on a number of the map does.</summary>
     /// <param name="number">The number of the place.</param>
@@ -46,7 +80,9 @@ public sealed partial class GameSetup
         }
         string Name(int neighbor) => NeighborCount == 1 ? texts["setup.neighbor-called-only"] : texts["setup.neighbor-called", neighbor + 1];
         var there = Seen.ToList().IndexOf(number);
-        var words = there == mover ? texts["setup.home.here", Name(mover)] : there < 0 ? texts["setup.home.moves", Name(mover)] : texts["setup.home.change", Name(mover), Name(there)];
+        var words = there == mover ? texts["setup.home.here", Name(mover)]
+            : there < 0 ? texts["setup.home.moves", Name(mover)]
+            : texts[NumberOf(Home(there)) == number ? "setup.home.swap" : "setup.home.push", Name(mover), Name(there)];
         return $"{char.ToUpper(words[0], CultureInfo.InvariantCulture)}{words[1..]}";
     }
 
@@ -63,9 +99,9 @@ public sealed partial class GameSetup
         var other = NumberOf(option) is null ? -1 : Array.FindIndex(move.Before, home => home == option);
         if (other >= 0 && other != neighbor && other < NeighborCount)
         {
-            this[HomeOf(other)] = NumberOf(move.Before[neighbor]) is null ? FreeFor(other, neighbor, move) : move.Before[neighbor];
+            this[HomeOf(other)] = NumberOf(move.Before[neighbor]) is { } old && old <= (Room ?? old) ? $"{old}" : FreeFor(other, neighbor, move);
         }
-        _move = move with { After = Homes() };
+        (_move, _last) = (move with { After = Homes() }, neighbor);
     }
 
     // The old place of the one that comes, when the map shows it. The place of a secret one would tell the secret, so then it is
@@ -79,6 +115,8 @@ public sealed partial class GameSetup
         var taken = Homes().Where((_, at) => at != other && at < NeighborCount).Select(NumberOf).Concat(move.Seen).ToArray();
         return Enumerable.Range(1, Room ?? 0).Where(number => !taken.Contains(number)).Select(number => $"{number}").FirstOrDefault(KnownHome);
     }
+
+    private bool IsOnMap(int neighbor) => neighbor < Math.Min(NeighborCount, Room ?? NeighborCount) && Home(neighbor) != UnknownHome;
 
     private string[] Homes() => [.. Enumerable.Range(0, GameChoices.MostNeighbors).Select(neighbor => this[HomeOf(neighbor)])];
 

@@ -19,8 +19,8 @@ public readonly record struct Box(double Left, double Top, double Right, double 
 public readonly record struct MarkPlace(double X, double Y, bool IsBeside, Box Mark, Box Name);
 
 /// <summary>
-/// Finds a place for the mark and the name of each city on the map of a new game. They hide no river, no stone, no other city, no
-/// other name and no true place.
+/// Finds a place for the mark and the name of a city on the map of a new game. They hide no river, no sign, no true place and
+/// nobody else.
 /// </summary>
 public static class MarkPlaces
 {
@@ -49,33 +49,27 @@ public static class MarkPlaces
     private const double OtherSide = 4;
     private const double Beside = 6;
 
-    /// <summary>The places, in the order of the cities. The first ones choose first.</summary>
-    /// <param name="cities">The true place of each city, and the width of its name.</param>
+    /// <summary>The best place for one city.</summary>
+    /// <param name="city">Its true place, and the width of its name.</param>
+    /// <param name="others">What else the mark may not cover, such as the numbers.</param>
     /// <param name="side">The side of the map.</param>
     /// <param name="room">What a mark may cover.</param>
-    /// <param name="around">How much room each true place needs to all sides.</param>
-    public static IReadOnlyList<MarkPlace> Of(IReadOnlyList<(double X, double Y, double Width)> cities, double side, MapRoom room, double around = Dot)
+    public static MarkPlace Of((double X, double Y, double Width) city, IReadOnlyList<Box> others, double side, MapRoom room)
     {
-        Box[] dots = [.. cities.Select(city => new Box(city.X - around - 1, city.Y - around - 1, city.X + around + 1, city.Y + around + 1))];
-        List<MarkPlace> places = [];
-        foreach (var (at, city) in cities.Index())
+        var dot = new Box(city.X - Dot - 1, city.Y - Dot - 1, city.X + Dot + 1, city.Y + Dot + 1);
+        double Cost(MarkPlace place)
         {
-            double Cost(MarkPlace place)
-            {
-                var (mark, name) = (place.Mark, place.Name);
-                var covered = dots.Where((_, i) => i != at || place.IsBeside).Count(dot => dot.Meets(mark) || dot.Meets(name))
-                    + places.Count(other => other.Mark.Meets(mark) || other.Mark.Meets(name) || other.Name.Meets(mark) || other.Name.Meets(name));
-                var (onMark, onName) = (In(room, mark, side), In(room, name, side));
-                return (covered * Covered) + (mark.IsInside(0, side) && name.IsInside(0, side) ? 0 : Covered)
-                    + (mark.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) && name.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) ? 0 : OffTheLand)
-                    + (onMark.Kept + onName.Kept is var kept and > 0 ? OnKept * (1 + kept) : 0) + (MarkOnSea * onMark.Sea) + (NameOnSea * onName.Sea)
-                    + (place.IsBeside ? Beside : 0) + Math.Sqrt(Math.Pow(place.X - city.X, 2) + Math.Pow(place.Y - city.Y, 2));
-            }
-            places.Add(Feet(city.X, city.Y)
-                .SelectMany(foot => Names(foot.X, foot.Y, city.Width).Select((name, i) => (Place: new MarkPlace(foot.X, foot.Y, foot.IsBeside, MarkAt(foot.X, foot.Y), name), More: i == 0 ? 0 : OtherSide)))
-                .MinBy(each => Cost(each.Place) + each.More).Place);
+            var (mark, name) = (place.Mark, place.Name);
+            var covered = (place.IsBeside ? others.Append(dot) : others).Count(other => other.Meets(mark) || other.Meets(name));
+            var (onMark, onName) = (In(room, mark, side), In(room, name, side));
+            return (covered * Covered) + (mark.IsInside(0, side) && name.IsInside(0, side) ? 0 : Covered)
+                + (mark.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) && name.IsInside(LandDrawing.Rim * side, (1 - LandDrawing.Rim) * side) ? 0 : OffTheLand)
+                + (onMark.Kept + onName.Kept is var kept and > 0 ? OnKept * (1 + kept) : 0) + (MarkOnSea * onMark.Sea) + (NameOnSea * onName.Sea)
+                + (place.IsBeside ? Beside : 0) + Math.Sqrt(Math.Pow(place.X - city.X, 2) + Math.Pow(place.Y - city.Y, 2));
         }
-        return places;
+        return Feet(city.X, city.Y)
+            .SelectMany(foot => Names(foot.X, foot.Y, city.Width).Select((name, i) => (Place: new MarkPlace(foot.X, foot.Y, foot.IsBeside, MarkAt(foot.X, foot.Y), name), More: i == 0 ? 0 : OtherSide)))
+            .MinBy(each => Cost(each.Place) + each.More).Place;
     }
 
     private static (double Kept, double Sea) In(MapRoom room, Box box, double side) => room.In(box.Left / side, box.Top / side, box.Right / side, box.Bottom / side);

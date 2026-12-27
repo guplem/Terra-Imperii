@@ -3,68 +3,72 @@ using Terra.Sim.Terrain;
 
 namespace Terra.Play.Setup;
 
-/// <summary>A city on the map of a new game.</summary>
-/// <param name="Neighbor">Which neighbor it is, or null for the city of the player.</param>
-/// <param name="Spot">Where it really begins.</param>
-/// <param name="At">The room of its mark and its name.</param>
-/// <param name="Name">The word below the mark. With several neighbors, the flags say who they are.</param>
-public sealed record MapCity(int? Neighbor, Spot Spot, MarkPlace At, string Name);
-
 /// <summary>The number of a place where a neighbor can live.</summary>
 /// <param name="Place">The number, from 1.</param>
 /// <param name="Neighbor">The neighbor that the map shows there, or null. A secret neighbor is never here.</param>
+/// <param name="Spot">Where the city really begins.</param>
 /// <param name="X">The middle of its round sign.</param>
 /// <param name="Y">The middle of its round sign.</param>
-public readonly record struct PlaceNumber(int Place, int? Neighbor, double X, double Y)
+/// <param name="HasFlagBeside">Its flag stands at the right of the number, because there is no room above it.</param>
+public readonly record struct PlaceNumber(int Place, int? Neighbor, Spot Spot, double X, double Y, bool HasFlagBeside)
 {
-    /// <summary>The half of the width of the sign.</summary>
+    /// <summary>The half of the width of the number.</summary>
     public const double Radius = 12;
 
-    /// <summary>The room of the sign.</summary>
-    public Box Box => new(X - Radius, Y - Radius, X + Radius, Y + Radius);
+    /// <summary>The ring in the color of the neighbor, around the number.</summary>
+    public const double Ring = 3;
+
+    /// <summary>The size of the flag.</summary>
+    public const double FlagWide = 18;
+
+    /// <summary>The size of the flag.</summary>
+    public const double FlagHigh = 11;
+
+    // Between the ring and the flag.
+    private const double Gap = 2;
+
+    /// <summary>The upper left corner of the cloth, from the middle of the number.</summary>
+    public (double X, double Y) Flag => HasFlagBeside ? (Radius + Ring, -Radius) : (-7, -Radius - Ring - Gap - FlagHigh);
+
+    /// <summary>The room of the number, its ring and its flag.</summary>
+    public Box Box => BoxAt(X, Y, HasFlagBeside);
+
+    internal static Box BoxAt(double x, double y, bool hasFlagBeside)
+    {
+        const double around = Radius + Ring;
+        return new(x - around, y - around - (hasFlagBeside ? 0 : Gap + FlagHigh), x + around + (hasFlagBeside ? FlagWide : 0), y + around);
+    }
 }
 
 /// <summary>
-/// All that the map of a new game shows of its cities. A secret neighbor is not here, and nothing here depends on it: each
-/// place has its room for a mark, whoever lives there.
+/// All that the map of a new game shows of its cities. A secret neighbor is not here, and nothing here depends on it. With
+/// only secret ones, nothing depends on their places. Each place has the same room, whoever lives there.
 /// </summary>
-public sealed record MapMarks(IReadOnlyList<MapCity> Cities, IReadOnlyList<PlaceNumber> Numbers)
+/// <param name="Home">Where the city of the player really begins.</param>
+/// <param name="Mine">The room of its mark and its name.</param>
+/// <param name="Numbers">The places for the neighbors. There are none until the map shows a neighbor.</param>
+public sealed record MapMarks(Spot Home, MarkPlace Mine, IReadOnlyList<PlaceNumber> Numbers)
 {
     /// <param name="land">The land of these choices.</param>
     /// <param name="choices">What the player chose.</param>
     /// <param name="side">The side of the map.</param>
-    /// <param name="widthOf">The width of a name.</param>
-    /// <param name="you">The name of the city of the player.</param>
-    /// <param name="neighbor">The name of the only neighbor.</param>
-    public static MapMarks Of(LandPreview land, GameChoices choices, double side, Func<string, double> widthOf, string you, string neighbor)
+    /// <param name="width">The width of the name of the city of the player.</param>
+    public static MapMarks Of(LandPreview land, GameChoices choices, double side, double width)
     {
-        var seats = land.SeatsOf(choices.Neighbors);
-        var hasNumbers = seats.Zip(choices.Neighbors).Any(item => item.Second.Place == item.First);
-        var name = choices.Neighbors.Count == 1 ? neighbor : "";
-        var width = name.Length == 0 ? 0 : widthOf(name);
+        (double X, double Y) On(Spot spot) => (spot.East * side, spot.South * side);
+        var room = land.Drawing.Room.For(KnownPaper.Of(choices.Vision, land.Mine));
+        var home = On(land.Mine);
+        var seen = land.SeenOf(choices.Neighbors).ToList();
 
-        // The mark of the player also leaves room for the neighbors that are not there, so it never moves when one comes.
-        var rooms = MarkPlaces.Of(
-            [(land.Mine.East * side, land.Mine.South * side, widthOf(you)), .. land.Neighbors.Select(spot => (spot.East * side, spot.South * side, width))],
-            side,
-            land.Drawing.Room.For(KnownPaper.Of(choices.Vision, land.Mine)),
-            PlaceNumber.Radius);
-        List<MapCity> cities = [new(null, land.Mine, rooms[0], you)];
-        List<PlaceNumber> numbers = [];
-        foreach (var (at, spot) in land.Neighbors.Index())
-        {
-            var who = seats.ToList().IndexOf(at + 1);
-            int? seen = who >= 0 && !choices.Neighbors[who].IsSecret ? who : null;
-            var room = rooms[at + 1];
-            if (seen is not null)
-            {
-                cities.Add(new(seen, spot, room, hasNumbers ? "" : name));
-            }
+        // A mark that makes room for the places would tell where they are.
+        (double X, double Y)[] spots = seen.TrueForAll(seat => seat is null) ? [] : [.. land.Neighbors.Select(On)];
+        var mine = MarkPlaces.Of((home.X, home.Y, width), [.. spots.Select(spot => PlaceNumber.BoxAt(spot.X, spot.Y, false))], side, room);
+        const double dot = MarkPlaces.Dot + 1;
 
-            // The mark stands on the true place, and then the number takes the room of the name.
-            var isBelow = seen is not null && !room.IsBeside;
-            numbers.Add(new(at + 1, seen, isBelow ? (room.Name.Left + room.Name.Right) / 2 : spot.East * side, isBelow ? (room.Name.Top + room.Name.Bottom) / 2 : spot.South * side));
-        }
-        return new([.. cities.OrderBy(city => city.Neighbor ?? -1)], hasNumbers ? numbers : []);
+        // An empty paper hides the ship and the rose, so there nothing may make room for them.
+        IEnumerable<Box> signs = choices.Vision.IsMapKnown ? land.Drawing.Signs : [];
+        Box[] whole = [.. signs.Concat(land.Drawing.RegionPlace is { } region ? [region] : []).Select(box => new Box(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side))];
+        var places = NumberPlaces.Of(spots, [mine.Mark, mine.Name, new(home.X - dot, home.Y - dot, home.X + dot, home.Y + dot), .. whole], side, room);
+        return new(land.Mine, mine, [.. places.Select((place, at) => new PlaceNumber(at + 1, seen.IndexOf(at + 1) is var who and >= 0 ? who : null, land.Neighbors[at], place.X, place.Y, place.HasFlagBeside))]);
     }
 }
