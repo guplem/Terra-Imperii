@@ -286,7 +286,7 @@ To add a choice:
 
 A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
-**Where a neighbor lives:** `NeighborSite` finds the places of a land in a fixed order, and `NeighborSeats` gives each neighbor one of them. The game and the page both ask it. The seats go first to the chosen numbers, then to the known neighbors and then to the secret ones, so a secret one never moves something that the player sees. `Play/Setup/MapMarks.cs` has all that the map shows of the cities. Show a place in no other way, because a test proves there that a secret leaves no trace.
+**Where a neighbor lives:** `NeighborSite` finds the places of a land in a fixed order, and `NeighborSeats` gives each neighbor one of them. The game and the page both ask it. The seats go first to the chosen numbers, then to the known neighbors and then to the secret ones, so a secret one never moves something that the player sees. `Play/Setup/MapMarks.cs` has all that the map shows of the cities. `MarkPlaces` finds the room for the mark of the player, and `NumberPlaces` for the numbers. Show a place in no other way, because a test proves there that a secret leaves no trace.
 
 ## Add a map of a real place
 
