@@ -80,6 +80,9 @@ for (const issue of list) {
     if (await take(issue)) {
       console.log(`You have issue ${issue.number}: ${issue.title}`);
       console.log(`Read it: gh api repos/guplem/Terra-Imperii/issues/${issue.number} --jq .body`);
+      console.log(
+        `Read its comments: gh api "repos/guplem/Terra-Imperii/issues/${issue.number}/comments?per_page=100"`,
+      );
       if (now === "quiet")
         console.log("Another agent began it. Look for its branch or PR, and go on from there.");
       process.exit(0);
