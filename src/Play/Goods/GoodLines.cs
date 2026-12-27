@@ -54,9 +54,9 @@ public static class GoodLines
         var still = left();
         return new GoodLine(texts["card.Build"], [])
         {
-            Work = $"{WorkWords.Site(texts, work.Done, still)}{(still is null ? "" : $", {WorkWords.Builders(texts)}")}",
+            Work = WorkWords.Site(texts, work.Done, still),
             WorkMore = string.Join('\n', new[] { ("work.done", work.Done), ("work.left", still) }.Where(part => part.Item2 is { Total: > 0 }).Select(part => $"{texts[part.Item1]}: {WorkWords.Parts(texts, part.Item2)}")),
-        }.With(CoinWords.Site(world, texts, building, still));
+        };
     }
 
     /// <summary>What one piece of work makes from what, or null when the building makes nothing.</summary>

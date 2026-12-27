@@ -29,6 +29,9 @@ public sealed record LandCharacter(Tint Lush, Tint Meadow, Tint Dry, Tint Earth,
         // Thin soil over pale marble.
         ["athens"] = New with { Lush = new(110, 136, 66), Meadow = new(151, 159, 90), Dry = new(178, 167, 102), Earth = new(174, 147, 98), Rock = new(196, 186, 168), Thirst = 1.5f, Stony = 1.5f },
 
+        // Pines on the hills, brown earth from old granite, and the golden sandstone of Montjuïc.
+        ["barcelona"] = New with { Lush = new(94, 130, 62), Meadow = new(144, 156, 78), Dry = new(177, 161, 94), Earth = new(163, 125, 83), Rock = new(186, 162, 130), Thirst = 1.15f, Stony = 1.1f },
+
         // Wide fields of grain on red earth.
         ["carthage"] = New with { Lush = new(108, 138, 64), Meadow = new(155, 161, 76), Dry = new(186, 165, 90), Earth = new(170, 127, 79), Thirst = 1.3f, Stony = 0.8f },
 

@@ -45,6 +45,10 @@ public static class BuildingWords
         return texts.Has(learned) ? texts[learned + end] : texts.In(builders)[$"building.{type}"];
     }
 
+    /// <summary>What stands behind the name of a building that is not ready, such as "(being built)", or nothing.</summary>
+    public static string Unready(World world, Texts texts, Entity place) =>
+        world.Has<Site>(place) ? texts["name.site"] : world.Has<Demolition>(place) ? texts["name.demolition"] : "";
+
     /// <summary>The state of this moment, in one short sentence.</summary>
     public static string State(World world, Texts texts, int id) => StateOf(world, texts, id).In(texts);
 

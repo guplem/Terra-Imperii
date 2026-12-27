@@ -3,20 +3,17 @@
 click menu.new
 wait 1
 expect option:neighbors=1
-# The list moves to the new card, and "+" with it.
+# The list moves to each new card, so its people stand below the mouse.
 click menu.neighbors.add
-wait 0.3
-click menu.neighbors.add
-expect option:neighbors=3
-# The list follows the last card, so the first one is above it.
-wait 0.3
-wheel 40
-wait 0.3
-click menu.setup.neighbor.Rome
+wait 0.5
 click menu.setup.neighbor2.Rome
-wheel -40
-wait 0.3
+click menu.neighbors.add
+wait 0.5
 click menu.setup.neighbor3.Egypt
+expect option:neighbors=3
+wheel 40
+wait 0.5
+click menu.setup.neighbor.Rome
 expect option:neighbor=Rome
 expect option:neighbor2=Rome
 expect option:neighbor3=Egypt

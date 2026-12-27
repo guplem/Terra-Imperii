@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Setup;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
@@ -45,6 +46,23 @@ public sealed class LandDrawingTests
             return (pixels.Count(pixel => pixel.Red > pixel.Green + 60), pixels.Length);
         }
         Assert.True(Sign(Good.Clay).Red > Sign(Good.Stone).Red + 9, $"{Sign(Good.Clay)} {Sign(Good.Stone)}");
+    }
+
+    // The hill of a quarry, such as Montjuïc, tells the player where he is. So its stones do not take its place on the map.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_hill_that_stands_alone_rises_behind_its_quarry(bool isSmall)
+    {
+        int BrownAbove(int high)
+        {
+            var world = TestLand.Of((_, _) => Ground.Grass, (x, y) => 5 + (int)(high * Math.Max(0, 1 - (Math.Sqrt(Math.Pow(x - 0.52, 2) + Math.Pow(y - 0.49, 2)) / 0.05))), hasZones: true);
+            world.Set(world.Create(), new Deposit(1, Good.Stone, 100, 100, new Cell(48, 48).Center));
+            var drawing = new LandDrawing(world);
+            var picture = isSmall ? drawing.Small(MapStyle.Atlas, Side) : drawing.Large(MapStyle.Atlas, Side);
+            return Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(1, 20).Select(y => At(picture, 0.5 + (x * 0.005), 0.49 - (y * 0.005)))).Count(pixel => pixel.Red > pixel.Blue + 90);
+        }
+        Assert.True(BrownAbove(40) > BrownAbove(0) + 5, $"{BrownAbove(40)} {BrownAbove(0)}");
     }
 
     [Fact]
@@ -164,10 +182,15 @@ public sealed class LandDrawingTests
     }
 
     [Fact]
-    public void A_mark_knows_the_sea_the_rivers_and_the_stone()
+    public void A_mark_knows_the_sea_its_signs_the_rivers_and_the_stone()
     {
-        var room = new LandDrawing(TestLand.Of((x, y) => x < 0.3 ? Ground.Sea : Math.Abs(y - 0.5) < 0.02 ? Ground.River : x > 0.7 && x < 0.8 && y > 0.8 && y < 0.9 ? Ground.Stone : Ground.Grass)).Room;
-        Assert.Equal((0, 1), room.In(0.1, 0.1, 0.2, 0.2));
+        var drawing = new LandDrawing(TestLand.Of((x, y) => x < 0.3 ? Ground.Sea : Math.Abs(y - 0.5) < 0.02 ? Ground.River : x > 0.7 && x < 0.8 && y > 0.8 && y < 0.9 ? Ground.Stone : Ground.Grass));
+        var room = drawing.Room;
+
+        // Up and down the sea, each place is bare water or has a part of the ship or the rose.
+        Box[] seas = [.. Enumerable.Range(2, 16).Select(at => new Box(0.14, at * 0.05, 0.16, (at * 0.05) + 0.02))];
+        Assert.All(seas, sea => Assert.Equal(drawing.Signs.Any(sign => sign.Meets(new(sea.Left - 0.01, sea.Top - 0.01, sea.Right + 0.01, sea.Bottom + 0.01))), room.In(sea.Left, sea.Top, sea.Right, sea.Bottom) != (0, 1)));
+        Assert.Contains(seas, sea => room.In(sea.Left, sea.Top, sea.Right, sea.Bottom) == (0, 1));
         Assert.Equal((0, 0), room.In(0.6, 0.1, 0.8, 0.3));
         Assert.True(room.In(0.6, 0.45, 0.7, 0.55).Kept > 0.1);
         Assert.True(room.In(0.68, 0.76, 0.76, 0.84).Kept > 0.3);

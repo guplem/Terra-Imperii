@@ -1,5 +1,7 @@
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Orders;
 
 namespace Terra.Game.Play;
 
@@ -11,6 +13,19 @@ internal sealed partial class PlayState
 
     /// <summary>The trees around a camp.</summary>
     public WoodAnswers Wood { get; } = new();
+
+    /// <summary>The nearest free person comes to work at this place.</summary>
+    public void Call(Entity place)
+    {
+        _called.RemoveAll(call => world.Now > call.At + ShowsSoon);
+        var response = SmartClick.Call(place, [.. clock.Waiting, .. _called.Select(call => call.Order)]);
+        _called.AddRange(response.Orders.Select(order => (world.Now, order)));
+        Answer(response, PlaceOf(place.Id));
+    }
+
+    // The picture shows an order a moment after the click. A fast second click must not mean the same person.
+    private const int ShowsSoon = 5; // ticks
+    private readonly List<(long At, Order Order)> _called = [];
 
     /// <summary>What a type of building would do with the selection.</summary>
     public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);

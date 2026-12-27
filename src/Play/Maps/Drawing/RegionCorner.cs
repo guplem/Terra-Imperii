@@ -42,7 +42,7 @@ public static class RegionCorner
 
     internal static Box Of(LandChart chart, IReadOnlyList<Box> signs, double wide, double high)
     {
-        var (frame, room) = (new MapFrame(1, false), new MapRoom(chart));
+        var (frame, room) = (new MapFrame(1, false), new MapRoom(chart, []));
         Box[] taken = [.. signs, .. chart.Cities.Select(frame.On).Select(at => new Box(at.X - City, at.Y - City, at.X + City, at.Y + City))];
         double Cost(Box box) => Land(chart, frame, box)
             + (room.In(box.Left, box.Top, box.Right, box.Bottom).Kept is var kept and > 0 ? Covered * (1 + kept) : 0)

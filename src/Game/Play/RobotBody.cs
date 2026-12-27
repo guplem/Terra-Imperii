@@ -3,6 +3,7 @@ using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Camera;
 using Terra.Game.Interface;
+using Terra.Game.Saves;
 using Terra.Play.Cities;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -228,6 +229,9 @@ internal sealed partial class Robot
     private static Vector2 Pair(string text) => text.Split(',') is [var x, var y] ? new(Number(x), Number(y)) : throw new FormatException($"\"{text}\" is not a place.");
 
     // What the led body can do now, so a failed game tells its reason.
+    // On a page, a wrong step of the keys is easy to find with this.
+    private string Keyboard() => GetViewport().GuiGetFocusOwner() is { } holder ? $"The keyboard is on {MenuLayer.RobotName(holder)}." : "";
+
     private string Offers() =>
         play.Mode != Mode.Leading ? "" : $"The body at {direct.Place} can {string.Join(", ", direct.Hand.Choices.Select(choice => choice.Act))}. \"{direct.Hand.Why}\"";
 
@@ -238,7 +242,7 @@ internal sealed partial class Robot
     {
         if (!IsTrue(what))
         {
-            throw new InvalidOperationException($"\"{what}\" is not true. Tick {play.World.Now}{(play.Clock.IsPaused ? " in a pause" : "")}, mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}");
+            throw new InvalidOperationException($"\"{what}\" is not true. Tick {play.World.Now}{(play.Clock.IsPaused ? " in a pause" : "")}, mode {play.Mode}, selected {play.Selection.Items.Count}{Selected()}. {Offers()}{Keyboard()}");
         }
     }
 

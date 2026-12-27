@@ -7,11 +7,17 @@ expect chosen:new
 key Down
 expect chosen:latium
 
-# From the lands to the skill of the first neighbor, one step more, and then two more neighbors.
+# From the lands to the skill of the first neighbor and one step more. The arrows change its location, and then two more come.
 key Right
 key Right
 key Enter
 expect option:neighbor-skill=Hard
+key Down
+expect keyboard:menu.setup.neighbor-home
+key Right
+expect option:neighbor-home=known
+key Left
+expect option:neighbor-home=unknown
 key Down
 key Enter
 key Enter
@@ -20,12 +26,18 @@ wait 0.3
 
 # The third neighbor plans well too. Then the second one goes, so the third one moves up.
 key Up
-key Right
+expect keyboard:menu.setup.neighbor3-home
+key Up
 key Right
 key Enter
+expect option:neighbor3-skill=Hard
 wait 0.3
 key Up
 key Up
+expect keyboard:menu.setup.neighbor2-home
+key Up
+key Up
+expect keyboard:menu.neighbor2.more
 key Right
 key Enter
 expect option:neighbors=2
@@ -36,6 +48,7 @@ wait 0.3
 key Left
 expect keyboard:menu.neighbor2.more
 key Enter
+key Down
 key Down
 key Down
 expect keyboard:menu.setup.neighbor2-trait

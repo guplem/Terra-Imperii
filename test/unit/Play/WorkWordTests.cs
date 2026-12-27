@@ -108,8 +108,7 @@ public sealed class WorkWordTests
         World.Set(site, new SiteWork(CostEstimate.Nothing, Cost(1_000, 0, 1_000)));
         Assert.StartsWith("To build: about ", Line()!.Name, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 1_000)));
-        Assert.StartsWith("4 h done, about ", Line()!.Work, StringComparison.Ordinal);
-        Assert.EndsWith(" to go, up to 4 builders", Line()!.Work, StringComparison.Ordinal);
+        Assert.Matches("^about .* to go$", Line()!.Work);
         Assert.Equal("4 h done. Nobody can walk there", GoodLines.Work(World, English, site, () => null)!.Work);
         Assert.StartsWith("Done: 4 h to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 200)));

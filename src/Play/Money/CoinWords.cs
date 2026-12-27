@@ -101,6 +101,14 @@ public static class CoinWords
         return ($"{Whole(paid)} + {still}", texts["coins.site", Name(world, texts, paid), still]);
     }
 
+    /// <summary>What the city paid for a site, and what it will have paid at the end. It is null when the site costs nothing.</summary>
+    internal static (int Paid, int All)? OfSite(World world, Entity site, CostEstimate? left)
+    {
+        var paid = world.TryGet<SitePay>(site, out var pay) ? pay.Paid : 0;
+        var all = paid + (left is null ? 0 : Cost(world, left, world.Has<FirstSite>(site)));
+        return HasCoins(world) && Whole(all) > 0 ? (Whole(paid), Whole(all)) : null;
+    }
+
     /// <summary>The coins of a price before the click.</summary>
     public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost)
     {

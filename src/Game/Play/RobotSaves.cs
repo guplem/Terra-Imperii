@@ -8,6 +8,7 @@ using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Play.Keys;
+using Terra.Play.Setup;
 using Terra.Sim.Achievements;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -120,6 +121,16 @@ internal sealed partial class Robot
         "scale" => $"{GameChoices.Of(play.World)?.Scale}" == key,
         "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)) || Of<CityCards>().Any(cards => cards.Shows(key)),
+
+        // `on-map:secret,known,3`: what the map of a new game shows of each neighbor. A number is only there when the player chose it.
+        "on-map" => Of<LandMap>().Any(map => map.Room is not null && string.Join(',', map.Seen.Zip(map.Chosen, (seen, chosen) => seen is null ? "secret" : seen == chosen ? $"{seen}" : "known")) == key),
+
+        // `moves:2`: a click on a number of the map moves neighbor 2.
+        "moves" => Of<LandMap>().Any(map => map.Marks.Mover == number - 1),
+
+        // `lives-on:2=3`: the city of neighbor 2 really stands on place 3. `lives-on:1!3`: it stands on another place.
+        "lives-on" => key.Split('=', '!').Select(int.Parse).ToArray() is [var who, var there]
+            && LandPreview.Of(GameChoices.Of(play.World)!).NumberOf(play.World.All<City>().ElementAt(who - 1).Component.Middle) == there != key.Contains('!'),
 
         // `keyboard:menu.neighbors.add`: the part of a menu that has the keyboard. With no name, it is any part.
         "keyboard" => GetViewport().GuiGetFocusOwner() is { } holder && holder.IsVisibleInTree() && (key == "keyboard" || MenuLayer.RobotName(holder) == key),

@@ -69,7 +69,7 @@ A coin must come from somewhere and go somewhere. `CoinTests` counts all of them
 
 `Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
 
-A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the bars of a panel, and `Game/Interface/ShelfList` draws them.
+A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/ShelfList` draws them: bars in a store and for an open good, and counts in a workshop.
 
 ## What the player asks a place for
 
@@ -286,9 +286,11 @@ To add a choice:
 
 A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
+**Where a neighbor lives:** `NeighborSite` finds the places of a land in a fixed order, and `NeighborSeats` gives each neighbor one of them. The game and the page both ask it. The seats go first to the chosen numbers, then to the known neighbors and then to the secret ones, so a secret one never moves something that the player sees. `Play/Setup/MapMarks.cs` has all that the map shows of the cities. `MarkPlaces` finds the room for the mark of the player, and `NumberPlaces` for the numbers. Show a place in no other way, because a test proves there that a secret leaves no trace.
+
 ## Add a map of a real place
 
-1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
+1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the rivers and the hills. Read `art/maps/AGENTS.md`.
 2. `src/Play/Words/en.json` and `es.json`: `place.<name>`, `place.<name>.famous` (one line of 4 to 8 words, at most 45 characters and with no period, that says where it is and why it is famous) and `place.<name>.help`.
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code. The `region` of the recipe gives the place its small map in the corner (`src/Play/Maps/Drawing/RegionDrawing.cs`).
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
