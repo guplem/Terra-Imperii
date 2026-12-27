@@ -52,6 +52,7 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.BrickHouse, "Better: 1 more bed and a better mood than the hut")]
     [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
     [InlineData(BuildingType.Bakery, "Makes: bread | with flour, water and wood")]
+    [InlineData(BuildingType.Temple, "Better: meets the wish of homes 40 m farther away than the shrine")]
     [InlineData(BuildingType.Bakery, "Better: burns 50% less wood than the clay oven")]
     [InlineData(BuildingType.School, "Makes: knowledge | with wood and bread")]
     [InlineData(BuildingType.School, "Work: 1 job")]
@@ -71,7 +72,6 @@ public sealed class BuildingCardTests
     // Both do the same today, so a row that promises something better would be false.
     [Theory]
     [InlineData(BuildingType.Well)]
-    [InlineData(BuildingType.Temple)]
     [InlineData(BuildingType.Hut)]
     public void A_building_that_gives_nothing_more_does_not_say_that_it_is_better(BuildingType type) =>
         Assert.DoesNotContain(BuildingCards.Of(World, English, new(type)).Rows, row => row.Part == CardPart.Better);
