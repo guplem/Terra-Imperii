@@ -29,8 +29,43 @@ public sealed class PeopleMenuTests
         var pages = Enumerable.Range(0, BuildMenu.Pages.Count).Select(page => BuildMenu.PageOf(World, page)).ToArray();
         Assert.Equal(MaizePeople.Kind.Buildings, pages.SelectMany(page => page.Entries).Select(entry => entry.Design.Type).Order());
         Assert.Equal((null, BuildingType.Market), (pages[1].Of('Z')?.Type, pages[2].Of('E')?.Type));
-        var roman = new SmallTown(8).World;
+        var town = new SmallTown(8);
+        town.Deposit(1, 100, Good.Clay);
+        var roman = town.World;
         Assert.Equal(BuildMenu.Pages.Take(3).Select(page => page.Entries), Enumerable.Range(0, 3).Select(page => BuildMenu.PageOf(roman, page).Entries));
+    }
+
+    // The menu shows these in a pale color, with one line about the red ground.
+    [Fact]
+    public void An_oven_waits_for_the_first_clay_and_never_for_stone()
+    {
+        var town = new SmallTown();
+        town.Deposit(1, 100, Good.Clay);
+        var store = town.Building(BuildingType.Store, 10, 10);
+        Good? Lacks(BuildingType type) => BuildMenu.LacksMaterial(town.World, new(type));
+        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.Well)));
+
+        // A trade can bring it too.
+        town.World.Set(store, new Stock(Amounts.Of((Good.Clay, 1))));
+        Assert.Null(Lacks(BuildingType.Oven));
+        town.World.Set(store, Stock.Empty);
+        town.Building(BuildingType.ClayPit, 30, 30);
+        Assert.Null(Lacks(BuildingType.Oven));
+    }
+
+    // The save is older than the clay, and its land stays as it is. So the menu and the goals never send the player to look for it.
+    [Fact]
+    public void A_land_with_no_clay_keeps_the_way_to_bread_of_stone()
+    {
+        var world = new SmallTown().World;
+        BuildingType[] closed = [BuildingType.Oven, BuildingType.Potter, BuildingType.ClayPit];
+        Assert.Empty(BuildMenu.Pages.Index().SelectMany(page => BuildMenu.PageOf(world, page.Index).Entries).Select(entry => entry.Design.Type).Intersect(closed));
+        Assert.Contains(BuildMenu.PageOf(world, BuildMenu.PageWith(BuildingType.Bakery)).Entries, entry => entry.Design.Type == BuildingType.Bakery);
+        var steps = Goals.Steps(world);
+        Assert.Empty(steps.SelectMany(goal => goal.Types).Intersect(closed));
+        Assert.Contains("Bakery", steps.Select(goal => goal.Name));
+        Assert.DoesNotContain("ClayPit", steps.Select(goal => goal.Name));
+        Assert.Equal(BuildingType.Bakery, BuildMenu.First(world, Role.Kitchen));
     }
 
     [Fact]
@@ -68,7 +103,9 @@ public sealed class PeopleMenuTests
     public void The_goals_ask_for_stone_after_the_well_and_then_for_the_place_where_these_people_cook()
     {
         Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "Quarry", "Mill", "Bakery", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(new SmallTown(8).World).Select(goal => goal.Name));
+        var roman = new SmallTown(8);
+        roman.Deposit(1, 100, Good.Clay);
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
         var english = Texts.Load("en");
         Assert.Equal("Your city needs this too: Market (B, twice Tab, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));
@@ -102,7 +139,7 @@ public sealed class PeopleMenuTests
     {
         static string Bread(World world, Texts texts) => AchievementWords.City(world, texts, Branch.Crafts)[1].Text;
         Assert.EndsWith(": farm, market.", Bread(World, Texts.Load("en")), StringComparison.Ordinal);
-        Assert.EndsWith(": campo pequeño, molino, panadería.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
-        Assert.EndsWith(": small field, mill, bakery.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
+        Assert.EndsWith(": campo pequeño, molino, horno de barro.", Bread(new SmallTown(8).World, Texts.Load("es")), StringComparison.Ordinal);
+        Assert.EndsWith(": small field, mill, clay oven.", AchievementWords.All(Profile.Empty, Texts.Load("en"), Branch.Crafts)[1].Text, StringComparison.Ordinal);
     }
 }

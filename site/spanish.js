@@ -175,7 +175,7 @@ window.spanish = {
   "job.text": "Elige quién hace cada trabajo.",
   "job.alt":
     "El panel de un constructor. Tras un clic en el campamento de leñadores, cambia de trabajo y camina hacia allí.",
-  "bread.text": "Trigo, harina y pan: siempre hay alguien detrás.",
+  "bread.text": "Trigo, harina, fuego y pan: siempre hay alguien detrás.",
   "bread.alt":
     "Una mujer siega trigo maduro, alguien saca un saco de harina del molino y un panadero trabaja junto al horno.",
   "wool.text": "Las ovejas dan la lana, y del telar sale la ropa.",

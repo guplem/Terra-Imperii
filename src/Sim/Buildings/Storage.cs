@@ -9,6 +9,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Money;
 using Terra.Sim.Transport;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Buildings;
 
@@ -83,7 +84,7 @@ public static class Storage
         {
             return GoodKinds.Of(good).Crop is null ? kind.OutputLimit : Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
-        return IsOutput(kind, good) ? kind.OutputLimit : (kind.In[good] * Batches) + kind.Fodder[good];
+        return IsOutput(kind, good) ? kind.OutputLimit : (kind.In[good] * Batches) + kind.Fodder[good] + (good == Good.Wood && WorkFire.IsNeeded(kind) ? WorkFire.Logs : 0);
     }
 
     public static int Room(World world, Entity entity, Good good) =>
@@ -123,7 +124,8 @@ public static class Storage
             ? isOwn && world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good)
             : !IsOutput(kind, good) && Limit(world, entity, good) > 0
                 && (!isOwn || world.Get<Stock>(entity).Held[good] < ShelfRules.OwnLeast(world, entity, good))
-                && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good));
+                && (kind.Recipe?.Deed != Deed.Teach || Schools.MayTake(world, entity, good))
+                && !(good == Good.Wood && WorkFire.IsNeeded(kind) && WorkFire.HomesComeFirst(world, Ownership.Of(world, entity)));
     }
 
     /// <summary>
@@ -134,7 +136,10 @@ public static class Storage
     {
         var kind = world.Get<Building>(entity).Kind;
         return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || (IsOnTable(kind, good) && Shops.IsCounter(world, entity)) || IsOutput(kind, good) || IsEmptyHome(world, entity)
-            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))));
+            || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))
+
+            // The logs beside an oven keep a family warm when the city has no others.
+            || (good == Good.Wood && WorkFire.IsNeeded(kind) && WorkFire.HomesNeedIt(world, Ownership.Of(world, entity)))));
     }
 
     /// <summary>The work of the building makes the good.</summary>
@@ -146,10 +151,10 @@ public static class Storage
     /// <summary>The building is open: nobody builds it or takes it down.</summary>
     public static bool IsReady(World world, Entity entity) => !world.Has<Site>(entity) && !world.Has<Demolition>(entity);
 
-    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, wool needs a sheep, and a
-    /// quarry needs stone in the ground.</summary>
+    /// <summary>The goods for one batch are here, and the batch has room. A lesson also needs pupils, wool needs a sheep, a
+    /// quarry needs stone in the ground, and an oven needs a fire.</summary>
     public static bool CanCraft(World world, Entity entity) =>
-        HasGoods(world, entity) && AskRules.Now(world, entity)!.Deed switch
+        HasGoods(world, entity) && !WorkFire.LacksWood(world, entity) && AskRules.Now(world, entity)!.Deed switch
         {
             Deed.Teach => Schools.CanTeach(world, entity),
             Deed.Shear => Flocks.CanShear(world, entity),

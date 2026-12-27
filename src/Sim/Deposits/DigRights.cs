@@ -24,7 +24,7 @@ internal readonly record struct ZoneClaim(Entity Entity, Deposit Deposit, int? R
 
 public static class DigRights
 {
-    /// <summary>In metres. A walk of a quarter of a day is the most that a stone is worth.</summary>
+    /// <summary>In metres. A walk of a quarter of a day is the most that a stone or some clay is worth.</summary>
     private const int Farthest = 280;
 
     /// <summary>

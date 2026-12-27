@@ -97,6 +97,18 @@ public sealed class DigGroundTests
     }
 
     [Fact]
+    public async Task The_search_for_a_clay_pit_looks_for_red_ground_only()
+    {
+        var town = new SmallTown(ground: (c, _) => c < 12 ? Ground.Stone : c > 44 ? Ground.Clay : Ground.Grass, zones: (c, _) => c < 12 ? (1, 90) : c > 44 ? (2, 90) : (0, 0));
+        town.Deposit(1, 100);
+        town.World.Set(town.Deposit(2, 100), new Deposit(2, Good.Clay, 100, 100, SmallTown.At(54, 30)));
+        var ground = new DigGround(town.World, BuildingType.ClayPit);
+        await ground.Look(SmallTown.At(20, 20));
+        Assert.Equal((BuildingType.ClayPit, true), (ground.Nearest?.Type, ground.Nearest?.Column > 40));
+        Assert.Equal(Refusal.NeedsStone, ground.Snap(SmallTown.At(6, 20), 0).Reason);
+    }
+
+    [Fact]
     public async Task A_land_with_no_stone_has_no_place() =>
         Assert.Null(await Nearest(new SmallTown().World, SmallTown.At(20, 20)));
 

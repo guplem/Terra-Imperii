@@ -9,6 +9,9 @@ public enum Ground : byte
     Sand,
     Grass,
     Stone,
+
+    /// <summary>Red and soft.</summary>
+    Clay,
 }
 
 /// <summary>

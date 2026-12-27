@@ -40,6 +40,12 @@ public enum Good : byte
 
     /// <summary>Dry high grass or reeds, for roofs and walls.</summary>
     Straw,
+
+    /// <summary>Soft wet earth for pots, ovens and bricks.</summary>
+    Clay,
+
+    /// <summary>A jar of burned clay with a lid. Food stays good in it.</summary>
+    Pot,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -58,6 +64,9 @@ public enum HomeUse : byte
 
     /// <summary>It burns in the fire, so a home fills up in autumn.</summary>
     Winter,
+
+    /// <summary>A thing for the house. A home takes one and keeps it.</summary>
+    Kept,
 }
 
 /// <summary>What a good is for. The screen joins the goods of a group, and a store can keep more of one group than of another.</summary>
@@ -78,6 +87,9 @@ public enum GoodGroup : byte
     Tools,
 
     Arms,
+
+    /// <summary>It makes a home or a store better, and nobody works with it.</summary>
+    House,
 }
 
 /// <summary>What a soldier does with a good.</summary>
@@ -151,6 +163,9 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
     /// <summary>It comes only for some time in the year. A store takes a little of it, and then people do other work.</summary>
     public bool IsFresh => Home == HomeUse.Fresh;
 
+    /// <summary>In a store, one unit makes room for so many more units of each fresh food.</summary>
+    public int KeepsFresh { get; init; }
+
     /// <summary>People take it from a store and put it on.</summary>
     public bool IsWorn { get; init; }
 }
@@ -204,6 +219,12 @@ public static class GoodKinds
 
         // Straw: a bundle
         new(5, 2, 4, true) { Group = GoodGroup.Building, Price = 3, IsTraded = true },
+
+        // Clay: wet lumps in a basket
+        new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true },
+
+        // Pot
+        new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 12, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3 },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

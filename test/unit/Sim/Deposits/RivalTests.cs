@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
@@ -219,6 +220,23 @@ public sealed class RivalTests
         return (town, city, ours);
     }
 
+    // Clay is good to have, but a city with a place of its own never asks for ours.
+    [Fact]
+    public void A_neighbor_asks_for_our_clay_only_after_it_looked_for_its_own()
+    {
+        var town = new SmallTown(130, (_, r) => r is >= 20 and < 30 ? Ground.Clay : Ground.Grass, zones: (_, r) => r is >= 20 and < 30 ? (1, 60) : (0, 0));
+        var city = town.City(90, 55);
+        var clay = town.Deposit(1, 1_000);
+        town.World.Set(clay, new Deposit(1, Good.Clay, 1_000, 1_000, SmallTown.At(20, 25)));
+        town.Building(BuildingType.Store, 14, 50);
+        town.Building(BuildingType.Store, 88, 50).For(town, city);
+        town.Building(BuildingType.ClayPit, 20, 23);
+        town.Meet(city);
+        Assert.Null(Wish(town, city));
+        town.World.Set(new Entity(city), CityPlan.None with { NoPlace = new([BuildingType.ClayPit]) });
+        Assert.Equal((Purpose.AskToDig, clay.Id), Wish(town, city));
+    }
+
     private static (Purpose Purpose, int Subject)? Wish(SmallTown town, int city) =>
         DigTalks.Choose(town.World, city, Ownership.FirstCity, Relations.Of(town.World, city, Ownership.FirstCity), new());
 
@@ -251,7 +269,7 @@ public sealed class RivalTests
     {
         var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [Civilization.Rome], Materials = Materials.Scarce }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
-        foreach (var (_, zone) in world.All<Deposit>().ToArray())
+        foreach (var (_, zone) in world.All<Deposit>().Where(item => item.Component.Good == Good.Stone).ToArray())
         {
             Construction.Found(world, PlaceIn(world, zone), true);
         }

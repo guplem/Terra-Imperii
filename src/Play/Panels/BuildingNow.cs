@@ -18,7 +18,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnl
     // All other states are no problem: the city has enough, or the season is not the right one.
     private static readonly HashSet<string> Waits =
     [
-        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "store-full", "site-waits",
+        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "no-fire", "store-full", "site-waits",
     ];
 
     public static BuildingNow Of(World world, Texts texts, int id)
@@ -77,6 +77,10 @@ public sealed record BuildingNow(string Words, Level Level, int Helper, IReadOnl
         if (state == "output-full")
         {
             return (Nearest(world, place, other => Storage.IsStore(world, other)), Good.None);
+        }
+        if (state == "no-fire")
+        {
+            return (Nearest(world, place, other => Storage.IsReady(world, other) && Storage.IsMade(world, other, Good.Wood)), Good.None);
         }
         if (state != "waits-for" || world.Get<Building>(place).Kind.Recipe is not { } recipe)
         {

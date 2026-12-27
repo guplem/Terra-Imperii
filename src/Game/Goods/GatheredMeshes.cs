@@ -13,6 +13,7 @@ internal static class GatheredMeshes
     private static readonly Color Egg = new("f3ead6");
     private static readonly Color Stone = new("a89f8e");
     private static readonly Color LightStone = new("dad1bd");
+    private static readonly Color RedClay = new("b0573a");
     private static readonly Color Straw = new("e6c67c");
     private static readonly Color OldStraw = new("a9854a");
     private static readonly Color Rope = new("7d4f2b");
@@ -32,6 +33,10 @@ internal static class GatheredMeshes
 
     public static void Stones(Sculpt sculpt) => Heap(13, 0.1f, 2, (at, size, i) =>
         Ball(sculpt, at, new(size * 1.15f, size * 0.8f, size), 0, Stone.Darkened(0.2f), LightStone, 0.22f, i));
+
+    /// <summary>Wet lumps, as the spade cut them.</summary>
+    public static void Clay(Sculpt sculpt) => Heap(9, 0.125f, 3, (at, size, i) =>
+        Ball(sculpt, at, new(size * 1.15f, size * 0.75f, size), 0, RedClay.Darkened(0.25f), RedClay.Lightened(0.14f), 0.16f, i));
 
     /// <summary>A bundle that lies along X, with a rope around its middle.</summary>
     public static void StrawBundle(Sculpt sculpt)
@@ -99,6 +104,18 @@ internal static class GatheredMeshes
         {
             Ball(sculpt, at, new(size, size * 0.8f, size), 1, Stone.Darkened(0.3f), LightStone, 0.12f, seed);
         }
+    }
+
+    /// <summary>For a small button: a heap of red clay with two fresh cuts of the spade.</summary>
+    public static void ClaySign(Sculpt sculpt)
+    {
+        foreach (var (at, size, seed) in ((Vector3, Vector3, int)[])
+            [(new(-0.22f, 0.17f, 0), new(0.33f, 0.2f, 0.3f), 4), (new(0.27f, 0.15f, 0.04f), new(0.28f, 0.18f, 0.27f), 6), (new(0.02f, 0.42f, 0), new(0.3f, 0.2f, 0.27f), 9)])
+        {
+            Ball(sculpt, at, size, 1, RedClay.Darkened(0.35f), RedClay.Lightened(0.22f), 0.09f, seed);
+        }
+        sculpt.Tube(new(-0.32f, 0.2f, 0.27f), new(-0.12f, 0.24f, 0.29f), 0.03f, 0.02f, 5, RedClay.Darkened(0.5f), RedClay.Darkened(0.4f));
+        sculpt.Tube(new(0.16f, 0.17f, 0.29f), new(0.36f, 0.2f, 0.28f), 0.03f, 0.02f, 5, RedClay.Darkened(0.5f), RedClay.Darkened(0.4f));
     }
 
     // Small things in the round opening of the basket, higher in the middle.

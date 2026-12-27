@@ -67,7 +67,7 @@ public sealed class PeopleTests
     public void A_people_uses_only_what_it_can_make_or_spend()
     {
         Assert.All(GoodKinds.All.Where(good => !GoodKinds.IsArm(good)), good => Assert.True(PeopleKinds.Of(Civilization.Rome).Uses(good), $"{good}"));
-        Assert.Equal([Good.Flour, Good.Wool, Good.Clothes, Good.Straw], GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && !MaizePeople.Kind.Uses(good)));
+        Assert.Equal([Good.Flour, Good.Wool, Good.Clothes, Good.Straw, Good.Clay, Good.Pot], GoodKinds.All.Where(good => !GoodKinds.IsArm(good) && !MaizePeople.Kind.Uses(good)));
     }
 
     [Fact]

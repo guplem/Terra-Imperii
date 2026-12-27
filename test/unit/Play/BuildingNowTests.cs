@@ -41,6 +41,9 @@ public sealed class BuildingNowTests
         _town.World.Set(bakery, new Stock(Amounts.Empty));
         Assert.Equal(("Waits for flour", "Waits for flour and water"), (Now(bakery).Words, BuildingNow.Rest(_town.World, English, bakery.Id)));
         _town.World.Set(bakery, new Stock(Amounts.Of((Good.Water, 4), (Good.Flour, 4))));
+        var camp = _town.Building(BuildingType.WoodCamp, 60, 20);
+        Assert.Equal(("No wood for the fire", Level.Low, camp.Id), (Now(bakery).Words, Now(bakery).Level, Now(bakery).Helper));
+        _town.World.Set(bakery, new Stock(Amounts.Of((Good.Water, 4), (Good.Flour, 4), (Good.Wood, 1))));
         Assert.Equal(("", Level.Good, 0), (Now(bakery).Words, Now(bakery).Level, Now(bakery).Helper));
     }
 

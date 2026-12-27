@@ -108,12 +108,13 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private int Has(Role role) => _buildings.Count(item => item.Building.Role == role);
 
-        // From the grain to the meal. One of each step is enough, and the last step grows with the city.
+        // From the grain to the meal. One of each step is enough, and the last step grows with the city. These versions knew
+        // only the kitchen of stone, and it is the last one of the role.
         private bool Kitchen(int people)
         {
             var chain = _people.FoodChain;
             return chain.Where(role => role != Role.Farm)
-                .Any(role => Has(role) < (role == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(_people.First(role), 6));
+                .Any(role => Has(role) < (role == chain[^1] ? 1 + (people / mayor.PeoplePerKitchen) : 1) && Build(_people.All(role)[^1], 6));
         }
 
         private bool Found(Building place, Order order) => _surveyor.CanBegin(place, order) && Order(order);

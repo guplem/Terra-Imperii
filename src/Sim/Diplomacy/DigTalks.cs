@@ -1,6 +1,7 @@
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
@@ -9,8 +10,8 @@ using Terra.Sim.Sight;
 namespace Terra.Sim.Diplomacy;
 
 /// <summary>
-/// Two cities want the stone of the same zone. The neighbor speaks about it before it feels a wrong: it asks for the
-/// right to dig, or for a part of the stone.
+/// Two cities want the stone or the clay of the same zone. The neighbor speaks about it before it feels a wrong: it asks for
+/// the right to dig, or for a part of what lies there.
 /// </summary>
 internal static class DigTalks
 {
@@ -20,16 +21,31 @@ internal static class DigTalks
     /// <summary>What the neighbor wants to ask now, or null. The subject is the zone, or the building of the other city.</summary>
     public static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Relation relation, KnownBorders borders)
     {
-        const Good good = Good.Stone;
         if (relation.Trust <= Character.Of(world, city).LeastTrust || relation.NextDig > world.Now)
         {
             return null;
         }
+        foreach (var kind in MaterialKinds.All)
+        {
+            if (Choose(world, city, other, kind.Good, borders) is { } wish)
+            {
+                return wish;
+            }
+        }
+        return null;
+    }
+
+    // Each city always wants stone. Clay is for a city that already looked for a place and found none.
+    private static bool Needs(World world, int city, Good good) => good == Good.Stone
+        || (world.TryGet<Cities.Planning.CityPlan>(new(city), out var plan) && Culture.PeopleOf(world, city).Maker(good) is { } pit && plan.NoPlace.Contains(pit));
+
+    private static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Good good, KnownBorders borders)
+    {
         if (Newcomer(world, city, other, good) is { } building)
         {
             return (Purpose.AskToShare, building.Id);
         }
-        if (DigRights.HasPlace(world, city, good))
+        if (!Needs(world, city, good) || DigRights.HasPlace(world, city, good))
         {
             return null;
         }
@@ -61,7 +77,7 @@ internal static class DigTalks
         }
     }
 
-    // The newest building of the other city in a zone where the city dug first. With much stone left, there is enough for
+    // The newest building of the other city in a zone where the city dug first. With much left, there is enough for
     // both. A city that dug there before is no newcomer, also with a second building.
     private static KnownBuilding? Newcomer(World world, int city, int other, Good good)
     {

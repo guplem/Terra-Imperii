@@ -166,7 +166,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Level.Low, "Nobody works here", "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
         Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));
-        Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or bakery helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
+        Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
         Assert.Equal((24, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
@@ -195,11 +195,12 @@ public sealed class KnowledgeWordTests
     {
         // All other goals are done. The wishes of the people have their time when there is no goal.
         _town.Run(1);
+        GoalTests.FirstLoaves(_town.World);
         var goals = new GoalList();
         for (var i = 0; i < Goals.Steps(_town.World).Count - 1; i++)
         {
             var goal = Goals.Steps(_town.World)[i];
-            for (var copy = 0; copy < goal.Count; copy++)
+            for (var copy = 0; copy < goal.Count && goal.Types.Count > 0; copy++)
             {
                 _town.Building(goal.Types[0], 5 + (i * 7), 20 + (copy * 8));
             }
@@ -264,11 +265,12 @@ public sealed class KnowledgeWordTests
     private int BuildTheGoalsBeforeTheSchool()
     {
         _town.Run(1);
+        GoalTests.FirstLoaves(_town.World);
         var steps = Goals.Steps(_town.World);
         var school = steps.ToList().FindIndex(step => step.Name == "School");
         for (var i = 0; i < school; i++)
         {
-            for (var copy = 0; copy < steps[i].Count; copy++)
+            for (var copy = 0; copy < steps[i].Count && steps[i].Types.Count > 0; copy++)
             {
                 _town.Building(steps[i].Types[0], 5 + (i * 7), 20 + (copy * 8));
             }

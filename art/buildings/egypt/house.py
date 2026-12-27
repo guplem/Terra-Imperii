@@ -43,6 +43,7 @@ def build(m):
     m.marker("StockGrain_1x1x1_each7", -0.16, 1.82, F)
     m.marker("StockBerries_1x1x1_each7", -0.45, 0.5, F)
     m.marker("StockGreens_1x1x1_each7", -1.15, 0.05, F)
+    m.marker("StockPot_1x1x1", -1.2, 0.6, F)
     _site(m.stages)
 
 

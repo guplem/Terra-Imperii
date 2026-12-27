@@ -6,6 +6,7 @@ render_mode specular_disabled, cull_disabled;
 #include "res://Water/ditch.gdshaderinc"
 
 uniform float reach;
+uniform sampler2D ford_map : repeat_disable, filter_linear;
 
 varying vec3 tint;
 varying float cloud;
@@ -23,8 +24,9 @@ void vertex() {
 	float any = fract(COLOR.a * 7.31 + texture(noise_map, root / 3.7).r * 5.0);
 	float patches = textureLod(noise_map, root / 13.0, 0.0).g;
 
-	// No grass on sand, stone or wet ground, and only little of it under the trees.
+	// No grass on sand, stone, clay or wet ground, and only little of it under the trees.
 	float grows = (1.0 - smoothstep(0.25, 0.5, ground.r)) * (1.0 - smoothstep(0.2, 0.45, ground.g));
+	grows *= 1.0 - smoothstep(0.3, 0.6, textureLod(ford_map, map_place(root), 0.0).g);
 	grows *= (1.0 - smoothstep(-0.6, -0.3, shape.r)) * (1.0 - 0.6 * smoothstep(0.3, 0.9, forest));
 	grows *= (1.0 - smoothstep(0.22, 0.6, verge_at(wood))) * (1.0 - 0.8 * smoothstep(0.35, 0.75, kind.r)) * (1.0 - 0.6 * kind.a);
 	grows *= smoothstep(0.32, 0.52, patches + any * 0.18);

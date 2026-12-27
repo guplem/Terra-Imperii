@@ -1,4 +1,7 @@
 using System.Collections.Concurrent;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
 
@@ -36,4 +39,34 @@ internal static class Lands
         from dc in Enumerable.Range(-1, 3)
         where (dc != 0 || dr != 0) && c + dc >= 0 && r + dr >= 0 && c + dc <= land.Columns && r + dr <= land.Rows
         select (c + dc, r + dr);
+
+    /// <summary>Where a building that digs fits in the zone, and people can walk to its door.</summary>
+    public static IEnumerable<Building> Fits(World world, BuildingType type, int zone, int[,] steps, Civilization people = Civilization.Rome)
+    {
+        var land = world.All<Land>().Single().Component;
+        var kind = BuildingKinds.Of(type, people);
+        return Corners(land).Where(at => at.C % 2 == 0 && at.R % 2 == 0 && land.ZoneAt(at.C * Land.CellSize, at.R * Land.CellSize) == zone)
+            .Select(at => new Building(type, at.C - (kind.Width / 2), at.R - (kind.Depth / 2), 0) { Builders = people })
+            .Where(place => Placement.Check(world, place, Ownership.FirstCity) == Refusal.None && steps[place.Entrance.C, place.Entrance.R] > 0);
+    }
+
+    /// <summary>The straight steps from the start to each cell, or 0.</summary>
+    public static int[,] Steps(Land land)
+    {
+        var steps = new int[land.Columns, land.Rows];
+        var open = new Queue<(int C, int R)>([(land.Start.X / Land.CellSize, land.Start.Z / Land.CellSize)]);
+        steps[open.Peek().C, open.Peek().R] = 1;
+        while (open.TryDequeue(out var at))
+        {
+            foreach (var (c, r) in ((int C, int R)[])[(at.C + 1, at.R), (at.C - 1, at.R), (at.C, at.R + 1), (at.C, at.R - 1)])
+            {
+                if (land.StepCost(c, r) > 0 && steps[c, r] == 0)
+                {
+                    steps[c, r] = steps[at.C, at.R] + 1;
+                    open.Enqueue((c, r));
+                }
+            }
+        }
+        return steps;
+    }
 }

@@ -229,7 +229,7 @@ internal static class GrownCity
             BuildingType.Farm => [(Good.StoneFieldTools, 3)],
             BuildingType.WoodCamp => [(Good.StoneAxe, 3)],
             BuildingType.Mill => [(Good.Grain, 4)],
-            BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12)],
+            BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12), (Good.Wood, 3)],
             _ => [],
         };
         if (goods.Length > 0)

@@ -37,7 +37,7 @@ public sealed class KnowledgeTests
         var town = New();
         town.Run(1);
         BuildingType[] closed = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
-        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type is not (BuildingType.Quarry or BuildingType.Footbridge)))
+        foreach (var type in Enum.GetValues<BuildingType>().Where(type => type is not (BuildingType.Quarry or BuildingType.ClayPit or BuildingType.Footbridge)))
         {
             Assert.Equal(closed.Contains(type) ? Refusal.NotKnown : Refusal.None, Place(town, type));
         }
@@ -152,7 +152,7 @@ public sealed class KnowledgeTests
     public void Real_work_is_the_practice()
     {
         var town = New();
-        town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Flour, 4), (Good.Water, 4));
+        town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Flour, 4), (Good.Water, 4), (Good.Wood, 1));
         town.Person(30, 36);
         town.Person(31, 36);
         town.Until(() => Progress(town, Piece.DomeOven) > 0, 2_000);
@@ -190,7 +190,7 @@ public sealed class KnowledgeTests
     public void A_better_oven_gives_more_bread_from_the_same_flour()
     {
         var town = New();
-        var bakery = town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Flour, 1), (Good.Water, 1));
+        var bakery = town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Flour, 1), (Good.Water, 1), (Good.Wood, 1));
         town.Run(1);
         Teach(town, Piece.DomeOven, Piece.Accounts, Piece.ThreshingFloor);
         var me = town.Puppet(31, 34);
