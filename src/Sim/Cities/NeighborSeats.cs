@@ -11,8 +11,9 @@ namespace Terra.Sim.Cities;
 public static class NeighborSeats
 {
     /// <summary>
-    /// In cells of the straight line from the player. Chance takes a farther place only when fewer than two others are free. In the fog, a
-    /// neighbor up to here sends 3 to 9 messengers in 3 years, and one behind it 0 to 2: see `bun run rivals places`.
+    /// In cells of the straight line from the player. Chance takes a farther place only when fewer than two others are free. In
+    /// the fog, a neighbor up to here sends 3 to 9 messengers in 3 years, and one far behind it often none: see
+    /// `bun run rivals places`.
     /// </summary>
     private const int Far = 230;
 

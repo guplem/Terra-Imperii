@@ -36,11 +36,17 @@ click menu.neighbor2.remove
 expect option:neighbors=1
 expect keyboard:menu.neighbor.remove
 
-# Enter on "+" fills the land, so "+" goes away again. The keyboard goes to the new card, and one more Enter loses nothing.
+# "+" is back on the way of the keyboard, also from below.
 key Down
 key Down
 key Down
 expect keyboard:menu.neighbors.add
+key Down
+expect keyboard:setup.more
+key Up
+expect keyboard:menu.neighbors.add
+
+# Enter on "+" fills the land, so "+" goes away again. The keyboard goes to the new card, and one more Enter loses nothing.
 key Enter
 expect option:neighbors=2
 expect says:setup.neighbors.room
