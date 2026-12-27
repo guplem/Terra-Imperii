@@ -46,10 +46,10 @@ internal static class SignArt
 
         // People.
         [Sign.Person] = Bust(12, 0),
-        [Sign.People] = Move(0, 3.6f, Small(6.1f) + Small(17.9f)),
+        [Sign.People] = Pair,
         [Sign.Free] = Bust(8.8f, 0) + Plus(19.2f, 12),
         [Sign.Idle] = Bust(8.8f, 1.5f) + """<path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.2 2.8h5.4l-5.4 6.2h5.4"/>""",
-        [Sign.ShowWorkers] = Without(Move(-4.1f, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(16.2f, -1.2f)) + Bust(7.9f, .8f),
+        [Sign.ShowWorkers] = Pair,
         [Sign.TakeControl] = """
             <path stroke="{a}" stroke-width="2.1" stroke-linecap="round" d="M18.3 2.5V22.3"/><path fill="{a}" d="M18 1.5H23.6V8.3L20.8 6.9 18 8.3Z"/>
             <circle cx="10.2" cy="4.2" r="3.6" fill="{a}"/><path fill="none" stroke="{a}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M10.6 15.5 13.4 18.3 13.5 21.3M8.3 15.5 7 18.6 3.3 21.2"/><path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M11.5 10.4 14.2 13 18 11.6"/>
@@ -75,7 +75,6 @@ internal static class SignArt
             """,
         [Sign.Lock] = """<path fill="none" stroke="{a}" stroke-width="2.8" d="M7.3 12V8a4.7 4.7 0 0 1 9.4 0v4"/>""" + Chest,
         [Sign.Always] = Anchor,
-        [Sign.NotAlways] = Without("""<path stroke="black" stroke-width="6" d="M1 21 21 1"/>""", Anchor) + """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M3 20.6 20.6 3"/>""",
         [Sign.PutDown] = """
             <path fill="{a}" d="M9 2.6A1.1 1.1 0 0 1 10.1 1.5H13.9A1.1 1.1 0 0 1 15 2.6V8.2H18.2A1 1 0 0 1 18.9 9.9L12.8 16.2A1.1 1.1 0 0 1 11.2 16.2L5.1 9.9A1 1 0 0 1 5.8 8.2H9Z"/><path fill="{b}" d="M10.7 3.2H12.2V13.4L8.2 9.9H10.7Z"/>
             <path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" d="M3 21H21"/>
@@ -208,12 +207,12 @@ internal static class SignArt
     // The point is at the right, and the upper side is in the light.
     private static string Speed(float x) => Move(x, 0, """<path fill="{a}" d="M1 5A1.2 1.2 0 0 1 2.9 4L10.3 11.1A1.2 1.2 0 0 1 10.3 12.9L2.9 20A1.2 1.2 0 0 1 1 19Z"/><path fill="{b}" d="M2.5 6 8.7 12H2.5Z"/>""");
 
+    // One person before another one. Two small ones side by side were too small for a tab.
+    private static string Pair => Without(Move(-4.1f, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(16.2f, -1.2f)) + Bust(7.9f, .8f);
+
     private static string Bust(float x, float y) => Move(x - 12, y, """
         <circle cx="12" cy="6.8" r="5" fill="{a}"/><path fill="{a}" d="M3.7 21C3.7 16 7 12.7 12 12.7S20.3 16 20.3 21A1.2 1.2 0 0 1 19.1 22.2H4.9A1.2 1.2 0 0 1 3.7 21Z"/><path fill="{b}" d="M11.7 3.3A3.5 3.5 0 0 0 10 9.6C9.5 7.2 10 4.9 11.7 3.3ZM10.4 14.4C7.5 15 5.6 17.3 5.4 20.5H8.7C8.5 18.2 9 16.1 10.4 14.4Z"/>
         """);
-
-    // One of two people beside each other.
-    private static string Small(float x) => FormattableString.Invariant($"""<g transform="translate({x - 8.4f} 0) scale(.7 .76)">""") + Bust(12, 0) + "</g>";
 
     // Cuts a form out of a drawing, so any ground shows through it.
     private static string Without(string cut, string art) => $"""<mask id="cut"><rect width="24" height="24" fill="white"/>{cut}</mask><g mask="url(#cut)">{art}</g>""";

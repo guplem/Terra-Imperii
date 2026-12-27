@@ -19,7 +19,7 @@ internal partial class MarblePlate : PanelContainer
     public MarblePlate(int margin)
     {
         _fade = new(this);
-        var plate = _box = Style.Box(Style.Marble, new Color(Style.BronzeDark, 0.55f));
+        var plate = _box = Style.Box(Style.Marble, new Color(Style.BronzeDark, 0.8f));
         plate.ShadowColor = new Color(Style.Shadow, 0.35f);
         plate.ShadowSize = 9;
         plate.ShadowOffset = new(0, 3);

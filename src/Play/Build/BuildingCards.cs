@@ -53,7 +53,10 @@ public static class BuildingCards
             block,
             (design.People is { } people ? texts.In(people) : texts)[$"about.{design.Type}"],
             [.. rows.OfType<CardRow>()],
-            note);
+            note)
+        {
+            IsLocked = KnowledgeRules.Check(world, design, Ownership.FirstCity) == Refusal.NotKnown,
+        };
     }
 
     /// <summary>The jobs of a building, such as "3 jobs", or null when nobody works there.</summary>

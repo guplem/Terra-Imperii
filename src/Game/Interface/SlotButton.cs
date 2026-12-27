@@ -43,7 +43,14 @@ internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
 /// </summary>
 internal sealed partial class SlotButton : Control, IKeyButton
 {
-    private readonly Texture2D? _picture;
+    private static readonly Lazy<ShaderMaterial> Gray = new(() => new() { Shader = GD.Load<Shader>("res://Interface/gray.gdshader") });
+
+    private const float PictureEdge = 4;
+
+    // On a small button, a wide line would be heavy.
+    private const float WideLine = 60;
+    private readonly TextureRect? _picture;
+    private readonly Control _mark = Style.Quiet(new Control());
     private string _key;
     private readonly Action _press;
     private bool _isHovered;
@@ -57,10 +64,20 @@ internal sealed partial class SlotButton : Control, IKeyButton
 
     public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None, CityFlag? flag = null)
     {
-        (_key, _press, _picture) = (key, press, picture);
+        (_key, _press) = (key, press);
         CustomMinimumSize = new(size, size);
         FocusMode = FocusModeEnum.None;
-        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        if (picture is not null)
+        {
+            _picture = TopBar.Picture(picture, 0);
+            _picture.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, (int)PictureEdge);
+            AddChild(_picture);
+        }
+
+        // The key stands over the picture.
+        _mark.SetAnchorsPreset(LayoutPreset.FullRect);
+        _mark.Draw += DrawKey;
+        AddChild(_mark);
         if (sign != Sign.None)
         {
             var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
@@ -92,7 +109,7 @@ internal sealed partial class SlotButton : Control, IKeyButton
             if (_key != value)
             {
                 _key = value;
-                QueueRedraw();
+                _mark.QueueRedraw();
             }
         }
     }
@@ -111,16 +128,16 @@ internal sealed partial class SlotButton : Control, IKeyButton
         }
     }
 
-    /// <summary>The city cannot build it yet. The picture is pale, but a click still tells the way.</summary>
-    public bool IsPale
+    /// <summary>The city cannot build it yet. The picture is gray, but a click still tells the way.</summary>
+    public bool IsGray
     {
         get;
         set
         {
-            if (field != value)
+            field = value;
+            if (_picture is not null)
             {
-                field = value;
-                QueueRedraw();
+                _picture.Material = value ? Gray.Value : null;
             }
         }
     }
@@ -180,27 +197,35 @@ internal sealed partial class SlotButton : Control, IKeyButton
         if (_isDown || _isActive || _isHovered || !IsBare)
         {
             var fill = _isDown ? Style.StoneDown : _isActive ? Style.StoneActive : new Color(Style.StoneLight, _isHovered ? 1 : IsAlone ? 0.95f : 0.45f);
-            DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Line, Style.Round), at);
+            DrawStyleBox(Style.Box(fill, _isActive || _isHovered ? Style.Terracotta : Style.Line, Style.Round, _isHovered && !IsBare && Size.X > WideLine ? 2 : 1), at);
         }
-        if (_picture != null)
+        if (_picture is not null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsPale ? 0.38f : 1));
+            (_picture.OffsetTop, _picture.OffsetBottom) = (PictureEdge + shift, shift - PictureEdge);
         }
-        if (_key.Length > 0)
+    }
+
+    // The key lies in the corner, and it grows with the button.
+    private void DrawKey()
+    {
+        if (_key.Length == 0)
         {
-            // A long name gets smaller letters, so it never leaves the button.
-            var font = GetThemeDefaultFont();
-            float Wide(int letters) => Mathf.Max(17, font.GetStringSize(_key, HorizontalAlignment.Left, -1, letters).X + 8);
-            var size = Style.Small;
-            while (size > 7 && Wide(size) > Size.X - 4)
-            {
-                size--;
-            }
-            var width = Mathf.Min(Wide(size), Size.X - 4);
-            DrawStyleBox(Style.Box(new Color(Style.StoneLight, 0.94f), new Color(Style.BronzeDark, 0.45f), 3), new Rect2(Size.X - width - 3, Size.Y - 21, width, 18));
-            DrawString(font, new(Size.X - width - 3, Size.Y - 7), _key, HorizontalAlignment.Center, width, size, Style.SoftInk);
+            return;
         }
+        var high = Mathf.Clamp(Mathf.Round(Size.Y * 0.32f), 18, 30);
+        var size = high > 21 ? Style.Lead : Style.Small;
+
+        // A long name gets smaller letters, so it never leaves the button.
+        var font = GetThemeDefaultFont();
+        float Wide(int letters) => Mathf.Max(high, font.GetStringSize(_key, HorizontalAlignment.Left, -1, letters).X + 8);
+        while (size > 7 && Wide(size) > Size.X - 2)
+        {
+            size--;
+        }
+        var place = new Rect2(Size - new Vector2(Mathf.Min(Wide(size), Size.X - 2) + 1, high + 1), Mathf.Min(Wide(size), Size.X - 2), high);
+        _mark.DrawStyleBox(Style.Box(Style.StoneLight, new Color(Style.BronzeDark, 0.5f)), place);
+        _mark.DrawString(font, new(place.Position.X, place.GetCenter().Y + (font.GetAscent(size) / 2) - (font.GetDescent(size) / 2)), _key, HorizontalAlignment.Center, place.Size.X, size, Style.SoftInk);
     }
 
     private void Hover(bool on)

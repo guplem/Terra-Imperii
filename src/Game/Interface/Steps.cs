@@ -18,6 +18,7 @@ internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? T
 internal sealed partial class Steps : PanelContainer
 {
     private const float LockSide = 13;
+    private readonly int _letters = Style.Small;
     private readonly HBoxContainer _row = Style.Row(0);
 
     public Steps()
@@ -28,8 +29,13 @@ internal sealed partial class Steps : PanelContainer
         AddChild(_row);
     }
 
-    public Steps(IReadOnlyList<Step> steps, int chosen)
-        : this() => Set(steps, chosen);
+    /// <param name="letters">The size of the words. A strip that leads a whole panel has larger ones.</param>
+    public Steps(IReadOnlyList<Step> steps, int chosen, int letters = Style.Small)
+        : this()
+    {
+        _letters = letters;
+        Set(steps, chosen);
+    }
 
     /// <summary>Call it only after a change, because it makes the buttons again.</summary>
     /// <param name="steps">All choices, from the least to the most.</param>
@@ -41,8 +47,8 @@ internal sealed partial class Steps : PanelContainer
         {
             var step = steps[i];
             var tab = step.IsLocked
-                ? new PageTab(step.Text, false, () => { }, picture: new Glyph(Sign.Lock, LockSide, Style.SoftInk)) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f), MouseDefaultCursorShape = CursorShape.Arrow }
-                : new PageTab(step.Text, i == chosen, step.Press, picture: step.Picture) { Name = step.Name };
+                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk)) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f), MouseDefaultCursorShape = CursorShape.Arrow }
+                : new PageTab(step.Text, i == chosen, step.Press, _letters, step.Picture) { Name = step.Name };
             _row.AddChild(step.Tip is { } tip ? TipLayer.For(tab, tip) : tab);
         }
     }

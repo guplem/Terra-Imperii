@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Godot;
 using Terra.Play.Build;
 using Terra.Sim.Goods;
@@ -10,12 +11,13 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class CardRows : Container
 {
-    private const float PictureSide = 24;
-    private const float SignSide = 18;
+    private const float PictureSide = 26;
+    private const float SignSide = 20;
     private const float WarningSide = 15;
     private const float BetweenItems = 14;
-    private const float BetweenRows = 3;
-    private const float AfterTitle = 12;
+    private const float BetweenRows = 7;
+    private const float BetweenTightRows = 3;
+    private const float AfterTitle = 18;
 
     private readonly float _width;
     private readonly float _start;
@@ -85,7 +87,7 @@ internal sealed partial class CardRows : Container
         else if (item.Sign != CardSign.None)
         {
             part.Name = $"Card{item.Sign}";
-            part.AddChild(new Glyph(SignOf(item.Sign), SignSide, Style.SoftInk));
+            part.AddChild(new Glyph(SignOf(item.Sign), SignSide));
         }
         if (item.IsMissing)
         {
@@ -94,6 +96,16 @@ internal sealed partial class CardRows : Container
         var left = room - part.GetCombinedMinimumSize().X - (part.GetChildCount() > 0 ? 4 : 0);
         var color = item.IsMissing ? Style.Care : Style.Ink;
         var words = Style.Text(item.Text, letters, color);
+
+        // The number is what the player compares, so it is stronger than its word.
+        if (Number().Match(item.Text) is { Success: true } number && words.GetCombinedMinimumSize().X <= left - 2)
+        {
+            var strong = Style.Text(number.Value, letters, color);
+            strong.AddThemeFontOverride("font", Style.Strong);
+            strong.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            part.AddChild(strong);
+            words.Text = item.Text[number.Length..].TrimStart();
+        }
         if (words.GetCombinedMinimumSize().X > left)
         {
             (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new(left, 0));
@@ -102,6 +114,9 @@ internal sealed partial class CardRows : Container
         part.AddChild(words);
         return part;
     }
+
+    [GeneratedRegex(@"^[+\-]?\d[\d.,/]*( h\b)?(?= )")]
+    private static partial Regex Number();
 
     // Finds the place of each part. The size and the places come from the same steps, so they always fit.
     private Vector2 Place(bool isForReal)
@@ -115,14 +130,14 @@ internal sealed partial class CardRows : Container
             var isBeside = _isTight && isFree && isShort && beside + items[0].GetCombinedMinimumSize().X <= _width;
             if (!isBeside)
             {
-                top += line > 0 ? line + BetweenRows : 0;
+                top += line > 0 ? line + (_isTight ? BetweenTightRows : BetweenRows) : 0;
             }
             void Put(Control part, float left, float high)
             {
                 var size = part.GetCombinedMinimumSize();
                 if (isForReal)
                 {
-                    FitChildInRect(part, new(left, Mathf.Round(top + ((high - size.Y) / 2)), size));
+                    FitChildInRect(part, new(left, Mathf.Floor(top + ((high - size.Y) / 2)), size));
                 }
             }
             Put(title, isBeside ? x : 0, PictureSide);

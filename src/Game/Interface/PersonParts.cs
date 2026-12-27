@@ -103,10 +103,10 @@ internal sealed partial class SelectionPanel
         return Titled("work.title", place);
     }
 
-    // Beside the title: who chose the work, and the anchor. One click fixes the person in it, or lets it go again.
+    // Beside the title: who chose the work, and the pin. One click fixes the person in it, or lets it go again.
     private HBoxContainer Chosen(int id)
     {
-        var sign = new Glyph(Sign.NotAlways, LockSize);
+        var sign = new Glyph(Sign.Pin, LockSize);
         var lockButton = new SlotButton(LockSize + 4, "", () => _play.TurnLock(id))
         {
             Name = "Lock",
@@ -124,7 +124,7 @@ internal sealed partial class SelectionPanel
             var hold = _play.HoldOf(id);
             row.Visible = hold != JobHold.None;
             words.Text = hold == JobHold.None ? "" : Texts[$"work.{hold}"];
-            (sign.Sign, sign.Color) = hold == JobHold.Fixed ? (Sign.Always, Style.TerracottaDark) : (Sign.NotAlways, Style.SoftInk);
+            sign.Color = hold == JobHold.Fixed ? Style.TerracottaDark : new Color(Style.SoftInk, 0.45f);
         });
         return row;
     }

@@ -110,6 +110,9 @@ internal static class Style
     /// <summary>The titles. It is the same file on each computer, so no text changes its width.</summary>
     public static Font Title { get; } = GD.Load<Font>("res://Interface/Fonts/title.tres");
 
+    /// <summary>The letters of the texts, a little heavier, for a number that stands before its word.</summary>
+    public static Font Strong { get; } = GD.Load<Font>("res://Interface/Fonts/strong.tres");
+
     /// <summary>The titles from <see cref="Head"/> on. Large letters look heavy with the weight of the small ones.</summary>
     public static Font GreatTitle { get; } = GD.Load<Font>("res://Interface/Fonts/great.tres");
 

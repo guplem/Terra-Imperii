@@ -221,8 +221,8 @@ internal sealed partial class SelectionPanel
         return parts;
     }
 
-    // A flag for the choice of the player, and an anchor for a person who always stays. Who came alone has no sign.
-    private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Always, JobHold.Yours => Sign.Pennant, _ => Sign.None };
+    // A flag for the choice of the player, and a pin for a person who always stays. Who came alone has no sign.
+    private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Pin, JobHold.Yours => Sign.Pennant, _ => Sign.None };
 
     // What it needs, makes and keeps, as meters with a least and a most.
     private ShelfList Shelves(Entity building, bool hasAll)

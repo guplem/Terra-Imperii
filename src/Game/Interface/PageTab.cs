@@ -18,7 +18,7 @@ internal sealed partial class PageTab : PanelContainer
         void Paint(bool isLight)
         {
             var box = Style.Box(isOpen ? Style.StoneActive : isLight ? Style.StoneLight : Colors.Transparent, isOpen || isLight ? Style.Terracotta : Colors.Transparent);
-            box.SetContentMarginAll(2);
+            box.SetContentMarginAll(size > Style.Small ? 4 : 2);
             box.ContentMarginLeft = box.ContentMarginRight = 9;
             AddThemeStyleboxOverride("panel", box);
         }

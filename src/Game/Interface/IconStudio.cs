@@ -32,6 +32,7 @@ internal sealed partial class IconStudio : Node
     private readonly Dictionary<SignShape, Image> _signs = [];
     private readonly Dictionary<object, Node3D> _made = [];
     private readonly StandardMaterial3D _paint = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
+    private readonly StandardMaterial3D _soil = new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
     private readonly ShaderMaterial _road = new();
     private readonly ShaderMaterial[] _canal = [];
     private readonly ThingRoom _things = new();
@@ -223,7 +224,45 @@ internal sealed partial class IconStudio : Node
         (_open, _satAt) = (next, Engine.GetFramesDrawn());
     }
 
-    private Node3D House(BuildingModel model) => Parts(model.Part("Body"), model.Part("Roof"));
+    private Node3D House(BuildingModel model)
+    {
+        var house = Parts(model.Part("Body"), model.Part("Roof"));
+        house.AddChild(Soil(house.GetChildren().OfType<MeshInstance3D>().Select(part => part.GetAabb()).Aggregate((all, box) => all.Merge(box))));
+        return house;
+    }
+
+    // The trodden earth below a building. A camp of a few thin posts has nothing else that a small button can show.
+    private MeshInstance3D Soil(Aabb room)
+    {
+        const int sides = 32;
+        var (middle, half) = (room.GetCenter() with { Y = Mathf.Max(0, room.Position.Y) + 0.02f }, room.Size / 2);
+        var sculpt = new SurfaceTool();
+        sculpt.Begin(Mesh.PrimitiveType.Triangles);
+        void Add(int step, float far, Color color)
+        {
+            // Between a circle and a square, with a soft and uneven edge.
+            var angle = Mathf.Tau * step / sides;
+            var (x, z) = (Mathf.Cos(angle), Mathf.Sin(angle));
+            var wide = far * (1 + (0.05f * Mathf.Sin((angle * 5) + 1))) / Mathf.Pow(Mathf.Pow(Mathf.Abs(x), 4) + Mathf.Pow(Mathf.Abs(z), 4), 0.25f);
+            sculpt.SetNormal(Vector3.Up);
+            sculpt.SetColor(color);
+            sculpt.AddVertex(middle + new Vector3(x * wide * half.X, 0, z * wide * half.Z));
+        }
+        var (inside, outside) = (new Color("d8b983"), new Color("e2caa0"));
+        for (var i = 0; i < sides; i++)
+        {
+            foreach (var (near, far, first, last) in ((float, float, Color, Color)[])[(0, 0.86f, inside, outside), (0.86f, 0.97f, outside, new Color(outside, 0))])
+            {
+                Add(i, near, first);
+                Add(i, far, last);
+                Add(i + 1, far, last);
+                Add(i, near, first);
+                Add(i + 1, far, last);
+                Add(i + 1, near, first);
+            }
+        }
+        return new() { Mesh = sculpt.Commit(), MaterialOverride = _soil };
+    }
 
     private Node3D Parts(params Mesh?[] meshes)
     {

@@ -13,24 +13,27 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed class BuildingSlot
 {
-    private const float Side = 26;
-    private const float Inner = 23;
-    private const float SignSide = 18;
-    private const float FlagSide = 18;
+    // The plates of the corners grow with the button.
+    private const float Share = 0.3f;
+    private const float InnerShare = 0.88f;
+    private const float SignShare = 0.76f;
     private const float MarkSide = 12;
-    private const float Edge = 2;
+    private const float Edge = 4;
     private (MenuMarks, Texture2D?) _shown;
     private Control? _missing;
     private Control? _better;
 
+    private readonly float _side;
+
     public BuildingSlot(SlotButton button, SimWorld world, IconStudio studio, Design design)
     {
         Button = button;
+        _side = Mathf.Round(button.CustomMinimumSize.Y * Share);
         var gives = MenuSigns.Of(world, design);
         button.AddChild(Corner("Gives", new(Edge, Edge), gives.Good != Good.None ? Painted(studio.Of(gives.Good)) : Drawn(CardRows.SignOf(gives.Sign))));
         if (design.People is { } people)
         {
-            button.AddChild(Corner("Whose", LowerLeft, new FlagSign(CityFlag.Of(people), FlagSide)));
+            button.AddChild(Corner("Whose", LowerLeft, new FlagSign(CityFlag.Of(people), _side * SignShare)));
         }
     }
 
@@ -46,47 +49,47 @@ internal sealed class BuildingSlot
             return;
         }
         _shown = (marks, lacks);
-        Button.IsPale = marks.IsLocked;
+        Button.IsGray = marks.IsLocked;
         _missing?.Free();
         _better?.Free();
         (_missing, _better) = (null, null);
         if (marks.IsLocked || lacks is not null)
         {
-            _missing = Corner(marks.IsLocked ? "Locked" : "Lacks", new(Button.CustomMinimumSize.X - Side - Edge, Edge), marks.IsLocked ? Drawn(Sign.Lock) : Painted(lacks));
+            _missing = Corner(marks.IsLocked ? "Locked" : "Lacks", new(Button.CustomMinimumSize.X - _side - Edge, Edge), marks.IsLocked ? Drawn(Sign.Lock) : Painted(lacks));
             if (!marks.IsLocked)
             {
-                _missing.AddChild(new Glyph(Sign.Warning, MarkSide, Style.Care) { Size = Vector2.One * MarkSide, Position = new(-4, Side - MarkSide + 3) });
+                _missing.AddChild(new Glyph(Sign.Warning, MarkSide, Style.Care) { Size = Vector2.One * MarkSide, Position = new(-4, _side - MarkSide + 3) });
             }
             Button.AddChild(_missing);
         }
         if (marks.IsBetter)
         {
-            _better = Corner("Better", LowerLeft, new Glyph(Sign.Up, SignSide, Style.Good));
+            _better = Corner("Better", LowerLeft, new Glyph(Sign.Up, _side * SignShare, Style.Good));
             Button.AddChild(_better);
         }
     }
 
     // No building has both signs of this place: the replace tool never offers one of another people.
-    private Vector2 LowerLeft => new(Edge, Button.CustomMinimumSize.Y - Side - Edge);
+    private Vector2 LowerLeft => new(Edge, Button.CustomMinimumSize.Y - _side - Edge);
 
-    private static Panel Corner(string name, Vector2 place, Control sign)
+    private Panel Corner(string name, Vector2 place, Control sign)
     {
-        var corner = Style.Quiet(new Panel { Name = name, Position = place, Size = Vector2.One * Side });
-        corner.AddThemeStyleboxOverride("panel", Style.Box(new Color(Style.StoneLight, 0.94f), new Color(Style.BronzeDark, 0.45f), 3));
+        var corner = Style.Quiet(new Panel { Name = name, Position = place, Size = Vector2.One * _side });
+        corner.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, new Color(Style.Bronze, 0.75f)));
         sign.Size = sign.CustomMinimumSize;
         sign.Position = (corner.Size - sign.Size) / 2;
         corner.AddChild(sign);
         return corner;
     }
 
-    private static Glyph Drawn(Sign sign) => new(sign, SignSide);
+    private Glyph Drawn(Sign sign) => new(sign, Mathf.Round(_side * SignShare));
 
-    private static TextureRect Painted(Texture2D? picture) => Style.Quiet(new TextureRect
+    private TextureRect Painted(Texture2D? picture) => Style.Quiet(new TextureRect
     {
         Texture = picture,
         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
-        CustomMinimumSize = Vector2.One * Inner,
+        CustomMinimumSize = Vector2.One * _side * InnerShare,
     });
 }

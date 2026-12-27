@@ -19,11 +19,8 @@ internal enum Sign
     GiveWork,
     LeaveJob,
 
-    /// <summary>An anchor: the person stays in this job, or the people always make this good.</summary>
+    /// <summary>An anchor: the people always make this good.</summary>
     Always,
-
-    /// <summary>The anchor with a cut: the person can change the job.</summary>
-    NotAlways,
 
     /// <summary>A closed lock: this is not possible yet.</summary>
     Lock,
@@ -121,6 +118,6 @@ internal enum Sign
     /// <summary>Grapes: a feast of the city.</summary>
     Feast,
 
-    /// <summary>A pin that keeps a good in the top bar.</summary>
+    /// <summary>A pin: what the player fixed stays, a person in a job or a good in the top bar.</summary>
     Pin,
 }

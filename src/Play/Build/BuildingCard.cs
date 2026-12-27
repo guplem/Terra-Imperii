@@ -84,8 +84,11 @@ public sealed record CardRow(CardPart Part, string Title, IReadOnlyList<CardItem
 /// <param name="Note">What happens after the click, or nothing.</param>
 public sealed record BuildingCard(string Name, string Block, string About, IReadOnlyList<CardRow> Rows, string Note)
 {
+    /// <summary>The city must learn something first. It has the same sign as the button.</summary>
+    public bool IsLocked { get; init; }
+
     public bool Equals(BuildingCard? other) =>
-        other is not null && (Name, Block, About, Note) == (other.Name, other.Block, other.About, other.Note) && Rows.SequenceEqual(other.Rows);
+        other is not null && (Name, Block, About, Note, IsLocked) == (other.Name, other.Block, other.About, other.Note, other.IsLocked) && Rows.SequenceEqual(other.Rows);
 
     public override int GetHashCode() => HashCode.Combine(Name, Block, About, Rows.Count, Note);
 }
