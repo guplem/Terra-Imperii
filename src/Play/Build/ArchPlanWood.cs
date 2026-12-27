@@ -20,6 +20,9 @@ public sealed partial class ArchPlan
 
     private static readonly DeckItem[] StageItems = [.. Enumerable.Range(0, Logs + Boards).Select(StageLog)];
 
+    /// <summary>The near end of one thing of the floor: to the side, and along.</summary>
+    public static Vector2 InStage(int number) => StagePose(number, StageLength).Tail is var tail ? new(tail.X, tail.Z) : default;
+
     // Four logs lie side by side, and four more go on from their ends. Six groups of boards lie on them.
     private static DeckPose StagePose(int number, float front)
     {

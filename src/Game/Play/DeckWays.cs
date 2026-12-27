@@ -101,8 +101,10 @@ internal sealed class DeckWays(CityView city)
         var walks = seconds > 0 ? pace > 0.15f : walked;
         var load = body.Hands switch
         {
-            DeckHands.Hold or DeckHands.Down => Load.LongInArms,
+            DeckHands.Hold or DeckHands.Down or DeckHands.Arms or DeckHands.Lower => Load.LongInArms,
             DeckHands.Shoulder or DeckHands.Rope => Load.LongOnShoulder,
+            DeckHands.Basket => Load.StoneBasket,
+            DeckHands.Empty => Load.EmptyBasket,
             _ => Load.None,
         };
         var motion = walks ? Move.Walk : body.Hands switch
@@ -149,5 +151,5 @@ internal sealed class DeckWays(CityView city)
     }
 
     // In the rules, the builders stand at the first cell of the bridge.
-    private static bool IsAtWork(BridgeView bridge, Vector2 rules) => bridge.Local(rules) is { X: > -1.1f and < 1.1f, Y: > -0.1f and < 2.1f };
+    private static bool IsAtWork(BridgeView bridge, Vector2 rules) => bridge.Local(rules) is { Y: > -0.1f and < 2.1f } at && Mathf.Abs(at.X) < bridge.Half + 0.1f;
 }

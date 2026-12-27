@@ -1,8 +1,10 @@
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
@@ -20,11 +22,14 @@ internal static class DemoBridge
     /// <param name="progress">From 0 to 1000. Below 1000, the goods for the next part are there, and people build it.</param>
     public static void Order(SimWorld world, int progress)
     {
-        if (Find(world) is not { } bridge)
+        if (Find(world, Type) is not { } bridge)
         {
             Godot.GD.PushWarning("The scene has no place for a bridge.");
             return;
         }
+        // The city has its first knowledge after one tick.
+        world.Tick();
+        KnowledgeRules.Teach(world, new[] { KnowledgeRules.Lacks(world, bridge.Type) }.OfType<PieceKind>().Select(kind => kind.Piece));
         OrderSystem.Give(world, new PlaceBridge(bridge.Type, bridge.Entrance, bridge.Turn));
         world.Tick();
         var (site, _) = world.All<Building>().First(item => item.Component.Type == bridge.Type);
@@ -46,8 +51,11 @@ internal static class DemoBridge
         world.Set(site, new WorkDone((int)(bridge.Kind.Work * (long)progress / 1000)));
     }
 
+    /// <summary>`--bridge-type=StoneBridge` asks for another bridge than the first one.</summary>
+    public static BuildingType Type => Enum.TryParse<BuildingType>(Arguments.Value("bridge-type"), out var type) ? type : BuildingType.Footbridge;
+
     // The nearest place for a bridge of a usual length.
-    public static Building? Find(SimWorld world)
+    public static Building? Find(SimWorld world, BuildingType type)
     {
         var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
         return Enumerable.Range(-Farthest, (2 * Farthest) + 1)
@@ -55,7 +63,7 @@ internal static class DemoBridge
             .OrderBy(at => (at.C * at.C) + (at.R * at.R))
             .SelectMany(at => Enumerable.Range(0, 4).Select(turn => (Cell: new Cell(start.C + at.C, start.R + at.R), Turn: turn)))
             .Where(at => (at.Cell.C + at.Cell.R) % 3 == 0)
-            .Select(at => Crossings.Plan(world, BuildingType.Footbridge, at.Cell, at.Turn))
+            .Select(at => Crossings.Plan(world, type, at.Cell, at.Turn))
             .FirstOrDefault(plan => plan.Length >= 7 && Placement.Check(world, plan, Ownership.FirstCity) == Refusal.None);
     }
 
