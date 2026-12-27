@@ -162,7 +162,7 @@ window.spanish = {
   "sunset.text": "Se pone el sol y salen las estrellas.",
   "sunset.alt": "El sol se pone detrás del pueblo. Se encienden las lámparas y llega la noche.",
   "family.alt":
-    "Una casa con el tejado abierto al anochecer. La familia duerme, llega una mujer, se acuesta y se apaga la luz.",
+    "Una casa con el tejado abierto al anochecer. La familia duerme, llega alguien, se acuesta y se apaga la luz.",
   "follow.text": "Acompaña a una persona durante todo un día, del campo a la cama.",
   "follow.alt":
     "Una mujer siega el trigo y se lo lleva. Por la noche cena en casa y luego duerme. El panel dice qué hace en cada momento.",

@@ -65,9 +65,9 @@ export const showcase: readonly Item[] = [
           "speed 4",
           "until doing:Bake 240",
           "speed 1",
-          "view doing:Bake 13 286 40",
+          "view doing:Bake 12 48 43",
           "wait 1",
-          "glide doing:Bake 10.5 296 42 5.5",
+          "glide doing:Bake 9.6 60 46 5.5",
         ],
       },
       {

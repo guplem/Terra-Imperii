@@ -37,7 +37,7 @@ export const year: readonly Item[] = [
     ...picture,
     name: "bakery",
     options: ["--scene=town", "--citizens=100", "--play-for=200", "--time=16.5"],
-    steps: ["speed 4", "until doing:Bake 240", "speed 1", "view doing:Bake 11.5 292 42", "wait 3"],
+    steps: ["speed 4", "until doing:Bake 240", "speed 1", "view doing:Bake 10 50 45", "wait 3"],
   },
   {
     ...picture,
