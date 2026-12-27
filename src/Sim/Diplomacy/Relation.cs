@@ -142,7 +142,7 @@ public sealed record Relation(
 /// <summary>Reads and changes the relations.</summary>
 public static class Relations
 {
-    // Each day, a memory loses this part of its value: half of it in eleven days, about two hours of play.
+    // Each day, a memory loses this part of its value: half of it in eleven days, almost three hours of play.
     private const int Fading = 16;
     private const int Forgotten = 5;
 

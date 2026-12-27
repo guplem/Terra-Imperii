@@ -26,7 +26,7 @@ public sealed class HouseLightTests
         // People with no needs never sleep, so the test puts them to bed.
         Sleep(Clock.NightStart + 100);
         Assert.Equal(7, HouseLights.Lit(town.World).Count);
-        Sleep(Clock.NightStart + 1_500);
+        Sleep(Clock.NightStart + (Calendar.TicksPerDay / 4));
         var last = Assert.Single(HouseLights.Lit(town.World));
         Assert.DoesNotContain(empty.Id, HouseLights.Lit(town.World));
         var (dark, guest) = people.First(item => item.Home.Id != last);

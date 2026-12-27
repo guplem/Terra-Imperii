@@ -181,7 +181,7 @@ public sealed class KeeperTests
     public void Without_free_wood_the_keeper_still_brings_food_in_the_cold_season()
     {
         var (town, _) = Hamlet(1, 1, (Good.Bread, 60));
-        town.WaitUntil(2 * Day);
+        town.WaitUntil((2 * Day) + (Day / 40));
         town.World.Set(Home(town), new Stock(Amounts.Empty));
         town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), Day / 2);
         town.Until(() => town.Stored(Home(town), Good.Bread) > 0, Day / 6);
