@@ -12,7 +12,7 @@ else
   zip=terra-imperii-linux-x64.zip
   launcher=terra-imperii-launcher-linux-x64
 fi
-work="" child="" worker="" metronome="" picture=""
+older="" work="" child="" worker="" metronome="" picture=""
 
 # Names the work of this moment: <key> <size in bytes, or 0> <text>. The picture reads it from a file.
 step() {
@@ -62,6 +62,16 @@ install_game() {
   run curl -fsSL "$from/SHA256SUMS" -o "$work/SHA256SUMS"
   version="$(sed -n '1s/^# version \([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' "$work/SHA256SUMS")"
   [ -n "$version" ] || { echo "The release has no version." >&2; exit 1; }
+  if ! grep -q "  $zip$" "$work/SHA256SUMS"; then
+    # A release leaves out a system when its build failed. Then take the newest one that has it.
+    [ -z "$older" ] || { echo "The release has no files for this computer." >&2; exit 1; }
+    run curl -fsSL "${TERRA_RELEASE_LIST:-https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=50}" -o "$work/releases"
+    older="$(tr ',' '\n' < "$work/releases" | sed -n "s|.*\"browser_download_url\": *\"\(http[^\"]*\)/$zip\".*|\1|p" | head -n 1)"
+    [ -n "$older" ] || { echo "No release has files for this computer." >&2; exit 1; }
+    from="$older"
+    install_game
+    return
+  fi
   echo "$version" > "$work/version"
   step city 0 "Downloading the city"
   run curl -fsSL -D "$work/headers" "$from/$zip" -o "$work/$zip"

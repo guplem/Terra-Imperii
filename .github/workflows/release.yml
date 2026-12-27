@@ -59,6 +59,8 @@ jobs:
     needs: version
     if: needs.version.outputs.version != ''
     strategy:
+      # One system that fails must not stop the others.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -73,9 +75,15 @@ jobs:
       - shell: bash
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: bun run build --version "$VERSION"
-      # The player gets this export, so test this one too.
-      - run: bun run smoke-install
+        # Godot or a machine can fail by chance, so try one more time from the start. The player gets this export, so
+        # test this one too.
+        run: |
+          for try in 1 2; do
+            if bun run build --version "$VERSION" && bun run smoke-install; then exit 0; fi
+            echo "::warning title=Try $try failed::The build for $RUNNER_OS failed."
+            rm -rf src/Game/.godot dist
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: build-${{ runner.os }}
@@ -84,6 +92,8 @@ jobs:
 
   publish:
     needs: [version, build]
+    # Also after a failed build: the release then has the other systems, and this run stays red.
+    if: ${{ !cancelled() && needs.version.outputs.version != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
