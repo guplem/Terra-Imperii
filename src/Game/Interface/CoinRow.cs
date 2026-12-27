@@ -32,6 +32,9 @@ internal sealed partial class CoinRow : HBoxContainer
         Refresh();
     }
 
+    /// <summary>There is nothing to say, so the row stays away.</summary>
+    public bool IsEmpty => _shown is null;
+
     public void Refresh()
     {
         if (_find() is var now && now == _shown && Visible == now is not null)

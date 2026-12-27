@@ -101,16 +101,19 @@ public static class CoinWords
         return ($"{Whole(paid)} + {still}", texts["coins.site", Name(world, texts, paid), still]);
     }
 
-    /// <summary>The coins of a price before the click. Without a place, it is the least that the work can cost.</summary>
-    public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost, bool isLeast)
+    /// <summary>The coins of a price before the click.</summary>
+    public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost)
     {
         if (!HasCoins(world))
         {
             return line;
         }
-        var more = texts[isLeast ? "coins.from" : "coins.about", Name(world, texts, Cost(world, cost))];
-        return line with { Coins = isLeast ? texts["work.from", Whole(Cost(world, cost))] : $"{Whole(Cost(world, cost))}", CoinsMore = more, Name = $"{line.Name}. {more}" };
+        var more = texts["coins.about", Name(world, texts, Cost(world, cost))];
+        return line with { Coins = $"{Whole(Cost(world, cost))}", CoinsMore = more, Name = $"{line.Name}. {more}" };
     }
+
+    /// <summary>What the work costs, such as "about 48 coins", or null in a city that does not pay.</summary>
+    public static string? Work(World world, Texts texts, CostEstimate cost) => HasCoins(world) ? texts["work.about", Name(world, texts, Cost(world, cost))] : null;
 
     /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too. A site pays the better pay only once.</summary>
     internal static long Cost(World world, CostEstimate cost, bool isFirst = false) =>

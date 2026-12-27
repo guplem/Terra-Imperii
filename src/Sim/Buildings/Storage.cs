@@ -26,7 +26,7 @@ public static class Storage
     private const int ArmRoom = 12;
 
     /// <summary>The most tools of each kind in a store. All others are at the work, so more are only spare ones.</summary>
-    private const int ToolsOnARack = 16;
+    public const int ToolsOnARack = 16;
 
     /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
     internal static Stock NewRack(World world, int city)

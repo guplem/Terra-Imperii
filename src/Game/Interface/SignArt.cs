@@ -46,6 +46,7 @@ internal static class SignArt
 
         // People.
         [Sign.Person] = Bust(12, 0),
+        [Sign.People] = Move(0, 3.6f, Small(6.1f) + Small(17.9f)),
         [Sign.Free] = Bust(8.8f, 0) + Plus(19.2f, 12),
         [Sign.Idle] = Bust(8.8f, 1.5f) + """<path fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16.2 2.8h5.4l-5.4 6.2h5.4"/>""",
         [Sign.ShowWorkers] = Without(Move(-4.1f, .8f, """<circle cx="12" cy="6.8" r="6.3"/><path d="M2.4 23C2.4 15 6 11.4 12 11.4S21.6 15 21.6 23Z"/>"""), Bust(16.2f, -1.2f)) + Bust(7.9f, .8f),
@@ -183,6 +184,9 @@ internal static class SignArt
     private static string Bust(float x, float y) => Move(x - 12, y, """
         <circle cx="12" cy="6.8" r="5" fill="{a}"/><path fill="{a}" d="M3.7 21C3.7 16 7 12.7 12 12.7S20.3 16 20.3 21A1.2 1.2 0 0 1 19.1 22.2H4.9A1.2 1.2 0 0 1 3.7 21Z"/><path fill="{b}" d="M11.7 3.3A3.5 3.5 0 0 0 10 9.6C9.5 7.2 10 4.9 11.7 3.3ZM10.4 14.4C7.5 15 5.6 17.3 5.4 20.5H8.7C8.5 18.2 9 16.1 10.4 14.4Z"/>
         """);
+
+    // One of two people beside each other.
+    private static string Small(float x) => FormattableString.Invariant($"""<g transform="translate({x - 8.4f} 0) scale(.7 .76)">""") + Bust(12, 0) + "</g>";
 
     // Cuts a form out of a drawing, so any ground shows through it.
     private static string Without(string cut, string art) => $"""<mask id="cut"><rect width="24" height="24" fill="white"/>{cut}</mask><g mask="url(#cut)">{art}</g>""";

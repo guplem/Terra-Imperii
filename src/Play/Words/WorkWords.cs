@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
@@ -5,67 +6,49 @@ using Terra.Sim.Goods;
 namespace Terra.Play.Words;
 
 /// <summary>
-/// Says how much work a building costs, as the time of two people. The number of people never changes, so the player can
-/// compare two places at once.
+/// Says how much work a building costs, as the whole work of one normal adult. More people make it ready sooner, but the
+/// number stays, so the player can compare two places at once.
 /// </summary>
 public static class WorkWords
 {
-    private const int People = 2;
     private const int Hour = Calendar.TicksPerDay / 24;
+    private const int HalfDay = CostEstimates.WorkDay / 2;
 
-    /// <summary>A day of work has 14 hours, so the next step after these is one day.</summary>
-    private const int MostHours = 12;
-
-    // In half days. A longer time has whole days, and a very long one steps of five: nobody knows it better.
+    // In half days. Under the first number, hours say it better: a day of work has 14 hours, and "1 day" could mean 24. A longer
+    // time has whole days, and a very long one steps of five: nobody knows it better.
+    private const int FirstDays = 4;
     private const int LastHalf = 10;
     private const int LastDay = 20;
 
-    /// <summary>A time without "about", such as "3 hours" or "2 days". A day is a day of work, and not one with its night.</summary>
+    /// <summary>A time without "about", such as "50 min", "3 h" or "2 days of work".</summary>
     public static string Time(Texts texts, int ticks)
     {
-        var each = ticks / People;
-        const int half = CostEstimates.WorkDay / 2;
-        if (IsShort(ticks))
+        var minutes = Math.Max(1, Round(ticks * 6, Hour)) * 10;
+        if (minutes < 60)
         {
-            return texts["work.short"];
+            return texts["work.minutes", minutes];
         }
-        if (Round(each, Hour) <= MostHours)
-        {
-            return texts["work.hours", Round(each, Hour)];
-        }
-        var halves = Round(each, half);
-        return halves > LastDay ? texts["work.days", Round(halves, 10) * 5]
+        var halves = Round(ticks, HalfDay);
+        return halves < FirstDays ? texts["work.hours", Round(ticks, Hour)]
+            : halves > LastDay ? texts["work.days", Round(halves, 10) * 5]
             : halves > LastHalf ? texts["work.days", Round(halves, 2)]
-            : texts[halves % 2 == 0 ? "work.days" : "work.days-half", halves / 2];
+            : texts["work.days", halves % 2 == 0 ? $"{halves / 2}" : $"{halves / 2}{texts["decimal"]}5"];
     }
 
-    /// <summary>The same as a number with one word, such as "4.5 days", for a place beside the hammer.</summary>
-    public static string Brief(Texts texts, int ticks)
-    {
-        var each = ticks / People;
-        const int half = CostEstimates.WorkDay / 2;
-        if (Round(each, Hour) <= MostHours)
-        {
-            return texts["work.hours", Math.Max(1, Round(each, Hour))];
-        }
-        var halves = Round(each, half);
-        return halves > LastHalf || halves % 2 == 0 ? Time(texts, ticks) : texts["work.days", $"{halves / 2}{texts["decimal"]}5"];
-    }
+    /// <summary>The whole work, such as "4 h in total".</summary>
+    public static string Whole(Texts texts, int ticks) => texts["work.total", Time(texts, ticks)];
 
-    /// <summary>The same for the people who are there now.</summary>
-    public static string Brief(Texts texts, int ticks, int people) => Brief(texts, ticks * People / people);
+    /// <summary>A cost that nobody paid yet, such as "about 7 h in total". It is null when nobody can reach the place.</summary>
+    public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.total", Near(texts, cost.Total)];
 
-    /// <summary>A cost that nobody paid yet, such as "about 7 hours for two people". It is null when nobody can reach the place.</summary>
-    public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.for-two", Near(texts, cost.Total)];
+    /// <summary>How many people can build at one time, such as "up to 4 builders".</summary>
+    public static string Builders(Texts texts, int sites = 1) => texts["card.builders", Construction.MostBuilders * sites];
 
     /// <summary>The time of a piece of work with the people who are there now.</summary>
     /// <param name="texts">The words.</param>
     /// <param name="ticks">The work of one normal adult.</param>
     /// <param name="people">The people who work there.</param>
-    public static string With(Texts texts, int ticks, int people) => texts[people == 1 ? "work.with-one" : "work.with", Near(texts, ticks * People / people), people];
-
-    /// <summary>The least that a building costs, for a menu that knows no place yet.</summary>
-    public static string From(Texts texts, CostEstimate cost) => texts["work.for-two", IsShort(cost.Total) ? Time(texts, cost.Total) : texts["work.from", Time(texts, cost.Total)]];
+    public static string With(Texts texts, int ticks, int people) => texts[people == 1 ? "work.with-one" : "work.with", Near(texts, ticks / people), people];
 
     /// <summary>The parts of a cost, such as "3 hours to carry, 2 hours to build".</summary>
     public static string Parts(Texts texts, CostEstimate? cost) => cost is null ? "" : string.Join(", ", new[] { ("work.carry", cost.Carry.Total), ("work.build", cost.Build), ("work.clear", cost.Clear) }
@@ -74,13 +57,13 @@ public static class WorkWords
     /// <summary>What people did for a site, and what is still to go.</summary>
     public static string Site(Texts texts, CostEstimate done, CostEstimate? left) => done.Total == 0 ? About(texts, left)
         : left is null ? texts["work.site-no-way", Time(texts, done.Total), texts["work.no-way"]]
-        : left.Total == 0 ? texts["work.for-two", Time(texts, done.Total)]
+        : left.Total == 0 ? Whole(texts, done.Total)
         : texts["work.site", Time(texts, done.Total), Near(texts, left.Total)];
 
     /// <summary>The true cost of a ready building, with the reason when it is far from what the player read before the click.</summary>
     public static string Took(Texts texts, SiteWork work)
     {
-        var time = texts["work.for-two", Time(texts, work.Done.Total)];
+        var time = Whole(texts, work.Done.Total);
         return Reason(texts, work) is { } reason ? texts["work.because", time, reason] : time;
     }
 
@@ -100,9 +83,7 @@ public static class WorkWords
         return carry >= Math.Max(build, clear) ? texts["work.reason.carry", texts[$"good.{good}"]] : texts[build >= clear ? "work.reason.build" : "work.reason.clear"];
     }
 
-    private static string Near(Texts texts, int ticks) => IsShort(ticks) ? Time(texts, ticks) : texts["work.about", Time(texts, ticks)];
-
-    private static bool IsShort(int ticks) => ticks / People < Hour / 2;
+    private static string Near(Texts texts, int ticks) => texts["work.about", Time(texts, ticks)];
 
     private static int Round(int value, int step) => (value + (step / 2)) / step;
 }
