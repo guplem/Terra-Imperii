@@ -31,9 +31,10 @@ public sealed class StartCheckTests
         Assert.Equal("2 people died of thirst. (lands: 2)", Fault(Life(2, Calm with { DiedOfThirst = 2 })));
         Assert.Equal("4 people went away, because their life was bad. (lands: 2)", Fault(Life(2, Calm with { Left = 4 })));
         Assert.StartsWith("3 people died of cold.", Fault(Life(2, Calm with { DiedOfCold = 3 })), StringComparison.Ordinal);
+        Assert.StartsWith("Only 9 of 14 people were left", Fault(Life(2) with { Last = 9 }), StringComparison.Ordinal);
         Assert.StartsWith("After the first year, the food fell to 0.4 days.", Fault(Life(2) with { Food = new(40, 300, 500) }), StringComparison.Ordinal);
         Assert.StartsWith("The food grew to 30.0 days.", Fault(Life(2) with { Food = new(210, 900, 3_000) }), StringComparison.Ordinal);
-        Assert.StartsWith("The goods on the ground grew each year, up to 90.", Fault(Life(2) with { OnGround = [20, 35, 50, 70, 90] }), StringComparison.Ordinal);
+        Assert.StartsWith("The goods on the ground grew for years, up to 90.", Fault(Life(2) with { OnGround = [20, 50, 45, 70, 90] }), StringComparison.Ordinal);
         Assert.Equal("3 people died of hunger. (lands: 1, 2)", Assert.Single(StartCheck.Faults([Life(1, Calm with { DiedOfHunger = 1 }), Life(2, Calm with { DiedOfHunger = 2 })])));
 
         static string Fault(StartLife bad) => Assert.Single(StartCheck.Faults([Life(1), bad]));

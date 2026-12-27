@@ -83,12 +83,13 @@ internal static class StartReport
         Line("People at the end, in a mean town", Text(towns.Average(town => town.People)));
         Line("Dead of hunger, thirst and cold, in all towns", string.Join(", ", new Func<CityLog, int>[] { log => log.DiedOfHunger, log => log.DiedOfThirst, log => log.DiedOfCold }.Select(of => towns.Sum(town => of(town.Log)))));
         Line("A workshop with too few goods, % of the time by day when it could work", Text(flows.Sum(flow => flow.Waiting) * 100 / looks));
-        Line("The same, while the goods lay at another place of the city, %", Text(flows.Sum(flow => flow.WaitingForCarry) * 100 / looks));
-        Line("The way of a load in the hands, metres", Text(flows.Sum(flow => flow.Metres) / loads));
+        Line("The same, while the goods lay free at another place, %", Text(flows.Sum(flow => flow.WaitingForCarry) * 100 / looks));
+        Line("The way of a load, metres", Text(flows.Sum(flow => flow.Metres) / loads));
         Line("Loads that an adult carries in a day", Text(flows.Sum(flow => flow.Loads) / days));
         Line($"From the order to the ready building, minutes, mean of {sites.Length}", Minutes(sites));
         (BuildingType Type, long Ticks)[] huts = [.. sites.Where(site => site.Type == BuildingType.Hut)];
         Line($"The same for a hut, mean of {huts.Length}", Minutes(huts));
+        Line("Sites that were not ready at the end, in all towns", $"{flows.Sum(flow => flow.OpenSites)}");
         Line("How often an adult goes to work for another place, in a day", Text(flows.Sum(flow => flow.Changes) / days));
     }
 

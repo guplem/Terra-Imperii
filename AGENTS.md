@@ -83,7 +83,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
 - `bun run benchmark` takes the fixed camera trip and prints its speed as JSON. `--measure=8 --view=x,z,zoom,turn,tilt` measures one view instead. `--movie=trip.mp4` saves the trip as a video instead. No merge needs it.
 - `bun run next-issue --list`: the open issues, and which ones are free.
-- `bun run measure-rules --player=none`: says in one or two minutes if the first people live well when nobody gives an order. Run it after a change of needs, food, wood or work. `docs/speed.md` lists its other forms, and `test/rivals/AGENTS.md` those of `bun run rivals`, which plays cities that the computer leads.
+- `bun run measure-rules --player=none`: says in one or two minutes if the first people live well when nobody gives an order. Run it after a change of needs, food, wood or work. `docs/speed.md` lists its other forms. `bun run rivals` plays cities that the computer leads: see `test/rivals/AGENTS.md`.
 - `bun run play-test [name]`: a robot plays each game of `test/play/` with real mouse and key events. It needs a screen, so `check` leaves it out. Run it after a change of the controls or the panels.
 - `bun run motion [trip]`: travels with the camera and finds things that flicker or jump.
 - `bun run models [name]`: builds the models from `art/`.

@@ -13,6 +13,7 @@ namespace Terra.Measure;
 /// <summary>
 /// How the goods and the people of the first city move. A change of the work compares these numbers before and after:
 /// how long a place waits for its goods, how far a load travels, how long a site takes, and how often people change their work.
+/// A workshop with several recipes, such as a tool bench, does not count: with no goods, it has no recipe of this moment.
 /// </summary>
 internal sealed class TownFlow
 {
@@ -34,11 +35,14 @@ internal sealed class TownFlow
     /// <summary>How many of these looks found too few goods for the work.</summary>
     public int Waiting { get; private set; }
 
-    /// <summary>And how many of those while the city had the goods at another place, so only somebody to bring them was missing.</summary>
+    /// <summary>And how many of those while the missing goods lay free at another place, so only somebody to bring them was missing.</summary>
     public int WaitingForCarry { get; private set; }
 
-    /// <summary>The walks with a load in the hands. A cart does not count.</summary>
+    /// <summary>The walks of an adult with a load in the hands or in a basket. A meal and a cart do not count.</summary>
     public int Loads { get; private set; }
+
+    /// <summary>The sites that wait or grow now.</summary>
+    public int OpenSites => _open.Count;
 
     public double Metres { get; private set; }
 
@@ -82,11 +86,11 @@ internal sealed class TownFlow
     {
         foreach (var (person, citizen) in Ownership.All<Citizen>(world, Ownership.FirstCity))
         {
-            SeeLoad(world, person);
             if (!Body.IsAdult(citizen, world.Now))
             {
                 continue;
             }
+            SeeLoad(world, person);
             AdultTicks += Pause;
             if (world.TryGet<Errand>(person, out var errand) && PlaceOf(world, person, errand) is { } place)
             {
@@ -98,7 +102,8 @@ internal sealed class TownFlow
 
     private void SeeLoad(World world, Entity person)
     {
-        if (world.Get<Hands>(person) is not { Amount: > 0 })
+        var isFull = world.Get<Hands>(person).Amount > 0 || (world.TryGet<Basket>(person, out var basket) && basket.Held.Total > 0);
+        if (!isFull || (world.TryGet<Errand>(person, out var errand) && errand.Kind >= ErrandKind.Eat))
         {
             _loaded.Remove(person.Id);
             return;
@@ -116,9 +121,10 @@ internal sealed class TownFlow
     }
 
     // The building for which somebody works: the target of the walk, or the own workplace when the target is a tree or a plot.
-    // With neither, the kind of the work is the place. What the body needs is no work.
+    // With neither, the kind of the work is the place. What the body and the own home need is no work for another place.
     private static int? PlaceOf(World world, Entity person, Errand errand) =>
-        errand.Kind is >= ErrandKind.Eat or ErrandKind.Learn or ErrandKind.Mourn ? null
+        errand.Kind is >= ErrandKind.Eat or ErrandKind.Learn or ErrandKind.Mourn or ErrandKind.Fetch || errand.ForHome != 0
+            || (world.TryGet<Resident>(person, out var resident) && resident.Home == errand.To) ? null
         : world.Has<Building>(new(errand.To)) ? errand.To
         : world.TryGet<Job>(person, out var job) ? job.Workplace
         : -1 - (int)errand.Kind;
@@ -135,7 +141,13 @@ internal sealed class TownFlow
             var held = world.Get<Stock>(place).Held;
             Good[] missing = [.. GoodKinds.All.Where(good => held[good] < recipe.In[good])];
             Waiting += missing.Length > 0 ? 1 : 0;
-            WaitingForCarry += missing.Length > 0 && missing.All(good => Pantry.Count(world, Ownership.FirstCity, good) - held[good] >= recipe.In[good] - held[good]) ? 1 : 0;
+            WaitingForCarry += missing.Length > 0 && missing.All(good => Free(world, place, good) >= recipe.In[good] - held[good]) ? 1 : 0;
         }
     }
+
+    // What somebody could bring: it lies on the ground, or a building gives it away.
+    private static int Free(World world, Entity place, Good good) =>
+        Ownership.All<Pile>(world, Ownership.FirstCity).Sum(item => item.Component.Good == good ? item.Component.Amount : 0)
+        + Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Entity != place && world.Has<Stock>(item.Entity) && Storage.Offers(world, item.Entity, good))
+            .Sum(item => world.Get<Stock>(item.Entity).Held[good]);
 }

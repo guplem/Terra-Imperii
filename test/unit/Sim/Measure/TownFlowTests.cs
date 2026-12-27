@@ -40,6 +40,8 @@ public sealed class TownFlowTests
         var world = StartCheck.Village(1);
         var place = GrownCity.Find(world, Cell.Of(Placement.TheLand(world).Start), BuildingType.Mill)!;
         var mill = Village.Put(world, place, Ownership.FirstCity);
+        var store = world.All<Building>().First(item => item.Component.Role == Role.Store).Entity;
+        world.Set(store, new Stock(Amounts.Of((Good.Grain, 6))));
         var flow = new TownFlow();
         flow.See(world);
         Assert.Equal((1, 1, 1), (flow.Looks, flow.Waiting, flow.WaitingForCarry));

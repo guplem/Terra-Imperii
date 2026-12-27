@@ -88,17 +88,18 @@ internal static class StartCheck
         Say(life => life.Log.DiedOfCold > 0 && lives.Sum(other => other.Log.DiedOfCold) > MostCold,
             bad => $"{People(bad, log => log.DiedOfCold)} died of cold. Only {MostCold} on all lands together are luck.");
         Say(life => life.Log.Left > 0, bad => $"{People(bad, log => log.Left)} went away, because their life was bad.");
+        // Whatever took them, also a cause that no log names.
+        Say(life => life.Last * 4 < life.First * 3, bad => $"Only {bad.Sum(life => life.Last)} of {bad.Sum(life => life.First)} people were left at the end.");
         Say(life => life.Food.Least < LeastFood,
             bad => $"After the first year, the food fell to {Days(bad.Min(life => life.Food.Least))} days. A village needs food for {Days(LeastFood)} days at each moment.");
         Say(life => life.Food.Most > MostFood,
             bad => $"The food grew to {Days(bad.Max(life => life.Food.Most))} days. More than {Days(MostFood)} days is more than the start needs.");
         Say(life => GrowsForEver(life.OnGround),
-            bad => $"The goods on the ground grew each year, up to {bad.Max(life => life.OnGround[^1])}. Nobody uses them.");
+            bad => $"The goods on the ground grew for years, up to {bad.Max(life => life.OnGround[^1])}. Nobody uses them.");
         return faults;
     }
 
-    private static bool GrowsForEver(IReadOnlyList<int> goods) =>
-        goods.Count > 2 && goods[^1] > FewGoods && goods.Zip(goods.Skip(1)).All(pair => pair.Second > pair.First);
+    private static bool GrowsForEver(IReadOnlyList<int> goods) => goods.Count > 2 && goods[^1] > FewGoods && goods[^1] == goods.Max() && goods[^1] > 2 * goods[0];
 
     public static string Days(int hundredths) => (hundredths / 100.0).ToString("0.0", CultureInfo.InvariantCulture);
 
