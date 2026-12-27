@@ -44,7 +44,7 @@ public sealed class TownTests
     public void A_wood_camp_a_quarry_and_a_farm_fill_the_store_with_no_order_and_bread_comes_out_of_the_bakery()
     {
         var (town, store) = ManyTrades();
-        town.Run(9_000);
+        town.Run(Calendar.TicksPerDay * 3 / 2);
         Assert.InRange(town.Stored(store, Good.Wood), 20, 80);
         Assert.InRange(town.Stored(store, Good.Stone), 10, 80);
         Assert.InRange(town.Stored(store, Good.Bread), 6, 80);

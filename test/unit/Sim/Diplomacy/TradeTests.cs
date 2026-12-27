@@ -25,7 +25,8 @@ public sealed class TradeTests
         town.Until(() => town.World.Get<Agreement>(agreement).Done == 2, Day);
         town.Until(() => town.Stored(theirs, Good.Stone) == 4, Day);
         Assert.Equal((36, 40), (town.Stored(ours, Good.Stone), town.Total(Good.Stone)));
-        town.Until(() => town.World.Get<Agreement>(agreement).Done == 4, Day);
+        // The next trip waits when two of the three people are thirsty in the morning.
+        town.Until(() => town.World.Get<Agreement>(agreement).Done == 4, 2 * Day);
         Assert.True(town.Feels(city).Trust > 0);
         Assert.True(town.Feels(city).Trade > 15);
         town.Order(new EndAgreement(agreement.Id));
@@ -89,7 +90,7 @@ public sealed class TradeTests
         town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 4 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
         var first = town.Feels(city).NextOffer - town.World.Now;
-        Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0 });
+        Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0, NextAsk = 90 * Day });
 
         // Both want to trade again. What they used until now is luck.
         town.World.Set(ours, new Stock(Amounts.Of((Good.Stone, 60), (Good.Bread, 60))));

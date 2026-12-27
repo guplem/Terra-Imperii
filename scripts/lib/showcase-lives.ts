@@ -3,7 +3,7 @@
 import { loop, panels, quiet, workTown, type Item } from "./showcase-item.ts";
 
 // The harvest of the first summer. The robot selects a woman in the field, and it is the same one in each clip.
-const harvest = [...workTown, "--play-for=680", "--size=1280x720"];
+const harvest = [...workTown, "--play-for=1020", "--size=1280x720"];
 const farmer = [
   ...quiet,
   "click part:WishClose",
@@ -81,7 +81,7 @@ export const lives: readonly Item[] = [
     ...loop,
     name: "family",
     // The children sleep. The last one comes home, lies down, and the light goes out.
-    options: ["--scene=town", "--citizens=100", "--play-for=1086"],
+    options: ["--scene=town", "--citizens=100", "--play-for=1629"],
     steps: ["view ground:65,-7.6 6 200 62", "wait 17"],
     video: { seconds: 13, rate: 1500, mostKilobytes: 2000 },
   },

@@ -14,7 +14,7 @@ import { year } from "./showcase-year.ts";
 
 const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
 // The work of the day is over, so people come from the whole town.
-const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=360", "--time=16.5"];
+const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=540", "--time=16.5"];
 // The plate of the first steps covers the town.
 const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
 
@@ -74,7 +74,7 @@ export const showcase: readonly Item[] = [
         at: 50,
         seconds: 5,
         // The family of the film `family`, in the snow.
-        options: ["--scene=town", "--citizens=100", "--play-for=1087", "--season=0.87"],
+        options: ["--scene=town", "--citizens=100", "--play-for=1630", "--season=0.87"],
         steps: ["view ground:65,-7 7.6 188 58", "wait 1", "glide ground:65,-7 6.2 202 62 6"],
       },
     ],
@@ -238,7 +238,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "wish",
     // The first wish of the town, just after its goals.
-    options: ["--scene=town", "--citizens=60", "--play-for=420", "--time=16.5"],
+    options: ["--scene=town", "--citizens=60", "--play-for=630", "--time=16.5"],
     steps: [
       "click part:HintSkip",
       "until wishes:3 60",
@@ -254,7 +254,7 @@ export const showcase: readonly Item[] = [
   {
     ...picture,
     name: "achievements",
-    options: [...town.slice(0, 2), "--play-for=1500", "--time=16.5", "--look=-8,2,40,40,24"],
+    options: [...town.slice(0, 2), "--play-for=2250", "--time=16.5", "--look=-8,2,40,40,24"],
     steps: ["wait 1", "key Esc", "click menu.achievements", "wait 0.5"],
     width: 1400,
     languages: ["en", "es"],
@@ -263,7 +263,7 @@ export const showcase: readonly Item[] = [
     ...picture,
     name: "life",
     // One year, so the charts have a harvest and a winter.
-    options: [...town.slice(0, 2), "--play-for=2500", "--time=16.5", "--look=-8,2,40,40,24"],
+    options: [...town.slice(0, 2), "--play-for=3750", "--time=16.5", "--look=-8,2,40,40,24"],
     steps: ["wait 8", "key L", "click part:LifeFood", "click part:TimeYear", "wait 1"],
     width: 1400,
     languages: ["en", "es"],

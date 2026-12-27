@@ -12,7 +12,7 @@ namespace Terra.Sim.Deals;
 internal static class Promises
 {
     /// <summary>A person who starts later comes home at night.</summary>
-    private const int LastStart = 1_800;
+    private const int LastStart = DiplomacySystem.LastStart;
 
     public static void Begin(World world, Entity deal, int giver, int taker, DealPart part)
     {

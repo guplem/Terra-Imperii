@@ -85,7 +85,8 @@ public sealed class MoneySystem(Ways ways) : ISystem
             }
             return;
         }
-        if (chest.SaleSince == world.Now)
+        // The time of an old save can lie between two beats.
+        if (world.Now - chest.SaleSince is >= 0 and < Beat)
         {
             Feast(world, city);
         }
@@ -94,7 +95,8 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             TakeTax(world, city, CoinRules.BudgetOf(world, city).Percent(CoinLever.Tax));
         }
-        if (world.Now % (Calendar.TicksPerDay / LooksPerDay) == 0)
+        // The beat does not divide a quarter of a day, so the look comes at the first beat of each quarter.
+        if (world.Now % (Calendar.TicksPerDay / LooksPerDay) < Beat)
         {
             SetPay(world, city);
             var soon = CoinYear.Of(world, city).With(CoinRules.BudgetOf(world, city)) is { RunsDry: true } year ? year.ShortIn : 0;

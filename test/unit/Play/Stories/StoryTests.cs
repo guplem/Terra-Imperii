@@ -121,7 +121,7 @@ public sealed class StoryTests
     [Fact]
     public void News_comes_only_of_a_marked_person_and_the_family_and_each_thing_once()
     {
-        _town.WaitUntil(5_000);
+        _town.WaitUntil(Settlers.Day * 5 / 6);
         var (mother, father) = _town.Couple(20, 20, 40);
         var son = _town.Child(22, 20, 20, (mother, father));
         World.Set(son, World.Get<Citizen>(son) with { Sex = Sex.Male });
@@ -140,7 +140,7 @@ public sealed class StoryTests
         Assert.Equal(
             [$"{Name(father)} bakes bread now", $"{Name(son)} married {StoryWords.Say(World, English, son.Id, new(LifeEvent.Married, 0, wedding))["Married ".Length..]}"],
             Notices(StoryNews.Key));
-        _town.WaitUntil(11_100);
+        _town.WaitUntil((Settlers.Day * 11 / 6) + 100);
         Assert.Empty(Notices(StoryNews.Key));
     }
 

@@ -12,10 +12,11 @@ namespace Terra.Play.Time;
 /// </summary>
 public static class HouseLights
 {
-    // The people go to bed in the first minute of the night. The last windows go dark in the middle of it.
-    private const int FirstDark = Clock.NightStart + 350;
+    // The people go to bed in the first two minutes of the night. The windows go dark one after another until little more than
+    // a minute is left, so that a player who waits for the morning sees no dead town.
+    private const int FirstDark = Clock.NightStart + (Calendar.TicksPerDay / 10);
     private const int DarkSteps = 12;
-    private const int DarkStep = 60;
+    private const int DarkStep = Calendar.TicksPerDay / 80;
     private const int OneStays = 7;
 
     public static IReadOnlySet<int> Lit(World world)

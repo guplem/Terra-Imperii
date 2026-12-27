@@ -41,7 +41,7 @@ public sealed class WinterTests
         while (town.Does(person) != Deed.Sleep)
         {
             town.Run(1);
-            Assert.True(Clock.TimeOfDay(town.World.Now) < Clock.NightStart + 1_000 && Clock.TimeOfDay(town.World.Now) > 1_000, "Nobody is in bed.");
+            Assert.True(Clock.TimeOfDay(town.World.Now) < Clock.NightStart + (Day / 6) && Clock.TimeOfDay(town.World.Now) > Day / 6, "Nobody is in bed.");
             Assert.True(town.NeedsOf(person) is { Warmth: > 200, Health: 1_000 }, $"{town.NeedsOf(person)} at {Clock.TimeOfDay(town.World.Now)}");
         }
         Assert.True(town.IsIn(person, town.HomeOf(person)));
@@ -105,7 +105,7 @@ public sealed class WinterTests
     [Theory]
     [InlineData(40, 700, true)]
     [InlineData(40, 1_000, true)]
-    [InlineData(140, 700, false)]
+    [InlineData(170, 700, false)]
     [InlineData(200, 700, false)]
     [InlineData(250, 1_000, false)]
     public void An_order_in_a_winter_night_is_refused_or_the_person_arrives(int metres, int warmth, bool arrives)

@@ -27,7 +27,11 @@ internal sealed class SavedThing(SavedKind kind)
 
     public List<object?> Values { get; } = [];
 
-    public object? this[string field] => Values[SavedWorld.Find(kind, field)];
+    public object? this[string field]
+    {
+        get => Values[SavedWorld.Find(kind, field)];
+        set => Values[SavedWorld.Find(kind, field)] = value;
+    }
 }
 
 /// <summary>A value of an enum. It keeps the place in the list, so a step can give the value another name.</summary>
@@ -49,6 +53,9 @@ internal sealed record SavedAmounts(IReadOnlyList<(SavedName Name, long Amount)>
 internal sealed record SavedWorld(long Now, int NextId, ulong Random)
 {
     private readonly List<string> _unknown = [];
+
+    /// <summary>The tick. A step can move it when the calendar changes.</summary>
+    public long Now { get; set; } = Now;
 
     public List<SavedKind> Kinds { get; } = [];
 

@@ -19,7 +19,7 @@ public static class ToolRules
     internal const int HandWork = 100_000;
 
     /// <summary>What a person really works in one day. The rest is walks, food and sleep.</summary>
-    internal const int TicksOfADay = 2_500;
+    internal const int TicksOfADay = Calendar.TicksPerDay * 5 / 12;
 
     /// <summary>The kind of tool that makes this work faster, or none when the hands are enough.</summary>
     public static ToolUse UseOf(World world, Act act) => act.Deed switch

@@ -72,7 +72,7 @@ public sealed class NoticeTests
             World.Destroy(notice);
             return isThere;
         }
-        Assert.Equal((bool[])[true, true, false, false, true, false], ((long[])[0, 1_199, 1_200, 5_999, 6_000, 7_300]).Select(Shows));
+        Assert.Equal((bool[])[true, true, false, false, true, false], ((long[])[0, 1_199, 1_200, Settlers.Day - 1, Settlers.Day, Settlers.Day + 1_300]).Select(Shows));
     }
 
     // A new workplace gets its people one second later.

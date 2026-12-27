@@ -60,7 +60,7 @@ public sealed class CharacterTests
         var mill = town.Building(BuildingType.Mill, 78, 60);
         town.World.Set(town.World.Create(), new Grievance(
             city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 30, Talks.Refused, 0, 1, true));
-        town.Run(Day + 1_700);
+        town.Run(Day + DiplomacySystem.LastStart - 100);
         Assert.Equal(isBack, town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Warn, Tone: Trait.Hot }));
     }
 

@@ -18,8 +18,8 @@ public static class Memory
     /// <summary>With so many holders, nobody needs to tell it to more people.</summary>
     private const int Enough = 8;
 
-    /// <summary>Who worked so long in the trade knows its secrets.</summary>
-    private const int Apprentice = Calendar.TicksPerDay;
+    /// <summary>Who worked so long in the trade knows its secrets: ten minutes. It is time of work, so no calendar changes it.</summary>
+    private const int Apprentice = 600 * World.TicksPerSecond;
 
     /// <summary>
     /// The pieces that one more death can take away, each with the last person who knows it, or 0. A school keeps

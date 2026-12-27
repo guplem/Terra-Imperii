@@ -23,10 +23,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     public const int LookForWork = 40;
 
     // A visit that begins later than this in the evening would end in the night.
-    private const int LastOuting = Clock.NightStart + 450;
-    private const int LastArrival = Clock.NightStart + 750;
-    private const int FirstBed = Clock.NightStart + 560;
-    private const int BedStep = 60;
+    // The last people go home about half through the night, so that the player does not look at an empty town for long.
+    private const int LastOuting = Clock.NightStart + (Calendar.TicksPerDay / 10);
+    private const int LastArrival = Clock.NightStart + (Calendar.TicksPerDay * 3 / 20);
+    private const int FirstBed = Clock.NightStart + (Calendar.TicksPerDay * 3 / 25);
+    private const int BedStep = Calendar.TicksPerDay / 100;
 
     // The day ends a little earlier for a new walk, so that nobody turns around at the door of the market.
     private const int LastWalk = Clock.NightStart - 200;

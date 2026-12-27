@@ -22,7 +22,8 @@ public readonly record struct WorldTime(float Day, float Year, double Elapsed)
 /// <param name="ticks">The tick that the screen shows now, with its part. Without it, the clock runs alone.</param>
 public sealed class WorldClock(Func<double>? ticks)
 {
-    private const double NormalDay = 600;
+    /// <summary>The seconds of a day at normal speed.</summary>
+    public const double NormalDay = (double)Calendar.TicksPerDay / Terra.Sim.Core.World.TicksPerSecond;
     private const double FirstDay = 9.0 / 24;
 
     private static readonly double? Hour = Number("time");

@@ -92,7 +92,7 @@ public sealed class LifeTests
     {
         var (town, store) = Hamlet(3, 3, (Good.Bread, 80), (Good.Grain, 60));
         town.Farm(12, 20, 20);
-        town.Run(1_600);
+        town.Run(CityHistory.Interval + 100);
         var (land, log) = town.World.All<GoodsLog>().Single();
         var grain = town.Stored(store, Good.Grain);
         if (comes is { } isGift)
@@ -118,7 +118,7 @@ public sealed class LifeTests
         var (town, store) = Hamlet(3, 5, (Good.Bread, 0), (Good.Grain, 60));
         town.Farm(12, 20, 20);
         town.World.Set(store, new Stock(Amounts.Of((Good.Grain, before))));
-        town.Run(1_600);
+        town.Run(CityHistory.Interval + 100);
         town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, -eaten)));
         town.Run(100);
         Assert.EndsWith(why, Sentence(town, LifePage.Food));
@@ -129,7 +129,7 @@ public sealed class LifeTests
     {
         var (town, store) = Hamlet(3, 5, (Good.Bread, 80), (Good.Grain, 60));
         town.Farm(12, 20, 20);
-        town.Run(1_600);
+        town.Run(CityHistory.Interval + 100);
         var (land, log) = town.World.All<GoodsLog>().Single();
         town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, 200)));
         town.World.Set(land, log with { Made = log.Made.With(Good.Grain, 200) });
@@ -222,7 +222,7 @@ public sealed class LifeTests
     public void An_old_city_says_that_its_charts_begin_now()
     {
         var (town, _) = Hamlet(2, 2, (Good.Bread, 50));
-        town.Run(1_600);
+        town.Run(CityHistory.Interval + 100);
         Assert.Empty(Look(town, LifePage.People).Beginning);
         foreach (var (entity, _) in town.World.All<CityHistory>())
         {
@@ -245,7 +245,7 @@ public sealed class LifeTests
         var said = new HashSet<string>();
         for (var i = 0; i < 80; i++)
         {
-            town.Run(300);
+            town.Run(Calendar.TicksPerDay / 20);
             if (i is > 35 and < 70 && i % 5 == 0)
             {
                 // The hunger is over, and the winter comes with no wood.

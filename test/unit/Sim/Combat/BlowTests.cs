@@ -279,7 +279,7 @@ public sealed class BlowTests
         for (var i = 0; i < 12; i++)
         {
             Feed(0);
-            _arena.Town.Run(500);
+            _arena.Town.Run(Calendar.TicksPerDay / 12);
         }
         Assert.InRange(_arena.Health(hurt), 700, 900);
         Assert.InRange(_arena.Health(outside), 500, 600);
@@ -287,7 +287,7 @@ public sealed class BlowTests
         for (var i = 0; i < 12; i++)
         {
             Feed(0);
-            _arena.Town.Run(1_000);
+            _arena.Town.Run(Calendar.TicksPerDay / 6);
         }
         World.Set(hurt, World.Get<Needs>(hurt) with { Health = 1_000 });
         _arena.Town.Run(NeedSystem.Interval);

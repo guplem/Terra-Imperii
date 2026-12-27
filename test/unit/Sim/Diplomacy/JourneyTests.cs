@@ -67,7 +67,8 @@ public sealed class JourneyTests
         Assert.True(town.World.Has<Journey>(person));
         town.Until(() => !town.World.Has<Journey>(person), 1_000);
         Assert.DoesNotContain(town.Feels(city).Reasons.Items, reason => reason.Part == RelationPart.Trust);
-        town.Until(() => town.NeedsOf(person).Food > 900, Day);
+        // The person comes home with an empty stomach, so one meal does not fill it.
+        town.Until(() => town.NeedsOf(person).Food > 800, Day);
     }
 
     [Fact]

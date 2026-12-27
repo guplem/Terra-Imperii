@@ -8,6 +8,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -59,6 +60,17 @@ public sealed class CoinTests
         Assert.True(Till.Yesterday(town.World, town.Market).Cost > 0);
     }
 
+    // The step of the longer day can move the sale of an old save between two beats.
+    [Fact]
+    public void The_sale_begins_with_its_news_also_between_two_beats()
+    {
+        var town = new CoinTown();
+        town.Town.Until(() => CoinRules.Pays(town.World), 1_000);
+        CoinRules.Change(town.World, 0, chest => chest with { SaleSince = chest.PaySince + MoneySystem.Beat + 50 });
+        town.Town.Run(3 * MoneySystem.Beat);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.SaleBegins);
+    }
+
     [Fact]
     public void All_coins_of_the_world_stay_the_same_in_a_year()
     {
@@ -80,12 +92,26 @@ public sealed class CoinTests
         Assert.True(town.Chest.Struck >= 7 * CoinRules.ForFamily * CoinRules.Hundred);
     }
 
+    // The forecast counts with four looks in a day, so the city must really look in each quarter.
+    [Fact]
+    public void The_city_sees_an_empty_chest_in_the_same_quarter_of_the_day()
+    {
+        const int quarter = Calendar.TicksPerDay / MoneySystem.LooksPerDay;
+        var town = new CoinTown();
+        town.UntilSale();
+        town.Town.Until(() => Clock.TimeOfDay(town.World.Now) == MoneySystem.Beat, Calendar.TicksPerDay);
+        Assert.Equal(100, town.Chest.Percent);
+        town.Town.Until(() => { CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return town.Chest.Percent < 100; }, quarter);
+    }
+
     [Fact]
     public void The_city_keeps_an_empty_chest_alive()
     {
         var town = new CoinTown();
         town.UntilSale();
         town.Town.Until(() => { town.Bake(); CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return CoinRules.Of(town.World)!.Percent < 100; }, Calendar.TicksPerDay);
+        town.Town.Until(() => { town.Bake(); return town.Chest.Coins > 0; }, Calendar.TicksPerDay);
+
         // The site comes only now. Else the hut can be ready before the chest has a coin for it.
         var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); return !town.World.Has<Site>(site); }, 4 * Calendar.TicksPerDay);
@@ -219,6 +245,12 @@ public sealed class CoinTests
             town.World.Set(town.Market, new Stock(held.With(Good.Bread, -held[Good.Bread])));
             town.Town.Run(Calendar.TicksPerDay / 8);
         }
-        Assert.Equal(12, town.World.All<Needs>().Count(item => item.Component.Food > 0 && item.Component.Health > 900));
+        var people = town.World.All<Needs>();
+
+        // In three days of 15 minutes, some children are born. Nobody dies.
+        var log = CityLog.Of(town.World);
+        Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.DiedOfCold));
+        Assert.True(people.Count >= 12);
+        Assert.All(people, item => Assert.True(item.Component is { Food: > 0, Health: > 900 }));
     }
 }

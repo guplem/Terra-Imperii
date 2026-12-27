@@ -64,7 +64,7 @@ internal sealed partial class DuelScene(GameClock clock, LandView land) : Node
         {
             var person = world.Create();
             world.Set(person, middle with { X = middle.X + x });
-            world.Set(person, new Citizen(Sex.Male, world.Now - (25 * Terra.Sim.Core.Calendar.TicksPerYear), 100, 100, 100));
+            world.Set(person, new Citizen(Sex.Male, Terra.Sim.Citizens.Body.BornFor(25, world.Now), 100, 100, 100));
             world.Set(person, held);
             world.Set(person, Skills.None.After(Skill.Fighting, 6_000));
             world.Set(person, Needs.Fresh with { Health = health });

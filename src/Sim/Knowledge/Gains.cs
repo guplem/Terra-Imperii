@@ -13,8 +13,11 @@ namespace Terra.Sim.Knowledge;
 /// <summary>What the knowledge makes better. Each gain is a number that the player can read, before and after.</summary>
 public static class Gains
 {
-    /// <summary>The work of a normal adult in ten minutes: a day of the calendar.</summary>
-    private const int DayOfWork = 100 * Calendar.TicksPerDay;
+    /// <summary>The texts say "in ten minutes of work", and these are ten minutes of play.</summary>
+    private const int TenMinutes = 600 * World.TicksPerSecond;
+
+    /// <summary>The work of a normal adult in this time.</summary>
+    private const int TenMinutesOfWork = 100 * TenMinutes;
 
     /// <summary>The number of this city in percent of the first one.</summary>
     public static int Percent(World world, int city, Gain gain)
@@ -67,18 +70,18 @@ public static class Gains
         // The division comes last, so that the text and the rule agree.
         var (number, work) = gain switch
         {
-            Gain.Sowing => (Calendar.TicksPerDay, ActionRules.SowTicks),
-            Gain.Harvest => (Calendar.TicksPerDay, ActionRules.HarvestTicks),
-            Gain.Chopping => (DayOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
-            Gain.Digging => (DayOfWork, Making(Good.Stone, Role.Stone).Work),
-            Gain.Building => (DayOfWork, First(Role.Home).Work),
-            Gain.Grinding => (DayOfWork, Making(Good.Flour, Role.Mill).Work),
-            Gain.Water => (DayOfWork, Making(Good.Water, Role.Water).Work),
+            Gain.Sowing => (TenMinutes, ActionRules.SowTicks),
+            Gain.Harvest => (TenMinutes, ActionRules.HarvestTicks),
+            Gain.Chopping => (TenMinutesOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
+            Gain.Digging => (TenMinutesOfWork, Making(Good.Stone, Role.Stone).Work),
+            Gain.Building => (TenMinutesOfWork, First(Role.Home).Work),
+            Gain.Grinding => (TenMinutesOfWork, Making(Good.Flour, Role.Mill).Work),
+            Gain.Water => (TenMinutesOfWork, Making(Good.Water, Role.Water).Work),
             Gain.Bread => (Making(Good.Bread, Role.Kitchen).Amount, 1),
             Gain.Shelves => (Best(Role.Store).ShelfLimit, 1),
             Gain.Barn => (Best(Role.Farm).OutputLimit, 1),
             Gain.LongLife => (LifeSystem.OldAge, 1),
-            Gain.Lessons => (DayOfWork * Schools.Seats, First(Role.School).Recipe!.Work),
+            Gain.Lessons => (TenMinutesOfWork * Schools.Seats, First(Role.School).Recipe!.Work),
             Gain.FieldToolLife or Gain.ToolLife => (GoodKinds.Of(gain == Gain.ToolLife ? Good.StoneAxe : Good.StoneFieldTools).Tool!.Days, 1),
             _ => (0, 1),
         };

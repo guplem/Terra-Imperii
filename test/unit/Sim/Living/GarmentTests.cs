@@ -59,7 +59,7 @@ public sealed class GarmentTests
         {
             town.World.Set(person, new Controlled());
         }
-        town.Run(2_000);
+        town.Run(Day / 3);
         Assert.InRange(town.NeedsOf(warm).Warmth, 900, 999);
         Assert.InRange(town.NeedsOf(bare).Warmth, 0, 700);
 
@@ -67,7 +67,7 @@ public sealed class GarmentTests
         town.World.Set(warm, new Resident(home.Id));
         town.World.Set(warm, town.World.Get<Building>(home).Middle);
         var before = town.NeedsOf(warm).Warmth;
-        town.Run(500);
+        town.Run(Day / 12);
         Assert.InRange(town.NeedsOf(warm).Warmth, 0, before - 200);
     }
 

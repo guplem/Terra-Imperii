@@ -33,6 +33,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     private const int Basket = 1_800;
     private const int LogsInHurry = 2;
 
+    /// <summary>Between two people who go to bed.</summary>
+    private const int BedStep = Calendar.TicksPerDay / 150;
+
     private List<int>? _clothed;
     private readonly Dictionary<int, List<(Entity From, Good Good, Cell At)>> _sources = [];
 
@@ -100,7 +103,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
 
     // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
     internal static int Bedtime(World world, Entity person) =>
-        Clock.NightStart + (person.Id % 7 * 40) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
+        Clock.NightStart + (person.Id % 7 * BedStep) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
     public static bool StaysInBed(World world, Entity person, Needs needs) =>

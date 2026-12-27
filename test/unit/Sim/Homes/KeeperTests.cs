@@ -182,9 +182,16 @@ public sealed class KeeperTests
     {
         var (town, _) = Hamlet(1, 1, (Good.Bread, 60));
         town.WaitUntil(2 * Day);
+
+        // The other adult does nothing. Else a carrier can fill the home before the keeper gets up.
+        var keeper = Keeper(town, Home(town));
+        foreach (var (person, _) in town.World.All<Terra.Sim.Living.Needs>().Where(item => item.Entity.Id != keeper).ToArray())
+        {
+            town.World.Set(person, new Controlled());
+        }
         town.World.Set(Home(town), new Stock(Amounts.Empty));
-        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), 2_000);
-        town.Until(() => town.Stored(Home(town), Good.Bread) > 0, 1_000);
+        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), Day / 3);
+        town.Until(() => town.Stored(Home(town), Good.Bread) > 0, Day / 6);
     }
 
     [Fact]

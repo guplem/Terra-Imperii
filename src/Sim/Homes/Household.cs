@@ -20,8 +20,8 @@ public sealed record Household(int People, bool EatsGrain, int WaterMetres, bool
 /// <param name="LitUntil">The tick when the last log is gone.</param>
 public sealed record Hearth(long LitUntil)
 {
-    /// <summary>One log burns for this time.</summary>
-    public const int LogTicks = 800;
+    /// <summary>One log burns for three hours of the day.</summary>
+    public const int LogTicks = Calendar.TicksPerDay * 2 / 15;
 
     public static bool IsLit(World world, Entity home) =>
         world.TryGet<Hearth>(home, out var hearth) && hearth.LitUntil > world.Now;
