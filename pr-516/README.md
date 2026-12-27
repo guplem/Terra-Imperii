@@ -17,3 +17,9 @@
 | Before | After |
 | --- | --- |
 | ![The temple: only visitors, and what a visit gives, before](the-temple-only-visitors-and-what-a-visit-gives-my61relj-before.webp) | ![The temple: only visitors, and what a visit gives, after](the-temple-only-visitors-and-what-a-visit-gives-my61relj.webp) |
+
+**A workshop has only its workers**
+
+| Before | After |
+| --- | --- |
+| ![A workshop has only its workers, before](a-workshop-has-only-its-workers-my61rqdr-before.webp) | ![A workshop has only its workers, after](a-workshop-has-only-its-workers-my61rqdr.webp) |
