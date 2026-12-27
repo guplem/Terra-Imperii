@@ -26,7 +26,7 @@ internal static class HerdStage
     private const int NearVillage = 55_000;
     private const int FarFromVillage = 125_000;
 
-    private const int EdgeOfTheMap = 6_000;
+    private const int EdgeOfTheMap = 15_000;
     private const int EdgeTries = 60;
 
     public static void Settle(World world, ulong seed)

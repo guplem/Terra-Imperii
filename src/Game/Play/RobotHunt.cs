@@ -21,7 +21,9 @@ internal sealed partial class Robot
         {
             return Metres(play.World.Get<Position>(Hunters().First()));
         }
-        var (type, near) = (Enum.Parse<HerdType>(kind, true), play.Camera.Target);
+        // `game` is the animal that the hunter wants.
+        var (type, near) = kind != "game" ? (Enum.Parse<HerdType>(kind, true), play.Camera.Target)
+            : (play.World.Get<WildHerd>(new(play.World.Get<Errand>(Hunters().First()).To)).Type, Metres(play.World.Get<Position>(Hunters().First())));
         return GetTree().Root.FindChildren("*", owned: false).OfType<Life.WildHerdsView>().Single().NearestOf(type, near)
             ?? HuntWords.Known(play.World).Where(herd => herd.Type == type).Select(herd => (Vector2?)Metres(herd.Home)).MinBy(at => at!.Value.DistanceTo(near))
             ?? throw new InvalidOperationException($"The city knows no {kind}.");

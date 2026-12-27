@@ -9,6 +9,9 @@ namespace Terra.Sim.Herding;
 /// <summary>Where a herd can walk now. It is a cache: it reads the houses again when one is new or gone.</summary>
 internal sealed class OpenLand
 {
+    /// <summary>The animals stand around the middle of their herd, so it keeps away from the edge of the map.</summary>
+    private const int Edge = 12_000;
+
     private readonly List<Position> _houses = [];
     private World _world = null!;
     private Land _land = null!;
@@ -73,7 +76,7 @@ internal sealed class OpenLand
     public bool IsGrass(Position at)
     {
         var cell = Cell.Of(at);
-        return at.X >= 0 && at.Z >= 0 && _land.Has(cell) && _land.StepCost(cell.C, cell.R) > 0 && _land.GroundAt(at.X, at.Z) == Ground.Grass
+        return at.X >= Edge && at.Z >= Edge && _land.Has(new(cell.C + (Edge / Land.CellSize), cell.R + (Edge / Land.CellSize))) && _land.StepCost(cell.C, cell.R) > 0 && _land.GroundAt(at.X, at.Z) == Ground.Grass
             && Placement.Ground(_land, cell) == Refusal.None;
     }
 

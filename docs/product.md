@@ -171,6 +171,11 @@ A job has a target. The target is a place or another entity. [P]
 - Until people cut blocks, the quarry gives small stones. [A] (#330, #344)
 - People melt metal, and make tools and weapons of it in a forge. [P] Ore lies far from the start. [A] (#356)
 - People hunt, and better weapons hunt better. They keep pigs and cattle, and can tame the animals that allow it. [P] Hunters always leave a pair. [A] (#343, #350)
+- Deer and rabbits live in herds on open grass, far from the houses. The rules know each animal, so the player sees the same ones that the hunters see. An animal that is hit falls and lies there as if it slept, with no blood. No wild animal attacks a person. [A] (#343)
+- A hunter goes near, throws the spear, fetches it, and carries the animal home. About 5 of 10 throws hit with a point of wood, and 7 of 10 with a point of stone. Practice adds up to 2. With no spear, people catch only rabbits, with stones: 3 of 10 hit. [A] (#343)
+- One meat feeds as much as two loaves. A deer gives 10, and a rabbit 2. [A] (#343)
+- Hunters leave the young too. Deer have young in spring, and rabbits in spring, summer and autumn. When the animals of a place are gone, new ones come from the edge of the map in spring. [A] (#343)
+- The hunters' camp is a choice: no goal asks for it. With the camp in the hand, green ground is near deer, and yellow ground has only rabbits. A line says how many animals live near. [A] (#343)
 - A well stands only over ground water, and some dry places have it too. [P] Each start has a place near. [A] (#331)
 - Ground water is near beside a river and in low ground, and some hidden spots have it, also in a desert. Over deep water, a well needs more work, and its water comes slower. A well never runs out. [A]
 - With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]

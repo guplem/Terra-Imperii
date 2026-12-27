@@ -46,7 +46,7 @@ public class WildHerdTests
         Assert.All(town.World.All<WildHerd>(), item =>
         {
             var at = Cell.Of(Herds.At(item.Component, town.World.Now));
-            Assert.True(Math.Min(Math.Min(at.C, at.R), Math.Min(95 - at.C, 95 - at.R)) < 6, $"{at}");
+            Assert.True(Math.Min(Math.Min(at.C, at.R), Math.Min(95 - at.C, 95 - at.R)) < 9, $"{at}");
         });
     }
 
@@ -67,6 +67,21 @@ public class WildHerdTests
             }
         }
         Assert.False(Reach.Near(SmallTown.At(50, 50), Herds.At(town.World.Get<WildHerd>(herd), town.World.Now), 20_000));
+    }
+
+    // A spear or an animal outside the map would stop the game.
+    [Fact]
+    public void No_animal_ever_stands_outside_the_map()
+    {
+        var town = new SmallTown(40);
+        var herd = WildHerds.Add(town.World, HerdType.Deer, SmallTown.At(20, 20), 8, 0);
+        for (var i = 0; i < 40; i++)
+        {
+            var before = town.World.Get<WildHerd>(herd);
+            WildHerds.Scare(town.World, herd, new(before.To.X - (i % 3 * 900) - 500, before.To.Z + (i % 5 * 700) - 1_000), town.World.Now, OpenLand.Of(town.World));
+            var now = town.World.Get<WildHerd>(herd);
+            Assert.All(Herds.Numbers(now), animal => Assert.True(Placement.TheLand(town.World).Has(Cell.Of(Herds.Spot(now, animal, now.Until + (i * 97))))));
+        }
     }
 
     [Theory]

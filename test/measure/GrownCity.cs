@@ -31,7 +31,7 @@ internal static class GrownCity
     private static readonly (BuildingType Type, int People)[] Shares =
     [
         (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
-        (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
+        (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30), (BuildingType.HuntersCamp, 250),
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
@@ -228,6 +228,7 @@ internal static class GrownCity
             BuildingType.Hut or BuildingType.BrickHouse => [(Good.Bread, 10)],
             BuildingType.Farm => [(Good.StoneFieldTools, 3)],
             BuildingType.WoodCamp => [(Good.StoneAxe, 3)],
+            BuildingType.HuntersCamp => [(Good.StoneSpear, 2)],
             BuildingType.Mill => [(Good.Grain, 4)],
             BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12), (Good.Wood, 3)],
             _ => [],
