@@ -15,3 +15,9 @@
 **Before the click, the game counts the animals near the camp**
 
 ![Before the click, the game counts the animals near the camp](before-the-click-the-game-counts-the-animals-near-the-camp-my5ecfc8.webp)
+
+**With the camp in the hand, the ground is green where deer live near**
+
+| Before | After |
+| --- | --- |
+| ![With the camp in the hand, the ground is green where deer live near, before](with-the-camp-in-the-hand-the-ground-is-green-where-deer-liv-my5eck07-before.webp) | ![With the camp in the hand, the ground is green where deer live near, after](with-the-camp-in-the-hand-the-ground-is-green-where-deer-liv-my5eck07.webp) |
