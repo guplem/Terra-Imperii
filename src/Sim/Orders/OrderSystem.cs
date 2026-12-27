@@ -182,11 +182,11 @@ public sealed class OrderSystem(Ways ways) : ISystem
 
     private static Refusal Bridge(World world, PlaceBridge order, int city)
     {
-        if (Culture.PeopleOf(world, city).Of(order.Type).Deck == null)
+        if (PeopleKinds.Of(order.Builders ?? Culture.Of(world, city)).Of(order.Type).Deck == null)
         {
             return Refusal.WrongPlace;
         }
-        var bridge = Crossings.Plan(world, order.Type, order.From, order.Turn, city);
+        var bridge = Crossings.Plan(world, new(order.Type, order.Builders), order.From, order.Turn, city);
         var refusal = Placement.Check(world, bridge, city);
         if (refusal == Refusal.None)
         {

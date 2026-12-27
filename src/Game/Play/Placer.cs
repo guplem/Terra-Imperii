@@ -162,7 +162,7 @@ internal sealed partial class Placer(PlayState play, LandView land, Paints paint
             (Role.Road, { } first) => Draft.Road(world, Cell.Of(Millimetres(first)), cell),
             (Role.Canal, _) => Draft.Canal(world, start ?? cell, cell, drafts),
             (Role.Farm, { } first) when start != cell => Draft.Farm(world, play.Type, Millimetres(first), Millimetres(_at), lean),
-            _ when Culture.PeopleOf(world).Of(play.Type).Deck is not null => Draft.Bridge(world, play.Type, start ?? cell, start is null ? null : cell, _ways),
+            _ when BuildMenu.KindOf(world, play.Held).Deck is not null => Draft.Bridge(world, play.Held, start ?? cell, start is null ? null : cell, _ways),
             _ when play.Digs => play.Ground.Snap(Millimetres(_at), turn),
             _ when _free is { } good && good.Degrees == Degrees && Millimetres(_at) is var spot && Math.Abs(spot.X - good.Middle.X) < Magnet && Math.Abs(spot.Z - good.Middle.Z) < Magnet => Draft.At(world, good.Type, good.Middle, good.Turn),
             _ => Draft.At(world, play.Held, Millimetres(_at), turn, lean),

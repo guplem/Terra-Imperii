@@ -62,6 +62,8 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Market, "Use: up to 8 visitors")]
     [InlineData(BuildingType.Shelter, "Gives: room: 80 of each building good | 30 of each other good | 16 of each tool")]
     [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
+    [InlineData(BuildingType.StoneBridge, "Needs: 1 wood | 4 stone | for each 2 m | wood comes back at the end")]
+    [InlineData(BuildingType.StoneBridge, "Better: carts cross it too")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
     {

@@ -98,6 +98,10 @@ public static class BuildingCards
         {
             goods.Add(new(Piece(texts)));
         }
+        if (kind.GivesBack.Total > 0)
+        {
+            goods.Add(new(texts["card.back", texts.List([.. GoodKinds.All.Where(good => kind.GivesBack[good] > 0).Select(good => texts[$"good.{good}"])])]));
+        }
         return Row(texts, CardPart.Needs, goods);
     }
 
@@ -195,7 +199,11 @@ public static class BuildingCards
             isThrifty ? texts["better.fire", 100 - (before.LogTicks * 100 / kind.LogTicks)] : null,
         ];
         string[] all = [.. more.OfType<string>()];
-        return all.Length == 0 ? null : Row(texts, CardPart.Better, new CardItem($"{texts.List(all)} {texts[$"than.{simple}"]}"));
+        return Row(
+            texts,
+            CardPart.Better,
+            all.Length == 0 ? null : new($"{texts.List(all)} {texts[$"than.{simple}"]}"),
+            kind.Deck is { TakesWheels: true } && before.Deck is { TakesWheels: false } ? new(texts["better.wheels"]) : null);
     }
 
     // Such as "3" or "2.5".

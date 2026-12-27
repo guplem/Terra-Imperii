@@ -70,7 +70,7 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     {
         Role.Road => new PlaceRoad(Cells),
         Role.Canal => new PlaceCanal(Cells),
-        _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn),
+        _ when Building.Kind.Deck is not null => new PlaceBridge(Building.Type, Building.Entrance, Building.Turn, Building.Builders),
         Role.Farm => new PlaceFarm(Building.Column, Building.Row, Building.Turn, Cells, Building.Type, Building.Slant),
         _ => new PlaceBuilding(Building.Type, Building.Column, Building.Row, Building.Turn, Building.Builders, Building.Slant),
     };
@@ -98,18 +98,18 @@ public sealed record Draft(Building Building, CellList Cells, Refusal Reason, IR
     /// drag does not matter.
     /// </summary>
     /// <param name="world">The world.</param>
-    /// <param name="type">A building with a deck.</param>
+    /// <param name="design">A building with a deck.</param>
     /// <param name="from">The start of the drag, or the cell of the pointer.</param>
     /// <param name="to">The end of the drag, or null to find the shortest bridge at the pointer.</param>
     /// <param name="ways">The ways of the people.</param>
-    public static Draft Bridge(World world, BuildingType type, Cell from, Cell? to, Ways ways)
+    public static Draft Bridge(World world, Design design, Cell from, Cell? to, Ways ways)
     {
         // The number of a turn is the side of the front, and a bridge goes away from its front.
         int[] turns = to is not { } goal || goal == from ? [0, 1, 2, 3]
             : Math.Abs(goal.C - from.C) > Math.Abs(goal.R - from.R) ? [goal.C > from.C ? 1 : 3]
             : [goal.R > from.R ? 2 : 0];
         var people = FirstPlace(world);
-        return turns.Select(turn => Crossings.Plan(world, type, from, turn))
+        return turns.Select(turn => Crossings.Plan(world, design, from, turn))
             .SelectMany(plan => (Building[])[plan, plan with { Turn = (plan.Turn + 2) % 4 }])
             .Select(plan => new Draft(plan, new([]), Placement.Check(world, plan, Ownership.FirstCity), []))
             .OrderByDescending(draft => draft.Fits)

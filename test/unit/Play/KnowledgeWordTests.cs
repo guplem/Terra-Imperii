@@ -38,7 +38,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((0.25f, "Each batch gives 7 loaves, not 6"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
-        Assert.Equal("It opens: Temple", far.Gives);
+        Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
         Assert.Equal("School: 18 lessons, with 18 logs and 54 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
         Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
