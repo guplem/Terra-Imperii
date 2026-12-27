@@ -7,3 +7,7 @@
 **Each step tells its result before the click**
 
 ![Each step tells its result before the click](each-step-tells-its-result-before-the-click-my5q2xep.webp)
+
+**Spanish with the largest letters**
+
+![Spanish with the largest letters](spanish-with-the-largest-letters-my5q325t.webp)
