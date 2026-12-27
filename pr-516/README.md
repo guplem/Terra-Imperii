@@ -23,3 +23,7 @@
 | Before | After |
 | --- | --- |
 | ![A workshop has only its workers, before](a-workshop-has-only-its-workers-my61rqdr-before.webp) | ![A workshop has only its workers, after](a-workshop-has-only-its-workers-my61rqdr.webp) |
+
+**Who builds reads as a builder, and the own job stays on the corner**
+
+![Who builds reads as a builder, and the own job stays on the corner](who-builds-reads-as-a-builder-and-the-own-job-stays-on-the-c-my61s1e6.webp)
