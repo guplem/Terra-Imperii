@@ -77,7 +77,7 @@ public sealed class MapMarksTests
     public void A_mark_and_a_number_stay_where_they_are_when_another_neighbor_moves()
     {
         var (before, after) = (Of(Latium with { Neighbors = [On(1), On(2)] }), Of(Latium with { Neighbors = [On(1), On(4)] }));
-        Assert.Equal(before.Cities[..2], after.Cities[..2]);
+        Assert.Equal(before.Cities.Take(2), after.Cities.Take(2));
         Assert.Equal(before.Numbers[2], after.Numbers[2]);
     }
 

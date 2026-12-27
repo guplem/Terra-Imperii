@@ -137,7 +137,7 @@ public sealed class NeighborHomeTests
         setup.Settle(1, 2);
         setup.Settle(2, 3);
         Assert.Equal(2, setup.Mover);
-        setup.Turn(Row(setup, 2), -3);
+        setup.Turn(Row(setup, 2), -4);
         Assert.Equal((Unknown, 1), (Homes(setup)[2], setup.Mover));
         setup.Remove(0);
         Assert.Equal(0, setup.Mover);

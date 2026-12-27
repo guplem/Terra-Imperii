@@ -1,0 +1,18 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# With fog, the page shows a known neighbor. In the game, its flag is gray until somebody finds the city.
+click menu.new
+wait 1
+key Down
+expect chosen:latium
+until on-map:secret 30
+click menu.setup.neighbor-home.next
+expect option:neighbor-home=known
+expect on-map:secret:0
+shot captures/neighbor-known.png
+click menu.begin
+reload
+expect menu:0
+expect part:Neighbors
+expect their-houses:0
+expect met:0
+shot captures/neighbor-known-game.png

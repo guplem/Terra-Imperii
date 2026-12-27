@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Setup;
 
 namespace Terra.Play.Maps.Drawing;
 
@@ -18,6 +19,8 @@ public sealed class MapRoom
 
     private readonly byte[] _places = new byte[Side * Side];
 
+    private MapRoom(byte[] places) => _places = places;
+
     internal MapRoom(LandChart chart)
     {
         var frame = new MapFrame(1000, false);
@@ -31,6 +34,25 @@ public sealed class MapRoom
                 _places[at] = (byte)(IsKept(place) ? 2 : Fields.At(chart.Dry, place) < 0.5f ? 1 : 0);
             }
         }
+    }
+
+    /// <summary>
+    /// The same room for a player who sees only a part of the land. A mark that made room for the rest would tell what is
+    /// there.
+    /// </summary>
+    public MapRoom For(KnownPaper known)
+    {
+        if (known.Radius < 0)
+        {
+            return this;
+        }
+        var places = new byte[_places.Length];
+        for (var at = 0; at < places.Length; at++)
+        {
+            var (x, y) = ((((at % Side) + 0.5) / Side) - known.Middle.East, (((at / Side) + 0.5) / Side) - known.Middle.South);
+            places[at] = Math.Sqrt((x * x) + (y * y)) <= known.Radius ? _places[at] : (byte)0;
+        }
+        return new(places);
     }
 
     /// <summary>How much of a box must stay clear, and how much is sea, from 0 to 1.</summary>

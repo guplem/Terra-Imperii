@@ -53,9 +53,10 @@ public static class MarkPlaces
     /// <param name="cities">The true place of each city, and the width of its name.</param>
     /// <param name="side">The side of the map.</param>
     /// <param name="room">What a mark may cover.</param>
-    public static IReadOnlyList<MarkPlace> Of(IReadOnlyList<(double X, double Y, double Width)> cities, double side, MapRoom room)
+    /// <param name="around">How much room each true place needs to all sides.</param>
+    public static IReadOnlyList<MarkPlace> Of(IReadOnlyList<(double X, double Y, double Width)> cities, double side, MapRoom room, double around = Dot)
     {
-        Box[] dots = [.. cities.Select(city => new Box(city.X - Dot - 1, city.Y - Dot - 1, city.X + Dot + 1, city.Y + Dot + 1))];
+        Box[] dots = [.. cities.Select(city => new Box(city.X - around - 1, city.Y - around - 1, city.X + around + 1, city.Y + around + 1))];
         List<MarkPlace> places = [];
         foreach (var (at, city) in cities.Index())
         {

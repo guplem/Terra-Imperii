@@ -42,6 +42,7 @@ internal sealed partial class LandMap : PanelContainer
     private readonly ShaderMaterial _coverBefore = Cover();
     private readonly ShaderMaterial _cover = Cover();
     private readonly Control _marks;
+    private readonly StoneButton[] _numbers;
     private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
     private (Key Land, MapStyle Style)? _shown;
@@ -49,6 +50,7 @@ internal sealed partial class LandMap : PanelContainer
     private double _waited = Patience;
     private bool _isPainting;
     private bool _isOpening;
+    private MapMarks? _now;
 
     public LandMap()
         : this(0, Shell.Language.Texts, () => GameChoices.Land(0))
@@ -67,6 +69,8 @@ internal sealed partial class LandMap : PanelContainer
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         _marks = Style.Quiet(new Control());
         _marks.Draw += DrawMarks;
+        _marks.Resized += Arrange;
+        _numbers = [.. Enumerable.Range(1, GameChoices.MostNeighbors).Select(NumberOf)];
         (_before.Material, _picture.Material) = (_coverBefore, _cover);
         AddChild(_before);
         AddChild(_picture);
@@ -108,6 +112,18 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>How many other cities the land of this moment has room for, or null until the land is ready.</summary>
     public int? Room => Now?.Neighbors.Count;
 
+    /// <summary>The number of the place where the map shows each neighbor. It is null for a secret one.</summary>
+    public IReadOnlyList<int?> Seen => Now?.SeenOf(_wish().Neighbors) ?? [];
+
+    /// <summary>The neighbor that goes to a number after a click. Its own number is gold.</summary>
+    public int? Mover { get; set; }
+
+    /// <summary>What a click on a number does, in one sentence.</summary>
+    public Func<int, string>? SayOfPlace { get; init; }
+
+    /// <summary>The player clicked on the number of a place.</summary>
+    public event Action<int>? PlaceChosen;
+
     /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
     public IReadOnlyList<LandFact> Facts => Now?.Facts ?? [];
 
@@ -136,6 +152,9 @@ internal sealed partial class LandMap : PanelContainer
         var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && Enumerable.Range(0, wish.Neighbors.Count).All(other => MarkOf(new(CityFlag.Of(other).Cloth)) is not null);
         _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
 
+        // Nobody can click on a number that is not in sight.
+        _marks.Visible = _marks.Modulate.A > 0;
+
         var isReady = IsReady(wish);
         if (!_isPainting && !isReady && _waited >= Patience)
         {
@@ -151,10 +170,10 @@ internal sealed partial class LandMap : PanelContainer
         }
     }
 
-    /// <summary>A neighbor came or went, or the player chose another view.</summary>
+    /// <summary>A neighbor came, went or moved, or the player chose another view.</summary>
     public void Refresh()
     {
-        _marks.QueueRedraw();
+        Arrange();
         CoverUnknown();
     }
 
@@ -181,6 +200,23 @@ internal sealed partial class LandMap : PanelContainer
         cover.SetShaderParameter("known", new Vector3((float)known.Middle.East, (float)known.Middle.South, (float)known.Radius));
     }
 
+    // The row on the card of the neighbor does the same for the keyboard.
+    private StoneButton NumberOf(int place)
+    {
+        const float side = 2 * (float)PlaceNumber.Radius;
+        var button = new StoneButton($"menu.place.{place}", $"{place}", () => PlaceChosen?.Invoke(place), Style.Lead, ButtonKind.Plain, side / 2)
+        {
+            Visible = false,
+            IsTight = true,
+            FocusMode = FocusModeEnum.None,
+            CustomMinimumSize = new(side, side),
+            Size = new(side, side),
+        };
+        ChoiceStrip.Explain(button, () => new(_texts[$"setup.home.{place}"], $"{SayOfPlace?.Invoke(place)}\n{_texts["setup.home.walk", Now?.MinutesTo(place) ?? 0]}"));
+        _marks.AddChild(button);
+        return button;
+    }
+
     // The new sheet comes over the old one. A quick player waits for the end of the last change, so nothing jumps.
     private void Show((Key Land, MapStyle Style) key, Texture2D texture)
     {
@@ -201,7 +237,7 @@ internal sealed partial class LandMap : PanelContainer
         (_picture.Texture, _picture.Modulate, _shown) = (texture, Colors.Transparent, key);
         LandSheet.Keep(key.Land.Place, key.Land.Number, key.Land.Scale, key.Style, texture);
         CoverUnknown();
-        _marks.QueueRedraw();
+        Arrange();
     }
 
     // A real place has its sheets in the game already, so only its cities wait for the land.
@@ -268,50 +304,53 @@ internal sealed partial class LandMap : PanelContainer
             _sheets[(key, style)] = sheets;
         }
         _lands[key] = land;
+        Arrange();
+    }
+
+    // The marks of the cities and the numbers of the places. MapMarks knows what is a secret.
+    private void Arrange()
+    {
+        var side = _marks.Size.X;
+        _now = Now is { } land && side > 0 ? MapMarks.Of(land, _wish(), side, WidthOf, _texts["setup.people"], _texts["setup.neighbor"]) : null;
+        foreach (var (at, button) in _numbers.Index())
+        {
+            var number = _now?.Numbers.ElementAtOrDefault(at) ?? default;
+            button.Visible = number.Place > 0;
+            button.IsActive = number.Neighbor is not null && number.Neighbor == Mover;
+            button.Position = new Vector2((float)number.X, (float)number.Y) - (button.Size / 2);
+        }
         _marks.QueueRedraw();
     }
 
+    private static double WidthOf(string name) => Math.Ceiling((double)Style.Title.GetStringSize(name, HorizontalAlignment.Left, -1, Letters).X) + (2 * Outline);
+
     private void DrawMarks()
     {
-        if (Now is not { } land)
+        if (_now is not { } now)
         {
             return;
         }
         var side = _marks.Size.X;
         var paper = new Color(LandDrawing.PaperOf(Hand));
-        var wish = _wish();
-
-        // The flags of several neighbors are the ones of their rows. So many names would only hide the land.
-        var isOne = wish.Neighbors.Count == 1;
-        List<(Spot Spot, CityFlag Flag, string Name)> cities =
-        [
-            (land.Mine, CityFlag.Ours(Mine.ToHtml(false)), _texts["setup.people"]),
-            .. land.Neighbors.Select((spot, place) => (spot, CityFlag.Of(place), isOne ? _texts["setup.neighbor"] : "")),
-        ];
-
-        // The mark of the player also leaves room for the neighbors that are not there, so it never moves when one comes.
-        var places = MarkPlaces.Of(
-            [.. cities.Select(city => (city.Spot.East * side, city.Spot.South * side, city.Name.Length == 0 ? 0 : Math.Ceiling((double)Style.Title.GetStringSize(city.Name, HorizontalAlignment.Left, -1, Letters).X) + (2 * Outline)))],
-            side,
-            land.Drawing.Room);
-        // Our people do not know yet where the others live, so only absolute vision shows it.
-        var shown = cities.Zip(places).Take(1 + (wish.Vision.IsAbsolute ? wish.Neighbors.Count : 0)).ToArray();
-        foreach (var (city, place) in shown)
+        var shown = now.Cities.Select(city => (City: city, Flag: city.Neighbor is { } neighbor ? CityFlag.Of(neighbor) : CityFlag.Ours(Mine.ToHtml(false)))).ToArray();
+        foreach (var (city, flag) in shown.Where(item => item.City.At.IsBeside))
         {
-            if (place.IsBeside)
-            {
-                DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), place, new(city.Flag.Cloth), paper);
-            }
+            DrawWay(new((float)(city.Spot.East * side), (float)(city.Spot.South * side)), city.At, new(flag.Cloth), paper);
         }
-        foreach (var (city, place) in shown)
+        foreach (var number in now.Numbers)
         {
-            if (MarkOf(new(city.Flag.Cloth)) is not { } mark)
+            _marks.DrawCircle(new((float)number.X, (float)number.Y), (float)PlaceNumber.Radius, paper, true, -1, true);
+        }
+        foreach (var (city, flag) in shown)
+        {
+            if (MarkOf(new(flag.Cloth)) is not { } mark)
             {
                 continue;
             }
+            var place = city.At;
             _marks.DrawTextureRect(mark, new((float)place.X - (MarkSide / 2), (float)place.Y - (MarkSide * CityMark.FootShare), MarkSide, MarkSide), false);
             // The figure of the flag too, because the color alone does not tell the neighbors apart for everybody.
-            FlagSign.DrawCloth(_marks, new((float)place.X, (float)place.Y - PoleTop), Cloth, city.Flag, 1.2f, Style.Ink);
+            FlagSign.DrawCloth(_marks, new((float)place.X, (float)place.Y - PoleTop), Cloth, flag, 1.2f, Style.Ink);
             var at = new Vector2((float)place.Name.Left + Outline, (float)place.Name.Bottom - 7);
             _marks.DrawStringOutline(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, 2 * Outline, paper);
             _marks.DrawString(Style.Title, at, city.Name, HorizontalAlignment.Left, -1, Letters, Style.Ink);

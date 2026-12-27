@@ -80,7 +80,7 @@ internal sealed partial class SetupRow : HBoxContainer
     public Control? Holder => _option ?? _steps.FirstOrDefault(step => step.IsActive) ?? _steps.FirstOrDefault();
 
     /// <summary>For a robot: `neighbors=3`.</summary>
-    public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
+    public bool Shows(string option) => option == $"{_choice.Key}={_setup.Now(_choice)}";
 
     /// <summary>Shows the option of this moment.</summary>
     public void Refresh()
