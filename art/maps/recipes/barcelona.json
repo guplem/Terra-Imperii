@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 15,
   "city": { "name": "Between Mons Taber, the hill of Barcino, and the Besòs", "at": [2.187, 41.393] },
-  "famous": [{ "name": "The sandstone of Montjuïc", "material": "stone", "at": [2.156, 41.3645] }],
+  "famous": [{ "name": "The sandstone of Montjuïc", "material": "stone", "at": [2.153, 41.361] }],
   "lens": { "at": [2.2, 41.41], "radius": 430, "magnify": 1.65 },
   "stretch": [
     [0, 1.6],
@@ -22,7 +22,7 @@
   ],
   "rivers": [
     {
-      "name": "Llobregat. In the time of Rome an arm of it flowed close to Montjuïc, so it ends there (Julià and Riera, QUARHIS 8, 2012)",
+      "name": "Llobregat. An old arm, dated between about 750 BC and AD 650, flowed close to Montjuïc. So the river ends there (Julià and Riera, QUARHIS 8, 2012)",
       "fords": 4,
       "course": [
         [1.88, 41.545],
@@ -31,9 +31,9 @@
         [2.01, 41.413],
         [2.045, 41.36],
         [2.085, 41.347],
-        [2.125, 41.345],
-        [2.147, 41.338],
-        [2.16, 41.33]
+        [2.115, 41.34],
+        [2.134, 41.33],
+        [2.146, 41.32]
       ]
     },
     {
@@ -58,7 +58,7 @@
   ],
   "wet": [
     {
-      "name": "The port and the Barceloneta, which people made since the 15th century. The sea was beside Montjuïc",
+      "name": "The port and the Barceloneta, which people made since the 15th century, and the young east of the Llobregat delta. The sea was beside Montjuïc",
       "ring": [
         [2.187, 41.38],
         [2.178, 41.373],
@@ -78,6 +78,7 @@
   "hills": [
     { "name": "Montjuïc", "at": [2.1586, 41.3636], "radius": 34, "height": 14 },
     { "name": "Mons Taber", "at": [2.1765, 41.383], "radius": 14, "height": 2 },
+    { "name": "Sant Pere Màrtir, the west end of Collserola", "at": [2.0978, 41.3937], "radius": 34, "height": 11 },
     { "name": "Tibidabo, higher to stand out", "at": [2.1187, 41.4225], "radius": 60, "height": 9 }
   ]
 }
