@@ -1,0 +1,98 @@
+using System.Numerics;
+using Terra.Play.Maps;
+using Terra.Play.Maps.Drawing;
+using Terra.Play.Setup;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Play.Tests.Maps;
+
+/// <summary>The small map in a corner of the large one, which shows where on the Earth a land is.</summary>
+public sealed class RegionTests
+{
+    private const int Wide = 300;
+
+    public static TheoryData<string> Places => [.. RealPlaces.Names];
+
+    // How warm the mean of some pixels around a place is. The paper is warm and the sea is not.
+    private static double Warm(RegionPicture picture, Vector2 at)
+    {
+        var (x, y) = ((int)(at.X * picture.Wide), (int)(at.Y * picture.High));
+        return Enumerable.Range(0, 9).Average(i => (((y + (i / 3) - 1) * picture.Wide) + x + (i % 3) - 1) * 4 is var pixel ? picture.Pixels[pixel] - picture.Pixels[pixel + 2] : 0);
+    }
+
+    // Anybody who knows the Mediterranean looks for these.
+    [Fact]
+    public void Each_style_shows_the_lands_and_the_seas_of_the_Mediterranean()
+    {
+        var region = Region.Of("latium")!;
+        (double Lon, double Lat)[] lands = [(-4, 40), (2, 45), (10.5, 45), (16.2, 40.7), (33, 39), (22, 40), (26, 30.4), (9, 34.5), (-5, 33), (14.2, 37.5), (9, 40.1)];
+        (double Lon, double Lat)[] seas = [(5, 38.5), (18, 35), (32, 33), (12, 40), (15.5, 43), (34, 43.5), (25, 38.2), (-8, 36)];
+        Assert.All(RealPlaces.Styles, style =>
+        {
+            var picture = RegionDrawing.Draw("latium", style, Wide)!;
+            var (coldest, warmest) = (lands.Min(at => Warm(picture, RegionDrawing.On(region, at.Lon, at.Lat))), seas.Max(at => Warm(picture, RegionDrawing.On(region, at.Lon, at.Lat))));
+            Assert.True(coldest > warmest + 15, $"{style}: {coldest} {warmest}");
+        });
+    }
+
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void The_mark_is_at_the_true_place(string place)
+    {
+        var (west, east, south, north) = Region.Of(place)!.Places[place];
+        var picture = RegionDrawing.Draw(place, MapStyle.Atlas, Wide)!;
+        var true_ = RegionDrawing.On(Region.Of(place)!, (west + east) / 2, (south + north) / 2) * new Vector2(picture.Wide, picture.High);
+
+        // The border is red too, so only what is inside it counts.
+        var red = Enumerable.Range(0, picture.Wide * picture.High).Select(at => (X: at % picture.Wide, Y: at / picture.Wide, At: at * 4))
+            .Where(pixel => pixel.X > 14 && pixel.Y > 14 && pixel.X < picture.Wide - 14 && pixel.Y < picture.High - 14 && picture.Pixels[pixel.At] > picture.Pixels[pixel.At + 1] + 70).ToArray();
+        Assert.True(red.Length > 20, $"{red.Length}");
+        Assert.InRange(Vector2.Distance(new((float)red.Average(pixel => pixel.X), (float)red.Average(pixel => pixel.Y)), true_), 0, 2.5);
+    }
+
+    [Fact]
+    public void A_land_from_a_number_is_not_on_the_Earth()
+    {
+        Assert.Null(Region.Of(""));
+        Assert.Null(RegionDrawing.Draw("", MapStyle.Atlas, Wide));
+        Assert.Null(new LandDrawing(TestLand.Coast()).RegionPlace);
+    }
+
+    // Also the neighbors that the player did not choose yet, because a mark can come there later.
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void It_stands_in_a_corner_and_hides_nothing(string place)
+    {
+        var land = LandPreview.Of(GameChoices.At(place));
+        var box = land.Drawing.RegionPlace!.Value;
+        Assert.True(box.IsInside(-0.03, 1.03), $"{box}");
+        Assert.True((box.Left < 0.05 || box.Right > 0.95) && (box.Top < 0.05 || box.Bottom > 0.95), $"{box}");
+        Assert.DoesNotContain(land.Drawing.Signs, box.Meets);
+        Assert.DoesNotContain(land.Neighbors.Append(land.Mine), spot => box.Meets(new(spot.East, spot.South, spot.East, spot.South)));
+
+        // The sizes of the map on the page: the least one, the smallest canvas, 1280x720 and the largest one.
+        Assert.All((double[])[320, 378, 473, 600], side =>
+        {
+            var marks = MarkPlaces.Of([.. land.Neighbors.Prepend(land.Mine).Select((spot, i) => (spot.East * side, spot.South * side, i == 0 ? 50.0 : 0))], side, land.Drawing.Room);
+            var here = new Box(box.Left * side, box.Top * side, box.Right * side, box.Bottom * side);
+            Assert.DoesNotContain(marks, mark => mark.Mark.Meets(here) || mark.Name.Meets(here));
+        });
+    }
+
+    [Fact]
+    public void It_takes_the_corner_with_the_open_sea()
+    {
+        var sea = new LandDrawing(TestLand.Of((x, y) => x > 0.5 && y > 0.7 ? Ground.Sea : Ground.Grass));
+        var box = sea.RoomForRegion(0.4, 0.18);
+        Assert.True(box.Left > 0.5 && box.Top > 0.7, $"{box}");
+    }
+
+    [Fact]
+    public void A_mark_of_a_city_keeps_away_from_it()
+    {
+        var land = LandPreview.Of(GameChoices.At("latium"));
+        var box = land.Drawing.RegionPlace!.Value;
+        Assert.Equal(1, land.Drawing.Room.In(box.Left + 0.01, box.Top + 0.01, box.Right - 0.01, box.Bottom - 0.01).Kept);
+    }
+}
