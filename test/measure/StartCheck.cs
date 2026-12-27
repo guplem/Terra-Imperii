@@ -79,7 +79,7 @@ internal static class StartCheck
         {
             if (lives.Where(isWrong).ToArray() is { Length: > 0 } bad)
             {
-                faults.Add($"{what(bad)} (land {string.Join(", ", bad.Select(life => life.Land))})");
+                faults.Add($"{what(bad)} (lands: {string.Join(", ", bad.Select(life => life.Land))})");
             }
         }
 
