@@ -102,4 +102,13 @@ public sealed class MapMarksTests
         Assert.Equal(room.In(0, 0, 1, 1), room.For(new(default, -1)).In(0, 0, 1, 1));
         Assert.InRange(room.For(new(new(0.5, 0.5), 0.3)).In(0, 0, 1, 1).Sea + room.For(new(new(0.5, 0.5), 0.3)).In(0, 0, 1, 1).Kept, 0.001, 0.29);
     }
+
+    // The small map lies there on each map, so it tells nothing.
+    [Fact]
+    public void A_mark_makes_room_for_the_small_map_also_when_the_land_is_unknown()
+    {
+        var box = Land.Value.Drawing.RegionPlace!.Value;
+        var (left, top) = (Math.Max(0.05, box.Left + 0.05), Math.Max(0.05, box.Top + 0.05));
+        Assert.Equal(1, Land.Value.Drawing.Room.For(new(new(0.9, 0.1), 0.01)).In(left, top, left + 0.05, top + 0.05).Kept);
+    }
 }

@@ -19,6 +19,9 @@ public sealed class MapRoom
 
     private readonly byte[] _places = new byte[Side * Side];
 
+    // What lies on the map and is no secret of the land, such as the small map of the region.
+    private readonly List<Box> _kept = [];
+
     private MapRoom(byte[] places) => _places = places;
 
     internal MapRoom(LandChart chart)
@@ -52,7 +55,23 @@ public sealed class MapRoom
             var (x, y) = ((((at % Side) + 0.5) / Side) - known.Middle.East, (((at / Side) + 0.5) / Side) - known.Middle.South);
             places[at] = Math.Sqrt((x * x) + (y * y)) <= known.Radius ? _places[at] : (byte)0;
         }
-        return new(places);
+        var room = new MapRoom(places);
+        _kept.ForEach(room.Keep);
+        return room;
+    }
+
+    /// <summary>No mark may cover this box from now on.</summary>
+    internal void Keep(Box box)
+    {
+        _kept.Add(box);
+        for (var at = 0; at < _places.Length; at++)
+        {
+            var (x, y) = ((at % Side) / (double)Side, (at / Side) / (double)Side);
+            if (box.Meets(new(x, y, x + (1.0 / Side), y + (1.0 / Side))))
+            {
+                _places[at] = 2;
+            }
+        }
     }
 
     /// <summary>How much of a box must stay clear, and how much is sea, from 0 to 1.</summary>

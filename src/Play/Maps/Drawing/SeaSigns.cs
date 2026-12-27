@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Setup;
 
 namespace Terra.Play.Maps.Drawing;
 
@@ -11,33 +12,55 @@ internal static class SeaSigns
 
     public static void Draw(MapHand hand)
     {
-        var widest = Widest(hand, null);
+        var (ship, rose) = Find(hand.Chart, hand.Frame);
+        if (ship is { } sail)
+        {
+            Ship(hand, sail.At, sail.Size);
+        }
+        if (rose is { } winds)
+        {
+            Rose(hand, winds.At, winds.Radius);
+        }
+    }
+
+    /// <summary>The room of each sign on the sheet, from 0 to 1.</summary>
+    public static IReadOnlyList<Box> Of(LandChart chart)
+    {
+        var (ship, rose) = Find(chart, new(1000, false));
+        Box Around(Vector2 at, float left, float top, float right, float bottom) => new((at.X - left) / 1000, (at.Y - top) / 1000, (at.X + right) / 1000, (at.Y + bottom) / 1000);
+        return
+        [
+            .. ship is { } sail ? [Around(sail.At, 66 * sail.Size, 84 * sail.Size, 67 * sail.Size, 34 * sail.Size)] : (Box[])[],
+            .. rose is { } winds ? [Around(winds.At, winds.Radius, winds.Radius, winds.Radius, winds.Radius)] : (Box[])[],
+        ];
+    }
+
+    // A small sea has only the rose.
+    private static ((Vector2 At, float Size)? Ship, (Vector2 At, float Radius)? Rose) Find(LandChart chart, MapFrame frame)
+    {
+        var widest = Widest(chart, frame, null);
         if (widest.Room < Least)
         {
-            return;
+            return (null, null);
         }
-        var next = Widest(hand, widest);
-        if (next.Room < Least)
-        {
-            Rose(hand, widest.At, MathF.Min(widest.Room * 0.72f, 58));
-            return;
-        }
-        Ship(hand, widest.At, MathF.Min(1, widest.Room / Full) * 0.92f);
-        Rose(hand, next.At, MathF.Min(next.Room * 0.74f, 62));
+        var next = Widest(chart, frame, widest);
+        return next.Room < Least
+            ? (null, (widest.At, MathF.Min(widest.Room * 0.72f, 58)))
+            : ((widest.At, MathF.Min(1, widest.Room / Full) * 0.92f), (next.At, MathF.Min(next.Room * 0.74f, 62)));
     }
 
     // The place with the most units of open sea around it.
-    private static (Vector2 At, float Room) Widest(MapHand hand, (Vector2 At, float Room)? taken)
+    private static (Vector2 At, float Room) Widest(LandChart chart, MapFrame frame, (Vector2 At, float Room)? taken)
     {
         const int step = 3;
-        var (frame, best) = (hand.Frame, (At: Vector2.Zero, Room: 0f));
+        var best = (At: Vector2.Zero, Room: 0f);
         for (var row = 0; row < Fields.Side; row += step)
         {
             for (var column = 0; column < Fields.Side; column += step)
             {
                 var place = Fields.PlaceOf(column, row);
                 var (at, edge) = (frame.On(place), Vector2.Min(place, Vector2.One - place) * (frame.End - frame.Start));
-                var room = MathF.Min(hand.Chart.Offshore[(row * Fields.Side) + column] * frame.Cell, MathF.Min(edge.X, edge.Y)) / frame.Unit;
+                var room = MathF.Min(chart.Offshore[(row * Fields.Side) + column] * frame.Cell, MathF.Min(edge.X, edge.Y)) / frame.Unit;
                 room = MathF.Min(room, taken is { } other ? (Vector2.Distance(at, other.At) / frame.Unit) - MathF.Min(other.Room, Full) : room);
                 best = room > best.Room ? (at, room) : best;
             }

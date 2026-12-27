@@ -4,6 +4,7 @@
   "east": 11.13,
   "south": 36.5,
   "north": 37.403,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 814,
   "city": { "name": "Carthage, between the river and the hill of Byrsa", "at": [10.28, 36.88] },

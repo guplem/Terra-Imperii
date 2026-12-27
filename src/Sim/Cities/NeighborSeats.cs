@@ -12,8 +12,8 @@ public static class NeighborSeats
 {
     /// <summary>
     /// In cells of the straight line from the player. Chance takes a farther place only when no other is free. In the fog,
-    /// neighbors up to here found the player in at most 4 days, and most of those behind 300 cells never came: see
-    /// `bun run rivals places`.
+    /// neighbors up to here found the player in at most 4 days, and many of those behind 300 cells needed 10 days or never
+    /// came: see `bun run rivals places`.
     /// </summary>
     private const int Far = 250;
 

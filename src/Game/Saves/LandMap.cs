@@ -41,6 +41,7 @@ internal sealed partial class LandMap : PanelContainer
     private readonly TextureRect _picture = Sheet();
     private readonly ShaderMaterial _coverBefore = Cover();
     private readonly ShaderMaterial _cover = Cover();
+    private readonly RegionView _region;
     private readonly Control _marks;
     private readonly StoneButton[] _numbers;
     private readonly Texts _texts;
@@ -71,9 +72,11 @@ internal sealed partial class LandMap : PanelContainer
         _marks.Draw += DrawMarks;
         _marks.Resized += Arrange;
         _numbers = [.. Enumerable.Range(1, GameChoices.MostNeighbors).Select(NumberOf)];
+        _region = new(texts);
         (_before.Material, _picture.Material) = (_coverBefore, _cover);
         AddChild(_before);
         AddChild(_picture);
+        AddChild(_region);
         AddChild(_marks);
     }
 
@@ -154,6 +157,8 @@ internal sealed partial class LandMap : PanelContainer
 
         // Nobody can click on a number that is not in sight.
         _marks.Visible = _marks.Modulate.A > 0;
+
+        _region.Follow(wish.Place.Length > 0 ? _shown?.Land.Place ?? "" : "", _shown?.Style ?? Hand, step);
 
         var isReady = IsReady(wish);
         if (!_isPainting && !isReady && _waited >= Patience)
