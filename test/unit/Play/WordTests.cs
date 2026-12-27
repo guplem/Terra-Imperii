@@ -80,6 +80,16 @@ public sealed partial class WordTests
         Assert.Equal([], keys.Where(key => !English.Has(key)));
     }
 
+    [Fact]
+    public void No_two_pages_of_the_menu_have_the_same_name()
+    {
+        foreach (var texts in Texts.Languages.Select(Texts.Load))
+        {
+            var names = BuildMenu.Pages.Select(page => texts[$"menu.{page.Name}"]).ToList();
+            Assert.Equal(names.Distinct(), names);
+        }
+    }
+
     [Theory]
     [InlineData("es_ES", "es")]
     [InlineData("es-MX.UTF-8", "es")]
