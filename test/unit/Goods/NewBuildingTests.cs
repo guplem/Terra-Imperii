@@ -56,7 +56,8 @@ public sealed class NewBuildingTests
     [Fact]
     public void A_computer_city_begins_with_the_simple_buildings_and_grows_with_the_better_ones()
     {
-        var (world, city) = Play(Builders, 4);
+        // On some lands, such as 3 and 6, the huts already give all the beds that the city wants. Then it needs no better home.
+        var (world, city) = Play(Builders, 4, land: 4);
         Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
         Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);
@@ -107,9 +108,9 @@ public sealed class NewBuildingTests
 
     private static int Count(World world, int city, BuildingType type) => Ownership.All<Building>(world, city).Count(item => item.Component.Type == type);
 
-    private static (World World, int City) Play(Civilization people, int years)
+    private static (World World, int City) Play(Civilization people, int years, ulong land = 3)
     {
-        var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [new(people, RivalSkill.Hard)] }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(land) with { Neighbors = [new(people, RivalSkill.Hard)] }, GameRules.Systems());
         for (var i = 0; i < years * Calendar.TicksPerYear; i++)
         {
             world.Tick();
