@@ -1048,17 +1048,6 @@ enum Terra.Sim.Money.CoinLever
   Fuel
   Pay
   Tax
-record Terra.Sim.Money.CoinOutlook
-  Chest Number
-  Families Number
-  Left Number
-  Mood Number
-  Paid Number
-  Percent Number
-  Purses Number
-  ShortIn Number
-  Sold Number
-  Tax Number
 record Terra.Sim.Money.NearShops
   Asked Number
   First Number

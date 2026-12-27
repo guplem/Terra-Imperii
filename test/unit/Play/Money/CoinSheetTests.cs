@@ -146,7 +146,7 @@ public sealed class CoinSheetTests
 
         // All sales are at a place or at a door.
         var atDoors = town.Chest.Yesterday.Sold - Till.Yesterday(town.World, town.Market).Sold;
-        Assert.Equal(atDoors >= CoinRules.Hundred, Look(town).More.Any(line => line.Contains("at their doors", StringComparison.Ordinal)));
+        Assert.Equal(atDoors >= CoinRules.Hundred, Look(town).Elsewhere.Contains("at their doors", StringComparison.Ordinal));
     }
 
     [Fact]

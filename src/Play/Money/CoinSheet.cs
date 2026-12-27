@@ -47,10 +47,11 @@ public sealed record FeastOffer(Refusal Why, bool IsOn, string More);
 /// <param name="Now">The chest lasts, or not.</param>
 /// <param name="Outlook">How the money stands in one year.</param>
 /// <param name="Slow">Why a choice shows its result so late.</param>
-/// <param name="More">Lines behind the arrow: what families paid at their doors, where the coins go, and the new coins.</param>
+/// <param name="Elsewhere">What families paid outside the places of the list, or nothing.</param>
+/// <param name="More">Lines behind the arrow: where the coins go, and the new coins.</param>
 public sealed record CoinSheet(
     CoinRing Ring, PageNow Now, IReadOnlyList<LeverRow> Levers, string Outlook, string Slow, FarHomes Far, FeastOffer Feast,
-    IReadOnlyList<ShopRow> Shops, IReadOnlyList<string> More)
+    IReadOnlyList<ShopRow> Shops, string Elsewhere, IReadOnlyList<string> More)
 {
     // In one year, a smaller change of the chest is no change, in percent.
     private const int Steady = 5;
@@ -84,6 +85,7 @@ public sealed record CoinSheet(
             FarOf(world, texts),
             FeastOf(world, texts, chest, waiting.OfType<HoldFeast>().Any()),
             [.. ShopsOf(world, texts)],
+            ElsewhereOf(world, texts, chest),
             [.. Rest(world, texts, chest)]);
     }
 
@@ -227,14 +229,15 @@ public sealed record CoinSheet(
         where coins is not null
         select new ShopRow(place.Id, BuildingWords.Name(world, texts, world.Get<Building>(place)), coins, !Sim.Money.Shops.IsOpen(world, place));
 
+    // The city carries much of it to the homes, so the list of the places shows only a part of all sales.
+    private static string ElsewhereOf(World world, Texts texts, Chest chest)
+    {
+        var atShops = Sim.Money.Shops.All(world, Ownership.FirstCity).Sum(place => Till.Yesterday(world, place).Sold);
+        return chest.Yesterday.Sold - atShops is >= CoinRules.Hundred and var rest ? texts["budget.doors", CoinWords.Name(world, texts, rest)] : "";
+    }
+
     private static IEnumerable<string> Rest(World world, Texts texts, Chest chest)
     {
-        // The city carries much of it to the homes, so the list of the places shows only a part of all sales.
-        var atShops = Sim.Money.Shops.All(world, Ownership.FirstCity).Sum(place => Till.Yesterday(world, place).Sold);
-        if (chest.Yesterday.Sold - atShops is >= CoinRules.Hundred and var atDoors)
-        {
-            yield return texts["budget.doors", CoinWords.Name(world, texts, atDoors)];
-        }
         foreach (var reason in CoinReasons.Of(world))
         {
             yield return CoinReasons.Say(world, texts, reason);

@@ -77,7 +77,7 @@ internal sealed partial class ChestPanel : PageFrame
         _looked = Time.GetTicksMsec();
         _sites.Look(_play.World, site => _work.Left(_play.World, site));
         var sheet = _play.Coins;
-        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{CoinChart.Of(_play.World, Texts) is null}";
+        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{CoinChart.Of(_play.World, Texts) is null}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -172,6 +172,10 @@ internal sealed partial class ChestPanel : PageFrame
         foreach (var shop in sheet.Shops)
         {
             parts.AddChild(Shop(shop));
+        }
+        if (sheet.Elsewhere.Length > 0)
+        {
+            parts.AddChild(Live(next => next.Elsewhere, null, "Elsewhere"));
         }
         if (CoinChart.Of(_play.World, Texts) is { } first)
         {
