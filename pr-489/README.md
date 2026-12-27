@@ -7,3 +7,7 @@
 **The boar eats, walks, runs, rests and falls**
 
 ![The boar eats, walks, runs, rests and falls](the-boar-eats-walks-runs-rests-and-falls-my5gm1dq.webp)
+
+**One lift of the spear, one throw**
+
+![One lift of the spear, one throw](one-lift-of-the-spear-one-throw-my5gm65a.webp)
