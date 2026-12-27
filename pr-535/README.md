@@ -21,3 +21,7 @@
 **In English: a part of the goods**
 
 ![In English: a part of the goods](in-english-a-part-of-the-goods-my66nvck.webp)
+
+**In English: all goods and nobody**
+
+![In English: all goods and nobody](in-english-all-goods-and-nobody-my66nzop.webp)
