@@ -72,6 +72,9 @@ public sealed class WageSystem : ISystem
                 : (errand.Kind, errand.To);
     }
 
+    internal static WorkPart PartOf(ErrandKind kind, bool isForSite) =>
+        isForSite ? WorkPart.Build : kind is ErrandKind.Haul or ErrandKind.Park ? WorkPart.Carry : WorkPart.Gather;
+
     private static int SiteOf(World world, ErrandKind kind, int to)
     {
         var site = kind == ErrandKind.Chop && world.TryGet<Felling>(new(to), out var felling) ? felling.Site : to;
@@ -86,20 +89,26 @@ public sealed class WageSystem : ISystem
             return;
         }
         var site = new Entity(stint.Site);
-        var full = CoinRules.PayFor(world.Now - stint.Since, stint.IsFirst);
+        // The site or the kind of work that the player chose pays more. Both together pay no more than one.
+        var part = PartOf(stint.Kind, stint.Site != 0);
+        var work = CoinRules.PayFor(world.Now - stint.Since);
+        var full = CoinRules.PayFor(world.Now - stint.Since, stint.IsFirst || part == chest.Budget.First) * chest.Budget.Percent(CoinLever.Pay) / 100;
         CoinRules.Change(world, city, now => now with { Today = now.Today with { Due = now.Today.Due + full } });
         var coins = Math.Min(full * chest.Percent / 100, chest.Coins);
+        Purses.Earn(world, person, coins, work);
         if (coins <= 0)
         {
             return;
         }
-        Purses.Earn(world, person, coins);
         CoinRules.Change(world, city, now => now with
         {
             Coins = now.Coins - coins,
-            Today = stint.Site != 0 ? now.Today with { Built = now.Today.Built + coins }
-                : stint.Kind is ErrandKind.Haul or ErrandKind.Park ? now.Today with { Carried = now.Today.Carried + coins }
-                : now.Today with { Made = now.Today.Made + coins },
+            Today = part switch
+            {
+                WorkPart.Build => now.Today with { Built = now.Today.Built + coins },
+                WorkPart.Carry => now.Today with { Carried = now.Today.Carried + coins },
+                _ => now.Today with { Made = now.Today.Made + coins },
+            },
         });
         world.Set(person, new Pay(world.Now, coins));
         if (world.Has<Building>(site))

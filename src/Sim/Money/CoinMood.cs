@@ -1,0 +1,103 @@
+using System.Collections.Immutable;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Moods;
+
+namespace Terra.Sim.Money;
+
+/// <summary>What the money does with one family.</summary>
+/// <param name="Buys">It paid for goods, today or yesterday.</param>
+/// <param name="Works">Somebody of it got a pay.</param>
+/// <param name="IsTaxed">At least one coin went to the city in the evening.</param>
+/// <param name="IsFed">The purse was empty, and the city gave it something for nothing.</param>
+internal readonly record struct FamilyMoney(bool Buys, bool Works, bool IsTaxed, bool IsFed);
+
+/// <summary>
+/// The part of the mood that comes from money. It has a floor, so nobody goes away because of coins alone. It has a
+/// ceiling too, or cheap goods with a high pay would always be the best choice.
+/// </summary>
+public static class CoinMood
+{
+    /// <summary>The good reasons together give no more.</summary>
+    public const int Most = 5;
+
+    /// <summary>The bad reasons together take no more. It is less than what makes a person leave.</summary>
+    public const int Least = Mood.VeryLow + 1;
+
+    /// <summary>A person sees one coin of tax, and not less.</summary>
+    internal const int Seen = CoinRules.Hundred;
+
+    private static readonly ImmutableArray<int> TaxMoods = [2, -2, -5, -10];
+
+    /// <summary>All reasons that come from money.</summary>
+    public static ImmutableArray<MoodCause> Causes { get; } =
+    [
+        MoodCause.CityBread, MoodCause.LessPay, MoodCause.DearGoods, MoodCause.CheapGoods, MoodCause.LowPay, MoodCause.GoodPay, MoodCause.CityTax, MoodCause.NoTax,
+    ];
+
+    // For each point of the mean mood that a hard choice takes, so many percent of the families stay away. A family looks at
+    // the city many times in a day, so a small loss would keep nobody away.
+    private const int StayAway = 6;
+
+    /// <summary>
+    /// The part of the families that still comes, in percent. People talk of dear bread, of a low pay and of a high tax. It is
+    /// 100 in a city with no coins.
+    /// </summary>
+    internal static int StillCome(World world, int city)
+    {
+        if (CoinRules.Of(world, city) is not { PaySince: >= 0 })
+        {
+            return 100;
+        }
+        var all = Ownership.All<Mood>(world, city);
+        var bad = all.Sum(item => item.Component.Reasons.Items.Where(reason => reason.Cause is MoodCause.DearGoods or MoodCause.LowPay or MoodCause.CityTax).Sum(reason => reason.Value));
+        return Math.Max(10, 100 + (bad * StayAway / Math.Max(1, all.Count)));
+    }
+
+    internal static IReadOnlyList<MoodReason> Of(World world, Entity person)
+    {
+        if (CoinRules.Of(world, Ownership.Of(world, person)) is not { PaySince: >= 0 } chest || Purses.Of(world, person) is not { } purse)
+        {
+            return [];
+        }
+        var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
+        return Of(chest.Budget, chest.Percent < 100, new(
+            today.Due + before.Due > 0, today.Earned + before.Earned > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0));
+    }
+
+    /// <summary>The reasons with these choices. The rules and the forecast both ask here.</summary>
+    /// <param name="budget">The choices.</param>
+    /// <param name="isShort">The chest is nearly empty, and all earn less.</param>
+    /// <param name="family">What the family does.</param>
+    internal static IReadOnlyList<MoodReason> Of(Budget budget, bool isShort, FamilyMoney family)
+    {
+        // The strongest one first, because the last ones lose what is over the limit.
+        List<MoodReason> all = [];
+        if (family.IsTaxed && budget.Tax > 0)
+        {
+            all.Add(new(MoodCause.CityTax, TaxMoods[budget.Tax]));
+        }
+        if (family.Buys)
+        {
+            var goods = -((budget.Food - 1) * 4) - ((budget.Fuel - 1) * 2) - (budget.Comfort - 1);
+            all.Add(goods < 0 ? new(MoodCause.DearGoods, goods) : new(MoodCause.CheapGoods, (goods + 1) / 2));
+        }
+        if (family.Works)
+        {
+            // Nobody enjoys a high pay that the chest does not give.
+            all.Add(budget.Pay == 0 ? new(MoodCause.LowPay, -5) : new(MoodCause.GoodPay, budget.Pay == 2 && !isShort ? 3 : 0));
+        }
+        all.Add(new(MoodCause.CityBread, family.IsFed ? -4 : 0));
+        all.Add(new(MoodCause.LessPay, isShort ? -3 : 0));
+        all.Add(new(MoodCause.NoTax, budget.Tax == 0 ? TaxMoods[0] : 0));
+        var (good, bad) = (Most, Least);
+        for (var i = 0; i < all.Count; i++)
+        {
+            var value = Math.Clamp(all[i].Value, bad, good);
+            (good, bad) = (good - Math.Max(0, value), bad - Math.Min(0, value));
+            all[i] = all[i] with { Value = value };
+        }
+        all.RemoveAll(reason => reason.Value == 0);
+        return all;
+    }
+}

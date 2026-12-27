@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Money;
 
 namespace Terra.Play.Keys;
 
@@ -29,6 +30,9 @@ public static class KeyActions
     public static readonly KeyAction Life = Own("Life", KeyGroup.People, KeyTime.Above, "L");
 
     public static readonly KeyAction Knowledge = Own("Knowledge", KeyGroup.People, KeyTime.Above, "K");
+
+    /// <summary>The page of the chest. While the switch of the coins is off, it is no action: else a player who gave this key to another action would lose it.</summary>
+    public static readonly KeyAction Chest = Own("Chest", KeyGroup.People, KeyTime.Above, "P");
 
     public static readonly KeyAction Build = Own("Build", KeyGroup.Building, KeyTime.Above, "B");
     public static readonly KeyAction Rotate = Own("Rotate", KeyGroup.Building, KeyTime.Placing, "R");
@@ -62,7 +66,7 @@ public static class KeyActions
         .. ((KeyAction[])
         [
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
-            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge,
+            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, .. CoinRules.IsOn ? (KeyAction[])[Chest] : [],
             Build, Rotate, GoToStone,
             .. OfBuildings.Values, NextPage,
             Pause, Faster, Slower, Save, Music,

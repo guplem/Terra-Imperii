@@ -46,6 +46,17 @@ public enum MoodCause : byte
     Pots,
 
     Meat,
+
+    // From the choices of the player for the money. Money.CoinMood gives their values.
+    DearGoods,
+    CheapGoods,
+    LowPay,
+    GoodPay,
+    CityTax,
+    NoTax,
+
+    /// <summary>The person was at a feast of the city.</summary>
+    Feast,
 }
 
 /// <summary>One part of the mood.</summary>
