@@ -52,7 +52,7 @@ internal static class RuleNotices
         (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
         (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
         // Both say the same, and the empty chest is the worse one.
-        (notice.Kind == NoticeKind.ChestFalls && Find(world, NoticeKind.LessPay) is not null) ||
+        (notice.Kind == NoticeKind.ChestFalls && (Money.CoinWords.IsShort(world) || (Find(world, NoticeKind.LessPay) is { } less && IsFresh(world, less)))) ||
         (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
         // The end of a zone or of a wood is far away, and a full chest is no need. So the city hears of it once in a year. An empty quarry is a short word each day.
         (notice.Kind is NoticeKind.LittleLeftToDig or NoticeKind.FewTrees or NoticeKind.ChestFull && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||

@@ -99,6 +99,10 @@ public sealed record CoinSheet(
         var year = CoinYear.Of(world);
         var (now, then) = (year.With(budget), year.With(budget.With(lever, step)));
         List<string> lines = [Meaning(world, texts, budget.With(lever, step), lever, then)];
+        if (lever == CoinLever.Pay && CoinRules.Of(world) is { PaySince: >= 0, Percent: < 100 and var part })
+        {
+            lines[0] += $" {texts["budget.Pay.now", part]}";
+        }
         if (now is null || then is null)
         {
             return $"{lines[0]}\n{texts["budget.unknown"]}";
@@ -171,7 +175,7 @@ public sealed record CoinSheet(
         var change = (outlook.Chest - chest.Coins) * 100 / Math.Max(1, chest.Coins);
         return outlook.RunsDry ? new(texts["budget.ends"], Level.Low, $"{texts["budget.ends.help"]} {texts["budget.help"]} {reasons}".Trim())
             : change <= -Steady ? new(texts[change <= -Fast ? "budget.falls.fast" : "budget.falls"], Level.Good, $"{texts[outlook.ShortIn > 0 ? "budget.short" : "budget.falls.help"]} {reasons}".Trim())
-            : new(texts[change >= Steady ? "budget.grows" : "budget.steady"], Level.Good, texts[change >= Steady ? "budget.grows.help" : "budget.steady.help"]);
+            : new(texts[change >= Steady ? "budget.grows" : "budget.steady"], Level.Good, texts[outlook.ShortIn > 0 ? "budget.short" : change >= Steady ? "budget.grows.help" : "budget.steady.help"]);
     }
 
     private static FarHomes FarOf(World world, Texts texts)
@@ -183,19 +187,22 @@ public sealed record CoinSheet(
         }
         var help = texts["home.no-shop.help", Sim.Money.Shops.Near];
         var closed = homes.SelectMany(home => world.TryGet<NearShops>(new(home), out var near) ? (int[])[near.First, near.Second, near.Third] : [])
-            .FirstOrDefault(shop => shop != 0 && Sim.Money.Shops.Sells(world, new(shop)));
-        if (closed != 0)
-        {
-            return new(homes, texts["budget.far", homes.Length], $"{help} {texts["budget.far.seller"]}", closed);
-        }
+            .Where(shop => shop != 0 && Sim.Money.Shops.Sells(world, new(shop))).GroupBy(shop => shop)
+            .Select(shop => (Id: shop.Key, Homes: shop.Count())).OrderByDescending(item => item.Homes).ThenBy(item => item.Id).FirstOrDefault();
 
         // A real way is longer than the straight line, so a store at the edge would help nobody.
         var places = homes.Select(home => world.Get<Position>(new(home))).ToArray();
         int Helped(Entity store) => places.Count(home => Metres(home, world.Get<Position>(store)) <= Sim.Money.Shops.Near * 2 / 3);
         var store = world.Ours<Building>().Select(item => item.Entity)
             .Where(place => Sim.Money.Shops.CanChoose(world, place) && !Sim.Money.Shops.Sells(world, place))
-            .Select(place => (place.Id, Homes: Helped(place))).Where(item => item.Homes > 0).OrderByDescending(item => item.Homes).ThenBy(item => item.Id).FirstOrDefault().Id;
-        return new(homes, texts["budget.far", homes.Length], $"{help} {texts[store != 0 ? "budget.far.store" : "budget.far.market"]}", store);
+            .Select(place => (place.Id, Homes: Helped(place))).Where(item => item.Homes > 0).OrderByDescending(item => item.Homes).ThenBy(item => item.Id).FirstOrDefault();
+
+        // The way out that helps most homes. A seller costs least, but one for a few homes would hide what the others need.
+        if (closed.Homes > 0 && closed.Homes >= store.Homes && closed.Homes * 2 >= homes.Length)
+        {
+            return new(homes, texts["budget.far", homes.Length], $"{help} {texts["budget.far.seller"]}", closed.Id);
+        }
+        return new(homes, texts["budget.far", homes.Length], $"{help} {texts[store.Homes > 0 ? "budget.far.store" : "budget.far.market"]}", store.Id);
     }
 
     private static int Metres(Position from, Position to) => (int)(Math.Sqrt(Math.Pow(from.X - to.X, 2) + Math.Pow(from.Z - to.Z, 2)) / 1000);
@@ -222,7 +229,7 @@ public sealed record CoinSheet(
 
     private static IEnumerable<string> Rest(World world, Texts texts, Chest chest)
     {
-        // The city carries much of it to the homes, so the places that sell show only a part of all sales.
+        // The city carries much of it to the homes, so the list of the places shows only a part of all sales.
         var atShops = Sim.Money.Shops.All(world, Ownership.FirstCity).Sum(place => Till.Yesterday(world, place).Sold);
         if (chest.Yesterday.Sold - atShops is >= CoinRules.Hundred and var atDoors)
         {

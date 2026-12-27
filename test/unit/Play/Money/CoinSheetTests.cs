@@ -84,6 +84,18 @@ public sealed class CoinSheetTests
         Assert.Contains(texts["budget.mood.-2"], high, StringComparison.Ordinal);
     }
 
+    // The step shows what the player chose, and a short chest gives less than that.
+    [Fact]
+    public void The_step_of_the_pay_says_what_a_short_chest_can_give()
+    {
+        var town = Selling();
+        town.Days(2);
+        Assert.DoesNotContain("can give only", CoinSheet.StepMore(town.World, English, [], CoinLever.Pay, 1), StringComparison.Ordinal);
+        CoinRules.Change(town.World, 0, chest => chest with { Percent = 20 });
+        Assert.Contains("can give only 20 %", CoinSheet.StepMore(town.World, English, [], CoinLever.Pay, 1), StringComparison.Ordinal);
+        Assert.Equal("Pay is at 20 %", Look(town).Now.Words);
+    }
+
     [Fact]
     public void The_page_names_the_homes_with_no_store_and_the_store_that_can_help()
     {
@@ -134,7 +146,7 @@ public sealed class CoinSheetTests
 
         // All sales are at a place or at a door.
         var atDoors = town.Chest.Yesterday.Sold - Till.Yesterday(town.World, town.Market).Sold;
-        Assert.Equal(atDoors >= CoinRules.Hundred, Look(town).More.Any(line => line.Contains("At their doors", StringComparison.Ordinal)));
+        Assert.Equal(atDoors >= CoinRules.Hundred, Look(town).More.Any(line => line.Contains("at their doors", StringComparison.Ordinal)));
     }
 
     [Fact]

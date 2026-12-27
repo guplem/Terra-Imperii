@@ -17,10 +17,11 @@ namespace Terra.Sim.Money;
 /// <param name="Percent">The part of the pay that the chest can give at the end.</param>
 /// <param name="Mood">What the money adds to the mood of a person then, in hundredths.</param>
 /// <param name="ShortIn">The days until all earn less, or 0 when the coins last.</param>
-public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses, long Paid, long Sold, long Tax, int Percent, int Mood, int ShortIn)
+/// <param name="ShortLooks">How often the city finds its chest too empty in this year. It looks <see cref="MoneySystem.LooksPerDay"/> times in a day.</param>
+public sealed record CoinOutlook(int Families, int Left, long Chest, long Purses, long Paid, long Sold, long Tax, int Percent, int Mood, int ShortIn, int ShortLooks)
 {
-    /// <summary>At the end of the year, the chest is still too empty for the pay. One short day alone is no reason to worry.</summary>
-    public bool RunsDry => Percent < 100 && ShortIn > 0;
+    /// <summary>For a whole day in all, the chest is too empty for the pay. A shorter time is no reason to worry.</summary>
+    public bool RunsDry => ShortLooks >= MoneySystem.LooksPerDay;
 }
 
 /// <summary>
@@ -76,7 +77,7 @@ public sealed class CoinYear
         var purses = _families.Select(family => family.Coins).ToArray();
         var fed = new bool[purses.Length];
         var taxed = new bool[purses.Length];
-        var (chest, paid, sold, taxes, percent, shortIn) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0);
+        var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
         var pay = budget.Percent(CoinLever.Pay) * (100 + FirstShare(budget));
         var first = Clock.TimeOfDay(_world.Now) * Steps / Calendar.TicksPerDay;
         const int all = Calendar.DaysPerYear * Steps;
@@ -86,6 +87,7 @@ public sealed class CoinYear
             var due = _families.Sum(family => At(family.Days, day).Work) * pay / 10_000;
             percent = MoneySystem.PartOfPay(chest, due);
             shortIn = shortIn == 0 && percent < 100 ? (step / Steps) + 1 : shortIn;
+            looks += percent < 100 ? 1 : 0;
             for (var i = 0; i < purses.Length; i++)
             {
                 var known = At(_families[i].Days, day);
@@ -113,7 +115,7 @@ public sealed class CoinYear
             people += family.People;
         }
         return new(purses.Length, purses.Count(coins => coins >= CoinRules.Hundred), chest, purses.Sum(), paid / Calendar.DaysPerYear, sold / Calendar.DaysPerYear,
-            taxes / Calendar.DaysPerYear, percent, mood / Math.Max(1, people), shortIn);
+            taxes / Calendar.DaysPerYear, percent, mood / Math.Max(1, people), shortIn, looks);
     }
 
     // The work that comes first is only a part of all work, so the pay of all rises by less.
