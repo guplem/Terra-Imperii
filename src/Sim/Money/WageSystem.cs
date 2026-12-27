@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -64,13 +65,23 @@ public sealed class WageSystem : ISystem
             // A soldier and a messenger work for the city too.
             return world.Has<Duty>(person) || world.Has<Journey>(person) ? (ErrandKind.Train, 0) : null;
         }
-        return errand.ForHome != 0 || errand.Kind >= ErrandKind.Eat || errand.Kind is ErrandKind.Fetch or ErrandKind.Mourn or ErrandKind.Learn
+        return errand.ForHome != 0 || !IsWork(errand.Kind)
             // A hungry person who picks berries eats them.
             || (errand.Kind == ErrandKind.Gather && world.TryGet<Living.Needs>(person, out var needs) && needs.Food < Living.Needs.Low)
             || (errand.Kind == ErrandKind.Haul && world.TryGet<Resident>(person, out var resident) && resident.Home == errand.To)
                 ? null
                 : (errand.Kind, errand.To);
     }
+
+    /// <summary>To learn, to say goodbye, to shop for the family and all needs of the body are no work.</summary>
+    private static bool IsWork(ErrandKind kind) => kind < ErrandKind.Eat && kind is not (ErrandKind.Fetch or ErrandKind.Mourn or ErrandKind.Learn);
+
+    /// <summary>The same for a single action of a body that the player leads. It is null for a step, a fight and a cart.</summary>
+    internal static bool? IsWork(Deed deed) => deed switch
+    {
+        < Deed.Take or Deed.TakePoles or Deed.LetGo or Deed.Strike or Deed.Guard or Deed.Dodge or Deed.Mourn => null,
+        _ => deed < Deed.Eat && deed != Deed.Learn,
+    };
 
     internal static WorkPart PartOf(ErrandKind kind, bool isForSite) =>
         isForSite ? WorkPart.Build : kind is ErrandKind.Haul or ErrandKind.Park ? WorkPart.Carry : WorkPart.Gather;

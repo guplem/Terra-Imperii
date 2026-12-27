@@ -74,7 +74,7 @@ internal sealed partial class CardRows : Container
         _ => Sign.None,
     };
 
-    private static HBoxContainer Item(IconStudio? studio, CardItem item, float room)
+    internal static HBoxContainer Item(IconStudio? studio, CardItem item, float room, int letters = Style.Body)
     {
         var part = Style.Row(4);
         if (item.Good != Good.None && studio is not null)
@@ -93,7 +93,7 @@ internal sealed partial class CardRows : Container
         }
         var left = room - part.GetCombinedMinimumSize().X - (part.GetChildCount() > 0 ? 4 : 0);
         var color = item.IsMissing ? Style.Care : Style.Ink;
-        var words = Style.Text(item.Text, Style.Body, color);
+        var words = Style.Text(item.Text, letters, color);
         if (words.GetCombinedMinimumSize().X > left)
         {
             (words.AutowrapMode, words.CustomMinimumSize) = (TextServer.AutowrapMode.WordSmart, new(left, 0));

@@ -1,0 +1,80 @@
+# options: --scene=town --citizens=60 --play-for=30 --size=1280x720 --quality=low --letters=VeryLarge --language=es
+# The people of each building in the same two rows: who works there and who uses it. A site has places for its builders,
+# and who builds reads as a builder in the own panel.
+wait 1
+look School
+click School
+expect part:PeopleWork
+expect part:PeopleUse
+expect part:Worker0
+speed 30
+until part:User1 300
+speed 1
+key Space
+shot people-school.png
+move part:TitleUse
+until part:Tip 3
+shot people-school-tip.png
+key Space
+
+# Visitors of the temple and of the market. Nobody works there before the city has coins.
+look Temple
+click Temple
+expect part:PeopleUse
+expect part:PeopleWork:0
+expect part:FreeUse8
+speed 12
+until part:User1 300
+speed 1
+key Space
+shot people-temple.png
+key Space
+look Market
+click Market
+expect part:PeopleWork:0
+speed 12
+until part:User3 300
+speed 1
+key Space
+shot people-market.png
+key Space
+
+# A workshop has only its workers.
+look Bakery
+click Bakery
+expect part:PeopleWork
+expect part:PeopleUse:0
+shot people-bakery.png
+
+# The builders come alone, and the site shows them.
+key Esc
+key B
+key Q
+look place:Hut:4,40
+click place:Hut:4,40
+key Esc
+key Esc
+until site:Hut 3
+view newest-site 30 0 50
+click newest-site
+expect part:FreeJob0
+speed 12
+until part:Carrier0 200
+shot people-site-carry.png
+until part:Worker1 300
+speed 1
+key Space
+shot people-site.png
+click part:Worker0
+expect is:Adult
+expect part:Workplace
+shot people-builder.png
+move part:Workplace
+wait 1
+shot people-builder-tip.png
+click part:Workplace
+expect is:Site
+click part:Worker0
+click part:More
+wait 0.5
+shot people-builder-more.png
