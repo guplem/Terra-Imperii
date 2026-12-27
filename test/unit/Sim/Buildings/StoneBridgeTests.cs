@@ -72,6 +72,24 @@ public sealed class StoneBridgeTests
         Assert.All(town.World.All<Pile>(), pile => Assert.False(town.World.Get<Building>(site).Holds(town.World.Get<Position>(pile.Entity))));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void The_wood_lies_where_the_builders_put_it(int turn)
+    {
+        var town = WithRiver(4);
+        var bridge = Planned(town, turn);
+        var site = Construction.Found(town.World, bridge, false);
+        town.World.Set(site, new Stock(bridge.Kind.Cost));
+        Construction.Build(town.World, site, bridge.Kind.Work);
+        var at = town.World.Get<Position>(town.World.All<Pile>().Single().Entity);
+
+        // On the side of the crew, and before the first stone.
+        Assert.InRange(Math.Abs(at.Z - bridge.Middle.Z), Crossings.StackAside - 1_000, Crossings.StackAside + 1_000);
+        Assert.Equal(turn == 1, at.Z > bridge.Middle.Z);
+        Assert.InRange(Math.Abs(at.X - bridge.Middle.X) - (bridge.Kind.Depth * 1_000), 1_000, 4_000);
+    }
+
     [Fact]
     public void Nobody_gets_the_wood_a_second_time()
     {

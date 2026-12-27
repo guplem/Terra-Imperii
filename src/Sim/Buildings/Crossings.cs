@@ -76,6 +76,25 @@ public static class Crossings
         }
     }
 
+    /// <summary>From the middle line of a bridge of stone to the wood and the stones of its builders, in millimetres.</summary>
+    public const int StackAside = 4_400;
+
+    /// <summary>The cell on the bank where the builders put their wood, or the one before the bridge when that is not free.</summary>
+    internal static Cell StackOf(World world, Building building)
+    {
+        const int before = 2_500;
+        var (dc, dr) = Way(building.Turn);
+        var (middle, half) = (building.Middle, building.Kind.Depth * Land.CellSize / 2);
+        var stack = Cell.Of(new Position(middle.X - (dc * (half + before)) - (dr * StackAside), middle.Z - (dr * (half + before)) + (dc * StackAside)));
+        var land = Placement.TheLand(world);
+        if (land.Has(stack) && land.StepCost(stack.C, stack.R) > 0 && !world.All<Building>().Any(item => item.Component.Covers(stack)))
+        {
+            return stack;
+        }
+        var door = building.Entrance;
+        return Mouths(building).DefaultIfEmpty(door).MinBy(cell => Math.Abs(cell.C - door.C) + Math.Abs(cell.R - door.R));
+    }
+
     /// <summary>The cell lies between the two banks.</summary>
     public static bool IsOver(Building building, Cell cell)
     {

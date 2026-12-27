@@ -120,15 +120,14 @@ public static class Construction
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
     }
 
-    // The goods lie on the ground before the way in.
+    // The goods lie where the builders put them.
     private static void GiveBack(World world, Entity ready)
     {
         var building = world.Get<Building>(ready);
         foreach (var good in GoodKinds.All.Where(good => building.Kind.GivesBack[good] > 0))
         {
-            var (amount, door) = (building.Kind.GivesBack[good], building.Entrance);
-            var place = Crossings.Mouths(building).DefaultIfEmpty(door).MinBy(cell => Math.Abs(cell.C - door.C) + Math.Abs(cell.R - door.R));
-            Piles.Drop(world, place.Center, good, amount, Ownership.Of(world, ready));
+            var amount = building.Kind.GivesBack[good];
+            Piles.Drop(world, Crossings.StackOf(world, building).Center, good, amount, Ownership.Of(world, ready));
             GoodsLog.Make(world, Ownership.Of(world, ready), good, amount);
         }
     }

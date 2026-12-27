@@ -474,9 +474,11 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The work needs a way on foot, because goods must come back. A place that only a swimmer reaches gives a warning before the player builds there. [A]
 - The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. Only grown people build it, because a log is as long as three children. A child can bring boards. [A]
 - The builders push the logs out, lay the boards and hit the piles into the river, and they always stand on the floor that they made. [A]
-- A stone bridge is 4 m wide and carries a cart with goods. It crosses up to 24 m of water, and a city must know the arch first. Its look, with round arches and sharp piers, is the one of the person. [P] (#379)
+- The look of the stone bridge, with round arches and piers with sharp ends, has the yes of the person. [P] (#379) The person asked to finish it, so it does not wait for the blocks of the large quarry. [A]
+- A stone bridge is 4 m wide and carries a cart with goods. It crosses up to 24 m of water, and a city must know the arch first. [A]
 - Each 2 m of a stone bridge cost 4 stones of the quarry and 1 wood. The wood only holds the arches while they are new, so all of it lies on the bank at the end. When the stones become blocks (#344), the price becomes blocks too. [A]
-- Four builders need about three days for a stone bridge over 16 m of water. They bring the stones on sleds, push the blocks over a floor of logs, and let them down on ropes. An arch rests on a form of wood until its last stone. The person can look at each step. [A]
+- Four builders need about three days for a stone bridge over 16 m of water. They bring the stones on sleds, push the blocks over a floor of logs, and let them down on ropes. An arch rests on a form of wood until its last stone. The player can look at each step. [A]
+- People who take a stone bridge down hang the same wood below each arch. It is their own tool, so the city does not pay for it and does not get it. [A]
 - A stone bridge does not take the place of a wooden one: the player builds it beside the old one, and then takes the old one down. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]
 - Nobody can take a bridge down while people or goods on the other bank have no other way back. When nobody needs that bank, the player can. [A]

@@ -95,7 +95,7 @@ public sealed class DeckWork
     public float Half { get; }
 
     /// <summary>The middle line of the goods on the bank, beside the bridge.</summary>
-    public float Store => Style == DeckStyle.Arches ? -4.4f : LogPlan.Store;
+    public float Store => Style == DeckStyle.Arches ? -Crossings.StackAside / 1000f : LogPlan.Store;
 
     public int Spans => _ends.Length - 1;
 
