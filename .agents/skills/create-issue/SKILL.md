@@ -21,7 +21,7 @@ When more than 60 issues are open, join or close one before you create one.
 
 ## 2. Prepare
 
-1. Read the code, the docs and the issues that it touches. Look for a duplicate by meaning, also in the closed ones.
+1. Read the code, the docs and the issues that it touches. Look for a duplicate by meaning, also in the closed ones. Read their comments too.
 2. Find the wish behind the words, and the other places where it is true.
 3. Sort each open choice:
    - **The code or the product brief answers it:** decide it, and name the source.
@@ -56,3 +56,11 @@ When more than 60 issues are open, join or close one before you create one.
 ## 5. Check it
 
 Read the issue again against the code and the words of the person. For a large one, let one sub-agent read only the issue and the code. It looks for a missing or wrong decision, an assumption that looks like a decision of the person, and a false claim about the code. Correct what is valid. Then tell the person the assumptions that matter most.
+
+## 6. Keep the other issues true
+
+A new decision of the person can make an older open issue wrong or unclear. Look for these issues by meaning, not only by their words.
+
+- **The issue now says something false:** correct its description. Say there what changed, and who decided it.
+- **It is only less clear:** add a short comment with the new direction and a link.
+- **An agent works on it now** (`auto-developing`): leave the description, and write a comment on its PR, or on the issue when it has no PR.
