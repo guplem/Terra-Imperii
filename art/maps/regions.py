@@ -4,6 +4,7 @@ Each file in `regions/` becomes one file in `src/Play/Maps/Regions`, with the pl
 """
 
 import json
+import math
 import struct
 import zipfile
 from pathlib import Path
@@ -58,6 +59,21 @@ def cut(ring: list, axis: int, edge: float, sign: int) -> list:
     return result
 
 
+def opened(place: tuple, straits: list[dict]) -> tuple:
+    """The place after each strait near it became wider. A true strait is thinner than the pen."""
+    for strait in straits:
+        (x, y), (to_x, to_y) = strait["at"]
+        way_x, way_y = to_x - x, to_y - y
+        share = min(1, max(0, ((place[0] - x) * way_x + (place[1] - y) * way_y) / (way_x ** 2 + way_y ** 2)))
+        off_x, off_y = place[0] - (x + way_x * share), place[1] - (y + way_y * share)
+        away = math.sqrt(off_x ** 2 + off_y ** 2)
+        if 0 < away < strait["reach"]:
+            half = strait["open"] / 2
+            more = (half + away * (strait["reach"] - half) / strait["reach"]) / away
+            place = (place[0] + off_x * (more - 1), place[1] + off_y * (more - 1))
+    return place
+
+
 def thin(ring: list) -> list[int]:
     """Whole hundredths of a degree, with no points that the pen cannot show."""
     result: list[tuple[int, int]] = []
@@ -88,7 +104,7 @@ def coasts(shapes: bytes, region: dict) -> list[tuple[str, list[int]]]:
         numbers = struct.unpack_from(f"<{2 * count}d", record, 44 + 4 * parts)
         for first, last in zip(starts, starts[1:]):
             # A ring has its first point again at the end.
-            ring = [(numbers[2 * i], numbers[2 * i + 1]) for i in range(first, last - 1)]
+            ring = [opened((numbers[2 * i], numbers[2 * i + 1]), region.get("straits", [])) for i in range(first, last - 1)]
             for edge in edges:
                 ring = cut(ring, *edge) if ring else ring
             line = thin(ring)

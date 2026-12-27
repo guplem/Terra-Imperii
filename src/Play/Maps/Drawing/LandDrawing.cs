@@ -27,11 +27,14 @@ public sealed class LandDrawing
     {
         _chart = new(world);
         (Room, Signs) = (new(_chart), SeaSigns.Of(_chart));
-        Region = Region.Of(NewGame.MapOf(world.All<Land>()[0].Component) ?? "");
-        if (Region is not null)
+        var place = NewGame.MapOf(world.All<Land>()[0].Component) ?? "";
+        Region = Region.Of(place);
+
+        // The page shows the small map before the land is ready, so both use the corner of the file.
+        RegionPlace = RegionCorner.Known(place) ?? FindRegionPlace();
+        if (RegionPlace is { } box)
         {
-            RegionPlace = RoomForRegion(RegionDrawing.Share, RegionDrawing.Share * RegionDrawing.HighOf(Region));
-            Room.Keep(RegionPlace.Value);
+            Room.Keep(box);
         }
     }
 
@@ -60,8 +63,11 @@ public sealed class LandDrawing
     /// <summary>The picture for a card, in the same form.</summary>
     public byte[] Small(MapStyle style, int side = SmallSide) => Draw(MapLook.Of(style), new(side, true));
 
+    /// <summary>The corner where the small map of this land hides the least. It is null when the land is not on the Earth.</summary>
+    internal Box? FindRegionPlace() => Region is null ? null : RoomForRegion(RegionDrawing.Share, RegionDrawing.Share * RegionDrawing.HighOf(Region));
+
     /// <summary>The corner where a small map of this size hides the least.</summary>
-    internal Box RoomForRegion(double wide, double high) => RegionCorner.Of(_chart, Room, Signs, wide, high);
+    internal Box RoomForRegion(double wide, double high) => RegionCorner.Of(_chart, Signs, wide, high);
 
     private byte[] Draw(MapLook look, MapFrame frame)
     {

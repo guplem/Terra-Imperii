@@ -1,8 +1,8 @@
 using Godot;
 using Terra.Game.Interface;
 using Terra.Game.Shell;
+using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
-using Terra.Play.Setup;
 using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
@@ -16,10 +16,11 @@ internal sealed partial class RegionView : Control
     // Sharp on the largest screen.
     private const int Pixels = 512;
 
-    private readonly Dictionary<(string Place, MapStyle Style), Texture2D?> _pictures = [];
+    // Null is a picture that is not ready, or that failed.
+    private readonly Dictionary<Key, Texture2D?> _pictures = [];
+    private readonly RegionChange<Key> _change = new();
     private readonly Texts _texts;
-    private (string Place, MapStyle Style)? _shown;
-    private Box _room;
+    private bool _isPainting;
 
     public RegionView()
         : this(Shell.Language.Texts)
@@ -30,57 +31,68 @@ internal sealed partial class RegionView : Control
     {
         _texts = texts;
         TextureFilter = TextureFilterEnum.LinearWithMipmaps;
-        Modulate = Colors.Transparent;
         Style.Quiet(this);
     }
 
-    /// <summary>The place that the player sees clearly, or null.</summary>
-    public string? Drawn => Modulate.A >= 1 ? _shown?.Place : null;
+    /// <summary>The place that the player sees clearly, an empty text for no small map at all, or null in the middle of a change.</summary>
+    public string? Drawn => _change.Layers.Count == 0 ? "" : _change.Clear?.Place;
 
-    /// <summary>Goes a step to the small map of this land. The old one goes away before the new one comes, so nothing jumps.</summary>
+    /// <summary>Goes a step to the small map of the sheet that the player sees, so both change at the same time.</summary>
     /// <param name="place">The real place, or an empty text.</param>
-    /// <param name="land">Null while nobody knows it yet.</param>
-    /// <param name="style">How the people draw.</param>
-    /// <param name="step">How much of the change happens now, from 0 to 1.</param>
-    public void Follow(string place, LandPreview? land, MapStyle style, float step)
+    /// <param name="style">How the sheet is drawn.</param>
+    /// <param name="step">How much of a change happens now, from 0 to 1.</param>
+    public void Follow(string place, MapStyle style, float step)
     {
-        (string, MapStyle)? wanted = land?.Drawing.Region is not null ? (place, style) : null;
-        if (wanted is { } key && !_pictures.ContainsKey(key))
+        var wanted = new Key(place, style);
+        if (!_isPainting && RealPlaces.Names.OrderByDescending(name => name == place).Select(name => new Key(name, style)).FirstOrDefault(key => !_pictures.ContainsKey(key)) is { } next)
         {
-            _pictures[key] = null;
-            _ = Paint(key);
+            _ = Paint(next);
         }
-        if (_shown != wanted && Modulate.A <= 0 && wanted is { } next && _pictures[next] is not null)
+        var room = _pictures.GetValueOrDefault(wanted) is null ? null : RegionCorner.Known(place);
+        if (_change.Follow(room is null ? null : wanted, room.GetValueOrDefault(), step))
         {
-            (_shown, _room) = (wanted, land!.Drawing.RegionPlace!.Value);
-            AccessibilityName = _texts[$"region.{land.Drawing.Region!.Name}", _texts[$"place.{place}"]];
+            AccessibilityName = room is null ? "" : _texts[$"region.{Region.Of(place)!.Name}", _texts[$"place.{place}"]];
             QueueRedraw();
         }
-        Modulate = new(1, 1, 1, Mathf.MoveToward(Modulate.A, wanted is not null && _shown == wanted ? 1 : 0, step));
-        Visible = Modulate.A > 0;
     }
 
     public override void _Draw()
     {
-        if (_shown is { } key && _pictures.GetValueOrDefault(key) is { } picture)
+        foreach (var (key, room, clear) in _change.Layers)
         {
             var side = Size.X;
-            DrawTextureRect(picture, new((float)_room.Left * side, (float)_room.Top * side, (float)(_room.Right - _room.Left) * side, (float)(_room.Bottom - _room.Top) * side), false);
+            DrawTextureRect(_pictures[key], new((float)room.Left * side, (float)room.Top * side, (float)(room.Right - room.Left) * side, (float)(room.Bottom - room.Top) * side), false, new(1, 1, 1, clear));
         }
     }
 
-    private async Task Paint((string Place, MapStyle Style) key)
+    private async Task Paint(Key key)
     {
-        var image = await Closing.Work(() =>
+        _isPainting = true;
+        Image? image = null;
+        try
         {
-            var drawn = RegionDrawing.Draw(key.Place, key.Style, Pixels)!;
-            var picture = Image.CreateFromData(drawn.Wide, drawn.High, false, Image.Format.Rgba8, drawn.Pixels);
-            picture.GenerateMipmaps();
-            return picture;
-        });
+            image = await Closing.Work(() =>
+            {
+                if (RegionDrawing.Draw(key.Place, key.Style, Pixels) is not { } drawn)
+                {
+                    return null;
+                }
+                var picture = Image.CreateFromData(drawn.Wide, drawn.High, false, Image.Format.Rgba8, drawn.Pixels);
+                picture.GenerateMipmaps();
+                return picture;
+            });
+        }
+        catch (Exception error)
+        {
+            // The large map is enough to play.
+            GD.PushWarning($"The small map {key} was not drawn: {error}");
+        }
+        _isPainting = false;
         if (IsInstanceValid(this) && IsInsideTree())
         {
             _pictures[key] = LandMap.TextureOf(image);
         }
     }
+
+    private sealed record Key(string Place, MapStyle Style);
 }

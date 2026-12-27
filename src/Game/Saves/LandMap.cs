@@ -139,7 +139,7 @@ internal sealed partial class LandMap : PanelContainer
         var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && Enumerable.Range(0, wish.Neighbors.Count).All(other => MarkOf(new(CityFlag.Of(other).Cloth)) is not null);
         _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
 
-        _region.Follow(wish.Place, _shown?.Land == key ? _lands.GetValueOrDefault(key) : null, Hand, step);
+        _region.Follow(wish.Place.Length > 0 ? _shown?.Land.Place ?? "" : "", _shown?.Style ?? Hand, step);
 
         var isReady = IsReady(wish);
         if (!_isPainting && !isReady && _waited >= Patience)

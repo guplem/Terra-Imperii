@@ -203,7 +203,7 @@ class Regions(unittest.TestCase):
         self.assertEqual((min(across), max(across), min(down), max(down)), (-100, 500, 4100, 4600))
 
     def test_a_strait_becomes_wide_enough_for_the_pen(self):
-        shapes = shapefile([[square(-50, 42.05, 50, 80)], [square(-50, 0, 50, 41.95)]])
+        shapes = shapefile([[[(-9, far), *((x / 2, near) for x in range(-18, 39)), (19, far), (-9, far)]] for near, far in ((42.05, 80), (41.95, 0))])
         strait = {"at": [[2, 42], [8, 42]], "open": 1, "reach": 2}
         for ring in regions.coasts(shapes, {**self.AREA, "straits": [strait]}):
             near = [y for x, y in zip(ring[1][::2], ring[1][1::2]) if 300 <= x <= 700 and 4000 < y < 4400]
@@ -223,7 +223,7 @@ class Regions(unittest.TestCase):
         self.assertEqual(data["places"]["here"], [10.0, 11.0, 40.0, 41.0])
         self.assertEqual(data["coasts"], [{"kind": "land", "at": [100, 4100, 200, 4100, 200, 4200]}])
 
-    def test_the_file_in_the_game_is_the_one_of_the_recipes(self):
+    def test_the_file_in_the_game_has_the_sides_and_the_places_of_the_recipes(self):
         for file in (MAPS / "regions").glob("*.json"):
             built = json.loads((regions.TARGET / f"{file.stem}.region").read_text(encoding="utf-8"))
             self.assertEqual({key: built[key] for key in regions.SIDES}, {key: regions.read(file.stem)[key] for key in regions.SIDES})

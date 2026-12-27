@@ -13,11 +13,11 @@ public static class RegionDrawing
 {
     // All lengths are in the units of the large map, which has 1000 of them on each side.
     private const float Units = 1000 * (float)Share;
-    private const float Rim = 17;
-    private const float Band = 5;
+    private const float Rim = 21;
+    private const float Band = 10;
 
     // A real place has only about 9 units, so the mark is larger. Its middle is the true one.
-    private const float MarkSide = 14;
+    private const float MarkSide = 11;
 
     private static readonly Vector3 _shadow = MapLook.Color("3a2614");
 
@@ -85,7 +85,7 @@ public static class RegionDrawing
     private static void Mark(Sheet sheet, MapLook look, Vector2 middle, float unit)
     {
         Vector2[] Square(float side) => [.. ((Vector2[])[new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)]).Select(corner => middle + (corner * side * unit / 2))];
-        sheet.Fill(Square(MarkSide + 6), look.Paper, 0.95f);
+        sheet.Fill(Square(MarkSide + 4), look.Paper, 0.95f);
         sheet.Fill(Square(MarkSide), look.Red);
         sheet.Ink(Lines.Closed(Square(MarkSide)), 1.8f, look.Ink, 0.95f, 0.1f, 0);
     }
@@ -105,7 +105,7 @@ public static class RegionDrawing
             }
         }
         Vector2[] Box(float inside) => [new Vector2(inside, inside) * unit, new Vector2(full - inside, inside) * unit, new Vector2(full - inside, tall - inside) * unit, new Vector2(inside, tall - inside) * unit];
-        sheet.Ink(Lines.Closed(Box(Rim - (Band / 2))), Band, look.Red, 0.92f, 0, 0);
+        Border(sheet, look.Border, full, tall, unit);
         sheet.Ink(Lines.Closed(Box(Rim)), 2, look.Ink, 0.95f, 0.2f, 0);
         sheet.Ink(Lines.Closed(Box(Rim - Band)), 1.5f, look.Ink, 0.9f, 0.2f, 0);
         for (var at = 0; at < sheet.Side * high; at++)
@@ -120,6 +120,39 @@ public static class RegionDrawing
                 sheet.Wear(at, Vector3.One - (new Vector3(0.18f, 0.22f, 0.28f) * MathF.Exp(-MathF.Max(0, inside) / 3)));
                 sheet.Cut(at, Math.Clamp(inside * unit, 0, 1), _shadow, 0.6f * MathF.Exp(MathF.Min(0, inside) / 2.6f) * Math.Clamp(away / 2, 0, 1));
             }
+        }
+    }
+
+    // The motif of the large map, a little larger for its band, or the pen could not show it.
+    private static void Border(Sheet sheet, MapBorder border, float full, float tall, float unit)
+    {
+        const float start = Rim - Band;
+        for (var side = 0; side < 4; side++)
+        {
+            var (length, turn) = (side % 2 == 0 ? full - (2 * start) : tall - (2 * start), side);
+            Vector2 At(float along, float deep) => turn switch
+            {
+                0 => new Vector2(start + along, start + deep),
+                1 => new Vector2(full - start - deep, start + along),
+                2 => new Vector2(full - start - along, tall - start - deep),
+                _ => new Vector2(start + deep, tall - start - along),
+            } * unit;
+            sheet.Fill([At(0, 0), At(length - Band, 0), At(length - Band, Band), At(0, Band)], border.Ground, border.Cover);
+            var forms = (int)((length - (2 * Band)) / (Band * border.Step * 1.15f));
+            var step = (length - (2 * Band)) / forms;
+            for (var i = 0; i < forms; i++)
+            {
+                Vector2[] Placed(Vector2[] form) => [.. form.Select(place => At(Band + ((i + place.X) * step), place.Y * Band))];
+                foreach (var fill in border.Fills.Select(Placed))
+                {
+                    sheet.Fill(fill, border.Drawn, 0.9f);
+                }
+                foreach (var line in border.Lines.Select(Placed))
+                {
+                    sheet.Ink(line, border.Pen * 0.62f, border.Drawn, 0.95f, 0, 0);
+                }
+            }
+            sheet.Fill([.. border.Corner.Select(place => At(place.X * Band, place.Y * Band))], border.Drawn, 0.95f);
         }
     }
 }

@@ -57,7 +57,7 @@ public sealed class RegionTests
 
     [Theory]
     [MemberData(nameof(Places))]
-    public void The_mark_is_at_the_middleplace(string place)
+    public void The_mark_is_at_the_true_place(string place)
     {
         var sides = Region.Of(place)!.Places[place];
         var picture = RegionDrawing.Draw(place, MapStyle.Atlas, Wide)!;
@@ -65,7 +65,7 @@ public sealed class RegionTests
 
         // The border is red too, so only what is inside it counts.
         var red = Enumerable.Range(0, picture.Wide * picture.High).Select(at => (X: at % picture.Wide, Y: at / picture.Wide, At: at * 4))
-            .Where(pixel => pixel.X > 14 && pixel.Y > 14 && pixel.X < picture.Wide - 14 && pixel.Y < picture.High - 14 && picture.Pixels[pixel.At] > picture.Pixels[pixel.At + 1] + 70).ToArray();
+            .Where(pixel => pixel.X > 19 && pixel.Y > 19 && pixel.X < picture.Wide - 19 && pixel.Y < picture.High - 19 && picture.Pixels[pixel.At] > picture.Pixels[pixel.At + 1] + 70).ToArray();
         Assert.True(red.Length > 20, $"{red.Length}");
         Assert.InRange(Vector2.Distance(new((float)red.Average(pixel => pixel.X), (float)red.Average(pixel => pixel.Y)), middle), 0, 2.5);
     }
@@ -126,7 +126,7 @@ public sealed class RegionTests
     [Theory]
     [MemberData(nameof(Places))]
     public void The_corner_is_known_before_the_land(string place) =>
-        Assert.Equal(LandPreview.Of(GameChoices.At(place)).Drawing.RoomForRegion(), RegionCorner.Known(place));
+        Assert.Equal(LandPreview.Of(GameChoices.At(place)).Drawing.FindRegionPlace(), RegionCorner.Known(place));
 
     [Fact]
     public void A_mark_of_a_city_keeps_away_from_it()

@@ -2,6 +2,35 @@
   "about": "The Mediterranean from the Atlantic to the Levant. Everybody knows this form.",
   "west": -11.6,
   "east": 37.4,
-  "south": 29.7,
-  "north": 46.2
+  "south": 30.15,
+  "north": 46.2,
+  "straits": [
+    {
+      "name": "Gibraltar",
+      "at": [
+        [-6.2, 35.93],
+        [-5.2, 36.03]
+      ],
+      "open": 1.05,
+      "reach": 1.4
+    },
+    {
+      "name": "Dardanelles",
+      "at": [
+        [26.15, 40.02],
+        [26.75, 40.45]
+      ],
+      "open": 0.55,
+      "reach": 0.9
+    },
+    {
+      "name": "Bosporus",
+      "at": [
+        [29.0, 40.98],
+        [29.12, 41.28]
+      ],
+      "open": 0.55,
+      "reach": 0.8
+    }
+  ]
 }
