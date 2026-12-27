@@ -144,4 +144,90 @@ public sealed class OwnHandsTests
         town.Until(() => town.World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Hunt && item.Component.ForHome == home.Id), 600);
         town.Until(() => town.Stored(home, Good.Meat) > 0, Day / 2);
     }
+
+    [Fact]
+    public void Nobody_picks_berries_while_the_bread_is_on_the_way_home()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Store, 34, 40, 0, (Good.Bread, 80), (Good.Wood, 40));
+        town.Building(BuildingType.Well, 26, 46);
+        town.Wild(WildType.BerryBush, 14, 44);
+        town.WaitUntil(Day);
+        town.Couple(22, 46);
+        for (var i = 0; i < 200; i++)
+        {
+            town.Run(5);
+            Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component.Why == OwnReason.NothingInStores);
+        }
+    }
+
+    [Fact]
+    public void A_cold_family_takes_its_own_logs()
+    {
+        var town = new SmallTown(128);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Store, 90, 40, 0, (Good.Wood, 40), (Good.Bread, 40));
+        town.WaitUntil((3 * Day) + 1_500);
+        var (wife, man) = town.Couple(22, 46);
+        var pile = Piles.Drop(town.World, SmallTown.At(24, 48), Good.Wood, 3);
+        town.World.Set(pile, new OwnLogs(home.Id, OwnReason.StoreIsFar, town.World.Now));
+        foreach (var person in (Entity[])[wife, man])
+        {
+            town.World.Set(person, town.World.Get<Terra.Sim.Living.Needs>(person) with { Warmth = 250 });
+        }
+        town.Run(2);
+        Assert.Contains(town.World.All<Errand>(), item => item.Component.Kind == ErrandKind.Haul && item.Component.From == pile.Id);
+    }
+
+    [Fact]
+    public void Berries_for_an_empty_table_go_home_after_a_drink()
+    {
+        var town = new SmallTown(128);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        var store = town.Building(BuildingType.Store, 70, 40, 0, (Good.Wood, 40));
+        town.Building(BuildingType.Well, 26, 46);
+        town.WaitUntil(Day);
+        var (wife, _) = town.Couple(22, 46);
+        town.Run(1);
+        var keeper = Keepers.HomeOf(town.World, wife) == home ? wife : town.World.All<Resident>().First(item => Keepers.HomeOf(town.World, item.Entity) == home).Entity;
+        town.World.Remove<Errand>(keeper);
+        town.World.Remove<Doing>(keeper);
+        town.World.Set(keeper, town.World.Get<Terra.Sim.Citizens.Hands>(keeper) with { Load = Good.Berries, Amount = 2 });
+        town.Until(() => town.Stored(home, Good.Berries) > 0, 600);
+        Assert.Equal(0, town.Stored(store, Good.Berries));
+    }
+
+    [Fact]
+    public void The_order_of_the_player_gets_the_first_logs_of_a_shared_tree()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Store, 40, 40, 0, (Good.Bread, 40));
+        var tree = town.Tree(12, 40);
+        town.WaitUntil(Autumn);
+        var (wife, man) = town.Couple(14, 42);
+        town.Run(1);
+        town.World.Set(wife, new Errand(ErrandKind.Chop, tree.Id, 0, Good.Wood, 2) { ForHome = home.Id, Why = OwnReason.StoreIsFar });
+        town.World.Set(man, new Errand(ErrandKind.Chop, tree.Id, 0, Good.Wood));
+        var pile = Piles.Drop(town.World, SmallTown.At(12, 40), Good.Wood, 3);
+        Terra.Sim.Forests.FirstLoad.Give(town.World, new Terra.Sim.Paths.Ways(), tree, pile);
+        Assert.Equal((ErrandKind.Haul, 2), (town.World.Get<Errand>(man).Kind, town.World.Get<Errand>(man).Amount));
+        Assert.Equal((ErrandKind.Haul, 1), (town.World.Get<Errand>(wife).Kind, town.World.Get<Errand>(wife).Amount));
+        Assert.False(town.World.Has<OwnLogs>(pile));
+    }
+
+    [Fact]
+    public void An_empty_table_comes_before_the_wood_for_later()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Well, 26, 46);
+        town.Tree(6, 40);
+        town.Wild(WildType.BerryBush, 14, 46);
+        town.WaitUntil(Autumn);
+        town.Couple(22, 46);
+        town.Until(() => town.World.All<Errand>().Any(item => item.Component.ForHome == home.Id), 600);
+        Assert.Contains(town.World.All<Errand>(), item => item.Component is { Kind: ErrandKind.Gather, Good: Good.Berries } && item.Component.ForHome == home.Id);
+    }
 }

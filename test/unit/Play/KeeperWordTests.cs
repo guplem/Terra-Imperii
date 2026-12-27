@@ -47,7 +47,7 @@ public sealed class KeeperWordTests
     }
 
     [Theory]
-    [InlineData(ErrandKind.Chop, Good.Wood, OwnReason.StoreIsFar, "Cuts a tree for the home", "It is for the fire at home, and the store is far", "brings the first logs home")]
+    [InlineData(ErrandKind.Chop, Good.Wood, OwnReason.StoreIsFar, "Cuts a tree for the home", "It is for the winter fire at home, and quicker than a walk to the store", "brings the first logs home")]
     [InlineData(ErrandKind.Gather, Good.Berries, OwnReason.EmptyPurse, "Picks berries for the home", "It is for the meals at home, and the family cannot pay for food", "brings the food home")]
     public void The_player_reads_why_a_family_helps_itself(ErrandKind kind, Good good, OwnReason why, string doing, string reason, string then)
     {

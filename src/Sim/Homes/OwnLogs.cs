@@ -16,6 +16,9 @@ public sealed record OwnLogs(int Home, OwnReason Why, long Since)
     /// <summary>After this time, they are for everybody, as each other pile.</summary>
     internal const int Lasts = Calendar.TicksPerDay / 2;
 
+    /// <summary>These logs wait for this family.</summary>
+    internal static bool IsOf(World world, Entity pile, Entity home) => world.TryGet<OwnLogs>(pile, out var own) && own.Home == home.Id && IsKept(world, pile);
+
     internal static bool IsKept(World world, Entity pile) =>
         world.TryGet<OwnLogs>(pile, out var own) && world.Now - own.Since < Lasts && world.Has<Household>(new(own.Home)) && world.Has<Pile>(pile);
 }

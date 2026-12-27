@@ -94,7 +94,8 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         var worth = isUrgent ? 0 : Thrift.Ticks(world, person, (long)price * units);
 
         // The search for a tree costs more than this look: with a store beside the home, not even the nearest tree is better.
-        if (store != null && !isPoor && !IsEasier(isWood ? new(Cut(person), Cut(person), Timber.MostLogs) : Handful, walk, worth, isUrgent))
+        var best = isWood ? new Trip(Cut(person), Cut(person), Timber.MostLogs) : Handful;
+        if (!IsInTime(person, best.First, store == null) || (store != null && !isPoor && !IsEasier(best, walk, worth, isUrgent)))
         {
             return null;
         }

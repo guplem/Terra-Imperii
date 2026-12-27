@@ -319,7 +319,7 @@ internal sealed class Planner
         if (hands.Load != Goods.Good.None)
         {
             // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
-            var home = Goods.GoodKinds.Of(hands.Load).IsFresh ? null : Pantry.OwnHome(_world, person, hands.Load);
+            var home = Goods.GoodKinds.Of(hands.Load).IsFresh && !IsForTheTable(person, hands.Load, job) ? null : Pantry.OwnHome(_world, person, hands.Load);
             // The family would pay for it, so it goes to the store where they buy.
             home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
             return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt ? own : Bring(person, hands.Load, hands, here, job, home);
@@ -334,6 +334,11 @@ internal sealed class Planner
         }
         return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person) ?? Board(person).Best(person, at, job);
     }
+
+    // A drink can end the walk with the berries for the own table. The keeper of a hungry home still brings them there.
+    private bool IsForTheTable(Entity person, Goods.Good load, Job? job) =>
+        Keepers.HomeOf(_world, person) is { } home && Pantry.Hurry(_world, home, load) >= Pantry.Hungry
+        && !(job is not null && _world.TryGet<Building>(new(job.Workplace), out var work) && work.Kind.Gathers == load);
 
     private Errand? ForTheHome(Entity person)
     {

@@ -92,4 +92,22 @@ public sealed class OwnHandsCoinTests
         Assert.True(Purses.Of(town.World, keeper)!.Now(town.World.Now).Earned > earned);
         Assert.Equal(2, town.Town.Total(Good.Wood) - town.Town.Stored(home, Good.Wood));
     }
+
+    [Fact]
+    public void With_savings_the_same_price_is_worth_less_time()
+    {
+        var town = new CoinTown(families: 1);
+        town.UntilSale();
+        var man = town.Couples[0].Man;
+        long Worth(long purse)
+        {
+            Fill(town, purse);
+            return Thrift.Ticks(town.World, man, 2 * CoinRules.Hundred);
+        }
+        Assert.True(Worth(0) > Worth(20) && Worth(20) > Worth(900));
+    }
+
+    [Fact]
+    public void A_family_with_few_coins_can_choose_the_forest_to_save_them() =>
+        Assert.Contains(Trees(Autumn(20), 20), tree => tree.Item2 == OwnReason.SavesCoins);
 }
