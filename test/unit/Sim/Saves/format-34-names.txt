@@ -340,6 +340,7 @@ enum Terra.Sim.Core.Refusal
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
+  Spared
   TooCold
   TooFar
   TooFarFromTheFarm
@@ -797,6 +798,8 @@ record Terra.Sim.Herding.WildHerd
   Flees Number
   From Thing Terra.Sim.Core.Position
   Home Thing Terra.Sim.Core.Position
+  Settled Number
+  Side Number
   Since Number
   To Thing Terra.Sim.Core.Position
   Type Name Terra.Sim.Herding.HerdType
@@ -857,10 +860,18 @@ record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.Table
   Last Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Hunting.Carries
+  Type Name Terra.Sim.Herding.HerdType
 record Terra.Sim.Hunting.FlyingSpear
   By Number
   From Thing Terra.Sim.Core.Position
   Home Number
+  IsHit Number
+  Lands Number
+  Since Number
+record Terra.Sim.Hunting.FlyingStone
+  By Number
+  From Thing Terra.Sim.Core.Position
   IsHit Number
   Lands Number
   Since Number
