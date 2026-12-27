@@ -1,0 +1,185 @@
+using Terra.Play.Setup;
+using Terra.Play.Words;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Terrain;
+using Xunit;
+
+namespace Terra.Play.Tests.Setup;
+
+/// <summary>The row "Location" on the card of each neighbor.</summary>
+public sealed class NeighborHomeTests
+{
+    private const string Unknown = GameSetup.UnknownHome;
+    private const string Known = GameSetup.KnownHome;
+
+    private static GameSetup New(int neighbors, int? room = 5, string place = "latium")
+    {
+        var setup = new GameSetup([Civilization.Rome], _ => "");
+        (setup[GameSetup.Neighbors], setup[GameSetup.Place]) = ($"{neighbors}", place);
+        setup.See(room, []);
+        return setup;
+    }
+
+    private static SetupChoice Row(GameSetup setup, int neighbor) => setup.Choices.Single(choice => choice.Key == GameSetup.HomeOf(neighbor));
+
+    private static string[] Homes(GameSetup setup) => [.. Enumerable.Range(0, setup.NeighborCount).Select(neighbor => setup.Now(Row(setup, neighbor)))];
+
+    private static string[] Around(GameSetup setup, int neighbor)
+    {
+        List<string> all = [];
+        do
+        {
+            setup.Turn(Row(setup, neighbor), 1);
+            all.Add(setup.Now(Row(setup, neighbor)));
+        }
+        while (all[^1] != Unknown);
+        return [.. all];
+    }
+
+    [Fact]
+    public void A_new_player_gets_a_secret_neighbor_and_a_real_place_has_other_luck_in_each_game()
+    {
+        var setup = New(1);
+        var first = Assert.Single(setup.Choose(12, 3).Neighbors);
+        Assert.Equal((true, 0), (first.IsSecret, first.Place));
+        Assert.NotEqual(0UL, first.Luck);
+        Assert.Equal(first, setup.Choose(99, 3).Neighbors[0]);
+        Assert.NotEqual(first.Luck, setup.Choose(12, 4).Neighbors[0].Luck);
+
+        // The number of a new land decides all of it.
+        setup[GameSetup.Place] = GameSetup.NewLand;
+        Assert.Equal(setup.Choose(12, 3).Neighbors[0], setup.Choose(12, 4).Neighbors[0]);
+    }
+
+    // Else a player looks at "known", goes back to "unknown" and has no secret any more.
+    [Fact]
+    public void The_known_place_does_not_tell_the_unknown_one()
+    {
+        var setup = New(1);
+        var secret = setup.Choose(1, 2).Neighbors[0];
+        setup[GameSetup.HomeOf(0)] = Known;
+        var known = setup.Choose(1, 2).Neighbors[0];
+        Assert.False(known.IsSecret);
+        Assert.NotEqual(secret.Luck, known.Luck);
+    }
+
+    [Theory]
+    [InlineData(5, 7)]
+    [InlineData(2, 4)]
+    [InlineData(null, 2)]
+    public void The_player_goes_around_the_places_that_the_land_has(int? room, int options)
+    {
+        string[] all = [Known, "1", "2", "3", "4", "5"];
+        Assert.Equal([.. all.Take(options - 1), Unknown], Around(New(1, room), 0));
+    }
+
+    [Fact]
+    public void A_number_that_another_land_does_not_have_counts_there_as_known_and_comes_back()
+    {
+        var setup = New(1);
+        setup[GameSetup.HomeOf(0)] = "4";
+        Assert.Equal(4, setup.Choose(1, 2).Neighbors[0].Place);
+        setup.See(2, []);
+        Assert.Equal([Known], Homes(setup));
+        setup.See(null, []);
+        Assert.Equal(["4"], Homes(setup));
+    }
+
+    [Fact]
+    public void Two_neighbors_change_places_and_a_number_on_the_way_changes_nobody()
+    {
+        var setup = New(3);
+        setup.Settle(0, 1);
+        setup.Settle(1, 2);
+        Assert.Equal(["1", "2", Unknown], Homes(setup));
+
+        // From 1 over 2 to 3.
+        setup.Turn(Row(setup, 0), 1);
+        Assert.Equal(["2", "1", Unknown], Homes(setup));
+        setup.Turn(Row(setup, 0), 1);
+        Assert.Equal(["3", "2", Unknown], Homes(setup));
+    }
+
+    [Fact]
+    public void A_neighbor_that_makes_room_goes_only_where_the_player_sees_that_it_is_free()
+    {
+        var setup = New(3);
+        setup.Settle(0, 3);
+
+        // The second one is a secret. Its place must not decide where the first one goes.
+        setup.Settle(1, 3);
+        Assert.Equal(["1", "3", Unknown], Homes(setup));
+
+        // The map shows the third one on place 2, so the two can change.
+        setup[GameSetup.HomeOf(2)] = Known;
+        setup.See(5, [1, 3, 2]);
+        setup.Settle(2, 3);
+        Assert.Equal(["1", "2", "3"], Homes(setup));
+    }
+
+    [Fact]
+    public void Five_neighbors_on_five_places_still_change()
+    {
+        var setup = New(5);
+        for (var neighbor = 0; neighbor < 5; neighbor++)
+        {
+            setup.Settle(neighbor, neighbor + 1);
+        }
+        setup.Settle(4, 1);
+        Assert.Equal(["5", "2", "3", "4", "1"], Homes(setup));
+    }
+
+    [Fact]
+    public void A_click_on_the_map_moves_the_neighbor_that_the_player_set_last_and_never_a_secret_one()
+    {
+        var setup = New(3);
+        Assert.Null(setup.Mover);
+        setup.Settle(1, 2);
+        setup.Settle(2, 3);
+        Assert.Equal(2, setup.Mover);
+        setup.Turn(Row(setup, 2), -3);
+        Assert.Equal((Unknown, 1), (Homes(setup)[2], setup.Mover));
+        setup.Remove(0);
+        Assert.Equal(0, setup.Mover);
+    }
+
+    [Fact]
+    public void The_others_keep_their_place_and_their_luck_when_a_neighbor_goes()
+    {
+        var setup = New(4);
+        setup[GameSetup.HomeOf(1)] = Known;
+        setup.Settle(2, 3);
+        var before = setup.Choose(1, 2).Neighbors;
+        setup.Remove(0);
+        Assert.Equal(before.Skip(1), setup.Choose(1, 2).Neighbors);
+        setup.Add();
+        Assert.Equal(4, setup.Choose(1, 2).Neighbors.Select(neighbor => neighbor.Luck).Distinct().Count());
+    }
+
+    [Fact]
+    public void The_next_game_remembers_known_but_no_number()
+    {
+        var setup = New(2);
+        setup[GameSetup.HomeOf(0)] = Known;
+        setup.Settle(1, 2);
+        var memory = setup.Memory.ToDictionary(item => item.Key, item => item.Option);
+        Assert.Equal((Known, ""), (memory[GameSetup.HomeOf(0)], memory[GameSetup.HomeOf(1)]));
+    }
+
+    [Fact]
+    public void A_number_on_the_map_says_what_a_click_does()
+    {
+        var (setup, english, spanish) = (New(3), Texts.Load("en"), Texts.Load("es"));
+        setup.Settle(0, 1);
+        setup.Settle(1, 2);
+        setup.See(5, [1, 2, null]);
+        Assert.Equal("Neighbor 2 lives here", setup.SayOfPlace(2, english));
+        Assert.Equal("Neighbor 2 and neighbor 1 change places", setup.SayOfPlace(1, english));
+        Assert.Equal("Neighbor 2 moves here", setup.SayOfPlace(4, english));
+        Assert.Equal("El vecino 2 se muda aquí", setup.SayOfPlace(4, spanish));
+        setup.Remove(0);
+        setup.Remove(1);
+        setup.See(5, [2]);
+        Assert.Equal("The neighbor moves here", setup.SayOfPlace(4, english));
+    }
+}
