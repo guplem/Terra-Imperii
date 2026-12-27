@@ -73,6 +73,21 @@ public sealed class NeighborTests
     public void A_small_map_has_as_many_neighbors_as_it_has_room_for() =>
         Assert.Equal(2, Create(GameChoices.At("naples"), 5).All<City>().Count);
 
+    // Baetulo was on the coast, and Egara behind the mountains. Each free place counts, because a player can take any of them.
+    [Fact]
+    public void Around_barcelona_neighbors_live_on_the_coast_and_behind_the_mountains()
+    {
+        var world = Create(GameChoices.At("barcelona"), GameChoices.MostNeighbors);
+        var land = world.All<Land>()[0].Component;
+        var places = world.All<City>().Select(item => item.Component.Middle).ToList();
+        Assert.Equal(GameChoices.MostNeighbors, places.Count);
+
+        bool IsByTheSea(Position at) => Enumerable.Range(0, 32).Any(i => land.GroundAt(at.X + (int)(100_000 * Math.Cos(i * Math.PI / 16)), at.Z + (int)(100_000 * Math.Sin(i * Math.PI / 16))) == Ground.Sea);
+        int HighestOnTheWay(Position at) => Enumerable.Range(0, 100).Max(i => land.HeightAt(at.X + ((land.Start.X - at.X) / 100 * i), at.Z + ((land.Start.Z - at.Z) / 100 * i)));
+        Assert.Equal(2, places.Count(IsByTheSea));
+        Assert.True(places.Count(at => !IsByTheSea(at) && HighestOnTheWay(at) > 14_000) >= 2, string.Join(' ', places.Select(at => (at, HighestOnTheWay(at)))));
+    }
+
     private static World Create(GameChoices choices, int neighbors) =>
         NewGame.Create(choices with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)] }, []);
 

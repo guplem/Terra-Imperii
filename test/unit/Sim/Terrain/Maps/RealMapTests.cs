@@ -21,7 +21,7 @@ public sealed class RealMapTests
     private static Land LandOf(string name) => WorldOf(name).All<Land>().Single().Component;
 
     [Fact]
-    public void The_game_has_its_five_real_places() => Assert.Equal(["alexandria", "athens", "carthage", "latium", "naples"], NewGame.Maps);
+    public void The_game_has_its_six_real_places() => Assert.Equal(["alexandria", "athens", "barcelona", "carthage", "latium", "naples"], NewGame.Maps);
 
     [Fact]
     public void An_unknown_name_says_which_maps_there_are() =>
@@ -62,8 +62,31 @@ public sealed class RealMapTests
     [InlineData("alexandria", 1010, 480, true, "the bay of Abu Qir")]
     [InlineData("alexandria", 1370, 230, false, "the cape of Rosetta")]
     [InlineData("alexandria", 720, 640, false, "the drained lake of Abu Qir")]
+    [InlineData("barcelona", 800, 1200, true, "the sea before Barcino")]
+    [InlineData("barcelona", 643, 1175, false, "Montjuïc")]
+    [InlineData("barcelona", 400, 1350, false, "the delta of the Llobregat")]
+    [InlineData("barcelona", 1393, 545, false, "Iluro, on the straight coast to the north-east")]
+    [InlineData("barcelona", 1300, 800, true, "the sea before that coast")]
     public void The_coast_is_where_it_is_on_the_earth(string name, int x, int z, bool isSea, string place) =>
         Assert.True((LandOf(name).GroundAt(x * 1000, z * 1000) == Ground.Sea) == isSea, place);
+
+    // One metre is about 30 real ones, and a little less in the city.
+    [Fact]
+    public void Barcelona_lies_between_its_mountains_its_hill_and_two_rivers()
+    {
+        var land = LandOf("barcelona");
+        int High(int x, int z) => land.HeightRange((x - 60) * 1000, (z - 60) * 1000, 120_000, 120_000).High;
+        Assert.True(High(528, 940) > 45_000, "Tibidabo");
+        Assert.InRange(High(643, 1176), 14_000, 30_000);
+        Assert.InRange(land.HeightAt(650_000, 1_010_000), 0, 8_000);
+        Assert.InRange(High(800, 560), 0, 15_000);
+
+        // On the row of the village, the Llobregat is behind Collserola, and the Besòs in the north-east.
+        var (llobregat, besos) = (RealMap.Load("barcelona").Rivers[0], RealMap.Load("barcelona").Rivers[1]);
+        Assert.True(llobregat.MinBy(at => Math.Abs(at.Z - land.Start.Z)).X < 400_000);
+        Assert.All(besos, at => Assert.True(at.X > 700_000 && at.Z < land.Start.Z));
+        Assert.All(new[] { llobregat, besos }, river => Assert.Equal(Ground.Sea, land.GroundAt(river[^1].X, river[^1].Z)));
+    }
 
     [Fact]
     public void Rome_has_seven_hills_beside_the_tiber()

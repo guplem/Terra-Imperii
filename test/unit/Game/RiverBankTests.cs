@@ -64,6 +64,7 @@ public sealed class RiverBankTests
     [Theory]
     [InlineData("alexandria", 824)]
     [InlineData("athens", 721)]
+    [InlineData("barcelona", 700)]
     [InlineData("carthage", 638)]
     [InlineData("latium", 705)]
     [InlineData("naples", 356)]

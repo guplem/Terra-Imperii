@@ -20,6 +20,7 @@ public sealed class LandFactTests
     [InlineData("latium", "Wide fields · Some wood · River near · Stone near")]
     [InlineData("alexandria", "Good fields · Little wood · River near · Stone near")]
     [InlineData("athens", "Good fields · Much wood · River near · Stone near")]
+    [InlineData("barcelona", "Wide fields · Some wood · River near · Stone near")]
     [InlineData("naples", "Good fields · Some wood · River near · Stone near")]
     public void The_facts_come_from_the_land(string place, string facts) => Assert.Equal(facts, FactsOf(place));
 
