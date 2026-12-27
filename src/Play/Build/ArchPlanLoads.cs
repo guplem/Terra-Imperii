@@ -203,34 +203,49 @@ public sealed partial class ArchPlan
         && above.Tail.Z < below.Front.Z - 0.02f && above.Front.Z > below.Tail.Z + 0.02f;
 
     // The stones lie on each other, the largest one below.
-    private static DeckPose[] InArms(ArchStone[] stones, Vector2 feet, Vector2 face, float lift)
+    private static DeckPose[] Stack(ArchStone[] stones, Vector2 at, float low)
     {
-        var high = 0.72f + lift;
         List<DeckPose> poses = [];
         foreach (var stone in stones)
         {
-            poses.Add(Lying(new(feet.X + (face.X * Arm), high + (stone.Size.Y / 2), feet.Y + (face.Y * Arm)), stone.Size.Z / 2));
-            high += stone.Size.Y;
+            poses.Add(Lying(new(at.X, low + (stone.Size.Y / 2), at.Y), stone.Size.Z / 2));
+            low += stone.Size.Y;
         }
         return [.. poses];
+    }
+
+    // For the moment in which somebody takes them from the sled, and for flat stones.
+    private static DeckPose[] InArms(ArchStone[] stones, Vector2 feet, Vector2 face, float lift) => Stack(stones, feet + (face * Arm), 0.72f + lift);
+
+    // Nobody can carry such a block, so it goes over the floor before the person who pushes it.
+    private static bool IsHeavy(ArchStone[] stones) => stones.Sum(stone => stone.Size.Y) > 0.45f;
+
+    private static DeckPose[] Before(ArchStone[] stones, Vector2 feet, Vector2 face, float lift)
+    {
+        if (!IsHeavy(stones))
+        {
+            return InArms(stones, feet, face, lift);
+        }
+        var size = stones.Aggregate(Vector3.Zero, (most, stone) => Vector3.Max(most, stone.Size));
+        return Stack(stones, feet + (face * (0.32f + (Math.Abs(face.X) > 0.5f ? size.X / 2 : size.Z / 2))), lift + 0.02f);
     }
 
     // From the sled to the place where the stones go down.
     private void Carry(DeckJob job, ArchStone[] stones, Vector2 to, Vector2 face)
     {
         var here = job.End;
-        job.Do(0.3f, DeckHands.Arms, Ahead, InArms(stones, here, Ahead, Lift(here.Y)));
+        job.Do(IsHeavy(stones) ? 0.5f : 0.3f, DeckHands.Arms, Ahead, Before(stones, here, Ahead, Lift(here.Y)));
         var gate = _stage is { } tail ? Math.Min(tail + 0.3f, to.Y) : to.Y;
         foreach (var feet in (Vector2[])[new(MathF.Sign(here.X) * (_stage is null ? Beside : DeckPlan.Lane), gate), new(to.X, to.Y)])
         {
             if (Vector2.Distance(job.End, feet) > 0.05f)
             {
-                job.Walk(feet, DeckJob.Loaded, DeckHands.Arms, Ahead, InArms(stones, feet, Ahead, Lift(feet.Y)));
+                job.Walk(feet, DeckJob.Loaded, DeckHands.Arms, Ahead, Before(stones, feet, Ahead, Lift(feet.Y)));
             }
         }
         if (face != Ahead)
         {
-            job.Do(0.25f, DeckHands.Arms, face, InArms(stones, to, face, Lift(to.Y)));
+            job.Do(0.25f, DeckHands.Arms, face, Before(stones, to, face, Lift(to.Y)));
         }
     }
 

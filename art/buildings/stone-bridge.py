@@ -135,7 +135,7 @@ def _ring(part):
     for i in range(WEDGES):
         a, b = 180 * i / WEDGES, 180 * (i + 1) / WEDGES
         key = i == WEDGES // 2
-        out = ROUND + RING + (0.12 if key else 0.0)
+        out = ROUND + RING + (0.14 if key else 0.0)
         face = SIDE + (0.13 if key else 0.07)
         shade = part.pick(PALE if i % 2 else WARM, 0.05)
 

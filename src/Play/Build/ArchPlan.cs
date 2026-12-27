@@ -262,14 +262,15 @@ public sealed partial class ArchPlan : DeckPlan
         Carry(job, stones, new(side * Stand, along), new(side, 0));
         var lift = Lift(along);
         var inner = stones.Min(stone => Math.Abs(stone.Middle.X));
+        float Edge(ArchStone stone) => lift + 0.1f + (stone.Size.Y / 2);
         DeckPose Out(ArchStone stone, float high)
         {
             var x = Math.Abs(stone.Middle.X);
             var half = stone.Size.Z / 2;
             return Lying(new(side * (x < 1.7f ? 1.65f + (x - inner) : x), high, stone.Middle.Z), half);
         }
-        job.Do(0.45f, DeckHands.Arms, new(side, 0), [.. stones.Select(stone => Out(stone, 0.75f + lift))]);
-        var way = stones.Max(stone => 0.75f + lift - stone.Middle.Y - 0.25f);
+        job.Do(0.45f, DeckHands.Arms, new(side, 0), [.. stones.Select(stone => Out(stone, Edge(stone)))]);
+        var way = stones.Max(stone => Edge(stone) - stone.Middle.Y - 0.25f);
         job.Do(Math.Max(0.3f, way / Fall), DeckHands.Lower, new(side, 0), [.. stones.Select(stone => Out(stone, stone.Middle.Y + 0.25f))]);
         job.Do(0.6f, DeckHands.Lower, new(side, 0), [.. stones.Select(stone => stone.Rest)]);
     }
