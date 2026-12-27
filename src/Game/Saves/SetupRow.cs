@@ -22,6 +22,7 @@ internal sealed partial class SetupRow : HBoxContainer
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
     private readonly Func<string>? _name;
+    private bool _isRead;
 
     public SetupRow()
     {
@@ -57,7 +58,19 @@ internal sealed partial class SetupRow : HBoxContainer
                     Turn(step);
                 }
             };
-            ChoiceStrip.Explain(_option, () => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)));
+            _option.MouseEntered += () => _isRead = false;
+            _option.FocusEntered += () => _isRead = false;
+            ChoiceStrip.Explain(_option, () =>
+            {
+                // The words can say what a click on the map does, so they count from the moment that the player sees them. They
+                // stay open for many pictures and count only once, because the player can set another neighbor in the meantime.
+                if (!_isRead && setup.Read(choice))
+                {
+                    Changed?.Invoke();
+                }
+                _isRead = true;
+                return new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts));
+            });
             var inside = Style.Quiet(new MarginContainer());
             inside.AddThemeConstantOverride("margin_left", 8);
             inside.AddThemeConstantOverride("margin_right", 8);
@@ -71,7 +84,7 @@ internal sealed partial class SetupRow : HBoxContainer
         AddChild(ChoiceStrip.Line(_whose, options, width));
     }
 
-    /// <summary>The player chose another option.</summary>
+    /// <summary>The player chose another option, or a click on the map does something else now.</summary>
     public event Action? Changed;
 
     public string Key => _choice.Key;
@@ -79,8 +92,11 @@ internal sealed partial class SetupRow : HBoxContainer
     /// <summary>The part that the keyboard can reach, or null when there is nothing to choose.</summary>
     public Control? Holder => _option ?? _steps.FirstOrDefault(step => step.IsActive) ?? _steps.FirstOrDefault();
 
+    /// <summary>All parts that the keyboard can reach.</summary>
+    public IReadOnlyList<Control> Parts => _option is { } option ? [option] : _steps;
+
     /// <summary>For a robot: `neighbors=3`.</summary>
-    public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
+    public bool Shows(string option) => option == $"{_choice.Key}={_setup.Now(_choice)}";
 
     /// <summary>Shows the option of this moment.</summary>
     public void Refresh()
@@ -90,6 +106,11 @@ internal sealed partial class SetupRow : HBoxContainer
             step.IsActive = option == _setup[_choice.Key];
         }
         _only.Text = _setup.NameOf(_choice, _texts);
+        if (_isRead && _option is not null && _setup.IsPassed(_choice))
+        {
+            // The words say that a click moves this neighbor, and that is over.
+            TipLayer.Show(null, _option);
+        }
         _whose.Text = _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
     }
 

@@ -23,13 +23,17 @@ public sealed class GameSetupTests
 
     private static GameSetup After(Dictionary<string, string> last, params Civilization[] offered) => new(offered, key => last.GetValueOrDefault(key, ""));
 
+    // Without the place, which has its own tests.
+    private static NeighborChoice[] NeighborsOf(GameSetup setup) => [.. setup.Choose(12, 0).Neighbors.Select(neighbor => neighbor with { Luck = 0, IsSecret = false })];
+
     private static Civilization[] PeoplesOf(GameSetup setup) => [.. setup.Choose(12, 0).Neighbors.Select(neighbor => neighbor.People)];
 
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
-        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Rome], Vision = Usual }, New(Rome).Choose(12, 0));
-        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Egypt], Vision = Usual }, New(Rome, Egypt).Choose(12, 0));
+        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Vision = Usual }, New(Rome).Choose(12, 0) with { Neighbors = [] });
+        Assert.Equal([new(Rome)], NeighborsOf(New(Rome)));
+        Assert.Equal([new(Egypt)], NeighborsOf(New(Rome, Egypt)));
     }
 
     [Fact]
@@ -86,7 +90,7 @@ public sealed class GameSetupTests
     {
         var setup = New(Rome);
         (setup[GameSetup.Neighbors], setup[GameSetup.SkillOf(1)], setup[GameSetup.TraitOf(0)]) = ("3", "VeryHard", "Greedy");
-        Assert.Equal([new(Rome, Trait: Trait.Greedy), new(Rome, RivalSkill.VeryHard), Rome], setup.Choose(12, 0).Neighbors);
+        Assert.Equal([new(Rome, Trait: Trait.Greedy), new(Rome, RivalSkill.VeryHard), Rome], NeighborsOf(setup));
         Assert.Equal((SetupPart.Neighbor, 1, SetupPart.BehindNeighbor, 0), (Row(GameSetup.SkillOf(1)).Part, Row(GameSetup.SkillOf(1)).Neighbor, Row(GameSetup.TraitOf(0)).Part, Row(GameSetup.TraitOf(0)).Neighbor));
         SetupChoice Row(string key) => setup.Choices.Single(choice => choice.Key == key);
     }
@@ -103,7 +107,7 @@ public sealed class GameSetupTests
         }
         setup.Remove(1);
         NeighborChoice[] others = [new(Rome, RivalSkill.Easy, Trait.Patient), new(Egypt, RivalSkill.VeryHard, Trait.Proud)];
-        Assert.Equal(others, setup.Choose(12, 0).Neighbors);
+        Assert.Equal(others, NeighborsOf(setup));
         setup.Add();
         Assert.Equal((3, "surprise", "Normal", "surprise"), (setup.NeighborCount, setup[GameSetup.NeighborAt(2)], setup[GameSetup.SkillOf(2)], setup[GameSetup.TraitOf(2)]));
         setup.Remove(0);
@@ -149,7 +153,7 @@ public sealed class GameSetupTests
     {
         Dictionary<string, string> last = new() { ["neighbors"] = "2", ["skill"] = "Hard", ["trait"] = "Open" };
         var setup = After(last, Rome);
-        Assert.Equal([new(Rome, RivalSkill.Hard, Trait.Open), new(Rome, RivalSkill.Hard, Trait.Open)], setup.Choose(12, 0).Neighbors);
+        Assert.Equal([new(Rome, RivalSkill.Hard, Trait.Open), new(Rome, RivalSkill.Hard, Trait.Open)], NeighborsOf(setup));
         setup[GameSetup.SkillOf(1)] = "Normal";
         foreach (var (key, option) in setup.Memory)
         {
