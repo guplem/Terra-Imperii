@@ -1,5 +1,6 @@
 using Terra.Sim;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -43,9 +44,26 @@ public sealed class RealPlaceTests
         Assert.InRange(games.Count(world => CityLog.Of(world).DiedOfCold > 0), 0, games.Length / 8);
     }
 
-    private static World Play(string name, Civilization civilization, int game)
+    // The land has a place for each of them, on the coast and behind the mountains, and a player can choose any of these.
+    [Fact]
+    public void Around_barcelona_each_neighbor_lives_for_two_years()
     {
-        var world = NewGame.Create(GameChoices.At(name) with { People = civilization }, GameRules.Systems());
+        var world = Play("barcelona", Civilization.Rome, 0, neighbors: GameChoices.MostNeighbors);
+        var cities = Ownership.Cities(world);
+        Assert.Equal(1 + GameChoices.MostNeighbors, cities.Count);
+        Assert.All(cities, city => Assert.True(Ownership.All<Needs>(world, city).Count >= 14, $"{CityLog.Of(world, city)}"));
+
+        // A messenger of a city far away has a long way, and nobody answers here. In twelve games, one of them died, and people
+        // left a city in two games. So a little bad luck is possible, but only for one of the six.
+        var logs = cities.Select(city => CityLog.Of(world, city)).ToList();
+        Assert.InRange(logs.Sum(log => log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold), 0, 1);
+        Assert.InRange(logs.Sum(log => log.Left), 0, 2);
+    }
+
+    private static World Play(string name, Civilization civilization, int game, int neighbors = 0)
+    {
+        var world = NewGame.Create(
+            GameChoices.At(name) with { People = civilization, Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)] }, GameRules.Systems());
         for (var i = 0; i < game; i++)
         {
             // Another number, so all chances of this game are different.

@@ -1,5 +1,6 @@
 alexandria TopLeft
 athens BottomLeft
+barcelona BottomRight
 carthage TopLeft
 latium BottomLeft
 naples BottomLeft

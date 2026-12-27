@@ -21,6 +21,9 @@ public sealed record WaterLook(string RiverEdge, string RiverDeep, string SeaEdg
 
         // Small rivers from bare hills of limestone, and a very clear sea.
         ["athens"] = new("8bad90", "2a7270", "92c8bb", "318a98", "154475"),
+
+        // Rome named the Llobregat Rubricatus, the red one, and it carries much earth. The sea is open and clear.
+        ["barcelona"] = new("ab9a72", "57705c", "95c1a8", "33878f", "164a70"),
         ["carthage"] = new("9aa67a", "3a7257", "9bc4ac", "3d8d8f", "1a4e6c"),
         ["naples"] = new("85a588", "256b66", "88bfb4", "318493", "154570"),
     };

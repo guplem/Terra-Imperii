@@ -15,14 +15,14 @@ public sealed class FordTests
     private static Land LandOf(string map) =>
         NewGame.Create(ulong.TryParse(map, out var seed) ? GameChoices.Land(seed) : GameChoices.At(map), []).All<Land>()[0].Component;
 
-    /// <summary>The rules give each river two fords. A person can walk in a straight line over the middle of each one.</summary>
+    /// <summary>The rules give the river two fords, and Barcelona has nine in its two rivers. A person can walk in a straight line over the middle of each one.</summary>
     [Theory]
     [MemberData(nameof(Maps))]
-    public void Each_river_has_two_fords_from_bank_to_bank(string map)
+    public void Each_river_has_its_fords_from_bank_to_bank(string map)
     {
         var land = LandOf(map);
         var fords = Fords.Of(land);
-        Assert.Equal(2, fords.Count);
+        Assert.Equal(map == "barcelona" ? 9 : 2, fords.Count);
         foreach (var ford in fords)
         {
             Assert.InRange(ford.Reach, 3, 9);
