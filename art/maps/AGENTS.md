@@ -25,7 +25,7 @@ All places are `[longitude, latitude]`. All lengths and heights of the game are 
 | `hills`                          | Hills that ETOPO is too coarse to show, or a landmark that must stand out. It is added to the ground.                                                                                                                                  |
 
 - **Each river must end in the sea.** It cannot end in another river, and the game has no lakes yet.
-- **Between two rivers, give each one more fords.** With two fords on each river of Barcelona, messengers of the neighbors died on the long way around. With five, almost nobody did.
+- **Between two rivers, give each one more fords.** With two fords on each river of Barcelona, messengers of the neighbors died on the long way around. With four or five, almost nobody did.
 - **Look where the neighbors begin.** A city needs fresh water between 24 and 220 m away, so a coast with no river near it stays empty. A player can take any of the places, so each one must feed a city.
 - **Trees need 2 m of height in the game.** On a low coast, let the stretch begin above 2 m, or the first village has no wood.
 - **Play the new village for two years with no player** and compare it with a land from a number. `RealPlaceTests` plays each map with some buildings.

@@ -5,7 +5,7 @@ namespace Terra.Sim.Terrain.Generation;
 /// <summary>The way of one river.</summary>
 /// <param name="Line">Places along it, about one metre apart, from the source into the sea.</param>
 /// <param name="Fords">The number of low places where people cross on foot. The ways between them are equally long.</param>
-internal sealed record RiverCourse(IReadOnlyList<(int X, int Z)> Line, int Fords);
+internal readonly record struct RiverCourse(IReadOnlyList<(int X, int Z)> Line, int Fords);
 
 /// <summary>Digs the bed and the banks of the river, and puts its water.</summary>
 internal static class RiverCarver

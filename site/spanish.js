@@ -37,7 +37,7 @@ window.spanish = {
   "land.text":
     "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir hacia dónde crece tu ciudad.",
   "places.text":
-    "Funda tu ciudad en un lugar real: el Lacio, Atenas, Alejandría, Barcelona, Cartago o Nápoles.",
+    "Empieza en un lugar real: el Lacio, Atenas, Alejandría, Barcelona, Cartago o Nápoles.",
   "places.alt":
     "La página de una partida nueva con seis tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
   "neighbors.title": "Tus vecinos tienen memoria",
