@@ -4,8 +4,11 @@ click menu.new
 wait 1
 click menu.place.latium
 wait 0.5
+# The list moves to the new card, and "+" with it.
 click menu.neighbors.add
+wait 0.3
 click menu.neighbors.add
+wait 0.3
 click menu.neighbors.add
 expect option:neighbors=4
 
