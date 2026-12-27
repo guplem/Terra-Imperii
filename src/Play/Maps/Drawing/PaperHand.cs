@@ -12,15 +12,22 @@ internal static class PaperHand
 
     public static void Lay(MapHand hand)
     {
-        var (sheet, unit) = (hand.Sheet, hand.Frame.Unit);
-        var strong = hand.Frame.IsSmall ? 0.55f : 1;
+        Lay(hand.Sheet, hand.Look, hand.Frame.Unit, hand.Frame.IsSmall ? 0.55f : 1);
+    }
+
+    /// <param name="sheet">The sheet that gets its paper.</param>
+    /// <param name="look">The style of the map.</param>
+    /// <param name="unit">The pixels of one unit.</param>
+    /// <param name="strong">How clear the fibers are, from 0 to 1.</param>
+    public static void Lay(Sheet sheet, MapLook look, float unit, float strong)
+    {
         Parallel.For(0, sheet.Side, _helpers, row =>
         {
             for (var column = 0; column < sheet.Side; column++)
             {
                 var at = (row * sheet.Side) + column;
-                sheet.Grain[at] = 1 - (Dark(hand.Look.Ground, column / unit, row / unit) * strong);
-                sheet.Lay(at, hand.Look.Paper, 1);
+                sheet.Grain[at] = 1 - (Dark(look.Ground, column / unit, row / unit) * strong);
+                sheet.Lay(at, look.Paper, 1);
             }
         });
     }

@@ -8,6 +8,7 @@ from pathlib import Path
 
 ETOPO = "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/15s/15s_surface_elev_gtif/"
 ECOREGIONS = "https://storage.googleapis.com/teow2016/Ecoregions2017.zip"
+COASTS = "https://naciscdn.org/naturalearth/50m/physical/ne_50m_land.zip"
 
 # The hash of each source. A recipe for a place on another tile needs a line here: the script prints it.
 KNOWN = {
@@ -15,6 +16,8 @@ KNOWN = {
     "ETOPO_2022_v1_15s_N45E015_surface.tif": "b4983c653eeb75a5a88d0dd5887192f3416aefa211e147e17a0298404cf2d5ea",
     "ETOPO_2022_v1_15s_N45E030_surface.tif": "f4d1005d3c43defc9e33260e119e4d36ad5fc18f7d452febf13f3d6223fb4c73",
     "Ecoregions2017.zip": "be36d6209e443038d02e309f0447c6e7f2a62f5fe60c605ffe90d064952f2a60",
+    # Natural Earth 4.1.0. Its address has no version, so a new version stops the script here.
+    "ne_50m_land.zip": "0b8e670cf80dce9cbebe2a193bc44ba5602758c22e1fa603980553646d7ff162",
 }
 
 

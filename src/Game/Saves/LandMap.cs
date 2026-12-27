@@ -41,6 +41,7 @@ internal sealed partial class LandMap : PanelContainer
     private readonly TextureRect _picture = Sheet();
     private readonly ShaderMaterial _coverBefore = Cover();
     private readonly ShaderMaterial _cover = Cover();
+    private readonly RegionView _region;
     private readonly Control _marks;
     private readonly Texts _texts;
     private readonly Func<GameChoices> _wish;
@@ -67,9 +68,11 @@ internal sealed partial class LandMap : PanelContainer
         AddThemeStyleboxOverride("panel", new StyleBoxEmpty());
         _marks = Style.Quiet(new Control());
         _marks.Draw += DrawMarks;
+        _region = new(texts);
         (_before.Material, _picture.Material) = (_coverBefore, _cover);
         AddChild(_before);
         AddChild(_picture);
+        AddChild(_region);
         AddChild(_marks);
     }
 
@@ -135,6 +138,8 @@ internal sealed partial class LandMap : PanelContainer
         }
         var hasMarks = _shown?.Land == key && (sheets is not null || !isKnown) && _lands.GetValueOrDefault(key) is not null && MarkOf(Mine) is not null && Enumerable.Range(0, wish.Neighbors.Count).All(other => MarkOf(new(CityFlag.Of(other).Cloth)) is not null);
         _marks.Modulate = new(1, 1, 1, hasMarks ? Mathf.MoveToward(_marks.Modulate.A, 1, step) : 0);
+
+        _region.Follow(wish.Place.Length > 0 ? _shown?.Land.Place ?? "" : "", _shown?.Style ?? Hand, step);
 
         var isReady = IsReady(wish);
         if (!_isPainting && !isReady && _waited >= Patience)
