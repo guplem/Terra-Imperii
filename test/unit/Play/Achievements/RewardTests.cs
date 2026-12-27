@@ -90,6 +90,15 @@ public sealed class RewardTests
         Assert.Equal("Each kind of workplace has a worker.", Text());
     }
 
+    [Fact]
+    public void The_way_to_the_bread_names_the_buildings_that_the_city_has()
+    {
+        string Text() => AchievementWords.City(_world, English, Branch.Crafts).Single(line => line.Achievement == Achievement.OwnBread).Text;
+        Assert.Equal("Somebody works in each of these places: small field, mill, clay oven.", Text());
+        Building(BuildingType.Bakery);
+        Assert.Equal("Somebody works in each of these places: small field, mill, bakery.", Text());
+    }
+
     [Theory]
     [InlineData(BuildingType.ChoppingPlace)]
     [InlineData(BuildingType.WoodCamp)]

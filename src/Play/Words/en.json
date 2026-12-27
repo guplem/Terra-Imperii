@@ -2313,7 +2313,7 @@
   "achievement.City.done": "A hundred people live here now.",
   "achievement.FirstCamp": "The first axes",
   "achievement.FirstCamp.help": "Somebody works as a woodcutter.",
-  "achievement.FirstCamp.done": "The first woodcutters are at work.",
+  "achievement.FirstCamp.done": "The first woodcutter is at work.",
   "achievement.OwnBread": "Our own bread",
   "achievement.OwnBread.help": "Somebody works in each of these places: {0}.",
   "achievement.OwnBread.progress": "{0} of {1} workplaces",

@@ -2,6 +2,7 @@ using System.Globalization;
 using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
+using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 
@@ -36,7 +37,7 @@ public static class AchievementWords
         var earned = world.All<Earned>().ToLookup(item => item.Component.Achievement, item => item.Component.At);
         return [.. AchievementKinds.Of(world, branch).Select(kind =>
         {
-            var (name, text) = (Name(texts, kind.Achievement), Help(texts, kind.Achievement, Culture.PeopleOf(world)));
+            var (name, text) = (Name(texts, kind.Achievement), Help(texts, kind.Achievement, Culture.PeopleOf(world).FoodChain.Select(role => AchievementKinds.PlaceFor(world, role))));
             if (earned[kind.Achievement].Select(at => (long?)at).FirstOrDefault() is { } at)
             {
                 return new AchievementLine(kind.Achievement, name, text, CityWords.Date(texts, at), 1, true);
@@ -62,7 +63,7 @@ public static class AchievementWords
         {
             var first = profile.Of(kind.Achievement);
             return new AchievementLine(
-                kind.Achievement, Name(texts, kind.Achievement), Help(texts, kind.Achievement, PeopleKinds.Of(Civilization.Rome)),
+                kind.Achievement, Name(texts, kind.Achievement), Help(texts, kind.Achievement, Simplest(PeopleKinds.Of(Civilization.Rome))),
                 first is null ? "" : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
         }),
     ];
@@ -80,9 +81,12 @@ public static class AchievementWords
         };
     }
 
-    // The value {0} is the way from the field to the meal, because each people has its own.
-    private static string Help(Texts texts, Achievement achievement, PeopleKind people) =>
-        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(role => texts[$"building.{people.First(role)}"].ToLowerInvariant()))];
+    private static IEnumerable<BuildingType> Simplest(PeopleKind people) => people.FoodChain.Select(people.First);
+
+    // The value {0} is the way from the field to the meal, because each people has its own. A city with a bakery reads "bakery"
+    // and not "clay oven", because both count.
+    private static string Help(Texts texts, Achievement achievement, IEnumerable<BuildingType> foodPlaces) =>
+        texts[$"achievement.{achievement}.help", string.Join(", ", foodPlaces.Select(type => texts[$"building.{type}"].ToLowerInvariant()))];
 
     /// <summary>The title and the text of the message for one achievement, or for many that came together.</summary>
     public static (string Title, string Text) Message(Texts texts, IReadOnlyList<Achievement> news) => news is [var only]
