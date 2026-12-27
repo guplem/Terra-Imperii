@@ -5,3 +5,9 @@
 | Before | After |
 | --- | --- |
 | ![A site is a place of work: who builds, and apart from them who brings material, before](a-site-is-a-place-of-work-who-builds-and-apart-from-them-who-my61qwg5-before.webp) | ![A site is a place of work: who builds, and apart from them who brings material, after](a-site-is-a-place-of-work-who-builds-and-apart-from-them-who-my61qwg5.webp) |
+
+**The school: one teacher works, eight pupils use it**
+
+| Before | After |
+| --- | --- |
+| ![The school: one teacher works, eight pupils use it, before](the-school-one-teacher-works-eight-pupils-use-it-my61r6pn-before.webp) | ![The school: one teacher works, eight pupils use it, after](the-school-one-teacher-works-eight-pupils-use-it-my61r6pn.webp) |
