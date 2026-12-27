@@ -414,6 +414,9 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
 - A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
+- Barcelona is one of the real maps, with its mountains, because the person comes from there. The neighbors live on the coast too, and perhaps some in the interior. [P] (#499)
+- The first neighbor of Barcelona begins near Baetulo, on the coast. The others have places at the Llobregat and behind Collserola. The Llobregat ends beside Montjuïc, where an arm of it flowed in the time of Rome, and the sea has no harbor of today. [A] (#499)
+- A real map can have several rivers. Each one says how many fords it has, so that the way between two cities stays short. [A] (#499)
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
 - The page of a new game shows the land as a beautiful map drawn by hand in the ancient world, in place of a picture from above. The game draws each land by itself, also a region of the Earth that a player selects later. [P]
