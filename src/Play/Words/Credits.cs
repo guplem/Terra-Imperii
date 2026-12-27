@@ -54,6 +54,7 @@ public static class Credits
                     [new("RESOLVE Ecoregions 2017", "https://ecoregions.appspot.com/")],
                     new("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
                     "Dinerstein et al."),
+                new("coasts", [new("Natural Earth", "https://www.naturalearthdata.com/")]),
             ],
             HasNote: true),
         new(

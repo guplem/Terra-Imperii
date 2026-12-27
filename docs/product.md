@@ -423,6 +423,8 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Each people draws the map in its own style, and the person likes all three. [P] Rome paints a deep sea with a red meander, and Egypt a pale sea with a running wave. A third style in brown ink waits for the map of the explored land (#278). [A]
 - The map stays true: all of it comes from the data of the land. A small bright way over the river shows each ford, and stones show where the land is rich in stone. A ship and a rose of the winds stand only in empty sea. [A]
 - The mark of a city is a small temple with a flag in the color of the city, on the true place. When it would cover something, it stands beside, and a fine line shows the true place. [A]
+- A corner of the map has a small map with a view from much farther away, with a mark on the chosen land. For Rome it shows the Mediterranean from end to end, because everybody knows that form. A map in another part of the world gets a region that people know as easily. This comes in place of another name for the map. [P] (#501)
+- The small map lies over the border, in the corner where it hides the least, and a mark of a city never goes below it. It has the paint of the people and no words. Its mark is larger than the true area, but its middle is the true place. A land from a number is not on the Earth, so it has none. [A] (#501)
 - The picture of a save stays the picture of the player's own city, because the map of a land is the same for each save. [A]
 - One compressed map of the whole world is a wish. Try it after the regions work. [P]
 
