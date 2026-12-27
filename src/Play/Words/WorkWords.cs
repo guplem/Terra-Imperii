@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
@@ -39,6 +40,9 @@ public static class WorkWords
 
     /// <summary>A cost that nobody paid yet, such as "about 7 h in total". It is null when nobody can reach the place.</summary>
     public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.total", Near(texts, cost.Total)];
+
+    /// <summary>How many people can build at one time, such as "up to 4 builders".</summary>
+    public static string Builders(Texts texts, int sites = 1) => texts["card.builders", Construction.MostBuilders * sites];
 
     /// <summary>The time of a piece of work with the people who are there now.</summary>
     /// <param name="texts">The words.</param>

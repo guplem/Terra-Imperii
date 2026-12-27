@@ -219,7 +219,7 @@ internal sealed partial class PointerWords : Control
         // The price of this plan, because a longer bridge needs more.
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
         var hasWork = draft.Copies != 0 && work is not null;
-        var price = GoodLines.Costs(Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? draft.Copies > 1 || draft.Building.Kind.Open ? WorkWords.Whole(Texts, work!.Total) : $"{WorkWords.Whole(Texts, work!.Total)}, {Texts["card.builders", Construction.MostBuilders]}" : "");
+        var price = GoodLines.Costs(Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? draft.Copies > 1 || draft.Building.Kind.Open ? WorkWords.Whole(Texts, work!.Total) : $"{WorkWords.Whole(Texts, work!.Total)}, {WorkWords.Builders(Texts)}" : "");
         _price.Set([hasWork ? CoinWords.Priced(_play.World, Texts, price, work!) : price]);
         Style.Say(_help, Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"], MostWide);
     }

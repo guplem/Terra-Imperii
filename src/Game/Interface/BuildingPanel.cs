@@ -118,7 +118,9 @@ internal sealed partial class SelectionPanel
         _live.Add(() =>
         {
             asks.Refresh();
-            Array.ForEach(meters, meter => meter.Visible = !asks.IsWide);
+
+            // A city with no coins has nothing to say about them.
+            Array.ForEach(meters, meter => meter.Visible = !asks.IsWide && meter is not CoinRow { IsEmpty: true });
         });
         parts.Add(asks);
         if (!hasWorkers)
@@ -132,7 +134,7 @@ internal sealed partial class SelectionPanel
     private Meter Progress(Entity place, bool isSite)
     {
         var meter = TipLayer.For(new Meter(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, canWarn: isSite) { Name = "Work0" }, () => isSite && World.Has<Building>(place)
-            ? new(Texts["work"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}\n{line.CoinsMore}".TrimEnd() : "")
+            ? new(Texts["card.Build"], GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? $"{TopBar.Capital(line.Work)}.\n{line.WorkMore}\n{line.CoinsMore}".TrimEnd() : "")
             : new(Texts["work"]));
         _live.Add(() =>
         {

@@ -105,7 +105,7 @@ public static class BuildingCards
         texts,
         CardPart.Build,
         new(kind.Open ? $"{WorkWords.Time(texts, cost.Total)} {Piece(texts)}" : WorkWords.Whole(texts, cost.Total)) { Sign = CardSign.Hammer },
-        new(texts["card.builders", Construction.MostBuilders * copies]) { Sign = CardSign.Person },
+        new(WorkWords.Builders(texts, copies)) { Sign = CardSign.Person },
         CoinWords.Work(world, texts, cost) is { } coins ? new(coins) { Sign = CardSign.Coin } : null);
 
     // The price of a road, a canal and a bridge is the one of a single cell.
