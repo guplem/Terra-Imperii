@@ -176,6 +176,16 @@ public sealed class ArchCrewTests
         Run(crew, _ => { });
     }
 
+    [Fact]
+    public void The_floor_is_lower_until_its_road_lies()
+    {
+        var plan = Crew(1).Plan;
+        for (var along = 0f; along <= 20; along += 0.25f)
+        {
+            Assert.Equal((0f, 0.09f), (plan.Missing(along, _ => true), plan.Missing(along, _ => false)));
+        }
+    }
+
     [Theory]
     [InlineData(5)]
     [InlineData(10)]

@@ -99,7 +99,7 @@ public sealed partial class ArchPlan : DeckPlan
         var (from, to) = (_work.Ends[span], _work.Ends[span + 1]);
         var share = Math.Clamp((along - from) / (to - from), 0, 0.999f);
         var cells = _parts[(DeckPart.Fill, span)].Length;
-        var row = (int)((_work.IsLast(span) ? 1 - share : share) * cells);
+        var row = Math.Min((int)((_work.IsLast(span) ? 1 - share : share) * cells), cells - 1);
         return isPlaced(new(DeckPart.Paving, span, (row * 5) + 2)) ? 0 : 0.09f;
     }
 
