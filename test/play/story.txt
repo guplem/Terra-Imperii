@@ -39,13 +39,6 @@ until menu:0 10
 key B
 key Tab
 key Q
-look place:Farm:0,-40
-drag place:Farm:0,-40 740,420
-back
-until menu:0 10
-key B
-key Tab
-key Q
 look place:Farm:50,0
 drag place:Farm:50,0 740,420
 back
