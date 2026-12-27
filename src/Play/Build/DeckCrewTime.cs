@@ -1,3 +1,5 @@
+using Terra.Sim.Buildings;
+
 namespace Terra.Play.Build;
 
 // How the crew follows the time of the rules.
@@ -9,8 +11,8 @@ public sealed partial class DeckCrew
     // No walk on a bridge takes so long, also behind slow people.
     private const float LongestWalk = 60;
 
-    // The crew looks so many seconds ahead.
-    private const float Farthest = 800;
+    // The crew looks so many seconds ahead. A bridge of stone has ten times more jobs, and a long look would stop the picture.
+    private float Farthest => _work.Style == DeckStyle.Arches ? 200 : 800;
 
     private float? _left;
 

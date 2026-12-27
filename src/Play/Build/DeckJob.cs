@@ -56,6 +56,12 @@ public sealed class DeckJob
     /// <summary>The thing stays where it is when its person goes away, such as a load on the floor.</summary>
     public bool IsHaul { get; internal set; }
 
+    /// <summary>
+    /// The thing leaves its sled at the first moment, and it stands on the floor from the second one to the third one. Without
+    /// its person, it stays there. It is null for a thing that goes back to its start.
+    /// </summary>
+    internal (float Leaves, float From, float To)? OnFloor { get; set; }
+
     /// <summary>It brings a whole load from the bank.</summary>
     public bool IsLoad { get; internal set; }
 

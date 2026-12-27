@@ -136,8 +136,8 @@ public sealed partial class DeckCrew
         return _state.IsOut(jobs[0].Job) ? jobs[0].Job.PoseAt(jobs[0].Index, 0) : null;
     }
 
-    /// <summary>The thing is at its last place, also while somebody still nails it.</summary>
-    public bool IsPlaced(DeckItem item) => _of[item][^1] is var (job, index) && _state.At[job.Number] >= job.RestsAt(index);
+    /// <summary>The thing is at its last place, also while somebody still nails it. Nobody lays a stone that is in the ground.</summary>
+    public bool IsPlaced(DeckItem item) => !_of.TryGetValue(item, out var jobs) || (jobs[^1] is var (job, index) && _state.At[job.Number] >= job.RestsAt(index));
 
     /// <summary>The thing is on its way now.</summary>
     public bool IsMoving(DeckItem item) => HolderOf(item) != 0;

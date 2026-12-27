@@ -158,7 +158,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         {
             _bridges[entity.Id] = view = new(land, paints, bridge, _isVeiled && world.IsForeign(entity.Id));
             AddChild(view);
-            Covered?.Invoke(view.Outline(1.4f, 2.4f));
+            Covered?.Invoke(view.Outline(view.Half + 0.4f, 2.4f));
             if (world.Has<Site>(entity))
             {
                 Covered?.Invoke(view.StoreGround);

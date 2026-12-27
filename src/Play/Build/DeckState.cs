@@ -50,7 +50,8 @@ internal sealed class DeckState
 
     public float GoalOf(DeckJob job) => _isDown ? 0 : job.Seconds;
 
-    public float StartOf(DeckJob job) => _isDown ? job.Seconds : 0;
+    public float StartOf(DeckJob job) => _isDown ? job.Seconds
+        : job.OnFloor is { } floor && At[job.Number] > floor.Leaves ? Math.Clamp(At[job.Number], floor.From, floor.To) : 0;
 
     /// <summary>How far the job can go now. Backwards, a job first needs that the others gave back what they waited for.</summary>
     public float LimitOf(DeckJob job) => _isDown
@@ -71,7 +72,7 @@ internal sealed class DeckState
         }
     }
 
-    /// <summary>The thing goes back to the start of its job. A load only stays where it is.</summary>
+    /// <summary>The thing goes back to the start of its job, or to the floor. A load only stays where it is.</summary>
     public void Release(DeckWorker worker)
     {
         if (worker.Job is { } job)

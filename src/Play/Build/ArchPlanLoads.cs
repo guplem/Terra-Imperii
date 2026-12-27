@@ -10,6 +10,7 @@ public sealed partial class ArchPlan
     private const float Highest = 1.7f;
     private const float OnBank = -1.2f;
     private const float Beside = 1.12f;
+    private const float OnFloorAfter = 0.5f; // Seconds from the sled to the floor.
 
     // The way of the people who bring an empty sled home.
     private const float Outside = 1.3f;
@@ -165,6 +166,11 @@ public sealed partial class ArchPlan
         empty.Walk(home, DeckJob.Loaded, DeckHands.Shoulder, Back, [Edge(home)]);
         home = new(_work.Store + 0.9f, home.Y);
         empty.Walk(home, DeckJob.Loaded, DeckHands.Shoulder, new(-1, 0), [Edge(home)]);
+        if (home.Y < middle)
+        {
+            home = home with { Y = middle };
+            empty.Walk(home, DeckJob.Loaded, DeckHands.Shoulder, Ahead, [Edge(home)]);
+        }
         empty.Do(0.6f, DeckHands.Down, new(-1, 0), new DeckPose(new(_work.Store, 0, middle - (SledLength / 2)), new(_work.Store, 0, middle + (SledLength / 2))));
         _returns.Add(empty);
         Remember(empty);
@@ -193,7 +199,7 @@ public sealed partial class ArchPlan
         {
             _lays[stone.Item] = job;
         }
-        return (job, lifted + 0.4f);
+        return (job, lifted + OnFloorAfter);
     }
 
     // The place of each thing on its sled.
@@ -214,18 +220,12 @@ public sealed partial class ArchPlan
         return [.. poses];
     }
 
-    // For the moment in which somebody takes them from the sled, and for flat stones.
+    // For the moment in which somebody takes them from the sled.
     private static DeckPose[] InArms(ArchStone[] stones, Vector2 feet, Vector2 face, float lift) => Stack(stones, feet + (face * Arm), 0.72f + lift);
 
     // Nobody can carry such a block, so it goes over the floor before the person who pushes it.
-    private static bool IsHeavy(ArchStone[] stones) => stones.Sum(stone => stone.Size.Y) > 0.45f;
-
     private static DeckPose[] Before(ArchStone[] stones, Vector2 feet, Vector2 face, float lift)
     {
-        if (!IsHeavy(stones))
-        {
-            return InArms(stones, feet, face, lift);
-        }
         var size = stones.Aggregate(Vector3.Zero, (most, stone) => Vector3.Max(most, stone.Size));
         return Stack(stones, feet + (face * (0.32f + (Math.Abs(face.X) > 0.5f ? size.X / 2 : size.Z / 2))), lift + 0.02f);
     }
@@ -234,7 +234,8 @@ public sealed partial class ArchPlan
     private void Carry(DeckJob job, ArchStone[] stones, Vector2 to, Vector2 face)
     {
         var here = job.End;
-        job.Do(IsHeavy(stones) ? 0.5f : 0.3f, DeckHands.Arms, Ahead, Before(stones, here, Ahead, Lift(here.Y)));
+        job.Do(OnFloorAfter, DeckHands.Arms, Ahead, Before(stones, here, Ahead, Lift(here.Y)));
+        var lifted = job.Seconds;
         var gate = _stage is { } tail ? Math.Min(tail + 0.3f, to.Y) : to.Y;
         foreach (var feet in (Vector2[])[new(MathF.Sign(here.X) * (_stage is null ? Beside : DeckPlan.Lane), gate), new(to.X, to.Y)])
         {
@@ -247,6 +248,7 @@ public sealed partial class ArchPlan
         {
             job.Do(0.25f, DeckHands.Arms, face, Before(stones, to, face, Lift(to.Y)));
         }
+        job.OnFloor = (lifted, lifted + OnFloorAfter, job.Seconds);
     }
 
     private void Remember(DeckJob job)

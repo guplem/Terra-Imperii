@@ -22,14 +22,14 @@ public static class Crossings
 
     /// <summary>The bridge over the water in front of a cell. Its ends stand on the first dry cells.</summary>
     /// <param name="world">The world.</param>
-    /// <param name="type">A building with a deck.</param>
+    /// <param name="design">A building with a deck.</param>
     /// <param name="from">A cell before the water, or in it.</param>
     /// <param name="turn">The side of the front, which is the bank where the builders begin. The bridge goes away from it.</param>
     /// <param name="city">The city that builds.</param>
-    public static Building Plan(World world, BuildingType type, Cell from, int turn, int city = Ownership.FirstCity)
+    public static Building Plan(World world, Design design, Cell from, int turn, int city = Ownership.FirstCity)
     {
         var land = Placement.TheLand(world);
-        var shape = Culture.Plan(world, type, from.C, from.R, turn, city);
+        var shape = Culture.Plan(world, design, from.C, from.R, turn, city);
         var (width, deck) = (shape.Kind.Width, shape.Kind.Deck!);
         var (dc, dr) = Way(turn);
         Cell At(int along, int side) => dr != 0

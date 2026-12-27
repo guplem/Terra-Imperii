@@ -38,11 +38,11 @@ public sealed class ArchCrewTests
     [InlineData(5, 3)]
     [InlineData(10, 4)]
     [InlineData(16, 6)]
-    public void No_arch_is_longer_than_seven_metres(int length, int spans)
+    public void No_arch_is_longer_than_six_metres(int length, int spans)
     {
         var work = Work(length);
         Assert.Equal((spans, 4f, (length * 2f) - 4), (work.Spans, work.Ends[1], work.Ends[^2]));
-        Assert.All(work.Ends.Zip(work.Ends.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 1.9f, 7));
+        Assert.All(work.Ends.Zip(work.Ends.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 1.9f, 6));
     }
 
     [Theory]
@@ -135,7 +135,7 @@ public sealed class ArchCrewTests
                 {
                     var isClose = Vector2.Distance(now.At(one).Feet, now.At(two).Feet) < 0.3f;
                     close[(one, two)] = isClose ? close.GetValueOrDefault((one, two)) + 1 : 0;
-                    if (close[(one, two)] * Tick > 0.8f && close[(one, two)] * Tick < 0.87f)
+                    if (close[(one, two)] * Tick > 1 && close[(one, two)] * Tick < 1.07f)
                     {
                         found.Add($"{one} and {two} at {now.At(one)} and {now.At(two)}, floor {now.FloorTo}");
                     }
@@ -176,6 +176,41 @@ public sealed class ArchCrewTests
         Run(crew, _ => { });
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1.5f)]
+    public void A_stone_in_the_ground_lies_there_from_the_start(float bed)
+    {
+        var crew = new DeckCrew(Work(10), false, _ => bed);
+        DeckItem low = new(DeckPart.Pier, 1, 8), high = new(DeckPart.Paving, 1, 0);
+        Assert.Equal((true, false), (crew.IsPlaced(low), crew.IsPlaced(high)));
+    }
+
+    [Fact]
+    public void A_stone_without_its_person_stands_on_a_sled_or_on_the_floor()
+    {
+        for (var moment = 20; moment < 600; moment += 13)
+        {
+            var crew = Crew(4);
+            crew.Pass(moment);
+            foreach (var person in crew.People.ToArray())
+            {
+                var held = crew.Items.Where(item => crew.Holds(person, item) && item.Part is DeckPart.Ring or DeckPart.Wall or DeckPart.Pier or DeckPart.Paving && !crew.IsPlaced(item)).ToArray();
+                crew.Drop(person);
+                held = [.. held.Where(item => crew.PoseOf(item) is not null)];
+                var sleds = crew.Items.Where(item => item.Part == DeckPart.Sled).Select(crew.PoseOf).OfType<DeckPose>().ToArray();
+                Assert.All(held, item =>
+                {
+                    var pose = crew.PoseOf(item)!.Value;
+                    var isOnSled = sleds.Any(sled => pose.Tail.Z > sled.Tail.Z - 0.5f && pose.Front.Z < sled.Front.Z + 1.1f && Math.Abs(pose.Tail.X - sled.Tail.X) < 0.6f);
+                    // The highest stone is 0.9 m high, and it can stand on the logs.
+                    var isLow = held.Min(other => crew.PoseOf(other)!.Value.Tail.Y) < 0.68f;
+                    Assert.True(isOnSled || isLow, $"{item} at {pose} after {moment}");
+                });
+            }
+        }
+    }
+
     [Fact]
     public void The_floor_is_lower_until_its_road_lies()
     {
@@ -196,7 +231,7 @@ public sealed class ArchCrewTests
         const float work = 3_330;
         var kind = new Building(BuildingType.StoneBridge, 10, 10, 1).Kind;
         var seconds = kind.Work * length / work;
-        Assert.InRange(Crew(4, length).SecondsLeft() / seconds, 0.85f, 1.15f);
-        Assert.InRange(Crew(4, length, true).SecondsLeft() / (seconds * kind.Down / 1_000), 0.8f, 1.2f);
+        Assert.InRange(Run(Crew(4, length), _ => { }) / seconds, 0.85f, 1.15f);
+        Assert.InRange(Run(Crew(4, length, true), _ => { }) / (seconds * kind.Down / 1_000), 0.8f, 1.2f);
     }
 }

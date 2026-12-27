@@ -312,16 +312,16 @@ def _centre(part):
         part.beam((-half, y, z), (half, y, z), 0.3, 0.045, c.PALE_WOOD, up=(0, math.cos(way), math.sin(way)))
 
 
-STAGE = 10.0
+STAGE = 13.0
 
 
 def _stage(part):
-    """The floor of the builders over the water: logs of 5 m with boards. z = 0 is its lower side."""
+    """The floor of the builders over the water: logs of 6.5 m with boards. z = 0 is its lower side."""
     r = part.rng
     for i, x in enumerate((-0.8, -0.27, 0.27, 0.8)):
         for start in (0, STAGE / 2):
             part.rod((x, -start - 0.01, 0.075), (x, -start - STAGE / 2 + 0.01, 0.075), 0.072 + 0.004 * (i % 2), c.DARK_WOOD, sides=7, end_color=c.PALE_WOOD)
-    count = 36
+    count = 48
     for i in range(count):
         size = STAGE / count
         with part.placed(r.uniform(-0.03, 0.03), -(i + 0.5) * size, 0.153, turn=r.uniform(-0.6, 0.6)):

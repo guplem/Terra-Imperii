@@ -1224,6 +1224,7 @@ record Terra.Sim.Orders.Perform
   Act Thing Terra.Sim.Actions.Act
   Person Number
 record Terra.Sim.Orders.PlaceBridge
+  Builders Name Terra.Sim.Civilizations.Civilization
   From Thing Terra.Sim.Terrain.Cell
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType

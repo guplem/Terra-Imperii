@@ -6,10 +6,10 @@ namespace Terra.Play.Build;
 public sealed partial class ArchPlan
 {
     /// <summary>The length of the floor of logs.</summary>
-    public const float StageLength = 10;
+    public const float StageLength = 13;
 
     private const int Logs = 8;
-    private const int Boards = 6;
+    private const int Boards = 8;
     private const float Over = 0.9f;
     private const float FrameOut = 3.9f;
 
@@ -23,7 +23,7 @@ public sealed partial class ArchPlan
     /// <summary>The near end of one thing of the floor: to the side, and along.</summary>
     public static Vector2 InStage(int number) => StagePose(number, StageLength).Tail is var tail ? new(tail.X, tail.Z) : default;
 
-    // Four logs lie side by side, and four more go on from their ends. Six groups of boards lie on them.
+    // Four logs lie side by side, and four more go on from their ends. Eight groups of boards lie on them.
     private static DeckPose StagePose(int number, float front)
     {
         var tail = front - StageLength;

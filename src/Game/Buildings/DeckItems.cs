@@ -91,6 +91,12 @@ internal sealed partial class DeckItems : Node3D
             thing.Part.Visible = false;
         }
 
+        // A stone that lies at its place needs nothing.
+        if (pose is not null && pose == thing.Pose && thing.Shown >= 1 && thing.Part.Visible && _crew.IsPlaced(item) && !_crew.IsMoving(item))
+        {
+            return;
+        }
+
         // When nobody has it in the hands, it comes softly: the player builds alone, or took the body of a carrier away.
         var isFar = thing.Pose is { } last && pose is { } to && System.Numerics.Vector3.Distance(last.Tail, to.Tail) > 1 + (8 * seconds);
         var goes = thing.Part.Visible && isFar && !_crew.IsMoving(item) && seconds > 0;

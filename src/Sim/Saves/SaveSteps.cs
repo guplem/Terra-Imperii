@@ -216,8 +216,12 @@ internal static class SaveSteps
             }
         },
 
-        // 35: a floor over the ground says how people make it. All older ones have logs.
-        saved => Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs"),
+        // 35: a floor over the ground says how people make it. All older ones have logs. A city can learn a bridge of others.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs");
+            Add(saved, "Terra.Sim.Orders.PlaceBridge", "Builders", null);
+        },
     ];
 
     // Not each old save has the kind.

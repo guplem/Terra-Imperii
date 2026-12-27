@@ -114,7 +114,7 @@ public static class ArchStones
             case DeckPart.Head:
                 return (side * 3) + (y < 0.1f ? 0 : y < 0.85f ? 1 : 2);
             case DeckPart.Stage:
-                return y < 0.12f ? (z < ArchPlan.StageLength / 2 ? 0 : 4) + (x < -0.5f ? 0 : x < 0 ? 1 : x < 0.5f ? 2 : 3) : 8 + (int)(z * 6 / ArchPlan.StageLength);
+                return y < 0.12f ? (z < ArchPlan.StageLength / 2 ? 0 : 4) + (x < -0.5f ? 0 : x < 0 ? 1 : x < 0.5f ? 2 : 3) : 8 + (int)(z * 8 / ArchPlan.StageLength);
             default:
                 return 0;
         }

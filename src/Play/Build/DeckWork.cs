@@ -55,7 +55,7 @@ public sealed class DeckWork
 {
     // The length that a span of wood would like to have, and the longest arch.
     private const float Span = 4;
-    private const float Arch = 7;
+    private const float Arch = 6;
 
     private static readonly DeckPart[] Wood = [DeckPart.Beams, DeckPart.Floor, DeckPart.Piles, DeckPart.Cap, DeckPart.Rail];
     private static readonly DeckPart[] Bank = [DeckPart.Abutment, DeckPart.Wall, DeckPart.Band, DeckPart.Fill, DeckPart.Paving, DeckPart.Parapet, DeckPart.Head];

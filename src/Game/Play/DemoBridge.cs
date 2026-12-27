@@ -30,7 +30,7 @@ internal static class DemoBridge
         // The city has its first knowledge after one tick.
         world.Tick();
         KnowledgeRules.Teach(world, new[] { KnowledgeRules.Lacks(world, bridge.Type) }.OfType<PieceKind>().Select(kind => kind.Piece));
-        OrderSystem.Give(world, new PlaceBridge(bridge.Type, bridge.Entrance, bridge.Turn));
+        OrderSystem.Give(world, new PlaceBridge(bridge.Type, bridge.Entrance, bridge.Turn, bridge.Builders));
         world.Tick();
         var (site, _) = world.All<Building>().First(item => item.Component.Type == bridge.Type);
         foreach (var (tree, felling) in world.All<Felling>().Where(item => item.Component.Site == site.Id).ToList())
