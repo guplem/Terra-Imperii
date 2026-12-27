@@ -51,8 +51,7 @@ window.spanish = {
   "zones.alt":
     "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",
   "canal.text": "Lleva agua a los campos secos con un canal.",
-  "canal.alt":
-    "Un canal va del río a un campo arado y a una aldea pequeña junto al mar. El suelo cerca del agua es verde, y el de detrás es seco y pálido.",
+  "canal.alt": "Un canal va del río a un campo arado y a una aldea pequeña junto al mar.",
   "explore.title": "Descubre qué hay tras el horizonte",
   "explore.text":
     "Empieza con un mapa vacío. Tu gente lo dibuja por donde camina, y a lo lejos quizá espere otro pueblo.",
@@ -93,9 +92,11 @@ window.spanish = {
   "install.title": "Instala el juego",
   "install.lead":
     "Copia una línea, pégala y juega. Descarga unos 170 MB. Después, el juego se actualiza solo.",
-  "windows.open": "Pulsa la tecla Windows, escribe <kbd>PowerShell</kbd> y ábrelo.",
+  "windows.open":
+    "Pulsa la tecla Windows, escribe <kbd>PowerShell</kbd> y ábrelo. Verás una ventana que solo tiene texto. Es normal.",
   "windows.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
-  "windows.after": "Después, abre Terra Imperii desde el menú Inicio.",
+  "windows.after":
+    "No pide contraseña ni permisos de administrador. Después, abre Terra Imperii desde el menú Inicio.",
   "macos.open": "Pulsa Cmd y la barra espaciadora, escribe <kbd>Terminal</kbd> y ábrelo.",
   "macos.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
   "macos.after":

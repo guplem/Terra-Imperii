@@ -142,7 +142,7 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "body",
-    options: ["--scene=crossing", "--bridge=1000", "--citizens=16", "--play-for=330", "--time=16.8"],
+    options: ["--scene=crossing", "--bridge=1000", "--citizens=16", "--play-for=500", "--time=16.8"],
     // A person walks over the bridge, first with the camera behind them and then through their eyes.
     steps: [
       "wait 1",

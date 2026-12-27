@@ -73,6 +73,8 @@ internal sealed partial class Robot
 
     private async Task Press(string text, int frames, float seconds = 0)
     {
+        // The page of a win takes each key, and it can open after the last step.
+        await GoOn();
         var parts = text.Split('+');
         var key = parts[^1] switch
         {
