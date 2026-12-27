@@ -135,7 +135,7 @@ internal sealed partial class CommandCard : MarblePlate
         // The longest name has room, so the menu and its tabs stay in their place.
         title.CustomMinimumSize = new(Enum.GetNames<MenuType>().Select(type => $"menu.{type}").Append("command.replace").Max(key => Style.Title.GetStringSize(Texts[key], fontSize: Style.Part).X), 0);
         var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
-        
+
         // The key of the stages is quiet, as the keys of the commands are: the stages come first.
         var letter = Style.Text(Texts.KeyOf(KeyActions.NextStage), Style.Small, Style.SoftInk);
         var end = new MarginContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
