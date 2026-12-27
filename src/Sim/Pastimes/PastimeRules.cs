@@ -45,6 +45,10 @@ internal static class PastimeRules
         var pastime = Visits.Open(world, person, target);
         if (pastime?.Deed == act.Deed && pastime.Joy > 0)
         {
+            if (pastime.Cause == Moods.MoodCause.Market && Money.CityFeast.Calls(world, person))
+            {
+                Joys.Remember(world, person, new(Moods.MoodCause.Feast, world.Now, 0));
+            }
             Joys.Remember(world, person, new(pastime.Cause, world.Now, Metres(world, ways, person, target)));
         }
         if (!world.TryGet<Visit>(person, out var visit) || visit.Deed != act.Deed)

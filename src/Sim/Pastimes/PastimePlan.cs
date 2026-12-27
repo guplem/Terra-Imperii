@@ -127,8 +127,8 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
             var oldest = long.MaxValue;
             foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
             {
-                var last = Joys.Of(world, person, pastime.Cause)?.At ?? -1;
-                if (pastime.Joy > 0 && last < oldest && Misses(person, pastime)
+                var last = IsFeast(person, pastime) ? -2 : Joys.Of(world, person, pastime.Cause)?.At ?? -1;
+                if (pastime.Joy > 0 && last < oldest && (last == -2 || Misses(person, pastime))
                     && Nearest(person, pastime, home?.Entrance ?? Cell.Of(world.Get<Position>(person))) is { } place
                     && hour + Walk(person, citizen, place) < LastArrival && Enter(person, pastime, place, 1) is { } visit)
                 {
@@ -181,6 +181,9 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private long Walk(Entity person, Citizen citizen, Entity place) =>
         (long)ways.Distance(world, Cell.Of(world.Get<Position>(person)), world.Get<Building>(place).Entrance) * Land.CellSize / CostMap.Flat
             / Body.Pace(citizen, world.Get<Hands>(person), world.Now);
+
+    // The market of a feast calls also who was there yesterday.
+    private bool IsFeast(Entity person, Pastime pastime) => pastime.Cause == Moods.MoodCause.Market && Money.CityFeast.Calls(world, person);
 
     private bool Misses(Entity person, Pastime pastime) =>
         pastime.Joy > 0 && !(Joys.Of(world, person, pastime.Cause) is { } joy && world.Now - joy.At < Again);

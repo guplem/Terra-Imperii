@@ -65,6 +65,7 @@ internal sealed partial class TaskBoard
     private readonly bool _hasFirst;
     private readonly bool _hasAskedSite;
     private readonly bool _isShort;
+    private readonly Money.WorkPart _first;
     private readonly int _city;
     private readonly Dictionary<Good, int> _shares = [];
     private List<(Position Middle, int Room)>? _camps;
@@ -75,6 +76,7 @@ internal sealed partial class TaskBoard
         (_world, _city, _ways, _ledger, _foraging) = (world, city, ways, ledger, foraging);
         _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
         _isShort = Money.CoinRules.Of(world, city) is { Percent: < 100 };
+        _first = Money.CoinRules.BudgetOf(world, city).First;
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
@@ -147,7 +149,7 @@ internal sealed partial class TaskBoard
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base + Waits(offer);
+                var score = Apart(here, offer.Start) + offer.Base + Waits(offer) - PaysMore(offer);
                 if (isCarrier && offer.Kind != ErrandKind.Haul)
                 {
                     // The others build. A carrier helps them when nothing waits.

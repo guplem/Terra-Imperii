@@ -19,14 +19,41 @@ public static class Purses
     public static bool LivesFromCity(World world, Entity person) =>
         Of(world, person) is { } purse && purse.Now(world.Now).Given + purse.Yesterday(world.Now).Given > 0;
 
-    internal static void Earn(World world, Entity person, long coins) =>
-        Change(world, person, coins, day => day with { Earned = day.Earned + coins });
+    /// <param name="world">The world.</param>
+    /// <param name="person">The person who worked.</param>
+    /// <param name="coins">The pay.</param>
+    /// <param name="work">The normal pay for the same work.</param>
+    internal static void Earn(World world, Entity person, long coins, long work) =>
+        Change(world, person, coins, day => day with { Earned = day.Earned + coins, Work = day.Work + work });
+
+    /// <summary>The city takes a part of the savings. The answer is what it took.</summary>
+    internal static long PayTax(World world, Entity person, int percent)
+    {
+        var tax = (Of(world, person)?.Coins ?? 0) * percent / 100;
+        if (tax > 0)
+        {
+            Change(world, person, -tax, day => day with { Tax = day.Tax + tax });
+        }
+        return tax;
+    }
 
     /// <summary>The family pays as far as the purse goes. The answer is what it paid, and the city gives the rest.</summary>
-    internal static long Spend(World world, Entity person, long price)
+    /// <param name="world">The world.</param>
+    /// <param name="person">Somebody of the family.</param>
+    /// <param name="price">The coins that the city wants.</param>
+    /// <param name="usual">The same at the normal price.</param>
+    /// <param name="lever">The price that the player moves.</param>
+    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever)
     {
         var paid = Math.Min(price, Of(world, person)?.Coins ?? 0);
-        Change(world, person, -paid, day => day with { Spent = day.Spent + paid, Given = day.Given + price - paid });
+        Change(world, person, -paid, day => day with
+        {
+            Spent = day.Spent + paid,
+            Given = day.Given + price - paid,
+            Food = day.Food + (lever == CoinLever.Food ? usual : 0),
+            Fuel = day.Fuel + (lever == CoinLever.Fuel ? usual : 0),
+            Comfort = day.Comfort + (lever == CoinLever.Comfort ? usual : 0),
+        });
         return paid;
     }
 

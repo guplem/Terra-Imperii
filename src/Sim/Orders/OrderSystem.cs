@@ -142,6 +142,8 @@ public sealed class OrderSystem(Ways ways) : ISystem
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
         SellHere sell => Money.Shops.Choose(world, new(sell.Store), sell.IsOn),
+        ChooseCoins choose => Money.Levers.Choose(world, city, choose.Lever, choose.Step),
+        HoldFeast => Money.CityFeast.Hold(world, city),
         AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
         StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),

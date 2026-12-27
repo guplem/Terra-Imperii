@@ -84,8 +84,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         }
         // The size of the family is known only when somebody comes, so a small home gets a small family.
         var beds = new HomeList(world, city).LargestRoom;
-        var mood = Mood.Average(world, city);
-        if (beds < 2 || !IsGoodPlace(world, city) || world.Random.Next(100) >= 25 + mood)
+        if (beds < 2 || Chance(world, city) is not (> 0 and var chance) || world.Random.Next(100) >= chance)
         {
             return;
         }
@@ -109,6 +108,9 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         CityLog.Change(world, city, log => log with { Arrived = log.Arrived + 2 + children });
         News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children, city);
     }
+
+    /// <summary>How often a family comes when a home is free, in percent of the moments when one can come. A good mood brings more.</summary>
+    internal static int Chance(World world, int city) => IsGoodPlace(world, city) ? 25 + Mood.Average(world, city) : 0;
 
     /// <summary>A couple would come here if it had a home.</summary>
     internal static bool IsGoodPlace(World world, int city) =>

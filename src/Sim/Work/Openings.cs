@@ -87,7 +87,7 @@ internal sealed class Openings
             all.Add(person);
         }
         var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Effort Effort)>();
-        var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults));
+        var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults, Money.CoinRules.BudgetOf(world, city).First));
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             var jobs = Money.Shops.Jobs(world, entity);

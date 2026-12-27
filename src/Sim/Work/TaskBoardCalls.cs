@@ -15,6 +15,9 @@ internal sealed partial class TaskBoard
     /// <summary>More than each call and each way: a second person for a site, while the chest is nearly empty.</summary>
     private const int DailyFirst = 30_000;
 
+    /// <summary>A walk across the village, for the kind of work that the player pays better.</summary>
+    private const int BetterPaid = 1_500;
+
     // The cutters bring these logs to the stack of their camp, and the carriers find them there. What has no room in the
     // stack is for everybody.
     private bool GoesToCamp(Position logs, int amount)
@@ -33,6 +36,10 @@ internal sealed partial class TaskBoard
 
     // With a nearly empty chest, the daily work comes first. Each site keeps one person, so none of them stops.
     private int Waits(Offer offer) => _isShort && offer.Kind != ErrandKind.Park && _world.Has<Site>(offer.To) && _ledger.HasHelp(offer.To) ? DailyFirst : 0;
+
+    // The work that pays more calls louder, but a home with no food or wood is as loud as it.
+    private int PaysMore(Offer offer) => _first == Money.WorkPart.None ? 0
+        : Money.WageSystem.PartOf(offer.Kind, offer.Kind == ErrandKind.Chop || _world.Has<Site>(offer.To)) == _first || (offer.IsNeed && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry) ? BetterPaid : 0;
 
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)

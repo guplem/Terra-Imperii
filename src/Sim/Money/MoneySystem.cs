@@ -24,7 +24,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
     internal const int Before = Calendar.TicksPerDay;
 
     /// <summary>The city looks at its pay so many times in a day.</summary>
-    private const int LooksPerDay = 4;
+    internal const int LooksPerDay = 4;
 
     /// <summary>With less than the pay of so many hundredths of a day, all earn less.</summary>
     private const int LowChest = 50;
@@ -52,7 +52,14 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             foreach (var (entity, chest) in world.All<Chest>())
             {
-                world.Set(entity, chest with { Number = Days.Of(world.Now), Yesterday = chest.Today, Today = CoinDay.None with { Percent = chest.Percent } });
+                var day = chest.Today with { Chest = chest.Coins, Purses = CoinRules.All(world, chest.City) - chest.Coins };
+                world.Set(entity, chest with
+                {
+                    Number = Days.Of(world.Now),
+                    Yesterday = day,
+                    Today = CoinDay.None with { Percent = chest.Percent },
+                    Past = chest.PaySince < 0 ? chest.Past : chest.Past.With(day),
+                });
             }
         }
         if (world.Now % Beat != 0)
@@ -83,10 +90,31 @@ public sealed class MoneySystem(Ways ways) : ISystem
             Feast(world, city);
         }
         Strike(world, city);
+        if (Clock.TimeOfDay(world.Now) == Clock.NightStart && CoinRules.Sells(world, city))
+        {
+            TakeTax(world, city, CoinRules.BudgetOf(world, city).Percent(CoinLever.Tax));
+        }
         if (world.Now % (Calendar.TicksPerDay / LooksPerDay) == 0)
         {
             SetPay(world, city);
+            var soon = CoinYear.Of(world, city).With(CoinRules.BudgetOf(world, city))?.ShortIn ?? 0;
+            CoinRules.Change(world, city, now => now with { ShortIn = soon });
         }
+    }
+
+    // In the evening, when the families are at home. A part of a full purse is much, and a part of an empty one is nothing.
+    private static void TakeTax(World world, int city, int percent)
+    {
+        if (percent == 0)
+        {
+            return;
+        }
+        var tax = 0L;
+        foreach (var (person, _) in Ownership.All<Purse>(world, city))
+        {
+            tax += world.Has<Leaving>(person) ? 0 : Purses.PayTax(world, person, percent);
+        }
+        CoinRules.Change(world, city, chest => chest with { Coins = chest.Coins + tax, Today = chest.Today with { Tax = chest.Today.Tax + tax } });
     }
 
     // A market with a seller, and with bread for a day of the city or as much as its tables call for.
@@ -175,9 +203,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
     private static void SetPay(World world, int city)
     {
         var chest = CoinRules.Of(world, city)!;
-        var full = Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4);
-        var low = full * LowChest / 100;
-        var percent = low <= 0 || chest.Coins >= low ? 100 : (int)Math.Max(LeastPay, chest.Coins * 10 / low * 10);
+        var percent = PartOfPay(chest.Coins, Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4));
         if (percent == chest.Percent)
         {
             return;
@@ -187,6 +213,15 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             News.Report(world, NoticeKind.LessPay, Severity.Warning, Ownership.Middle(world, city), city: city);
         }
+    }
+
+    /// <summary>The part of the pay that these coins can give, in percent. The forecast asks here too.</summary>
+    /// <param name="coins">What lies in the chest.</param>
+    /// <param name="full">The full pay of a day.</param>
+    internal static int PartOfPay(long coins, long full)
+    {
+        var low = full * LowChest / 100;
+        return low <= 0 || coins >= low ? 100 : (int)Math.Max(LeastPay, coins * 10 / low * 10);
     }
 
     private static int Workers(World world, int city) =>

@@ -44,18 +44,33 @@ public static class StoreWork
             people++;
             adults += Body.IsAdult(citizen, world.Now) ? 1 : 0;
         }
-        return All(people, adults);
+        return All(people, adults, Money.CoinRules.BudgetOf(world, city).First);
     }
 
-    internal static int All(int people, int adults) => people < FirstAt ? 0 : people < CityAt ? 1 : Math.Max(1, adults / FreeShare);
+    /// <param name="people">All people of the city.</param>
+    /// <param name="adults">The adults.</param>
+    /// <param name="first">The work that pays more. When it is to carry, half as many again do it.</param>
+    internal static int All(int people, int adults, Money.WorkPart first = Money.WorkPart.None) =>
+        people < FirstAt ? 0 : (people < CityAt ? 1 : Math.Max(1, adults / FreeShare)) is var usual && first == Money.WorkPart.Carry ? Up(usual * 3, 2) : usual;
 
     /// <summary>The first stores get one person more when the number does not fit.</summary>
     internal static int Part(int all, int number, int stores) => (all / stores) + (number < all % stores ? 1 : 0);
 
     /// <summary>The fewest people without a job, with this many carriers.</summary>
-    internal static int LeastFree(int people, int adults, int carriers) => people < CityAt
-        ? Up(adults, HelperShare)
-        : Math.Max(Up(adults, FreeShare), Up(adults, HelperShare) - carriers);
+    /// <param name="people">All people of the city.</param>
+    /// <param name="adults">The adults.</param>
+    /// <param name="carriers">The carriers of the stores.</param>
+    /// <param name="first">The work that pays more: the workplaces call a part of the helpers, or the sites keep more of them.</param>
+    internal static int LeastFree(int people, int adults, int carriers, Money.WorkPart first = Money.WorkPart.None)
+    {
+        var usual = people < CityAt ? Up(adults, HelperShare) : Math.Max(Up(adults, FreeShare), Up(adults, HelperShare) - carriers);
+        return first switch
+        {
+            Money.WorkPart.Gather => Up(usual * 2, 3),
+            Money.WorkPart.Build => Up(usual * 4, 3),
+            _ => usual,
+        };
+    }
 
     private static int Up(int number, int share) => (number + share - 1) / share;
 }

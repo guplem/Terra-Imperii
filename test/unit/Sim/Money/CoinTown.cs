@@ -6,13 +6,20 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Tests.Money;
 
 // Six families in a village with a well, a store, a bakery with bread, and a market.
 internal sealed class CoinTown
 {
-    public CoinTown(bool hasCoins = true, bool hasMarket = true, int families = 6)
+    private readonly Entity[] _camps = [];
+
+    /// <param name="hasCoins">The city has a chest.</param>
+    /// <param name="hasMarket">So it pays.</param>
+    /// <param name="families">Each one has a home.</param>
+    /// <param name="hasWork">Three wood camps never have enough, so each family gets a full pay. Without them, most people only carry.</param>
+    public CoinTown(bool hasCoins = true, bool hasMarket = true, int families = 6, bool hasWork = false)
     {
         Town = new SmallTown(96);
         if (hasCoins)
@@ -26,6 +33,11 @@ internal sealed class CoinTown
         {
             Homes.Add(Town.Building(BuildingType.Hut, 24 + (i * 6), 36));
             Couples.Add(Couple(26 + (i * 6), 40));
+        }
+        if (hasWork)
+        {
+            _camps = [.. Enumerable.Range(0, 3).Select(i => Town.Building(BuildingType.WoodCamp, 28 + (i * 12), 16))];
+            Plant();
         }
     }
 
@@ -59,7 +71,32 @@ internal sealed class CoinTown
     public void Bake(int bread = 80)
     {
         var held = World.Get<Stock>(Store).Held;
-        World.Set(Store, new Stock(held.With(Good.Bread, bread - held[Good.Bread]).With(Good.Wood, 80 - held[Good.Wood])));
+        var wood = _camps.Length > 0 ? 12 : 80;
+        World.Set(Store, new Stock(held.With(Good.Bread, bread - held[Good.Bread]).With(Good.Wood, wood - held[Good.Wood])));
+        foreach (var camp in _camps)
+        {
+            var logs = World.Get<Stock>(camp).Held;
+            World.Set(camp, new Stock(logs.With(Good.Wood, -logs[Good.Wood])));
+        }
+        Plant();
+    }
+
+    // The wood grows again at once.
+    private void Plant()
+    {
+        if (_camps.Length == 0)
+        {
+            return;
+        }
+        var trees = World.All<Tree>().Select(item => Cell.Of(World.Get<Position>(item.Entity))).ToHashSet();
+        for (var i = 0; i < 60; i++)
+        {
+            var (c, r) = (24 + (i % 20 * 2), 4 + (i / 20 * 3));
+            if (!trees.Contains(new Cell(c, r)))
+            {
+                Town.Tree(c, r);
+            }
+        }
     }
 
     // The bread comes from nowhere, so the test looks only at the coins.

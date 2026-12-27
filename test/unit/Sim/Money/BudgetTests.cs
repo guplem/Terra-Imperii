@@ -14,7 +14,7 @@ public sealed class BudgetTests
     // A town that pays and sells, with these choices from the first sale on.
     private static CoinTown Town(params (CoinLever Lever, int Step)[] choices)
     {
-        var town = new CoinTown();
+        var town = new CoinTown(hasWork: true);
         town.UntilSale();
         foreach (var (lever, step) in choices)
         {
@@ -61,7 +61,7 @@ public sealed class BudgetTests
         town.Town.Order(new ChooseCoins(CoinLever.Tax, 3));
         town.Town.Run(1);
         Assert.Equal(Budget.Normal, town.Chest.Budget);
-        Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Why == Refusal.WrongPlace);
+        Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Reason == Refusal.WrongPlace);
 
         town = Town((CoinLever.Tax, 3), (CoinLever.Pay, 0), (CoinLever.First, (int)WorkPart.Carry));
         Assert.Equal(new Budget(Pay: 0, Tax: 3, First: WorkPart.Carry), town.Chest.Budget);
@@ -84,12 +84,16 @@ public sealed class BudgetTests
     public void With_no_tax_and_no_comforts_the_purses_grow_until_the_pay_is_short()
     {
         var town = Town();
-        var before = Purses(town);
+        var (before, foretold) = (Purses(town), 0);
         for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
         {
+            foretold = Math.Max(foretold, town.Chest.ShortIn);
             town.Days(1);
         }
         Assert.True(town.Chest.Percent < 100);
+
+        // The city knew it some days before.
+        Assert.True(foretold >= 2);
         Assert.True(Purses(town) > before);
     }
 
@@ -99,6 +103,8 @@ public sealed class BudgetTests
         var (normal, hard) = (Town(), Town((CoinLever.Food, 2), (CoinLever.Fuel, 2), (CoinLever.Pay, 0)));
         normal.Days(3);
         hard.Days(3);
+        normal.Bake(300);
+        hard.Bake(300);
         Assert.True(MoodFromCoins(hard) <= MoodFromCoins(normal) - 8);
         Assert.True(MigrationSystem.Chance(hard.World, 0) < MigrationSystem.Chance(normal.World, 0));
         Assert.True(hard.World.All<Needs>().Count >= 12);
