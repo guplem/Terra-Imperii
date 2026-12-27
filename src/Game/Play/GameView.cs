@@ -108,7 +108,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         AddChild(_canals = new CanalView(world, land, paints));
         yield return part;
-        var goods = Task.Run(() => new GoodsView(world, land, _city, paints));
+        var goods = Beside.Run(() => new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
         yield return new(part, goods);
         AddChild(_goods = goods.Result);
@@ -156,7 +156,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         life.Watch(_people.Figures);
         yield return part;
         _pets.Barked += place => life.Frighten(place, FarBark);
-        var falls = Task.Run(() => new FallsView(_clock, land, life, paints).Prepare());
+        var falls = Beside.Run(() => new FallsView(_clock, land, life, paints).Prepare());
         yield return new(part, falls);
         AddChild(falls.Result);
         yield return part;

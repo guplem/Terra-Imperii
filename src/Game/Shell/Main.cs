@@ -95,7 +95,7 @@ public sealed partial class Main : Node3D
             CutTrees(int.Parse(count, CultureInfo.InvariantCulture), float.Parse(Arguments.Value("cut-ago") ?? "0", CultureInfo.InvariantCulture));
         }
         var clock = Task.Run(() => GameView.ClockOf(_start, veil));
-        var reading = Task.Run(() => new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded, Light = () => dayLight.Light });
+        var reading = Beside.Run(() => new LandView(World) { Winter = () => dayLight.Winter, Gilded = () => dayLight.Gilded, Light = () => dayLight.Light });
         yield return new(LoadingBar.Land, reading);
         var land = reading.Result;
         AddChild(land);
@@ -110,7 +110,7 @@ public sealed partial class Main : Node3D
         AddChild(lamps);
         yield return LoadingBar.Land;
         yield return new(LoadingBar.Land, models);
-        var wild = Task.Run(() => new WildLife(land, dayLight, _start.IsTrip ? 7 : null).Prepare());
+        var wild = Beside.Run(() => new WildLife(land, dayLight, _start.IsTrip ? 7 : null).Prepare());
         yield return new(LoadingBar.Land, wild);
         var life = wild.Result;
         AddChild(life);

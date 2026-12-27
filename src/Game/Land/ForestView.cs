@@ -182,7 +182,7 @@ internal sealed partial class ForestView : Node3D
     {
         (_shown, _isBeginning) = (_world.Revision<Tree>(), true);
         ShowWinter(Winter());
-        var making = Task.Run(() => InTiles(_changes.Look(_world).New, _layers).AsParallel()
+        var making = Beside.Run(() => InTiles(_changes.Look(_world).New, _layers).AsParallel().WithDegreeOfParallelism(Beside.Threads)
             .Select(tile => (Tiles: tile.Layer.At(tile.Key), Node: new TreeTile(this, tile.Trees, tile.Layer.Make))).ToList());
         yield return new(LoadingBar.Land, making);
         foreach (var (tiles, node) in making.Result)
