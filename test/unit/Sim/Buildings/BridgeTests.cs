@@ -178,14 +178,15 @@ public sealed class BridgeTests
         Bridge(town);
         var ways = new Ways();
         var at = SmallTown.At(31, 20);
+        var led = town.Puppet(31, 20);
         for (var i = 0; i < 20; i++)
         {
-            at = Stride.Slide(town.World, ways, at, at with { Z = at.Z + 200 });
+            at = Stride.Slide(town.World, ways, led, at, at with { Z = at.Z + 200 });
         }
         Assert.Equal(new Cell(31, 20), Cell.Of(at));
         for (var i = 0; i < 60; i++)
         {
-            at = Stride.Slide(town.World, ways, at, at with { X = at.X + 200 });
+            at = Stride.Slide(town.World, ways, led, at, at with { X = at.X + 200 });
         }
         Assert.Equal(new Cell(37, 20), Cell.Of(at));
     }
@@ -207,7 +208,7 @@ public sealed class BridgeTests
         {
             town.Person(20 + i, 24);
         }
-        town.Building(BuildingType.Store, 18, 26, 0, (Good.Wood, 40));
+        town.Building(BuildingType.Store, 18, 26, 0, (Good.Wood, 40), (Good.Straw, 20));
         town.Order(new PlaceBridge(BuildingType.Footbridge, new(26, 20), 1));
         town.Run(1);
         var site = town.World.All<Site>().Single().Entity;
@@ -292,5 +293,21 @@ public sealed class BridgeTests
             copy.Tick();
         }
         Assert.Equal(town.World.StateHash(), copy.StateHash());
+    }
+
+    [Theory]
+    [InlineData(10, false)]
+    [InlineData(20, true)]
+    public void Only_grown_people_build_a_bridge(int age, bool builds)
+    {
+        var town = WithRiver();
+        var site = Bridge(town, ready: false);
+        town.World.Set(site, new Stock(Planned(town).Kind.Cost));
+        for (var i = 0; i < 4; i++)
+        {
+            town.Person(22 + i, 22, age: age);
+        }
+        town.Run(600);
+        Assert.Equal(builds, town.World.Has<WorkDone>(site) || !town.World.Has<Site>(site));
     }
 }

@@ -56,7 +56,7 @@ internal sealed class LandChart
         Rivers = RiverTrace.Of(land);
         HashSet<int> wet = [.. Rivers.SelectMany(river => river.Line).Where(place => place.X is >= 0 and < 1 && place.Y is >= 0 and < 1).Select(place => ((int)(place.Y * Fields.Side) * Fields.Side) + (int)(place.X * Fields.Side))];
         FromRiver = Fields.Distance(wet.Contains);
-        Zones = MaterialZone.Of(land);
+        Zones = MaterialZone.Of(world);
         Crossings = [.. Rivers.Count == 0 ? [] : Fords.Of(land).Select(ford =>
         {
             // The line of a river is softer than the water itself, and the ford is a part of the line.

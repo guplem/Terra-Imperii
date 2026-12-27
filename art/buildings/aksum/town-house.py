@@ -28,7 +28,7 @@ def build(m):
         walls.partition(b, (1.4, Y0 + 0.35), (1.4, Y1 - 0.3), H - 0.012, [walls.gap(2.95, 1.05, 2.05, F)])
     _lane(b)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", -0.1, Y0 - 1.5, 0)
     m.work((-2.45, 0.85, F, -90), (-0.15, 2.15, F, 0), (2.85, -1.2, F, 0))
     m.beds((2.35, 1.9, F + 0.37), (3.5, 1.9, F + 0.37))
@@ -93,8 +93,8 @@ def _upper(r):
     r.box(x0, y, 1.7, 0.34, 1.3, 0.17, p.BEAM, bevel=0.0, bottom=True)
 
 
-def _rooms(i, flame):
-    goods.griddle(i, -3.3, 0.85, F, turn=90, size=0.6, flame=flame, high=0.36)
+def _rooms(i):
+    goods.griddle(i, -3.3, 0.85, F, turn=90, size=0.6, high=0.36)
     goods.breads(i, -3.45, -0.35, F, 4, 0.52)
     goods.stool(i, -2.35, -0.2, F, turn=30)
     goods.shelf(i, -3.78, 2.2, F, 1.0, 1.35, goods=lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.25, color=p.CLAY if n % 3 else None), turn=90)

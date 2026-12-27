@@ -75,14 +75,15 @@ public sealed class GarmentTests
     [Fact]
     public void In_a_winter_people_with_clothes_work_more_hours_outside()
     {
-        // One village has a lot of luck in it: the ways of its workers change the result by 3 percent. So eight villages count,
+        // One village has a lot of luck in it: the ways of its workers change the result by 3 percent, and eight villages can
+        // still be 7 percent from the mean. So sixteen count,
         // with the wood camp and the wood at other places.
-        const int villages = 8;
+        const int villages = 16;
         int Hours(bool hasClothes, int village)
         {
-            var (town, _) = Hamlet(2, 4, (Good.Bread, 80), (Good.Wood, 40), (Good.Tool, 8));
+            var (town, _) = Hamlet(2, 4, (Good.Bread, 200), (Good.Wood, 14), (Good.StoneAxe, 8), (Good.StonePick, 8), (Good.StoneFieldTools, 8));
             town.WaitUntil((3 * Day) - 200);
-            var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.Tool, 3));
+            var camp = town.Building(BuildingType.WoodCamp, 44 + (village % 4), 40, 0, (Good.StoneAxe, 3));
             for (var i = 0; i < 200; i++)
             {
                 town.Tree(44 + (i % 18), 46 + (village / 4) + (i / 18));
@@ -104,9 +105,9 @@ public sealed class GarmentTests
             }
             return work;
         }
-        var (warm, bare) = (Enumerable.Range(0, villages).Sum(i => Hours(true, i)), Enumerable.Range(0, villages).Sum(i => Hours(false, i)));
+        var (warm, bare) = (Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(true, i)), Enumerable.Range(0, villages).AsParallel().Sum(i => Hours(false, i)));
 
-        // The mean of 24 villages is 11 percent.
+        // The mean of 48 villages is 18 percent, with and without carts.
         Assert.True(warm > bare * 108 / 100, $"{warm} ticks with clothes, {bare} without");
     }
 

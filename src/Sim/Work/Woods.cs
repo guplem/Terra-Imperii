@@ -36,15 +36,24 @@ internal sealed class Woods(Ways ways)
     }
 
     /// <summary>The land where the camp may cut. The trees of a neighbor stay, unless the camp itself stands on that land.</summary>
-    public static Func<Cell, bool> FreeFor(World world, Entity camp, KnownBorders borders)
+    public static Func<Cell, bool> FreeFor(World world, Entity camp, KnownBorders borders) =>
+        FreeFor(world, Ownership.Of(world, camp), Cell.Of(world.Get<Building>(camp).Middle), borders);
+
+    /// <summary>The same for the plan of a camp of this city.</summary>
+    public static Func<Cell, bool> FreeFor(World world, int own, Cell middle, KnownBorders borders)
     {
-        var own = Ownership.Of(world, camp);
         var territory = borders.For(world, own);
-        var host = territory.Host(world, camp);
+        var host = territory.At(world, middle);
         return cell => territory.At(world, cell) is not { } holder || holder == own || holder == host;
     }
 
     public bool CanWalk(World world, Cell from, Cell to) => ways.CanReach(world, from, to);
+
+    /// <summary>The cost of the walk, or <see cref="FlowField.NoWay"/>.</summary>
+    public int Way(World world, Cell from, Cell to) => ways.Distance(world, from, to);
+
+    /// <summary>Says of the door of a camp if its people can walk to one of these trees.</summary>
+    public Func<Cell, bool> InReach(World world, IEnumerable<Entity> trees) => ways.Around(world, trees.Select(tree => Reach.Goal(world, tree)), Farthest);
 
     /// <summary>A fast look before the real way: no way is shorter than the straight line.</summary>
     public static bool MayReach(Cell tree, Cell door) =>

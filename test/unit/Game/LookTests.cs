@@ -3,6 +3,7 @@ using System.Text.Json;
 using Godot;
 using Terra.Game.People;
 using Terra.Play.Civilizations;
+using Terra.Sim.Terrain;
 using Xunit;
 
 namespace Terra.Game.Tests;
@@ -14,6 +15,9 @@ public sealed class LookTests
     private const Wear Hair = Wear.Cropped | Wear.Curly | Wear.Bald | Wear.Bun | Wear.HighBun | Wear.Braid | Wear.Pigtails | Wear.Bob | Wear.Wig | Wear.LongWig | Wear.SideLock | Wear.HairCloth;
 
     public static TheoryData<Clothes> All => [.. Enum.GetValues<Clothes>()];
+
+    [Fact]
+    public void Each_neighbor_of_a_full_land_has_clothes_of_its_own() => Assert.Equal(GameChoices.MostNeighbors, Livery.Count);
 
     [Theory]
     [MemberData(nameof(All))]
@@ -105,7 +109,7 @@ public sealed class LookTests
         for (var id = 0; id < 200; id++)
         {
             var own = Looks.Of(clothes, id, id % 2 == 0, 30);
-            var neighbor = Looks.Of(clothes, id, id % 2 == 0, 30, isForeign: true);
+            var neighbor = Looks.Of(clothes, id, id % 2 == 0, 30, Livery.Of(0));
             Assert.Equal(own, Looks.Of(clothes, id, id % 2 == 0, 30));
             Assert.True(neighbor.Cloth.B > neighbor.Cloth.R, $"{id}: {neighbor.Cloth}");
             Assert.False(own.Cloth.B > own.Cloth.R + 0.2f, $"{id}: {own.Cloth}");
@@ -117,7 +121,7 @@ public sealed class LookTests
     [Fact]
     public void The_Romans_look_as_before()
     {
-        var text = string.Concat(Crowd(Clothes.Roman).Concat(Enumerable.Range(0, 200).Select(id => Looks.Of(Clothes.Roman, id, id % 2 == 0, 30, true))).Select(look =>
+        var text = string.Concat(Crowd(Clothes.Roman).Concat(Enumerable.Range(0, 200).Select(id => Looks.Of(Clothes.Roman, id, id % 2 == 0, 30, Livery.Of(0)))).Select(look =>
             $"{look.Figure} {(int)look.Wear} {look.Skin.ToHtml()} {look.Hair.ToHtml()} {look.Cloth.ToHtml()} {look.Trim.ToHtml()} {look.Height * 1000:F0} {look.Width * 1000:F0};"));
         Assert.Equal("B15F0FCABCD51E45", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..16]);
     }

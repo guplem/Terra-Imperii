@@ -52,7 +52,7 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
         }
         if (needs.Water < Satisfied)
         {
-            var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Type == BuildingType.Well);
+            var well = near.FirstOrDefault(thing => world.TryGet<Building>(thing, out var building) && building.Role == Role.Water);
             _ = (well != default && Offer(new(Deed.Drink, well.Id), texts["hand.Drink"], at, needs.Water))
                 || Offer(new(Deed.Drink), texts["hand.Drink"], at, needs.Water);
         }
@@ -101,8 +101,13 @@ internal sealed class BodyWork(World world, Texts texts, Entity me)
             var meal = ActionRules.Units(world, me, Act.Take(home, good, needs.Appetite(good)));
             if (meal > 0 && Offer(Act.Take(home, good, meal), texts["hand.take", texts[$"units.{good}", meal]], at, needs.Food))
             {
-                return;
+                break;
             }
+        }
+        // The place at the fire asks for nothing, so it comes after all that the body needs. In winter, the fire needs a log.
+        if (!Clock.IsWinter(world.Now) || Hearth.IsLit(world, home))
+        {
+            Offer(Act.Visit(Deed.Rest, home, Company.Ticks), texts["hand.Rest"], at, Needs.Full);
         }
     }
 

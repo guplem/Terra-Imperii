@@ -1,4 +1,8 @@
 using Godot;
+using Terra.Game.People;
+using Terra.Play.Money;
+using Terra.Play.Panels;
+using Terra.Play.Pets;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -9,57 +13,76 @@ namespace Terra.Game.Interface;
 /// <summary>The part for a home.</summary>
 internal sealed partial class SelectionPanel
 {
-    // Who lives here, the food and the wood.
-    private VBoxContainer Home(Entity home)
+    private const float LeastTile = 30;
+
+    // The food and the wood, and then who lives here, with the keeper first. An empty tile is a free bed.
+    private Control[] Home(Entity home) => [Meters(() => GoodMeters.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
+
+    private HFlowContainer FarFromShops(Entity home) =>
+        Reasons(() => World.Has<Building>(home) && CoinWords.Far(World, Texts, home.Id) is { } far ? [(far.Words, far.More, false)] : []);
+
+    // One purse for each family, in the order of its people.
+    private HBoxContainer Purses(Entity home)
     {
-        var beds = Style.Text("", Style.Small, Style.SoftInk);
-        var faces = Style.Row(4);
+        var row = Style.Row(20);
+        for (var i = 0; i < CoinWords.MostPurses; i++)
+        {
+            var number = i;
+            var purse = new CoinRow(() => World.Has<Building>(home) ? CoinWords.Home(World, Texts, home.Id).ElementAtOrDefault(number) : null, Texts["purse.title"]) { Name = $"Purse{i}" };
+            _live.Add(purse.Refresh);
+            row.AddChild(purse);
+        }
+        _live.Add(() => row.Visible = CoinWords.HasCoins(World));
+        return row;
+    }
+
+    private HBoxContainer Residents(Entity home)
+    {
+        var faces = Style.Row(5);
         var before = "";
         _live.Add(() =>
         {
-            var people = World.Has<Building>(home) ? HomeWords.People(World, home.Id) : [];
-            var count = World.Has<Building>(home) ? HomeWords.Beds(World, home.Id) : 0;
-            var now = string.Join(',', people);
-            if (now == before && faces.GetChildCount() > 0)
+            var keeper = KeeperWords.Of(World, home.Id);
+            int[] people = World.Has<Building>(home) ? [.. HomeWords.People(World, home.Id).OrderBy(id => id == keeper ? 0 : 1)] : [];
+            var brings = KeeperWords.Brings(World, new(keeper));
+            var beds = World.Has<Building>(home) ? HomeWords.Beds(World, home.Id) : 0;
+            var pets = PetList.AtHome(World, home.Id);
+            var now = $"{keeper}{brings}{KeeperWords.IsChosen(World, home.Id)}|{beds}|{string.Join(',', people.Select(id => $"{id}{Looks.IsWarm(World, id)}"))}|{string.Join(',', pets.Select(pet => pet.Id))}";
+            if (now == before)
             {
                 return;
             }
             before = now;
-            beds.Text = Texts["home.beds", people.Count, count];
             Style.Clear(faces);
-            for (var i = 0; i < Math.Max(people.Count, count); i++)
+            var all = Math.Max(people.Length, beds);
+            var side = SideFor(all + pets.Count, Wide);
+            for (var i = 0; i < all; i++)
             {
-                Control place = i < people.Count ? Face(people[i], 38)
-                    : TipLayer.For(new EmptyPlace(), () => new(Texts["home.free-bed"], Texts["home.free-bed.help"]));
+                Control place = i < people.Length ? Of(people[i])
+                    : TipLayer.For(new Tile(EmptyTile.Person, side), () => new(Texts["home.free-bed"], Texts["home.free-bed.help"]));
                 place.Name = $"Resident{i}";
                 faces.AddChild(place);
             }
-        });
-        var food = Style.Row(4);
-        foreach (var good in GoodKinds.Foods)
-        {
-            food.AddChild(Supply(home, good));
-        }
-        food.AddChild(Live(Style.Text("", Style.Body, Style.SoftInk), () => World.Has<Building>(home) ? HomeWords.Food(World, Texts, home.Id) : ""));
-        var words = Style.Text("", Style.Body);
-        _live.Add(() =>
-        {
-            if (World.Has<Building>(home))
+            foreach (var pet in pets)
             {
-                (words.Text, var level) = HomeWords.Firewood(World, Texts, home.Id);
-                words.AddThemeColorOverride("font_color", level == Level.Good ? Style.SoftInk : Style.Of(level));
+                faces.AddChild(Face(pet.Id, side));
+            }
+
+            // The corner shows the home, or the good that comes now.
+            Tile Of(int person)
+            {
+                if (person != keeper)
+                {
+                    return Face(person, side);
+                }
+                var face = Face(person, side, Texts["home.keeper"]);
+                (face.Corner, face.Flag) = (brings == Good.None ? _studio.Of(World.Get<Building>(home)) : _studio.Of(brings), KeeperWords.IsChosen(World, home.Id) ? Sign.Pennant : Sign.None);
+                return face;
             }
         });
-        return Style.Column(
-            5, beds, faces,
-            TipLayer.For(food, () => new(Texts["home.pantry"], Texts["home.pantry.help"])),
-            TipLayer.For(Style.Row(4, Supply(home, Good.Wood), words), () => new(Texts["fire"], Texts["fire.help"])));
+        return faces;
     }
 
-    private HBoxContainer Supply(Entity home, Good good)
-    {
-        var amount = Live(Style.Text("", Style.Body), () => $"{(World.TryGet<Stock>(home, out var stock) ? stock.Held[good] : 0)}");
-        amount.CustomMinimumSize = new(20, 0);
-        return Style.Row(2, TopBar.Picture(_studio.Of(good), 24), amount);
-    }
+    // A large family has smaller tiles, so all of them stay in one row.
+    private static float SideFor(int tiles, float room) => Mathf.Clamp(Mathf.Floor((room - (5 * Math.Max(0, tiles - 1))) / Math.Max(1, tiles)), LeastTile, Tile.Side);
 }

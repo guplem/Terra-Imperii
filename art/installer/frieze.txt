@@ -1,0 +1,514 @@
+# The moving picture of the installers. `bun run installer-art` writes it into both scripts.
+# color <letter> <24 bits> <the same of 256 colors> <1: it stays visible with no colors>
+# rows <the color behind each line of pixels, from the top>
+# sprite <name> <steps with the same pose>, then its pixels. A line with - begins the next pose. A dot is empty.
+# place <sprite> <beats for one step to the right: 1, 2, 4, 8, or 0 for never> <pixels until it comes again> <x> <y>.
+# The later ones are in front. Everything moves on one common beat, so a slow thing only waits for more beats.
+# end <sprite> <x from the middle> <y>: the last picture, when the game is ready.
+color A 355a70 24 0
+color B 41697a 66 0
+color C 517a84 66 0
+color D 66908f 109 0
+color E 86a799 108 0
+color F a9bb9f 151 0
+color G cfcba0 187 0
+color H ecd59b 222 0
+color y fff0c0 230 0
+color Y ffdc8c 222 0
+color W e4e2cd 188 0
+color h 86a08c 108 0
+color i 6f8d7c 65 0
+color s 2f6c7a 24 0
+color S 3d8089 30 0
+color w 9fcbc2 116 1
+color a 7f8c4a 107 0
+color g 6c7a3f 64 0
+color q 58672f 58 0
+color r cfae7c 180 0
+color R b48e5d 137 1
+color P 8a6a43 94 0
+color m f6efe0 230 1
+color M d6c8ae 187 1
+color n 9c8b72 138 0
+color t c4572f 166 1
+color T 8a3a20 88 1
+color b a9773a 136 1
+color o e6b45c 179 1
+color k 6b4520 94 1
+color K 33211a 235 0
+color p a9663d 137 1
+color c b02f28 124 1
+color v 93a04a 143 1
+color u 3b6390 25 1
+color f ffb233 214 1
+color x f0702a 202 1
+color z fff3a8 229 1
+color j b9b9a8 250 0
+color X 33211a 235 1
+color N 9aa0a4 248 1
+color O c9b98a 144 0
+color Q a99c78 101 0
+color d e9c987 222 1
+color e c79a5c 179 1
+color I 94703f 136 0
+color l 5c8440 64 1
+color L 3b5f30 22 1
+rows AABBCDEFGHSsSaagrrRP
+sprite sun 1
+..yyyy..
+.yyyyyy.
+yyyyyyyy
+yyyyyyyy
+YyyyyyyY
+YYyyyyYY
+sprite cloud 1
+......WWWWW.........
+...WWWWWWWWWWWW.....
+WWWWWWWWWWWWWWWWWWWW
+sprite wisp 1
+...WWWWWW....
+WWWWWWWWWWWWW
+sprite birds 1
+K...K.....
+.K.K..K..K
+..K....KK.
+-
+..........
+KK.KK.K..K
+..K....KK.
+sprite hills 1
+..................hhhhhhhhhhhhhhhhhhhhhh..................
+.............hhhhhiiiiiiiiiiiiiiiiiiiiiihhhhh.............
+........hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh........
+...hhhhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhh...
+sprite mount 1
+.................hhhhh..................
+..............hhhiiiiihhh...............
+...........hhhiiiiiiiiiiihhh............
+........hhhiiiiiiiiiiiiiiiiihhh.........
+.....hhhiiiiiiiiiiiiiiiiiiiiiiihhh......
+..hhhiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhh...
+sprite aqueduct 1
+OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO
+QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ
+OQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...QOQQ...Q
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....OQ.....
+sprite ship 2
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+..w..w..w..w....
+-
+.......k........
+...cccccccc.....
+...mmmmmmmmm....
+...cccccccccc...
+...mmmmmmmmm....
+...cccccccc.....
+k......k.......k
+kk.....k......ok
+.kkbkbkbkbkbkkk.
+..kkkkkkkkkkkk..
+.w..w..w..w.....
+sprite boat 1
+...m....
+..mmm...
+..mmmm..
+.mmmmm..
+...k....
+kkkkkkk.
+.kkkkk..
+sprite glint 2
+ww......www...........ww
+........................
+...www.........ww.......
+-
+.....................www
+ww.........www..........
+.......ww..........www..
+sprite hut 1
+........o........
+.......oob.......
+......oooob......
+.....ooboobb.....
+...oooobooobbb...
+..oobooobooobbb..
+.oooboooboobbbbb.
+...kdddddddde....
+...ddkkkddddde...
+...ddkKKkdddde...
+...ddkKKkdddde...
+sprite fire 1
+.......
+...f...
+..ff...
+..fzf..
+.xfzfx.
+.xzzzx.
+kkkkkkk
+-
+...x...
+.......
+...f.f.
+..ffz..
+.xfzzf.
+.xzzzx.
+kkkkkkk
+-
+.......
+..x....
+...ff..
+.f.zf..
+.ffzfx.
+.xzzzx.
+kkkkkkk
+sprite smoke 1
+..jj..
+.jj...
+...j..
+-
+...jj.
+..jj..
+..j...
+sprite pyramid 1
+..................o..................
+.................zzo.................
+................zzzoo................
+...............dddddee...............
+.............dddddddeeee.............
+............eeeeeeeeIIIII............
+...........ddddddddddeeeee...........
+.........ddddddddddddeeeeeee.........
+........eeeeeeeeeeeeeIIIIIIII........
+.......dddddddddddddddeeeeeeee.......
+.....dddddddddddddddddeeeeeeeeee.....
+....eeeeeeeeeeeeeeeeeeIIIIIIIIIII....
+...ddddddddddddddddddddeeeeeeeeeee...
+.ddddddddddddddddddddddeeeeeeeeeeeee.
+sprite obelisk 1
+..o..
+.dde.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dIe.
+.dde.
+.dde.
+ddeee
+ddeee
+sprite palm 1
+..ll...ll..
+.llllllll..
+ll.lLlLlll.
+l..lIl..lll
+...lI.l...l
+....I......
+....I......
+....II.....
+.....I.....
+.....I.....
+.....II....
+sprite temple 1
+..............ttttt..............
+...........ttttmmmtttt...........
+.......ttttmmmmmbmmmmmtttt.......
+....tttmmmmmbmmbbbmmbmmmmmttt....
+ttttttttttttttttttttttttttttttttt
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+.MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.
+..mmMKKmmMKKmmMKKmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+..mmMKKmmMKKmmMkkmmMKKmmMKKmmM...
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM
+sprite maya 1
+..............c.c.c..............
+.............cocococ.............
+............MMMMMMMMM............
+............tttKKKttt............
+............tttKKKttt............
+.........MMMMMmmmmmeeeee.........
+.........nnnnnMMMMMIIIII.........
+.......MMMMMMMmmmmmMeeeeee.......
+.......nnnnnnnMMMMMnIIIIII.......
+.....MMMMMMMMMmmmmmMeeeeeeee.....
+.....nnnnnnnnnMMMMMnIIIIIIII.....
+...MMMMMMMMMMMmmmmmMMeeeeeeeee...
+...nnnnnnnnnnnMMMMMnnIIIIIIIII...
+MMMMMMMMMMMMMMmmmmmMMMeeeeeeeeeee
+nnnnnnnnnnnnnnMMMMMnnnIIIIIIIIIII
+sprite jungle 1
+....lll......
+..lllllll....
+.lllLllllll..
+lllLLlllLlll.
+.lLLlkllLLlll
+..LL.k.LLkLL.
+.....k...k...
+.....k...k...
+sprite olive 1
+...lll...
+.lllllll.
+lllLlllll
+.lLlllLl.
+..LLkLL..
+....k....
+...kk....
+sprite cypress 1
+..l..
+..l..
+.llL.
+.llL.
+.llL.
+lllLL
+lllLL
+lllLL
+.lLL.
+..k..
+sprite column 1
+mmmmM
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+.mmM.
+mmmMM
+sprite jar 2
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..X..
+..p..
+.mmm.
+.mmmp
+.mmm.
+.p.p.
+p..p.
+-
+.ttT.
+..t..
+.ttT.
+.ttT.
+..T..
+..X..
+..p..
+.mmm.
+.mmmp
+.mmm.
+..pp.
+..p..
+sprite jar2 2
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..X..
+..p..
+.uuu.
+.uuup
+.uuu.
+.p.p.
+p..p.
+-
+.bbk.
+..b..
+.bbk.
+.bbk.
+..k..
+..X..
+..p..
+.uuu.
+.uuup
+.uuu.
+..pp.
+..p..
+sprite basket 2
+.bob.
+kkkkk
+..X..
+..p..
+.vvv.
+.vvvp
+.vvv.
+.p.p.
+p..p.
+-
+.bob.
+kkkkk
+..X..
+..p..
+.vvv.
+.vvvp
+.vvv.
+..pp.
+..p..
+sprite person 2
+..X..
+..p..
+.ccc.
+.cccp
+.ccc.
+.p.p.
+p..p.
+-
+..X..
+..p..
+.ccc.
+.cccp
+.ccc.
+..pp.
+..p..
+sprite child 1
+.X.
+.p.
+oo.
+oop
+p.p
+-
+.X.
+.p.
+oo.
+oop
+.p.
+sprite dog 1
+.....k.
+k...kkk
+.kkkk..
+.k..k..
+-
+.....k.
+k...kkk
+.kkkk..
+..kk...
+sprite oxcart 2
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
+..kkkkkbKbkkkkkkk.mmmmmmmmmmm
+.....kbbKbbk....kmmmmmmmmmmKm
+.....kKKoKKk.....mmmmmmmmmMpp
+.....kbbKbbk.....mMMMMMMMM...
+......kbKbk......nn.....nn...
+.......kkk.......nn.....nn...
+-
+....ttT.ttT.ttT..............
+.....t...t...t...............
+....ttT.ttT.ttT..............
+....ttT.ttT.ttT.........X..X.
+..kbbbbkkkbbbbbk.........XX..
+..kkkkkbbbkkkkkkk.mmmmmmmmmmm
+.....kbKbKbk....kmmmmmmmmmmKm
+.....kbbobbk.....mmmmmmmmmMpp
+.....kbKbKbk.....mMMMMMMMM...
+......kbbbk......n.n...n.n...
+.......kkk......n...n.n...n..
+sprite chariot 2
+............................
+....X.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKKtKKtkkkkkNNNNNNNNNN....
+..oKtotKo.....NN.....NNN....
+...KK.KK.....NN........NNN..
+....KKK.....N.............N.
+-
+............................
+....X.......................
+....p...................K.K.
+.cccmm.................KNNN.
+ccccmppKKKKK..........KNNNNN
+cc..mm......KK.......KNNNN.N
+c...mm.oo...K.NNNNNNNNNNN...
+..otKKKto...K.NNNNNNNNNN....
+..tKtKtKtkkkkkNNNNNNNNNN....
+..oKKoKKo.....NNN...NNN.....
+...K.K.K........NN.NN.......
+....KKK.........N...N.......
+place sun 0 240 108 4
+place hills 8 240 20 6
+place mount 8 240 74 4
+place hills 8 240 150 6
+place aqueduct 8 240 108 4
+place cloud 8 240 72 1
+place wisp 8 240 128 1
+place cloud 8 240 176 2
+place wisp 8 240 214 4
+place cloud 8 240 22 0
+place glint 4 240 0 10
+place glint 4 240 24 10
+place glint 4 240 48 10
+place glint 4 240 72 10
+place glint 4 240 96 10
+place glint 4 240 120 10
+place glint 4 240 144 10
+place glint 4 240 168 10
+place glint 4 240 192 10
+place glint 4 240 216 10
+place birds 4 240 134 0
+place ship 4 240 113 2
+place boat 4 240 51 5
+place boat 4 240 220 5
+place olive 4 240 230 8
+place jungle 4 240 38 7
+place maya 4 240 3 1
+place cypress 4 240 63 5
+place temple 4 240 69 1
+place cypress 4 240 104 5
+place obelisk 4 240 131 3
+place pyramid 4 240 137 1
+place palm 4 240 177 4
+place hut 4 240 191 4
+place smoke 4 240 198 2
+place fire 4 240 209 9
+place person 2 240 92 11
+place child 2 240 101 13
+place dog 2 240 107 15
+place jar 2 240 142 6
+place jar2 2 240 152 6
+place person 2 240 184 11
+place child 2 240 178 13
+place oxcart 2 240 212 8
+place basket 2 240 36 9
+place jar 2 240 16 6
+place jar2 2 240 6 6
+place chariot 1 240 28 7
+end hills -75 6
+end mount 24 4
+end sun 30 1
+end ship -58 2
+end boat 46 5
+end column -30 8
+end column 26 8
+end cypress -23 5
+end cypress 19 5
+end temple -16 1
+end jar -38 6
+end person -6 11
+end child 1 13
+end dog 7 15
+end basket 32 9

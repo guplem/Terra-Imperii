@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
@@ -10,8 +11,8 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Diplomacy;
 
 /// <summary>
-/// The mind of each neighbor. It looks at the land, feels, and sends people. It has no other power over the first city:
-/// everything that it does is a person with words or goods.
+/// The mind of each neighbor. It looks at the land, feels, and sends people, to the city of the player and to each other
+/// one. It has no other power over them: everything that it does is a person with words or goods.
 /// </summary>
 public sealed class DiplomacySystem(Ways ways) : ISystem
 {
@@ -34,23 +35,36 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         foreach (var (entity, _) in world.All<City>())
         {
             var city = entity.Id;
-            if ((world.Now + (city * 13L)) % Interval == 0 && Ownership.All<Needs>(world, city).Count > 0)
+            if ((world.Now + (city * 13L)) % Interval != 0 || !Ownership.HasPeople(world, city))
             {
-                Think(world, city, Ownership.FirstCity);
+                continue;
+            }
+            Replies.Give(world, city);
+            DropLostDeals(world, city);
+
+            foreach (var other in Rhythm.Listeners(world, city))
+            {
+                Think(world, city, other);
+            }
+        }
+    }
+
+    // An offer whose messenger never came home, and each deal with a neighbor that nobody lives in any more.
+    private static void DropLostDeals(World world, int city)
+    {
+        foreach (var (entity, offer) in world.All<Agreement>())
+        {
+            var other = offer.Carrier == city ? offer.Partner : offer.Carrier;
+            if ((!offer.IsAgreed && offer.Carrier == city && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
+                || (offer.IsBetween(city, other) && other != Ownership.FirstCity && !Ownership.HasPeople(world, other)))
+            {
+                world.Destroy(entity);
             }
         }
     }
 
     private void Think(World world, int city, int other)
     {
-        // An offer whose messenger never came home.
-        foreach (var (entity, offer) in world.All<Agreement>())
-        {
-            if (!offer.IsAgreed && offer.Carrier == city && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
-            {
-                world.Destroy(entity);
-            }
-        }
         var isNewDay = Clock.TimeOfDay(world.Now) < Interval;
         _land.Look(world, city, other, isNewDay);
         Feel(world, city, other, isNewDay);
@@ -73,14 +87,23 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             return;
         }
         SendCarriers(world, city, other);
+        // Soldiers are the answer now, and nobody talks.
+        if (Raids.Of(world, city, other) != null)
+        {
+            return;
+        }
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
-            && Messages.Next(world, city, other, relation) is { } journey && Envoys.Send(world, city, journey))
+            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey && Envoys.Send(world, city, journey))
         {
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
+            }
+            if (journey.Purpose == Purpose.Propose)
+            {
+                Proposals.Remember(world, city, other);
             }
             Relations.Change(world, city, other, known => known with
             {
@@ -100,7 +123,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         var (own, theirs) = (Ownership.All<Needs>(world, city).Count, Outlook.People(world, city, other));
         var middle = Cell.Of(Ownership.Middle(world, city));
         var near = Outlook.Buildings(world, city, other).Count(item => IsClose(item, middle));
-        var agreements = world.All<Agreement>().Count(item => item.Component is { IsAgreed: true, Owed: 0 } && item.Component.Carrier == city && item.Component.Partner == other);
+        var agreements = world.All<Agreement>().Count(item => item.Component is { IsAgreed: true, Owed: 0 } && item.Component.IsBetween(city, other));
         RelationReason[] facts =
         [
             new(RelationPart.Fear, RelationCause.Larger, 10 * Math.Clamp(((theirs * 100 / own) - 100) / 3, 0, 50)),
@@ -139,7 +162,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             {
                 // They have nothing more to bring. It is nobody's fault.
                 world.Destroy(entity);
-                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), 0, 1, other);
+                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city, 1, other);
             }
             else
             {
@@ -147,7 +170,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
                 if (pause != agreement.Pause)
                 {
                     world.Set(entity, agreement with { Pause = pause });
-                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), 0, 1, other);
+                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), city, 1, other);
                 }
                 // The other city can have goods again, and only somebody who goes there knows it.
                 if (pause == Pause.WeNeedOurs && Market.IsOld(world, city, other) && world.All<Journey>().All(item => item.Component.Subject != entity.Id))

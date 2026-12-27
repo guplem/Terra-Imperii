@@ -27,7 +27,7 @@ public static class SiteWords
         var lacks = Amounts.Empty;
         foreach (var good in GoodKinds.All)
         {
-            var older = world.Ours<Site>().Where(item => item.Entity.Id < site.Id).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
+            var older = world.Ours<Site>().Where(item => SiteOrder.IsBefore(world, item.Entity, site)).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
             var missing = Storage.Room(world, site, good) - Math.Max(0, there[good] - older);
             if (missing > 0)
             {
@@ -35,6 +35,24 @@ public static class SiteWords
             }
         }
         return lacks;
+    }
+
+    /// <summary>The city has more of this good than it leaves for this site, because older sites come first.</summary>
+    public static bool IsBehind(World world, Entity site, Good good, Amounts there, Amounts lacks) =>
+        lacks[good] > Storage.Room(world, site, good) - Math.Max(0, there[good]);
+
+    /// <summary>The goods that somebody carries to this site now, and not more than fits.</summary>
+    public static Amounts Comes(World world, Entity site)
+    {
+        var comes = Amounts.Empty;
+        foreach (var (_, errand) in world.Ours<Errand>())
+        {
+            if (errand.Kind == ErrandKind.Haul && errand.To == site.Id && errand.Good != Good.None)
+            {
+                comes = comes.With(errand.Good, Math.Clamp(Storage.Room(world, site, errand.Good) - comes[errand.Good], 0, errand.Amount));
+            }
+        }
+        return comes;
     }
 
     /// <summary>
@@ -49,15 +67,8 @@ public static class SiteWords
         {
             return ("site-waits", BuildingWords.Price(texts, lacks));
         }
-        var loads = world.Ours<Errand>().Select(item => item.Component).Where(errand => errand.Kind == ErrandKind.Haul && errand.To == site.Id).ToArray();
-        var (comes, isAll) = (Amounts.Empty, true);
-        foreach (var good in GoodKinds.All)
-        {
-            var room = Storage.Room(world, site, good);
-            var load = Math.Min(room, loads.Where(errand => errand.Good == good).Sum(errand => errand.Amount));
-            isAll &= load == room;
-            comes = load > 0 ? comes.With(good, load) : comes;
-        }
+        var comes = Comes(world, site);
+        var isAll = GoodKinds.All.All(good => comes[good] == Storage.Room(world, site, good));
         return comes.Total == 0 ? ("site-soon", BuildingWords.StillNeeds(world, texts, site))
             : (isAll ? "site-comes" : "site-part", BuildingWords.Price(texts, comes));
     }

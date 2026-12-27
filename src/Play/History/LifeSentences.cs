@@ -64,7 +64,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
 
     public (string Text, Level Level) Work()
     {
-        var places = world.Ours<Building>().Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).ToArray();
+        var places = world.Ours<Building>().Where(item => Sim.Money.Shops.Jobs(world, item.Entity) > 0 && Storage.IsReady(world, item.Entity)).ToArray();
         var open = places.Sum(item => EffortWords.OpenJobs(world, item.Entity));
         var text = $"{texts["life.workers", past.Now.Workers]}, {texts["life.free", past.Now.Free]}. {(past.Now.Idle == 0 ? texts["idle.none"] : texts["life.idle", past.Now.Idle])}. {texts[open == 0 ? "life.no-places" : "life.places", open]}";
         return (text, places.Any(item => EffortWords.LacksPeople(world, item.Entity)) ? Level.Low : Level.Good);
@@ -82,6 +82,21 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
             text += $". {texts[$"life.mood.{word}", texts[new MoodReason(cause, 0).Key]]}";
         }
         return (text, _state.Face);
+    }
+
+    /// <summary>The days of food, and how many more or fewer. Two numbers that look the same are the same for the player.</summary>
+    public ChartHead FoodHead()
+    {
+        var change = past.Change(now => now.FoodDays);
+        var (now, before) = (CityWords.Days(texts, past.Now.FoodDays), CityWords.Days(texts, past.First.FoodDays));
+        return new(now, now == before ? 0 : change, CityWords.Days(texts, Math.Max(10, Math.Abs(change))), _state.Food);
+    }
+
+    /// <summary>The mood is a word and no number, so its change has no number either.</summary>
+    public ChartHead MoodHead()
+    {
+        var change = past.Change(now => now.Mood);
+        return new(MoodWords.Name(texts, past.Now.Mood), Math.Abs(change) < SmallMood ? 0 : change, "", _state.Face);
     }
 
     /// <summary>The points that a cause gives to the mood of the city, in tenths.</summary>
@@ -106,7 +121,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         {
             return null;
         }
-        var farms = world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Farm && Storage.IsReady(world, item.Entity)).ToArray();
+        var farms = world.Ours<Building>().Where(item => item.Component.Role == Role.Farm && Storage.IsReady(world, item.Entity)).ToArray();
         return farms.Length == 0 ? "no-farm"
             : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) ? "no-farmers"
             : IsMost(goods => goods.Given) ? "given"

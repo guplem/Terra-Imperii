@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Achievements;
 using Terra.Game.Audio;
 using Terra.Game.Benchmark;
@@ -19,6 +20,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     private static (long Tick, ulong Hash) _remembered;
+    private static int _openings;
 
     private async Task<bool> DoSave(string[] words)
     {
@@ -26,6 +28,7 @@ internal sealed partial class Robot
         {
             case "remember":
                 _remembered = (play.World.Now, play.Clock.Whole.StateHash());
+                _openings = MusicPlayer.Openings;
                 return true;
             case "disk":
                 Disk(words[1] == "full");
@@ -78,11 +81,19 @@ internal sealed partial class Robot
         "players" => (play.Party?.Players.Count ?? 0) == number,
         "cities" => Of<StoneButton>().Count(button => button.Key == "together.join-row" && !button.Disabled) >= number,
         "waiting-for" => (play.Party?.WaitingFor.Count ?? 0) == number,
+        "passages" => Passage.Count == number,
+        "curtains" => Passage.Curtains == number,
         "skipped" => Session.Folder.HidesNewer == (number > 0),
         "key-of" => play.Texts.KeyOf(KeyActions.Named(key.Split('=')[0])!) == key.Split('=')[1],
         "letters" => Letters.Choice.ToString() == key,
         "loud" => SoundSwitch.Loudness.Music == number,
+        "music" => (MusicPlayer.Piece ?? "none").Contains(key, StringComparison.Ordinal),
+
+        // The music goes on since `remember`. Its piece can be over on a slow computer.
+        "same-music" => MusicPlayer.Openings == _openings,
+        "lowered" => AudioBuses.IsMusicLowered == (number > 0),
         "quality" => Picture.Choice.Shown.ToString() == key,
+        "screen" => Picture.Choice.IsFullScreen == (key == "full"),
         "limit" => Engine.MaxFps == number,
         "trip" => Of<TripRun>().Any() == (number > 0),
         "trip-end" => Of<TripRun>().Any(trip => trip.IsEnding),
@@ -95,15 +106,18 @@ internal sealed partial class Robot
         // `says:achievements.exported`: these words are on the screen, up to their first value.
         "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
         "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
+        "played" => GetParent<GameView>().IsPlayed == (number > 0),
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,
         "drawn" => Of<LandMap>().Any(map => map.Drawn == key),
         "chosen" => Of<LandCard>().Any(card => card.IsChosen && card.Place == key),
         "place" => NewGame.Maps.FirstOrDefault(IsHere) == (key == "none" ? null : key),
         // `land:4711`: this new land, and not only its number.
-        "land" => GameChoices.Of(play.World) is { Place: "", Number: var chosen } && $"{chosen}" == key && play.World.All<SimLand>()[0].Component.ToString() == NewGame.Create(GameChoices.Land(chosen), []).All<SimLand>()[0].Component.ToString(),
+        "land" => GameChoices.Of(play.World) is { Place: "", Number: var chosen } && $"{chosen}" == key && play.World.All<SimLand>()[0].Component.ToString() == NewGame.Create(GameChoices.Land(chosen) with { Scale = GameChoices.Of(play.World)!.Scale }, []).All<SimLand>()[0].Component.ToString(),
         "number" => MapNumber == key,
         "other-number" => MapNumber.Length > 0 && MapNumber != key,
-        "others" => (play.World.All<City>() is [var (city, _), ..] ? $"{Culture.Of(play.World, city.Id)}" : "none") == key,
+        "others" => (play.World.All<City>() is { Count: > 0 } cities ? string.Join(',', cities.Select(item => Culture.Of(play.World, item.Entity.Id))) : "none") == key,
+        "scale" => $"{GameChoices.Of(play.World)?.Scale}" == key,
+        "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
         "option" => Of<SetupRow>().Any(row => row.Shows(key)),
         "civilization" => Culture.Of(play.World).ToString() == key,
         "opened" => WebLink.Last == key,

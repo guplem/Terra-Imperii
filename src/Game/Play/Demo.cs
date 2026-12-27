@@ -1,6 +1,8 @@
 using System.Globalization;
+using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Sim;
 using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
@@ -8,7 +10,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -19,12 +23,18 @@ namespace Terra.Game.Play;
 
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
+/// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
+/// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
+/// `--scene=carts` adds a stable and heaps far away for its animals,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
-/// `--neighbors=60` makes the other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
-/// `--bring=Quarry` puts three people there.
+/// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
+/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
+/// `--coins=yes` gives the city its chest, so its first market begins the pay.
+/// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
+/// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
-internal static class Demo
+internal static partial class Demo
 {
     private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
     [
@@ -33,11 +43,27 @@ internal static class Demo
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
+    // All that mud and straw can make, around the first huts.
+    private static readonly (BuildingType Type, int East, int South, int Turn)[] First =
+    [
+        (BuildingType.DugWell, 4, 2, 0), (BuildingType.Shrine, -4, -12, 0), (BuildingType.ToolBench, 12, 8, 0), (BuildingType.Hut, -2, 14, 2),
+        (BuildingType.GatherersCamp, 14, -8, 0), (BuildingType.ChoppingPlace, -14, 8, 1), (BuildingType.Hut, 6, 16, 2),
+        (BuildingType.Oven, -14, -4, 0), (BuildingType.Potter, 4, -10, 0), (BuildingType.ClayPit, 0, 0, 0),
+    ];
+
+    // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
+    private static readonly Amounts Saved = Amounts.Of(
+        (Good.Wood, 40), (Good.Straw, 30), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
+
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
 
     public static void Prepare(SimWorld world)
     {
+        if (Arguments.Value("coins") is not null)
+        {
+            Terra.Sim.Money.CoinRules.Allow(world);
+        }
         if (Arguments.Value("almost") is { } branch)
         {
             foreach (var kind in AchievementKinds.Of(Enum.Parse<Branch>(branch)).Skip(1))
@@ -46,37 +72,75 @@ internal static class Demo
             }
         }
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
-        GrowNeighbor(world, (int)Number("neighbors"));
-        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"));
+        GrowNeighbors(world, (int)Number("neighbors"));
+        Raid(world, (int)Number("raid"));
+        Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 
-    /// <summary>Gives the other city this number of people and the buildings for them. Without a neighbor it does nothing.</summary>
-    public static void GrowNeighbor(SimWorld world, int people)
+    /// <summary>Gives each other city this number of people and the buildings for them.</summary>
+    public static void GrowNeighbors(SimWorld world, int people)
     {
-        var neighbor = world.All<City>().Select(item => item.Entity.Id).FirstOrDefault();
-        if (people > 0 && neighbor != 0)
+        foreach (var city in people > 0 ? Ownership.Cities(world).Skip(1) : [])
         {
-            AddPeople(world, people, neighbor);
-            AddTown(world, neighbor);
+            AddPeople(world, people, city);
+            AddTown(world, city);
         }
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"village", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "village", "hamlet", "carts", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
-    public static void Prepare(SimWorld world, string? scene, int people, double seconds)
+    /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
+    public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
         var rules = world.Copy(GameRules.Systems());
-        if (scene is "village" or "town")
+        if (scene == "first")
         {
+            Order(rules, First);
+            if (Arguments.Value("also") is { } later)
+            {
+                Order(rules, later.Split(',').Select((type, i) => (Enum.Parse<BuildingType>(type), -12 + (12 * i), 24, 0)));
+            }
+            Finish(rules);
+            foreach (var (hearth, building) in rules.Ours<Building>().Where(item => Terra.Sim.Work.WorkFire.IsNeeded(item.Component.Kind)))
+            {
+                // Their fires burn in the first minute.
+                rules.Set(hearth, new Stock(building.Kind.In.Times(4).With(Good.Wood, 3)));
+            }
+        }
+        if (scene is "village" or "hamlet" or "town" or "carts")
+        {
+            rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
         }
+        if (scene is "hamlet" or "carts")
+        {
+            Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
+            Finish(rules);
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Role == Role.Store))
+            {
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 80), (Good.Stone, 60), (Good.Grain, 30), (Good.Bread, 30), (Good.StoneAxe, 3), (Good.StonePick, 2), (Good.WoodFieldTools, 3))));
+            }
+            foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Type == BuildingType.ToolBench))
+            {
+                rules.Set(building, new Stock(Amounts.Of((Good.Wood, 3), (Good.Stone, 2), (Good.StoneAxe, 1), (Good.StonePick, 1), (Good.WoodSpade, 1), (Good.WoodFieldTools, 1), (Good.StoneFieldTools, 1))));
+            }
+        }
+        if (scene == "carts")
+        {
+            DemoCarts.Order(rules, LeanOf(0));
+            Finish(rules);
+            DemoCarts.Fill(rules);
+        }
         if (scene == "town")
         {
+            // A town of this size learned its large buildings long ago.
+            BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
+            KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
@@ -84,21 +148,52 @@ internal static class Demo
                 Order(rules, [(type, (i % 7 * 11) - 34, (i / 7 * 13) - 30, i % 4)]);
                 rules.Tick();
             }
+            // The last one, so all others keep their place in the pictures.
+            Order(rules, [(BuildingType.School, 34, 14, 0)]);
+            if (Arguments.Value("also") is { } more)
+            {
+                Order(rules, [(Enum.Parse<BuildingType>(more), -12, 8, 0)]);
+            }
             Finish(rules);
         }
         if (scene == "crossing")
         {
             DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
         }
+        DemoHunt.Prepare(rules, () => Finish(rules));
+        if (Arguments.Value("knows") is { } pieces)
+        {
+            KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
+        }
+        foreach (var (market, building) in rules.Ours<Building>().Where(item => Terra.Sim.Money.Shops.Sells(rules, item.Entity)))
+        {
+            // The tables of the scene are full, so the pay begins with the first seller.
+            rules.Set(market, new Stock(Amounts.Of((Good.Bread, building.Kind.Counter))));
+        }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();
         }
+        Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
         world.Become(rules.Copy([]));
+    }
+
+    // The one with the longest story dies last, so a robot finds that grave first.
+    private static void Bury(SimWorld world, int deaths)
+    {
+        foreach (var person in world.Ours<Needs>().Select(item => item.Entity).OrderBy(person => world.Get<Citizen>(person).Born).Take(deaths)
+            .OrderBy(person => Sim.Lives.Life.Of(world, person).Lines.Count).ToList())
+        {
+            Deaths.Die(world, person, DeathCause.Cold);
+        }
+        while (world.All<Sim.Lives.Grave>().Any(item => item.Component.Laid == 0))
+        {
+            world.Tick();
+        }
     }
 
     // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
@@ -112,8 +207,16 @@ internal static class Demo
         }
     }
 
+    // `--slant=30` turns each building of the scene by so many degrees, and `--slant=mixed` gives each one its own angle.
+    private static int LeanOf(int number) => Arguments.Value("slant") switch
+    {
+        null => 0,
+        "mixed" => new[] { 10, 30, 45, 77, 62, 21 }[((number % 6) + 6) % 6],
+        var degrees => int.Parse(degrees, CultureInfo.InvariantCulture),
+    };
+
     /// <summary>The nearest place to a wish where the building fits.</summary>
-    public static Draft? Near(SimWorld world, BuildingType type, int east, int south, int turn, int farthest = 60)
+    public static Draft? Near(SimWorld world, BuildingType type, int east, int south, int turn, int farthest = 60, int lean = 0)
     {
         var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
         for (var ring = 0; ring <= farthest; ring++)
@@ -121,7 +224,7 @@ internal static class Demo
             for (var i = 0; i < Math.Max(1, ring * 8); i++)
             {
                 var (c, r) = OnRing(ring, i);
-                var draft = Draft.At(world, type, new Cell(start.C + east + c, start.R + south + r).Center, turn);
+                var draft = Draft.At(world, type, new Cell(start.C + east + c, start.R + south + r).Center, turn, lean);
                 if (draft.Fits)
                 {
                     return draft;
@@ -141,7 +244,7 @@ internal static class Demo
     {
         foreach (var (type, east, south, turn) in wishes)
         {
-            var draft = type == BuildingType.Quarry ? Quarry(world) : Near(world, type, east, south, turn);
+            var draft = DigGround.Needs(world, type) ? OnMaterial(world, type) : Near(world, type, east, south, turn, lean: LeanOf(east + (3 * south)));
             if (draft is null)
             {
                 Godot.GD.PushWarning($"The scene has no place for {type} near {east}, {south}.");
@@ -152,10 +255,10 @@ internal static class Demo
         }
     }
 
-    // The stone is far from the first village, so a wish near the village would find no place.
-    private static Draft? Quarry(SimWorld world)
+    // The stone and the clay are far from the first village, so a wish near the village would find no place.
+    private static Draft? OnMaterial(SimWorld world, BuildingType type)
     {
-        var ground = new QuarryGround(world);
+        var ground = new DigGround(world, type);
         ground.Look(world.All<SimLand>()[0].Component.Start).Wait();
         return ground.Nearest is { } place ? Draft.At(world, place.Type, place.Middle, place.Turn) : null;
     }
@@ -180,6 +283,7 @@ internal static class Demo
             world.Set(person, Hands.Empty);
             world.Set(person, Skills.None);
             world.Set(person, Needs.Fresh);
+            world.Set(person, Sim.Lives.Life.Of(world, model));
             if (city != Ownership.FirstCity)
             {
                 world.Set(person, new Owner(city));
@@ -195,7 +299,7 @@ internal static class Demo
         for (var i = 0; i < 16; i++)
         {
             var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => BuildingType.Well, _ => BuildingType.Hut };
-            if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4) is { } draft)
+            if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4, lean: LeanOf(i)) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);
                 rules.Tick();

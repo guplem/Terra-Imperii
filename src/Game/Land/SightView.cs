@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Play.Sight;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -66,7 +67,7 @@ internal sealed partial class SightView(SimWorld world, Func<double> ticks) : No
             _look = look;
             // The screen changes its world in each tick, so the thread gets a copy.
             var copy = world.Copy([]);
-            _work = Task.Run(() => _picture!.Follow(copy));
+            _work = Closing.Work(() => _picture!.Follow(copy));
         }
         RenderingServer.GlobalShaderParameterSet(Change, (float)Mathf.Clamp((ticks() - _since) / SightSystem.Round, 0, 1));
     }

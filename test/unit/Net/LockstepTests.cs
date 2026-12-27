@@ -14,6 +14,7 @@ using Xunit;
 
 namespace Terra.Net.Tests;
 
+[Collection("Lockstep")]
 public sealed class LockstepTests
 {
     // The orders of a busy player. Many of them are wrong, as from a person who tries things.
@@ -78,7 +79,7 @@ public sealed class LockstepTests
     [Fact]
     public void Each_computer_has_the_same_view_of_each_city()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Rome, Vision = new(IsMapKnown: false, HasFog: true) }, []);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: false, HasFog: true) }, []);
         using var table = new Table(world);
         table.Run(5);
         var guest = table.Sit();
@@ -170,9 +171,7 @@ public sealed class LockstepTests
         var party = (Guest)guest.Party;
         guest.Break = world => world.Set(world.Create(), new Position(1, 1));
         Difference? proof = null;
-
-        // The guest keeps its own copy for six seconds. A busy test computer needs a part of them for the save.
-        table.Until(() => (proof ??= party.TakeDifference()) is not null, rest: 10);
+        table.Until(() => (proof ??= party.TakeDifference()) is not null);
         Assert.NotEqual(proof!.Mine, proof.Host);
         Assert.All((byte[][])[proof.Mine, proof.Host], file => Assert.Equal(proof.Tick, Sim.Saves.SaveFile.Read(file, []).Now));
         table.Run(5);

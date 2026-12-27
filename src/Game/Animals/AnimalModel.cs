@@ -42,7 +42,10 @@ internal sealed class AnimalModel
         using var clips = JsonDocument.Parse(facts["clips"].AsString());
         foreach (var act in Enum.GetValues<Act>())
         {
-            var fact = clips.RootElement.GetProperty(act.ToString());
+            if (!clips.RootElement.TryGetProperty(act.ToString(), out var fact))
+            {
+                continue; // a dog does not eat grass, and a deer does not bark
+            }
             var animation = player.GetAnimation(act.ToString());
             var count = BoneFrames.CountOf(animation);
             var clip = new AnimalClip((float)animation.Length, fact.GetProperty("loop").GetBoolean(), fact.GetProperty("stride").GetSingle(), count, new Quaternion[count * bones.Length], new Vector3[count]);
@@ -72,6 +75,8 @@ internal sealed class AnimalModel
     public int Bone(string name) => Array.IndexOf(_names, name) is var bone and >= 0 ? bone : throw new InvalidDataException($"The {Name} has no bone {name}. Run `bun run animals`.");
 
     public AnimalClip Clip(Act act) => _clips[act];
+
+    public bool Has(Act act) => _clips.ContainsKey(act);
 
     /// <summary>The length of an act, for its <see cref="Habit"/>.</summary>
     public Turn TurnOf(Act act) => new(_clips[act].Seconds, _clips[act].Stride);

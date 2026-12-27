@@ -13,11 +13,11 @@ public sealed class KeyTextTests
     public void A_text_shows_the_key_that_the_player_chose()
     {
         var texts = Texts.Load("en");
-        Assert.Contains("(B, then E)", texts["goal.Well"], StringComparison.Ordinal);
+        Assert.Contains("(B, Tab, then E)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
         Assert.Contains("Press Space", texts["saves.paused"], StringComparison.Ordinal);
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J").With(KeyActions.Of(BuildingType.Well)!, "Kp7").With(KeyActions.Pause, "Semicolon");
         texts.Printed = key => key == "Semicolon" ? "ñ" : key;
-        Assert.Contains("(J, then Pad 7)", texts["goal.Well"], StringComparison.Ordinal);
+        Assert.Contains("(J, Tab, then Pad 7)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
         Assert.Contains("Press ñ", texts["saves.paused"], StringComparison.Ordinal);
     }
 
@@ -28,9 +28,9 @@ public sealed class KeyTextTests
         texts.Printed = key => key == "K" ? "k!" : key;
         var egypt = texts.In(Civilization.Egypt);
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J");
-        Assert.Contains("(J, then E)", egypt["goal.Well"], StringComparison.Ordinal);
+        Assert.Contains("(J, Tab, then E)", egypt["goal.Well", 1, 0, egypt.PathTo(BuildingType.Well)], StringComparison.Ordinal);
         egypt.Chosen = KeyChoice.Default.With(KeyActions.Build, "K");
-        Assert.Contains("(k!, then E)", texts["goal.Well"], StringComparison.Ordinal);
+        Assert.Contains("(k!, Tab, then E)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class KeyTextTests
         var texts = Texts.Load("es");
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "Apostrophe");
         texts.Printed = key => key == "Apostrophe" ? "{" : key;
-        Assert.Contains("ten 5 casas ({ y luego Q). Ahora hay 2.", texts["goal.Homes", 5, 2], StringComparison.Ordinal);
+        Assert.Contains("ten 5 casas ({ y luego Q). Ahora hay 2.", texts["goal.Homes", 5, 2, texts.PathTo(BuildingType.Hut)], StringComparison.Ordinal);
     }
 
     [Fact]

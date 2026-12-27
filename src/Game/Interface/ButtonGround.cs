@@ -19,6 +19,9 @@ internal enum ButtonKind
 
     /// <summary>One line of a list. It looks quiet too, but its words begin at the left and have the color of a text.</summary>
     Row,
+
+    /// <summary>One step of a strip. The strip has the line, and only the chosen step has a ground.</summary>
+    Step,
 }
 
 /// <summary>
@@ -81,6 +84,9 @@ internal sealed partial class ButtonGround : Control
             case ButtonKind.Plain or ButtonKind.Danger:
                 DrawPlain(at, isDown);
                 break;
+            case ButtonKind.Step when IsActive:
+                DrawPlain(at, isDown);
+                break;
             default:
                 DrawQuiet(at, isDown);
                 break;
@@ -89,7 +95,7 @@ internal sealed partial class ButtonGround : Control
         {
             // The player used a key, so the ring shows where the keyboard is. After the mouse, the engine hides it.
             // Around a plate, the ring has a gap. A row of a list has its ring inside, because the list cuts the outside.
-            var gap = _kind is ButtonKind.Quiet or ButtonKind.Row ? 0 : 3;
+            var gap = _kind is ButtonKind.Quiet or ButtonKind.Row or ButtonKind.Step ? 0 : 3;
             var ring = Style.Box(Colors.Transparent, Style.BronzeDark, _radius + gap, 2);
             ring.DrawCenter = false;
             DrawStyleBox(ring, at.Grow(gap));

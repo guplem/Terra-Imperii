@@ -34,7 +34,7 @@ def build(m):
     _roof(m.roof)
     for x, w, tone in ((0, 1.75, p.RED[0]), (SIDE, 1.25, p.BLUE_GREEN), (-SIDE, 1.25, p.BLUE_GREEN)):
         walls.curtain(m.interior, x, CY - HY + T + 0.07, F, w + 0.24, 2.0, tone)
-    _throne(m.interior, m.flame)
+    _throne(m.interior)
     _side_rooms(m.interior)
     m.marker("Door", 0, FRONT - 2.1, 0)
     m.work((0.0, CY - 1.0, F, 180), (SIDE - 0.55, CY - 0.45, F, 180), (2.35, CY - HY - 0.85, F, 0))
@@ -82,7 +82,7 @@ def _court(b):
     goods.vase(b, -1.75, CY - HY - 0.95, F + 0.02, 0.3)
 
 
-def _throne(i, flame):
+def _throne(i):
     y = CY + HY - T
     home.bench(i, 0.0, y - 0.57, F + 0.01, 2.9, 1.05, 0.42)
     with i.placed(0, y - 1.095, F + 0.01):
@@ -94,7 +94,7 @@ def _throne(i, flame):
     x, v = -1.55, CY - 0.75
     i.lathe(x, v, F + 0.01, [(0.2, 0), (0.13, 0.12), (0.34, 0.34), (0.37, 0.42)], p.CLAY[1], sides=10, top=False)
     i.lathe(x, v, F + 0.35, [(0.34, 0), (0.1, 0.06)], p.CHARCOAL, sides=9)
-    goods.flames(flame, x, v, F + 0.39, 0.13)
+    goods.flames(i, x, v, F + 0.39, 0.13)
     goods.vase(i, 1.45, CY - 0.55, F + 0.01, 0.36)
     goods.bowl(i, 1.75, CY - 0.2, F + 0.01, 0.26, fill=p.CHOCOLATE)
     # The fan of feathers on its long handle leans in the corner.

@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 331,
   "city": { "name": "Beside the Nile, on the way from Canopus to Alexandria", "at": [29.97, 31.225] },
-  "quarry": { "name": "The limestone of Mex", "at": [29.86, 31.12] },
+  "famous": [{ "name": "The limestone of Mex", "material": "stone", "at": [29.86, 31.12] }],
   "stretch": [
     [0, 2.4],
     [3, 3.2],

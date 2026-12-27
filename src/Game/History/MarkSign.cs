@@ -23,7 +23,7 @@ internal sealed partial class MarkSign : Control
     }
 
     /// <summary>The color of the time of a trouble.</summary>
-    public static Color ColorOf(MarkKind kind) => kind switch { MarkKind.Hunger => Style.Bad, MarkKind.HardWinter => Style.Neighbor, _ => Style.SoftInk };
+    public static Color ColorOf(MarkKind kind) => kind switch { MarkKind.Hunger => Style.Bad, MarkKind.HardWinter => Style.Frost, _ => Style.SoftInk };
 
     public static void DrawOn(CanvasItem on, MarkKind kind, Vector2 at)
     {

@@ -15,6 +15,9 @@ internal sealed class LandWatch
 
     private readonly KnownBorders _borders = new();
 
+    /// <summary>It is a cache, so the whole mind of the cities shares this one.</summary>
+    public KnownBorders Borders => _borders;
+
     public void Look(World world, int city, int other, bool isNewDay)
     {
         // The old claims first: one of them can move to a new building, and then that building is no second wrong.
@@ -30,7 +33,7 @@ internal sealed class LandWatch
                 var place = building.Building;
                 world.Set(world.Create(), new Grievance(
                     city, other, GrievanceCause.Building, Grievances.ZoneOf(world, city, place.Middle), building.Id, place.Middle,
-                    Grievances.Weight(place.Type), Talks.None, world.Now));
+                    Grievances.Weight(place.Role), Talks.None, world.Now));
             }
         }
     }
@@ -49,7 +52,7 @@ internal sealed class LandWatch
                 Relations.Remember(world, wrong.Victim, wrong.Offender, RelationPart.Trust, RelationCause.BrokenPromise, -20, 60);
                 world.Set(entity, wrong with { Talks = Talks.Refused, Since = world.Now - (2 * Day) });
             }
-            else if (isNewDay && wrong.Talks != Talks.Settled && wrong.Points < Grievances.Weight(building.Building.Type) + 20)
+            else if (isNewDay && wrong.Talks != Talks.Settled && wrong.Points < Grievances.Weight(building.Building.Role) + 20)
             {
                 world.Set(entity, wrong with { Points = wrong.Points + 1 });
             }

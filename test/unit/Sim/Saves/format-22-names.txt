@@ -41,6 +41,7 @@ record Terra.Sim.Actions.Act
   Target Number
 enum Terra.Sim.Actions.Deed
   Bake
+  Browse
   Build
   Chop
   Demolish
@@ -57,13 +58,17 @@ enum Terra.Sim.Actions.Deed
   Herd
   Kindle
   Learn
+  Play
+  Pray
   Put
+  Rest
   Shear
   Sleep
   Sow
   Stride
   Strike
   Take
+  Talk
   Teach
   Train
   Wait
@@ -231,6 +236,7 @@ enum Terra.Sim.Core.Refusal
   OutOfBreath
   OutsideTheMap
   SomethingInTheWay
+  TooCold
   TooFar
   TooFarFromTheFarm
   TooLarge
@@ -676,9 +682,11 @@ enum Terra.Sim.Moods.MoodCause
   Ill
   LongWalk
   Market
+  MarketFar
   NoWork
   Porridge
   Temple
+  TempleFar
   Thirsty
   Tired
   WarmHome
@@ -757,6 +765,9 @@ record Terra.Sim.Orders.EndAgreement
   Agreement Number
 record Terra.Sim.Orders.EndDuty
   Person Number
+record Terra.Sim.Orders.GoOut
+  Building Number
+  Person Number
 record Terra.Sim.Orders.LeaveJob
   Person Number
 record Terra.Sim.Orders.PendingOrder
@@ -811,6 +822,30 @@ record Terra.Sim.Orders.Study
   Piece Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Orders.TakeControl
   Person Number
+record Terra.Sim.Pastimes.Joy
+  At Number
+  Cause Name Terra.Sim.Moods.MoodCause
+  Metres Number
+record Terra.Sim.Pastimes.JoyList
+  _items List Thing Terra.Sim.Pastimes.Joy
+record Terra.Sim.Pastimes.Joys
+  Visits Thing Terra.Sim.Pastimes.JoyList
+record Terra.Sim.Pastimes.Pastime
+  At Name Terra.Sim.Buildings.BuildingType
+  Cause Name Terra.Sim.Moods.MoodCause
+  Deed Name Terra.Sim.Actions.Deed
+  FarCause Name Terra.Sim.Moods.MoodCause
+  Hosts Number
+  Joy Number
+  Places Number
+  Weight Number
+record Terra.Sim.Pastimes.Visit
+  At Number
+  ByOrder Number
+  Deed Name Terra.Sim.Actions.Deed
+  Number Number
+  Rounds Number
+  Spot Thing Terra.Sim.Core.Position
 record Terra.Sim.Paths.Detour
   Goal Thing Terra.Sim.Terrain.Cell
   Since Number

@@ -8,6 +8,9 @@ namespace Terra.Game.Buildings;
 /// </summary>
 internal static class HomePlaces
 {
+    /// <summary>From the floor to the top of a stool, in metres. The motion of sitting is made for a grown person on it.</summary>
+    public const float StoolHeight = 0.42f;
+
     public const int InOneBed = 2;
     private const float BedHalf = 0.25f;
 

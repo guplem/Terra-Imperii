@@ -190,7 +190,7 @@ def _rooms(i):
         i.box(x, y - 0.95, F, 0.45, 0.45, 0.5, c.WOOD, bevel=0.02)
         furniture.rug(i, x - side * 1.6, y, F, 0.95, 1.5, color=c.DARK_RED, inner=c.OCHRE)
     # The kitchen, on the left.
-    i.box(-6.2, 2.4, F, 0.8, 2.4, 0.8, c.BRICK[1], bevel=0.03)
+    i.box(-6.2, 2.4, F, 0.8, 2.4, 0.8, c.BRICK[1], bevel=0.0)
     i.box(-6.2, 2.4, F + 0.8, 0.88, 2.5, 0.08, c.STONE, bevel=0.03)
     furniture.fire(i, -6.2, 2.9, F + 0.88, 0.45)
     props.pot(i, -6.2, 2.1, F + 0.88, 0.34, c.BRONZE)

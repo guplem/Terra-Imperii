@@ -58,7 +58,7 @@ public sealed class MannerTests
             var scale = LookParts.HeightOf(figure, age) / Person.ModelHeight;
             foreach (var manner in Enumerable.Range(1, 60).Select(id => Manners.Of(figure, id)).Distinct())
             {
-                foreach (var walk in new[] { "Walk", "WalkTool", "CarryShoulder", "CarryArms" })
+                foreach (var walk in new[] { "Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull" })
                 {
                     Assert.InRange(Steps(pace, walk), 1.5f, onGrass);
                     Assert.InRange(Steps(pace * Road, walk), 1.5f, walk[0] == 'W' ? onRoad : onRoad + 0.3f); // with a light load

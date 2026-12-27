@@ -36,12 +36,13 @@ public enum KeyTime
     FirstPage = 32,
     SecondPage = 64,
     ThirdPage = 128,
+    FourthPage = 256,
 
     /// <summary>The player is one of the people.</summary>
-    Body = 256,
+    Body = 512,
 
     City = People | Site | Demolition | House,
-    Pages = FirstPage | SecondPage | ThirdPage,
+    Pages = FirstPage | SecondPage | ThirdPage | FourthPage,
 
     /// <summary>All moments with the camera of the city.</summary>
     Above = City | Placing | Pages,

@@ -45,11 +45,11 @@ public sealed class DemolitionTests
         var farm = town.Farm(30, 30, 10);
         for (var i = 0; i < 2; i++)
         {
-            Storage.Change(town.World, farm, Good.Tool, 1);
+            Storage.Change(town.World, farm, Good.StoneFieldTools, 1);
         }
         town.Until(() => town.World.All<Hands>().Any(item => item.Component.HasTool), 600);
         town.Order(new Demolish(farm.Id));
-        town.Until(() => town.Stored(store, Good.Tool) == 2 && !town.World.Has<Building>(farm), 3_000);
+        town.Until(() => town.Stored(store, Good.StoneFieldTools) == 2 && !town.World.Has<Building>(farm), 3_000);
         Assert.Empty(town.World.All<Job>());
         Assert.Empty(town.World.All<Terra.Sim.Farming.Plot>());
     }

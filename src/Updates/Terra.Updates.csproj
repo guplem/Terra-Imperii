@@ -2,5 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Terra.Updates</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
+    <!-- The code that .NET writes for the calls to Windows needs it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 </Project>

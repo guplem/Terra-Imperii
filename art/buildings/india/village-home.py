@@ -21,7 +21,7 @@ def build(m):
     _court(b, m.interior)
     for hut in HUTS:
         hut.roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", 0.1, FRONT - 1.0, 0)
     m.work((3.4, -1.15, F, 125), (-0.75, -0.65, 0.02, 180), (-1.0, 3.0, F, 180))
     m.beds((-2.1, 3.35, F + 0.37), (-3.95, -2.55, F + 0.37))
@@ -59,7 +59,7 @@ def _court(b, i):
     plants.zebu(i, 0.9, -2.35, 0.02, 160, 0.72, lies=True)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # The room for sleep and for guests at the back.
     goods.cot(i, -2.1, 3.35, F, cover=p.BLUE)
     goods.chest(i, -0.55, 4.25, F, 0.85)
@@ -68,7 +68,7 @@ def _rooms(i, flame):
         goods.bowl(i, x, 3.75, F + 0.012, 0.24, fill=fill, foot=0.14)
     goods.shelf(i, 2.4, 3.35, F, 1.3, 1.1, 0.34, 2, lambda q, x, y, z, n: goods.pot(q, x, y, z, 0.3, p.CLAY if n % 2 else p.BLACK, sides=6), 0.36, turn=-90)
     # The kitchen on the right, with the rice of the year.
-    goods.stove(i, flame, 4.25, -0.6, F, turn=-90)
+    goods.stove(i, 4.25, -0.6, F, turn=-90)
     goods.store_jar(i, 4.44, -2.98, F, 0.95)
     goods.store_jar(i, 3.6, -3.06, F, 0.8, lid=False, fill=p.RICE)
     goods.sack(i, 4.58, -2.05, F, 0.6, fill=p.GRAIN)

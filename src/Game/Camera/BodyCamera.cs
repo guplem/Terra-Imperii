@@ -28,6 +28,8 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     private const float WorkShoulder = 1.5f;
     private const float WorkTurn = 0.5f;
     private const float WorkBehind = 2.5f;
+    private const float KneeDrop = 0.5f;
+    private const float SecondsToKnee = 0.6f;
     private const float KickSeconds = 0.22f;
     private const float KickTurn = 0.011f;
 
@@ -40,6 +42,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     private float _flight;
     private float _work;
     private float _kick;
+    private float _down;
     private bool _isLeaving;
     private float? _goal;
     private float _goalTilt;
@@ -53,6 +56,9 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
 
     /// <summary>At the eyes of the body.</summary>
     public bool IsFirstPerson { get; set; }
+
+    /// <summary>The body is on one knee, so its eyes are lower.</summary>
+    public bool IsDown { get; set; }
 
     /// <summary>The camera is at the eyes now, so the head of the body would be in the way.</summary>
     public bool IsAtEyes => IsFirstPerson && _arm.Distance < 0.5f && !_isLeaving && _flight > 0.8f;
@@ -72,7 +78,10 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     public float Distance => _arm.Distance;
 
     /// <summary>The place of the eyes of a body.</summary>
-    public static Vector3 EyesOf(Vector3 feet, float tall) => feet + (Vector3.Up * tall * 0.93f);
+    /// <param name="feet">The place of the body.</param>
+    /// <param name="tall">The height of the body.</param>
+    /// <param name="afloat">From 0 for a body that stands to 1 for one that swims, with only the head over the water.</param>
+    public static Vector3 EyesOf(Vector3 feet, float tall, float afloat) => feet + (Vector3.Up * tall * Mathf.Lerp(0.93f, 0.47f, afloat));
 
     public override void _Ready() => AddChild(_camera);
 
@@ -81,7 +90,7 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     {
         (_from, _fromFov) = _camera.Current ? (_camera.GlobalTransform, _camera.Fov) : (city.Eye.GlobalTransform, city.Eye.Fov);
         (_turn, _tilt, _shownTilt) = (city.Pose.X, 0.22f, 0.22f);
-        (_flight, _isLeaving, _work, _over, _goal) = (0, false, 0, 0, null);
+        (_flight, _isLeaving, _work, _over, _goal, _down) = (0, false, 0, 0, null, 0);
         _arm.Restart();
         _camera.GlobalTransform = _from;
         _camera.MakeCurrent();
@@ -113,10 +122,11 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
     /// <summary>Follows the body for one picture.</summary>
     /// <param name="feet">The place of the body.</param>
     /// <param name="tall">The height of the body.</param>
+    /// <param name="afloat">See `EyesOf`.</param>
     /// <param name="isInside">The camera must look into a house from above.</param>
     /// <param name="isWorking">The hands are at work.</param>
     /// <param name="seconds">The time of the picture.</param>
-    public void Follow(Vector3 feet, float tall, bool isInside, bool isWorking, float seconds)
+    public void Follow(Vector3 feet, float tall, float afloat, bool isInside, bool isWorking, float seconds)
     {
         if (!_camera.Current)
         {
@@ -151,8 +161,10 @@ public sealed partial class BodyCamera(StrategyCamera city, Func<Vector3, float,
         _arm.Follow(
             Plainly(basis.X), Plainly(basis.Z), aside, IsFirstPerson ? 0 : behind,
             (way, most) => free(new(way.X, way.Y, way.Z), most), seconds);
+        _down = Mathf.MoveToward(_down, IsDown && IsFirstPerson ? 1 : 0, seconds / SecondsToKnee);
+        var knee = Vector3.Down * (KneeDrop * Mathf.SmoothStep(0, 1, _down));
         var way = new Vector3(_arm.Way.X, _arm.Way.Y, _arm.Way.Z);
-        Blend(new(basis, EyesOf(feet, tall) + (way * _arm.Distance)), 62, share);
+        Blend(new(basis, EyesOf(feet, tall, afloat) + knee + (way * _arm.Distance)), 62, share);
     }
 
     private static Plain Plainly(Vector3 place) => new(place.X, place.Y, place.Z);

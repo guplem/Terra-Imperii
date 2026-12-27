@@ -12,6 +12,10 @@ internal sealed class LandTextures
     private readonly Relief _relief;
     private readonly Vector2[] _flow;
 
+    // They are the same for each land.
+    private static readonly Lazy<ImageTexture> Soft = new(PaintNoise);
+    private static readonly Lazy<ImageTexture> Small = new(PaintRipples);
+
     private readonly LandCharacter _look;
 
     public LandTextures(Relief relief, GroundKinds kinds, LandCharacter look)
@@ -20,8 +24,7 @@ internal sealed class LandTextures
         Ground = PaintGround(kinds);
         Kinds = Picture(Image.Format.Rgba8, Mix(kinds.Bare, kinds.High, kinds.Light, kinds.Gravel), relief.Size);
         (Shape, Flow) = PaintWater();
-        Noise = PaintNoise();
-        Ripples = PaintRipples();
+        (Noise, Ripples) = (Soft.Value, Small.Value);
         FordBed = PaintFords();
     }
 
@@ -167,7 +170,14 @@ internal sealed class LandTextures
     private ImageTexture PaintFords()
     {
         var size = _relief.Size;
-        var bytes = new byte[size * size];
+        var (bytes, clay) = (new byte[size * size], new float[size * size]);
+        var land = _relief.Land;
+        for (var i = 0; i < land.Columns * land.Rows; i++)
+        {
+            var (column, row) = (i % land.Columns, i / land.Columns);
+            clay[((row + Relief.Border) * size) + column + Relief.Border] = land.GroundAt(column * SimLand.CellSize, row * SimLand.CellSize) == Terra.Sim.Terrain.Ground.Clay ? 1 : 0;
+        }
+        Distances.Blur(clay, size, 1);
         foreach (var ford in _relief.Fords)
         {
             var (column, row) = ((int)(ford.Middle.X / Relief.Cell) + Relief.Border, (int)(ford.Middle.Y / Relief.Cell) + Relief.Border);
@@ -180,7 +190,8 @@ internal sealed class LandTextures
                 bytes[(r * size) + c] = Math.Max(bytes[(r * size) + c], (byte)(Mathf.Clamp(share, 0, 1) * 255));
             }
         }
-        return Picture(Image.Format.R8, bytes, size);
+        var red = Bytes(clay);
+        return Picture(Image.Format.Rg8, [.. Enumerable.Range(0, size * size).SelectMany(i => new[] { bytes[i], red[i] })], size);
     }
 
     private static ImageTexture PaintNoise()

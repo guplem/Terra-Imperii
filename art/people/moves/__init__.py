@@ -2,6 +2,6 @@
 
 
 def all_clips():
-    from . import combat, daily, farm, work
+    from . import combat, daily, farm, hunt, water, work
 
-    return [*daily.clips(), *work.clips(), *farm.clips(), *combat.clips()]
+    return [*daily.clips(), *work.clips(), *farm.clips(), *hunt.clips(), *combat.clips(), *water.clips()]

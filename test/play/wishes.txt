@@ -16,3 +16,10 @@ click part:WishClose
 expect part:Wish0:0
 click part:WishOpen
 expect part:Wish0
+
+# News is only a sign with a number. A click opens its list, and the next one closes it.
+until part:News 60
+click part:News
+until part:Notice0 2
+click part:News
+wait 1

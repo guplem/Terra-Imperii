@@ -159,21 +159,21 @@ public sealed class HandworkTests
     }
 
     [Fact]
-    public void A_tool_leaves_no_hand_for_a_log_so_the_key_lays_it_down()
+    public void A_shield_leaves_no_hand_for_a_log_so_the_key_lays_it_down()
     {
         Piles.Drop(_town.World, SmallTown.At(20, 20), Good.Wood, 2);
         var me = _town.Puppet(20, 20);
-        Give(me, Good.None, 0, Good.Tool);
+        Give(me, Good.None, 0, Good.Shield);
         var hand = Look(me);
         Assert.StartsWith("The hands are full", hand.Why, StringComparison.Ordinal);
-        Assert.Equal("Put a tool on the ground", hand.Choices[0].Text);
+        Assert.Equal("Put 1 shield on the ground", hand.Choices[0].Text);
         Assert.True(hand.IsSure);
 
         Press(me);
         Assert.StartsWith("Take 2 logs", Look(me).Choices[0].Text, StringComparison.Ordinal);
-        Give(me, Good.None, 0, Good.Tool);
+        Give(me, Good.None, 0, Good.Shield);
 
-        // On empty ground, nobody wants to lose the tool with the wrong key.
+        // On empty ground, nobody wants to lose the shield with the wrong key.
         Go(me, new(10, 10));
         Assert.False(Look(me).IsSure);
         Assert.Single(Look(me).Choices);
@@ -182,19 +182,19 @@ public sealed class HandworkTests
     [Fact]
     public void At_a_workplace_the_key_takes_the_tool_goes_in_works_and_takes_the_goods()
     {
-        var quarry = _town.Building(BuildingType.Quarry, 20, 20, 0, (Good.Tool, 1));
+        var quarry = _town.Building(BuildingType.Quarry, 20, 20, 0, (Good.StonePick, 1));
         var building = _town.World.Get<Building>(quarry)!;
         var me = _town.Puppet(10, 10);
         Go(me, building.Entrance);
-        Assert.Equal("Take a pick", Look(me).Choices[0].Text);
+        Assert.Equal("Take a stone pick", Look(me).Choices[0].Text);
         Press(me);
-        Assert.Equal("Go in: Break stone", Look(me).Choices[0].Text);
+        Assert.Equal("Go in: Break stone (2.5 times as fast with a stone pick)", Look(me).Choices[0].Text);
         Press(me);
         Assert.True(building.Covers(Cell.Of(_town.World.Get<Position>(me)!)));
-        Assert.Equal("Break stone", Look(me).Choices[0].Text);
+        Assert.Equal("Break stone (2.5 times as fast with a stone pick)", Look(me).Choices[0].Text);
         Press(me);
         Assert.Equal(1, _town.Stored(quarry, Good.Stone));
-        Assert.Contains(Look(me).Choices, choice => choice.Text == "Put a pick back");
+        Assert.Contains(Look(me).Choices, choice => choice.Text == "Put a stone pick back");
     }
 
     [Theory]
@@ -203,7 +203,7 @@ public sealed class HandworkTests
     [InlineData(BuildingType.Bakery, "Bake bread")]
     public void Each_workshop_has_its_work(BuildingType type, string words)
     {
-        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type, Civilization.Rome).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type, Civilization.Rome).Recipe!.In[good]))]);
+        var place = _town.Building(type, 20, 20, 0, [.. BuildingKinds.Of(type, Civilization.Rome).Recipe!.In.Total == 0 ? [] : GoodKinds.All.Select(good => (good, BuildingKinds.Of(type, Civilization.Rome).Recipe!.In[good])), (Good.Wood, 1)]);
         var me = _town.Puppet(10, 10);
         Go(me, _town.World.Get<Building>(place)!.Door);
         Assert.Equal(words, Look(me).Choices[0].Text);
@@ -221,8 +221,8 @@ public sealed class HandworkTests
         Assert.Equal("Bakery: it needs no stone", Look(me).Why);
         Go(me, _town.World.Get<Building>(site)!.Entrance);
         Give(me, Good.None, 0);
-        Assert.Contains("8 logs", Look(me).Why, StringComparison.Ordinal);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8))));
+        Assert.Contains("6 logs and 6 bundles of straw", Look(me).Why, StringComparison.Ordinal);
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 6), (Good.Straw, 6))));
         Assert.Equal("Go in: Build (0%)", Look(me).Choices[0].Text);
         Press(me);
         Assert.Equal("Build (0%)", Look(me).Choices[0].Text);
@@ -238,17 +238,29 @@ public sealed class HandworkTests
         var work = new Handwork(_town.World, English, me.Id);
         Hand Look() => work.Look(_town.World.Get<Position>(me)!, South);
         Assert.Equal("", Look().Tip);
-        var store = _town.Building(BuildingType.Store, 30, 18, 1, (Good.Bread, 60), (Good.Tool, 3));
+        var store = _town.Building(BuildingType.Store, 30, 18, 1, (Good.Bread, 60), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));
         Assert.Equal("There is an axe in the store, 18 m away", Look().Tip);
         Go(me, _town.World.Get<Building>(store)!.Entrance);
-        Assert.Equal("Take an axe", Look().Choices[0].Text);
+        Assert.Equal("Take a stone axe", Look().Choices[0].Text);
         _town.Do(me, Look().Choices[0].Act);
         Go(me, new(20, 20));
-        Assert.Equal("Chop the tree", Look().Choices[0].Text);
+        Assert.Equal("Chop the tree (2.5 times as fast with a stone axe)", Look().Choices[0].Text);
         Assert.Equal("", Look().Tip);
         _town.World.Set(me, Hands.Empty);
         Go(me, _town.World.Get<Building>(store)!.Entrance);
         Assert.Equal("Take 12 loaves", Look().Choices[0].Text);
+    }
+
+    [Fact]
+    public void With_a_stone_or_a_log_in_the_hands_a_person_makes_a_tool_at_any_place()
+    {
+        var me = _town.Puppet(20, 20);
+        string[] Tools() => [.. Look(me).Choices.Where(choice => choice.Act.Deed == Deed.MakeTool).Select(choice => choice.Text)];
+        Assert.Empty(Tools());
+        Give(me, Good.Stone, 1);
+        Assert.Equal(["Make a stone axe by hand", "Make a stone pick by hand"], Tools());
+        Give(me, Good.Wood, 1);
+        Assert.Equal(["Make a wooden spade by hand", "Make a wooden hoe and sickle by hand", "Make a wooden hunting spear by hand"], Tools());
     }
 
     [Fact]

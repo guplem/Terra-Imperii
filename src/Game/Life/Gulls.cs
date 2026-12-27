@@ -20,9 +20,12 @@ internal sealed partial class Gulls : Node3D
     public Gulls(Surroundings around)
     {
         _around = around;
-        _gulls = new Creatures(around.Land, CreatureMeshes.Bird(1.7f, new("dfe3e8"), Colors.White, new("4b5058"), new("f0b030")), Count);
+        _gulls = new Creatures(SmallBirds.Paint(around.Land, BirdKind.Gull), BirdShape.Build(BirdKind.Gull), Count);
         AddChild(_gulls);
     }
+
+    /// <summary>They circle around this place.</summary>
+    public Vector2 Middle => Surroundings.Flat(_middle);
 
     public override void _Process(double delta)
     {
@@ -70,8 +73,13 @@ internal sealed partial class Gulls : Node3D
         }
         var place = At(_time);
         var way = At(_time + 0.1f) - place;
+        var next = At(_time + 0.5f) - At(_time + 0.4f);
+
+        // It leans into its turn, as an airplane does.
+        var turn = Surroundings.Flat(way).AngleTo(Surroundings.Flat(next)) / 0.4f;
+        var lean = Mathf.Clamp(Mathf.Atan(turn * way.Length() * 10 / 9.8f), -0.9f, 0.9f);
         var beats = Mathf.SmoothStep(0.1f, 0.6f, Mathf.Sin((_time * 0.55f) + (index * 2.3f)));
-        _gulls.Set(index, place, way, _shown, new((_time * 8) + index, 0.10f + (0.55f * beats)), index % 2 == 0 ? 0.35f : -0.35f);
+        _gulls.Set(index, place, way, _shown, new((_time * 8) + index, 0.04f + (0.70f * beats)), -lean);
     }
 
     private void FindCoast()

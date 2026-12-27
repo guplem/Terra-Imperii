@@ -1,5 +1,6 @@
 using System.Numerics;
 using Godot;
+using Terra.Game.Lamps;
 using Vector3 = System.Numerics.Vector3;
 
 namespace Terra.Game.People;
@@ -18,7 +19,7 @@ internal sealed class Batch
     public Batch(Node parent, Mesh mesh, Material material, GeometryInstance3D.ShadowCastingSetting shadow = GeometryInstance3D.ShadowCastingSetting.On)
     {
         _many = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = mesh };
-        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, CastShadow = shadow, Visible = false };
+        _node = new MultiMeshInstance3D { Multimesh = _many, MaterialOverride = material, CastShadow = shadow, Visible = false, Layers = 1 | RoomLights.Layer };
         parent.AddChild(_node);
     }
 

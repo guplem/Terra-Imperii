@@ -1,13 +1,22 @@
+using Terra.Sim.Cities.Planning;
+using Terra.Sim.Core;
+
 namespace Terra.Sim.Cities;
 
 /// <summary>
 /// One version of the intelligence that leads a city: a row of numbers for <see cref="MayorSystem"/>. A row that played in
 /// the league never changes. So a new number gets a value here that keeps the old rows as they were.
 /// </summary>
-/// <param name="name">The name in the league, such as <c>mayor-1</c>.</param>
+/// <param name="name">The name in the league, such as <c>mayor-3</c>.</param>
 public sealed class Mayor(string name)
 {
-    public string Name => name;
+    public string Name { get; private set; } = name;
+
+    /// <summary>
+    /// How it plans. Without it, the city builds the first thing that is missing, as the first version did. Most numbers
+    /// for people below are only for that.
+    /// </summary>
+    public Plans? Plans { get; init; }
 
     /// <summary>The ticks between two decisions.</summary>
     public int Interval { get; init; } = 400;
@@ -46,14 +55,93 @@ public sealed class Mayor(string name)
 
     /// <summary>It digs a canal to a field that is too dry.</summary>
     public bool DigsCanals { get; init; }
+
+    /// <summary>
+    /// The soil that feeds one person: the sum of the fertility of the cells, each with its usual water. A field that feeds
+    /// fewer people than <see cref="PeoplePerFarm"/> counts only for those. Good soil never counts for more, because the
+    /// farmers have no time for more. With 0, the mayor counts the farms and does not look at their soil.
+    /// </summary>
+    public int SoilPerPerson { get; init; }
+
+    /// <summary>
+    /// A new building is only a little farther from the stores on foot than it looks: this much, at most. 10 is one cell of
+    /// flat grass. A camp may be so much farther than its trees, and a building near the middle so much farther than the
+    /// edge of the town. When no place is so near, the mayor takes a farther one. The camp and the quarry also look for the
+    /// shortest walk. With 0, the mayor counts only the straight line, and that can lead over a river.
+    /// </summary>
+    public int MostDetour { get; init; }
+
+    /// <summary>It turns its houses a little off the grid, where that closes no more ground.</summary>
+    public bool Leans { get; private set; }
+
+    /// <summary>The next version: the same numbers, and its houses lean.</summary>
+    internal Mayor Leaning(string next)
+    {
+        var mayor = (Mayor)MemberwiseClone();
+        (mayor.Name, mayor.Leans) = (next, true);
+        return mayor;
+    }
 }
 
 /// <summary>All versions of the intelligence. The old ones stay, so that a new one can play against them.</summary>
 public static class Mayors
 {
-    /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [new("mayor-1"), new("mayor-2") { DigsCanals = true }];
+    private static readonly Mayor[] Straight =
+    [
+        new("mayor-3") { DigsCanals = true, SoilPerPerson = 130 },
+        new("mayor-4") { DigsCanals = true, SoilPerPerson = 130, MostDetour = 200 },
+        new("mayor-5-easy")
+        {
+            Interval = 1_800,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 4,
+            Plans = new() { Wishes = PlanTable.Simple, Forgets = 50, BetterHomesFrom = 4 },
+        },
+        new("mayor-5-normal")
+        {
+            Interval = 1_200,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 5,
+            Plans = new() { Wishes = PlanTable.Simple, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3 },
+        },
+        new("mayor-5-hard")
+        {
+            Interval = 550,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 6,
+            Plans = new() { Wishes = PlanTable.Usual, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2 },
+        },
+        new("mayor-5-very-hard")
+        {
+            Interval = 100,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 15,
+            Plans = new() { Wishes = PlanTable.Early, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1 },
+        },
+    ];
 
-    /// <summary>The version that leads the neighbors in the game.</summary>
-    public static Mayor Now { get; } = All.Single(mayor => mayor.Name == "mayor-2");
+    /// <summary>One version for each skill, the easiest first.</summary>
+    public static IReadOnlyList<Mayor> Skills { get; } = [.. Straight.TakeLast(4).Select(mayor => mayor.Leaning(mayor.Name.Replace("mayor-5", "mayor-6", StringComparison.Ordinal)))];
+
+    /// <summary>The oldest version comes first.</summary>
+    public static IReadOnlyList<Mayor> All { get; } = [.. Straight, .. Skills];
+
+    /// <summary>The version of the usual skill.</summary>
+    public static Mayor Now { get; } = Skills[(int)RivalSkill.Normal];
+
+    /// <summary>Who leads the city in the game, or null for the city of a player.</summary>
+    public static Mayor? Of(World world, int city) => city == Ownership.FirstCity ? null
+        : Skills[(int)(world.TryGet<Leadership>(new(city), out var leader) ? leader.Skill : RivalSkill.Normal)];
 }

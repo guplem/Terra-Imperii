@@ -3,14 +3,17 @@ using System.Globalization;
 using System.Text.Json;
 using Terra.Rivals;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Saves;
+using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
 
 // The lands of the daily work begin with 1. Those of the league are other ones, so that no version learns them by heart.
 const int LeagueLands = 1_001;
 const int QuickLands = 10;
 const int QuickYears = 3;
-string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file="];
+string[] options = ["--lands=", "--years=", "--from=", "--save=", "--file=", "--people=", "--vision=", "--place=", "--neighbors="];
 
 string[] words = [.. args.Where(word => !word.StartsWith("--", StringComparison.Ordinal))];
 try
@@ -27,6 +30,8 @@ try
         "quick" => Quick(),
         "watch" => WatchOne(),
         "league" => PlayLeague(),
+        "robot" => AgainstRobot(),
+        "skills" => Skills(),
         _ => Compare(),
     };
 }
@@ -38,16 +43,16 @@ catch (Exception error) when (error is ArgumentException or FormatException or O
 
 int Compare()
 {
-    var one = MayorOf(0) ?? Mayors.All[^1];
+    var one = MayorOf(0) ?? Mayors.Now;
     var other = MayorOf(1) ?? one;
     var (lands, years) = (Lands(1), Years());
     var games = Play(lands, one, other, years);
     var all = games.SelectMany(game => game.Cities).ToArray();
     Console.WriteLine(one == other
-        ? $"{one.Name} leads both cities on {games.Length} lands (from {lands[0]}) for {years} years.\n"
+        ? $"{one.Name} leads all cities on {games.Length} lands (from {lands[0]}) for {years} years.\n"
         : $"{one.Name} against {other.Name} on {games.Length / 2} lands (from {lands[0]}) for {years} years, each two times with changed places.\n");
     Console.WriteLine(Table.Of(one == other
-        ? [("In place 1", [.. all.Where(city => city.Place == 0)]), ("In place 2", [.. all.Where(city => city.Place == 1)]), ("Both", all)]
+        ? [.. all.GroupBy(city => city.Place).OrderBy(place => place.Key).Select(place => ($"In place {place.Key + 1}", place.ToArray())), ("All", all)]
         : [(one.Name, [.. all.Where(city => city.Mayor == one.Name)]), (other.Name, [.. all.Where(city => city.Mayor == other.Name)])]));
     Console.WriteLine(Table.Wars(games));
     if (one != other)
@@ -56,6 +61,29 @@ int Compare()
     }
     Console.WriteLine(Table.WorstOf(games, years, one.Name));
     TellTime(all);
+    return 0;
+}
+
+// The place of the player, one time with the mayor and one time with the robot.
+int AgainstRobot()
+{
+    var mayor = MayorOf(1) ?? Mayors.Now;
+    var (lands, years) = (Lands(1), Years());
+    Story[] all = [.. Match.PlayRobot(lands, mayor, years, Choices()).Select(game => game.Cities[0])];
+    Console.WriteLine($"{mayor.Name} and a robot that plays like a person, each in the place of the player on {all.Length / 2} lands (from {lands[0]}) for {years} years.\n");
+    Console.WriteLine(Table.Of([(mayor.Name, [.. all.Where(city => city.Mayor == mayor.Name)]), (Match.Robot, [.. all.Where(city => city.Mayor == Match.Robot)])]));
+    return 0;
+}
+
+// Each skill against the one below. The goal is a win on 70 of 100 lands.
+int Skills()
+{
+    var skills = Mayors.Skills;
+    for (var i = 1; i < skills.Count; i++)
+    {
+        var score = Score.Of(Play(Lands(1), skills[i], skills[i - 1], Years()), skills[i].Name);
+        Console.WriteLine(Verdict(skills[i], skills[i - 1], score));
+    }
     return 0;
 }
 
@@ -80,8 +108,8 @@ int WatchOne()
     {
         throw new ArgumentException("Give the number of a land, such as `bun run rivals watch 17`.");
     }
-    var first = MayorOf(2) ?? Mayors.All[^1];
-    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), world =>
+    var first = MayorOf(2) ?? Mayors.Now;
+    var game = Match.Play(land, first, MayorOf(3) ?? first, Years(), Choices(), world =>
     {
         if (Option("save") is not { } file)
         {
@@ -105,7 +133,7 @@ int PlayLeague()
 {
     var file = Option("file") ?? throw new ArgumentException("The league needs --file=league.json.");
     var known = League.Read(file);
-    var mayor = MayorOf(1) ?? Mayors.All[^1];
+    var mayor = MayorOf(1) ?? Mayors.Now;
     var older = League.Older(mayor);
     if (older.Count == 0 && known.All(rank => rank.Name != mayor.Name))
     {
@@ -144,9 +172,9 @@ int PlayLeague()
     return 0;
 }
 
-static Game[] Play(ulong[] lands, Mayor one, Mayor other, int years)
+Game[] Play(ulong[] lands, Mayor one, Mayor other, int years)
 {
-    var games = Match.PlayAll(lands, one, other, years);
+    var games = Match.PlayAll(lands, one, other, years, Choices());
     if (lands.Except(games.Select(game => game.Land)).ToArray() is { Length: > 0 } missing)
     {
         Console.WriteLine($"Without a place for a second city, so nobody played there: {string.Join(", ", missing)}.");
@@ -177,6 +205,24 @@ string? Option(string name) =>
 
 int Number(string name, int usual) => Option(name) is not { } text ? usual
     : int.Parse(text, CultureInfo.InvariantCulture) is > 0 and var number ? number : throw new ArgumentException($"--{name} must be more than 0.");
+
+GameChoices Choices() => new() { People = People(), Vision = Sight(), Place = Place(), Neighbors = [.. Enumerable.Repeat(People(), Number("neighbors", 1))] };
+
+// On a real place, the number of the land is only the luck of the people.
+string Place() => Option("place") is not { } name ? "" : NewGame.Maps.Contains(name) ? name
+    : throw new ArgumentException($"There is no place {name}. Choose from: {string.Join(", ", NewGame.Maps)}.");
+
+// Without a word, everybody sees all, as in the games of the league.
+Vision Sight() => Option("vision") switch
+{
+    null => Vision.Absolute,
+    "fog" => new(IsMapKnown: true, HasFog: true),
+    "explore" => new(IsMapKnown: false, HasFog: true),
+    var other => throw new ArgumentException($"There is no vision {other}. Choose fog or explore."),
+};
+
+Civilization People() => Option("people") is not { } name ? Civilization.Rome
+    : Enum.TryParse<Civilization>(name, out var people) && Enum.IsDefined(people) ? people : throw new ArgumentException($"There is no people {name}.");
 
 int Years() => Number("years", 5);
 

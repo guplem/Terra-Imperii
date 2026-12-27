@@ -52,6 +52,19 @@ vec3 painted(vec3 color) {
 	return mix(color / 12.92, pow((color + 0.055) / 1.055, vec3(2.4)), step(0.04045, color));
 }
 
+// Earth that many feet made hard: calm patches, and some small stones that show only from near. The ground of a yard, the
+// floor of a base and the way to a building use it, so they look like one ground. `tone` is the light part of the earth.
+vec3 trodden(vec3 tone, vec2 at, vec2 across, vec2 down) {
+	vec4 wide = textureGrad(noise_map, at / 9.0, across / 9.0, down / 9.0);
+	vec4 middle = textureGrad(noise_map, at / 2.3, across / 2.3, down / 2.3);
+	vec4 fine = textureGrad(noise_map, at / 0.7, across / 0.7, down / 0.7);
+	float light = smoothstep(0.34, 0.66, wide.r * 0.42 + middle.g * 0.36 + fine.b * 0.22);
+	vec3 color = tone * mix(vec3(0.66, 0.62, 0.60), vec3(1.0), light) * (0.93 + 0.14 * wide.b);
+	float near = 1.0 - smoothstep(0.004, 0.02, length(across) + length(down));
+	float stone = smoothstep(0.68, 0.73, fine.r * 0.7 + middle.a * 0.3) * near;
+	return mix(color, dot(tone, vec3(0.4)) * vec3(1.45, 1.36, 1.18), stone * 0.55);
+}
+
 // At night a person sees less color, and more blue. The light of a lamp shows the true color.
 vec3 seen(vec3 color) {
 	return mix(color, dot(color, vec3(0.30, 0.55, 0.15)) * vec3(0.56, 0.70, 0.86), night * 0.55);
@@ -63,9 +76,10 @@ float cloud_light(vec2 place) {
 }
 
 // The light of the lamps on a thing over the ground: a wall, a roof or a person. The picture of the lamps is from
-// above, so a wall takes the light of the ground in front of it. `way` is its direction, and `over` its height.
+// above, so a wall takes the light of the ground in front of it. A lamp hangs under the roof, so the roof stays dark.
+// `way` is the direction of the surface, and `over` its height.
 vec3 lamp_on(vec3 place, vec3 way, float over) {
-	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.32) * mix(1.0, 0.22, clamp(way.y, 0.0, 1.0) * smoothstep(1.2, 2.6, over));
+	return lamp_light(place.xz + way.xz * 1.5) * exp(-max(over, 0.0) * 0.42) * (1.0 - 0.75 * smoothstep(2.1, 3.4, over)) * mix(1.0, 0.08, clamp(way.y * 1.3, 0.0, 1.0) * smoothstep(1.2, 2.4, over));
 }
 
 // The light goes around the shape a little, so no side is black. The edge of the shade is soft but clear.

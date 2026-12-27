@@ -39,6 +39,8 @@ Walls shine with lime. A Spanish soldier says that smooth white stone covered th
 
 **Crops:** maize, beans, squash, amaranth, chia, chili, tomato, flowers [4][7]. Up to seven harvests a year [4]. Maguey (a large agave) gives thread, honey and drink [2][5][7]. **Animals:** turkeys, dogs, ducks; fish, salamanders and insects from the lake [7]. No herds. **Water:** pipes from Chapultepec, canals [3]. **Tools:** wooden digging stick (_huictli_) [4], glass blades, copper axes [13], baskets, canoes.
 
+**Pets:** dogs and turkeys [7]. They have no cats and no horses. Row for the game: `PetKind.HouseDog`, one home in three (our choice). A turkey needs a new model.
+
 **Dishes:** flat bread (_tortilla_), stuffed steamed dough (_tamal_), maize drink (_atolli_), chili sauce, beans. Cacao with foam is for the rich [7][12].
 
 **The chain:** lake mud, stakes and reeds → garden in the water → maize, vegetables and flowers → canoe → market.

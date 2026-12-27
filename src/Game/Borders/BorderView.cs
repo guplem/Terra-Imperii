@@ -16,8 +16,7 @@ namespace Terra.Game.Borders;
 /// </summary>
 internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
 {
-    public static readonly Color Ours = new("e2673c");
-    public static readonly Color Theirs = new("58a6e8");
+    private static readonly Color Ours = new("e2673c");
 
     private const int Reach = 4;
     private const float Faint = 0.38f;
@@ -83,7 +82,7 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
         {
             var mesh = Line(BorderLines.Of(cell => _territory.At(play.World, cell) == city, Area(city)));
             var line = new MeshInstance3D { Mesh = mesh, MaterialOverride = _paint, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 20 };
-            line.SetInstanceShaderParameter("tint", city == Ownership.FirstCity ? Ours : Theirs);
+            line.SetInstanceShaderParameter("tint", city == Ownership.FirstCity ? Ours : new Color(CityFlag.Of(play.World, city).Border));
             _lines.Add(line);
             AddChild(line);
         }
@@ -95,7 +94,7 @@ internal sealed partial class BorderView(PlayState play, LandView land) : Node3D
         HashSet<Cell> cells = [];
         foreach (var (_, building) in Ownership.All<Building>(play.World, city))
         {
-            var (middle, radius) = (Cell.Of(building.Middle), Territory.Radius(building.Type));
+            var (middle, radius) = (Cell.Of(building.Middle), Territory.Radius(building.Role));
             for (var r = -radius; r <= radius; r++)
             {
                 for (var c = -radius; c <= radius; c++)

@@ -148,7 +148,7 @@ internal sealed partial class TrunkLogs : Node3D
 
         // It falls from the trunk to the ground, and it goes up only at the end, on other logs.
         var over = Mathf.Lerp(Mathf.Lerp((thick.X + thick.Y) / 2, split + (Radius * 0.5f), piece.Side == 0 ? 0 : 1), Radius, 1 - raw);
-        var ground = _land.HeightAt(place.X, place.Z) + over;
+        var ground = _land.GroundAt(place.X, place.Z) + over;
         var seconds = way * TreeFall.RollTime;
         var high = Mathf.Max(start.Y - (4.9f * seconds * seconds), Mathf.Min(ground, start.Y + (seconds * 2)));
         if (_top > float.MinValue)

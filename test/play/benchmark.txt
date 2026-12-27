@@ -37,7 +37,8 @@ key Print
 key Alt+Tab
 wait 1
 expect result
-key Space
+# A slow computer has the button for a lower quality, and Space would press it. Esc goes back on each computer.
+key Esc
 reload
 expect result:0
 expect menu

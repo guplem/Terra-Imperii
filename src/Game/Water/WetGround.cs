@@ -11,7 +11,7 @@ namespace Terra.Game.Water;
 /// Tells the shaders of the ground how wet each place is: dry ground is pale. While the player places a field, the ground
 /// also shows it in clear colors. All changes come slowly, as water goes into the earth.
 /// </summary>
-internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMaterial[] materials) : Node
+internal sealed partial class WetGround(SimWorld world, Relief relief, List<ShaderMaterial> materials) : Node
 {
     private const float ChangeSeconds = 4;
     private const float RainSeconds = 12;
@@ -30,7 +30,17 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
     /// <summary>The player chooses the place of a field or a canal.</summary>
     public bool IsHelp { get; set; }
 
-    public override void _Ready()
+    /// <summary>One more material that shows the wet ground.</summary>
+    public void Paint(ShaderMaterial material)
+    {
+        materials.Add(material);
+        material.SetShaderParameter("wet_map", _map!);
+        material.SetShaderParameter("wet_change", _change);
+        material.SetShaderParameter("rain", _rain ?? 1);
+    }
+
+    /// <summary>Looks at the whole land. Another thread does it before the ground is on the screen.</summary>
+    public WetGround Prepare()
     {
         var size = relief.Size;
         var kind = WaterPlaces.Of(WaterPlaceType.River);
@@ -43,8 +53,11 @@ internal sealed partial class WetGround(SimWorld world, Relief relief, ShaderMat
         _fertile = Fertile(relief);
         _wet = _river;
         _map = ImageTexture.CreateFromImage(Picture(_wet, _wet));
-        Give("wet_map", _map);
+        return this;
     }
+
+    // Not in the other thread, because two threads must not change one material.
+    public override void _Ready() => Give("wet_map", _map!);
 
     public override void _Process(double delta)
     {

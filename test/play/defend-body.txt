@@ -1,0 +1,24 @@
+# options: --raid=5 --neighbors=20 --citizens=16 --quality=low --size=1280x720
+# Soldiers of the neighbor come. The player becomes one of the people who took weapons, and fights in that body.
+wait 1.5
+speed 20
+until raid:Gather 60
+speed 5
+recruit 3
+key Z
+until armed:3 90
+until raid:March 200
+until foes:2 120
+speed 1
+army 1
+expect selected:1
+key T
+expect leading
+wait 1
+button right 1
+key Q
+key V
+expect first-person
+expect in-fight
+fight 120 1
+expect hits:1

@@ -29,7 +29,7 @@ def build(m):
     _court(b)
     _street(b)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", X0 + DOOR, Y0 - 1.0, 0)
     m.work((-1.95, -2.95, F, 180), (-0.9, 0.35, F, 180), (0.55, -3.6, F, 90))
     m.beds((-1.95, 4.05, F + 0.43), (-0.8, 4.05, F + 0.43))
@@ -88,9 +88,9 @@ def _roof(r):
     roofs.curtain(r, -1.2, -0.5, 3.2, z + 1.36, 0.8, p.LINEN[0], folds=4)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # The kitchen: the oven, a table and jars.
-    goods.tannur(i, -1.95, -2.0, F, 0.85, flame=flame)
+    goods.tannur(i, -1.95, -2.0, F, 0.85, burns=True)
     goods.table(i, -0.55, -2.0, F, 0.95, 0.6)
     for k in range(3):
         goods.loaf(i, -0.75 + k * 0.08, -2.0 + k * 0.04, F + 0.72 + k * 0.05, 0.3)

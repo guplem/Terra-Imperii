@@ -104,7 +104,7 @@ public sealed class WaterTests
     [Fact]
     public void The_first_village_of_a_dry_land_has_a_canal_and_the_one_of_a_wet_land_has_none()
     {
-        var egypt = NewGame.Create(GameChoices.At("alexandria") with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var egypt = NewGame.Create(GameChoices.At("alexandria") with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         Assert.NotEmpty(egypt.All<Channel>());
         Assert.All(egypt.All<Channel>(), item => Assert.True(item.Component.HasWater));
         Assert.All(egypt.All<Field>(), item => Assert.True(Climate.Of(egypt).UsualSupply(item.Component.Water(egypt)) >= Climate.Poor));

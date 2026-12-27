@@ -29,15 +29,39 @@ public sealed class PictureTests
     [InlineData("0,1", "yes", "99999999999")]
     public void A_broken_or_old_file_gives_the_defaults(string quality, string screen, string limit)
     {
-        Dictionary<string, string> file = new() { ["quality"] = quality, ["full_screen"] = screen, ["limit"] = limit };
+        Dictionary<string, string> file = new() { ["quality"] = quality, ["screen"] = screen, ["limit"] = limit };
         Assert.Equal(new PictureChoice(), PictureChoice.Read(key => file.GetValueOrDefault(key, "")));
     }
 
     [Fact]
     public void One_bad_value_does_not_take_the_good_ones_away()
     {
-        Dictionary<string, string> file = new() { ["quality"] = "low", ["full_screen"] = "?", ["limit"] = "30" };
-        Assert.Equal(new PictureChoice(Quality.Low, false, 30), PictureChoice.Read(key => file.GetValueOrDefault(key, "")));
+        Dictionary<string, string> file = new() { ["quality"] = "low", ["screen"] = "?", ["limit"] = "30" };
+        Assert.Equal(new PictureChoice(Quality.Low, true, 30), PictureChoice.Read(key => file.GetValueOrDefault(key, "")));
+    }
+
+    // Until version 0.57 the game wrote "off" also for a player who never chose a window.
+    [Theory]
+    [InlineData("on")]
+    [InlineData("off")]
+    public void The_first_start_after_an_old_version_is_in_full_screen(string old)
+    {
+        Dictionary<string, string> file = new() { ["full_screen"] = old };
+        Assert.True(PictureChoice.Read(key => file.GetValueOrDefault(key, "")).IsFullScreen);
+    }
+
+    [Fact]
+    public void Only_a_window_that_the_player_chose_is_in_the_file()
+    {
+        Assert.Equal("", Written(new PictureChoice().Lower(Quality.Medium)));
+        Assert.Equal("window", Written(new PictureChoice(IsFullScreen: false)));
+
+        static string Written(PictureChoice choice)
+        {
+            Dictionary<string, string> file = [];
+            choice.Write((key, value) => file[key] = value);
+            return file["screen"];
+        }
     }
 
     [Theory]

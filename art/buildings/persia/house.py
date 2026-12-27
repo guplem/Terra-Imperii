@@ -19,7 +19,7 @@ def build(m):
         roofs.floor(b, IN + 0.35, Y0 + 0.35, X - 0.35, BACK + 0.34, F, p.EARTH)
         walls.partition(b, (IN + 0.3, BACK + 0.15), (X - 0.3, BACK + 0.15), H - 0.012)
         walls.partition(b, (IN, BACK + 0.3), (IN, Y1 - 0.3), H - 0.012, [walls.gap(1.0, 1.05, 2.05, F)])
-    _yard(b, m.flame)
+    _yard(b)
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", -1.95, YARD - 1.0, 0)
@@ -29,7 +29,7 @@ def build(m):
     _site(m.stages)
 
 
-def _yard(b, flame):
+def _yard(b):
     ground.yard(b, [(-X, BACK), (-X, YARD), (-2.9, YARD - 0.9), (-1.0, YARD - 0.9), (IN, YARD), (IN, BACK)], soft=1)
     walls.yard_wall(b, [(-X + 0.17, BACK + 0.02), (-X + 0.17, YARD), (-2.75, YARD)], 1.55)
     walls.yard_wall(b, [(-1.15, YARD), (IN + 0.02, YARD)], 1.55)
@@ -39,7 +39,7 @@ def _yard(b, flame):
         columns.column(b, x, PORCH, 0.02, 2.2, 0.095, sides=8)
     b.box(-1.5, BACK - 0.95, 0, 4.7, 1.85, 0.09, p.MUD_PALE, bevel=0.03)
     b.box(-3.0, BACK - 0.3, 0.09, 1.7, 0.44, 0.38, p.MUD, bevel=0.05)  # the bench of the porch
-    goods.oven(b, -2.95, -3.1, 0.02, 0.95, turn=40, flame=flame)
+    goods.oven(b, -2.95, -3.1, 0.02, 0.95, turn=40, burns=True)
     plants.fruit_tree(b, 0.18, -3.2, 0.02, 0.7, fruit=p.FIG, tall=2.0, count=6)
     goods.jar(b, 0.6, -0.85, 0.09, 0.8)
     goods.jar(b, 0.62, -0.25, 0.09, 0.7, color=p.CLAY)

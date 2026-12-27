@@ -174,7 +174,7 @@ def chest(part, x, y, z, w=0.95, turn=0.0, color=None):
 def lamp(part, x, y, z, h=0.75):
     """A bronze lamp on one foot, as a goose stands."""
     part.lathe(x, y, z, [(0.16, 0), (0.13, 0.05), (0.03, 0.1), (0.028, h - 0.06), (0.13, h - 0.02), (0.15, h + 0.04)], p.BRONZE, sides=7)
-    part.lathe(x, y, z + h + 0.04, [(0.05, 0), (0.05, 0.05), (0.008, 0.17)], p.EMBER, sides=5)
+    part.light(x, y, z + h + 0.04)
 
 
 def shelf(part, x, y, z, w=1.5, h=1.5, d=0.42, rows=3, put=None, step=0.4, turn=0.0, color=None):
@@ -214,12 +214,13 @@ def tool(part, x, y, z, kind="hoe", turn=0.0, tilt=14.0, length=1.4):
 
 
 def flames(part, x, y, z, size=0.4):
-    for k, (h, w, shade) in enumerate(((0.8, 0.28, p.EMBER), (0.55, 0.22, p.FLAME), (0.6, 0.2, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.35) as fire:
+        for k, (h, w, shade) in enumerate(((0.8, 0.28, p.EMBER), (0.55, 0.22, p.FLAME), (0.6, 0.2, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def stove(part, flame, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2, chimney=1.5):
+def stove(part, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2, chimney=1.5):
     """The clay stove (zao): a long block with a mouth at its front, holes for pots on it, and a chimney at the end.
 
     It lies along x, its mouth looks to -x. The cook stands before its long side (-y).
@@ -245,11 +246,7 @@ def stove(part, flame, x, y, z, length=1.9, deep=0.85, h=0.62, turn=0.0, pots=2,
             part.box(length / 2 - 0.12, 0, h, 0.26, 0.3, chimney, shade, bevel=0.0, taper=0.8)
             part.box(length / 2 - 0.12, 0, h + chimney - 0.02, 0.3, 0.34, 0.08, p.EARTH_FOOT, bevel=0.0, bottom=True)
             part.box(length / 2 - 0.12, 0, h + chimney + 0.052, 0.14, 0.16, 0.012, p.SOOT, bevel=0.0)
-        # The flames are a part of their own, so they take the place of the stove with them.
-        fire = part if flame is None else flame
-        before, fire.frame = fire.frame, part.frame
-        flames(fire, front + 0.13, 0, 0.05, 0.42)
-        fire.frame = before
+        flames(part, front + 0.13, 0, 0.05, 0.42)
         first, last = front + 0.42, length / 2 - (0.64 if chimney else 0.5)
         places = [first + (last - first) * k / max(1, pots - 1) for k in range(pots)]
         for u in places:

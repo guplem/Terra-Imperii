@@ -38,6 +38,9 @@ public sealed record Character(int Heat, int Greed, int Care)
     /// <summary>The player knows one trait after the first answer, and the others after these numbers of talks.</summary>
     private static readonly int[] TalksToKnow = [1, 3, 6];
 
+    // The number of a trait that the player chose, on the side of zero.
+    private const int Clear = 10;
+
     public static Character Usual { get; } = new(50, 50, 50);
 
     public Trait Temper => Heat < 50 ? Trait.Patient : Trait.Hot;
@@ -62,11 +65,37 @@ public sealed record Character(int Heat, int Greed, int Care)
     /// <summary>The key of the line about a trait, such as <c>character.Hot</c>.</summary>
     public static string Key(Trait trait) => $"character.{trait}";
 
-    internal static Character Create(ulong seed)
+    /// <param name="seed">The number of the land.</param>
+    /// <param name="at">The place of the city in the list of the neighbors. Each one has another character.</param>
+    internal static Character Create(ulong seed, int at = 0)
     {
-        var random = new SimRandom(seed ^ 0xC4A7_AC7E);
+        var random = new SimRandom(seed ^ 0xC4A7_AC7E ^ ((ulong)at << 40));
         return new(random.Next(101), random.Next(101), random.Next(101));
     }
+
+    /// <summary>The same character, with this trait as its clearest one. With no trait, nothing changes.</summary>
+    internal Character With(Trait trait) => trait switch
+    {
+        Trait.Patient => this with { Heat = Clear },
+        Trait.Hot => this with { Heat = 100 - Clear },
+        Trait.Proud => this with { Greed = Clear },
+        Trait.Greedy => this with { Greed = 100 - Clear },
+        Trait.Open => this with { Care = Clear },
+        Trait.Careful => this with { Care = 100 - Clear },
+        _ => this,
+    };
+
+    /// <summary>How clear the trait is, from 0 to 100. It is 0 for the opposite trait.</summary>
+    internal int Strength(Trait trait) => Math.Max(0, 2 * trait switch
+    {
+        Trait.Patient => 50 - Heat,
+        Trait.Hot => Heat - 50,
+        Trait.Proud => 50 - Greed,
+        Trait.Greedy => Greed - 50,
+        Trait.Open => 50 - Care,
+        Trait.Careful => Care - 50,
+        _ => 0,
+    });
 
     /// <summary>From one and a half times the usual time down to a half.</summary>
     internal int Delay(int ticks) => ticks * (150 - Heat) / 100;
@@ -93,8 +122,9 @@ public sealed record Character(int Heat, int Greed, int Care)
     internal Trait Tone(Purpose purpose) => purpose switch
     {
         Purpose.Greet => Manner,
-        Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence => Temper,
-        Purpose.OfferTrade => Desire,
+        Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
+            or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare or Purpose.ComplainOfDeal => Temper,
+        Purpose.OfferTrade or Purpose.AskToDig => Desire,
         _ => Trait.None,
     };
 }

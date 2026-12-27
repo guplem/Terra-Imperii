@@ -1,0 +1,29 @@
+# Optimize the game
+
+The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in the heaviest scene. The game must look and play the same.
+
+## Scope
+
+- This work changes no feature and no rule of play. When a gain needs such a change, stop and ask the person.
+- No merge needs the benchmark. Other work does not wait for it.
+
+## Steps
+
+1. **Check the machine.** Stop when it has no real graphics card, such as a cloud machine. Ask the person to close heavy programs and to connect the charger.
+2. **Measure the start point.** Run `bun run benchmark` on the newest `main` three times. Use the result with the middle `fps`. Repeat a run when `disturbedBy` is not empty. Compare only results with the same `computer` and `size`.
+3. **Find the most expensive part.** Take the part of the trip with the lowest `slowest1`. Read its numbers, and do not guess:
+   - `gpuMs` is larger than `cpuMs`: the graphics card is the limit. Look at pixels, shadows, `triangles` and materials. Run `bun run benchmark --size=1280x800`. When the speed rises much, the cost is in the pixels.
+   - `cpuMs` is larger: the processor is the limit. Look at `drawCalls` and the code of each picture in `src/Game`.
+   - `rulesMs` is near 100: the rules are too slow, because one tick has 100 ms. Run `bun run measure-rules`, which shows the time and the memory of each system of `src/Sim`.
+   - `slowest1` is far below `fps`: some pictures stop the game. Look for loading and for memory cleaning with `--measure=8`.
+4. **Change one thing.** Measure again three times in the same way.
+5. **Keep it only when it is better.** The gain must be larger than the difference between equal runs. If not, take the change back.
+6. **Prove that it looks and plays the same.** The tests pass and the state hash is the same. Take `bun run capture` pictures of the same views before and after, and look at both.
+7. **Repeat** from step 3 until the goal is reached, or until two ideas in a row bring nothing.
+8. **Publish** each gain that you kept with the `make-change` skill and a `perf:` commit. Give the numbers before and after, and the machine, in the PR.
+
+## Measure the rules
+
+- `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
+- `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. The table says who died, how much wood lay around and how long. It takes some minutes.
+- `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.

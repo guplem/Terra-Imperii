@@ -29,7 +29,7 @@ public sealed class Pen(Matrix3x2 ToWorld, Vector2 Middle, float Width, float De
     private static readonly Vector2[] Spots =
     [
         new(-0.4f, 3), new(2.2f, 3.1f), new(3.9f, -0.9f), new(-3.6f, 0), new(-3.9f, -1.7f), new(-4, -3.5f),
-        new(-2.1f, -2.6f), new(-1.9f, -0.6f), new(2.5f, -1.7f), new(2.9f, -3.5f), new(4.1f, -2.5f), new(-0.5f, 1.5f),
+        new(-2.1f, -2.6f), new(-1.9f, -0.6f), new(2.3f, -0.9f), new(2.9f, -3.5f), new(4.1f, -2.5f), new(-0.5f, 1.5f),
     ];
 
     // The room, the barrel, the trough, the bench with the fleece, the baskets, the open gate, the line with wool, the rack and the straw in the corner.

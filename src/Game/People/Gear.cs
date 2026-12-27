@@ -22,6 +22,15 @@ internal sealed class Gear
     private static readonly Vector3 Palm = new(0.082f, -0.036f, 0.004f);
     private static readonly Spin Sits = new(0.5f, 0.5f, 0.5f, 0.5f);
 
+    // The large shield of `art/people/kit/measure.py`. In its model, X goes to its front, Y to its side and Z to its top.
+    // X is where its sides are, a little behind the hand. The others are half the width and half the height.
+    private static readonly Vector3 LargeShield = new(-0.023f, 0.335f, 0.52f);
+    private const float OverGround = 0.012f;
+    private const float UnderTheMiddle = 0.14f;
+    private const float FarthestShield = 0.76f;
+    private const float ShieldFront = 0.092f;
+    private const float RollStep = 0.01f;
+
     private readonly Batch?[,] _armor = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
     private readonly Batch?[,] _changing = new Batch?[Enum.GetValues<Figure>().Length, PeopleModels.Levels];
     private readonly Things?[] _left = new Things?[Enum.GetValues<LeftHand>().Length];
@@ -53,12 +62,78 @@ internal sealed class Gear
     /// </summary>
     public static Vector3 ArmsBeforeEyes(Person person)
     {
-        var raised = Math.Clamp((person.Grip - 45) / 30, 0, 1);
         var hips = person.Pose.Places[0];
 
         // In an attack the shield goes aside. Then the arms can come higher, so that the player sees the blade.
-        var aside = Math.Clamp((person.Joints[Bones.LeftHand].Place.X - hips.X - 0.16f) / 0.12f, 0, 1);
-        return new Vector3(-hips.X, 0.11f - (0.17f * raised) + (0.24f * aside), 0.30f - (hips.Z + 0.045f));
+        var (raised, aside) = ShieldOf(person);
+        var high = 0.11f - (0.17f * raised) + (0.24f * aside);
+        var far = 0.30f - (hips.Z + 0.045f);
+        var hand = person.Joints[Bones.LeftHand];
+        if (person.View.Left == LeftHand.LargeShield)
+        {
+            high = Math.Min(high, BelowTheEyes(hand.Place.Y + Vector3.Transform(Palm, hand.Turn).Y, WayOf(person)));
+            far = Math.Min(far, BeforeTheEnemy(hand.Place.Z + Vector3.Transform(Palm, hand.Turn).Z, WayOf(person)));
+        }
+        return new Vector3(-hips.X, high, far);
+    }
+
+    /// <summary>
+    /// How much lower and more to the side the left arm holds a shield before the eyes, in metres of the model. Else a
+    /// shield that only waits hides the arm and the weapon of the enemy, and the player does not know when to block.
+    /// </summary>
+    /// <param name="raised">From 0 to 1: how far the shield is up against a blow.</param>
+    /// <param name="aside">From 0 to 1: how far it is out of the way of the own blow.</param>
+    public static Vector3 ShieldBeforeEyes(float raised, float aside) => new Vector3(0.10f, -0.32f, 0) * (1 - Math.Max(raised, aside));
+
+    /// <summary>The same for a person. It is zero for everybody with no large shield.</summary>
+    public static Vector3 ShieldBeforeEyes(Person person) =>
+        person.View.Left == LeftHand.LargeShield && ShieldOf(person) is var (raised, aside) ? ShieldBeforeEyes(raised, aside) * person.Fights : Vector3.Zero;
+
+    private static (float Raised, float Aside) ShieldOf(Person person) => (
+        Math.Clamp((person.Grip - 45) / 30, 0, 1),
+        Math.Clamp((person.Joints[Bones.LeftHand].Place.X - person.Pose.Places[0].X - 0.16f) / 0.12f, 0, 1));
+
+    /// <summary>
+    /// How far a large shield can go up at most, so that its top stays below the middle of the view. In a wound or a dodge
+    /// the hand comes up, and the player would see only the own shield.
+    /// </summary>
+    /// <param name="hand">The height of the hand in the movement, in metres of the model.</param>
+    /// <param name="way">How the shield is turned.</param>
+    public static float BelowTheEyes(float hand, Spin way) => Crowd.EyeHeight - UnderTheMiddle - hand
+        - (Math.Abs(Vector3.Transform(Vector3.UnitZ, way).Y) * LargeShield.Z) - (Math.Abs(Vector3.Transform(Vector3.UnitY, way).Y) * LargeShield.Y);
+
+    /// <summary>
+    /// How far a large shield can go to the front at most, so that it stays before the shield of an enemy. The rules keep
+    /// two enemies with shields 1.4 m apart.
+    /// </summary>
+    /// <param name="hand">How far the hand is before the body in the movement, in metres of the model.</param>
+    /// <param name="way">How the shield is turned.</param>
+    public static float BeforeTheEnemy(float hand, Spin way) => FarthestShield - hand - (Math.Abs(Vector3.Transform(Vector3.UnitX, way).Z) * ShieldFront)
+        - (Math.Abs(Vector3.Transform(Vector3.UnitZ, way).Z) * LargeShield.Z) - (Math.Abs(Vector3.Transform(Vector3.UnitY, way).Z) * LargeShield.Y);
+
+    private static Spin WayOf(Person person) =>
+        person.Joints[Bones.LeftHand].Turn * Sits * Spin.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(-person.Grip));
+
+    /// <summary>
+    /// Rolls a large shield around its grip until no corner of it is in the ground, or until its long side is flat. The
+    /// hand keeps it, and it stays in its own plane, so it does not come nearer to the body.
+    /// </summary>
+    /// <param name="high">The height of the grip over the ground.</param>
+    /// <param name="way">How the shield is turned.</param>
+    /// <param name="size">The size of the person.</param>
+    public static Spin OverTheGround(float high, Spin way, float size)
+    {
+        var (front, side, top) = (Vector3.Transform(Vector3.UnitX, way).Y, Vector3.Transform(Vector3.UnitY, way).Y, Vector3.Transform(Vector3.UnitZ, way).Y);
+        var space = ((high - OverGround) / size) + (LargeShield.X * front);
+        var steep = MathF.Sqrt((side * side) + (top * top));
+        var lean = MathF.Atan2(Math.Abs(top), Math.Abs(side));
+        var goal = lean;
+        while (goal > 0 && steep * ((MathF.Cos(goal) * LargeShield.Y) + (MathF.Sin(goal) * LargeShield.Z)) > space)
+        {
+            goal -= RollStep;
+        }
+        var roll = (lean - Math.Max(0, goal)) * (side * top < 0 ? -1 : 1);
+        return roll == 0 ? way : way * Spin.CreateFromAxisAngle(Vector3.UnitX, roll);
     }
 
     /// <summary>`row` is the row of the person in the picture of the bones.</summary>
@@ -88,11 +163,12 @@ internal sealed class Gear
             return;
         }
         var hand = person.Joints[Bones.LeftHand];
-        var way = hand.Turn * Sits * Spin.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(-person.Grip));
+        var way = WayOf(person);
         var at = hand.Place + Vector3.Transform(Palm, hand.Turn);
         if (person.View.Left != LeftHand.Bow)
         {
-            things.Add(person, place + Vector3.Transform(at * person.Scale, turn), turn * way, new Vector3(size));
+            var held = Vector3.Transform(at * person.Scale, turn);
+            things.Add(person, place + held, person.View.Left == LeftHand.LargeShield && size > 0 ? OverTheGround(held.Y, turn * way, size) : turn * way, new Vector3(size));
             return;
         }
 

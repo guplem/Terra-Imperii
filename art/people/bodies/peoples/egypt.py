@@ -4,6 +4,7 @@ from kit.mesh import CLOTH, FIXED, SKIN, TRIM, rgb
 from kit.weights import KNEE, SHOULDER, torso
 
 from .. import extras, hair
+from ..folds import Folds, Stripe
 from ..limbs import add_feet
 from ..people import DRESS
 from . import garments as g
@@ -30,18 +31,18 @@ def clothes(skin, name, s, wide):
     if name in TRUNK:
         g.bare_chest(skin, s)
         # A kilt with many folds, and the end of the sash before it.
-        g.hang(skin, s, belt - 0.005, hem, out=0.004, deep=0.10, border=None, extra=g.hip_rows(skin, s))
+        stripe = None if name == "Boy" else Stripe(0.034, hem + 0.07, belt)
+        folds = Folds(0.13, gather=0.05, seed=s.waist * 7 + s.hips, count=11)
+        g.hang(skin, s, belt - 0.005, hem, out=0.004, folds=folds, extra=g.hip_rows(skin, s), stripe=stripe)
         g.sash(skin, s)
-        if name != "Boy":
-            g.panel(skin, s, hem + 0.07, belt - 0.02, 0.034, top=belt - 0.005, hem=hem, out=0.0065, extra=g.hip_rows(skin, s))
     elif name == "OldWoman":
-        g.hang(skin, s, belt - 0.005, hem, deep=0.05, border=border, extra=g.hip_rows(skin, s))
-        g.upper(skin, s, edge=TRIM)
+        g.hang(skin, s, belt - 0.005, hem, folds=Folds(0.10, gather=0.03, seed=5), border=border, extra=g.hip_rows(skin, s))
+        g.upper(skin, s, folds=Folds(0.05, seed=6), loose=0.006, edge=TRIM)
         g.sleeves(skin, s, SHOULDER + s.sleeve)
         return SHOULDER + s.sleeve - 0.03
     else:
         top = 1.215
-        g.hang(skin, s, belt - 0.005, hem, deep=0.03, narrow=0.96 if name == "Woman" else 1.0, border=border, extra=g.hip_rows(skin, s))
+        g.hang(skin, s, belt - 0.005, hem, folds=Folds(0.07, gather=0.02, seed=s.waist * 7), narrow=0.96 if name == "Woman" else 1.0, border=border, extra=g.hip_rows(skin, s))
         g.upper(skin, s, high=top, out=0.003)
         g.upper(skin, s, slot=SKIN, low=top - 0.03)
         if skin.level < 2:
@@ -74,7 +75,7 @@ def straps(skin, s, low):
 
 def tunic(skin, s):
     """A bag tunic of thin linen over the chest, with wide sleeves and a slit at the neck."""
-    g.upper(skin, s, low=g.belt_of(s) + 0.006, out=0.005, edge=TRIM)
+    g.upper(skin, s, low=g.belt_of(s) + 0.006, out=0.005, folds=Folds(0.05, seed=4), edge=TRIM)
     g.sleeves(skin, s, SHOULDER + 0.20, wide=0.014, out=0.007)
     if skin.level == 0:
         slit = [(x, *g._front(s, x, z, 0.0085)) for x, z in ((-0.004, 1.350), (0.0, 1.272), (0.004, 1.350))]

@@ -25,8 +25,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
 
     // Nobody sees a leaf from farther away.
     private const float Near = 90;
-    private const float Middle = 48;
-    private const float Far = 105;
+    private const int MostDetail = 3;
     private const int LeavesOfTree = 90;
 
     private readonly Dictionary<int, Shown> _shown = [];
@@ -40,7 +39,8 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
     {
     }
 
-    public override void _Ready()
+    /// <summary>Makes the forms of the wood. Another thread does it before the view is in the scene.</summary>
+    public FallsView Prepare()
     {
         AddChild(_debris = new FallDebris());
         foreach (var shape in Enum.GetValues<TreeShape>())
@@ -52,6 +52,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         AddChild(new WarmUp(
             Scatter.Make(_forms[TreeShape.Oak].Butt, paint, [new(Vector3.Zero, 0, Vector3.One, Colors.White)], GeometryInstance3D.ShadowCastingSetting.On),
             new MeshInstance3D { Mesh = GoodLooks.Wood.Mesh, MaterialOverride = _logs }));
+        return this;
     }
 
     public override void _Process(double delta)
@@ -93,7 +94,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         var place = new Vector3(tree.X, land.HeightAt(tree.X, tree.Z), tree.Z);
         var far = GetViewport().GetCamera3D()?.GlobalPosition.DistanceTo(place) ?? 0;
         var (butt, crown) = _forms[tree.Shape];
-        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, far < Middle ? 0 : far < Far ? 1 : 2, butt, crown, Fells.Lengths(Fells.Logs(stump)));
+        var node = new FallingTree(tree, new(falling.AlongX, falling.AlongZ), land, Math.Min(land.Forest.DetailOf(tree, far), MostDetail), butt, crown, Fells.Lengths(Fells.Logs(stump)));
         AddChild(node);
         var logs = new TrunkLogs(node, Fells.Logs(stump), land, _logs);
         AddChild(logs);
@@ -194,7 +195,7 @@ internal sealed partial class FallsView(GameClock clock, LandView land, WildLife
         {
             (at, before, laid) = (world.Get<Position>(old), world.Get<Pile>(old).Amount, world.Has<Laid>(old) ? world.Get<Laid>(old) : null);
         }
-        return ([.. LoosePiles.Units(GoodLooks.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeightAt).Skip(before)], before > 0);
+        return ([.. LoosePiles.Units(GoodLooks.Wood, before + Fells.Logs(world.Get<Stump>(entity)), at, laid, land.HeapAt).Skip(before)], before > 0);
     }
 
     private void Leaf(FallingTree tree, Vector3 up, float wide)

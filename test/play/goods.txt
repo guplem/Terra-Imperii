@@ -1,0 +1,39 @@
+# options: --scene=town --citizens=40 --size=1280x720 --quality=low
+# The goods as signs with numbers: in the tip of the menu, at the pointer, and in the panels of a workshop, a store and a site.
+wait 1
+key Space
+look Bakery
+click Bakery
+expect part:GoodFlour
+expect part:GoodWater
+expect part:GoodBread
+# The mouse over a sign shows its name and the recipe.
+move part:GoodFlour
+wait 1
+expect part:Tip
+look Store
+click Store
+expect part:GoodStone
+look Hut
+wait 1
+click Hut
+expect part:GoodBread
+key Esc
+look place:Bakery:30,40
+# The bakery is on the third page.
+key B
+key Tab
+key Tab
+move button:X
+wait 1
+expect part:Tip
+expect part:GoodStone
+key X
+move place:Bakery:30,40
+wait 0.5
+expect part:GoodStone
+click place:Bakery:30,40
+key Esc
+key Esc
+key Space
+until site:Bakery 20

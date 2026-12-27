@@ -97,6 +97,7 @@ public sealed class TravellerSystem(Ways ways) : ISystem
         var person = Village.AddPerson(
             world, world.Random, world.Random.Next(2) == 0 ? Sex.Female : Sex.Male, 20 + world.Random.Next(25), gate.Center);
         world.Remove<Needs>(person);
+        world.Remove<Lives.Life>(person);
         world.Set(person, new Owner(person.Id));
 
         // The person comes from the same land, so the name and the clothes are those of the city.

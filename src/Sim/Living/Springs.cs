@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -23,13 +24,17 @@ internal sealed class Springs(Ways ways)
     public static bool IsWater(World world, Position at) => IsBank(Placement.TheLand(world), Cell.Of(at));
 
     /// <summary>The own well or the bank with the shortest walk. The entity is default for a bank.</summary>
-    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from, int city)
+    /// <param name="world">The world.</param>
+    /// <param name="from">Where the person is.</param>
+    /// <param name="city">The city of the wells.</param>
+    /// <param name="guests">The city of a guest, who drinks only at a well that the own city saw. Null for the own people.</param>
+    public (Entity Well, Cell At, int Cost)? Nearest(World world, Cell from, int city, int? guests = null)
     {
         Refresh(world);
         var closest = new Closest(world, ways, from);
         foreach (var (well, at, owner) in _wells)
         {
-            if (owner == city)
+            if (owner == city && (guests is not { } other || Outlook.Building(world, other, city, well.Id) != null))
             {
                 closest.See(well, at);
             }
@@ -109,7 +114,7 @@ internal sealed class Springs(Ways ways)
                     _floors[cell] = true;
                 }
             }
-            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity))
+            if (building.Role == Role.Water && Storage.IsReady(world, entity))
             {
                 _wells.Add((entity, building.Entrance, Ownership.Of(world, entity)));
             }

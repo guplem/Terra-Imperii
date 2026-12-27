@@ -6,7 +6,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from kit.mesh import EYE, HAIR, SKIN, rgb
+from kit.mesh import EYE, HAIR, IRIS, SKIN, rgb
 from kit.weights import fixed
 
 HEAD = fixed("Head")
@@ -71,7 +71,7 @@ def _eye(skin, face, on, sign):
         return [ball(dx * wide, dy * high + lift, out) for dx, dy in points]
 
     corners = edge(upper, 1.04, 1.04, 0) + edge(lower[1:-1][::-1], 1.04, 1.04, 0)
-    _fan(skin, ball(0, 0, 0), corners, WHITE_OF_EYE, sign)
+    _fan(skin, ball(0, 0, 0), corners, WHITE_OF_EYE, sign, EYE)
     # A little of the iris goes under the upper lid, as in a calm face.
     look = (-0.0010, 0.0006)
     for r, high, out, color, sides in ((0.0126, 1.02, 0.0007, face.iris, 12), (0.0078, 1.04, 0.0013, PUPIL, 8)):
@@ -92,10 +92,10 @@ def _eye(skin, face, on, sign):
     skin.loft(under, HEAD, SKIN, lambda row, _: shades_under[row], closed=False, flip=sign > 0)
 
 
-def _fan(skin, center, ring, color, sign):
+def _fan(skin, center, ring, color, sign, slot=IRIS):
     """A soft round face. The ring goes with the clock for the eye at +x."""
     ring = ring if sign < 0 else ring[::-1]
-    skin.loft([ring, [center] * len(ring)], HEAD, EYE, color)
+    skin.loft([ring, [center] * len(ring)], HEAD, slot, color)
 
 
 def _brow(skin, face, on, sign):

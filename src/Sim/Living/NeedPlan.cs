@@ -1,21 +1,29 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Money;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Living;
 
 /// <summary>Decides when a person stops the work to eat, drink, sleep, get warm or dress.</summary>
-internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs)
+internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs springs, Foraging foraging, Terms terms)
 {
     // In the evening, a person eats and drinks a little earlier, and then sleeps through the night.
     private const int EveningFood = 700;
     private const int EveningWater = 600;
+
+    // Soldiers who go to another city find no well and no bread there, and must not turn back for them.
+    private const int DepartureWater = 850;
     private const int Exhausted = 100;
     private const int Chilly = 300;
     private const int Rested = 500;
@@ -38,22 +46,45 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         var hands = world.Get<Hands>(person);
         var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
         var isFuel = now is { Good: Good.Wood } && home != default && now.To == home.Id;
-        if (now?.Kind == ErrandKind.Haul && (hands.Holds(now.Good) > 0 || isFuel))
+        if ((now?.Kind == ErrandKind.Haul && (hands.Holds(now.Good) > 0 || isFuel)) || (now?.Kind == ErrandKind.Fetch && isFuel) || world.Has<Basket>(person))
         {
             // Goods in the hands go to their place first. Only thirst cannot wait, and a drink needs no free hand.
             // The way to the wood counts too: else a cold person turns back to bed at the door of the store, for ever.
             return needs.Water < Needs.Urgent ? Drink(person) : null;
         }
+        var isOnTheWayToFood = now?.Kind == ErrandKind.Gather && needs.Food < Needs.Low && IsFood(now.To) && Meal(person) is null;
         var urgent = (needs.Water < Needs.Urgent ? Drink(person) : null)
-            ?? (needs.Food < Needs.Urgent ? Eat(person, needs, hands, home) : null)
+            ?? (needs.Food < Needs.Urgent && !isOnTheWayToFood ? Eat(person) : null)
             ?? (needs.Warmth < Needs.Urgent && !Hearth.HasFuel(world, home) ? Heat(person, needs, home, false) : null);
         if (urgent != null || now?.Kind is ErrandKind.Sleep or ErrandKind.Warm)
         {
             return urgent;
         }
+        if (home != default && Wounds.NeedsBed(world, person, needs))
+        {
+            return new(ErrandKind.Sleep, home.Id);
+        }
         var isBedtime = IsBedtime(world, person);
-        return (isBedtime && needs.Water < EveningWater ? Drink(person) : DrinkInTime(person, needs))
-            ?? (needs.Food < (isBedtime ? EveningFood : Needs.Low) ? Eat(person, needs, hands, home) : null)
+        if (isOnTheWayToFood && !isBedtime)
+        {
+            return DrinkInTime(person, needs);
+        }
+        if (now is { Kind: ErrandKind.Haul, By: not 0 } && Carriers.Holds(world, person, now.Good) > 0 && needs.Sleep >= Exhausted && !(isBedtime && Clock.IsWinter(world.Now)))
+        {
+            // A full cart goes to its place before a small hunger. In real need it can stay on the road, because nobody
+            // must hold it.
+            return null;
+        }
+        var raid = Diplomacy.Raids.StageOf(world, person);
+        if (raid == Diplomacy.RaidStage.March && !isBedtime)
+        {
+            return null;
+        }
+        // The hands must be free for a meal, so it comes before the weapon.
+        var leaves = raid == Diplomacy.RaidStage.Gather;
+        var eats = isBedtime || (leaves && hands.Weapon == Good.None);
+        return (needs.Water < (leaves ? DepartureWater : isBedtime ? EveningWater : 0) ? Drink(person) : DrinkInTime(person, needs))
+            ?? (needs.Food < (eats ? EveningFood : Needs.Low) ? Eat(person) : null)
             ?? Heat(person, needs, home, isBedtime)
             ?? (isBedtime || needs.Sleep < Exhausted ? new Errand(ErrandKind.Sleep, home.Id) : null)
             ?? (now == null ? Dress(person, hands) : null);
@@ -68,15 +99,15 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) - Bedtime(world, person) is >= 0 and < NeedSystem.Interval;
 
     // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
-    private static int Bedtime(World world, Entity person) =>
+    internal static int Bedtime(World world, Entity person) =>
         Clock.NightStart + (person.Id % 7 * 40) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
-    public static bool StaysInBed(World world, Needs needs) =>
-        Clock.IsNight(world.Now) || needs.Sleep < Rested;
+    public static bool StaysInBed(World world, Entity person, Needs needs) =>
+        Clock.IsNight(world.Now) || needs.Sleep < Rested || Wounds.NeedsBed(world, person, needs);
 
-    public static bool StaysAtTheFire(World world, Entity home, Needs needs) =>
-        Clock.IsWinter(world.Now) && needs.Warmth < WarmAgain && Hearth.HasFuel(world, home);
+    public static bool StaysAtTheFire(World world, Entity person, Entity home, Needs needs) =>
+        Clock.IsWinter(world.Now) && (needs.Warmth < WarmAgain || WetRules.IsSoaked(world, person)) && Hearth.HasFuel(world, home);
 
     private Errand? Drink(Entity person) =>
         springs.Nearest(world, Cell.Of(world.Get<Position>(person)), Ownership.Of(world, person)) is { } water
@@ -94,15 +125,38 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return needs.Water < Math.Max(Needs.Low, Needs.Urgent + (water.Cost / 6)) ? new(ErrandKind.Drink, water.Well.Id) : null;
     }
 
-    private Errand? Eat(Entity person, Needs needs, Hands hands, Entity home)
+    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? Forage(person) : meal.From == 0 ? meal : Promise(person, meal);
+
+    // With no food in the city, a person eats what the land gives.
+    private Errand? Forage(Entity person)
     {
+        if (foraging.Food(world, person, id => ledger.Claims(id) > 0) is not { } source)
+        {
+            return null;
+        }
+        var errand = new Errand(ErrandKind.Gather, source.Id);
+        ledger.Add(errand, Hands.Empty);
+        return errand;
+    }
+
+    private bool IsFood(int source) => world.TryGet<Wild>(new(source), out var wild) && GoodKinds.Of(wild.Kind.Good).Meal != null;
+
+    /// <summary>The next meal of this person, which nobody promised yet, or null when there is no food.</summary>
+    internal Errand? Meal(Entity person)
+    {
+        var (needs, hands) = (world.Get<Needs>(person), world.Get<Hands>(person));
         if (needs.Appetite(hands.Load) > 0)
         {
             return new(ErrandKind.Eat, 0, 0, hands.Load, hands.Amount);
         }
+        var home = world.TryGet<Resident>(person, out var resident) ? new Entity(resident.Home) : default;
         var here = Cell.Of(world.Get<Position>(person));
         var isAtHome = home != default && world.TryGet<Building>(home, out var building)
             && ways.CanReach(world, here, building.Entrance);
+        if (isAtHome && Other(needs, home) is { } other)
+        {
+            return new(ErrandKind.Eat, 0, home.Id, other, 1);
+        }
         foreach (var good in GoodKinds.Foods)
         {
             if (needs.Appetite(good) == 0)
@@ -111,12 +165,26 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             }
             if (isAtHome && ledger.Available(home, good) > 0)
             {
-                return Promise(person, new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good))));
+                return new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good)));
             }
             if (Find(person, good, here) is { } source)
             {
                 var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
-                return Promise(person, new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good))));
+                return new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good)));
+            }
+        }
+        return null;
+    }
+
+    // A fresh food that lies at home and that nobody of the family ate today. Nobody walks for it.
+    private Good? Other(Needs needs, Entity home)
+    {
+        var table = world.TryGet<Table>(home, out var known) ? known : null;
+        foreach (var good in GoodKinds.Foods)
+        {
+            if (GoodKinds.Of(good).IsFresh && needs.Appetite(good) > 0 && table?.Has(good, world.Now, Calendar.TicksPerDay) != true && ledger.Available(home, good) > 0)
+            {
+                return good;
             }
         }
         return null;
@@ -125,16 +193,18 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // A cold person goes to the fire. Without wood at home, the person brings a log first.
     private Errand? Heat(Entity person, Needs needs, Entity home, bool isBedtime)
     {
-        if (home == default || !Clock.IsWinter(world.Now) || (needs.Warmth > Chilly && !isBedtime))
+        // Wet clothes take the warmth away, so the person does not wait until it is almost gone.
+        var least = WetRules.IsSoaked(world, person) ? WarmAgain : Chilly;
+        if (home == default || !Clock.IsWinter(world.Now) || (needs.Warmth > least && !isBedtime))
         {
             return null;
         }
         if (Hearth.HasFuel(world, home))
         {
-            return isBedtime || needs.Warmth > Chilly ? null : new(ErrandKind.Warm, home.Id);
+            return isBedtime || needs.Warmth > least ? null : new(ErrandKind.Warm, home.Id);
         }
         return ledger.Coming(home, Good.Wood) == 0
-            && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person))) is { } source
+            && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person)), home) is { } source
                 ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, LogsInHurry))
                 : null;
     }
@@ -190,30 +260,35 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return cities;
     }
 
-    private Errand Promise(Entity person, Errand errand)
+    internal Errand Promise(Entity person, Errand errand)
     {
         ledger.Add(errand, world.Get<Hands>(person) with { Load = Good.None, Amount = 0 });
         return errand;
     }
 
-    // The nearest own store, workshop, farm or pile with the good.
-    private Entity? Find(Entity person, Good good, Cell here)
+    // The nearest own store, workshop, farm or pile with the good. In a city with coins, a family takes the wood where it buys,
+    // and a hungry person on the way eats at a place that sells when one is near.
+    private Entity? Find(Entity person, Good good, Cell here, Entity? home = null)
     {
-        var city = Ownership.Of(world, person);
-        if (!_sources.TryGetValue(city, out var sources))
+        if (home is null && terms.OnTheWay(ways, person, here, good, shop => ledger.Available(shop, good) > 0) is { } shop)
         {
-            _sources[city] = sources = Sources(city);
+            return shop;
         }
+        var sources = Places(Ownership.Of(world, person));
         var closest = new Closest(world, ways, here);
         foreach (var source in sources)
         {
-            if (source.Good == good && ledger.Available(source.From, good) > 0)
+            if (source.Good == good && ledger.Available(source.From, good) > 0 && (home is not { } family || terms.MayTake(family, source.From, good)))
             {
                 closest.See(source.From, source.At);
             }
         }
         return closest.Best()?.Place;
     }
+
+    /// <summary>Where the goods for the people of this city lie, outside the homes. One look for the whole tick.</summary>
+    internal List<(Entity From, Good Good, Cell At)> Places(int city) =>
+        _sources.TryGetValue(city, out var sources) ? sources : _sources[city] = Sources(city);
 
     private List<(Entity, Good, Cell)> Sources(int city)
     {

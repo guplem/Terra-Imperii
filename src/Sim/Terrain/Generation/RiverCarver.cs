@@ -68,11 +68,13 @@ internal static class RiverCarver
         {
             levels[i] = (int)Math.Min(levels[i], levels[i + 1] + ((along[i + 1] - along[i]) * Fall / 100));
         }
+        // A longer river has more fords, so that the way to one is never long.
+        var fords = 2 << (int)draft.Scale;
         var samples = new Sample[line.Count];
         for (var i = 0; i < line.Count; i++)
         {
             var width = 4_000 + (int)(4_000 * Math.Min(along[i], inland) / Math.Max(1, inland));
-            var ford = Math.Abs(along[i] - (inland / 3)) <= FordReach || Math.Abs(along[i] - (inland * 2 / 3)) <= FordReach;
+            var ford = Enumerable.Range(1, fords).Any(number => Math.Abs(along[i] - (inland * number / (fords + 1))) <= FordReach);
             samples[i] = new(levels[i], width, ford ? FordDepth : Depth);
         }
         return samples;

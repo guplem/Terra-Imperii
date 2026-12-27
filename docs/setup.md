@@ -42,7 +42,7 @@ bun install && bun run setup dotnet godot
 The cloud keeps the result only when the script needs less than about 5 minutes. So it leaves out Blender and the export templates. Run `bun run setup blender` or `bun run setup templates` in the session when the task needs them.
 
 - **Network:** add `builds.dotnet.microsoft.com` and `download.blender.org` to the allowed domains of the environment. `github.com` and `api.nuget.org` are in the default list.
-- **GitHub:** `gh pr` and `gh issue` fail, because they use GraphQL. Use `gh api` with REST, or the GitHub tools of the session.
+- **GitHub:** `gh pr` and `gh issue` fail, because they use GraphQL. Use `gh api` with REST, or the GitHub tools of the session. Only those tools can turn a draft into a ready pull request. Without them, close the draft and open a new one from the same branch with `draft=false`.
 - **Auto-merge:** run `gh api -X PUT repos/guplem/Terra-Imperii/pulls/<n>/ccr/auto_merge -f merge_method=merge`. It works only in a cloud session. When it fails, write "ready to merge" in the pull request, and a session on the computer of the person merges it.
 - **Pictures:** the machine has no graphics card. Run `xvfb-run -s "-screen 0 1920x1080x24" bun run capture`. The processor draws the picture, so it is slow. The previews of the models in Blender need `libegl1`, and no `xvfb-run`.
 - **Speed:** never measure FPS on a cloud machine. The number says nothing about the player's computer.

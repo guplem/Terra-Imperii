@@ -1,0 +1,120 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Deals;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
+using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
+
+namespace Terra.Sim.Tests.Deals;
+
+// Two cities that know each other and have enough of everything.
+internal sealed class DealTown
+{
+    public const int Day = Calendar.TicksPerDay;
+    public static readonly (Good, int)[] Rich = [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 40)];
+
+    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null)
+    {
+        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich);
+        Town.Meet(City);
+        // The neighbor has things to teach.
+        Town.KnowsAll(City);
+        // The neighbor has something to say about all, but these tests are about deals.
+        Relations.Change(World, City, 0, relation => relation with { NextOffer = 90 * Day, NextAsk = 90 * Day, NextPresent = 90 * Day });
+    }
+
+    public SmallTown Town { get; }
+
+    public int City { get; }
+
+    public Entity Ours { get; }
+
+    public Entity Theirs { get; }
+
+    public World World => Town.World;
+
+    /// <summary>The side that gives in a test for both sides.</summary>
+    public int Side(bool isOurs) => isOurs ? Ownership.FirstCity : City;
+
+    public Entity Store(bool isOurs) => isOurs ? Ours : Theirs;
+
+    /// <summary>Both sides said yes.</summary>
+    public Entity Agree(int from, DealPart[] gives, params DealPart[] gets)
+    {
+        var entity = World.Create();
+        World.Set(entity, new Deal(from, from == City ? 0 : City, new(gives), new(gets), DealState.Offered, World.Now));
+        DealRules.Agree(World, entity, World.Get<Deal>(entity));
+        return entity;
+    }
+
+    /// <summary>Everybody is healthy, so a long test is not about hunger.</summary>
+    public void Run(int ticks)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            if (i % 200 == 0)
+            {
+                Rest();
+            }
+            World.Tick();
+        }
+    }
+
+    public void Until(Func<bool> condition, int most)
+    {
+        for (var i = 0; !condition(); i++)
+        {
+            Xunit.Assert.True(i <= most, $"It did not happen in {most} ticks.");
+            Run(1);
+            if (i % 200 == 0)
+            {
+                Rest();
+            }
+        }
+    }
+
+    public void Rest()
+    {
+        foreach (var (person, _) in World.All<Needs>())
+        {
+            World.Set(person, Needs.Fresh);
+        }
+    }
+
+    public Relation Feels => Town.Feels(City);
+
+    public bool IsNews(NoticeKind kind) => World.All<Notice>().Any(item => item.Component.Kind == kind);
+
+    /// <summary>A house of one city on the land of the other one.</summary>
+    public Entity Guest(bool isOurs)
+    {
+        var house = isOurs ? Town.Building(BuildingType.Hut, 78, 60) : Town.Building(BuildingType.Hut, 26, 60).For(Town, City);
+        Run(300);
+        return house;
+    }
+
+    /// <summary>Three couples with a child each, and free homes in the other city.</summary>
+    public void AddFamilies(bool isOurs)
+    {
+        for (var i = 0; i < 3; i++)
+        {
+            var c = (isOurs ? 14 : 88) + (i * 2);
+            var couple = Town.Couple(c, 61);
+            foreach (var person in (Entity[])[couple.Woman, couple.Man, Town.Child(c, 62, 6, couple)])
+            {
+                Ownership.Give(World, person, Side(isOurs));
+            }
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            Ownership.Give(World, Town.Building(BuildingType.Hut, (isOurs ? 80 : 6) + (i * 6), 66), Side(!isOurs));
+        }
+    }
+
+    public int People(bool isOurs) => Ownership.All<Needs>(World, Side(isOurs)).Count;
+}

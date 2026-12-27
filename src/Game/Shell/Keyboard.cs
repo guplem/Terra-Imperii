@@ -44,6 +44,10 @@ internal static class Keyboard
     public static bool Is(InputEventKey key, KeyAction action) =>
         !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && NameOf(key) == Choice[action];
 
+    /// <summary>The keys that change between full screen and a window. They work everywhere, so each part that takes all keys asks this.</summary>
+    public static bool IsScreen(InputEventKey key) =>
+        !key.CtrlPressed && !key.MetaPressed && (key.AltPressed ? key.Keycode is Key.Enter or Key.KpEnter : NameOf(key) == KeyNames.Screen);
+
     public static float Axis(KeyAction more, KeyAction less) => (IsHeld(more) ? 1 : 0) - (IsHeld(less) ? 1 : 0);
 
     /// <summary>What the keyboard of the player prints at this place.</summary>

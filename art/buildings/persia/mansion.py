@@ -32,7 +32,7 @@ def build(m):
         columns.column(b, x, y, F, HALL - F, 0.15, painted=columns.PAINT, rows=11)
     _garden(b)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", 0, Y0 - 1.6, 0)
     m.work((6.5, -1.75, F, 90), (0, 2.3, F, 0), (-6.3, -1.4, F, 0), (0.0, 5.3, F, -90), (-3.0, -5.2, 0.02, 180))
     m.beds((-7.55, 5.4, F + 0.47), (7.55, 5.4, F + 0.47), (-7.45, 1.3, F + 0.47, 90))
@@ -107,13 +107,13 @@ def _roof(r):
     goods.bowl(r, 6.7, 4.2, top + 0.42, 0.34, fill=p.POMEGRANATE[0])
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # The hall: two couches look at each other over a long rug.
     goods.rug(i, 0, 2.5, F, 2.6, 3.2, signs=3)
     for s in (-1, 1):
         goods.couch(i, s * 3.6, 2.9, F, turn=-s * 90, cloth=p.RED if s < 0 else p.BLUE)
         goods.table(i, s * 2.75, 2.9, F, 0.5, 0.9, 0.45)
-    goods.lamp(i, 0, 3.95, F, 1.2, fire=flame)
+    goods.lamp(i, 0, 3.95, F, 1.2)
     goods.horn(i, 2.75, 2.75, F + 0.45, 0.3, turn=90)
     goods.bowl(i, -2.75, 3.0, F + 0.45, 0.34, fill=p.GRAPE[0], color=p.SILVER)
     goods.chest(i, -3.6, 0.8, F, 0.9, turn=180)
@@ -128,7 +128,7 @@ def _rooms(i, flame):
     goods.rug(i, -6.1, 5.0, F, 1.1, 1.8, color=p.BLUE, inner=p.RED, signs=2)
     goods.chest(i, -5.6, 6.12, F, 0.9)
     # Right: the kitchen in the tower, the room for wool, and a room to sleep.
-    goods.oven(i, 7.5, -1.75, F, 0.95, turn=-90, flame=flame)
+    goods.oven(i, 7.5, -1.75, F, 0.95, turn=-90, burns=True)
     goods.table(i, 5.7, -2.7, F, 1.1, 0.55)
     for k in range(3):
         goods.loaf(i, 5.35 + k * 0.34, -2.7, F + 0.7, 0.28, kind=k)

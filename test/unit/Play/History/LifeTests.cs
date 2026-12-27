@@ -1,3 +1,4 @@
+using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -23,6 +24,17 @@ public sealed class LifeTests
 
     private static string Sentence(SmallTown town, LifePage page, int chart = 0, LifeTime time = LifeTime.Day) => Look(town, page, time).Charts[chart].Sentence;
 
+    // The top bar has a small triangle beside the days of food.
+    [Fact]
+    public void The_triangle_of_the_food_compares_with_a_day_ago()
+    {
+        var (town, _) = Hamlet(2, 4, (Good.Bread, 50), (Good.Wood, 40));
+        Assert.Equal(0, FoodTrend.Of(town.World, 0));
+        town.Run(Day + (Day / 2));
+        var before = CityHistory.Of(town.World)!.Samples.Items.Last(sample => sample.At <= town.World.Now - Day).FoodDays;
+        Assert.Equal((1, 0, -1), (FoodTrend.Of(town.World, before + 50), FoodTrend.Of(town.World, before + 5), FoodTrend.Of(town.World, before - 50)));
+    }
+
     [Fact]
     public void A_hungry_city_shows_it_on_the_page_one_day_before_the_first_death()
     {
@@ -37,6 +49,7 @@ public sealed class LifeTests
                 warned = tick;
                 Assert.EndsWith("Nobody grows grain. Build a farm.", food.Sentence);
                 Assert.Contains(page.Problems, row => row.Notice?.Key == "notice.LittleFood");
+                Assert.Equal((page.Problems[0].Brief, page.Problems[0].Text), (page.Now.Words, page.Now.More));
             }
         }
         Assert.True(town.World.Now - warned > Day, $"warned at {warned}, and somebody died at {town.World.Now}");
@@ -48,7 +61,7 @@ public sealed class LifeTests
     [Fact]
     public void A_sentence_compares_with_yesterday_and_the_line_ends_at_this_moment()
     {
-        var (town, _) = Hamlet(3, 5, (Good.Bread, 80), (Good.Grain, 40), (Good.Wood, 40));
+        var (town, _) = Hamlet(3, 5, (Good.Bread, 100), (Good.Grain, 40), (Good.Wood, 40));
         town.Run(Day);
         Assert.EndsWith("at the start", Sentence(town, LifePage.People).Replace(" yesterday", "", StringComparison.Ordinal));
         town.Run(Day + 700);
@@ -59,13 +72,15 @@ public sealed class LifeTests
         }
         var page = Look(town, LifePage.People);
         Assert.Equal($"{before + 2} people live here, 2 more than yesterday", page.Charts[0].Sentence);
+        Assert.Equal(new ChartHead($"{before + 2}", 2, "2"), page.Charts[0].Head);
+        Assert.Equal((4, 1), (page.Charts[0].Lines.Count, page.Charts[0].Simple.Lines.Count));
         Assert.Equal((town.World.Now, before + 2), (page.To, page.Charts[0].Lines[0].Points[^1].Value));
         Assert.Equal(6, page.Charts[0].Lines[0].Points.Count);
 
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ loaves in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^\d+ (loaf|loaves) in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
     }
 
     // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.
@@ -214,7 +229,7 @@ public sealed class LifeTests
             town.World.Remove<CityHistory>(entity);
         }
         var first = Look(town, LifePage.People, LifeTime.All);
-        Assert.Equal("4 people live here", first.Charts[0].Sentence);
+        Assert.Equal($"{town.People()} people live here", first.Charts[0].Sentence);
         town.Run(2);
         Assert.StartsWith("The charts begin", Look(town, LifePage.People).Beginning);
         Assert.StartsWith("Since these charts began: ", Sentence(town, LifePage.People, 1, LifeTime.All));
@@ -224,7 +239,7 @@ public sealed class LifeTests
     [Fact]
     public void No_sentence_shows_a_key()
     {
-        var (town, store) = Hamlet(3, 5, (Good.Bread, 20), (Good.Tool, 3));
+        var (town, store) = Hamlet(3, 5, (Good.Bread, 20), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));
         var site = town.Site(BuildingType.WoodCamp, 45, 20);
         Texts[] languages = [.. Texts.Languages.Select(Texts.Load)];
         var said = new HashSet<string>();
@@ -254,7 +269,7 @@ public sealed class LifeTests
                             .. sheet.Charts.SelectMany(chart => (string[])[chart.Title, chart.Sentence, .. chart.Lines.Select(line => line.Name), .. chart.Bars.Select(bars => bars.Name)]),
                             .. sheet.Rows.Concat(sheet.Problems).Select(row => row.Text),
                         ];
-                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.|[a-z]\.[A-Z]", text));
+                        Assert.All(all, text => Assert.DoesNotMatch(@"\{|life\.[a-z]|[a-z]\.[A-Z]", text));
                         said.UnionWith(all);
                     }
                 }

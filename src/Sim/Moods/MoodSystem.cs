@@ -1,11 +1,14 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Moods;
@@ -30,6 +33,9 @@ public sealed class MoodSystem : ISystem
     public const int NearWater = 60;
     private const int FarWater = 150;
     private const int LongWalk = 100;
+
+    /// <summary>Less than any food or any better home.</summary>
+    private const int PotAtHome = 3;
 
     public void Tick(World world)
     {
@@ -79,7 +85,9 @@ public sealed class MoodSystem : ISystem
             Add(MoodCause.Ill, needs.Health < VeryIll ? -25 : -10);
         }
         AddHome(world, person, needs, Add);
+        AddVisits(world, person, Add);
         AddWork(world, person, idle, Add);
+        AddCoins(world, person, Add);
         if (world.TryGet<Grief>(person, out var grief))
         {
             if (world.Now - grief.Since < Grief.Lasts)
@@ -107,10 +115,14 @@ public sealed class MoodSystem : ISystem
             return;
         }
         var home = new Entity(resident.Home);
-        var comfort = HomeKinds.Of(world.Get<Building>(home).Type)!.Comfort;
+        var comfort = world.Get<Building>(home).Kind.Home!.Comfort;
         if (comfort > 0)
         {
             add(MoodCause.GoodHome, comfort);
+        }
+        if (world.Get<Stock>(home).Held[Good.Pot] > 0)
+        {
+            add(MoodCause.Pots, PotAtHome);
         }
         if (household.WaterMetres <= NearWater)
         {
@@ -124,17 +136,42 @@ public sealed class MoodSystem : ISystem
         {
             add(MoodCause.WarmHome, 10);
         }
-        if (household.HasTemple)
+        if (Table.Mood(world, home) is var foods and > 0 && needs.Food >= Hungry)
         {
-            add(MoodCause.Temple, 15);
-        }
-        if (household.HasMarket)
-        {
-            add(MoodCause.Market, 10);
+            add(MoodCause.DifferentFoods, foods);
         }
         if (LivesWithFamily(world, person, resident))
         {
             add(MoodCause.WithFamily, 5);
+        }
+    }
+
+    // Small reasons: nobody goes away because of them alone.
+    private static void AddCoins(World world, Entity person, Action<MoodCause, int> add)
+    {
+        if (!CoinRules.Pays(world, Cities.Ownership.Of(world, person)))
+        {
+            return;
+        }
+        if (Purses.LivesFromCity(world, person))
+        {
+            add(MoodCause.CityBread, -4);
+        }
+        if (CoinRules.Of(world, Cities.Ownership.Of(world, person)) is { Percent: < 100 })
+        {
+            add(MoodCause.LessPay, -3);
+        }
+    }
+
+    // A temple that nobody of the home enters gives nothing. The visit counts, and it fades.
+    private static void AddVisits(World world, Entity person, Action<MoodCause, int> add)
+    {
+        foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
+        {
+            if (pastime.Joy > 0 && Joys.Of(world, person, pastime.Cause) is { } joy && Joys.Value(joy, pastime, world.Now) is var value and > 0)
+            {
+                add(joy.Metres > Joys.Near ? pastime.FarCause : pastime.Cause, value);
+            }
         }
     }
 

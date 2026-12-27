@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -40,7 +41,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
 
     public override void _Process(double delta)
     {
-        if (_isLeaving)
+        if (Passage.IsBusy || _isLeaving)
         {
             return;
         }
@@ -59,7 +60,7 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
         {
             _isLeaving = true;
             Together.End(party);
-            Session.Go(GetTree(), null);
+            _ = Passage.Go(GetTree(), () => null);
             return;
         }
         if (party is Guest guest && guest.TakeCity() is { } city)
@@ -69,17 +70,20 @@ internal sealed partial class TogetherView(PlayState play, Party party, SaveKeep
             {
                 Together.Write(difference);
             }
-            Start? next = null;
-            try
+            var seen = keeper.Header();
+            _ = Passage.Go(GetTree(), () =>
             {
-                next = Together.Open(guest, city, keeper.Header());
-            }
-            catch (SaveException error)
-            {
-                GD.PushWarning($"The city of the host did not open: {error}");
-                Together.End(party, Reason.Damaged);
-            }
-            Session.Go(GetTree(), next);
+                try
+                {
+                    return Together.Open(guest, city, seen);
+                }
+                catch (SaveException error)
+                {
+                    GD.PushWarning($"The city of the host did not open: {error}");
+                    Together.End(party, Reason.Damaged);
+                    return null;
+                }
+            });
             return;
         }
         Show(party is Guest { IsRepairing: true } ? play.Texts["together.repair", party.Players[0].Name]

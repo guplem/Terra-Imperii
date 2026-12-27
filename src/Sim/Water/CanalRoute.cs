@@ -142,7 +142,7 @@ public static class CanalRoute
                         _taken.Add(building.Cells());
                         _taken.Add(Crossings.Mouths(building));
                     }
-                    else if (building.Type == BuildingType.Road)
+                    else if (building.Role == Role.Road)
                     {
                         _roads.Add(building.Entrance);
                     }
@@ -161,6 +161,7 @@ public static class CanalRoute
                 }
             }
             _taken.Add(world.All<Pile>().Where(item => !Placement.IsUnseenPile(world, item.Entity, asKnown ? city : null)).Select(item => Cell.Of(world.Get<Position>(item.Entity))));
+            _taken.Add(Placement.KnownGraves(world, asKnown ? city : null));
             _trees = new(() => new(world.All<Tree>().Select(item => Cell.Of(world.Get<Position>(item.Entity)))));
         }
 
@@ -360,7 +361,7 @@ public static class CanalRoute
             : Canals.RiverBeside(_land, cell);
 
         private bool IsFree(Cell cell) => _canals.Has(cell)
-            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingType.Canal).MostRise && _mayUse(cell));
+            || (!_taken.Has(cell) && Placement.Ground(_land, cell) == Refusal.None && Rise(cell) <= BuildingKinds.Shared(BuildingKinds.Simplest(Role.Canal)).MostRise && _mayUse(cell));
 
         private int Rise(Cell cell)
         {

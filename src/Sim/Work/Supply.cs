@@ -2,12 +2,15 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Hunting;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
@@ -41,22 +44,35 @@ public static class Supply
     private const int MuchFood = 800;
 
     /// <summary>How the city stands with what these workplaces make. All others, such as a school or a weaver, are always fine: they get their first person early.</summary>
-    public static SupplyLevel Of(World world, int city, BuildingType type) => type switch
+    public static SupplyLevel Of(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) switch
     {
-        BuildingType.WoodCamp => OfWood(world, city),
-        BuildingType.Quarry => OfStone(world, city),
-        _ when type == BuildingType.Well || MakesFood(world, city, type) => OfFood(world, city, type),
+        Role.Wood => OfWood(world, city),
+        Role.Stone => OfDug(world, city, Good.Stone),
+        Role.Clay => OfDug(world, city, Good.Clay),
+        Role.Potter => OfPots(world, city),
+        Role.Gather => WildNeeds.Level(world, city),
+        Role.Hunt => HuntPlan.Level(world, city),
+        var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city, type),
         _ => SupplyLevel.Fine,
     };
 
+    /// <summary>People die without wood and food. Stone can wait, and everything else is never short.</summary>
+    public static Urgency UrgencyOf(Role role) => role switch
+    {
+        Role.Wood => Urgency.Wood,
+        Role.Stone or Role.Clay or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
+        _ => Urgency.Food,
+    };
+
     /// <summary>It is a step between the field and the meal of these people.</summary>
-    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).FoodChain.Contains(type);
+    public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).MakesFood(type);
 
     /// <summary>The city can use more work in this workplace. A field sleeps in winter, but ripe grain still waits there.</summary>
     public static bool IsNeeded(World world, Entity workplace)
     {
         var type = world.Get<Building>(workplace).Type;
-        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (type != BuildingType.Farm || HasFieldWork(world, workplace));
+        return Of(world, Ownership.Of(world, workplace), type) != SupplyLevel.Plenty && (BuildingKinds.RoleOf(type) != Role.Farm || HasFieldWork(world, workplace))
+            && Digging.HasLeft(world, world.Get<Building>(workplace));
     }
 
     /// <summary>In winter nothing grows, but ripe grain still waits.</summary>
@@ -68,25 +84,125 @@ public static class Supply
     /// logs and not cold homes.
     /// </summary>
     public static Effort EffortNow(World world, int city, BuildingType type) =>
-        Efforts.Of(world, city, type) is var effort && effort == Effort.Less && type == BuildingType.WoodCamp && Pantry.MissingFuel(world, city) > 0
+        Efforts.Of(world, city, type) is var effort && effort == Effort.Less && BuildingKinds.RoleOf(type) == Role.Wood && Pantry.MissingFuel(world, city) > 0
             ? Effort.Normal
             : effort;
 
-    /// <summary>What a city wants to have of wood or stone when each site has its goods, without a choice of the player.</summary>
-    public static int Usual(World world, int city, Good good) => ForHomes(world, city, good) + (good == Good.Wood ? SpareLogs : SpareStones);
+    /// <summary>What a city wants to have of a good for its buildings when each site has its goods, without a choice of the player.</summary>
+    public static int Usual(World world, int city, Good good) => ForFires(world, city, good) + SpareOf(world, city, good);
+
+    // For straw and clay, it is twice what the largest building of these people takes, and what the animals eat.
+    private static int SpareOf(World world, int city, Good good) => good switch
+    {
+        Good.Wood => SpareLogs,
+        Good.Stone => SpareStones,
+        _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
+    };
+
+    // All fires together: the homes for a winter, and the ovens and kilns for a day. The homes come first: see WorkFire.
+    private static int ForFires(World world, int city, Good good) => ForHomes(world, city, good) + (good == Good.Wood ? WorkFire.Wood(world, city) : 0);
 
     // The wood of one winter. It is not a wish of the player, because people die without it.
     private static int ForHomes(World world, int city, Good good) =>
-        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : 1);
+        Ownership.All<Household>(world, city).Count * (good == Good.Wood ? Pantry.LogsPerWinterDay : good == Good.Stone ? 1 : 0);
 
-    /// <summary>The same, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.</summary>
-    public static int Goal(World world, int city, Good good) =>
-        Efforts.Of(world, city, good == Good.Wood ? BuildingType.WoodCamp : BuildingType.Quarry) switch
+    /// <summary>There is more wood than two winters need, so a log can become a tool. A field without a tool is slow, but a cold home kills.</summary>
+    internal static bool HasLogForATool(World world, int city) => Spare(world, city, Good.Wood) > 2 * ForHomes(world, city, Good.Wood);
+
+    /// <summary>
+    /// What the city works for: the sum of the least numbers of its stores. The stores with numbers of the city share what the
+    /// player did not ask for in another store. When the player fixed all stores, only these numbers count, on top of the wood of the homes.
+    /// </summary>
+    public static int Goal(World world, int city, Good good)
+    {
+        var (own, stores, free) = Asked(world, city, good);
+
+        // What lies in the homes is for the fire, and no store gets it. So the wood of the homes comes on top.
+        var fixedByPlayer = own + (good == Good.Wood ? ForFires(world, city, good) : 0);
+        return stores > 0 && free == 0 ? fixedByPlayer : own == 0 ? Wished(world, city, good) : Math.Max(fixedByPlayer, Wished(world, city, good));
+    }
+
+    /// <summary>The player fixed how much of it all the stores keep.</summary>
+    public static bool IsOwn(World world, int city, Good good) => Asked(world, city, good) is { Stores: > 0, Free: 0 };
+
+    /// <summary>The player wants less wood in all stores than the homes burn in a winter, so the city works for the homes only.</summary>
+    public static bool IsOnlyForHomes(World world, int city) =>
+        Asked(world, city, Good.Wood) is { Stores: > 0, Free: 0 } asked && asked.Own < ForHomes(world, city, Good.Wood);
+
+    /// <summary>The part of the goal that a store with the numbers of the city keeps. It is zero for goods with no goal, such as bread.</summary>
+    public static int Part(World world, Entity store, Good good)
+    {
+        if (!HasGoal(good) || !Storage.IsStore(world, store))
+        {
+            return 0;
+        }
+        // For a store of the player, it is what the city would choose.
+        var isOwn = ShelfRules.IsOwn(world, store, good);
+        return Math.Min(Storage.Capacity(world, store, good), Share(world, Ownership.Of(world, store), good, isOwn ? ShelfRules.OwnLeast(world, store, good) : 0, isOwn ? 1 : 0));
+    }
+
+    /// <summary>The same for all stores with the numbers of the city, before anybody looks at their room.</summary>
+    internal static int Share(World world, int city, Good good, int lessOwn = 0, int moreFree = 0)
+    {
+        if (!HasGoal(good))
+        {
+            return 0;
+        }
+        var (own, _, free) = Asked(world, city, good);
+        (own, free) = (own - lessOwn, free + moreFree);
+        return free == 0 ? 0 : (Math.Max(0, Wished(world, city, good) - own) + free - 1) / free;
+    }
+
+    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
+
+    // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
+    private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
+    {
+        var (own, stores, free) = (0, 0, 0);
+        foreach (var (store, building) in Ownership.All<Building>(world, city))
+        {
+            if (building.Kind.ShelfLimit == 0 || !Storage.IsStore(world, store))
+            {
+                continue;
+            }
+            stores++;
+            if (!ShelfRules.IsOwn(world, store, good))
+            {
+                free++;
+            }
+            else
+            {
+                own += ShelfRules.OwnLeast(world, store, good);
+            }
+        }
+        return (own, stores, free);
+    }
+
+    // The number of the city, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.
+    private static int Wished(World world, int city, Good good) =>
+        Efforts.Of(world, city, Culture.PeopleOf(world, city).First(RoleFor(good))) switch
         {
             Effort.More => Usual(world, city, good) * 2,
-            Effort.Less => Usual(world, city, good) - ((good == Good.Wood ? SpareLogs : SpareStones) / 2),
+            Effort.Less => Usual(world, city, good) - (SpareOf(world, city, good) / 2),
             _ => Usual(world, city, good),
         };
+
+    /// <summary>The good that this workplace takes out of the land until the city has enough of it, or null for all others.</summary>
+    public static Good? GoodOf(BuildingType type) => BuildingKinds.RoleOf(type) switch
+    {
+        Role.Wood => Good.Wood,
+        Role.Stone => Good.Stone,
+        Role.Clay => Good.Clay,
+        _ => null,
+    };
+
+    private static Role RoleFor(Good good) => good switch
+    {
+        Good.Wood => Role.Wood,
+        Good.Stone => Role.Stone,
+        Good.Clay => Role.Clay,
+        _ => Role.Gather,
+    };
 
     /// <summary>The units that stay when each site has what it needs. It is below zero when a site has to wait.</summary>
     public static int Spare(World world, int city, Good good) =>
@@ -115,16 +231,51 @@ public static class Supply
         .Sum(item => item.Component.Kind == ErrandKind.Chop && world.TryGet<Tree>(new(item.Component.To), out var tree) ? Timber.Logs(tree) : 0)
         + world.All<Falling>().Sum(item => item.Component.City == city ? Fells.Logs(world.Get<Stump>(item.Entity)) : 0);
 
-    private static SupplyLevel OfStone(World world, int city)
+    private static SupplyLevel OfDug(World world, int city, Good good)
     {
-        var spare = Spare(world, city, Good.Stone);
-        return spare < 0 ? SupplyLevel.Low : spare >= Goal(world, city, Good.Stone) ? SupplyLevel.Plenty : SupplyLevel.Fine;
+        var spare = Spare(world, city, good);
+        return spare < 0 ? SupplyLevel.Low : spare >= Goal(world, city, good) ? SupplyLevel.Plenty : SupplyLevel.Fine;
+    }
+
+    // Pots do not break. When each home and each store has its own, the potter helps to carry.
+    private static SupplyLevel OfPots(World world, int city)
+    {
+        var wanted = Ownership.All<Household>(world, city).Count;
+        foreach (var (store, _) in Ownership.All<Building>(world, city))
+        {
+            wanted += Storage.IsStore(world, store) ? Storage.Limit(world, store, Good.Pot) : 0;
+        }
+        return Pantry.Count(world, city, Good.Pot) >= wanted ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }
 
     private static SupplyLevel OfFood(World world, int city, BuildingType type)
     {
         var days = Pantry.FoodDays(world, 0, city);
-        return days < LittleFood ? SupplyLevel.Low : days < MuchFood || Efforts.Of(world, city, type) == Effort.More ? SupplyLevel.Fine : SupplyLevel.Plenty;
+        return days < LittleFood ? SupplyLevel.Low
+            : days < MuchFood || Efforts.Of(world, city, type) == Effort.More || AsksForFood(world, city) ? SupplyLevel.Fine
+            : SupplyLevel.Plenty;
+    }
+
+    // The player wants more food in a store than the city has. Then each step from the field to the meal goes on.
+    private static bool AsksForFood(World world, int city)
+    {
+        if (Ownership.All<Shelves>(world, city).Count == 0)
+        {
+            return false;
+        }
+        var people = Culture.PeopleOf(world, city);
+        foreach (var role in people.FoodChain)
+        {
+            var kind = people.Of(people.First(role));
+            foreach (var (store, shelves) in Ownership.All<Shelves>(world, city))
+            {
+                if (Storage.IsStore(world, store) && GoodKinds.All.Any(good => shelves.Has(good) && kind.Makes(good) && Storage.Wants(world, store, good)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // Whatever comes now stays in the open field. A city without a store has no shelf that could be full.
@@ -135,9 +286,23 @@ public static class Supply
         {
             if (Storage.IsStore(world, store))
             {
-                (hasStore, room) = (true, room + Storage.Room(world, store, good));
+                (hasStore, room) = (true, room + Math.Max(0, Storage.Room(world, store, good)));
             }
         }
         return hasStore && coming + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0) >= room;
+    }
+
+    private static int Fodder(World world, int city, Good good)
+    {
+        // The board asks this often, so there is no new memory here.
+        var (all, sum) = (world.All<Building>(), 0);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].Component.Role == Role.Stable && Ownership.Of(world, all[i].Entity) == city)
+            {
+                sum += all[i].Component.Kind.Fodder[good];
+            }
+        }
+        return sum;
     }
 }

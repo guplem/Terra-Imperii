@@ -1,12 +1,11 @@
 using Terra.Game.Goods;
 using Terra.Game.People;
-using Terra.Play.Words;
 using Terra.Sim.Actions;
-using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -15,59 +14,81 @@ namespace Terra.Game.Play;
 internal static class Motions
 {
     /// <summary>What the body does at each work. Without an axe, a person hits the tree with a stone.</summary>
-    public static Move Of(Deed deed, bool hasNoAxe = false) => deed switch
+    public static Move Of(Deed deed, bool hasNoTool = false) => deed switch
     {
-        Deed.Chop when hasNoAxe => Move.Hammer,
+        Deed.Chop when hasNoTool => Move.Hammer,
         Deed.Chop => Move.Chop,
         Deed.Build or Deed.Demolish => Move.Hammer,
         Deed.Sow => Move.Sow,
         Deed.Harvest or Deed.Shear => Move.Harvest,
+        Deed.Gather => Move.Gather,
+        Deed.Throw => Move.Throw,
         Deed.Dig => Move.DigStone,
         Deed.Grind => Move.Grind,
-        Deed.Bake or Deed.Weave => Move.Knead,
+
+        // Both hands move a blade along the wood, to and fro.
+        Deed.Bake or Deed.Weave or Deed.Carve or Deed.MakeTool or Deed.Shape => Move.Knead,
         Deed.DrawWater => Move.DrawWater,
         Deed.Teach => Move.Talk,
         Deed.Learn => Move.Sit,
         Deed.Take or Deed.Drink => Move.Take,
         Deed.Put or Deed.Kindle or Deed.Dress => Move.Put,
         Deed.Sleep => Move.Sleep,
+        Deed.Train => Move.Ready,
+        Deed.Browse => Move.Browse,
+        Deed.Pray => Move.Pray,
+        Deed.Talk => Move.Talk,
+        Deed.Play => Move.Cheer,
         _ => Move.Idle,
     };
 
     /// <summary>The tool in the right hand at this motion.</summary>
     public static Tool ToolOf(SimWorld world, Entity person, Move motion)
     {
+        if (motion is Move.Stroke or Move.StrokeLow or Move.Gather)
+        {
+            return Tool.None;
+        }
         var hands = world.Get<Hands>(person);
         if (motion == Move.Hammer)
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
         }
-        if (motion == Move.Harvest && !hands.HasTool && DeedOf(world, person) == Deed.Harvest)
+        if (DeedOf(world, person) == Deed.Train)
         {
-            // The hands pull the grain, and this is slow too. The shears for the wool are always there.
-            return Tool.None;
+            return Tool.TrainingSword;
         }
-        var home = hands.HasTool ? PersonWords.ToolOf(world, person.Id) : null;
-        if (home is null && (!hands.HasTool || motion is Move.Chop or Move.DigStone or Move.Harvest))
+        if (hands.Weapon is Good.Sword or Good.Spear)
         {
-            // A tool from a store is what the work needs.
-            return motion switch { Move.Chop => Tool.Axe, Move.DigStone => Tool.Pick, Move.Harvest => Tool.Sickle, _ => Tool.None };
+            return hands.Weapon == Good.Sword ? Tool.Gladius : Tool.Spear;
         }
-        return home switch
+        if (motion == Move.Harvest && DeedOf(world, person) == Deed.Shear)
         {
-            BuildingType.Quarry => Tool.Pick,
-            BuildingType.Farm => motion == Move.Harvest ? Tool.Sickle : motion == Move.Sow ? Tool.None : Tool.Hoe,
-            BuildingType.WoodCamp => Tool.Axe,
-            _ => Tool.Hammer,
+            // The shears are always at the sheepfold.
+            return Tool.Sickle;
+        }
+        return hands.Tool switch
+        {
+            // Without a pick, a stone breaks the stone. In the grain, bare hands pull.
+            Good.None => motion == Move.DigStone || (motion == Move.Throw && DeedOf(world, person) == Deed.Throw) ? Tool.Stone : Tool.None,
+            Good.StoneAxe => Tool.Axe,
+            Good.StonePick => Tool.Pick,
+            Good.WoodSpade => Tool.Spade,
+            Good.WoodFieldTools or Good.StoneFieldTools when motion == Move.Sow => Tool.None,
+            Good.WoodFieldTools => motion == Move.Harvest ? Tool.WoodSickle : Tool.WoodHoe,
+            Good.StoneFieldTools => motion == Move.Harvest ? Tool.Sickle : Tool.Hoe,
+            Good.WoodSpear => Tool.WoodSpear,
+            Good.StoneSpear => Tool.StoneSpear,
+            _ => Tool.None,
         };
     }
 
-    /// <summary>The hands have no tool. The work is slow then, and the picture shows why.</summary>
-    public static bool HasNoAxe(SimWorld world, int person) => !(world.TryGet<Hands>(new(person), out var hands) && hands.HasTool);
+    /// <summary>The hands do not have the tool for this work. The work is slow then, and the picture shows why.</summary>
+    public static bool HasNo(SimWorld world, int person, ToolUse use) => !(world.TryGet<Hands>(new(person), out var hands) && ToolRules.UseOf(hands.Tool) == use);
 
     /// <summary>The person cuts a tree with a stone in the hand.</summary>
     public static bool HasStone(SimWorld world, Entity person) =>
-        DeedOf(world, person) == Deed.Chop && HasNoAxe(world, person.Id);
+        DeedOf(world, person) == Deed.Chop && HasNo(world, person.Id, ToolUse.Axe);
 
     private static Deed? DeedOf(SimWorld world, Entity person) => world.TryGet<Doing>(person, out var doing) ? doing.Act.Deed : null;
 

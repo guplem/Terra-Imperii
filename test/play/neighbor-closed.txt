@@ -24,10 +24,12 @@ click part:AnswerRefuse
 speed 40
 until closed 90
 speed 1
-look Hut:3
+# Their farm can stand before our house, so the camera looks from high above.
+view Hut:3 40 0 60
 wait 1
 click Hut:3
 expect selected:1
+expect foreign:0
 key X
 until down:Hut 5
 speed 20
@@ -37,7 +39,7 @@ until gift 90
 speed 1
 key N
 wait 1
-click part:GiftWood
+click part:GiftGrain
 key Esc
 speed 20
 until closed:0 90

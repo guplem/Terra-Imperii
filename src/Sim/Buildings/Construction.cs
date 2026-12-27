@@ -29,7 +29,7 @@ public static class Construction
         {
             world.Set(entity, new Site(world.Now));
             world.Set(entity, Stock.Empty);
-            MarkTrees(world, entity, building.Covers);
+            MarkTrees(world, entity, cell => Transport.Yard.Clears(building, cell));
         }
         return entity;
     }
@@ -61,23 +61,32 @@ public static class Construction
 
     /// <summary>From 0 to 1000. The screen picks the stage of the model with it.</summary>
     public static int Progress(World world, Entity site) =>
-        world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / world.Get<Building>(site).Kind.Work) : 1000;
+        world.Has<Site>(site) ? (int)(Done(world, site) * 1000L / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : 1000;
+
+    /// <summary>The parts of a whole work in <see cref="Share"/>.</summary>
+    public const int Whole = 1_000_000;
+
+    /// <summary>From 0 to <see cref="Whole"/>, in very small steps. The people on a bridge walk with it.</summary>
+    public static int Share(World world, Entity site) =>
+        world.Has<Site>(site) ? (int)(Done(world, site) * (long)Whole / LandGifts.WorkToBuild(world, world.Get<Building>(site))) : Whole;
 
     /// <summary>The goods that still lie on the site. The work has already put the others into the building.</summary>
     public static int Left(World world, Entity site, Good good)
     {
-        var kind = world.Get<Building>(site).Kind;
+        var building = world.Get<Building>(site);
+        var (kind, work) = (building.Kind, LandGifts.WorkToBuild(world, building));
 
         // People first take a thing, and then work with it. So nothing lies there at the end.
-        var used = (int)((((long)kind.Cost[good] * Done(world, site)) + kind.Work - 1) / kind.Work);
+        var used = (int)((((long)kind.Cost[good] * Done(world, site)) + work - 1) / work);
         return Math.Max(0, world.Get<Stock>(site).Held[good] - used);
     }
 
     /// <summary>The work that the goods on the site allow. The walls cannot grow before their logs are here.</summary>
     public static int Allowed(World world, Entity site)
     {
-        var kind = world.Get<Building>(site).Kind;
-        return kind.Cost.Total == 0 ? kind.Work : (int)((long)kind.Work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
+        var building = world.Get<Building>(site);
+        var (kind, work) = (building.Kind, LandGifts.WorkToBuild(world, building));
+        return kind.Cost.Total == 0 ? work : (int)((long)work * world.Get<Stock>(site).Held.Total / kind.Cost.Total);
     }
 
     public static bool CanBuild(World world, Entity site) =>
@@ -88,14 +97,25 @@ public static class Construction
     {
         var done = Math.Min(Done(world, site) + work, Allowed(world, site));
         world.Set(site, new WorkDone(done));
-        if (done < world.Get<Building>(site).Kind.Work)
+        if (done < LandGifts.WorkToBuild(world, world.Get<Building>(site)))
         {
             return;
         }
         world.Remove<Site>(site);
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
+        world.Remove<FirstSite>(site);
+        if (world.Get<Building>(site).Kind is { Open: true, Deck: null })
+        {
+            // A city has hundreds of cells of roads. Nobody asks what one of them cost.
+            world.Remove<Costs.SiteWork>(site);
+        }
         Open(world, site);
+        // The builders make the arms too, from what is left of the wood and the stone.
+        if (world.Get<Building>(site).Role == Role.Training)
+        {
+            world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
+        }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
     }
 

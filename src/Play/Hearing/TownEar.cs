@@ -1,3 +1,4 @@
+using Terra.Play.Time;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -30,6 +31,9 @@ public enum TownSound : byte
     /// <summary>People around the stalls.</summary>
     Market,
 
+    /// <summary>A lesson: the teacher says a line, and the class says it again.</summary>
+    School,
+
     /// <summary>The people of the town who are awake, for an ear that is far.</summary>
     Town,
 
@@ -59,7 +63,7 @@ public static class TownEar
     {
         Deed.Grind => TownSound.Mill,
         Deed.Bake => TownSound.Oven,
-        Deed.Teach => TownSound.Murmur,
+        Deed.Teach => TownSound.School,
         _ => null,
     };
 
@@ -99,9 +103,9 @@ public static class TownEar
 
     private static void AddHomes(World world, List<TownPlace> places)
     {
-        foreach (var (home, _) in world.All<Hearth>())
+        foreach (var home in HomeFires.Lit(world).Concat(WorkFires.OfLogs(world)).Order())
         {
-            if (Hearth.IsLit(world, home) && world.TryGet<Position>(home, out var place))
+            if (world.TryGet<Position>(new(home), out var place))
             {
                 places.Add(new(TownSound.Hearth, place, 1));
             }
@@ -158,7 +162,7 @@ public static class TownEar
         var houses = world.All<Building>().Select(item => item.Component).Where(building => !building.Kind.Open).ToList();
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type != BuildingType.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
+            if (building.Role != Role.Market || world.Has<Site>(entity) || world.Has<Demolition>(entity))
             {
                 continue;
             }
@@ -167,7 +171,7 @@ public static class TownEar
             {
                 var at = world.Get<Position>(person);
                 var isGuest = Reach.Near(at, building.Middle, MarketReach) && IsAwake(world, person)
-                    && !houses.Any(house => house != building && house.Covers(Cell.Of(at)));
+                    && !houses.Any(house => house != building && house.Holds(at));
                 people += isGuest ? 1 : 0;
             }
             if (people > 1)

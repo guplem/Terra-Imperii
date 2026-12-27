@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
@@ -36,24 +37,37 @@ internal static class Outcomes
         {
             return Refusal.NothingThere;
         }
+        if (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, host, deal.From, deal.Gets) is not Refusal.None and var refusal)
+        {
+            return refusal;
+        }
         if (choice == Choice.TakeAway && world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building)
         {
             Demolishing.Clear(world, building);
+        }
+        if (choice == Choice.TakeAway && journey.Purpose == Purpose.AskToShare && world.Has<Building>(new(journey.Subject)))
+        {
+            Demolishing.Clear(world, new(journey.Subject));
         }
         world.Set(messenger, journey with { Answer = choice });
         return Refusal.None;
     }
 
     /// <summary>The goods are in the store of the host.</summary>
-    public static void Delivered(World world, int from, Journey journey)
+    public static void Delivered(World world, int from, Journey journey, Entity person = default)
     {
+        if (journey.Purpose is Purpose.Teach or Purpose.Settle)
+        {
+            Movers.Arrive(world, person, journey);
+            return;
+        }
         if (journey.Purpose != Purpose.BringGift)
         {
             return;
         }
         if (journey.Host == Ownership.FirstCity)
         {
-            News.Report(world, NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host), 0, journey.Gives.Amount);
+            News.Report(world, NoticeKind.GiftCame, Severity.Info, Ownership.Middle(world, journey.Host), from, journey.Gives.Amount);
         }
         else
         {
@@ -71,6 +85,10 @@ internal static class Outcomes
     /// <summary>The messenger or the carrier is home and tells what happened.</summary>
     public static void Home(World world, int city, Entity person, Journey journey)
     {
+        if (journey.Purpose == Purpose.Propose)
+        {
+            DealTalks.Home(world, journey);
+        }
         if (city == Ownership.FirstCity)
         {
             return; // The player already knows, and decides what to feel.
@@ -91,7 +109,7 @@ internal static class Outcomes
             Relations.Change(world, city, host, relation => relation with { Talks = relation.Talks + 1, Ignored = 0 });
         }
         // They came only to talk. Next time they wait longer.
-        else if (journey.Purpose == Purpose.Visit)
+        else if (journey.Purpose is Purpose.Visit or Purpose.Propose)
         {
             Relations.Change(world, city, host, relation => relation with { Ignored = relation.Ignored + 1 });
         }
@@ -135,6 +153,14 @@ internal static class Outcomes
                     Trust(RelationCause.RefusedHelp, -10);
                 }
                 break;
+            case (Purpose.AskToDig or Purpose.AskToShare, _):
+                var hasGoods = world.Get<Hands>(person).Amount > 0;
+                if (journey.Answer == Choice.GiveGift && hasGoods)
+                {
+                    Owe(world, city, journey, 0);
+                }
+                DigTalks.Home(world, city, journey, hasGoods, Trust);
+                break;
             case var (purpose, _) when Journey.IsAboutLand(purpose):
                 Land(world, city, person, journey, Trust);
                 break;
@@ -159,20 +185,22 @@ internal static class Outcomes
     /// <summary>The city stops all trade. Its people come back only with words.</summary>
     public static void Close(World world, int city, int host)
     {
+        DealRules.DropAll(world, city, host);
         foreach (var (entity, agreement) in world.All<Agreement>())
         {
-            if (agreement.Carrier == city && agreement.Partner == host)
+            // Nobody trades through closed doors, whoever sends the carriers. But the city still pays what it owes.
+            if (agreement.IsBetween(city, host) && (agreement.Carrier == city || agreement.Owed == 0))
             {
                 world.Destroy(entity);
                 if (agreement is { IsAgreed: true, Owed: 0 })
                 {
-                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city, 1, host);
                 }
             }
         }
         SharedViews.EndAll(world, city, host);
         Relations.Change(world, city, host, relation => relation with { Stance = Stance.Closed, Since = world.Now });
-        News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), 0, 1, host);
+        News.Report(world, NoticeKind.DoorsClosed, Severity.Warning, Ownership.Middle(world, city), city, 1, host);
     }
 
     private static void Land(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
@@ -186,7 +214,7 @@ internal static class Outcomes
         {
             return; // The building is already gone, so no answer matters.
         }
-        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees;
+        var isWarning = journey.Purpose is Purpose.Warn or Purpose.WarnOfTrees || Journey.IsThreat(journey.Purpose);
         var excuses = Relations.Of(world, city, journey.Host).Excuses + 1;
         var (talks, points) = journey.Answer switch
         {
@@ -219,6 +247,10 @@ internal static class Outcomes
         if (talks == Talks.Failed && Relations.Of(world, city, journey.Host).Stance == Stance.Open)
         {
             Close(world, city, journey.Host);
+        }
+        if (talks == Talks.Failed && Journey.IsThreat(journey.Purpose))
+        {
+            Raids.Plan(world, city, journey.Host, entity.Id);
         }
     }
 
@@ -297,12 +329,19 @@ internal static class Outcomes
             }
             if (agreement.Owed > 0)
             {
+                Promises.Carried(world, new(agreement.Reason));
                 return;
             }
             Discovery.Trade(world, journey.Host, city);
             Discovery.Trade(world, city, journey.Host);
             Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
             Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
+            if (journey.Host != Ownership.FirstCity)
+            {
+                // The host is glad too. The player decides alone what to feel.
+                Relations.Remember(world, journey.Host, city, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
+                Relations.Remember(world, journey.Host, city, RelationPart.Trade, RelationCause.Exchanges, 1);
+            }
             return;
         }
         if (agreement.Pause == Pause.WeNeedOurs && !Vision.Of(world).IsAbsolute)
@@ -317,7 +356,7 @@ internal static class Outcomes
         if (missed < MostMissed * agreement.Carriers)
         {
             world.Set(entity, agreement with { Missed = missed });
-            News.Report(world, NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host), 0, 1, journey.Host);
+            News.Report(world, NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host), city, 1, journey.Host);
             return;
         }
         world.Destroy(entity);
@@ -329,10 +368,11 @@ internal static class Outcomes
                 world.Set(new(agreement.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
                 trust(RelationCause.BrokenPromise, -10);
             }
+            Promises.Missed(world, new(agreement.Reason));
             return;
         }
         trust(RelationCause.BrokenAgreement, -5);
         Relations.Change(world, city, journey.Host, relation => relation with { NextOffer = world.Now + OfferPause });
-        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), 0, 1, journey.Host);
+        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city, 1, journey.Host);
     }
 }

@@ -10,23 +10,38 @@ wait 1.5
 expect hint:1
 key B
 key A
-click place:WoodCamp:-14,10
-until site:WoodCamp 3
+click place:ChoppingPlace:-14,10
+until site:ChoppingPlace 3
 until idle:1 60
 key .
 expect selected:1
+
+# Each button says what it does while the mouse is over it.
+move button:F
+wait 0.6
+expect part:Tip
+move 800,300
+wait 0.6
+expect part:Tip:0
+move button:B
+wait 0.6
+expect part:Tip
+move 800,300
 key .
 key R
 expect mode:GivingWork
-click WoodCamp
+click ChoppingPlace
 key Ctrl+1
 key Esc
 expect selected:0
 key 1
 expect selected:1
+# Two times the same number goes to the group.
+look ground:80,80
 key 1
 key 1
 wait 0.5
+expect near:selected:6
 key H
 wait 0.8
 
@@ -36,7 +51,8 @@ expect paused
 key B
 key Q
 key R
-click place:Hut:4,14
+# The panel of a person covers the place beside the start, so the hut goes to the right and farther away.
+click place:Hut:24,-6
 key Space
 until site:Hut 3
 key KpAdd
@@ -68,5 +84,5 @@ expect mode:Normal
 key Esc
 expect selected:0
 speed 20
-until ready:WoodCamp 60
+until ready:ChoppingPlace 60
 until hint:-1 120

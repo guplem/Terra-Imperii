@@ -6,7 +6,9 @@ using Terra.Net.Sharing;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Keys;
+using Terra.Play.Knowledge;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Time;
@@ -20,27 +22,6 @@ using Terra.Sim.Work;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
-
-/// <summary>What the next click does.</summary>
-internal enum Mode
-{
-    Normal,
-
-    /// <summary>The menu of buildings is open, and its letters choose a building.</summary>
-    Menu,
-
-    /// <summary>The pointer holds a building.</summary>
-    Placing,
-
-    /// <summary>The pointer looks for a work for the selected people.</summary>
-    GivingWork,
-
-    /// <summary>The menu chooses the new type of the selected buildings.</summary>
-    Replacing,
-
-    /// <summary>The player is one of the people. See <see cref="DirectControl"/>.</summary>
-    Leading,
-}
 
 /// <summary>
 /// What the player does now, for the keys, the mouse and the panels. Each button and each key call the same method
@@ -66,8 +47,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public Selection Selection { get; } = new();
 
     public Hints Hints { get; } = new();
-
-    public QuarryGround Stone { get; } = new(world);
 
     public SmartClick SmartClick { get; } = new(world);
 
@@ -102,6 +81,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     /// <summary>The menu of the play lies over the city, so the city says nothing about its pause.</summary>
     public bool IsMenuOpen { get; set; }
 
+    /// <summary>The menu of buildings is open, so the letters choose a building and no command.</summary>
+    public bool HasMenu => Mode is Mode.Menu or Mode.Placing or Mode.Replacing;
+
     /// <summary>Esc with nothing to go back from.</summary>
     public event Action? MenuAsked;
 
@@ -111,6 +93,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public string? Problem { get; private set; }
 
     public void Break(string file) => Problem = texts["error.rules", file];
+
+    /// <summary>The goods that stay in the top bar. A save keeps them.</summary>
+    public PinnedGoods Pins { get; set; } = new();
 
     /// <summary>The player does not want the goals.</summary>
     public bool HasGoals { get; set; } = true;
@@ -122,6 +107,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void SetMode(Mode mode)
     {
         Mode = mode;
+        Deeds.Close();
 
         // Only the menu takes the letters away from the camera.
         camera.HasLetters = mode is not (Mode.Menu or Mode.Replacing);
@@ -131,20 +117,22 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     private void Finish(Command command, IReadOnlyList<int> selected)
     {
         var waiting = clock.Waiting.ToHashSet();
+        var words = CommandOrders.Done(world, command, selected);
         Order[] orders = [.. CommandOrders.Of(world, command, selected).Where(order => !waiting.Contains(order))];
         Give(orders);
         if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
         {
-            Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? $"done.{command}" : "done.already", PlaceOf(first));
+            Tell(Terra.Play.Orders.Answer.Build, orders.Length > 0 ? words : "done.already", PlaceOf(first));
         }
     }
-
-    /// <summary>What a type of building would do with the selection.</summary>
-    public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);
 
     /// <summary>A building of the menu, for a new place or in the place of the selected ones.</summary>
     public void Choose(Design design)
     {
+        if (OpenIfUnknown(design))
+        {
+            return;
+        }
         if (Mode != Mode.Replacing)
         {
             Hold(design);
@@ -171,7 +159,11 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
     public void AfterTick()
     {
         Selection.DropGone(world);
-        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, _ => (Command?)null };
+        if (Mode == Mode.Bringing && !HasOrders)
+        {
+            SetMode(Mode.Normal);
+        }
+        var needs = Mode switch { Mode.Replacing => Command.Replace, Mode.GivingWork => Command.GiveWork, Mode.Attacking => Command.Attack, _ => (Command?)null };
         if (needs is { } command && !Commands.Shared(world, Selection.Active(world)).Contains(command))
         {
             SetMode(Mode.Normal);
@@ -220,31 +212,31 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         (Held, Suggested) = (design, null);
         Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
         SetMode(Mode.Placing);
-        if (Type == BuildingType.Quarry)
+        if (Digs)
         {
-            Stone.Look(Home is { } home ? world.Get<Position>(home) : world.All<Terra.Sim.Terrain.Land>()[0].Component.Start);
-        }
-    }
-
-    /// <summary>Moves the camera to the nearest place for a quarry.</summary>
-    public void GoToStone()
-    {
-        if (Stone.Nearest is { } place)
-        {
-            camera.GoTo(new(place.Middle.X / 1000f, place.Middle.Z / 1000f));
-            Turned?.Invoke(place.Turn);
+            Ground.Look();
         }
     }
 
     /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
     public async void Help(Notice notice)
     {
-        if (RelationWords.IsOnThePage(notice))
+        if (KnowledgeSheet.Of(world, notice) is { } piece)
         {
-            IsRelationOpen = true;
+            OpenKnowledge(piece);
             return;
         }
-        Selection.Set(world.Has<Position>(new(notice.Target)) ? [notice.Target] : []);
+        if (RelationWords.IsOnThePage(notice))
+        {
+            OpenRelation(notice.Target);
+            if (RelationWords.IsAboutDeals(notice))
+            {
+                OpenDeals();
+            }
+            return;
+        }
+        // The grave of a dead person is nothing to see before the family laid the stone.
+        Selection.Set(world.Has<Position>(new(notice.Target)) && Kind.Of(world, notice.Target).Thing != Thing.None ? [notice.Target] : []);
         if (Selection.Items.Count > 0)
         {
             GoTo(Selection.Items);
@@ -257,10 +249,14 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         {
             return;
         }
-        Hold(type);
-        if (type == BuildingType.Quarry)
+        if (OpenIfUnknown(type))
         {
-            await Stone.Look(world.Get<Position>(Home ?? new(notice.Target)));
+            return;
+        }
+        Hold(type);
+        if (Digs)
+        {
+            await Ground.Look();
             GoToStone();
         }
     }
@@ -321,15 +317,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         GoTo([_lastIdle]);
     }
 
-    public void GoTo(IReadOnlyList<int> things)
-    {
-        var places = things.Where(id => world.Has<Position>(new(id))).Select(id => world.Get<Position>(new(id))).ToArray();
-        if (places.Length > 0)
-        {
-            camera.GoTo(new((float)places.Average(at => at.X) / 1000, (float)places.Average(at => at.Z) / 1000));
-        }
-    }
-
     /// <summary>The first store is the heart of the city.</summary>
     public void GoHome()
     {
@@ -339,14 +326,14 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         }
     }
 
-    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Type == BuildingType.Store)
+    private Entity? Home => world.Ours<Building>().Where(item => item.Component.Role == Role.Store)
         .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>Does a button of the panel of the selection.</summary>
     public void Do(Command command)
     {
         var selected = Selection.Active(world);
-        if (!Commands.Shared(world, selected).Contains(command))
+        if (!Offered.Contains(command))
         {
             return;
         }
@@ -355,14 +342,19 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             case Command.GiveWork:
                 SetMode(Mode.GivingWork);
                 break;
+            case Command.Attack:
+                SetMode(Mode.Attacking);
+                break;
             case Command.Replace:
                 Page = 0;
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:
-                GoTo(selected);
+                Center(selected);
                 break;
             case Command.ShowWorkers:
+                // The menu can wait for another type of the building, and the workers are none.
+                SetMode(Mode.Normal);
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);
                 break;
             case Command.TakeControl:
@@ -373,7 +365,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 Choose(type, EffortWords.After(EffortOf(type)));
                 break;
             case Command.BuildAnother:
-                Hold(Culture.DesignOf(world, world.Get<Building>(new(selected[0]))));
+                var model = world.Get<Building>(new(selected[0]));
+                Hold(Culture.DesignOf(world, model));
+                Turned?.Invoke(model.Degrees);
                 break;
             default:
                 Finish(command, selected);

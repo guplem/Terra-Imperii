@@ -16,12 +16,13 @@ internal sealed partial class WishPlate : MarblePlate
 {
     private const float Wide = 270;
     private const float Picture = 44;
+    private const float RowPicture = 36;
     private const string Offers = "offer ";
     private const double ThanksStay = 14;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private readonly List<(string Key, Label Words, SeasonBar Bar)> _lines = [];
+    private readonly List<(string Key, Label? Words, Meter Bar)> _lines = [];
     private PeopleWish? _granted;
     private string _thanks = "";
     private double _thanksLeft;
@@ -86,8 +87,11 @@ internal sealed partial class WishPlate : MarblePlate
         {
             if ((followed?.Key == key ? followed : offers.FirstOrDefault(offer => offer.Key == key)) is { } wish)
             {
-                words.Text = followed is null ? WishWords.Line(_play.World, Texts, wish) : WishWords.Words(_play.World, Texts, wish);
-                bar.Share = wish.Share(_play.World);
+                if (words is not null)
+                {
+                    words.Text = WishWords.Words(_play.World, Texts, wish);
+                }
+                bar.Set(wish.Way(_play.World));
             }
         }
         ResetSize();
@@ -99,7 +103,7 @@ internal sealed partial class WishPlate : MarblePlate
 
     private VBoxContainer List(IReadOnlyList<Wish> offers)
     {
-        var all = Style.Column(6, Head("wish.title"));
+        var all = Style.Column(2, Head("wish.title"));
         for (var i = 0; i < offers.Count; i++)
         {
             all.AddChild(Offer(offers[i], i));
@@ -113,13 +117,12 @@ internal sealed partial class WishPlate : MarblePlate
 
     private WordButton Offer(Wish wish, int number)
     {
-        const float width = Wide - Picture - 32;
-        var words = Style.Paragraph("", width, Style.Small, Style.SoftInk);
-        var bar = new SeasonBar { Share = wish.Share(_play.World) };
-        _lines.Add((wish.Key, words, bar));
-        var text = Style.Quiet(Style.Column(2, Style.Paragraph(WishWords.Title(Texts, wish), width, Style.Body), words, bar));
+        const float width = Wide - RowPicture - 17;
+        var bar = new Meter(null, canWarn: false);
+        _lines.Add((wish.Key, null, bar));
+        var text = Style.Quiet(Style.Column(-2, Style.Paragraph(WishWords.Title(Texts, wish), width, Style.Body), bar));
         return TipLayer.For(
-            new WordButton(Style.Quiet(Style.Row(9, PictureOf(wish), text)), () => Follow(Now(wish))) { Name = $"Wish{number}" },
+            new WordButton(Style.Quiet(Style.Row(9, PictureOf(wish, RowPicture), text)), () => Follow(Now(wish))) { Name = $"Wish{number}", IsBare = true },
             () => new(WishWords.Title(Texts, wish), WishWords.Words(_play.World, Texts, Now(wish))));
     }
 
@@ -131,7 +134,7 @@ internal sealed partial class WishPlate : MarblePlate
     private VBoxContainer Following(Wish wish)
     {
         var words = Style.Paragraph("", Wide, Style.Body);
-        var bar = new SeasonBar { Share = wish.Share(_play.World) };
+        var bar = new Meter(null, canWarn: false);
         _lines.Add((wish.Key, words, bar));
         var name = Style.Paragraph(WishWords.Title(Texts, wish), Wide - Picture - 10, Style.Lead);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -157,24 +160,24 @@ internal sealed partial class WishPlate : MarblePlate
         var name = Style.Text(Texts[title], Style.Name, Style.TerracottaDark, true);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         var close = new SlotButton(24, "", () => _play.HasGoals = false, sign: Sign.Close) { IsBare = true, Name = "WishClose", Tip = () => new(Texts["wish.close"]) };
-        return Style.Row(8, TipLayer.For(name, () => new(Texts["wish.title"], Texts["wish.title.help"])), close);
+        return Style.Row(8, new Glyph(Sign.Wish, 18, Style.Terracotta) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, TipLayer.For(name, () => new(Texts["wish.title"], Texts["wish.title.help"])), close);
     }
 
     private WordButton Button(string key, string name, Action press) =>
         TipLayer.For(new WordButton(Style.Text(Texts[key], Style.Body), press) { Name = name }, () => new(Texts[key], Texts[$"{key}.help"]));
 
-    private Control PictureOf(Wish wish) => wish is PeopleWish people
+    private Control PictureOf(Wish wish, float size = Picture) => wish is PeopleWish people
         ? new TextureRect
         {
             Texture = _studio.Of(people.Build),
-            CustomMinimumSize = new(Picture, Picture),
+            CustomMinimumSize = new(size, size),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = TextureFilterEnum.LinearWithMipmaps,
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Ignore,
         }
-        : new Medal(Picture, true);
+        : new Medal(size, true);
 
     private void Follow(Wish wish)
     {

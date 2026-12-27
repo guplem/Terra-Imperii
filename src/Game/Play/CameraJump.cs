@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Play.Direct;
 
 namespace Terra.Game.Camera;
 
@@ -12,7 +13,45 @@ public sealed partial class StrategyCamera
     public Vector3 Pose => Angles;
 
     /// <summary>Goes to a place, softly. It keeps the angle and the distance.</summary>
-    public void GoTo(Vector2 place) => _focus = place.Clamp(Vector2.Zero, Vector2.One * land.MapSize);
+    public void GoTo(Vector2 place)
+    {
+        (IsFollowing, _flight) = (false, null);
+        _focus = Inside(place);
+    }
+
+    private readonly Glide _glide = new();
+
+    /// <summary>The camera goes with people. Each movement of the camera to another place ends it, and the zoom and the turn do not.</summary>
+    public bool IsFollowing { get; private set; }
+
+    public void StartFollowing()
+    {
+        (IsFollowing, _flight) = (true, null);
+        _glide.Begin(new(_shownFocus.X, _shownFocus.Z), new(_focus.X, _focus.Y));
+    }
+
+    public void StopFollowing() => IsFollowing = false;
+
+    /// <summary>The people of <see cref="StartFollowing"/> are here in this picture, in metres.</summary>
+    /// <param name="isOther">One of them is gone, so their middle did not walk there.</param>
+    public void Follow(Vector3 place, bool isOther, float seconds)
+    {
+        _focus = Inside(new(place.X, place.Z));
+        if (isOther)
+        {
+            _glide.Move(new(_focus.X, _focus.Y));
+        }
+        var shown = _glide.Follow(new(_focus.X, _focus.Y), seconds);
+        var blend = 1 - Mathf.Exp(-Snap * seconds);
+
+        // On a bridge or a floor, the feet are over the ground.
+        var high = Focus.Y + Mathf.Max(0, place.Y - land.SurfaceAt(_focus.X, _focus.Y));
+        _shownFocus = new(shown.X, Mathf.Lerp(_shownFocus.Y, high, blend), shown.Y);
+        _shownView = _shownView.Lerp(Angles, blend);
+        Place();
+    }
+
+    private Vector2 Inside(Vector2 place) => place.Clamp(Vector2.Zero, Vector2.One * land.MapSize);
 
     /// <summary>The camera itself. Another camera can take its place for some time.</summary>
     public Camera3D Eye => _camera;

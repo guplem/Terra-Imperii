@@ -1,14 +1,19 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Life;
+using Terra.Game.Pets;
+using Terra.Game.Transport;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
 using SimWorld = Terra.Sim.Core.World;
 using Tree = Terra.Sim.Terrain.Tree;
 
@@ -18,7 +23,7 @@ namespace Terra.Game.Play;
 internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
-internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people)
+internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
 {
     private const float Farthest = 2_500;
 
@@ -49,11 +54,44 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
         {
             See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.3f), 0.7f + (0.02f * pile.Amount)));
         }
+        foreach (var (entity, _) in world.All<Grave>().Where(item => item.Component.IsLaid && world.Has<Position>(item.Entity)))
+        {
+            See(entity.Id, Ball(from, way, PlaceOf(entity) + (Vector3.Up * 0.45f), 0.65f));
+        }
+        foreach (var (id, place) in carts.Places)
+        {
+            // The bed with the goods, and the poles.
+            See(id, Mathf.Min(Ball(from, way, place * new Vector3(0, 0.7f, 0), 0.85f), Ball(from, way, place * new Vector3(0, 0.75f, 1.2f), 0.5f)));
+        }
         foreach (var figure in people.Figures.Where(figure => figure.Shown >= 1))
         {
             // A person before a wall or in an open house is what the player wants.
             var hit = Post(from, way, figure.Place, figure.Look.Height, 0.35f);
             See(figure.Id, hit - (hit < Farthest ? 2.5f : 0));
+        }
+        foreach (var pet in pets.Shown)
+        {
+            // A small body gets the same help as a person, but a person beside it comes first.
+            var hit = Ball(from, way, pet.Place + (Vector3.Up * 0.2f), 0.3f);
+            if (hit >= Farthest)
+            {
+                continue;
+            }
+            if (!pet.Mind.IsInside || !city.Views.TryGetValue(pet.Mind.Building, out var home))
+            {
+                See(pet.Pet.Id, hit - 2.3f);
+            }
+            else if (home.IsOpen && best == pet.Mind.Building)
+            {
+                // The player looks into the home from above, so the walls before the pet do not count.
+                (best, at) = (pet.Pet.Id, hit);
+            }
+        }
+        foreach (var animal in herds.Animals)
+        {
+            // It walks, so the pointer gets a little help. A person before it comes first.
+            var hit = Ball(from, way, animal.Place + (Vector3.Up * animal.Tall * 0.5f), Mathf.Max(0.4f, animal.Tall * 0.75f));
+            See(animal.Herd, hit - (hit < Farthest ? 1.2f : 0));
         }
         if (best == 0)
         {
@@ -63,6 +101,13 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
                 var foot = PlaceOf(entity);
                 var size = tree.SizePermille / 1000f;
                 See(entity.Id, Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 4.2f * size), 1.9f * size)));
+            }
+            foreach (var (entity, wild) in world.All<Wild>().Where(item => IsKnown(item.Entity)))
+            {
+                var (foot, size) = (PlaceOf(entity), wild.SizePermille / 1000f);
+                See(entity.Id, wild.Type == WildType.FruitTree
+                    ? Mathf.Min(Post(from, way, foot, 3 * size, 0.5f), Ball(from, way, foot + (Vector3.Up * 2.7f * size), 1.6f * size))
+                    : Ball(from, way, foot + (Vector3.Up * (wild.Type is WildType.LooseStones or WildType.Greens ? 0.1f : 0.6f) * size), 1.1f * size));
             }
             foreach (var (entity, stone) in world.All<StoneOutcrop>().Where(item => !land.IsRockGone(item.Entity.Id) && IsKnown(item.Entity)))
             {

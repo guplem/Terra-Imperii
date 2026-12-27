@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
+using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Calendar = Terra.Sim.Core.Calendar;
 
 namespace Terra.Rivals;
@@ -36,6 +38,11 @@ internal static class Table
             ("**Growth**", _ => ""),
             ($"People after {names} years", all => At(all, day => day.People)),
             ($"Knowledge after {names} years", all => all.Any(city => city.Days[^1].Knowledge > 0) ? At(all, day => day.Knowledge) : "off"),
+            ("Cities at the end, in percent, with: quarry / school / market / temple / brick house", all => string.Join(" / ",
+                new[] { BuildingType.Quarry, BuildingType.School, BuildingType.Market, BuildingType.Temple, BuildingType.BrickHouse }
+                .Select(type => Number(100.0 * all.Count(city => city.Built.Contains(type)) / all.Length)))),
+            ("No new family, in percent: beds / food / wood / mood", all => string.Join(" / ", new[] { GrowthPart.Beds, GrowthPart.Food, GrowthPart.Wood, GrowthPart.Mood }
+                .Select(part => Number(all.Average(city => city.Missing.ElementAtOrDefault((int)part)))))),
             ("Points of the league", all => Number(all.Average(city => city.Points))),
             ("**Relations**", _ => ""),
             ("Deals made / kept", all => $"{Number(all.Average(city => city.DealsMade))} / {Number(all.Average(city => city.DealsKept))}"),

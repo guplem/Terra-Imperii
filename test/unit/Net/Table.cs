@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Terra.Net.Sharing;
 using Terra.Net.Wire;
 using Terra.Play.Time;
@@ -18,6 +20,44 @@ internal sealed class HandTime : TimeProvider
     public override long TimestampFrequency => 1_000_000;
 
     public override long GetTimestamp() => (long)(Seconds * TimestampFrequency);
+}
+
+/// <summary>
+/// The work beside the rules, such as a save. It runs on other threads, as in the game. Its result comes at a fixed second
+/// of the test, so the test is the same on a fast and on a busy computer.
+/// </summary>
+internal sealed class SideWork(HandTime time)
+{
+    /// <summary>The work takes so long in the time of the test.</summary>
+    public const double Seconds = 0.2;
+
+    // Real time. Only work that hangs needs this long, also on a very busy computer.
+    private static readonly TimeSpan Most = TimeSpan.FromMinutes(3);
+    private readonly Queue<(double At, Task<Action> Work)> _all = [];
+
+    /// <summary>Makes each work slow in real time, as a busy computer does.</summary>
+    public int MillisecondsMore { get; set; }
+
+    public void Start(Func<Action> work)
+    {
+        var more = MillisecondsMore;
+        _all.Enqueue((time.Seconds + Seconds, Task.Run(() =>
+        {
+            Thread.Sleep(more);
+            return work();
+        })));
+    }
+
+    /// <summary>Waits for the work that must be ready now, and takes its result.</summary>
+    public void Finish()
+    {
+        while (_all.TryPeek(out var next) && next.At <= time.Seconds)
+        {
+            _all.Dequeue();
+            Assert.True(next.Work.Wait(Most), $"The work beside the rules, such as a save, hangs. It did not end in {Most.TotalMinutes} real minutes.");
+            next.Work.Result();
+        }
+    }
 }
 
 /// <summary>One computer: its party, its clock and its world. It writes down the hash of its world.</summary>
@@ -102,13 +142,16 @@ internal sealed class Table : IDisposable
 
     public Table(World? world = null)
     {
+        Work = new(Time);
         Door = new(() => Time.Seconds);
-        Host = new Host(Door, "Livia", Version, Time, City);
+        Host = new Host(Door, "Livia", Version, Time, City) { Beside = Work.Start };
         HostComputer = new(Host);
         HostComputer.Open(world ?? NewGame.Create(GameChoices.Land(12), []));
     }
 
     public HandTime Time { get; } = new();
+
+    public SideWork Work { get; }
 
     public MemoryDoor Door { get; }
 
@@ -125,7 +168,7 @@ internal sealed class Table : IDisposable
     {
         var wire = Door.Knock();
         Wires = (wire, Door.Inside!);
-        var guest = new Guest(wire, name, version, Time);
+        var guest = new Guest(wire, name, version, Time) { Beside = Work.Start };
         Guests.Add(new(guest));
         return guest;
     }
@@ -142,6 +185,7 @@ internal sealed class Table : IDisposable
     public void Move()
     {
         Time.Seconds += Step;
+        Work.Finish();
         Host.Pump();
         HostComputer.Step(Step);
         foreach (var guest in Guests)
@@ -159,15 +203,22 @@ internal sealed class Table : IDisposable
         }
     }
 
-    /// <summary>Some work runs on other threads, such as a save. So a step here also needs a moment of the real time.</summary>
-    public void Until(Func<bool> isTrue, double most = 60, int rest = 1)
+    /// <summary>Moves until something is true. The limit counts the seconds of the test, never the real ones.</summary>
+    public void Until(Func<bool> isTrue, double most = 60, [CallerArgumentExpression(nameof(isTrue))] string what = "")
     {
-        for (var end = Time.Seconds + most; !isTrue(); Thread.Sleep(rest))
+        for (var end = Time.Seconds + most; !isTrue();)
         {
-            Assert.True(Time.Seconds < end, $"It did not happen in {most} seconds.");
+            if (Time.Seconds >= end)
+            {
+                Assert.Fail($"This did not become true in {most} seconds of the test: {what}. {Tell()}");
+            }
             Move();
         }
     }
+
+    private string Tell() => string.Join(' ', Guests.Select(guest =>
+            $"{guest.Party.Players.FirstOrDefault(player => player.Id == guest.Party.Me)?.Name ?? "A guest"} is at tick {guest.Clock?.Shown.Now.ToString(CultureInfo.InvariantCulture) ?? "none"}, and its end is {guest.Party.Ended?.ToString() ?? "none"}.")
+        .Prepend($"The host is at tick {HostComputer.World.Now}."));
 
     public void Dispose()
     {

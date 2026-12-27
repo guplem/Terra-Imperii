@@ -62,10 +62,25 @@ internal sealed partial class Drifters : MultiMeshInstance3D
         return sculpt.Build();
     }
 
+    public static Mesh Butterfly()
+    {
+        var sculpt = new Sculpt();
+        for (var side = -1; side <= 1; side += 2)
+        {
+            Vector3[] points = [new(0, 0, -0.03f), new(0, 0, 0.04f), new(0.10f, 0, -0.09f), new(0.11f, 0, 0.01f), new(0.07f, 0, 0.08f)];
+            var places = points.Select((point, i) =>
+                sculpt.Add(point * new Vector3(side, 1, 1), Vector3.Up, i < 2 ? new Color(0.35f, 0.28f, 0.25f) : Colors.White, point.X / 0.11f, 1)).ToArray();
+            sculpt.Face(places[0], places[3], places[2]);
+            sculpt.Face(places[0], places[1], places[3]);
+            sculpt.Face(places[1], places[4], places[3]);
+        }
+        return sculpt.Build();
+    }
+
     public override void _Process(double delta)
     {
         var strength = _strength();
-        Visible = strength > 0.001f || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = strength > 0.001f || WarmUp.IsOn;
         if (!Visible)
         {
             return;

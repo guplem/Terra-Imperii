@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 79,
   "city": { "name": "Pompeii", "at": [14.49, 40.752] },
-  "quarry": { "name": "The lava of Vesuvius", "at": [14.455, 40.785] },
+  "famous": [{ "name": "The lava of Vesuvius", "material": "stone", "at": [14.455, 40.785] }],
   "stretch": [
     [0, 0.6],
     [20, 2],

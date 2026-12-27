@@ -41,14 +41,14 @@ public sealed class SharedViewTests
         Assert.True(IsShared(town));
         town.Run(2 * SightSystem.Round);
         Assert.Equal((View.Seen, View.Seen), Views(town, city, ours, theirs));
-        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.ViewShared);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.ViewShared && item.Component.Place == city);
         var deal = town.World.All<SharedView>().Single();
         Assert.InRange(deal.Component.Until - town.World.Now, SharedViews.Lasts - 100, SharedViews.Lasts);
         town.World.Set(deal.Entity, deal.Component with { Until = town.World.Now + 50 });
         town.Run(50 + (3 * SightSystem.Round));
         Assert.False(IsShared(town));
         Assert.Equal((View.Remembered, View.Remembered), Views(town, city, ours, theirs));
-        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.ViewEnded);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.ViewEnded && item.Component.Place == city);
     }
 
     [Theory]

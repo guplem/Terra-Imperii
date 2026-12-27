@@ -22,13 +22,14 @@ def _hangs(p, _=None):
     return {bone: v * (1 - up) for bone, v in torso(p).items()} | {"Head": up}
 
 
-def _shell(skin, face, bottom, *, slot=HAIR, rows=6, sides=(18, 12, 8, 6), out=0.0, stripe=0.10):
-    """A closed shell over the head. `bottom(angle)` gives the height of its straight edge."""
+def _shell(skin, face, bottom, *, slot=HAIR, rows=6, sides=(18, 12, 8, 6), out=0.0, stripe=0.10, over=0.0):
+    """A closed shell over the head. `bottom(angle)` gives the height of its straight edge. `over` is how far its lower part goes out behind the ears."""
     rows, count = max(1 if skin.level == 3 else 2, rows - 2 * skin.level), skin.by_level(*sides)
     heights, rx, ry = zip(*_WIG)
 
     def point(angle, height, more):
         a = math.radians(angle)
+        more += over * smooth(0.04, -0.05, height) * smooth(50, 75, min(angle, 360 - angle))
         x, y = np.interp(height, heights, rx) + more, np.interp(height, heights, ry) + more
         # The front lies over the brows of the face.
         return place(face, (math.sin(a) * x, (0.002 if math.cos(a) < 0 else -0.006) - math.cos(a) * y, height))
@@ -75,7 +76,8 @@ def long_wig(skin, face):
             return 0.186
         return -0.045 if 74 < a < 112 else -0.125
 
-    _shell(skin, face, bottom, rows=7)
+    # It lies over the broad collar on the back and the shoulders. With fewer points, the straight lines between them need more room.
+    _shell(skin, face, bottom, rows=7, over=skin.by_level(0.018, 0.028))
     if skin.level < 2:
         _band_around(skin, face, 0.196, 0.016, 0.004, TRIM)
 

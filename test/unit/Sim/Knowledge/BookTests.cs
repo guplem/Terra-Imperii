@@ -34,9 +34,10 @@ public sealed class BookTests
 
     private static (SmallTown Town, int City) Partners(Civilization ours, Civilization theirs, params (Good, int)[] goods)
     {
-        var (town, city, _, _) = Neighbors.Two(goods, [], true);
+        var (town, city, _, _) = Neighbors.Two(goods, []);
         Culture.Settle(town.World, ours);
         Culture.Settle(town.World, theirs, city);
+        town.KnowsAll(city);
         town.Run(1);
         return (town, city);
     }
@@ -61,16 +62,17 @@ public sealed class BookTests
         Assert.All(PieceKinds.All, kind =>
         {
             Assert.Same(kind, PieceKinds.Of(kind.Piece));
-            Assert.True(kind.Opens is not null || kind.Gain != Gain.None, $"{kind.Piece}");
+            Assert.True(kind.Opens.Count > 0 || kind.Gain != Gain.None, $"{kind.Piece}");
             Assert.Contains(Enum.GetValues<Civilization>(), people => PeopleKinds.Of(people).Row(kind.Piece) is not null);
-            if (kind.Opens is { People: { } people } design)
+            foreach (var design in kind.Opens.Where(design => design.People is not null))
             {
                 // Its own people builds it and learns it, and the player can place it with one click.
+                var people = design.People!.Value;
                 Assert.True(PeopleKinds.Of(people).Builds(design.Type) && PeopleKinds.Of(people).Row(kind.Piece) is not null, $"{kind.Piece}");
                 Assert.False(design.Type is BuildingType.Farm or BuildingType.Road, $"{kind.Piece}");
             }
         });
-        var designs = PieceKinds.All.Select(kind => kind.Opens).OfType<Design>().ToArray();
+        var designs = PieceKinds.All.SelectMany(kind => kind.Opens).ToArray();
         Assert.Equal(designs, designs.Distinct());
     }
 
@@ -129,7 +131,7 @@ public sealed class BookTests
         Assert.NotEqual(roman.Lessons, egyptian.Lessons);
         foreach (var row in new[] { roman, egyptian })
         {
-            var town = new SmallTown(hasKnowledge: true);
+            var town = new SmallTown();
             Culture.Settle(town.World, row == roman ? Civilization.Rome : Civilization.Egypt);
             var school = town.Building(BuildingType.School, 30, 34, 2);
             var teacher = town.Settler(30, 30);
@@ -144,7 +146,7 @@ public sealed class BookTests
     [Fact]
     public void Nobody_finds_a_piece_alone_that_is_not_in_the_own_book()
     {
-        var town = new SmallTown(hasKnowledge: true);
+        var town = new SmallTown();
         var mason = town.Settler(30, 30);
         town.Run(1);
         Teach(town, Piece.Shaduf);
@@ -188,7 +190,7 @@ public sealed class BookTests
     public void A_people_that_shares_a_piece_opens_its_own_building_with_it_and_one_piece_is_enough(Piece piece)
     {
         Assert.NotNull(SharingPeople.Kind);
-        var town = new SmallTown(hasKnowledge: true);
+        var town = new SmallTown();
         Culture.Settle(town.World, SharingPeople.Civilization);
         town.Run(1);
         Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Ownership.FirstCity));
@@ -204,21 +206,23 @@ public sealed class BookTests
     }
 
     [Fact]
-    public void A_city_without_knowledge_pays_nothing_for_the_question_who_builds_what()
+    public void The_question_who_builds_what_takes_no_memory()
     {
-        var world = new SmallTown().World;
-        KnowledgeRules.Check(world, BuildingType.BrickHouse, Ownership.FirstCity);
+        var town = new SmallTown();
+        Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Ownership.FirstCity));
+        Assert.Equal(Refusal.NotOfThisPeople, KnowledgeRules.Check(town.World, new(BuildingType.BrickHouse, Civilization.Egypt), Ownership.FirstCity));
+        town.Run(1);
+        KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Ownership.FirstCity);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        var answer = KnowledgeRules.Check(world, BuildingType.BrickHouse, Ownership.FirstCity);
+        var answer = KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Ownership.FirstCity);
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.Equal(Refusal.None, answer);
-        Assert.Equal(Refusal.NotOfThisPeople, KnowledgeRules.Check(world, new(BuildingType.BrickHouse, Civilization.Egypt), Ownership.FirstCity));
+        Assert.Equal(Refusal.NotKnown, answer);
     }
 
     [Fact]
     public void An_old_wish_for_a_piece_of_others_does_not_reach_the_school()
     {
-        var town = new SmallTown(hasKnowledge: true);
+        var town = new SmallTown();
         Culture.Settle(town.World, Civilization.Egypt);
         town.Run(1);
         KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Study = Piece.Bricks });
@@ -228,7 +232,7 @@ public sealed class BookTests
     [Fact]
     public void An_own_house_can_become_one_of_another_people()
     {
-        var town = new SmallTown(hasKnowledge: true);
+        var town = new SmallTown();
         var house = town.Building(BuildingType.BrickHouse, 30, 30);
         town.Run(1);
         Teach(town, Piece.WalledGarden);
@@ -243,7 +247,7 @@ public sealed class BookTests
     [Fact]
     public void Only_a_building_of_the_same_people_keeps_its_piece()
     {
-        var town = new SmallTown(hasKnowledge: true);
+        var town = new SmallTown();
         town.Settler(30, 30);
         town.Building(BuildingType.BrickHouse, 20, 20);
         town.Run(1);
@@ -259,7 +263,7 @@ public sealed class BookTests
         var town = new SmallTown();
         town.Settler(30, 30);
         Construction.Found(town.World, Culture.Plan(town.World, Villa, 40, 40, 0), true);
-        var world = town.World.Copy(GameRules.Systems(true));
+        var world = town.World.Copy(GameRules.Systems());
         world.Tick();
         Assert.Equal([Piece.Shaduf, Piece.WalledGarden], KnowledgeRules.Of(world)!.Pieces.Items.Select(item => item.Piece));
     }

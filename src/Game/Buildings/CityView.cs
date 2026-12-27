@@ -3,10 +3,10 @@ using Terra.Game.Audio;
 using Terra.Game.Land;
 using Terra.Game.Moments;
 using Terra.Play.Cities;
+using Terra.Play.Time;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
-using Terra.Sim.Homes;
 using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -21,6 +21,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
 
     // The rules look around once in a second.
     private const int NewSite = 2 * SightSystem.Round;
+    private const int TicksBetweenLooks = 5;
 
     private readonly Dictionary<int, BuildingView> _views = [];
     private readonly Dictionary<int, BridgeView> _bridges = [];
@@ -28,6 +29,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     private readonly bool _isVeiled = !Vision.Of(world).IsAbsolute;
     private HashSet<int> _watched = [];
     private bool _isFirst = true;
+    private long _litAt = -TicksBetweenLooks;
 
     /// <summary>A building needs its ground free of flowers and grass. The land can listen to it.</summary>
     public event Action<Vector2[]>? Covered;
@@ -35,6 +37,9 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     public IReadOnlyDictionary<int, BuildingView> Views => _views;
 
     public IReadOnlyDictionary<int, BridgeView> Bridges => _bridges;
+
+    /// <summary>The buildings with a burning fire: homes, workplaces and temples.</summary>
+    public HashSet<int> Burning { get; private set; } = [];
 
     /// <summary>The things below the pointer and in the selection, which get light and an open roof.</summary>
     public int Hovered { get; set; }
@@ -61,6 +66,10 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             Read(watched);
         }
         _watched = watched;
+        if (world.Now - _litAt >= TicksBetweenLooks)
+        {
+            (_litAt, Burning) = (world.Now, [.. HomeFires.Lit(world), .. WorkFires.Lit(world)]);
+        }
     }
 
     // The buildings of others that somebody sees now. The player hears and sees only the changes of these.
@@ -74,6 +83,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
     {
         foreach (var gone in _views.Keys.Where(id => !world.Has<Building>(new(id))).ToList())
         {
+            land.Raised.Leave(_views[gone]);
             if (_isVeiled && _views[gone].IsForeign && !_watched.Contains(gone))
             {
                 _views[gone].BecomeForgotten();
@@ -108,12 +118,16 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
                 // A new site has only its stakes. All else stood there before somebody looked.
                 var isFound = _isVeiled && !_isFirst && world.IsForeign(entity.Id)
                     && !(watched.Contains(entity.Id) && world.TryGet<Site>(entity, out var site) && world.Now - site.Since < NewSite);
-                _views[entity.Id] = view = new(land, paints, building, world.IsForeign(entity.Id), !_isFirst && !isFound);
+                _views[entity.Id] = view = new(land, paints, building, CityFlag.Of(world, Ownership.Of(world, entity)), world.IsForeign(entity.Id), !_isFirst && !isFound);
                 if (isFound)
                 {
                     view.BecomeFound();
                 }
                 AddChild(view);
+                land.Raised.Add(view, view.Ground.Cells, view.Ground.HeightAt);
+
+                // A building that people take down keeps its ground until the player does not see it anymore.
+                view.TreeExited += () => land.Raised.Remove(view);
                 Covered?.Invoke(Outline(view));
                 if (!_isFirst && !world.IsForeign(entity.Id))
                 {
@@ -155,7 +169,7 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
             }
         }
         var (wasReady, isDown) = (view.IsReady || view.IsDown, world.Has<Demolition>(entity));
-        view.Show(isDown ? 1000 - Demolishing.Progress(world, entity) : Construction.Progress(world, entity), isDown);
+        view.Show((isDown ? Construction.Whole - Demolishing.Share(world, entity) : Construction.Share(world, entity)) / (float)Construction.Whole, isDown);
         if (view.IsReady && !wasReady && !isDown && !_isFirst && !world.IsForeign(entity.Id))
         {
             Moments.Moments.Show(Moment.BuildingReady, view.Position + (Vector3.Up * 5));
@@ -171,11 +185,13 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
         foreach (var (id, view) in _views)
         {
+            // The stalls of a market have no walls, so its cloth hides nothing and stays.
+            var hasWalls = view.Building.Role != Role.Market;
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
-            view.IsOpen = OnlyOpen is { } only ? id == only : IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom);
+            view.IsOpen = OnlyOpen is { } only ? id == only : hasWalls && (IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom));
             view.IsHovered = id == Hovered;
             view.Speed = Speed;
-            view.IsLit = Hearth.IsLit(world, new(id));
+            view.IsLit = Burning.Contains(id);
         }
     }
 

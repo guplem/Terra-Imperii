@@ -1,31 +1,34 @@
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Setup;
 using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
 
 /// <summary>
-/// One choice on the page of a new game: the seal of the city, whose it is, the option, and an arrow at each side of it.
-/// The arrows of the keyboard change it too. A choice with one option is only words.
+/// One choice on the page of a new game, on one line: what it is about, and its options. A few options stand on a strip.
+/// With more than five, an arrow at each side changes the option, and the arrows of the keyboard too. The sentence about an
+/// option is in its tip.
 /// </summary>
 internal sealed partial class SetupRow : VBoxContainer
 {
-    private const float ArrowSide = 34;
-    private const float LargeSeal = 44;
-
-    // Without the sentence, six cities have their room on a small screen.
-    private const float SmallSeal = 36;
+    private const float ArrowSide = 28;
+    private const float FlagSide = 24;
+    private const float Pale = 0.35f;
 
     private readonly GameSetup _setup = null!;
     private readonly SetupChoice _choice = null!;
     private readonly Texts _texts = null!;
-    private readonly float _width;
-    private readonly Seal? _seal;
+    private readonly FlagSign? _flag;
+    private readonly HBoxContainer? _flags;
+    private readonly StoneButton[] _steps = [];
     private readonly StoneButton? _option;
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
-    private readonly Label? _help;
+    private readonly Label _problem = null!;
+    private readonly Func<string>? _name;
+    private int? _room;
 
     public SetupRow()
     {
@@ -35,31 +38,31 @@ internal sealed partial class SetupRow : VBoxContainer
     /// <param name="choice">The choice of this row.</param>
     /// <param name="texts">The words of the player.</param>
     /// <param name="width">The whole width of the row.</param>
-    /// <param name="hasHelp">The page has the room for a sentence about the option. Else it is only in the tip.</param>
-    public SetupRow(GameSetup setup, SetupChoice choice, Texts texts, float width, bool hasHelp)
+    /// <param name="name">Words that say more than the title of the choice, or null.</param>
+    public SetupRow(GameSetup setup, SetupChoice choice, Texts texts, float width, Func<string>? name = null)
     {
-        (_setup, _choice, _texts, _width) = (setup, choice, texts, width);
+        (_setup, _choice, _texts, _name) = (setup, choice, texts, name);
         Style.Quiet(this);
-        AddThemeConstantOverride("separation", 2);
-        AddChild(new PartLine());
-        var seal = hasHelp ? LargeSeal : SmallSeal;
-        var row = Style.Row(12);
-        if (choice.Part == SetupPart.City)
+        _whose = Style.Text(texts[$"setup.{choice.Topic}"], Style.Lead, Style.SoftInk);
+        _whose.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _only = Style.Text("", Style.Lead);
+        Control topic = _whose;
+        if (choice.Part == SetupPart.Neighbor)
         {
-            row.AddChild(_seal = new Seal(seal));
+            // The flag says which city it is.
+            topic = Style.Row(0, _flag = new FlagSign(CityFlag.Of(0), FlagSide));
         }
-        _whose = Style.Text(texts[$"setup.{choice.Key}"], Style.Small, Style.SoftInk);
-        _only = Style.Text("", Style.Part, Style.Ink, true);
-        _only.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        var words = Style.Column(-5, _whose, _only);
-        words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        row.AddChild(words);
-        Control all = row;
-        if (choice.Options.Count > 1)
+        var isNumber = choice.Key == GameSetup.Neighbors;
+        Control options = _only;
+        if (choice.Options.Count is > 1 and <= ChoiceStrip.Most)
         {
-            // The words are one large button, and the arrows stand on it.
-            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), Style.Part, ButtonKind.Quiet);
+            _steps = [.. choice.Options.Select(option => ChoiceStrip.Step($"menu.setup.{choice.Key}.{option}", GameSetup.NameOf(choice, option, texts), () => Take(option), false, () => new(GameSetup.NameOf(choice, option, texts), GameSetup.HelpOf(choice, option, texts))))];
+            options = new ChoiceStrip(_steps);
+        }
+        else if (choice.Options.Count > 1)
+        {
+            // The words are one large button between the arrows.
+            _option = new($"menu.setup.{choice.Key}", "", () => Turn(1), Style.Lead, ButtonKind.Quiet);
             _option.GuiInput += input =>
             {
                 if ((input.IsActionPressed("ui_left", true) ? -1 : input.IsActionPressed("ui_right", true) ? 1 : 0) is var step and not 0)
@@ -68,25 +71,25 @@ internal sealed partial class SetupRow : VBoxContainer
                     Turn(step);
                 }
             };
-            row.AddChild(Style.Row(6, Arrow("before", Sign.Left, -1), Arrow("next", Sign.Right, 1)));
+            ChoiceStrip.Explain(_option, () => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)));
+            _flags = Style.Row(5);
             var inside = Style.Quiet(new MarginContainer());
-            inside.AddThemeConstantOverride("margin_right", 6);
-            inside.AddChild(row);
-            all = Style.Quiet(new MarginContainer());
-            all.AddChild(_option);
-            all.AddChild(inside);
+            inside.AddThemeConstantOverride("margin_left", 8);
+            inside.AddThemeConstantOverride("margin_right", 8);
+            inside.AddChild(Style.Row(6, _only, _flags));
+            var middle = Style.Quiet(new MarginContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter });
+            middle.AddChild(_option);
+            middle.AddChild(inside);
+            _flags.Visible = isNumber;
+            _only.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            options = Style.Row(2, Arrow("before", Sign.Left, -1), middle, Arrow("next", Sign.Right, 1));
         }
-        all.CustomMinimumSize = new(width, seal + 8);
-        AddChild(all);
-        if (hasHelp)
-        {
-            // The sentence has always the same room, so the page never moves under the mouse.
-            _help = Style.Sentence("", width, Style.Body, Style.SoftInk);
-            _help.CustomMinimumSize = new(width, 46);
-            AddChild(_help);
-            return;
-        }
-        TipLayer.For(_option ?? all, () => new(_only.Text, _setup.HelpOf(_choice, _texts)));
+        AddChild(ChoiceStrip.Line(topic, options, width));
+
+        // It says how many fit, so it needs a whole line.
+        _problem = Style.Paragraph("", width, Style.Small, Style.Bad);
+        _problem.Visible = false;
+        AddChild(_problem);
     }
 
     /// <summary>The player chose another option.</summary>
@@ -95,28 +98,43 @@ internal sealed partial class SetupRow : VBoxContainer
     public string Key => _choice.Key;
 
     /// <summary>The part that the keyboard can reach, or null when there is nothing to choose.</summary>
-    public Control? Holder => _option;
+    public Control? Holder => _option ?? _steps.FirstOrDefault(step => step.IsActive) ?? _steps.FirstOrDefault();
 
-    /// <summary>For a robot: `neighbor=none`.</summary>
+    /// <summary>For a robot: `neighbors=3`.</summary>
     public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
 
     /// <summary>Shows the option of this moment.</summary>
-    /// <param name="color">The color of the city.</param>
+    /// <param name="flag">The flag of the city.</param>
     /// <param name="problem">Why the choice cannot come true on this land, or null.</param>
-    public void Refresh(Color color, string? problem = null)
+    public void Refresh(CityFlag flag, string? problem = null)
     {
-        _only.Text = _setup.NameOf(_choice, _texts);
-        _whose.Text = problem ?? _texts[$"setup.{_choice.Key}"];
-        _whose.AddThemeColorOverride("font_color", problem is null ? Style.SoftInk : Style.Bad);
-        if (_help is not null)
+        foreach (var (step, option) in _steps.Zip(_choice.Options))
         {
-            Style.Say(_help, _setup.HelpOf(_choice, _texts), _width);
+            step.IsActive = option == _setup[_choice.Key];
         }
-        if (_seal is not null)
+        _only.Text = _setup.NameOf(_choice, _texts);
+        _whose.Text = _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
+        (_problem.Text, _problem.Visible) = (problem ?? "", problem is not null);
+        _flag?.Flag = flag;
+    }
+
+    /// <summary>Shows the flags of so many neighbors beside the number. One with no room on the land is pale.</summary>
+    public void ShowFlags(int count, int? room)
+    {
+        if (_flags is null || (_flags.GetChildCount() == count && _room == room))
         {
-            _seal.Color = color;
+            return;
+        }
+        _room = room;
+        Style.Clear(_flags);
+        for (var place = 0; place < count; place++)
+        {
+            _flags.AddChild(new FlagSign(CityFlag.Of(place), FlagSide) { Modulate = new(1, 1, 1, place < (room ?? count) ? 1 : Pale) });
         }
     }
+
+    /// <summary>The row of a city that the player does not want is away. One with no room on the land is pale.</summary>
+    public void Show(bool isWanted, bool hasRoom) => (Visible, Modulate) = (isWanted, new(1, 1, 1, hasRoom ? 1 : Pale));
 
     private StoneButton Arrow(string name, Sign sign, int step)
     {
@@ -126,11 +144,17 @@ internal sealed partial class SetupRow : VBoxContainer
             CustomMinimumSize = new(ArrowSide, ArrowSide),
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
         };
-        var glyph = new Glyph(sign, 15, Style.TerracottaDark);
+        var glyph = new Glyph(sign, 12, Style.TerracottaDark);
         glyph.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        (glyph.OffsetLeft, glyph.OffsetTop, glyph.OffsetRight, glyph.OffsetBottom) = (10, 10, -10, -10);
+        (glyph.OffsetLeft, glyph.OffsetTop, glyph.OffsetRight, glyph.OffsetBottom) = (8, 8, -8, -8);
         button.AddChild(glyph);
         return button;
+    }
+
+    private void Take(string option)
+    {
+        _setup[_choice.Key] = option;
+        Changed?.Invoke();
     }
 
     private void Turn(int step)

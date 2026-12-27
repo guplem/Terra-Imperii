@@ -55,10 +55,10 @@ internal sealed class Rig
         rows.CopyTo(floats);
     }
 
-    /// <summary>Writes an upper arm that comes from another shoulder to the same elbow.</summary>
-    public void Reach(int arm, Vector3 shoulder, ReadOnlySpan<Joint> joints, Span<float> floats)
+    /// <summary>Writes an upper arm that comes from another shoulder to the same elbow, or to one that is moved by `shift`.</summary>
+    public void Reach(int arm, Vector3 shoulder, ReadOnlySpan<Joint> joints, Span<float> floats, Vector3 shift)
     {
-        var move = OwnArm.Upper(_rests[arm], _rests[arm + 1], Quaternion.Normalize(joints[arm + 1].Turn), shoulder, joints[arm + 1].Place);
+        var move = OwnArm.Upper(_rests[arm], _rests[arm + 1], Quaternion.Normalize(joints[arm + 1].Turn), shoulder, joints[arm + 1].Place + shift);
         ReadOnlySpan<float> rows = [move.M11, move.M21, move.M31, move.M41, move.M12, move.M22, move.M32, move.M42, move.M13, move.M23, move.M33, move.M43];
         rows.CopyTo(floats[(arm * 12)..]);
     }

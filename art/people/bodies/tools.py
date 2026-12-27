@@ -10,6 +10,7 @@ import numpy as np
 from kit.mesh import FIXED, rgb
 from kit.shade import bake
 
+from . import hunting
 from .thing import Thing
 
 WOOD, DARK, PALE = rgb("A67548"), rgb("6B472D"), rgb("CFA268")
@@ -17,41 +18,74 @@ IRON, EDGE = rgb("6E7074"), rgb("B4B8BA")
 CLAY, STRAW, GRAIN, SACK = rgb("C4683F"), rgb("CFA44E"), rgb("E2B850"), rgb("CDB180")
 BLOCK, BREAD, ROPE, BARK = rgb("DCCDAE"), rgb("C98A45"), rgb("C9B27C"), rgb("7B563B")
 
-FLINT = rgb("8F887C")
+FLINT, FLINT_EDGE = rgb("8F887C"), rgb("C9C3B4")
+CORD = rgb("D9C08A")
+
+
+def _lashing(t, low, high, wide):
+    """A cord of leather or grass holds the head. It is what a player sees of a tool without metal."""
+    turns = 4
+    for i in range(turns):
+        z = low + (high - low) * i / (turns - 1)
+        t.rod((0, 0, z - 0.008), (0, 0, z + 0.008), wide, CORD if i % 2 else DARK, 7)
 
 
 def axe():
+    """A broad stone in the split end of a branch."""
     t = Thing("Tool")
-    t.rod((0, 0, -0.40), (0, 0, 0.31), 0.016, WOOD, r2=0.014)
-    t.plate([(-0.150, 0.330), (-0.165, 0.185), (-0.030, 0.225), (0.040, 0.220), (0.045, 0.285), (-0.030, 0.285)], 0.040, IRON, EDGE)
+    t.rod((0, 0, -0.40), (0, 0, 0.33), 0.017, WOOD, r2=0.021)
+    t.plate([(-0.165, 0.325), (-0.180, 0.250), (-0.165, 0.180), (-0.030, 0.205), (0.060, 0.215), (0.070, 0.250), (0.060, 0.290), (-0.030, 0.300)], 0.058, FLINT, FLINT_EDGE)
+    _lashing(t, 0.175, 0.325, 0.030)
     return t.skin
 
 
 def pick():
+    """A long stone with two points, across the handle."""
     t = Thing("Tool")
-    t.rod((0, 0, -0.44), (0, 0, 0.36), 0.017, WOOD, r2=0.015)
-    t.plate([(-0.300, 0.235), (-0.295, 0.225), (-0.150, 0.290), (0.0, 0.300), (0.150, 0.290), (0.270, 0.230), (0.275, 0.255), (0.150, 0.335), (0.0, 0.350), (-0.150, 0.335)], 0.042, IRON)
+    t.rod((0, 0, -0.44), (0, 0, 0.37), 0.018, WOOD, r2=0.021)
+    t.plate([(-0.300, 0.225), (-0.170, 0.262), (0.0, 0.272), (0.150, 0.265), (0.265, 0.232), (0.160, 0.335), (0.0, 0.356), (-0.170, 0.340)], 0.062, FLINT, FLINT_EDGE)
+    _lashing(t, 0.250, 0.372, 0.034)
+    return t.skin
+
+
+def spade():
+    """One board of hard wood: a long handle and a leaf that goes thin at its edge."""
+    t = Thing("Tool")
+    t.rod((0, 0, -0.52), (0, 0, 0.30), 0.017, WOOD, r2=0.021)
+    t.rod((-0.065, 0, -0.52), (0.065, 0, -0.52), 0.016, DARK, 6)
+    blade = [[(-w, -d, z), (w, -d, z), (w, d, z), (-w, d, z)] for w, d, z in ((0.030, 0.020, 0.27), (0.098, 0.020, 0.34), (0.105, 0.016, 0.48), (0.088, 0.010, 0.58), (0.040, 0.005, 0.635))]
+    t.loft(blade, lambda r, i: PALE if r < 2 else tuple(c * 0.86 for c in PALE), flat=True, start=True, end=True)
     return t.skin
 
 
 def hammer():
+    """A mallet of wood, because the builders have it before any metal."""
     t = Thing("Tool")
-    t.rod((0, 0, -0.10), (0, 0, 0.22), 0.014, WOOD)
-    t.box((0, -0.008, 0.20), (0.055, 0.130, 0.060), IRON, 0.012)
+    t.rod((0, 0, -0.10), (0, 0, 0.24), 0.014, WOOD)
+    t.box((0, -0.008, 0.20), (0.070, 0.140, 0.075), PALE, 0.014)
+    return t.skin
+
+
+def _hoe(color, edge):
+    t = Thing("Tool")
+    t.rod((0, 0, -0.50), (0, 0, 0.66), 0.016, WOOD, r2=0.018)
+    _lashing(t, 0.605, 0.675, 0.028)
+    blade = [[(-0.030, -0.015, 0.660), (0.030, -0.015, 0.660), (0.030, -0.010, 0.645), (-0.030, -0.010, 0.645)], [(-0.075, -0.190, 0.570), (0.075, -0.190, 0.570), (0.075, -0.188, 0.564), (-0.075, -0.188, 0.564)]]
+    t.loft(blade, edge, flat=True, end=True, flip=True)
+    t.loft(blade, color, flat=True, end=True)
     return t.skin
 
 
 def hoe():
-    t = Thing("Tool")
-    t.rod((0, 0, -0.50), (0, 0, 0.66), 0.016, WOOD, r2=0.014)
-    t.box((0, 0, 0.64), (0.045, 0.050, 0.060), IRON, 0.008)
-    blade = [[(-0.030, -0.015, 0.660), (0.030, -0.015, 0.660), (0.030, -0.010, 0.645), (-0.030, -0.010, 0.645)], [(-0.075, -0.190, 0.570), (0.075, -0.190, 0.570), (0.075, -0.188, 0.564), (-0.075, -0.188, 0.564)]]
-    t.loft(blade, IRON, flat=True, end=True, flip=True)
-    t.loft(blade, IRON, flat=True, end=True)
-    return t.skin
+    return _hoe(FLINT, FLINT_EDGE)
 
 
-def sickle():
+def wood_hoe():
+    return _hoe(PALE, WOOD)
+
+
+def _sickle(color, teeth):
+    """A curved branch. In the better one, small sharp stones sit along its inner side."""
     t = Thing("Tool")
     t.rod((0, 0, -0.075), (0, 0, 0.065), 0.016, WOOD)
     middle, wide = [], []
@@ -61,8 +95,21 @@ def sickle():
         w = 0.004 if i == 13 else 0.046 * math.sin(math.pi * (0.22 + 0.78 * (1 - i / 13) * 0.9))
         middle.append((0, -0.125 + math.cos(a) * (0.125 - w / 2), 0.105 + math.sin(a) * (0.150 - w / 2)))
         wide.append((w, 0.017))
-    t.bar(middle, wide, EDGE, up=(1, 0, 0))
+    t.bar(middle, wide, color, up=(1, 0, 0))
+    if teeth:
+        for i in range(2, 12):
+            a = math.radians(-20 + 200 * i / 13)
+            out, inside = (0, -0.125 + math.cos(a) * 0.092, 0.105 + math.sin(a) * 0.112), (0, -0.125 + math.cos(a) * 0.060, 0.105 + math.sin(a) * 0.075)
+            t.rod(out, inside, 0.014, teeth, 4, 0.004)
     return t.skin
+
+
+def sickle():
+    return _sickle(WOOD, FLINT_EDGE)
+
+
+def wood_sickle():
+    return _sickle(PALE, None)
 
 
 def stone():
@@ -170,6 +217,143 @@ def bread_basket():
     return t.skin
 
 
+def _heap(t, colors, size, seed, layers=((0.115, 9, 0.150), (0.060, 6, 0.185), (0.0, 1, 0.215))):
+    """Many small things on top of a basket."""
+    rng = np.random.default_rng(seed)
+    t.lathe([(0.172, 0.140), (0.10, 0.165), (0.03, 0.180)], tuple(v * 0.72 for v in colors[0]), 9, end=True)
+    for wide, count, z in layers:
+        for i in range(count):
+            a = math.tau * (i + rng.uniform(-0.2, 0.2)) / count + z * 9
+            t.skin.ball((math.cos(a) * wide, math.sin(a) * wide, z), np.array(size) * rng.uniform(0.85, 1.15), t.bone, FIXED, colors[i % len(colors)], sides=6, rows=3)
+
+
+def berry_basket():
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B02A3C"), rgb("8E1F45"), rgb("C8402F")), (0.034, 0.034, 0.032), 3)
+    return t.skin
+
+
+def greens_basket():
+    """Leaves, roots and some eggs."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("6E9B3C"), rgb("86B04A"), rgb("5A8636")), (0.060, 0.046, 0.030), 5)
+    for x, y in ((-0.045, -0.075), (0.02, -0.105), (0.055, -0.045)):
+        t.skin.ball((x, y, 0.212), np.array((0.025, 0.031, 0.024)), t.bone, FIXED, rgb("F1E4C9"), sides=7, rows=4)
+    return t.skin
+
+
+def stone_basket():
+    """Small stones that a hand can pick up."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B9AE99"), rgb("9C9282"), rgb("CDC2AB")), (0.060, 0.050, 0.040), 8, ((0.105, 7, 0.155), (0.045, 4, 0.200)))
+    return t.skin
+
+
+def clay_basket():
+    """Wet lumps of red clay, as the spade cut them."""
+    t = Thing("Load")
+    _basket(t)
+    _heap(t, (rgb("B0573A"), rgb("9A4A30"), rgb("C06B4A")), (0.066, 0.056, 0.040), 9, ((0.095, 6, 0.158), (0.035, 3, 0.200)))
+    return t.skin
+
+
+HOME = 1.18
+
+
+def _home(content):
+    """The wide basket of a home keeper. `content` puts the goods into it."""
+    t = Thing("Load")
+    profile = [(0.140, 0.0), (0.172, 0.07), (0.196, 0.165), (0.204, 0.190), (0.186, 0.190), (0.174, 0.150)]
+    t.lathe([(r * HOME, z * HOME) for r, z in profile], lambda r, i: tuple(c * (0.84 + 0.2 * ((r + i) % 2)) for c in STRAW), 12, start=True, crease=(3, 4))
+    # The rim is one dark rope, so this basket is not the one of a gatherer.
+    t.bar([(math.sin(a) * 0.195 * HOME, math.cos(a) * 0.195 * HOME, 0.190 * HOME) for a in (math.tau * i / 14 for i in range(14))], 0.013, rgb("8A6A3C"), 5, closed=True)
+    content(t)
+    return t.skin
+
+
+def _cloth(t, z=0.150):
+    t.lathe([(0.176 * HOME, z * HOME), (0.05, z * HOME + 0.012)], rgb("EFE3C8"), 10, end=True)
+
+
+def _loaves(t, places):
+    for x, y, z, turn in places:
+        def lean(p, turn=turn):
+            return np.array((p[0] * math.cos(turn) - p[1] * math.sin(turn), p[0] * math.sin(turn) + p[1] * math.cos(turn), p[2]))
+
+        t.skin.ball((x, y, z), np.array((0.095, 0.058, 0.045)), t.bone, FIXED, BREAD, sides=7, rows=3, turn=lean)
+
+
+def _fresh(t, x, y, z):
+    """A few leaves and berries at one side."""
+    rng = np.random.default_rng(6)
+    for i in range(7):
+        a = math.tau * i / 7
+        color = rgb("6E9B3C") if i % 2 else rgb("86B04A")
+        t.skin.ball((x + math.cos(a) * 0.055, y + math.sin(a) * 0.055, z + rng.uniform(-0.01, 0.015)), np.array((0.052, 0.040, 0.030)), t.bone, FIXED, color, sides=6, rows=3)
+    for i in range(5):
+        a = math.tau * i / 5 + 0.4
+        t.skin.ball((x + math.cos(a) * 0.028, y + math.sin(a) * 0.028, z + 0.038), np.array((0.022, 0.022, 0.021)), t.bone, FIXED, rgb("B02A3C"), sides=6, rows=3)
+
+
+def _split_logs(t):
+    """Two pieces of firewood stand in the basket and lean out to one side."""
+    for x, y, lean, turn in ((0.075, -0.02, 0.10, 0.3), (0.085, 0.085, 0.13, 1.5)):
+        foot, head = np.array((x, y, 0.06)), np.array((x + lean, y * 1.2, 0.52))
+        t.rod(tuple(foot), tuple(head), 0.052, lambda r, i: BARK if i % 3 else PALE, 6, 0.050)
+        t.rod(tuple(head), tuple(head + (head - foot) * 0.012), 0.040, PALE, 6, 0.036)
+
+
+def empty_basket():
+    return _home(lambda t: t.lathe([(0.160 * HOME, 0.045), (0.05, 0.040)], tuple(c * 0.55 for c in STRAW), 10, end=True))
+
+
+def home_food():
+    """Bread, leaves and berries for a family."""
+    def content(t):
+        _cloth(t)
+        _loaves(t, ((-0.09, -0.04, 0.215, 0.3), (-0.02, -0.12, 0.215, -0.2), (-0.05, 0.07, 0.220, 1.2), (-0.05, -0.02, 0.265, 0.8)))
+        _fresh(t, 0.09, 0.04, 0.215)
+    return _home(content)
+
+
+def home_grain():
+    """A small sack of grain, with leaves and berries."""
+    def content(t):
+        _cloth(t)
+        t.lathe([(0.105, 0.150), (0.118, 0.215), (0.090, 0.275), (0.035, 0.300), (0.028, 0.312), (0.052, 0.345)], lambda r, i: tuple(c * (0.94 + 0.08 * (i % 2)) for c in SACK), 9, end=True)
+        _fresh(t, 0.13, 0.05, 0.210)
+    return _home(content)
+
+
+def home_wood():
+    """Firewood and bread in one walk."""
+    def content(t):
+        _cloth(t)
+        _split_logs(t)
+        _loaves(t, ((-0.10, -0.05, 0.215, 0.3), (-0.02, -0.13, 0.215, -0.2), (-0.08, 0.07, 0.220, 1.2)))
+    return _home(content)
+
+
+def straw():
+    """A bundle with a rope around its middle. It lies across the arms, and single stalks stick out."""
+    t = Thing("Load")
+    sides, rows = 10, ((-0.40, 0.108), (-0.10, 0.090), (0.0, 0.076), (0.10, 0.090), (0.40, 0.110))
+    rings = [[(x, math.cos(a) * size, 0.115 + math.sin(a) * size * 0.88) for a in (math.tau * i / sides for i in range(sides))] for x, size in rows]
+    light, dark = np.array(rgb("E6C67C")), np.array(rgb("B08A4A"))
+    t.loft(rings, lambda r, i: tuple(dark + (light - dark) * ((i * 7 + r) % 4) / 3), start=True, end=True)
+    rng = np.random.default_rng(12)
+    for i in range(26):
+        a, wide, side = i * 2.4, 0.1 * math.sqrt((i + 0.5) / 26), 1 if i % 2 else -1
+        y, z = math.cos(a) * wide, math.sin(a) * wide * 0.88
+        t.rod((side * 0.37, y, 0.115 + z), (side * (0.44 + rng.uniform(0, 0.09)), y * 1.25, 0.115 + z * 1.25), 0.012, tuple(light * rng.uniform(0.8, 1.05)), sides=3, r2=0.004)
+    rope = [(0.0, math.cos(a) * 0.084, 0.115 + math.sin(a) * 0.076) for a in (math.tau * i / 10 for i in range(10))]
+    t.bar(rope, 0.012, rgb("8A6A3C"), 5, closed=True)
+    return t.skin
+
+
 def amphora():
     """A jar with water, wine or oil."""
     t = Thing("Load")
@@ -180,9 +364,9 @@ def amphora():
     return t.skin
 
 
-TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone}
-LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket}
-SHOULDER = ("Log", "Sack", "Amphora")
+TOOLS = {"Axe": axe, "Pick": pick, "Hammer": hammer, "Hoe": hoe, "Sickle": sickle, "Bucket": bucket, "Bread": bread, "Rope": rope, "Stone": stone, "Spade": spade, "WoodHoe": wood_hoe, "WoodSickle": wood_sickle, "WoodSpear": hunting.wood_spear, "StoneSpear": hunting.stone_spear}
+LOADS = {"Log": log, "Sack": sack, "Amphora": amphora, "Block": block, "Basket": basket, "BreadBasket": bread_basket, "BerryBasket": berry_basket, "GreensBasket": greens_basket, "StoneBasket": stone_basket, "ClayBasket": clay_basket, "Straw": straw, "EmptyBasket": empty_basket, "HomeFood": home_food, "HomeGrain": home_grain, "HomeWood": home_wood, "MeatBasket": hunting.meat_basket, "Deer": hunting.deer, "Rabbits": hunting.rabbits}
+SHOULDER = ("Log", "Sack", "Amphora", "Deer")
 
 
 def make_thing(name):

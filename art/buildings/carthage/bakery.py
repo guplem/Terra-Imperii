@@ -55,7 +55,7 @@ def _yard(m):
     b = m.body
     ground.yard(b, [(XM, Y0 + 0.5), (X1 - 0.3, Y0 + 0.5), (X1 - 0.3, Y1 - 0.3), (XM, Y1 - 0.3)], 0.03, soft=0)
     for x, y, size in OVENS:
-        goods.tannur(b, x, y, 0.03, size, flame=b)
+        goods.tannur(b, x, y, 0.03, size, burns=True)
     # The sail gives shade to the bakers. Its poles stay in the open view.
     roofs.canopy(m.roof, 0.6, 1.0, 4.14, 3.2, 0.03, 2.35, 0.35, poles=b)
     # The mill: a round stone turns on another one, on a stand of stone.

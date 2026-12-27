@@ -144,7 +144,7 @@ def anchor(part, x, y, z, turn=0.0, size=1.0):
 # --- fire ----------------------------------------------------------------------------------------------
 
 
-def tannur(part, x, y, z, size=0.9, turn=0.0, flame=None, ring=True):
+def tannur(part, x, y, z, size=0.9, turn=0.0, burns=False, ring=True):
     """The oven for flat bread: a tall ring of clay, open at the top, with a hole for the air at -y. The breads stick to its wall."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -154,20 +154,21 @@ def tannur(part, x, y, z, size=0.9, turn=0.0, flame=None, ring=True):
         part.lathe(0, 0, 0.66 * s, [(0.32 * s, 0), (0.1 * s, 0.03)], lambda *_: p.EMBER, sides=9)
         part.box(0, -0.45 * s, 0, 0.36 * s, 0.16 * s, 0.3 * s, p.CLAY[0], bevel=0.0)
         part.box(0, -0.5 * s, 0.02, 0.22 * s, 0.1 * s, 0.2 * s, p.SOOT, bevel=0.0)
-    if flame is not None:
-        flames(flame, x, y, z + 0.67 * s, 0.26 * s)
+    if burns:
+        flames(part, x, y, z + 0.67 * s, 0.26 * s)
 
 
 def flames(part, x, y, z, size):
-    for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def burner(part, x, y, z, h=1.0, fire=None):
-    """A stand of bronze for incense or for light. `fire` is the part that holds the fire: a home gives its `Flame`."""
+def burner(part, x, y, z, h=1.0):
+    """A stand of bronze for incense or for light."""
     part.lathe(x, y, z, [(0.2, 0), (0.17, 0.06), (0.05, 0.1), (0.04, h * 0.5), (0.08, h * 0.54), (0.04, h * 0.58), (0.045, h - 0.12), (0.2, h)], p.BRONZE, sides=8, crease={2, 6})
-    flames(fire or part, x, y, z + h - 0.005, 0.15)
+    flames(part, x, y, z + h - 0.005, 0.15)
 
 
 # --- furniture -----------------------------------------------------------------------------------------

@@ -1,11 +1,12 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Game.World;
 
 namespace Terra.Game.Lamps;
 
 /// <summary>
 /// Lights the lamps in the evening, one after another, and puts them out in the morning. A lamp is a small mesh, and its
-/// light is in one picture of the whole land. Every shader of the world reads that picture, so no lamp is a real light.
+/// light is in one picture of the whole land. Every shader of the world reads that picture, so no lamp is a real light. Only an open room has some: <see cref="RoomLights"/>.
 /// </summary>
 public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
 {
@@ -16,6 +17,7 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
     private readonly MultiMeshInstance3D _flames = Many("flame");
     private readonly MultiMeshInstance3D _windows = Many("window");
     private Lamp[] _lamps = [];
+    private IReadOnlyDictionary<int, float> _strength = new Dictionary<int, float>();
     private Task<byte[]>? _painting;
     private bool _changed = true;
 
@@ -27,20 +29,27 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
     /// <summary>The share of the lamps that are on now, from 0 to 1.</summary>
     public float On { get; private set; }
 
+    /// <summary>How strong the lamps of a building are now, from 0 to 1.</summary>
+    public float StrengthOf(int building) => _strength.GetValueOrDefault(building);
+
     /// <summary>Replaces all lamps. Call it when a building starts or ends, not in each frame.</summary>
-    public void Show(IEnumerable<Lamp> lamps)
+    /// <param name="lamps">All lamps of the land.</param>
+    /// <param name="strength">The strength of the lamps of each building.</param>
+    public void Show(IEnumerable<Lamp> lamps, IReadOnlyDictionary<int, float> strength)
     {
+        var before = _lamps.Where(OnGround);
         _lamps = [.. lamps];
+        _strength = strength;
+        _changed |= !_lamps.Where(OnGround).SequenceEqual(before);
         Fill(_windows, [.. _lamps.Where(lamp => lamp.Kind == LampKind.Window)]);
         Fill(_flames, _lamps);
-        _changed = true;
     }
 
     public override void _Ready()
     {
         AddChild(_flames);
         AddChild(_windows);
-        _map.Show(_map.Paint(_lamps));
+        _map.Show(_map.Paint([.. _lamps.Where(OnGround)]));
         _changed = false;
     }
 
@@ -51,7 +60,7 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
         RenderingServer.GlobalShaderParameterSet(LampsOn, On);
 
         // The card prepares a material when it first shows. So the lamps show at the start too, with no light.
-        _flames.Visible = _windows.Visible = On > 0 || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        _flames.Visible = _windows.Visible = On > 0 || WarmUp.IsOn;
         if (_painting is { IsCompleted: true })
         {
             _map.Show(_painting.GetAwaiter().GetResult());
@@ -59,11 +68,14 @@ public sealed partial class LampLight(DayLight day, float mapSize) : Node3D
         }
         if (_changed && _painting is null)
         {
-            var lamps = _lamps;
-            _painting = Task.Run(() => _map.Paint(lamps));
+            var lamps = _lamps.Where(OnGround).ToArray();
+            _painting = Closing.Work(() => _map.Paint(lamps));
             _changed = false;
         }
     }
+
+    // The roof keeps the light of a room, so a change there needs no new picture.
+    private static bool OnGround(Lamp lamp) => lamp.Kind is not (LampKind.Room or LampKind.Hearth);
 
     public override void _ExitTree() => _painting?.Wait();
 

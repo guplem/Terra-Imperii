@@ -1,14 +1,18 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Lamps;
 using Terra.Game.Land;
 using Terra.Game.World;
 using Terra.Play.Cities;
 using Terra.Play.Details;
+using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Hunting;
 using Terra.Sim.Sight;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -51,19 +55,20 @@ internal sealed partial class GoodsView : Node3D
             {
                 _values[(look, isTheirs)] = [];
                 _many[(look, isTheirs)] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = look.Mesh };
-                AddChild(new MultiMeshInstance3D { Multimesh = _many[(look, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid });
+                AddChild(new MultiMeshInstance3D { Multimesh = _many[(look, isTheirs)], MaterialOverride = isTheirs ? paints.Theirs : paints.Solid, Layers = 1 | RoomLights.Layer });
             }
         }
-        AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid });
+        AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid, Layers = 1 | RoomLights.Layer });
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
+            new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fire },
             new MultiMeshInstance3D { Multimesh = one, MaterialOverride = paints.Fading }));
     }
 
     public void Follow()
     {
-        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites());
+        var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000) + (int)((_world.Revision<Prey>() + _world.Revision<FlyingSpear>()) * 7919));
         if (now == _seen)
         {
             return;
@@ -79,10 +84,15 @@ internal sealed partial class GoodsView : Node3D
         _sites = [];
         foreach (var (entity, pile) in _world.All<Pile>())
         {
+            if (_world.Has<Prey>(entity) || _world.Has<FlyingSpear>(entity))
+            {
+                // The animal lies there, and the spear has its own way: see `WildPack` and `SpearsView`.
+                continue;
+            }
             var look = GoodLooks.Of(pile.Good, Culture.OfThing(_world, entity));
             _world.TryGet<Laid>(entity, out var laid);
             var isTheirs = _isVeiled && _world.IsForeign(entity.Id);
-            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.FloorAt))
+            foreach (var place in LoosePiles.Units(look, pile.Amount, _world.Get<Position>(entity), laid, _land.HeapAt))
             {
                 Add(_values[(look, isTheirs)], place);
             }
@@ -105,7 +115,7 @@ internal sealed partial class GoodsView : Node3D
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
                     var shelf = view is null ? StockPlaces.OfBridge(builders, good) : view.Model.Stock.Of(good, isSite);
-                    var place = (view?.Transform ?? bridge!.Store) * shelf.Place;
+                    var place = view is null ? bridge!.Store * shelf.Place : view.Transform * (isSite ? view.SitePlace(good) : shelf.Place);
                     var amount = Math.Min(held, shelf.Most(look));
                     if (shelf.OnGround)
                     {
@@ -121,6 +131,7 @@ internal sealed partial class GoodsView : Node3D
                 }
             }
         }
+        ShowStalls();
         foreach (var (mesh, places) in before.Where(site => !_world.Has<Site>(new(site.Key)) && _world.Has<Building>(new(site.Key))).SelectMany(site => site.Value).Where(item => item.Places.Length > 0))
         {
             AddChild(new UsedGoods(mesh, places, Values, _paints));
@@ -175,6 +186,25 @@ internal sealed partial class GoodsView : Node3D
     public IEnumerable<(Transform3D ToStack, Aabb Room)> Near(Vector3 place, float reach) =>
         _stacks.Where(stack => stack.Room.Grow(reach).HasPoint(stack.ToStack * place) && !stack.Room.HasPoint(stack.ToStack * (place with { Y = 0.1f })));
 
+    // A market has no store. It shows a little of what its city has, and an empty table says that there is none.
+    private void ShowStalls()
+    {
+        foreach (var (entity, building) in _world.All<Building>())
+        {
+            if (building.Role != Role.Market || !_city.Views.TryGetValue(entity.Id, out var view) || !view.IsReady)
+            {
+                continue;
+            }
+            var all = CityGoods.Of(_world, Ownership.Of(_world, entity));
+            foreach (var good in StockPlaces.OnStalls.Where(good => all[good] > 0 && view.Model.Stock.Has(good)))
+            {
+                var look = GoodLooks.Of(good, building.Builders);
+                var shelf = view.Model.Stock.Of(good, false);
+                Put(look, Math.Min(all[good], shelf.Most(look)), entity.Id, view.Transform * shelf.Place, shelf.Form, false, _isVeiled && view.IsForeign);
+            }
+        }
+    }
+
     private void Remember(GoodLook look, int amount, int seed, Transform3D at, Form form)
     {
         // The size of the largest unit, and a little air for the edge of the picture. The place of a unit is its foot.
@@ -193,7 +223,8 @@ internal sealed partial class GoodsView : Node3D
         Transform3D Under(int block) =>
             !onGround ? at
             : known.TryGetValue(block, out var foot) ? foot
-            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, _land.HeightAt);
+            : known[block] = Footing.Under(at, Stacks.Middle(look, form, block), half, Below);
+        float Below(float x, float z) => Mathf.Max(_land.HeightAt(x, z), _land.FloorAt(x, z) - Footing.Skin);
         foreach (var unit in Stacks.Of(look, amount, seed, form))
         {
             Add(_values[(look, isTheirs)], Under(unit.Block) * unit.Place);

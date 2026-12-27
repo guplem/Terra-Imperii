@@ -29,13 +29,19 @@ internal static class Outlook
     /// </summary>
     public static int People(World world, int city, int other) => Vision.Of(world).IsAbsolute
         ? Ownership.All<Needs>(world, other).Count
-        : Buildings(world, city, other).Where(item => item.IsReady).Sum(item => HomeKinds.Of(item.Building.Type)?.Beds ?? 0);
+        : Buildings(world, city, other).Where(item => item.IsReady).Sum(item => item.Building.Kind.Home?.Beds ?? 0);
 
     /// <summary>The goods of the other city, or null when nobody ever saw its stores.</summary>
     public static StoreNews? Stores(World world, int city, int other) =>
         Vision.Of(world).IsAbsolute || SharedViews.Friends(world, city).Contains(other)
             ? StoreNews.Look(world, city, other)
             : StoreNews.Last(world, city, other);
+
+    /// <summary>
+    /// The city knows what the people of the other one can do, and who has a free home. From far, nobody sees that. A friend
+    /// who shares the view tells it.
+    /// </summary>
+    public static bool KnowsLife(World world, int city, int other) => Vision.Of(world).IsAbsolute || SharedViews.Friends(world, city).Contains(other);
 
     public static bool IsHungry(World world, int city, int other) => Stores(world, city, other) is { } news && Market.IsHungry(news);
 
@@ -48,7 +54,7 @@ internal static class Outlook
     public static KnownBuilding? Door(World world, int city, int other)
     {
         var closed = Buildings(world, city, other).Where(item => !item.Building.Kind.Open).ToArray();
-        return closed.FirstOrDefault(item => item.IsReady && item.Building.Type == BuildingType.Store) ?? closed.FirstOrDefault();
+        return closed.FirstOrDefault(item => item.IsReady && item.Building.Role == Role.Store) ?? closed.FirstOrDefault();
     }
 
     /// <summary>

@@ -1,6 +1,14 @@
-"""Four stalls around a small square: fruit, pots, cloth and fish, under striped cloth."""
+"""Four stalls around a small square, under striped cloth. Two are empty, because the game lays the goods of the city there."""
+
+import math
 
 from kit import carts, furniture, palette as c, props, stages
+
+# The top of a table.
+HIGH = 0.885
+
+# The low pole of the banner at the way in.
+POLE = (-2.1, -3.75)
 
 
 def build(m):
@@ -8,10 +16,10 @@ def build(m):
     _ground(b)
     # (x, y, turn, width, cloth, goods). A stall looks to -y before its turn.
     stalls = [
-        (-2.6, 2.1, 6, 3.1, [c.RED, c.LINEN], _fruit),
+        (-2.6, 2.1, 6, 3.1, [c.RED, c.LINEN], _food),
         (2.5, 2.3, -5, 2.9, [c.TEAL, c.LINEN], _pots),
         (-3.4, -1.75, 84, 2.6, [c.YELLOW, c.LINEN], _cloth),
-        (3.5, -1.5, -82, 2.7, [c.ROSE, c.WHITE], _fish),
+        (3.5, -1.5, -82, 2.7, [c.ROSE, c.WHITE], _wares),
     ]
     for x, y, turn, width, cloth, goods in stalls:
         with b.placed(x, y, 0, turn=turn), m.roof.placed(x, y, 0, turn=turn), m.interior.placed(x, y, 0.02, turn=turn):
@@ -19,10 +27,41 @@ def build(m):
             _cover(m.roof, width, cloth)
             goods(b, m.interior, width)
     _square(b)
+    b.rod((*POLE, 0), (*POLE, 2.72), 0.06, c.DARK_WOOD, sides=7, radius_b=0.045)
     _site(m.stages, stalls)
     m.marker("Door", 0, -4.0, 0)
-    m.work((-2.7, 3.15, 0, 6), (2.6, 3.3, 0, -5), (-3.92, -1.7, 0, 84), (4.55, -1.65, 0, -82))
+    # The sellers behind the tables, and then two guests before each one. The first guests are at different stalls.
+    m.work(
+        (-2.7, 3.15, 0, 6), (2.6, 3.3, 0, -5), (-3.92, -1.7, 0, 84), (4.55, -1.65, 0, -82),
+        *(_guest(x, y, turn, side * 0.55) for side in (-1, 1) for x, y, turn, *_ in stalls),
+    )
     m.marker("Store", 0, 3.3, 0)
+    m.marker("Banner1", POLE[0], POLE[1] - 0.12, 2.6)
+    # The usual place of the stones has a pebble of the ground under it.
+    m.marker("SiteStone", 0.35, -4.9, 0)
+    # The city has these goods, and the game lays them here. An empty table says that there is none.
+    for stall, good, aside, *back in (
+        (stalls[0], "StockBread_2x1x1", -0.7),
+        (stalls[0], "StockGrain_1x1x2", 0.33),
+        (stalls[0], "StockFlour_1x1x2", 0.98),
+        (stalls[3], "StockStoneAxe_1x1x3", -0.5, -0.19),
+        (stalls[3], "StockStoneFieldTools_1x1x3", -0.5, 0.19),
+        (stalls[3], "StockWater_2x1x1", 0.58),
+    ):
+        _on_table(m, stall, good, aside, *back)
+
+
+def _on_table(m, stall, good, aside, back=0.0):
+    """A place for a good of the city on the table, this far from its middle to the side and to the back."""
+    x, y, turn, *_ = stall
+    a, before = math.radians(turn), back - 0.45
+    m.marker(good, x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, HIGH, turn)
+
+
+def _guest(x, y, turn, aside):
+    a = math.radians(turn)
+    before = -1.5
+    return (x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, 0.02, turn + 180)
 
 
 def _site(parts, stalls):
@@ -46,7 +85,7 @@ def _site(parts, stalls):
 
 
 def _ground(b):
-    points = [(-4.9, -3.6), (0, -4.3), (4.9, -3.5), (5.3, 0.2), (4.8, 3.7), (0, 4.2), (-4.9, 3.7), (-5.3, 0)]
+    points = [(-4.9, -3.6), (0, -4.3), (5.1, -4.3), (5.3, 0.2), (4.8, 3.7), (0, 4.2), (-4.9, 3.7), (-5.3, 0)]
     furniture.ground(b, points, 0.02, color=c.EARTH[1])
 
 
@@ -80,17 +119,25 @@ def _cover(roof, w, cloth):
     props.awning(roof, -w / 2 - 0.2, w / 2 + 0.2, -1.3, 1.2, 2.18, 2.86, cloth, stripes=8 if w < 3 else 10, sag=0.1, valance=0.26)
 
 
-def _fruit(b, i, w):
-    for k in range(4):
-        x = (k - 1.5) * (w - 0.4) / 4
-        with b.placed(x, -0.48, 0.88, tilt=14):
-            b.box(0, 0, 0, 0.58, 0.78, 0.13, c.WOOD, bevel=0.0)
-            color = c.FRUIT[k]
-            for n in range(9):
-                b.lump((n % 3 - 1) * 0.17, (n // 3 - 1) * 0.23, 0.1, (0.19, 0.19, 0.17), b.pick(color, 0.08), sides=5, rough=0.05, smooth=True, small=True)
-    props.basket(i, -w / 2 - 0.35, -1.0, 0, 0.6, fill=[c.FRUIT[0], c.FRUIT[1]])
-    props.basket(i, w / 2 - 0.1, -1.25, 0, 0.55, fill=[c.FRUIT[3], c.LEAF[2]])
-    props.crate(i, 1.05, 0.75, 0, 0.6, fill=c.LEAF[0])
+def _trays(b, w, z=0.88):
+    """A low rim, so that nothing falls from the table."""
+    b.box(0, -0.9, z, w - 0.2, 0.05, 0.05, c.WOOD, bevel=0.0)
+    for x in (-w / 2 + 0.13, w / 2 - 0.13):
+        b.box(x, -0.45, z, 0.05, 0.85, 0.05, c.WOOD, bevel=0.0)
+
+
+def _food(b, i, w):
+    """The game lays bread, grain and flour on the table."""
+    _trays(b, w)
+    # A small balance for the grain hangs from the front beam.
+    x = w / 2 - 0.42
+    b.rod((x, -0.75, 2.2), (x, -0.75, 1.92), 0.012, c.BRONZE, sides=4)
+    b.beam((x - 0.26, -0.75, 1.92), (x + 0.26, -0.75, 1.92), 0.03, 0.03, c.BRONZE)
+    for side in (-1, 1):
+        b.rod((x + side * 0.24, -0.75, 1.92), (x + side * 0.24, -0.75, 1.68), 0.008, c.BRONZE, sides=4)
+        b.lathe(x + side * 0.24, -0.75, 1.63, [(0.05, 0), (0.13, 0.05)], c.BRONZE, sides=8, bottom=True)
+    props.crate(i, 1.05, 0.75, 0, 0.6)
+    props.basket(i, -w / 2 - 0.35, -0.85, 0, 0.6, fill=[c.LINEN])
 
 
 def _pots(b, i, w):
@@ -121,25 +168,24 @@ def _cloth(b, i, w):
     props.basket(i, -w / 2 - 0.3, -0.9, 0, 0.6, fill=[c.LINEN, c.WHITE])
 
 
-def _fish(b, i, w):
-    b.box(0, -0.48, 0.88, w - 0.5, 0.75, 0.05, c.MARBLE, bevel=0.0)
-    silver = [(0.66, 0.72, 0.74), (0.55, 0.64, 0.68), (0.80, 0.62, 0.50)]
-    for k in range(7):
-        with b.placed(-0.95 + k * 0.31, -0.45, 0.93, turn=12 + b.rng.uniform(-10, 10)):
-            shade = b.pick(silver, 0.04)
-            half = [(0.0, -0.3), (0.085, -0.12), (0.07, 0.08), (0.02, 0.2), (0.09, 0.31), (-0.09, 0.31), (-0.02, 0.2), (-0.07, 0.08), (-0.085, -0.12)]
-            b.loft([[(x, y, 0) for x, y in half], [(x * 0.55, y * 0.97, 0.07) for x, y in half]], lambda *_, shade=shade: shade, smooth=False)
-    props.barrel(i, w / 2 + 0.45, -0.7, 0, 0.9)
-    props.crate(i, -w / 2 - 0.3, -0.95, 0, 0.62, turn=9, fill=silver[0])
-    props.basket(i, 0.4, -1.3, 0, 0.6, fill=silver)
+def _wares(b, i, w):
+    """The game lays tools and jars with water on the table."""
+    _trays(b, w)
+    # Empty hooks and a cloth to wipe the tools.
+    b.rod((-w / 2, 0.98, 2.3), (w / 2, 0.98, 2.3), 0.025, c.DARK_WOOD, sides=5)
+    for k in range(3):
+        b.box(-0.7 + k * 0.62, 0.98, 1.72, 0.4, 0.04, 0.58, (c.OCHRE, c.LINEN, c.OCHRE)[k], bevel=0.0, bottom=True)
+    props.crate(i, -w / 2 - 0.3, -0.85, 0, 0.62, turn=9)
+    # On the side away from the cart, which stands close to the other end.
+    props.barrel(i, -w / 2 - 0.35, 0.35, 0, 0.9)
 
 
 def _square(b):
-    """In the middle: a small altar stone with flowers, and a hand cart."""
+    """In the middle: a small altar stone with flowers. The hand cart waits beside the way in, so that people pass."""
     with b.placed(0.2, -0.2, 0.02):
         b.box(0, 0, 0, 1.0, 1.0, 0.2, c.STONE, bevel=0.04)
         b.box(0, 0, 0.2, 0.62, 0.62, 0.72, c.MARBLE, bevel=0.03)
         b.box(0, 0, 0.92, 0.84, 0.84, 0.14, c.MARBLE, bevel=0.04, bottom=True)
         props.potted(b, 0, 0, 1.06, 0.5, 1.2)
-    with b.placed(0.1, -2.7, 0.02, turn=-18):
+    with b.placed(3.5, -3.75, 0.02, turn=172):
         carts.cart(b)

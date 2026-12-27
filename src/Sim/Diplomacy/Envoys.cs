@@ -43,7 +43,7 @@ public static class Envoys
         {
             var citizen = world.Get<Citizen>(person);
             if (needs.Food < food || needs is not { Water: >= 650, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
-                || Body.MostWeight(citizen, world.Now) < 40 || world.Get<Hands>(person) != Hands.Empty || world.Has<Journey>(person)
+                || Body.MostWeight(citizen, world.Now) < 40 || world.Get<Hands>(person) != Hands.Empty || world.Has<Homes.Basket>(person) || world.Has<Journey>(person)
                 || world.Has<Families.Leaving>(person) || world.Has<Controlled>(person) || world.Has<Duty>(person) || world.Has<Flight>(person))
             {
                 continue;

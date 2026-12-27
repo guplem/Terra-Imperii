@@ -39,8 +39,8 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void Nobody_goes_where_there_is_no_way() =>
-        Assert.Equal((Answer.No, "order.no-way"), Click(People(2), 58, 30) is { } no ? (no.Answer, no.Text) : default);
+    public void Nobody_works_where_there_is_no_way_for_the_goods() =>
+        Assert.Equal((Answer.No, "order.no-way"), Click(People(2), _town.Tree(58, 30)) is { } no ? (no.Answer, no.Text) : default);
 
     [Fact]
     public void Several_people_cut_several_trees()
@@ -71,9 +71,9 @@ public sealed class SmartClickTests
     [Fact]
     public void Some_build_when_the_goods_are_there_and_the_others_bring_the_rest()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20), (Good.Straw, 6));
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4))));
+        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4), (Good.Straw, 2))));
         var kinds = Click(People(3), site)!.Orders.Cast<Send>().Select(order => order.Errand.Kind).ToArray();
         Assert.Equal([ErrandKind.Build, ErrandKind.Haul, ErrandKind.Haul], kinds);
     }
@@ -107,7 +107,7 @@ public sealed class SmartClickTests
     [Fact]
     public void A_site_without_goods_in_the_city_says_why()
     {
-        var site = _town.Site(BuildingType.Hut, 30, 30);
+        var site = _town.Site(BuildingType.WoodCamp, 30, 30);
         Assert.Equal("order.site-waits", Click(People(1), site)!.Text);
         _town.World.Set(_town.Person(5, 5), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 8));
         var response = Click(People(2), site)!;
@@ -144,11 +144,11 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void A_person_with_a_load_brings_it_to_the_store_and_the_others_go_there()
+    public void A_person_with_a_load_brings_it_to_the_store_and_the_others_work_there()
     {
         var store = _town.Building(BuildingType.Store, 30, 30);
         var person = People(1);
-        Assert.Equal(Answer.Go, Click(person, store)!.Answer);
+        Assert.Equal(new AssignJob(person[0], store.Id), Click(person, store)!.Orders.Single());
         _town.World.Set(new(person[0]), new Hands(Good.Grain, 2, Good.None));
         Assert.Equal(new Errand(ErrandKind.Haul, store.Id, 0, Good.Grain, 2), Click(person, store)!.Orders.Cast<Send>().Single().Errand);
     }

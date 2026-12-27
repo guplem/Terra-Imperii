@@ -27,6 +27,7 @@ public sealed class LandTests
         town.Meet(city);
         var hut = town.Building(BuildingType.Hut, 78, 60);
         town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
         town.Run(1);
         Assert.NotNull(town.World.Get<Demolition>(hut).Next);
@@ -42,6 +43,7 @@ public sealed class LandTests
         town.Meet(city);
         var hut = town.Building(BuildingType.Hut, 78, 60);
         town.Run(250);
+        town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
         town.Until(() => !town.World.Has<Building>(hut), 2 * Day);
         town.Run(250);

@@ -19,7 +19,8 @@ public sealed class FormatTests
     [
         "Terra.Sim.Buildings.BuildingKind", "Terra.Sim.Buildings.Recipe",
         "Terra.Sim.Combat.FightSystem+Body", "Terra.Sim.Combat.Weapon", "Terra.Sim.Core.Entity", "Terra.Sim.Diplomacy.Forecast",
-        "Terra.Sim.Homes.HomeKind",
+        "Terra.Sim.Deals.DealRow", "Terra.Sim.Deals.Verdict", "Terra.Sim.Homes.HomeKind",
+        "Terra.Sim.Buildings.HomeKind",
     ];
 
     private static bool IsLocal => Environment.GetEnvironmentVariable("CI") is null;

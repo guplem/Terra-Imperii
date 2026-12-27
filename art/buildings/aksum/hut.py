@@ -21,7 +21,7 @@ def build(m):
     _door(b)
     thatch.cone(m.roof, 0, 0, H + 0.08, R, RISE, EAVE, points=38)
     _yard(b)
-    _room(m.interior, m.flame)
+    _room(m.interior)
     m.marker("Door", 0, -R - 1.1, 0)
     m.work((0.0, -1.0, F, 180), (-2.15, -2.05, 0.024, -40))
     m.beds((-1.35, 0.3, F + 0.37), (1.35, 0.3, F + 0.37))
@@ -54,8 +54,8 @@ def _yard(b):
         plants.grass(b, x, y, 0, 0.5)
 
 
-def _room(i, flame):
-    furniture.hearth(i, 0, 0.05, F, 0.38, stones=7, flame=flame)
+def _room(i):
+    furniture.hearth(i, 0, 0.05, F, 0.38, stones=7)
     goods.pot(i, 0.0, 0.05, F + 0.3, 0.36)
     for k in range(3):  # the three stones that carry the pot
         a = math.tau * k / 3 + 0.5

@@ -13,3 +13,7 @@ coverage.json
 __pycache__/
 # The videos are in a release. See scripts/lib/site-media.ts.
 /site/media/*.mp4
+
+# A robot game writes its pictures here.
+/src/Game/*.png
+/src/Game/*.png.import

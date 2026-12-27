@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
+using Terra.Sim.Swimming;
 
 namespace Terra.Play.Words;
 
@@ -64,9 +65,13 @@ public static class NeedWords
             var left = world.Get<Garment>(new(person)).Until - world.Now;
             return texts[left < Calendar.TicksPerYear ? "need.Warmth.clothes-old" : "need.Warmth.clothes"];
         }
-        var isTime = world.Now >= Calendar.TicksPerYear || world.Ours<Building>().Any(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver);
+        var isTime = world.Now >= Calendar.TicksPerYear || world.Ours<Building>().Any(item => item.Component.Role is Role.Herd or Role.Weaver);
         return isTime && Garment.Wears(world, new(person)) ? texts["need.Warmth.clothes-none"] : "";
     }
+
+    /// <summary>A sentence about wet clothes, or an empty text for a dry person.</summary>
+    public static string Wetness(World world, Texts texts, int person) => !world.TryGet<Wet>(new(person), out var wet) ? ""
+        : texts[!wet.IsWhole ? "need.wet.legs" : Clock.IsWinter(world.Now) ? "need.wet.cold" : "need.wet.whole"];
 
     private static NeedBar Bar(string name, int value, int bad) =>
         new(name, value / (float)Needs.Full, value < bad ? Level.Bad : value < Needs.Low ? Level.Low : Level.Good);

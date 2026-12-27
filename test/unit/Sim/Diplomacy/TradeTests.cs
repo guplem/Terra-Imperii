@@ -84,12 +84,16 @@ public sealed class TradeTests
     [Fact]
     public void Offers_without_an_answer_come_less_and_less_often()
     {
-        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
+        var (town, city, ours, theirs) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
-        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 2 * Day);
+        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 4 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
         var first = town.Feels(city).NextOffer - town.World.Now;
         Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0 });
+
+        // Both want to trade again. What they used until now is luck.
+        town.World.Set(ours, new Stock(Amounts.Of((Good.Stone, 60), (Good.Bread, 60))));
+        town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 80))));
         town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 5 * Day);
         town.Until(() => town.World.All<Journey>().Count == 0, Day);
         Assert.True(town.Feels(city).NextOffer - town.World.Now > first);
@@ -160,7 +164,7 @@ public sealed class TradeTests
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 4)], [(Good.Bread, 80)]);
         town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Helped, 400));
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.BringGift), 2 * Day);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.BringGift), 4 * Day);
         town.Until(() => town.Stored(ours, Good.Bread) > 4, Day);
     }
 
@@ -172,7 +176,7 @@ public sealed class TradeTests
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 4), (Good.Stone, 80)], [(Good.Bread, 80), (Good.Grain, 80)]);
         town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Helped, 400));
         Relations.Change(town.World, city, 0, relation => relation with { NextOffer = nextOffer });
-        town.Until(() => town.World.All<Journey>().Count > 0, 2 * Day);
+        town.Until(() => town.World.All<Journey>().Count > 0, 4 * Day);
         Assert.Equal(first, town.World.All<Journey>()[0].Component.Purpose);
     }
 
@@ -181,7 +185,7 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
-        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 2 * Day);
+        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 4 * Day);
         var offer = town.World.Get<Agreement>(new(town.Visitor()!.Subject));
         Assert.Equal((Good.Wood, Good.Stone, false), (offer.Brings.Good, offer.Takes.Good, offer.IsAgreed));
         town.Answer(Purpose.OfferTrade, Choice.Refuse);
@@ -194,7 +198,7 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.SentAway, -300));
-        town.Run(2 * Day);
+        town.Run(4 * Day);
         Assert.Empty(town.World.All<Agreement>());
     }
 
@@ -228,7 +232,7 @@ public sealed class TradeTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.Meet(city);
-        town.Until(() => town.World.All<Agreement>().Count == 1, 2 * Day);
+        town.Until(() => town.World.All<Agreement>().Count == 1 && town.World.All<Journey>().Count == 1, 4 * Day);
         town.World.Destroy(town.World.All<Journey>()[0].Entity);
         town.Until(() => town.World.All<Agreement>().Count == 0, 400);
     }

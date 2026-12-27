@@ -33,6 +33,10 @@ def build(m):
     m.marker("StockWood_2x1x4_posts", 4.943, -9.324, 0)  # inside the wall of the garden
     m.marker("StockBread_1x1x2_each12", 4.06, 6.02, F)
     m.marker("StockGrain_1x1x1_each7", 4.79, 6.02, F)
+    m.marker("StockBerries_1x1x1_each7", 3.35, 6.02, F)
+    m.marker("StockGreens_1x1x1_each7", 2.15, 6.3, F)
+    m.marker("StockPot_1x1x1", 2.72, 6.35, F)
+    m.marker("StockMeat_1x1x1_each7", 3.15, 6.6, F)
     _site(m.stages)
 
 
@@ -113,7 +117,7 @@ def _garden(b):
 def _kitchen(m):
     """The people cook in the garden, under a mat, because the smoke stays out of the house."""
     b = m.body
-    goods.oven(b, 5.6, -4.3, 0.03, 0.95, turn=-90, fire=True, flame=m.flame)
+    goods.oven(b, 5.6, -4.3, 0.03, 0.95, turn=-90, fire=True)
     goods.quern(b, 2.7, -5.7, 0.03, turn=90)
     goods.table(b, 4.2, -3.9, 0.03, 1.3, 0.6, 0.55)
     for k in range(3):

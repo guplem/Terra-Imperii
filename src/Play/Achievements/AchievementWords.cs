@@ -1,4 +1,5 @@
 using System.Globalization;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
 using Terra.Sim.Civilizations;
@@ -13,7 +14,11 @@ namespace Terra.Play.Achievements;
 /// <param name="State">How much of it is there, such as "38 of 50 people", or when it was done. It can be empty.</param>
 /// <param name="Share">From 0 to 1.</param>
 /// <param name="IsDone">It stays done, also when the city becomes smaller.</param>
-public sealed record AchievementLine(Achievement Achievement, string Name, string Text, string State, float Share, bool IsDone);
+public sealed record AchievementLine(Achievement Achievement, string Name, string Text, string State, float Share, bool IsDone)
+{
+    /// <summary>What the city has and what it needs.</summary>
+    public MeterState Way { get; init; } = new(0, 1);
+}
 
 /// <summary>The achievements in words.</summary>
 public static class AchievementWords
@@ -39,7 +44,7 @@ public static class AchievementWords
 
             // "0 of 1" says nothing.
             var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs];
-            return new(kind.Achievement, name, text, state, Math.Clamp(has / (float)needs, 0, 1), false);
+            return new(kind.Achievement, name, text, state, Math.Clamp(has / (float)needs, 0, 1), false) { Way = new(Math.Min(has, needs), needs) };
         })];
     }
 
@@ -57,7 +62,7 @@ public static class AchievementWords
 
     // The value {0} is the way from the field to the meal, because each people has its own.
     private static string Help(Texts texts, Achievement achievement, PeopleKind people) =>
-        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(type => texts[$"building.{type}"].ToLowerInvariant()))];
+        texts[$"achievement.{achievement}.help", string.Join(", ", people.FoodChain.Select(role => texts[$"building.{people.First(role)}"].ToLowerInvariant()))];
 
     /// <summary>The title and the text of the message for one achievement, or for many that came together.</summary>
     public static (string Title, string Text) Message(Texts texts, IReadOnlyList<Achievement> news) => news is [var only]

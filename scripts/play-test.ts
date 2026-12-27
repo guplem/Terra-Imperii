@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { importAssets } from "./lib/import-assets.ts";
-import { playTestOf } from "./lib/play-games.ts";
+import { endOf, playedWell, playTestOf, robotArguments } from "./lib/play-games.ts";
 import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.ts";
 
 giveWay();
@@ -24,28 +24,34 @@ importAssets();
 const godot = outOfSight(programPath("godot"));
 let failed = false;
 
+// Only a game that hangs needs so long. A cloud machine with three games at once needed 7 minutes for the longest one.
+const MOST_SECONDS = 900;
+
 interface Played {
   ok: boolean;
   output: string;
 }
 
-async function start(script: string, options: string[]): Promise<Played> {
-  const game = Bun.spawn(
-    [...godot, "--audio-driver", "Dummy", "--path", project, "--", `--robot=${script}`, ...options],
-    { env, timeout: 300_000, stdout: "pipe", stderr: "pipe" },
-  );
+async function start(script: string, options: string[], isShared: boolean): Promise<Played> {
+  const from = performance.now();
+  const game = Bun.spawn([...godot, ...robotArguments({ project, script, options, isShared })], {
+    env,
+    timeout: MOST_SECONDS * 1000,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   const output = (
     await Promise.all([new Response(game.stdout).text(), new Response(game.stderr).text()])
   ).join("");
-  const ok =
-    (await game.exited) === 0 && output.includes("ROBOT done") && !/^(SCRIPT )?ERROR: System/m.test(output);
-  return { ok, output };
+  const code = await game.exited;
+  const end = endOf(game.signalCode, (performance.now() - from) / 1000, MOST_SECONDS);
+  return { ok: playedWell(code, output), output: `${output}\n${end}` };
 }
 
 /** Plays one script. A script can need options of the game, and a line `restart` starts the game again. */
-async function play(script: string): Promise<Played> {
+async function play(script: string, isShared: boolean): Promise<Played> {
   const { games, options } = playTestOf(readFileSync(script, "utf8"));
-  if (games.length === 1) return start(script, options);
+  if (games.length === 1) return start(script, options, isShared);
 
   // Only a game that starts again needs to keep a choice. It never touches the settings of the person.
   const temporary = mkdtempSync(join(tmpdir(), "terra-play-"));
@@ -55,7 +61,7 @@ async function play(script: string): Promise<Played> {
   for (const [number, steps] of games.entries()) {
     const part = join(temporary, `${number}.txt`);
     writeFileSync(part, steps);
-    const played = await start(part, options);
+    const played = await start(part, options, isShared);
     output += played.output;
     ok = played.ok;
     if (!ok) break;
@@ -68,9 +74,11 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith(".txt"))) 
   const name = basename(file, ".txt");
   if (wanted !== undefined && wanted !== name) continue;
   const guest = join(folder, "guests", file);
-  const games = await Promise.all([join(folder, file), ...(existsSync(guest) ? [guest] : [])].map(play));
+  const scripts = [join(folder, file), ...(existsSync(guest) ? [guest] : [])];
+  const from = performance.now();
+  const games = await Promise.all(scripts.map((script) => play(script, scripts.length > 1)));
   const ok = games.every((game) => game.ok);
-  console.log(`${ok ? "ok  " : "FAIL"} ${name}`);
+  console.log(`${ok ? "ok  " : "FAIL"} ${name} in ${Math.round((performance.now() - from) / 1000)} s`);
   if (!ok) console.log(games.map((game) => game.output).join("\n--- the guest ---\n"));
   failed ||= !ok;
 }

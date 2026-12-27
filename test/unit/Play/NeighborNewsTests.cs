@@ -9,6 +9,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Sight;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -64,6 +65,22 @@ public sealed class NeighborNewsTests
         Go(56);
         Assert.Equal("Veii", NeighborNews.Name(World, English, _city));
         Assert.DoesNotContain("found", NeighborNews.Summary(World, English, _city), StringComparison.Ordinal);
+    }
+
+    // A flag for each city would tell how many there are. A messenger at our door tells it himself.
+    [Fact]
+    public void On_a_map_to_explore_only_the_cities_that_we_met_have_a_flag()
+    {
+        var caere = _town.City(60, 95, "Caere");
+        Assert.Equal([_city, caere], NeighborNews.Known(World));
+        Sights.Begin(World, new(false, true));
+        Assert.Equal([_city], NeighborNews.Known(World));
+        var guest = _town.Settler(14, 55).For(_town, caere);
+        World.Set(guest, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, 0, Load.None, Load.None));
+        Assert.Equal([caere], NeighborNews.Known(World));
+        World.Destroy(guest);
+        Go(56);
+        Assert.Equal([_city], NeighborNews.Known(World));
     }
 
     [Fact]

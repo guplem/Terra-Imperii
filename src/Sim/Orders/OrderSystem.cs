@@ -1,15 +1,20 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
+using Terra.Sim.Pastimes;
+using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -18,7 +23,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Orders;
 
 /// <summary>Does each order at its tick, in the order in which they came.</summary>
-public sealed class OrderSystem : ISystem
+public sealed class OrderSystem(Ways ways) : ISystem
 {
     private const int RefusalStays = 5 * World.TicksPerSecond;
 
@@ -64,16 +69,26 @@ public sealed class OrderSystem : ISystem
         return pending.Order switch
         {
             CancelSite cancel => Has(cancel.Site),
+            GoFirst first => Has(first.Site),
+            FixShelf fix => Has(fix.Place),
+            FreeShelf free => Has(free.Place),
+            SellHere sell => Has(sell.Store),
+            AskFor ask => Has(ask.Place),
+            StopAsking stop => Has(stop.Place),
             Demolish demolish => Has(demolish.Building),
             Replace replace => Has(replace.Building),
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
+            FixJob fix => Has(fix.Person),
             LeaveJob leave => Has(leave.Person),
+            ChooseKeeper keeper => Has(keeper.Home) && Has(keeper.Person),
             Send send => Has(send.Person),
+            GoOut visit => Has(visit.Person) && Has(visit.Building),
             Perform perform => Has(perform.Person),
             TakeControl take => Has(take.Person),
             ReleaseControl release => Has(release.Person),
             StartDuty duty => Has(duty.Person),
             EndDuty duty => Has(duty.Person),
+            Remember remember => Has(remember.Person),
             _ => true,
         };
 
@@ -85,14 +100,16 @@ public sealed class OrderSystem : ISystem
     private static bool IsForLeaver(World world, Order order) => order switch
     {
         AssignJob assign => world.Has<Leaving>(new(assign.Person)),
+        ChooseKeeper keeper => world.Has<Leaving>(new(keeper.Person)),
         Send send => world.Has<Leaving>(new(send.Person)),
+        GoOut visit => world.Has<Leaving>(new(visit.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
         TakeControl take => world.Has<Leaving>(new(take.Person)),
         StartDuty duty => world.Has<Leaving>(new(duty.Person)),
         _ => false,
     };
 
-    private static Refusal Do(World world, Order order, int city) => order switch
+    private Refusal Do(World world, Order order, int city) => order switch
     {
         PlaceBuilding place => Place(world, place, city),
         PlaceFarm farm => Farm(world, farm, city),
@@ -100,20 +117,33 @@ public sealed class OrderSystem : ISystem
         PlaceCanal canal => Canals.Dig(world, canal.Cells, city),
         PlaceBridge bridge => Bridge(world, bridge, city),
         CancelSite cancel => Construction.Cancel(world, new(cancel.Site)),
+        GoFirst first => SiteOrder.Choose(world, new(first.Site), first.IsOn),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
-        AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace)),
+        AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace), assign.IsFixed),
+        FixJob fix => Fix(world, new(fix.Person), fix.IsFixed),
         LeaveJob leave => Leave(world, new(leave.Person)),
+        ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
+        GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),
         TakeControl take => Control(world, new(take.Person)),
         ReleaseControl release => Release(world, new(release.Person)),
-        StartDuty duty => Duties.Start(world, new(duty.Person), duty),
+        StartDuty duty => Duties.Start(world, new(duty.Person), duty, ways),
         EndDuty duty => Duties.End(world, new(duty.Person)),
+        GiveIn give => Raids.GiveIn(world, give.City, city),
+        Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
-        SendGift gift => Gift(world, gift, city),
-        EndAgreement end => End(world, new(end.Agreement), city),
+        SendGift gift => NeighborOrders.Gift(world, gift, city),
+        EndAgreement end => NeighborOrders.End(world, new(end.Agreement), city),
+        ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
+        EndDeal end => DealRules.End(world, new(end.Deal), city),
         ChooseEffort choose => Choose(world, city, choose),
+        FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
+        FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
+        SellHere sell => Money.Shops.Choose(world, new(sell.Store), sell.IsOn),
+        AskFor ask => AskRules.Ask(world, new(ask.Place), new(ask.Good, ask.Form, ask.Amount, 0)),
+        StopAsking stop => AskRules.Stop(world, new(stop.Place), stop.Good, stop.IsBring),
         Study study => KnowledgeRules.Choose(world, city, study.Piece),
         _ => throw new NotSupportedException(order.ToString()),
     };
@@ -121,69 +151,27 @@ public sealed class OrderSystem : ISystem
     private static Refusal Choose(World world, int city, ChooseEffort choose)
     {
         // The same building can have jobs in one people and none in another.
-        if (Culture.PeopleOf(world, city).Of(choose.Type).Jobs == 0)
+        var people = Culture.PeopleOf(world, city);
+        if (people.Of(choose.Type).Jobs == 0)
         {
             return Refusal.Malformed;
         }
-        Efforts.Choose(world, city, choose.Type, choose.Effort);
-        return Refusal.None;
-    }
 
-    private static Refusal Gift(World world, SendGift gift, int city)
-    {
-        if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
+        // More work on the fields counts for each kind of farm. So a building that comes later follows the same choice.
+        foreach (var type in people.All(BuildingKinds.RoleOf(choose.Type)).Append(choose.Type).Distinct())
         {
-            return Refusal.Gone;
-        }
-        if (!Sights.Knows(world, city, gift.City))
-        {
-            return Refusal.NotMet;
-        }
-        var goods = new Load(gift.Good, gift.Amount);
-        if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
-        {
-            return Refusal.NothingThere;
-        }
-        return Envoys.Send(world, city, new(gift.City, Purpose.BringGift, 0, Stage.Load, world.Now, goods, Load.None))
-            ? Refusal.None
-            : Refusal.NobodyCanGo;
-    }
-
-    private static Refusal End(World world, Entity entity, int city)
-    {
-        if (world.TryGet<SharedView>(entity, out var view) && view.IsOf(city))
-        {
-            world.Destroy(entity);
-            if (view.From != city)
-            {
-                Relations.Remember(world, view.From, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
-            }
-            return Refusal.None;
-        }
-        if (!world.TryGet<Agreement>(entity, out var agreement) || (agreement.Carrier != city && agreement.Partner != city))
-        {
-            return Refusal.Gone;
-        }
-        // A payment is not a trade: the city gave its word.
-        if (agreement.Owed > 0)
-        {
-            return Refusal.WrongPlace;
-        }
-        world.Destroy(entity);
-        if (agreement.Carrier != city)
-        {
-            Relations.Remember(world, agreement.Carrier, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
+            Efforts.Choose(world, city, type, choose.Effort);
         }
         return Refusal.None;
     }
 
     private static Refusal Place(World world, PlaceBuilding order, int city)
     {
-        if (order.Type == BuildingType.Farm || BuildingKinds.IsOpen(order.Type))
+        if (BuildingKinds.RoleOf(order.Type) == Role.Farm || BuildingKinds.IsOpen(order.Type))
         {
             return Refusal.WrongPlace;
         }
-        var building = Culture.Plan(world, new(order.Type, order.Builders), order.Column, order.Row, order.Turn, city);
+        var building = Culture.Plan(world, new(order.Type, order.Builders), order.Column, order.Row, order.Turn, city) with { Slant = order.Slant };
         var refusal = Placement.Check(world, building, city);
         if (refusal == Refusal.None)
         {
@@ -209,7 +197,11 @@ public sealed class OrderSystem : ISystem
 
     private static Refusal Farm(World world, PlaceFarm order, int city)
     {
-        var building = Culture.Plan(world, BuildingType.Farm, order.Column, order.Row, order.Turn, city);
+        if (BuildingKinds.RoleOf(order.Type) != Role.Farm)
+        {
+            return Refusal.WrongPlace;
+        }
+        var building = Culture.Plan(world, order.Type, order.Column, order.Row, order.Turn, city) with { Slant = order.Slant };
         var refusal = Farms.Check(world, building, order.Field, city);
         if (refusal == Refusal.None)
         {
@@ -224,7 +216,7 @@ public sealed class OrderSystem : ISystem
         var placed = false;
         foreach (var cell in order.Cells)
         {
-            var road = Culture.Plan(world, BuildingType.Road, cell.C, cell.R, 0, city);
+            var road = Culture.First(world, Role.Road, cell.C, cell.R, 0, city);
             var refusal = Placement.Check(world, road, city);
             if (refusal == Refusal.None)
             {
@@ -244,7 +236,7 @@ public sealed class OrderSystem : ISystem
             : refusal;
     }
 
-    private static Refusal Assign(World world, Entity person, Entity workplace)
+    private static Refusal Assign(World world, Entity person, Entity workplace, bool isFixed)
     {
         if (!world.TryGet<Citizen>(person, out var citizen) || !world.TryGet<Building>(workplace, out var building))
         {
@@ -258,23 +250,39 @@ public sealed class OrderSystem : ISystem
         {
             return Refusal.UnderControl;
         }
-        if (building.Kind.Jobs == 0 || world.Has<Demolition>(workplace))
+        if (Money.Shops.Jobs(world, workplace) == 0 || world.Has<Demolition>(workplace))
         {
             return Refusal.NoJobs;
         }
         var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
-        if (others.Length >= building.Kind.Jobs)
+        if (others.Length >= Money.Shops.Jobs(world, workplace))
         {
-            var leaver = others.FirstOrDefault(worker => !world.Get<Job>(worker).ByOrder && !world.Has<Controlled>(worker));
-            if (leaver == default)
+            if (HireSystem.Leavers(world, workplace, [person.Id]) is not [var leaver, ..])
             {
                 return Refusal.NoJobs;
             }
             world.Remove<Job>(leaver);
             Stop(world, leaver);
         }
-        world.Set(person, new Job(workplace.Id, true));
+        // The lock stays after another click on the same place.
+        isFixed |= world.TryGet<Job>(person, out var old) && old.Workplace == workplace.Id && old.IsFixed;
+        var isUrgent = !isFixed && HireSystem.Urgent(world, Ownership.Of(world, workplace)) != Urgency.None;
+        world.Set(person, new Job(workplace.Id, true, isFixed, isUrgent ? world.Now + Calendar.TicksPerDay : 0));
         Stop(world, person);
+        return Refusal.None;
+    }
+
+    private static Refusal Fix(World world, Entity person, bool isFixed)
+    {
+        if (!world.TryGet<Job>(person, out var job))
+        {
+            return Refusal.NoJobs;
+        }
+        if (world.Has<Controlled>(person))
+        {
+            return Refusal.UnderControl;
+        }
+        world.Set(person, job with { IsFixed = isFixed });
         return Refusal.None;
     }
 
@@ -314,6 +322,11 @@ public sealed class OrderSystem : ISystem
         }
         Stop(world, person);
         world.Set(person, errand);
+        world.Set(person, new Sent(errand.Kind, errand.To));
+        if (errand.Kind == ErrandKind.Mourn)
+        {
+            Graves.Wish(world, person, new(errand.To));
+        }
         return Refusal.None;
     }
 
@@ -381,5 +394,6 @@ public sealed class OrderSystem : ISystem
         world.Remove<Doing>(person);
         world.Remove<Stay>(person);
         world.Remove<Journey>(person);
+        world.Remove<Visit>(person);
     }
 }

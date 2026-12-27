@@ -6,6 +6,7 @@ so that the whole court takes about the same ground as the Roman town house of t
 import math
 
 from kit import furniture
+from kit.mesh import OPEN
 
 from shared import goods, ground, paint, palette as p, thatch, walls
 
@@ -46,7 +47,7 @@ def build(m):
     _porch(b)
     _court(b)
     _roof(m.roof)
-    _hall(m.interior, m.flame)
+    _hall(m.interior)
     m.marker("Door", 0, GATE - 1.7, 0)
     m.work((-4.6, -4.6, 0.02, 90), (3.9, -4.7, 0.02, 0), (1.95, CY - 0.62, F, 90), (-1.9, CY - 1.3, F, 180), (5.25, 0.85, F, 90))
     m.beds((BED, 1.0, F + 0.35, 90), (BED, 3.1, F + 0.35, 90), (BED, 5.4, F + 0.35, 90))
@@ -113,7 +114,8 @@ def _court(b):
         # Dark earth outside the bank is the ditch. The model cannot go under the ground.
         near, far = DITCH
         for q in zip(near, far, far[1:], near[1:]):
-            b.face([(x * k, y, 0.012) for x, y in q][::k], b.pick(p.DARK_EARTH, 0.03))
+            with b.floor_of(OPEN):
+                b.face([(x * k, y, 0.012) for x, y in q][::k], b.pick(p.DARK_EARTH, 0.03))
     _gatehouse(b)
     # The left side: spears, shields and a post for practice. The right side: wine for the guests of the lord.
     for i, (x, y) in enumerate(((-6.9, -4.2), (-6.9, -5.1))):
@@ -178,10 +180,10 @@ def _gatehouse(b):
         walls.woven(b, (-2.4, GATE + 0.86), (2.4, GATE + 0.86), 0.6, bay=1.2, row=0.2)
 
 
-def _hall(i, flame):
+def _hall(i):
     # The long fire in the middle, with iron stands and a cauldron for all.
     for x in (-1.9, -1.1):
-        furniture.hearth(i, x, CY, F, 0.45, stones=7, flame=flame)
+        furniture.hearth(i, x, CY, F, 0.45, stones=7)
     goods.tripod(i, -1.9, CY, F, high=1.6, wide=0.66, pan=0.72, fill=p.GRAIN[0])
     goods.firedog(i, -0.45, CY, F, 1.0, turn=90)
     # The seat of the lord looks at the fire.

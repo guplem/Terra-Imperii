@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Play.Build;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
@@ -16,9 +17,16 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     private const float LeastDrag = 7;
     private const float EdgeOfScreen = 3;
 
+    /// <summary>Who holds the right button for this time, in seconds, sees all actions of the place.</summary>
+    private const double Hold = 0.25;
+
     private Vector2 _mouse;
     private Vector2? _leftFrom;
     private Vector2? _rightFrom;
+    private double _held;
+
+    // The list opened below this press, so its end can already choose a row.
+    private bool _isChoosing;
     private bool _isOverWorld;
     private bool _hasMouse;
 
@@ -28,6 +36,12 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         : null;
 
     public Aim Aim { get; private set; }
+
+    /// <summary>The row of the open list at a place of the screen, or -1.</summary>
+    public Func<Vector2, int> RowAt { get; set; } = _ => -1;
+
+    /// <summary>The open list is at this place of the screen.</summary>
+    public Func<Vector2, bool> IsOverList { get; set; } = _ => false;
 
     /// <summary>The place of the pointer on the screen.</summary>
     public Vector2 Mouse => _mouse;
@@ -43,6 +57,28 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         {
             _hasMouse = true;
             _mouse = mouse.Position;
+        }
+        if (play.Deeds.IsOpen && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } && !IsOverList(_mouse))
+        {
+            // A click beside the list only closes it. A click on a panel also does its work.
+            play.Deeds.Close();
+            if (IsWorldAtMouse())
+            {
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+        if (@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } && !_isChoosing && !IsWorldAtMouse())
+        {
+            // The player let go over a panel, and the world does not hear that.
+            _rightFrom = null;
+        }
+        if (_isChoosing && @event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right })
+        {
+            // The press began over the world, so the list does not hear its end.
+            (_isChoosing, _rightFrom) = (false, null);
+            play.ChooseDeed(RowAt(_mouse));
+            GetViewport().SetInputAsHandled();
         }
         if (@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } && !IsWorldAtMouse())
         {
@@ -67,15 +103,28 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
                 Release(click.ShiftPressed);
                 break;
             case { ButtonIndex: MouseButton.Right, Pressed: true }:
-                _rightFrom = click.Position;
+                (_rightFrom, _held) = (click.Position, 0);
                 break;
-            case { ButtonIndex: MouseButton.Right } when _rightFrom?.DistanceTo(click.Position) < LeastDrag * 2:
-                Order();
+            case { ButtonIndex: MouseButton.Right } when _rightFrom is { } from:
+                _rightFrom = null;
+                if (from.DistanceTo(click.Position) < LeastDrag * 2)
+                {
+                    Order();
+                }
                 break;
             case { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown, Pressed: true, CtrlPressed: true } when play.Mode == Mode.Placing:
-                placer.Rotate(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
+                placer.Turn(click.ButtonIndex == MouseButton.WheelUp ? 1 : -1);
                 GetViewport().SetInputAsHandled();
                 break;
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == (int)NotificationApplicationFocusOut)
+        {
+            // Another window gets the end of this press.
+            (_rightFrom, _isChoosing) = (null, false);
         }
     }
 
@@ -84,11 +133,16 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         if (play.Mode == Mode.Leading)
         {
             marks.Hover = play.City.Hovered = 0;
+            marks.Touched = [];
+            play.Foresee(null, delta);
             return;
         }
         _isOverWorld = _hasMouse && IsWorldAtMouse();
         Look();
-        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork && _isOverWorld;
+        var isAiming = _isOverWorld && Box is null && play.Mode is Mode.Normal or Mode.GivingWork or Mode.Attacking or Mode.Bringing && !play.Deeds.IsOpen;
+        play.Foresee(_isOverWorld && Box is null && !Passage.IsBusy ? Aim : null, delta);
+        marks.Touched = play.Foreseen?.Deed.Touched ?? [];
+        Wait(delta);
         marks.Hover = isAiming && !IsRoad(Aim.Target) ? Aim.Target : 0;
         play.City.Hovered = marks.Hover;
         if (_isOverWorld)
@@ -98,7 +152,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
         Push((float)delta);
         Input.SetDefaultCursorShape(play.Mode switch
         {
-            Mode.GivingWork => Input.CursorShape.PointingHand,
+            Mode.GivingWork or Mode.Attacking or Mode.Bringing => Input.CursorShape.PointingHand,
             Mode.Placing => Input.CursorShape.Cross,
             _ => Input.CursorShape.Arrow,
         });
@@ -107,6 +161,11 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     /// <summary>Stops the box or the drag of this moment. It is true when there was one.</summary>
     public bool Cancel()
     {
+        if (play.Deeds.IsOpen)
+        {
+            play.Deeds.Back();
+            return true;
+        }
         var had = placer.IsDragging || Box is not null;
         _leftFrom = null;
         placer.End();
@@ -142,8 +201,8 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             case Mode.Placing:
                 Build(isShift);
                 break;
-            case Mode.GivingWork:
-                GiveWork();
+            case Mode.GivingWork or Mode.Attacking or Mode.Bringing:
+                play.Order(Aim);
                 break;
             default:
                 if (box is { } area)
@@ -178,7 +237,9 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
 
     private void Order()
     {
-        if (play.Mode is not (Mode.Normal or Mode.Menu))
+        // Where people choose a place, the words say what a click does, and that is true for both
+        // buttons. In "Attack" the right button still leaves the mode, so nobody begins a fight by mistake.
+        if (play.Mode is not (Mode.Normal or Mode.Menu or Mode.GivingWork or Mode.Bringing))
         {
             if (!Cancel())
             {
@@ -186,23 +247,32 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
             }
             return;
         }
-        GiveWork();
+        play.Order(Aim);
     }
 
-    // The same answer for a right click and for the button "Give work".
-    private void GiveWork()
+    // A long press opens the list of all actions. A hand that moves wants something else.
+    private void Wait(double delta)
     {
-        play.SetMode(play.Mode == Mode.GivingWork ? Mode.Normal : play.Mode);
-        var ground = new Position((int)(Aim.Ground.X * 1000), (int)(Aim.Ground.Z * 1000));
-        if (play.SmartClick.At(play.Selection.Active(play.World), Aim.Target, ground) is { } response)
+        if (!Input.IsMouseButtonPressed(MouseButton.Right))
         {
-            play.Answer(response, Ground);
+            // Something took the end of the press away. The end that comes to the world is before this picture.
+            (_rightFrom, _isChoosing) = (null, false);
+        }
+        if (_rightFrom is not { } from || _isChoosing || play.Mode is not (Mode.Normal or Mode.Menu))
+        {
+            return;
+        }
+        _held += delta;
+        if (_held >= Hold && from.DistanceTo(_mouse) < LeastDrag * 2)
+        {
+            _isChoosing = play.OpenDeeds(Aim);
+            _held = _isChoosing ? 0 : double.NegativeInfinity;
         }
     }
 
     private void Look() => Aim = pointer.At(Camera, _mouse);
 
-    private bool IsRoad(int target) => Kind.Of(play.World, target) is { IsBuilt: true, Type: BuildingType.Road or BuildingType.Canal };
+    private bool IsRoad(int target) => Kind.Of(play.World, target) is { IsBuilt: true, Role: Role.Road or Role.Canal };
 
     private Camera3D Camera => GetViewport().GetCamera3D();
 
@@ -213,7 +283,7 @@ internal sealed partial class Controls(PlayState play, Pointer pointer, Placer p
     private void Push(float seconds)
     {
         var size = GetViewport().GetVisibleRect().Size;
-        if (!_hasMouse || !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed)
+        if (Passage.IsBusy || !_hasMouse || !DisplayServer.WindowIsFocused() || DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed)
         {
             return;
         }

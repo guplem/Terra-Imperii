@@ -1,3 +1,5 @@
+using Terra.Play.Hearing;
+
 namespace Terra.Game.Audio;
 
 /// <summary>
@@ -5,10 +7,11 @@ namespace Terra.Game.Audio;
 /// sound with variations. `Reach` is the distance in meters at which nobody hears it.
 /// The horn is not in this list, because each people has its own: `CityLook` makes it from the name in the definition.
 /// `IsSmall` is for a sound that comes from everybody all the time: only a few of them play, so the work stays clear.
+/// `Dip` is for a call for the player: the music goes down by so many decibels while it sounds.
 /// </summary>
-public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false, bool IsSmall = false)
+public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Reach = 160, bool Loop = false, bool IsSmall = false, float Dip = 0)
 {
-    public static readonly Sound Achievement = new("achievement");
+    public static readonly Sound Achievement = new("achievement", Dip: MusicDip.Fanfare);
     public static readonly Sound BuildingPlaced = new("building-placed");
     public static readonly Sound BuildingReady = new("building-ready", Reach: 300);
 
@@ -34,6 +37,9 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound JarDown = new("jar-down", Reach: 100);
     public static readonly Sound BasketDown = new("basket-down", Reach: 80);
     public static readonly Sound Tool = new("tool", Reach: 90);
+    public static readonly Sound Swing = new("swing", Reach: 45);
+    public static readonly Sound Blow = new("blow", Reach: 110);
+    public static readonly Sound ShieldBlow = new("shield-blow", Reach: 170);
     public static readonly Sound FallingWall = new("falling-wall", Reach: 250);
 
     public static readonly Sound Millstone = new("millstone", Reach: 120, Loop: true);
@@ -41,6 +47,7 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound Hearth = new("hearth", Reach: 75, Loop: true);
     public static readonly Sound Murmur = new("murmur", Reach: 85, Loop: true);
     public static readonly Sound Market = new("market", Reach: 150, Loop: true);
+    public static readonly Sound School = new("school", Reach: 110, Loop: true);
     public static readonly Sound Town = new("town", Reach: 420, Loop: true);
     public static readonly Sound Baby = new("baby", Reach: 95);
 
@@ -58,6 +65,9 @@ public sealed record Sound(string Name, string Bus = AudioBuses.Sounds, float Re
     public static readonly Sound RipeGrain = new("ripe-grain", AudioBuses.Nature, 95, Loop: true);
     public static readonly Sound WinterWind = new("winter-wind", AudioBuses.Nature, 140, Loop: true);
     public static readonly Sound Hooves = new("hooves", AudioBuses.Nature, 120);
+    public static readonly Sound Bark = new("bark", AudioBuses.Nature, 110);
+    public static readonly Sound Meow = new("meow", AudioBuses.Nature, 45);
+    public static readonly Sound Purr = new("purr", AudioBuses.Nature, 14);
     public static readonly Sound Crickets = new("crickets", AudioBuses.Nature, 110, Loop: true);
 
     /// <summary>A step in shallow water. It is small, as each other step.</summary>

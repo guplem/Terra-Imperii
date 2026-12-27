@@ -7,8 +7,8 @@ using Terra.Game.World;
 namespace Terra.Game.Life;
 
 /// <summary>
-/// The small life of the world: birds, gulls, fish, dolphins, deer, rabbits, butterflies, fireflies and leaves. It is
-/// only for the eye. No rule of play knows it. `--life=now` makes every event come soon and near, for pictures.
+/// The small life of the world: birds, gulls, fish, dolphins, butterflies, fireflies and leaves. It is only for the eye. No rule
+/// of play knows it. The deer and the rabbits are in <see cref="WildHerdsView"/>, because people hunt them. `--life=now` makes every event come soon and near, for pictures.
 /// </summary>
 /// <param name="land">The land.</param>
 /// <param name="day">The light.</param>
@@ -16,22 +16,17 @@ namespace Terra.Game.Life;
 public sealed partial class WildLife(LandView land, DayLight day, int? start = null) : Node3D
 {
     private readonly Surroundings _around = new(land, day, Arguments.Value("life") == "now", start);
-    private TreeBirds? _birds;
-    private Grazers[] _grazers = [];
+    private SmallBirds? _birds;
 
     public WildLife()
         : this(null!, new())
     {
     }
 
-    /// <summary>Something loud happened at a place, such as a tree that falls. The animals near it go away.</summary>
+    /// <summary>Something loud happened at a place, such as a tree that falls. The birds near it go away.</summary>
     public void Frighten(Vector3 place, float reach = 45)
     {
         _birds?.Frighten(place, reach);
-        foreach (var grazers in _grazers)
-        {
-            grazers.Frighten(place, reach);
-        }
     }
 
     /// <summary>The people build inside this outline. The animals go away and do not come back to it.</summary>
@@ -50,23 +45,20 @@ public sealed partial class WildLife(LandView land, DayLight day, int? start = n
     /// <summary>The list of the people of each picture. The animals keep away from them.</summary>
     public void Watch(IReadOnlyList<PersonView> people) => _around.Town.People = people;
 
-    public override void _Ready()
+    /// <summary>Makes all animals. Another thread does it before they are in the scene.</summary>
+    public WildLife Prepare()
     {
-        _birds = new TreeBirds(_around);
-        _grazers = [new Grazers(_around, Grazers.Deer), new Grazers(_around, Grazers.Rabbits)];
+        _birds = new SmallBirds(_around);
         AddChild(_birds);
         AddChild(new Gulls(_around));
         AddChild(new Jumpers(_around));
-        foreach (var grazers in _grazers)
-        {
-            AddChild(grazers);
-        }
         float Year() => day.Now.Year;
         float Low() => 1 - Mathf.SmoothStep(60, 130, _around.Eye.Y);
-        AddChild(new Drifters(_around, "butterfly", CreatureMeshes.Butterfly(), 34, 60, () => Seasons.Bloom(Year()) * (1 - day.Night) * Low(), Flower));
+        AddChild(new Drifters(_around, "butterfly", Drifters.Butterfly(), 34, 60, () => Seasons.Bloom(Year()) * (1 - day.Night) * Low(), Flower));
         AddChild(new Drifters(_around, "firefly", Drifters.Dot, 170, 75, () => Mathf.SmoothStep(0.55f, 1, day.Night) * Seasons.Bloom(Year()) * Low(), Meadow));
         AddChild(new Drifters(_around, "leaf", Drifters.Leaf(), 170, 80, () => Mathf.SmoothStep(0.15f, 0.7f, Seasons.Autumn(Year())) * Low(), BareTree));
         AddChild(new Drifters(_around, "snowflake", Drifters.Dot, 420, 1e9f, () => Mathf.SmoothStep(0.55f, 1, Seasons.Winter(Year())) * 0.8f, () => null));
+        return this;
     }
 
     public override void _Process(double delta) => _around.Look(GetViewport().GetCamera3D());

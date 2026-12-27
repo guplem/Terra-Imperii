@@ -64,6 +64,31 @@ public sealed class ClockTests
         Assert.True(clock.Shown.Now >= ticks);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void No_tick_runs_before_the_player_sees_the_city(bool hasThread)
+    {
+        using var clock = new GameClock(new World(1, []), [], hasThread, isHeld: true);
+        clock.Update(5);
+        Thread.Sleep(hasThread ? 250 : 0);
+        clock.Update(5);
+        Assert.Equal(0, clock.Shown.Now);
+        Assert.False(clock.IsPaused);
+
+        clock.Release();
+        Assert.True(SpinWait.SpinUntil(
+            () =>
+            {
+                clock.Update(0.1);
+                return clock.Shown.Now > 0;
+            },
+            10_000));
+
+        // The time under the curtain does not come back in one jump.
+        Assert.InRange(clock.Shown.Now, 1, 5);
+    }
+
     [Fact]
     public void A_walker_moves_a_little_in_each_picture()
     {

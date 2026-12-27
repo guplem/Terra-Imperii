@@ -1,9 +1,12 @@
 """The people of Carthage: long loose robes with no belt, caps, full beards and gold."""
 
+from dataclasses import replace
+
 from kit.mesh import TRIM, rgb
 from kit.weights import KNEE, SHOULDER, WRIST
 
 from .. import extras, hair
+from ..folds import Folds, Stripe
 from ..limbs import add_feet
 from ..people import DRESS
 from . import garments as g
@@ -30,10 +33,12 @@ def clothes(skin, name, s, wide):
     # From the chest down it is one piece. It follows the waist, so that armor fits over it.
     belt = g.belt_of(s)
     extra = [belt + up for up in skin.by_level((-0.045, 0, 0.045, 0.10, 0.15), (-0.045, 0, 0.045, 0.10), (0,))]
-    fall = {"top": chest, "hem": hem, "steps": steps, "flare": flare, "extra": extra, "loose": belt - 0.10}
-    g.hang(skin, s, out=0.004, deep=0.05, **fall, border=[(0.0, 0.050 if long else 0.034, TRIM)])
-    g.upper(skin, s, low=chest - 0.012, out=0.004, edge=TRIM)
-    g.panel(skin, s, hem + 0.04, 1.335, 0.030 if long else 0.024, out=0.0062, **fall)
+    folds = Folds(0.12 if long else 0.13, seed=s.waist * 7 + s.hips)
+    stripe = Stripe(0.030 if long else 0.024, hem, 1.34)
+    first = len(skin.points)
+    g.hang(skin, s, chest, hem, out=0.004, folds=folds, steps=steps, flare=flare, extra=extra, loose=belt - 0.10, border=[(0.0, 0.050 if long else 0.034, TRIM)], stripe=stripe)
+    g.upper(skin, s, low=chest, out=0.004, folds=replace(folds, deep=0.05), belted=False, edge=TRIM, stripe=stripe)
+    skin.weld(first)  # no edge between the two at the chest
     end = WRIST - 0.075 if long else SHOULDER + 0.17
     g.sleeves(skin, s, end, wide=0.012 if long else 0.004)
     return end - 0.030

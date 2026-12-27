@@ -1,6 +1,7 @@
 using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Xunit;
 
 namespace Terra.Play.Tests.Keys;
@@ -20,11 +21,18 @@ public sealed class KeyChoiceTests
     }
 
     [Fact]
+    public void The_key_of_the_full_screen_is_not_free()
+    {
+        Assert.False(KeyNames.IsFree(KeyNames.Screen));
+        Assert.Equal(Center.Key, KeyChoice.Read(name => name == Center.Name ? KeyNames.Screen : "")[Center]);
+    }
+
+    [Fact]
     public void A_free_key_changes_only_its_action()
     {
-        var choice = KeyChoice.Default.With(Center, "G");
-        Assert.Equal(("G", "H"), (choice[Center], choice[KeyActions.Home]));
-        Assert.Equal((Center, null), (choice.At("G", KeyTime.People), choice.At("F", KeyTime.People)));
+        var choice = KeyChoice.Default.With(Center, "J");
+        Assert.Equal(("J", "H"), (choice[Center], choice[KeyActions.Home]));
+        Assert.Equal((Center, null), (choice.At("J", KeyTime.People), choice.At("F", KeyTime.People)));
         Assert.Equal(KeyActions.GoToStone, choice.At("F", KeyTime.Placing));
         Assert.True(choice.With(Center, "F").IsDefault);
     }
@@ -39,7 +47,7 @@ public sealed class KeyChoiceTests
         // To go home works also while the pointer holds a building, so the keys F of that moment and of the menu must leave too.
         swap = KeyChoice.Default.Swap(KeyActions.Home, "F");
         Assert.Equal([KeyActions.Home], swap.Come);
-        Assert.Equal([Center, KeyActions.GoToStone, KeyActions.All.Single(action => action.Name == "Sheepfold")], swap.Go);
+        Assert.Equal([Center, KeyActions.GoToStone, .. KeyActions.All.Where(action => action.Name is "Shrine" or "Sheepfold" or "Temple")], swap.Go);
         var choice = KeyChoice.Default.With(KeyActions.Home, "F");
         Assert.Equal(("F", "H", "H"), (choice[KeyActions.Home], choice[Center], choice[KeyActions.GoToStone]));
     }
@@ -50,7 +58,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Rotate, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(BuildingType.Canal)!], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Of(Command.First), KeyActions.Rotate, KeyActions.Of(BuildingType.Canal)!, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(new Design(BuildingType.Temple, Civilization.Egypt))!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 
@@ -97,9 +105,9 @@ public sealed class KeyChoiceTests
     [Fact]
     public void A_file_with_a_collision_loses_only_the_keys_that_collide()
     {
-        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "G", ["Unknown"] = "J" };
+        Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "J", ["Unknown"] = "U" };
         var choice = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
-        Assert.Equal(("F", "H", "G"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
+        Assert.Equal(("F", "H", "J"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
 
         // All keys are the same key: nothing stays, and nothing waits for ever.
         AssertNoneCollide(KeyChoice.Read(_ => "G"));

@@ -1,4 +1,6 @@
 using Godot;
+using Terra.Play.Cities;
+using Terra.Play.Goods;
 
 namespace Terra.Game.Interface;
 
@@ -7,6 +9,9 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 {
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
+
+    /// <summary>What it makes and costs, as signs.</summary>
+    public TipGoods Goods { get; init; } = new([]);
 }
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
@@ -20,11 +25,19 @@ internal sealed record TipList(IReadOnlyList<TipLine> Lines)
     public override int GetHashCode() => Lines.Count;
 }
 
+/// <summary>The lines of goods in a tooltip. They are equal when they show the same.</summary>
+internal sealed record TipGoods(IReadOnlyList<GoodLine> Lines)
+{
+    public bool Equals(TipGoods? other) => other is not null && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Lines.Count;
+}
+
 /// <summary>
 /// A square button with a picture and the letter of its key. It is quiet: a soft ground and a fine line. Only the button
 /// whose mode is on has a strong color.
 /// </summary>
-internal sealed partial class SlotButton : Control
+internal sealed partial class SlotButton : Control, IKeyButton
 {
     private readonly Texture2D? _picture;
     private string _key;
@@ -38,7 +51,7 @@ internal sealed partial class SlotButton : Control
     {
     }
 
-    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None)
+    public SlotButton(float size, string key, Action press, Texture2D? picture = null, Sign sign = Sign.None, CityFlag? flag = null)
     {
         (_key, _press, _picture) = (key, press, picture);
         CustomMinimumSize = new(size, size);
@@ -48,6 +61,11 @@ internal sealed partial class SlotButton : Control
         {
             var inner = Vector2.One * size * (key.Length > 0 ? 0.5f : 0.62f);
             AddChild(new Glyph(sign, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
+        }
+        if (flag is not null)
+        {
+            var inner = Vector2.One * size * 0.7f;
+            AddChild(new FlagSign(flag, inner.X) { Size = inner, Position = ((Vector2.One * size) - inner) / 2 });
         }
         MouseEntered += () => Hover(true);
         MouseExited += () => Hover(false);
@@ -85,6 +103,78 @@ internal sealed partial class SlotButton : Control
             {
                 _isActive = value;
                 QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>The city does not know this yet. The picture is pale and has a scroll, but a click still tells the way.</summary>
+    public bool IsUnknown
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var scroll = Style.Quiet(new Glyph(Sign.Knowledge, Size.X * 0.34f, Style.TerracottaDark) { Name = "Scroll", Position = new(5, 5) });
+                    AddChild(scroll);
+                }
+                else
+                {
+                    GetNodeOrNull("Scroll")?.QueueFree();
+                }
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>The material that the city never had, or null. The picture is pale and has this material on its corner.</summary>
+    public Texture2D? Lacks
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                GetNodeOrNull("Lacks")?.Free();
+                if (value is not null)
+                {
+                    AddChild(Style.Quiet(new TextureRect
+                    {
+                        Name = "Lacks",
+                        Texture = value,
+                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                        Position = new(3, 3),
+                        Size = Vector2.One * Size.X * 0.42f,
+                    }));
+                }
+                QueueRedraw();
+            }
+        }
+    }
+
+    /// <summary>Somebody waits for the player there. A small person stands on the corner.</summary>
+    public bool HasGuest
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                if (value)
+                {
+                    var side = Size.X * 0.42f;
+                    AddChild(Style.Quiet(new Glyph(Sign.Person, side, Style.Terracotta) { Name = "Guest", Position = new(Size.X - side - 1, Size.Y - side - 2) }));
+                }
+                else
+                {
+                    GetNodeOrNull("Guest")?.QueueFree();
+                }
             }
         }
     }
@@ -127,7 +217,7 @@ internal sealed partial class SlotButton : Control
         if (_picture != null)
         {
             var shift = _isDown ? 1.5f : 0;
-            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false);
+            DrawTextureRect(_picture, new Rect2(3, 2 + shift, Size.X - 6, Size.Y - 6), false, new Color(1, 1, 1, IsUnknown || Lacks is not null ? 0.38f : 1));
         }
         if (_key.Length > 0)
         {

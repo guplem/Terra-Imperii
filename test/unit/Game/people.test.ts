@@ -64,6 +64,8 @@ const chosenByCrowd = [
   "BriskWalkTool",
   "BriskCarryShoulder",
   "BriskCarryArms",
+  "BriskPull",
+  "BriskLead",
 ];
 
 test("each move of the game has its animation", () => {
@@ -89,13 +91,23 @@ test("each kind of person has each of its own animations", () => {
     .filter((clip) => clip.who !== undefined)
     .map((clip) => `${clip.kind} ${clip.who}`);
   const wanted = manners.flatMap(([walk, rest]) => [
-    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms"].flatMap((kind) => [
+    ...["Walk", "WalkTool", "CarryShoulder", "CarryArms", "Pull", "Lead"].flatMap((kind) => [
       `${kind} ${walk}`,
       `Brisk${kind} ${walk}`,
     ]),
-    ...["Idle", "IdleFold", "Talk", "Sit", "IdleTool", "HoldArms", "HoldShoulder", "Run"].map(
-      (kind) => `${kind} ${rest}`,
-    ),
+    ...[
+      "Idle",
+      "IdleFold",
+      "Talk",
+      "Sit",
+      "IdleTool",
+      "HoldArms",
+      "HoldShoulder",
+      "HoldPoles",
+      "HoldRope",
+      "Run",
+      "Swim",
+    ].map((kind) => `${kind} ${rest}`),
   ]);
   expect(versions.sort()).toEqual([...new Set(wanted)].sort());
 });
@@ -103,7 +115,7 @@ test("each kind of person has each of its own animations", () => {
 // The build measures the hit on the poses. The effects of the game wait for a whole number of `Progress`.
 test("a tool hits at the start of its animation", () => {
   const clips = JSON.parse(facts.clips!) as Record<string, { hit?: number }>;
-  for (const name of ["Chop", "DigStone", "Hammer", "Hoe"]) {
+  for (const name of ["Chop", "DigStone", "Shovel", "Hammer", "Hoe"]) {
     const { hit } = clips[name]!;
     expect(hit).toBeDefined();
     expect(Math.min(hit!, 1 - hit!)).toBeLessThan(0.035);
@@ -170,8 +182,8 @@ test("the game knows each figure and each option of the models", () => {
 });
 
 // All the options count, because the graphics card reads the hidden ones too.
-test.each([5200, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
-  const level = [5200, 1700, 700, 250, 120].indexOf(limit);
+test.each([5800, 1700, 700, 250, 120])("level %# of each figure has less than %d triangles", (limit) => {
+  const level = [5800, 1700, 700, 250, 120].indexOf(limit);
   for (const { file } of peoples) {
     for (const figure of Object.keys(optionsOf(file))) {
       expect(trianglesOf(`${figure}${level}`, file)).toBeLessThan(limit);

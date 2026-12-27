@@ -21,7 +21,7 @@ def build(m):
     _pigsty(b)
     with HALL.at(m.roof):
         straw.gable(m.roof, -4.2, -2.4, 4.2, 2.4, HALL.h, HALL.rise, cell=0.75)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", -0.2, Y - 1.0, 0)
     m.work((2.45, 0.95, F, 90), (0.05, 1.5, F, 180), (-2.85, -3.1, 0.02, -90))
     m.beds((-3.2, 3.05, F + 0.35), (-2.95, 0.42, F + 0.35, 90))
@@ -36,7 +36,7 @@ def _house(b):
         for x in (-1.4, 1.4):
             walls.inner(b, (x, -2.13), (x, 2.13), HALL.h - 0.01, [walls.gap(2.15, 1.0, 2.0)], walls.EARTH_ROOM)
         with b.indoors():
-            furniture.paving(b, -3.95, -2.15, 3.95, 2.15, 0.006, 1.5, colors=p.GROUND)
+            furniture.paving(b, -3.95, -2.15, 3.95, 2.15, 0.006, 1.5, colors=p.GROUND, made=furniture.EARTH)
     # A pole under the eave dries beans and herbs. Two hooks of wood hold it.
     for x in (-3.9, -1.5):
         b.beam((x, -0.38, 2.12), (x, -0.86, 2.24), 0.06, 0.07, p.WOOD)
@@ -91,9 +91,9 @@ def _pigsty(b):
     b.box(2.35, -4.2, 0.295, 0.7, 0.22, 0.012, p.MILLET[2], bevel=0.0)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # The stove stands in the right room, with its mouth to the back wall.
-    places, top = goods.stove(i, flame, 3.45, 1.0, F, length=1.8, deep=0.8, turn=-90, pots=2, chimney=0.7)
+    places, top = goods.stove(i, 3.45, 1.0, F, length=1.8, deep=0.8, turn=-90, pots=2, chimney=0.7)
     goods.steamer(i, 3.45, 1.0 - places[0], top + F, 2, 0.32)
     goods.pot(i, 3.45, 1.0 - places[1], top + F, p.MILLET[1])
     goods.jar(i, 3.6, 3.65, F, 0.75, lid=True)

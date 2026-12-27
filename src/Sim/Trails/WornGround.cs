@@ -5,7 +5,7 @@ namespace Terra.Sim.Trails;
 
 /// <summary>
 /// How much the feet of the people wore the grass. It is a component of the land. Only the ground where somebody walked
-/// has a patch, so a wild map costs nothing. No rule reads it: a path is only something to see.
+/// has a patch, so a wild map costs nothing. It never makes a walk faster. The computer cities read it to find the places of roads and buildings.
 /// </summary>
 /// <param name="Patches">In the order of their numbers.</param>
 public sealed record WornGround(WornPatch[] Patches)

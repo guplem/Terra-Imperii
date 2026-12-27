@@ -20,6 +20,12 @@ public sealed record Stump(TreeKind Kind, int SizePermille, int Turn, long Since
     public bool Stands(long now) => now - Since < Lasts;
 }
 
+/// <summary>
+/// The wood of this stump is gone, so wheels can pass. It is a component and no question of the clock, because the map of
+/// the ways changes only with a component. So a loaded game has the same ways.
+/// </summary>
+public sealed record Rotten;
+
 /// <summary>The tree of this stump falls now. When it lies, its logs come.</summary>
 /// <param name="AlongX">The way of the fall to the east, in thousandths.</param>
 /// <param name="AlongZ">The way of the fall to the south, in thousandths.</param>

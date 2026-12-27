@@ -40,6 +40,45 @@ public readonly record struct AttackTimes(int WindUp, int Hit, int Recover)
 
     public int Total => WindUp + Hit + Recover;
 
+    /// <summary>
+    /// The way in millimetres from the middle of the striker to the middle of the other body when the weapon of the
+    /// animation just touches it. Nearer, it would go through the body. `art/people` has the movements.
+    /// </summary>
+    public static int Contact(Weapon weapon, Attack attack) => Contact(attack) - weapon.Shorter;
+
+    private static int Contact(Attack attack) => attack switch
+    {
+        Attack.CutRight => 1_000,
+        Attack.CutLeft => 1_100,
+        Attack.CutDown => 1_200,
+        Attack.Thrust => 1_400,
+        Attack.CutRightSpear or Attack.CutLeftSpear or Attack.CutDownSpear => 1_750,
+        Attack.ThrustSpear => 2_000,
+        _ => 0,
+    };
+
+    /// <summary>How far the body is from the place where the attack fits. Hands that slide along a spear make it shorter.</summary>
+    public static int Miss(Weapon weapon, Attack attack, int apart)
+    {
+        var most = Contact(weapon, attack);
+        return apart > most ? apart - most : Math.Max(0, most - weapon.Slides - apart);
+    }
+
+    /// <summary>The attacks of the weapon that meet a body in this distance: all that are about as good as the best one.</summary>
+    public static Attack[] Fitting(Weapon weapon, int apart)
+    {
+        const int asGood = 200;
+        var least = weapon.Attacks.Min(attack => Miss(weapon, attack, apart));
+        return [.. weapon.Attacks.Where(attack => Miss(weapon, attack, apart) <= Math.Max(least, asGood))];
+    }
+
+    internal static int Nearest(Weapon weapon) => weapon.Attacks.Min(attack => Contact(weapon, attack)) - weapon.Slides;
+
+    internal static int Farthest(Weapon weapon) => Math.Min(weapon.Attacks.Max(attack => Contact(weapon, attack)), weapon.Reach);
+
+    /// <summary>Where a fighter with this weapon likes to stand.</summary>
+    internal static int Stand(Weapon weapon) => (Nearest(weapon) + weapon.Slides + Farthest(weapon)) / 2;
+
     public static AttackTimes Of(Attack attack) => attack switch
     {
         Attack.CutRight or Attack.CutLeft or Attack.CutDown or Attack.Thrust => new(500, 150, 500),

@@ -1,0 +1,27 @@
+# options: --menu=1 --civilizations=all --size=1280x720 --quality=low
+# The player chooses three neighbors and the people of each one. The world has them, and the next page remembers them.
+click menu.new
+wait 1
+expect option:neighbors=1
+click menu.setup.neighbors.next
+click menu.setup.neighbors.next
+expect option:neighbors=3
+click menu.setup.neighbor.Rome
+click menu.setup.neighbor2.Rome
+click menu.setup.neighbor3.Egypt
+expect option:neighbor=Rome
+expect option:neighbor2=Rome
+expect option:neighbor3=Egypt
+click menu.begin
+reload
+expect menu:0
+expect others:Rome,Rome,Egypt
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect option:neighbors=3
+expect option:neighbor3=Egypt
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

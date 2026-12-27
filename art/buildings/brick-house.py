@@ -23,7 +23,7 @@ def build(m):
     _yard(b)
     with b.indoors():
         furniture.boards(b, X0 + 0.2, Y0 + 0.2, X1 - 0.2, Y1 - 0.2, 0.12, 0.4)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", X0 + 1.75, Y0 - 1.0, 0)
     m.work((-2.6, 1.27, 0.12, 180), (-1.3, -1.4, 0.12, 180), (2.0, Y0 - 1.15, 0, 0))
     m.beds((1.25, 1.45, 0.59), (2.78, 1.45, 0.59))
@@ -38,6 +38,10 @@ def build(m):
     m.marker("StockWood_2x1x4_posts", 4.312, 0.226, 0, 90)
     m.marker("StockBread_1x1x2_each12", -0.17, 1.1, 0.12)
     m.marker("StockGrain_1x1x1_each7", -0.17, -0.1, 0.12)
+    m.marker("StockBerries_1x1x1_each7", -0.2, 0.5, 0.12)
+    m.marker("StockGreens_1x1x1_each7", -0.9, 0.5, 0.12)
+    m.marker("StockPot_1x1x1", -1.12, 1.54, 0.12)
+    m.marker("StockMeat_1x1x1_each7", -0.6, -0.45, 0.12)
     stages.brick_site(m, stages.Shape(corners, H, RISE, door=(0, 1.75)))
 
 
@@ -60,13 +64,13 @@ def _yard(b):
     props.amphora(b, -0.35, Y0 - 0.3, 0.03, 0.8)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     walls.partition(i, (0.35, Y0 + 0.28), (0.35, Y1 - 0.28), H, [walls.gap(1.2, 0.95, 2.05, 0.12)], [(0.8, c.RED), (9, c.CREAM)])
     # The kitchen: a stone cooking block with a fire on it.
     i.box(-2.35, 2.05, 0.12, 1.9, 0.75, 0.78, c.BRICK[1], bevel=0.04)
     i.box(-2.35, 2.03, 0.9, 2.0, 0.85, 0.08, c.STONE, bevel=0.03)
     i.box(-2.7, 1.68, 0.12, 0.6, 0.05, 0.5, c.SOOT, bevel=0.0)
-    furniture.fire(i, -2.75, 2.0, 0.98, 0.42, flame)
+    furniture.fire(i, -2.75, 2.0, 0.98, 0.42)
     props.pot(i, -1.95, 2.05, 0.98, 0.32)
     props.pot(i, -1.6, 2.1, 0.98, 0.22, c.IRON)
     furniture.table(i, -2.0, 0.0, 0.12, 1.6, 0.8, color=c.PALE_WOOD)

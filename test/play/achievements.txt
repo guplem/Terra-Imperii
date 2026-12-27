@@ -37,6 +37,6 @@ click menu.achievements
 expect profile:7
 key Esc
 click menu.continue
-reload
+until played 20
 wait 3
 expect menu:0

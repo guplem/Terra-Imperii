@@ -16,7 +16,7 @@ namespace Terra.Sim.Tests.Knowledge;
 /// <summary>Who holds a piece, and what a school does when the people need its goods.</summary>
 public sealed class KnowledgeHoldersTests
 {
-    private readonly SmallTown _town = new(hasKnowledge: true);
+    private readonly SmallTown _town = new();
 
     private Learning Find(Piece piece) => KnowledgeRules.Of(_town.World)!.Find(piece)!;
 

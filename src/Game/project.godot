@@ -4,19 +4,24 @@ config_version=5
 config/name="Terra Imperii"
 config/version="0.0.0"
 config/icon="res://icon.svg"
+config/windows_native_icon="res://window.ico"
 run/main_scene="res://Shell/Main.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Terra Imperii"
-boot_splash/bg_color=Color(0.13, 0.10, 0.08, 1)
+boot_splash/bg_color=Color(0.706, 0.318, 0.184, 1)
 boot_splash/show_image=false
+
+[autoload]
+Passage="*res://Curtains/Passage.cs"
 
 [display]
 window/size/viewport_width=1600
 window/size/viewport_width.movie=1920
 window/size/viewport_height=900
 window/size/viewport_height.movie=1080
-window/size/mode=2
+window/size/mode=3
+window/size/mode.movie=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -34,9 +39,37 @@ anti_aliasing/quality/use_debanding=true
 lights_and_shadows/directional_shadow/size=4096
 
 [shader_globals]
+gift_map={
+"type": "sampler2D",
+"value": ""
+}
+gift_place={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+gift_good={
+"type": "color",
+"value": Color(0.12, 0.44, 0.88, 1)
+}
+gift_fair={
+"type": "color",
+"value": Color(0.55, 0.77, 0.92, 1)
+}
+camp_map={
+"type": "sampler2D",
+"value": ""
+}
+camp_place={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 change_clock={
 "type": "float",
 "value": 0.0
+}
+near_look={
+"type": "vec2",
+"value": Vector2(16.8, 28)
 }
 season={
 "type": "float",
@@ -125,6 +158,30 @@ haze_reach={
 lamp_map={
 "type": "sampler2D",
 "value": ""
+}
+room_1={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
+}
+room_2={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
+}
+room_3={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
+}
+room_4={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
+}
+room_5={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
+}
+room_6={
+"type": "transform",
+"value": Transform3D(0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2)
 }
 lamp_area={
 "type": "vec4",

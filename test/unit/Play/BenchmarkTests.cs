@@ -56,7 +56,7 @@ public sealed class BenchmarkTests
     [Fact]
     public void The_trip_shows_the_neighbor_as_a_new_game_has_one()
     {
-        var world = NewGame.Create(GameChoices.Land(Trip.Map) with { Neighbor = Civilization.Rome }, []);
+        var world = NewGame.Create(GameChoices.Land(Trip.Map) with { Neighbors = [Civilization.Rome] }, []);
         var start = world.All<Land>()[0].Component.Start;
         var other = Assert.Single(world.All<City>()).Component.Middle;
         var (east, south) = ((other.X - start.X) / 1000.0, (other.Z - start.Z) / 1000.0);

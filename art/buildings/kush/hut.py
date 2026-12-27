@@ -18,7 +18,7 @@ def build(m):
     _door(b)
     straw.dome(m.roof, 0, 0, H + 0.06, R, 2.75, eave=0.42, layers=5, points=26, bulge=0.62, bands=4, tip="sun")
     _yard(b)
-    _room(m.interior, m.flame)
+    _room(m.interior)
     m.marker("Door", 0, -R - 1.0, 0)
     m.work((0.0, -0.95, F, 180), (2.45, -2.6, 0.02, 90))
     m.beds((-1.3, 0.35, F + 0.38), (1.3, 0.35, F + 0.38))
@@ -50,8 +50,8 @@ def _yard(b):
         plants.grass(b, x, y, 0, 0.5)
 
 
-def _room(i, flame):
-    furniture.hearth(i, 0, 0.05, F, 0.36, stones=7, flame=flame)
+def _room(i):
+    furniture.hearth(i, 0, 0.05, F, 0.36, stones=7)
     goods.bed(i, -1.3, 0.35, F, blanket=e.BLUE, w=0.85, length=1.75)
     goods.bed(i, 1.3, 0.35, F, blanket=e.HEMATITE, w=0.85, length=1.75)
     goods.jar(i, -0.42, 1.8, F, 0.62, painted=True)

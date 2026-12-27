@@ -12,11 +12,14 @@ internal static class StartSite
     private static readonly (int Near, int Far, int Margin)[] Limits =
         [(40_000, 120_000, 120_000), (30_000, 200_000, 60_000), (10_000, int.MaxValue, 20_000)];
 
+    // A larger land has more flat ground, so there the first fields can be on the wet soil beside the river.
+    private static readonly (int Near, int Far, int Margin) Wide = (40_000, 75_000, 240_000);
+
     public static Position Find(LandDraft draft)
     {
         // A real city has its own place, so there a metre of the way counts ten times more against flat ground.
         var pull = draft.Real is null ? 150 : 15;
-        foreach (var limit in Limits)
+        foreach (var limit in draft.Scale == LandScale.Small ? Limits : [Wide, .. Limits])
         {
             var best = long.MaxValue;
             var site = new Position(0, 0);

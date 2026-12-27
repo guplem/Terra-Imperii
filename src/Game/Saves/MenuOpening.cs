@@ -9,6 +9,8 @@ internal abstract partial class MenuLayer
     private const float CloseSeconds = 0.12f;
     private Tween? _fade;
 
+    protected virtual float CloseTime => CloseSeconds;
+
     /// <summary>
     /// Opens or closes the menu with a short fade. A menu that closes is still on the screen for a moment, but it takes no
     /// key and no click, and the city already goes on.
@@ -34,7 +36,7 @@ internal abstract partial class MenuLayer
                 return;
             }
             GetViewport().GuiReleaseFocus();
-            _fade.TweenProperty(_all, "modulate", new Color(1, 1, 1, 0), CloseSeconds);
+            _fade.TweenProperty(_all, "modulate", new Color(1, 1, 1, 0), CloseTime);
             _fade.TweenCallback(Callable.From(() => Visible = false));
         }
     } = true;

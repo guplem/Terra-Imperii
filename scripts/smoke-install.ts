@@ -8,6 +8,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -82,6 +83,21 @@ const version = (name: string, ...rest: string[]): string => join(installed, "ve
 const shortcut = join(work, windows ? "Terra Imperii.lnk" : "terra-imperii.desktop");
 // The icon must not come from the folder of a version, because an update deletes that folder later.
 const lastingIcon = join(installed, windows ? "TerraImperii.exe" : "TerraImperii.png");
+
+// A pin that Windows made from the window of version 0.67 or older opens the program of one version.
+const pin = join(work, "TaskBar", "Terra Imperii.lnk");
+/** The program that the pin opens. With `change`, it opens this program from now on. */
+function targetOfPin(change?: string): string {
+  mkdirSync(join(work, "TaskBar"), { recursive: true });
+  const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
+  const script = [
+    `$link = (New-Object -ComObject WScript.Shell).CreateShortcut(${quoted(pin)})`,
+    ...(change === undefined ? [] : [`$link.TargetPath = ${quoted(change)}`, "$link.Save()"]),
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
+    "$link.TargetPath",
+  ].join("; ");
+  return Bun.spawnSync(["powershell.exe", "-NoProfile", "-Command", script]).stdout.toString().trim();
+}
 
 /** The path of the icon in the shortcut. With `change`, it puts this path there first. */
 function iconOfShortcut(change?: string): string {
@@ -167,7 +183,10 @@ try {
   if (!hasNotices("0.0.1")) throw new Error(`The installed game has no full ${licensesFile}.`);
   checkShortcut("of a new install");
   // The installer of version 0.57 and older made the shortcut like this.
-  if (windows) iconOfShortcut(version("0.0.1", gameProgram(hostPlatform)));
+  if (windows) {
+    iconOfShortcut(version("0.0.1", gameProgram(hostPlatform)));
+    targetOfPin(version("0.0.1", gameProgram(hostPlatform)));
+  }
   latest = "0.0.2";
   await start();
   await until("the installed game starts and closes well", () => existsSync(version("0.0.1", ".healthy")));
@@ -176,6 +195,14 @@ try {
   await start();
   await until("the next start opens the new version", () => existsSync(version("0.0.2", ".healthy")));
   checkShortcut("of an old install, after the next start,");
+  if (windows) {
+    // Windows writes a short path such as `RUNNER~1` in its long form.
+    const launcher = realpathSync.native(join(installed, launcherProgram(hostPlatform)));
+    const target = targetOfPin();
+    if (target.toLowerCase() !== launcher.toLowerCase())
+      throw new Error(`The pin opens "${target}", not ${launcher}.`);
+    console.log("ok: an old pin in the task bar opens the launcher");
+  }
   // The last game needs a moment to close its files.
   await Bun.sleep(3000);
 } finally {

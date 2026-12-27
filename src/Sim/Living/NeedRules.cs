@@ -55,11 +55,11 @@ internal static class NeedRules
         }
         if (act.Deed == Deed.Drink)
         {
-            return building.Type != BuildingType.Well
+            return building.Role != Role.Water
                 ? Refusal.WrongPlace
                 : Reach.At(world, at, target) ? Refusal.None : Refusal.TooFar;
         }
-        if (HomeKinds.Of(building.Type) == null || !Reach.Inside(world, at, target))
+        if (building.Kind.Home == null || !Reach.Inside(world, at, target))
         {
             return Refusal.WrongPlace;
         }
@@ -88,6 +88,7 @@ internal static class NeedRules
                 world.Set(person, hands.With(act.Good, -eaten));
                 GoodsLog.Use(world, Ownership.Of(world, person), act.Good, eaten);
                 world.Set(person, needs with { Food = needs.Food + (eaten * Needs.FoodIn(act.Good)), LastMeal = act.Good });
+                Table.Eat(world, person, act.Good);
                 break;
             case Deed.Drink:
                 world.Set(person, needs with { Water = Needs.Full });
@@ -98,7 +99,8 @@ internal static class NeedRules
                 GoodsLog.Use(world, Ownership.Of(world, person), clothes.Load, 1);
                 world.Set(person, new Garment(world.Now + Garment.Lasts));
                 break;
-            case Deed.Kindle:
+            // The whole family comes home together. Only the first one of them puts a log on the fire.
+            case Deed.Kindle when !Hearth.IsLit(world, new(act.Target)):
                 Storage.Change(world, new(act.Target), Good.Wood, -1);
                 GoodsLog.Use(world, Ownership.Of(world, new(act.Target)), Good.Wood, 1);
                 world.Set(new(act.Target), new Hearth(world.Now + Hearth.LogTicks));

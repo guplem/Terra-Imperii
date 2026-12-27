@@ -1,4 +1,4 @@
-"""The pieces of each civilization as one row: `MusicLibrary.cs` plays them in a circle."""
+"""The pieces of each civilization in `MusicLibrary.cs`. The game plays them in a changing order."""
 
 import re
 import unittest
@@ -7,7 +7,7 @@ import numpy as np
 import support
 
 from perform import Clock
-from score import Event, Score, parse
+from score import parse
 
 LIBRARY = support.MUSIC.parents[1] / "src" / "Game" / "Audio" / "MusicLibrary.cs"
 
@@ -21,17 +21,6 @@ def text(civilization: str, piece: str) -> str:
     return (support.MUSIC / "scores" / civilization / f"{piece}.score").read_text(encoding="utf-8")
 
 
-def tones(score: Score, place: int) -> list[Event]:
-    """The notes of the first (0) or the last (-1) section with music, in the order of time."""
-    section = [section for section in score.sections if section.events][place]
-    return sorted((e for line in section.events.values() for e in line if e.pitches), key=lambda e: e.at)
-
-
-def classes(events: list[Event]) -> set[tuple[int, int]]:
-    """The names of the notes, with no octave."""
-    return {(step % 7, mark) for event in events for step, mark in event.pitches}
-
-
 class Library(unittest.TestCase):
     pieces = {name: [parse(text(name, piece)) for piece in row] for name, row in names().items()}
 
@@ -42,16 +31,6 @@ class Library(unittest.TestCase):
     def test_each_score_writes_the_file_that_the_library_plays(self):
         for name, row in names().items():
             self.assertEqual([score.output for score in self.pieces[name]], [f"Music/{name}/{piece}" for piece in row])
-
-    def test_the_end_of_a_piece_holds_the_first_note_of_the_next_one(self):
-        for name, row in self.pieces.items():
-            for piece, after in zip(row, [*row[1:], row[0]]):
-                first = tones(after, 0)
-                lowest = min((e for e in first if e.at == first[0].at), key=lambda e: min(e.pitches))
-                last = tones(piece, -1)
-                end = [e for e in last if e.at + e.beats > last[-1].at]
-                start = min(lowest.pitches)
-                self.assertIn((start[0] % 7, start[1]), classes(end), f"{name}: {piece.title} to {after.title}")
 
     def test_no_piece_is_too_short_or_too_long(self):
         for name, row in self.pieces.items():

@@ -1,7 +1,5 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 namespace Terra.Updates;
@@ -26,12 +24,10 @@ public static class StartShortcut
     /// that the player deleted, and it leaves an icon that the player chose.
     /// </summary>
     [SupportedOSPlatform("windows")]
-    [RequiresUnreferencedCode("Windows gives the shortcut as an object with no type. Only the game calls this, not the launcher.")]
+    [RequiresUnreferencedCode("See ShellLink.")]
     public static bool Repair(string root, string file)
     {
         var launcher = Path.Combine(root, "TerraImperii.exe");
-        object? shell = null;
-        object? link = null;
         try
         {
             // The launcher of an old version has no icon yet.
@@ -39,20 +35,19 @@ public static class StartShortcut
             {
                 return false;
             }
-            shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", throwOnError: true)!)!;
-            link = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, [file])!;
-            var target = Read(link, "TargetPath");
+            using var link = new ShellLink(file);
+            var target = link.Target;
 
             // Windows writes a short path such as `RUNNER~1` in its long form. So it must write ours too, before we compare.
-            link.GetType().InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, [launcher]);
-            var ours = Read(link, "TargetPath");
-            var icon = Read(link, "IconLocation");
-            if (!Same(target, ours) || !(IsInVersions(icon, root) || IsInVersions(icon, Path.GetDirectoryName(ours)!)))
+            link.Target = launcher;
+            var ours = link.Target;
+            var icon = link.Icon;
+            if (!ShellLink.Same(target, ours) || !(ShellLink.IsInVersions(icon, root) || ShellLink.IsInVersions(icon, Path.GetDirectoryName(ours)!)))
             {
                 return false;
             }
-            link.GetType().InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, [$"{launcher},0"]);
-            link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+            link.Icon = $"{launcher},0";
+            link.Save();
             return true;
         }
         catch (Exception)
@@ -60,31 +55,8 @@ public static class StartShortcut
             // Some computers forbid this, each in its own way. An icon must never stop the game or its updates.
             return false;
         }
-        finally
-        {
-            Release(link);
-            Release(shell);
-        }
     }
 
     private static bool HasOurFace(string launcher) =>
         System.IO.File.Exists(launcher) && FileVersionInfo.GetVersionInfo(launcher).ProductName == Name;
-
-    private static bool IsInVersions(string icon, string root) =>
-        icon.StartsWith(Path.Combine(root, "versions") + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-
-    private static bool Same(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
-
-    [RequiresUnreferencedCode("See Repair.")]
-    private static string Read(object link, string property) =>
-        link.GetType().InvokeMember(property, BindingFlags.GetProperty, null, link, null) as string ?? "";
-
-    [SupportedOSPlatform("windows")]
-    private static void Release(object? thing)
-    {
-        if (thing is not null)
-        {
-            Marshal.FinalReleaseComObject(thing);
-        }
-    }
 }

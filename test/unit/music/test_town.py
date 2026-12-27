@@ -9,10 +9,10 @@ from measure import clicks, read, spectrum
 from recipes import RECIPES
 from synth.dsp import RATE, loudest
 
-LOOPS = ("ripe-grain", "millstone", "winter-wind", "hearth", "oven", "murmur", "market", "town")
+LOOPS = ("ripe-grain", "millstone", "winter-wind", "hearth", "oven", "murmur", "market", "town", "school")
 SINGLES = ("sickle", "seeds", "dough", "rope", "bucket", "jar-fills", "log-down", "stone-down", "sack-down", "jar-down",
-           "basket-down", "tool", "step-paved", "step-wood", "step-snow", "hooves", "falling-wall", "baby",
-           "stone-on-trunk")  # fmt: skip
+           "basket-down", "tool", "step-paved", "step-wood", "step-snow", "hooves", "falling-wall", "baby", "bark", "meow", "purr",
+           "stone-on-trunk", "swing", "blow", "shield-blow")  # fmt: skip
 
 OLDER = ("wind-in-trees", "river", "blackbird", "sparrow", "dove", "sea", "crickets", "owl", "gull", "wings", "splash",
          "small-splash", "axe", "pick", "hammer", "footstep", "falling-tree")  # fmt: skip
@@ -63,8 +63,13 @@ class Town(unittest.TestCase):
 
     def test_a_murmur_has_no_consonants_and_so_no_words(self):
         # The sharp sounds of speech are over 2 kHz. Without them, nobody can hear a word.
-        for name in ("murmur", "market", "town"):
+        for name in ("murmur", "market", "town", "school"):
             self.assertLess(bands(self.made[name][0][0], 2000, 20000), -30, name)
+
+    def test_a_class_answers_its_teacher_with_higher_voices(self):
+        # The teacher speaks alone and low. Then the children fill a band that a family at home has almost empty.
+        children = {name: bands(self.made[name][0][0], 240, 420) for name in ("school", "murmur")}
+        self.assertGreater(children["school"], children["murmur"] + 2)
 
     def test_the_new_work_is_not_louder_than_the_axe(self):
         axe = max(loudest(sound) for sound in RECIPES["axe"]())

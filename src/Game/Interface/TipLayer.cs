@@ -6,17 +6,25 @@ namespace Terra.Game.Interface;
 internal sealed partial class TipLayer : Control
 {
     private const float Wait = 0.22f;
-    private const float Width = 290;
+    private const int Around = 12;
+    private const float UsualWidth = 290;
 
-    // The panels have one, and each menu over them has its own.
+    // Each menu has its own on its canvas. The one of the city lies on a canvas over all panels, so it serves all other controls.
     private static readonly List<TipLayer> Layers = [];
 
-    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(12));
+    private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(Around) { Name = "Tip" });
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
     private Tip? _shown;
     private float _waited;
+    private float _width = UsualWidth;
+
+    /// <summary>It is the one of the city, for each control with no layer on its own canvas.</summary>
+    public bool IsOfCity { get; init; }
+
+    /// <summary>The pictures of the goods. A menu shows no goods and has none.</summary>
+    public IconStudio? Studio { get; init; }
 
     public override void _Ready()
     {
@@ -33,7 +41,8 @@ internal sealed partial class TipLayer : Control
     /// <param name="isNear">It stays beside the control itself, also over the same plate.</param>
     public static void Show(Func<Tip>? tip, Control over, bool isNear = false)
     {
-        if (Layers.Find(each => each.GetCanvasLayerNode() == over.GetCanvasLayerNode()) is not { } layer || (tip is null && layer._over != over))
+        var canvas = over.GetCanvasLayerNode();
+        if ((Layers.Find(each => each.GetCanvasLayerNode() == canvas) ?? Layers.Find(each => each.IsOfCity)) is not { } layer || (tip is null && layer._over != over))
         {
             return;
         }
@@ -63,9 +72,19 @@ internal sealed partial class TipLayer : Control
         {
             return;
         }
-        var now = _tip();
-        if (now != _shown)
+
+        // It goes beside the whole plate of the button, so that it never hides the other buttons.
+        var plate = _isNear ? null : _over.GetParent();
+        while (plate is not null and not MarblePlate)
         {
+            plate = plate.GetParent();
+        }
+        var menu = plate is MarblePlate { HasWideTips: true } wide ? wide.GetGlobalRect() : new Rect2();
+        var width = menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
+        var now = _tip();
+        if (now != _shown || width != _width)
+        {
+            _width = width;
             _shown = now;
             Fill(now);
         }
@@ -77,17 +96,33 @@ internal sealed partial class TipLayer : Control
         var over = _over.GetGlobalRect();
         var isLow = over.GetCenter().Y > Size.Y / 2;
 
-        // It goes beside the whole plate of the button, so that it never hides the other buttons.
-        var plate = _isNear ? null : _over.GetParent();
-        while (plate is not null and not MarblePlate)
+        if (menu.HasArea())
         {
-            plate = plate.GetParent();
+            // The words stand right above the menu, with the same two edges.
+            _plate.Position = Style.Inside(new(menu.Position.X, menu.Position.Y - size.Y - 8), size, Size);
+            _plate.IsOpen = true;
+            return;
         }
         if (plate is MarblePlate { IsPage: true })
         {
             // A page is large, so the words stand at the left of their line, or at its right when there is no room.
             var left = over.Position.X - size.X - 12;
             _plate.Position = Style.Inside(new(left < 8 ? over.End.X + 12 : left, over.GetCenter().Y - (size.Y / 2)), size, Size);
+            _plate.IsOpen = true;
+            return;
+        }
+        if (plate is MarblePlate page && (page.HasTipsBeside || page.Size.Y * page.Scale.Y > Size.Y / 2))
+        {
+            // The panel of the selection stays whole: the player reads it together with the tip.
+            if (page.HasTipsBeside || page is SelectionPanel)
+            {
+                var list = page.GetGlobalRect();
+                over = new Rect2(list.Position.X, over.Position.Y, list.Size.X, over.Size.Y);
+            }
+
+            // A page of the city begins at the left, so the words go to the right of it when they fit there.
+            var right = over.End.X + 12;
+            _plate.Position = Style.Inside(new(right + size.X > Size.X - 8 ? over.Position.X - size.X - 12 : right, over.GetCenter().Y - (size.Y / 2)), size, Size);
             _plate.IsOpen = true;
             return;
         }
@@ -117,14 +152,18 @@ internal sealed partial class TipLayer : Control
         {
             if (text.Length > 0)
             {
-                lines.AddChild(Style.Paragraph(text, Width, Style.Body, color));
+                lines.AddChild(Style.Paragraph(text, _width, Style.Body, color));
             }
         }
         Add(tip.Body, Style.Ink);
         foreach (var line in tip.Conditions.Lines)
         {
-            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, Width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
-                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, Width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
+            lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, _width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)
+                : Style.Row(6, new Glyph(isMet ? Sign.Done : Sign.Warning, 15, isMet ? Style.Good : Style.Care), Style.Paragraph(line.Text, _width - 21, Style.Body, isMet ? Style.SoftInk : Style.Ink)));
+        }
+        if (tip.Goods.Lines.Count > 0 && Studio is not null)
+        {
+            lines.AddChild(new GoodTable(Studio, _width).With(tip.Goods.Lines));
         }
         Add(tip.Price, Style.SoftInk);
         Add(tip.Missing, Style.Bad);

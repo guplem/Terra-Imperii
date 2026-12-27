@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { allModels, buildScript, sourceFiles } from "../../../scripts/lib/model-sets.ts";
 import {
+  facesOf,
   modelNames,
   pickModels,
   readModel,
@@ -10,6 +11,7 @@ import {
   trianglesOf,
   type Model,
 } from "../../../scripts/lib/models.ts";
+import { overYard, plainGround, topBelow } from "../../../scripts/lib/model-faces.ts";
 import { Walk } from "../../../scripts/lib/walk.ts";
 
 const root = join(import.meta.dirname, "..", "..", "..");
@@ -17,9 +19,13 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const art = join(root, "art", "buildings");
 const all = allModels(art);
 const roads = all.filter((name) => name.startsWith("road-"));
-const names = all.filter((name) => !name.startsWith("road-") && !name.endsWith("bridge"));
+// `graves.test.ts` looks at the graves, and `model-lights.test.ts` at the fires and the lamps.
+const names = all.filter(
+  (name) => !roads.includes(name) && !name.endsWith("bridge") && !name.endsWith("grave"),
+);
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
+  ...["humble/hut", "humble/field", "humble/chopping-place", "humble/well", "humble/shrine"],
   ...["egypt/house", "egypt/market", "egypt/well"],
   ...["celts/house", "celts/well"],
   ...["carthage/house", "carthage/market"],
@@ -32,24 +38,15 @@ const small = [
   ...["aksum/hut", "aksum/town-house", "aksum/tusk-camp"],
 ];
 const roomless = [
-  ...["well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
+  ...["well", "humble/well", "egypt/well", "celts/well", "kush/hafir", "china/well", "india/ring-well"],
   ...["aksum/reservoir", "maya/reservoir"],
 ];
 const withRooms = names.filter((name) => !roomless.includes(name));
-// The fire of a home can go out, so its flames are a part of their own.
-const withFlame = [
-  ...["hut", "brick-house", "egypt/house", "egypt/villa"],
-  ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
-  ...["celts/house", "celts/hall"],
-  ...["kush/hut", "kush/house"],
-  ...["persia/house", "persia/mansion"],
-  ...["china/farm-home", "china/courtyard-house"],
-  ...["india/village-home", "india/rich-home"],
-  ...["aksum/hut", "aksum/town-house"],
-  ...["maya/house", "maya/palace"],
-];
+const markersOf = (name: string): Model["markers"] =>
+  readModel(readFileSync(join(models, `${name}.glb`))).markers;
+const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
 const sleepers: Record<string, number> = {
-  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2 },
+  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2, "humble/hut": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
   ...{ "carthage/house": 2, "carthage/mansion": 3 },
   ...{ "greece/house": 2, "greece/porch-house": 3 },
@@ -68,7 +65,14 @@ const sleepers: Record<string, number> = {
 const towers: Record<string, { top: number; floor: number }> = { "maya/temple": { top: 12.5, floor: 6.3 } };
 
 // The rules that come need these numbers. The people who work there come first, then the guests or the pupils.
-const people: Record<string, number> = { school: 9, baths: 13, theater: 44, "training-ground": 12 };
+const people: Record<string, number> = {
+  school: 9,
+  baths: 13,
+  theater: 44,
+  "training-ground": 14,
+  // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9, "humble/shrine": 9 },
+};
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
 const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*)?$/;
@@ -168,23 +172,70 @@ test.each(names)("%s fits the game", (name) => {
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
 
-// It does not know which thing is the hearth, so it does not see a fire on a table.
-test.each(withFlame)("the fire of %s lies on something, and no floor is over it", (name) => {
+// The person asked for few banners, where a real city had them, and none that is higher than its house. (#360)
+test("only the store, the temple, the market and the training ground have a banner", () => {
+  const longest = 1.2;
+  const withBanner = names.filter((name) => "Banner1" in markersOf(name));
+  expect(withBanner.sort()).toEqual([
+    ...["egypt/granary", "egypt/market", "egypt/temple"],
+    ...["market-stalls", "store", "temple", "training-ground"],
+  ]);
+  for (const name of withBanner) {
+    const { markers, pieces } = readModel(readFileSync(join(models, `${name}.glb`)));
+    const places = Object.entries(markers).filter(([marker]) => marker.startsWith("Banner"));
+    expect(places.length).toBeLessThanOrEqual(2);
+    const top = Math.max(pieces["Body"]!.high[1], pieces["Roof"]!.high[1]);
+    for (const [, [, y]] of places) expect(y).toBeWithin(longest + 0.8, top);
+  }
+});
+
+// The person did not like the flat plates below the buildings. (#479)
+test("a plate with no texture counts, and a floor of earth or a thing over the ground does not", () => {
+  const plate = (y: number): number[] => [0, y, 0, 0, y, 2, 2, y, 0];
+  expect(plainGround(plate(0.02), [1, 1, 1])).toBeCloseTo(2);
+  expect(plainGround(plate(0.02), [0.75, 0.75, 0.75])).toBe(0);
+  expect(plainGround(plate(0.4), [1, 1, 1])).toBe(0);
+  expect(plainGround([0, 0.02, 0, 2, 0.02, 0, 0, 0.02, 2], [1, 1, 1])).toBe(0);
+});
+
+test.each(names)("no flat plate lies below %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
-  const flame = trianglesOf(bytes, ["Flame"]);
-  const [body, things] = [trianglesOf(bytes, ["Body"]), trianglesOf(bytes, ["Body", "Interior"])];
-  expect(fireFaults(flame, body, things)).toEqual([]);
-  // The same fire at two heights over its place: at most one of them can find a new support, such as a pot.
-  const moved = (up: number) => flame.map((v, i) => (i % 3 === 1 ? v + up : v));
-  const faults = [0.3, 0.7].flatMap((up) => fireFaults(moved(up), body, things));
-  expect(faults).toContain("in the air");
+  for (const part of ["Body", "Interior", "Stage1", "Stage2", "Stage3"]) {
+    const { places, made } = facesOf(bytes, [part]);
+    // A mat, a hide on the floor of a tent and the water of a pit are no plate.
+    expect(plainGround(places, made)).toBeLessThan(part === "Interior" ? 10 : 8);
+  }
+});
+
+test("a floor that is larger than its yard goes over the edge, and a roof does not count", () => {
+  const yard = [0, 0, 0, 4, 0, 0, 4, 0, 4, 0, 0, 0, 4, 0, 4, 0, 0, 4];
+  expect(overYard([1, 0.02, 1, 3.9, 0.02, 0.1, 0.1, 0.02, 3.9], yard, 0.24)).toBe(0);
+  expect(overYard([1, 0.02, 1, 4.5, 0.02, 2, 2, 0.02, 2], yard, 0.24)).toBeCloseTo(0.5);
+  expect(overYard([1, 2, 1, 4.5, 2, 2, 2, 2, 2], yard, 0.24)).toBe(0);
+});
+
+test.each(names)("no floor and no foot goes over the yard of %s", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const yard = trianglesOf(bytes, ["Yard"]);
+  expect(yard.length).toBeGreaterThan(0);
+  expect(overYard(trianglesOf(bytes, ["Body", "Interior"]), yard, 0.24)).toBeLessThan(0.02);
+});
+
+test.each(names)("no pole of the builders of %s stands in the air on a slope", (name) => {
+  const bytes = readFileSync(join(models, `${name}.glb`));
+  const corners = trianglesOf(bytes, ["Stage1", "Stage2", "Stage3"]);
+  // Beside the floor of the site, a foot goes deep into the land.
+  const feet: number[] = [];
+  for (let i = 0; i < corners.length; i += 3)
+    if (corners[i + 1]! > -1.4) feet.push(corners[i]!, corners[i + 1]!, corners[i + 2]!);
+  expect(overYard(feet, trianglesOf(bytes, ["Yard"]), 0.06)).toBeLessThan(0.1);
 });
 
 test.each(names)("a person can walk to each place of work of %s", (name) => {
   const bytes = readFileSync(join(models, `${name}.glb`));
   const { markers } = readModel(bytes);
   const walk = new Walk(
-    trianglesOf(bytes, ["Body", "Roof", "Interior"]),
+    trianglesOf(bytes, ["Body", "Roof", "Interior", "Yard"]),
     name in towers ? towers[name]!.floor + 3.6 : undefined,
   );
   const places = Object.entries(markers).filter(([place]) => /^(Door|Store|Work\d+)$/.test(place));
@@ -229,55 +280,6 @@ test.each(roads)("the pieces of %s fit after each other in any order", (name) =>
   for (const edge of edges) expect(edge).toEqual(edges[0]!);
 });
 
-/** The highest face at a place that is lower than a height. */
-function topBelow(places: Float32Array, x: number, z: number, most: number): number {
-  let top = -Infinity;
-  for (let i = 0; i < places.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = places.subarray(i, i + 9) as unknown as number[] & {
-      length: 9;
-    };
-    const area = (bz! - cz!) * (ax! - cx!) + (cx! - bx!) * (az! - cz!);
-    if (Math.abs(area) < 1e-9) continue;
-    const u = ((bz! - cz!) * (x - cx!) + (cx! - bx!) * (z - cz!)) / area;
-    const v = ((cz! - az!) * (x - cx!) + (ax! - cx!) * (z - cz!)) / area;
-    const y = u * ay! + v * by! + (1 - u - v) * cy!;
-    if (u >= 0 && v >= 0 && u + v <= 1 && y < most) top = Math.max(top, y);
-  }
-  return top;
-}
-
-/** What is wrong with a fire. Each of its flames is a few triangles, and the lowest point of a triangle can be high. */
-function fireFaults(flame: ArrayLike<number>, body: ArrayLike<number>, things: ArrayLike<number>): string[] {
-  const faults = new Set<string>();
-  const points = Array.from({ length: flame.length / 3 }, (_, i) => [0, 1, 2].map((k) => flame[i * 3 + k]!));
-  for (const [x, y, z] of points as [number, number, number][]) {
-    // A floor has large faces. The lid of an oven is small.
-    if (facesAt(body, x, z, 0.3).some((height) => height > y && height < y + 0.5))
-      faults.add("under a floor");
-    const lowest = Math.min(
-      ...points.filter((p) => Math.hypot(p[0]! - x, p[2]! - z) < 0.5).map((p) => p[1]!),
-    );
-    if (y > lowest + 0.01) continue;
-    const under = facesAt(things, x, z, 0).filter((height) => height < y + 0.05);
-    if (y - Math.max(0, ...under) > 0.12) faults.add("in the air");
-  }
-  return [...faults];
-}
-
-/** The heights of the faces over and under a point that look up and have at least this area, in square metres. */
-function facesAt(triangles: ArrayLike<number>, x: number, z: number, area: number): number[] {
-  const found: number[] = [];
-  for (let i = 0; i < triangles.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = Array.from({ length: 9 }, (_, k) => triangles[i + k]!);
-    const double = (bz! - az!) * (cx! - ax!) - (bx! - ax!) * (cz! - az!);
-    if (double < Math.max(1e-6, area * 2)) continue; // it is small, or it looks down or to a side
-    const u = ((bz! - az!) * (x - ax!) - (bx! - ax!) * (z - az!)) / double;
-    const v = ((z - az!) * (cx! - ax!) - (x - ax!) * (cz! - az!)) / double;
-    if (u >= 0 && v >= 0 && u + v <= 1) found.push(ay! + (cy! - ay!) * u + (by! - ay!) * v);
-  }
-  return found;
-}
-
 function sourcesOf(name: string): Record<string, string> {
   return Object.fromEntries(
     sourceFiles(art, name).map((file) => [file, readFileSync(join(art, file), "utf8")]),
@@ -290,7 +292,8 @@ function expectStages({ pieces }: Model): void {
   for (const stage of ["Stage1", "Stage2", "Stage3"]) expect(pieces[stage]!.high[1]).toBeLessThan(top + 0.05);
   const last = pieces["Stage3"]!;
   for (const side of [0, 2] as const) {
-    expect(last.high[side] - last.low[side]).toBeGreaterThan((body.high[side] - body.low[side]) * 0.65);
+    // The things of the yard come last, and the game draws the ground of the site.
+    expect(last.high[side] - last.low[side]).toBeGreaterThan((body.high[side] - body.low[side]) * 0.55);
     expect(Math.abs(last.high[side] + last.low[side] - body.high[side] - body.low[side])).toBeLessThan(4);
   }
 }
@@ -298,7 +301,7 @@ function expectStages({ pieces }: Model): void {
 function expectParts(model: Model, name: string): void {
   const { pieces } = model;
   const rooms = withRooms.includes(name) ? ["Interior"] : [];
-  const flame = withFlame.includes(name) ? ["Flame"] : [];
+  const flame = withFire.includes(name) ? ["Flame"] : [];
   expect(Object.keys(pieces).sort()).toEqual([
     "Body",
     ...flame,
@@ -307,6 +310,7 @@ function expectParts(model: Model, name: string): void {
     "Stage1",
     "Stage2",
     "Stage3",
+    "Yard",
   ]);
   expect(pieces["Body"]!.triangles + pieces["Roof"]!.triangles).toBeLessThan(
     small.includes(name) ? 5000 : 12_000,
@@ -324,11 +328,13 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const works = found.filter((marker) => marker.startsWith("Work"));
   const beds = found.filter((marker) => marker.startsWith("Bed"));
   const goods = found.filter((marker) => stock.test(marker));
-  const numbered = ["Mat", "Seat", "Corner"].flatMap((kind) => {
-    const some = found.filter((marker) => marker.startsWith(kind));
-    expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
-    return some;
-  });
+  const numbered = ["Mat", "Seat", "Corner", "Fire", "YardFire", "Lamp", "RoomLamp", "Banner"].flatMap(
+    (kind) => {
+      const some = found.filter((marker) => marker.startsWith(kind));
+      expect(some).toEqual(some.map((_, i) => `${kind}${i + 1}`));
+      return some;
+    },
+  );
   expect([0, 2]).toContain(numbered.filter((marker) => marker.startsWith("Corner")).length);
   // Each good has one place, so the game never chooses between two.
   expect(new Set(goods.map((marker) => marker.split("_")[0])).size).toBe(goods.length);
@@ -343,7 +349,7 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
   const { low, high } = pieces["Body"]!;
   for (const [marker, [x, y, z]] of Object.entries(markers)) {
     // The corners are the site and not a place in the model. The goods stay on the own ground, as `StockPlaceTests` says.
-    if (/^(Corner|Smoke|Stock|Site)/.test(marker)) continue;
+    if (/^(Corner|Smoke|Stock|Site|Fire|YardFire|Lamp|RoomLamp|Banner)/.test(marker)) continue;
     expect(x).toBeWithin(low[0] - 1, high[0] + 1);
     expect(z).toBeWithin(low[2] - 1, high[2] + 2);
     expect(y).toBeWithin(0, marker.startsWith("Window") ? 3 : (towers[name]?.floor ?? 2));

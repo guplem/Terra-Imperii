@@ -7,6 +7,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Moods;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -22,11 +23,11 @@ public sealed class PeopleWishTests
     public void Families_with_water_far_away_want_a_well_at_a_place_that_really_helps_them()
     {
         var town = Quarter(4);
-        var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Well);
+        var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == BuildingType.DugWell);
         Assert.Equal(Refusal.None, Placement.Check(town.World, wish.Place, Ownership.FirstCity));
         Assert.DoesNotContain(MoodCause.WaterNear, Mood.Of(town.World, new(wish.Asker)).Reasons.Items.Select(reason => reason.Cause));
         Assert.Contains(PersonWords.Name(town.World, English, wish.Asker), WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
-        Assert.Equal(("Water near home", "4 homes ask for it"), (WishWords.Title(English, wish), WishWords.Line(town.World, English, wish)));
+        Assert.Equal(("Water near home", "0/2"), (WishWords.Title(English, wish), wish.Way(town.World).Text));
 
         // The rules agree: with the well at this place, each of these homes has water near.
         var site = town.Site(wish.Build, wish.Place.Column, wish.Place.Row);
@@ -42,12 +43,12 @@ public sealed class PeopleWishTests
         Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)).WaterMetres <= MoodSystem.NearWater));
         Assert.True(wish.IsDone(town.World));
         Assert.Equal(1, wish.Share(town.World));
-        Assert.DoesNotContain(PeopleWishes.Find(town.World), item => item.Build == BuildingType.Well);
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), item => item.Build == BuildingType.DugWell);
     }
 
     [Theory]
     [InlineData(BuildingType.Market)]
-    [InlineData(BuildingType.Temple)]
+    [InlineData(BuildingType.Shrine)]
     public void A_place_of_the_quarter_serves_the_homes_that_ask(BuildingType type)
     {
         var town = Quarter(4);
@@ -55,7 +56,7 @@ public sealed class PeopleWishTests
         town.World.Set(town.Building(type, wish.Place.Column, wish.Place.Row), wish.Place);
         Assert.False(wish.IsDone(town.World));
         Describe(town);
-        Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)) is var near && (type == BuildingType.Temple ? near.HasTemple : near.HasMarket)));
+        Assert.All(wish.Homes, home => Assert.True(town.World.Get<Household>(new(home)) is var near && (type == BuildingType.Shrine ? near.HasTemple : near.HasMarket)));
         Assert.True(wish.IsDone(town.World));
     }
 
@@ -80,7 +81,7 @@ public sealed class PeopleWishTests
     [Fact]
     public void Two_homes_want_a_well_but_not_a_temple_only_for_them()
     {
-        Assert.Equal([BuildingType.Well, BuildingType.BrickHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
+        Assert.Equal([BuildingType.DugWell, BuildingType.BrickHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
     }
 
     [Fact]
@@ -141,9 +142,9 @@ public sealed class PeopleWishTests
         for (var away = 24; away < 38; away++)
         {
             var town = Quarter(2);
-            var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
+            var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.DugWell);
             var home = town.World.Get<Building>(new(wish.Homes[0]));
-            var well = town.Building(BuildingType.Well, home.Column, home.Row + away);
+            var well = town.Building(BuildingType.DugWell, home.Column, home.Row + away);
 
             // The door looks at the homes.
             town.World.Set(well, town.World.Get<Building>(well) with { Turn = 2 });
@@ -162,8 +163,8 @@ public sealed class PeopleWishTests
     {
         // The well is only some metres away, but nobody can walk there.
         var town = Quarter(4, (_, r) => r is >= 26 and <= 28 ? Ground.River : Ground.Grass);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
-        var site = town.Site(BuildingType.Well, 15, 31);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.DugWell);
+        var site = town.Site(BuildingType.DugWell, 15, 31);
         wish = wish.Judge(town.World).Look(town.World);
         Assert.Null(wish.Site(town.World));
         town.World.Remove<Site>(site);
@@ -175,9 +176,8 @@ public sealed class PeopleWishTests
     {
         var town = Quarter(3);
         var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
-        Assert.Equal("3 homes ask for it", WishWords.Line(town.World, English, wish));
+        Assert.Contains("3 homes are still simple", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         town.World.Set(town.Building(BuildingType.Hut, 30, 30), new Household(1, false, 0, false, false));
-        Assert.Equal("4 homes ask for it", WishWords.Line(town.World, English, wish));
         Assert.Contains("4 homes are still simple", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
     }
 
@@ -195,15 +195,15 @@ public sealed class PeopleWishTests
         Describe(town);
         town.Run(MoodSystem.Interval + 1);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build == BuildingType.Well);
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build == BuildingType.DugWell);
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 60_000_000);
     }
 
     // The last goal is a market or a temple, so the first search comes just after it is ready.
     [Theory]
-    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.DugWell)]
     [InlineData(BuildingType.Market)]
-    [InlineData(BuildingType.Temple)]
+    [InlineData(BuildingType.Shrine)]
     public void Nobody_asks_for_a_building_that_is_just_ready(BuildingType type)
     {
         var town = Quarter(4);
@@ -252,9 +252,24 @@ public sealed class PeopleWishTests
     {
         var town = Quarter(4);
         town.World.Set(town.World.All<Land>()[0].Entity, new Culture(Civilization.Egypt));
+        Learn(town);
         var wish = Assert.Single(PeopleWishes.Find(town.World), item => item.Build == type);
         Assert.Equal(Civilization.Egypt, wish.Place.Builders);
         Assert.True(wish.IsPossible(town.World));
+    }
+
+    // The plate shows the place and gives the building, so such a wish would only end in a refusal.
+    [Fact]
+    public void Nobody_wishes_for_a_building_that_the_city_must_learn_first()
+    {
+        var town = Quarter(4, isSkilled: false);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.Equal([BuildingType.DugWell, BuildingType.Shrine], PeopleWishes.Find(town.World).Select(wish => wish.Build));
+
+        // It must not try each place of the quarter, because all of them would be refused.
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 1_000_000);
+        Learn(town);
+        Assert.Contains(BuildingType.Market, PeopleWishes.Find(town.World).Select(wish => wish.Build));
     }
 
     [Fact]
@@ -273,14 +288,14 @@ public sealed class PeopleWishTests
     {
         // The homes stand on a small island of grass.
         var town = Quarter(4, (c, r) => c is >= 9 and <= 28 && r is >= 9 and <= 17 ? Ground.Grass : Ground.River);
-        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build is BuildingType.Temple or BuildingType.Market);
+        Assert.DoesNotContain(PeopleWishes.Find(town.World), wish => wish.Build is BuildingType.Shrine or BuildingType.Market);
     }
 
     [Fact]
     public void A_neighbor_speaks_when_the_first_one_is_gone_and_with_nobody_the_wish_goes()
     {
         var town = Quarter(4);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.Well);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.DugWell);
         town.World.Destroy(new(wish.Asker));
         Assert.NotEqual(0, wish.Speaker(town.World));
         foreach (var (person, _) in town.World.All<Citizen>())
@@ -301,7 +316,7 @@ public sealed class PeopleWishTests
         {
             foreach (var wish in PeopleWishes.Find(town.World))
             {
-                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Line(town.World, texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
+                foreach (var words in (string[])[WishWords.Title(texts, wish), WishWords.Words(town.World, texts, wish), WishWords.Thanks(town.World, texts, wish)])
                 {
                     Assert.DoesNotMatch(@"wish\.|\{|\[", words);
                 }
@@ -309,8 +324,8 @@ public sealed class PeopleWishTests
         }
     }
 
-    // Huts in a row, each with one adult, and no water near.
-    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null)
+    // Huts in a row, each with one adult, and no water near. The city knows how to build everything.
+    internal static SmallTown Quarter(int huts, Func<int, int, Ground>? ground = null, bool isSkilled = true)
     {
         var town = new SmallTown(ground: ground);
         for (var i = 0; i < huts; i++)
@@ -320,10 +335,19 @@ public sealed class PeopleWishTests
             town.World.Set(person, Sim.Living.Needs.Fresh);
             town.World.Set(person, new Resident(hut.Id));
         }
+
+        // The first tick gives the city its knowledge.
         Describe(town);
+        if (isSkilled)
+        {
+            Learn(town);
+        }
         town.Run(MoodSystem.Interval + 1);
         return town;
     }
+
+    private static void Learn(SmallTown town) => KnowledgeRules.Teach(town.World, Enum.GetValues<BuildingType>()
+        .Select(type => KnowledgeRules.Lacks(town.World, type)).OfType<PieceKind>().Select(kind => kind.Piece));
 
     // The homes look around once in a minute.
     internal static void Describe(SmallTown town)

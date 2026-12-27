@@ -14,17 +14,19 @@ def material():
 
 
 def mesh_of(name, skin):
-    """The color holds the paint and the baked shade. The first UV holds the slot of the color and the option."""
+    """The color holds the paint and the baked shade. The first UV holds the slot of the color and the option.
+    An animal has no options, and there `skin.thick` gives the metres of wool that a point can lose."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(p) for p in skin.points], [], [face[0] for face in skin.faces])
     colors = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
     marks = mesh.uv_layers.new(name="Marks")
     at, normals = 0, []
+    thick = getattr(skin, "thick", {})
     for corners, slot, color, option in skin.faces:
         for i in corners:
             colors.data[at].color = (*(min(1.0, a * b) for a, b in zip(color, skin.light[i])), 1.0)
             # Blender and glTF turn the second number around, so this gives the number of the option in the file.
-            marks.data[at].uv = (slot, 1 - option)
+            marks.data[at].uv = (slot, 1 - option - thick.get(i, 0))
             normals.append(tuple(skin.normals[i]))
             at += 1
     mesh.normals_split_custom_set(normals)

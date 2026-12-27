@@ -123,12 +123,13 @@ def metate(part, x, y, z, turn=0.0, dough=True, high=0.24):
 
 
 def flames(part, x, y, z, size):
-    for i, (h, w, tone) in enumerate(((1.6, 0.6, p.EMBER), (1.1, 0.45, p.FLAME), (1.2, 0.42, p.EMBER))):
-        a = i * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for i, (h, w, tone) in enumerate(((1.6, 0.6, p.EMBER), (1.1, 0.45, p.FLAME), (1.2, 0.42, p.EMBER))):
+            a = i * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
 
 
-def hearth(part, flame, x, y, z, fill=None, size=0.52, pan=True):
+def hearth(part, x, y, z, fill=None, size=0.52, pan=True):
     """Three stones hold a round pot over the fire. All Maya homes have this hearth."""
     for i in range(3):
         a = i * math.tau / 3 + 0.5
@@ -137,7 +138,7 @@ def hearth(part, flame, x, y, z, fill=None, size=0.52, pan=True):
     for i in range(3):
         a = i * math.tau / 3 + 1.55
         part.rod((x + math.cos(a) * 0.62, y + math.sin(a) * 0.62, z + 0.05), (x + math.cos(a) * 0.1, y + math.sin(a) * 0.1, z + 0.06), 0.042, p.BARK, sides=5, end_color=p.EMBER)
-    flames(flame, x, y, z + 0.05, 0.12)
+    flames(part, x, y, z + 0.05, 0.12)
     if pan:
         # A smaller pot sinks deeper between the stones.
         pot(part, x, y, z + 0.145 + 0.3 * (size - 0.52), size, color=p.CHARCOAL[1], fill=fill)

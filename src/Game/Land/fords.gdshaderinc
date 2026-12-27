@@ -1,7 +1,7 @@
 // The low places of the river. The ground shows its stones there, and the water over them is thin and clear. Include it
 // after `common.gdshaderinc`.
 
-// 1 in a ford, and 0 around it. See `LandTextures.FordBed`.
+// The first color is 1 in a ford, and the second one is 1 where clay lies. See `LandTextures.FordBed`.
 uniform sampler2D ford_map : repeat_disable, filter_linear;
 
 // The stones are wet, so they are darker than those on a road.

@@ -1,5 +1,7 @@
 using Terra.Play.Maps.Drawing;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -28,6 +30,21 @@ public sealed class LandDrawingTests
 
         // The hand shakes, so the water can be a pixel away.
         Assert.Contains(Enumerable.Range(0, 12).Select(i => At(small, 0.6, 0.47 + (i * 0.005))), river => river.Blue > river.Red + 20);
+    }
+
+    // A player who looks for a place to live sees on the map where the pots and the ovens come from.
+    [Fact]
+    public void Red_ground_has_a_red_sign_of_its_own()
+    {
+        (int Red, int Other) Sign(Good good)
+        {
+            var world = TestLand.Of((_, _) => Ground.Grass, hasZones: true);
+            world.Set(world.Create(), new Deposit(1, good, 100, 100, new Cell(48, 48).Center));
+            var picture = new LandDrawing(world).Large(MapStyle.Atlas, Side);
+            var pixels = Enumerable.Range(-14, 29).SelectMany(x => Enumerable.Range(-14, 29).Select(y => At(picture, 0.5 + (x * 0.005), 0.5 + (y * 0.005)))).ToArray();
+            return (pixels.Count(pixel => pixel.Red > pixel.Green + 60), pixels.Length);
+        }
+        Assert.True(Sign(Good.Clay).Red > Sign(Good.Stone).Red + 9, $"{Sign(Good.Clay)} {Sign(Good.Stone)}");
     }
 
     [Fact]

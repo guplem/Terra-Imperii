@@ -248,7 +248,7 @@ def dome_oven(part, x, y, z, size=1.2):
         part.box(0, -0.68 * s, up - 0.1, 0.6 * s, 0.22 * s, 0.09, g.LIMESTONE, bevel=0.0, bottom=True)
 
 
-def hearth(part, flame, x, y, z, size=0.8):
+def hearth(part, x, y, z, size=0.8):
     """A square of stones on the floor with a fire, and a pot over it on three legs."""
     for sx, sy, w, d in ((0, -1, 1.0, 0.18), (0, 1, 1.0, 0.18), (-1, 0, 0.18, 0.64), (1, 0, 0.18, 0.64)):
         part.box(x + sx * size * 0.41, y + sy * size * 0.41, z, w * size, d * size, 0.17, g.LIMESTONE, bevel=0.0)
@@ -256,9 +256,10 @@ def hearth(part, flame, x, y, z, size=0.8):
     for k in range(3):
         a = k * 1.05
         part.rod((x - math.cos(a) * 0.2, y - math.sin(a) * 0.2, z + 0.08), (x + math.cos(a) * 0.2, y + math.sin(a) * 0.2, z + 0.12), 0.04, g.SOOT, sides=5, end_color=g.EMBER)
-    for k, (h, w) in enumerate(((0.42, 0.13), (0.3, 0.1), (0.34, 0.1))):
-        a = k * 2.1
-        flame.lathe(x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, z + 0.1, [(w * 0.7, 0), (w, h * 0.3), (0.01, h)], (g.EMBER, g.FLAME, g.EMBER)[k], sides=5, smooth=False)
+    with part.burning(x, y, z + 0.28) as fire:
+        for k, (h, w) in enumerate(((0.42, 0.13), (0.3, 0.1), (0.34, 0.1))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * 0.08, y + math.sin(a) * 0.08, z + 0.1, [(w * 0.7, 0), (w, h * 0.3), (0.01, h)], (g.EMBER, g.FLAME, g.EMBER)[k], sides=5, smooth=False)
     for k in range(3):
         a = k * 2.094 + 0.5
         part.beam((x + math.cos(a) * 0.3, y + math.sin(a) * 0.3, z + 0.05), (x + math.cos(a) * 0.17, y + math.sin(a) * 0.17, z + 0.62), 0.04, 0.04, g.BRONZE, ends=False)
@@ -268,7 +269,7 @@ def hearth(part, flame, x, y, z, size=0.8):
 
 def lamp(part, x, y, z, h=1.15):
     part.lathe(x, y, z, [(0.16, 0), (0.05, 0.06), (0.022, 0.12), (0.02, h), (0.12, h + 0.05)], g.BRONZE, sides=6)
-    part.lathe(x, y, z + h + 0.05, [(0.05, 0), (0.05, 0.05), (0.01, 0.17)], g.EMBER, sides=5)
+    part.light(x, y, z + h + 0.05)
 
 
 def shield(part, x, y, z, size=0.88, turn=0.0, tilt=-12.0, color=g.BAND, sign=g.CREAM):

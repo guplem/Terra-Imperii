@@ -37,7 +37,7 @@ def build(m):
             r.rod((x, y, H + 0.04), (x, y, top - 0.05), 0.105, p.OAK, sides=6)
     with r.placed(0, -D, 0):
         paint.frieze(r, -1.45, 1.45, H + 0.16, 0.26, y=-0.02)
-    _room(m.interior, m.flame)
+    _room(m.interior)
     m.marker("Door", 0, -D - 0.95, 0)
     m.work((0, -0.9, F, 180), (-2.35, -4.4, 0, 0))
     m.beds((-1.62, 1.72, F + 0.35), (1.62, 1.72, F + 0.35))
@@ -59,8 +59,8 @@ def _yard(b):
     walls.fence(b, [(-3.75, -3.2), (-3.95, -4.6), (-3.55, -5.7)], 0.75, bay=0.6, row=0.18)
 
 
-def _room(i, flame):
-    furniture.hearth(i, 0, -0.1, F, 0.42, stones=8, flame=flame)
+def _room(i):
+    furniture.hearth(i, 0, -0.1, F, 0.42, stones=8)
     goods.tripod(i, 0, -0.1, F, high=1.3, wide=0.58, pan=0.5, fill=p.GRAIN[0])
     goods.bed(i, -1.62, 1.72, F, blanket=p.MADDER, stripe=p.WELD)
     goods.bed(i, 1.62, 1.72, F, blanket=p.WOAD, stripe=p.WOOL, fur=True)

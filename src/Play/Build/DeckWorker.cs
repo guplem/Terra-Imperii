@@ -5,9 +5,22 @@ namespace Terra.Play.Build;
 /// <summary>One person on a bridge that people build or take down.</summary>
 internal sealed class DeckWorker
 {
+    // The smallest grown person is larger than this, and a child of 14 years is smaller.
+    private const float Grown = 0.87f;
+    private const float StretchSpeed = 0.5f; // metres in a second
+
     private readonly List<Vector2> _way = [];
 
     public int Number { get; init; }
+
+    /// <summary>The height of the body, as a part of the usual one.</summary>
+    public float Size { get; init; } = 1;
+
+    /// <summary>A small person stands so much nearer to the thing in the hands.</summary>
+    public Vector2 Reach { get; private set; }
+
+    /// <summary>A log is too heavy for a child.</summary>
+    public bool IsSmall => Size < Grown;
 
     public Vector2 Feet { get; set; }
 
@@ -31,9 +44,17 @@ internal sealed class DeckWorker
 
     public DeckWorker Copy()
     {
-        var copy = new DeckWorker { Number = Number, Feet = Feet, Body = Body, Job = Job, Leaves = Leaves, Returns = Returns, Going = Going, Spot = Spot };
+        var copy = new DeckWorker { Number = Number, Size = Size, Feet = Feet, Body = Body, Reach = Reach, Job = Job, Leaves = Leaves, Returns = Returns, Going = Going, Spot = Spot };
         copy._way.AddRange(_way);
         return copy;
+    }
+
+    /// <summary>The step to the thing and away from it is a soft one.</summary>
+    public void Stretch(float seconds)
+    {
+        var way = DeckHold.Nearer(Body, Size) - Reach;
+        var far = way.Length();
+        Reach += far > seconds * StretchSpeed ? way * (seconds * StretchSpeed / far) : way;
     }
 
     /// <summary>Goes around the load, and on the right side of the floor, so that two people can pass.</summary>

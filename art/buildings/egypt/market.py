@@ -1,8 +1,17 @@
-"""The market at the river: sellers in the shade, around a palm and a large balance. Two stalls have a painted front."""
+"""
+The market at the river: sellers in the shade, around a palm and a large balance. Two stalls have a painted front. The
+other two are empty, because the game lays the goods of the city there.
+"""
 
 import math
 
 from shared import columns, goods, ground, palette as e, plants, roofs
+
+# The top of a mat on a bench.
+HIGH = 0.455
+
+# The low pole of the banner at the way in.
+POLE = (-2.2, -3.45)
 
 
 def build(m):
@@ -11,10 +20,10 @@ def build(m):
     ground.yard(b, points, 0.025)
     # (x, y, turn, width, two colors of the cloth and its front, or None for palm leaves, goods). A stall looks to -y before its turn.
     stalls = [
-        (-2.7, 2.3, 5, 2.9, None, _greens),
+        (-2.7, 2.3, 5, 2.9, None, _food),
         (2.6, 2.4, -6, 2.9, [e.RED, e.BLUE], _pots),
         (-3.6, -1.35, 80, 2.5, [e.BLUE, e.RED], _cloth),
-        (3.7, -1.2, -84, 2.5, None, _fish),
+        (3.7, -1.2, -84, 2.5, None, _wares),
     ]
     for x, y, turn, width, cloth, sell in stalls:
         with b.placed(x, y, 0, turn=turn), m.roof.placed(x, y, 0, turn=turn), m.interior.placed(x, y, 0.025, turn=turn):
@@ -24,6 +33,7 @@ def build(m):
             _cover(m.roof, width, cloth)
             sell(b, m.interior, width)
     _middle(b)
+    b.rod((*POLE, 0), (*POLE, 2.57), 0.055, e.PALM_WOOD, sides=6)
     _site(m.stages, stalls)
     m.marker("Door", 0, -3.9, 0)
     seats = []
@@ -31,8 +41,31 @@ def build(m):
         # The seller stands between the goods and the back of the stall.
         a = math.radians(turn)
         seats.append((x - math.sin(a) * 0.42, y + math.cos(a) * 0.42, 0.025, turn))
+    # Two guests before each stall. The first guests are at different stalls.
+    for aside in (-0.55, 0.55):
+        for x, y, turn, *_ in stalls:
+            a, before = math.radians(turn), -1.55
+            seats.append((x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, 0.025, turn + 180))
     m.work(*seats)
     m.marker("Store", 0.2, 3.3, 0.025)
+    m.marker("Banner1", POLE[0], POLE[1] - 0.12, 2.45)
+    # The city has these goods, and the game lays them here. An empty table says that there is none.
+    for stall, good, aside, *back in (
+        (stalls[0], "StockBread_2x1x1", -0.7),
+        (stalls[0], "StockGrain_1x1x2", 0.33),
+        (stalls[0], "StockFlour_1x1x2", 0.98),
+        (stalls[3], "StockStoneAxe_1x1x3", -0.5, -0.19),
+        (stalls[3], "StockStoneFieldTools_1x1x3", -0.5, 0.19),
+        (stalls[3], "StockWater_2x1x1", 0.58),
+    ):
+        _on_table(m, stall, good, aside, *back)
+
+
+def _on_table(m, stall, good, aside, back=0.0):
+    """A place for a good of the city on the table, this far from its middle to the side and to the back."""
+    x, y, turn, *_ = stall
+    a, before = math.radians(turn), back - 0.45
+    m.marker(good, x + math.cos(a) * aside - math.sin(a) * before, y + math.sin(a) * aside + math.cos(a) * before, HIGH, turn)
 
 
 def _front(b, w, color):
@@ -80,14 +113,12 @@ def _bench(b, w, h=0.4):
     return h + 0.026
 
 
-def _greens(b, i, w):
-    z = _bench(b, w)
-    for k, fill in enumerate((e.DATES, [e.FROND[2], e.FROND[0]], [e.YELLOW], [e.RED, e.DATES[1]])):
-        goods.basket(b, -0.95 + k * 0.63, -0.45, z, 0.56, fill=fill, count=3)
+def _food(b, i, w):
+    """The game lays bread, grain and flour on the mat."""
+    _bench(b, w)
     for k in range(4):
         # Leeks and onions in bundles.
-        i.rod((-w / 2 - 0.15 + k * 0.17, -1.35, 0.07), (-w / 2 - 0.1 + k * 0.17, -0.95, 0.07), 0.06, [e.LINEN[0], e.FROND[2]], sides=5, end_color=e.LINEN[2])
-    goods.basket(i, w / 2 - 0.2, -1.35, 0, 0.55, fill=[e.FROND[1], e.FROND[2]])
+        i.rod((-w / 2 - 0.35 + k * 0.17, 0.35, 0.07), (-w / 2 - 0.3 + k * 0.17, 0.75, 0.07), 0.06, [e.LINEN[0], e.FROND[2]], sides=5, end_color=e.LINEN[2])
     goods.stool(i, 0.95, 0.5, 0)
 
 
@@ -117,23 +148,21 @@ def _cloth(b, i, w):
     goods.stool(i, 0.85, 0.4, 0)
 
 
-def _fish(b, i, w):
-    z = _bench(b, w)
-    for k in range(7):
-        goods.fish(b, -0.9 + k * 0.3, -0.45 + (k % 2) * 0.06, z, 0.5, turn=8 + b.rng.uniform(-12, 12), color=(0.62, 0.70, 0.72) if k % 3 else (0.80, 0.64, 0.50))
+def _wares(b, i, w):
+    """The game lays tools and jars with water on the mat."""
+    _bench(b, w)
     for k in range(4):
-        # Split fish dry on a line under the roof.
-        b.box(-0.75 + k * 0.5, 1.0, 1.75, 0.2, 0.1, 0.56, (0.84, 0.70, 0.56), bevel=0.0, bottom=True, taper=0.75)
+        # Rope and mats for sale hang from a line under the roof.
+        b.box(-0.75 + k * 0.5, 1.0, 1.62, 0.3, 0.1, 0.66, (e.MAT[0], e.LINEN[0], e.MAT[1], e.LINEN[1])[k], bevel=0.0, bottom=True)
     b.rod((-w / 2, 1.0, 2.28), (w / 2, 1.0, 2.28), 0.02, e.LINEN[1], sides=4)
-    goods.basket(i, -w / 2 - 0.1, -1.25, 0, 0.6, fill=[(0.62, 0.70, 0.72)])
-    goods.jar(i, w / 2 + 0.15, -1.15, 0, 0.8)
+    goods.jar(i, w / 2 + 0.3, -0.75, 0, 0.8)
 
 
 def _middle(b):
     """A palm in a ring of mud, where people sit, and the balance of the market."""
     b.lathe(-0.35, 0.35, 0, [(0.95, 0), (0.9, 0.36), (0.82, 0.42), (0.6, 0.42), (0.56, 0.3)], e.MUD_PALE, sides=12, smooth=False)
     plants.palm(b, -0.35, 0.35, 0.25, 4.6, (0.45, -0.35), leaves=10, seed=6)
-    x, y = 1.1, -1.75
+    x, y = 0.75, -1.75
     b.lathe(x, y, 0.02, [(0.3, 0), (0.24, 0.12), (0.07, 0.16), (0.055, 1.75)], e.WOOD, sides=8, smooth=False)
     b.lathe(x, y, 1.76, [(0.05, 0), (0.1, 0.07), (0.02, 0.18)], e.GOLD, sides=7)
     b.beam((x - 0.75, y, 1.66), (x + 0.75, y, 1.72), 0.06, 0.07, e.RED)

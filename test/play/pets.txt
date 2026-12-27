@@ -1,0 +1,31 @@
+# options: --size=1280x720 --scene=village --civilization=rome --time=10 --play-for=20
+# A dog goes with a Roman. A click on it says its name and its family. The camera follows it, and the player strokes it.
+until pet:WatchDog:friend 60
+key Space
+view pet:friend 12 40 50
+move pet:friend
+wait 0.5
+click pet:friend
+expect is:Pet
+key T
+expect leading:0
+view dog-friend 12 40 50
+wait 0.5
+click dog-friend
+expect is:Adult
+key Space
+key T
+expect leading
+wait 2
+until pet:friend 60
+wait 3
+walk pet:friend 1.1
+aim pet:friend
+choose Pet
+key E
+until pet:Greet 8
+expect busy
+hold W 0.6
+expect busy:0
+key Esc
+expect leading:0

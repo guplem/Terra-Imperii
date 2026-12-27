@@ -11,7 +11,7 @@ namespace Terra.Sim.Farming;
 public static class Farms
 {
     public const int MostCells = 120;
-    private const int LeastFertility = 15;
+    internal const int LeastFertility = 15;
     private const int Farthest = 16;
 
     /// <summary>Checks the building of the farm and each cell of its field, for the city that builds it.</summary>
@@ -22,7 +22,7 @@ public static class Farms
         {
             return place;
         }
-        if (cells.Count is 0 or > MostCells)
+        if (cells.Count == 0 || cells.Count > farm.Kind.MostPlots)
         {
             return Refusal.TooLarge;
         }
@@ -66,38 +66,43 @@ public static class Farms
                 taken[Cell.Of(world.Get<Position>(entity))] = true;
             }
         }
-        var open = new PriorityQueue<Cell, long>();
-        var order = 0;
+        foreach (var grave in Placement.KnownGraves(world, asKnown ? city : null))
+        {
+            taken[grave] = true;
+        }
         var (climate, canals) = (Climate.Of(world), WaterPlaces.Canals(world));
-        void See(Cell cell)
+        List<Cell> Grow(params Cell[] from)
         {
-            if (Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
+            var open = new PriorityQueue<Cell, long>();
+            Dictionary<Cell, bool> seen = [];
+            void See(Cell cell)
             {
-                return;
+                if (seen.ContainsKey(cell) || Sights.IsUnknown(world, city, cell) || CellProblem(land, farm, taken, cell) != Refusal.None)
+                {
+                    return;
+                }
+                seen[cell] = true;
+                // Close to the farm counts more than a little fertility, so that the field stays compact.
+                var score = toward is { } goal
+                    ? FromLine(land, farm.Entrance, goal, cell)
+                    : Squared(farm.Entrance, cell);
+                // In a dry land, the field grows toward the water.
+                score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
+                open.Enqueue(cell, (score * 100_000) + seen.Count - 1);
             }
-            taken[cell] = true;
-            // Close to the farm counts more than a little fertility, so that the field stays compact.
-            var score = toward is { } goal
-                ? FromLine(land, farm.Entrance, goal, cell)
-                : Squared(farm.Entrance, cell);
-            // In a dry land, the field grows toward the water.
-            score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
-            open.Enqueue(cell, (score * 100_000) + order++);
-        }
-        List<Cell> cells = [];
-        foreach (var cell in Around(farm.Entrance))
-        {
-            See(cell);
-        }
-        while (cells.Count < Math.Min(count, MostCells) && open.TryDequeue(out var next, out _))
-        {
-            cells.Add(next);
-            foreach (var cell in Around(next))
+            List<Cell> cells = [];
+            Array.ForEach(from, See);
+            while (cells.Count < Math.Min(count, farm.Kind.MostPlots) && open.TryDequeue(out var next, out _))
             {
-                See(cell);
+                cells.Add(next);
+                Array.ForEach(Around(next), See);
             }
+            return cells;
         }
-        return new(cells);
+        var sides = Around(farm.Entrance);
+        var field = Grow(sides);
+        // Two trees before the door can part it. Then the best side alone is the field.
+        return new(field.Count == 0 || Connected(field.ToDictionary(cell => cell, _ => false), field[0]) ? field : sides.Select(side => Grow(side)).MaxBy(part => part.Count)!);
     }
 
     /// <summary>The field, or the farm without one, touches land that the city does not know. So the soil is not the reason for a small field.</summary>

@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using Terra.Net.Find;
 using Terra.Net.Messages;
 using Terra.Net.Sharing;
@@ -15,10 +17,13 @@ namespace Terra.Net.Tests;
 // These use the real network of this computer, and the real threads.
 public sealed class LanTests
 {
-    private static async Task<T> Soon<T>(Func<T?> get)
+    // Real time. A good run needs a second or two, and a very busy computer much more.
+    private static readonly TimeSpan Most = TimeSpan.FromMinutes(2);
+
+    private static async Task<T> Soon<T>(Func<T?> get, [CallerArgumentExpression(nameof(get))] string what = "")
         where T : class
     {
-        for (var i = 0; i < 1_500; i++)
+        for (var start = Stopwatch.GetTimestamp(); Stopwatch.GetElapsedTime(start) < Most;)
         {
             if (get() is { } found)
             {
@@ -26,7 +31,7 @@ public sealed class LanTests
             }
             await Task.Delay(20, TestContext.Current.CancellationToken);
         }
-        throw new TimeoutException();
+        throw new TimeoutException($"This did not come in {Most.TotalMinutes} real minutes: {what}");
     }
 
     [Fact]

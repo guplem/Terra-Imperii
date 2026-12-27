@@ -11,6 +11,10 @@ public static class WaterWords
     /// <summary>One sentence for a field, also for one that the player only plans.</summary>
     public static string OfField(World world, Texts texts, IReadOnlyList<Cell> cells) => texts[$"water.{Key(world, cells)}"];
 
+    /// <summary>The same in at most four words, and whether the plants have enough.</summary>
+    public static (string Text, bool IsGood) Brief(World world, Texts texts, IReadOnlyList<Cell> cells) =>
+        Key(world, cells) is var key && key is "rain" or "river" or "canal" ? (texts["water.enough.brief"], true) : (texts[$"water.{key}.brief"], false);
+
     private static string Key(World world, IReadOnlyList<Cell> cells)
     {
         var (climate, year) = (Climate.Of(world), world.Now / Calendar.TicksPerYear);

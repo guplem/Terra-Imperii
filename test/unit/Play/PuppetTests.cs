@@ -100,6 +100,41 @@ public sealed class PuppetTests
         Assert.Equal(start, puppet.Place);
     }
 
+    // The steps of a fast screen are only some millimetres long, and a small step must not get lost at the trunk.
+    [Theory]
+    [InlineData(60)]
+    [InlineData(400)]
+    [InlineData(1000)]
+    public void A_trunk_before_it_does_not_stop_a_player_who_goes_on(int pictures)
+    {
+        var tree = _town.World.Get<Position>(_town.Tree(24, 20))!;
+        var trunk = new Vector2(tree.X, tree.Z) / 1000;
+        for (var side = 0; side < 360; side += 24)
+        {
+            // From straight before the trunk, and from a little beside that.
+            var way = Turned(Vector2.UnitX, side);
+            var start = trunk - (Turned(way, side % 5 * 4) * 0.7f);
+            var me = _town.Puppet(20, 20);
+            _town.World.Set(me, new Position((int)(start.X * 1000), (int)(start.Y * 1000)));
+            var puppet = new Puppet(_town.World, me.Id);
+            for (var i = 0; i < 3 * pictures; i++)
+            {
+                foreach (var act in puppet.Update(way, 1f / pictures, Rules(me)))
+                {
+                    OrderSystem.Give(_town.World, new Perform(me.Id, act), 2);
+                }
+                if (i * World.TicksPerSecond / pictures != (i + 1) * World.TicksPerSecond / pictures)
+                {
+                    _town.Run(1);
+                }
+            }
+            Assert.True(Vector2.Dot(puppet.Place - trunk, way) > 1, $"To {side}, it is at {puppet.Place - trunk}.");
+            Assert.True(Vector2.Dot(Rules(me) - trunk, way) > 1, $"To {side}, the rules have it at {Rules(me) - trunk}.");
+        }
+    }
+
+    private static Vector2 Turned(Vector2 way, float degrees) => Vector2.Transform(way, Matrix3x2.CreateRotation(degrees * MathF.PI / 180));
+
     [Fact]
     public void An_action_waits_for_the_rules_and_a_step_cancels_it()
     {

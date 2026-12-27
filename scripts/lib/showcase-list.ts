@@ -4,32 +4,19 @@
 // src/Game/Play/Robot.cs), and Godot writes a video with a fixed step for each picture. A picture is the last moment of
 // that video. A loop is its last `seconds`, and its end fades into its start.
 
-export interface Item {
-  readonly name: string;
-  readonly kind: "picture" | "loop" | "trailer";
-  /** The options of the game: the scene, the hour and the season. AGENTS.md explains them. */
-  readonly options: readonly string[];
-  /** What the robot does: it goes to the view and waits for the right moment. */
-  readonly steps: readonly string[];
-  /** A second program plays in the same city. These are its options and its steps. */
-  readonly guest?: { readonly options: readonly string[]; readonly steps: readonly string[] };
-  /** The width of the picture, or of the first picture of a video. */
-  readonly width: number;
-  /** The quality of a picture, from 0 to 100. */
-  readonly quality: number;
-  /** The largest weight of a picture, in kilobytes. */
-  readonly mostKilobytes: number;
-  /** For a loop or a trailer. `rate` is in kilobits for each second. */
-  readonly video?: { readonly seconds: number; readonly rate: number; readonly mostKilobytes: number };
-  /** One file for each language, such as `citizen-en.webp`. Only these show the panels and their words. */
-  readonly languages?: readonly string[];
-  /** Makes `share.jpg` too, for a link in a chat. */
-  readonly isShared?: boolean;
-}
+import { flock, loop, picture, town, type Item } from "./showcase-item.ts";
+import { gather } from "./showcase-gather.ts";
+import { goods } from "./showcase-goods.ts";
+import { lives } from "./showcase-lives.ts";
+import { neighbors } from "./showcase-neighbors.ts";
+import { pets } from "./showcase-pets.ts";
+import { year } from "./showcase-year.ts";
 
-const town = ["--scene=town", "--citizens=100", "--play-for=60"];
-const picture = { kind: "picture", width: 1280, quality: 78, mostKilobytes: 200 } as const;
-const loop = { kind: "loop", width: 1280, quality: 74, mostKilobytes: 200 } as const;
+const crossing = ["--scene=crossing", "--bridge=350", "--citizens=16", "--time=16"];
+// The work of the day is over, so people come from the whole town.
+const market = ["--scene=town", "--citizens=100", "--seed=1", "--play-for=360", "--time=16.5"];
+// The plate of the first steps covers the town.
+const noPlate = ["click part:HintSkip", "wait 1", "click part:WishClose"];
 
 export const showcase: readonly Item[] = [
   {
@@ -38,6 +25,59 @@ export const showcase: readonly Item[] = [
     // The trip of the benchmark. src/Play/Benchmark holds its places and hours.
     options: ["--benchmark=1"],
     steps: [],
+    // The trip sees no work from near, so these scenes show it. The camera of each one moves a little, as in the trip.
+    scenes: [
+      {
+        at: 25,
+        seconds: 4.5,
+        options: crossing,
+        steps: [
+          "roofs closed",
+          "view bridge 16 292 20",
+          "until doing:Build 200",
+          "wait 4",
+          "glide bridge 12.5 306 18 6.3",
+        ],
+      },
+      {
+        at: 29,
+        seconds: 6,
+        options: flock,
+        steps: ["roofs closed", "wait 6", "view flock 13 52 13", "wait 1", "glide flock 10 66 13 7"],
+      },
+      {
+        at: 34.5,
+        seconds: 5,
+        options: market,
+        steps: [
+          "roofs closed",
+          "view Market 15.5 332 17",
+          "until guests:6 200",
+          "wait 1",
+          "glide Market 12.5 345 18 6",
+        ],
+      },
+      {
+        at: 39,
+        seconds: 5,
+        options: ["--scene=town", "--citizens=100", "--play-for=200", "--time=17.4"],
+        steps: [
+          "speed 4",
+          "until doing:Bake 240",
+          "speed 1",
+          "view doing:Bake 12 48 43",
+          "wait 1",
+          "glide doing:Bake 9.6 60 46 5.5",
+        ],
+      },
+      {
+        at: 50,
+        seconds: 5,
+        // The family of the film `family`, in the snow.
+        options: ["--scene=town", "--citizens=100", "--play-for=1087", "--season=0.87"],
+        steps: ["view ground:65,-7 7.6 188 58", "wait 1", "glide ground:65,-7 6.2 202 62 6"],
+      },
+    ],
     width: 1280,
     quality: 78,
     mostKilobytes: 200,
@@ -46,19 +86,55 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "hero",
-    options: [...town, "--time=18.8"],
-    steps: ["view ground:14,14 62 75 16", "wait 11"],
-    width: 1600,
-    quality: 70,
-    // The first view of the page stays under 1 MB.
-    video: { seconds: 10, rate: 470, mostKilobytes: 650 },
+    // The low sun lights the trees at the river and the whole town behind them.
+    options: [...town, "--time=17.3"],
+    steps: ["view ground:-48,-30 67 303 14", "wait 11"],
+    width: 1920,
+    quality: 80,
+    mostKilobytes: 600,
+    // The first thing that a visitor sees must be sharp on a large screen. It loads after the page.
+    video: { seconds: 10, rate: 3600, mostKilobytes: 5000 },
+    isWide: true,
     isShared: true,
   },
   {
     ...picture,
     name: "citizen",
-    options: [...town, "--time=16.5", "--look=-8,2,24,40,24"],
-    steps: ["wait 7", "move carrier:Grain", "click carrier:Grain", "expect some:1", "wait 0.4"],
+    options: ["--scene=town", "--citizens=100", "--play-for=110", "--time=16.5", "--look=0,-4,20,60,22"],
+    steps: [
+      ...noPlate,
+      // A parent, because the panel then shows the family too. This one sows at the river.
+      "until parent 60",
+      "wait 1",
+      "click parent:0",
+      "expect some:1",
+      // Else a ring around a house shows that the mouse is on it.
+      "move 700,560",
+      "wait 7",
+      // The person walks, so the camera goes there at the end.
+      "view selected 12 330 30",
+      "wait 1",
+    ],
+    width: 1400,
+    quality: 66,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
+    name: "grave",
+    // The oldest people die at the end, so their graves tell what they did in the city.
+    options: ["--scene=town", "--citizens=60", "--deaths=8", "--play-for=250", "--time=16.5"],
+    steps: [
+      ...noPlate,
+      // The news and the line about the sound would lie over the calm picture.
+      "notices closed",
+      "wait 6",
+      "until meets:grave 60",
+      "view grave 11 25 25",
+      "wait 1",
+      "click grave",
+      "wait 2",
+    ],
     width: 1400,
     quality: 66,
     languages: ["en", "es"],
@@ -66,126 +142,109 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "body",
-    options: [...town, "--time=16.8"],
-    // A person takes a log and goes to the south end of the street. Then they carry it back, first with the camera behind
-    // them and then through their eyes.
+    options: ["--scene=crossing", "--bridge=1000", "--citizens=16", "--play-for=330", "--time=16.8"],
+    // A person walks over the bridge, first with the camera behind them and then through their eyes.
     steps: [
       "wait 1",
-      "view ground:0,8 30 0 50",
+      "view ground:0,8 40 0 50",
       "click free-hands",
       "key T",
       "expect leading",
       "wait 1.2",
-      "walk door:Store 0.5",
-      "choose Take:Wood",
-      "key E",
-      "wait 1.5",
-      "expect hands:Wood",
-      "walk ground:0.7,22 0.6",
-      "aim ground:0.7,-8",
+      "walk bridge:0,12 0.6",
+      "aim bridge:0,-14",
       "wait 0.5",
-      "hold W 8.9 V 2.8",
+      "hold W 8 V 3.6",
       "expect first-person",
     ],
-    video: { seconds: 8, rate: 1500, mostKilobytes: 1700 },
+    video: { seconds: 7, rate: 1500, mostKilobytes: 1700 },
   },
   {
     ...loop,
-    name: "family",
-    // The night of the first winter.
-    options: ["--play-for=2195"],
-    steps: ["until together:5 100", "view family 6.2 120 50", "wait 13"],
-    video: { seconds: 7, rate: 800, mostKilobytes: 900 },
-  },
-  {
-    ...loop,
-    name: "carry",
-    options: ["--scene=village", "--citizens=24", "--play-for=130", "--time=16"],
-    // People bring the last stones, and then the walls rise.
-    steps: ["until doing:Build 60", "view Mill 14 115 30", "wait 35"],
+    name: "market",
+    options: market,
+    steps: ["roofs closed", "view Market 13.5 340 18", "until guests:6 200", "wait 9"],
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
   {
     ...loop,
-    name: "day",
-    // All works are ready by now, so no ring of light takes the eye away from the day.
-    options: ["--scene=village", "--citizens=14", "--play-for=900", "--time=5", "--day-length=16"],
-    steps: ["view ground:-2,2 40 35 24", "wait 12"],
-    video: { seconds: 12, rate: 900, mostKilobytes: 1450 },
+    name: "bridge",
+    options: crossing,
+    // A man stands a long pile up in the river and hits it in.
+    steps: ["roofs closed", "view bridge:0,1.5 12 300 20", "until doing:Build 200", "wait 12.7"],
+    video: { seconds: 8, rate: 1700, mostKilobytes: 1800 },
   },
   {
     ...loop,
     name: "land",
-    options: ["--life=now", "--time=8.5"],
-    // The deer come to the wood that the camera sees, and they run away from a camera that is too near.
-    steps: ["view ground:-60,40 50 90 35", "wait 4", "view deer 27 90 13", "wait 11"],
+    options: ["--scene=hamlet", "--hunt=Deer", "--life=now", "--time=8.5"],
+    // Deer eat between the wood and the village. The hunters are still far from them.
+    steps: ["until stalks:75 60", "view game 19 62 13", "wait 11"],
+    isMiddle: true,
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
-  },
-  {
-    ...picture,
-    name: "together",
-    options: [...town, "--time=17", "--look=-8,2,34,40,26", "--shared=yes", "--player=Livia"],
-    steps: ["until players:2 240", "wait 1", "click person:3", "wait 2.6"],
-    guest: {
-      options: ["--menu=1", "--player=Marcus"],
-      steps: ["click menu.together", "until cities:1 120", "click together.join-row", "reload", "wait 300"],
-    },
-    width: 1400,
-    quality: 66,
-    languages: ["en", "es"],
   },
   {
     ...picture,
     name: "lands",
     // The page of a new game. The large map and its marks need a moment.
     options: ["--menu=1", "--time=16"],
-    steps: ["click menu.new", "wait 2", "click menu.place.athens", "wait 4"],
+    steps: [
+      "click menu.new",
+      "wait 2",
+      "click menu.setup.neighbors.next",
+      "click menu.setup.neighbors.next",
+      // In the fog, the map does not tell where the neighbors start.
+      "wheel -8",
+      "wait 0.3",
+      "click setup.more",
+      "wait 0.3",
+      "wheel -20",
+      "wait 0.3",
+      "click menu.setup.sight.all",
+      "wheel 40",
+      "click menu.place.athens",
+      "wait 12",
+    ],
     width: 1400,
     quality: 72,
     languages: ["en", "es"],
   },
   {
     ...picture,
+    name: "zones",
+    // A quarry in the hand over the rich heart of a zone, so the ground shines and the plate says the speed.
+    options: ["--time=16", "--neighbor=0", "--size=1280x720"],
+    steps: ["wait 1", "key B", "key S", "view ground:256,152 100 20 46", "move ground:256,152", "wait 3"],
+    width: 1400,
+    languages: ["en", "es"],
+  },
+  {
+    ...picture,
     name: "canal",
     // The village of a dry land. Its canal goes from the river to the field, and only the ground near the water is green.
-    options: ["--map=alexandria", "--time=9.5", "--season=0.3"],
-    steps: ["view ground:34,4 92 -62 34", "wait 2"],
+    options: ["--map=alexandria", "--time=16.8", "--season=0.3", "--play-for=100"],
+    steps: ["view ground:57,0 45 118 21", "wait 3"],
   },
   {
     ...picture,
     name: "explore",
-    // The paths and the river end where nobody was yet.
-    options: ["--vision=explore", "--scene=village", "--play-for=60", "--time=16"],
-    steps: ["view ground:4,-4 200 30 36", "wait 6"],
-  },
-  {
-    ...loop,
-    name: "neighbor",
-    // The first messenger of the neighbor comes to the door of our store. A click opens the page with the answers, and she
-    // stays there and looks at the people. The small window makes the words larger.
-    options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1280x720"],
-    steps: [
-      "speed 40",
-      "until coming:30 200",
-      "speed 1",
-      "view ground:-1,1 17 -50 26",
-      "until messenger:Greet 40",
-      "move messenger",
-      "click messenger",
-      // Else a ring around the store shows that the mouse is on it.
-      "move 700,660",
-      "expect part:AnswerWelcome",
-      "wait 5",
-    ],
-    video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
-    languages: ["en", "es"],
+    // The river and the woods end where nobody was yet.
+    options: ["--vision=explore", "--scene=town", "--citizens=60", "--play-for=300", "--time=16"],
+    steps: ["view ground:0,0 160 330 27", "wait 6"],
   },
   {
     ...picture,
     name: "wish",
     // The first wish of the town, just after its goals.
-    options: ["--scene=town", "--play-for=500", "--time=11"],
-    steps: ["click part:HintSkip", "until wishes:3 60", "click part:Wish0", "expect wish:1", "wait 2.5"],
+    options: ["--scene=town", "--citizens=60", "--play-for=420", "--time=16.5"],
+    steps: [
+      "click part:HintSkip",
+      "until wishes:3 60",
+      "click part:Wish0",
+      "expect wish:1",
+      "view ground:0,0 45 20 20",
+      "wait 8",
+    ],
     width: 1400,
     quality: 66,
     languages: ["en", "es"],
@@ -203,71 +262,43 @@ export const showcase: readonly Item[] = [
     name: "life",
     // One year, so the charts have a harvest and a winter.
     options: [...town.slice(0, 2), "--play-for=2500", "--time=16.5", "--look=-8,2,40,40,24"],
-    steps: ["wait 1", "key L", "click part:LifeFood", "click part:TimeYear", "wait 1"],
+    steps: ["wait 8", "key L", "click part:LifeFood", "click part:TimeYear", "wait 1"],
     width: 1400,
     languages: ["en", "es"],
   },
   {
     ...picture,
-    name: "flock",
-    // The second day, when the sheep eat on the free grass and the shepherd watches them.
-    options: [...town.slice(0, 2), "--play-for=715", "--time=16.8"],
-    steps: ["wait 1", "view flock 10 130 18", "wait 2"],
+    name: "knowledge",
+    // A young city that works, so the page has known pieces, half learned ones and a wish.
+    options: [
+      "--scene=hamlet",
+      "--citizens=30",
+      "--knows=Mortar,Millstones,Wedges",
+      "--play-for=600",
+      "--time=16.5",
+      "--size=1280x720",
+    ],
+    steps: [
+      "notices closed",
+      "wait 1",
+      "key K",
+      "wait 0.5",
+      "click part:PieceBricks",
+      "expect piece:Bricks",
+      "wait 0.5",
+      "click part:Wish",
+      "move 1100,400",
+      // The words about the music key go away.
+      "wait 5",
+      "expect study:Bricks",
+    ],
     width: 1400,
+    languages: ["en", "es"],
   },
-  {
-    ...picture,
-    name: "autumn",
-    options: [...town, "--time=17.6", "--season=0.62", "--look=-20,0,55,110,22"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "dawn",
-    // The mist is strong at sunrise.
-    options: ["--time=6.1", "--look=-10,-10,80,316,20"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "bakery",
-    options: ["--scene=town", "--citizens=100", "--play-for=200", "--time=16.5"],
-    steps: ["speed 4", "until doing:Bake 240", "speed 1", "view doing:Bake 17 20 46", "wait 1"],
-  },
-  {
-    ...picture,
-    name: "people",
-    options: [...town, "--time=9.5", "--look=-8,4,13,40,17"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "night",
-    options: [...town, "--time=21.8", "--look=0,0,50,20,32"],
-    steps: ["wait 3"],
-  },
-  {
-    ...picture,
-    name: "winter",
-    options: [...town, "--time=11", "--season=0.87", "--look=-10,-2,38,30,18"],
-    steps: ["wait 3"],
-  },
+  ...gather,
+  ...goods,
+  ...lives,
+  ...neighbors,
+  ...pets,
+  ...year,
 ];
-
-export interface Output {
-  readonly file: string;
-  readonly mostKilobytes: number;
-}
-
-/** The files of `site/media` that an entry makes. */
-export function outputs(item: Item): Output[] {
-  const { name, mostKilobytes } = item;
-  const names = item.languages?.map((language) => `${name}-${language}`) ?? [name];
-  return [
-    ...names.map((id) => ({ file: `${id}.webp`, mostKilobytes })),
-    ...names.flatMap((id) =>
-      item.video === undefined ? [] : [{ file: `${id}.mp4`, mostKilobytes: item.video.mostKilobytes }],
-    ),
-    ...(item.isShared === true ? [{ file: "share.jpg", mostKilobytes: 250 }] : []),
-  ];
-}

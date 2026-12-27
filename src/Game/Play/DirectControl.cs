@@ -27,6 +27,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private const float Rest = 0.45f;
     private const float SecondsToWork = 0.7f;
     private const float SecondsBetweenLooks = 0.1f;
+    private const float SecondsToFloat = 0.8f;
     private const float NearHead = 0.4f;
     private const float MostInHead = 0.3f;
     private const float NearWell = 4.5f;
@@ -44,6 +45,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private string _wanted = "";
     private Vector3 _feet;
     private float _tall = 1.7f;
+    private float _afloat;
     private float _rest;
     private bool _isLong;
     private float _sinceLook;
@@ -100,6 +102,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         _lead = new(play.Clock, play.Texts, person);
         play.SetMode(Mode.Leading);
+        BeginFight(person);
         _camera.IsFirstPerson = isFirstPerson;
         _house = 0;
         _camera.Enter();
@@ -136,6 +139,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (what == (int)NotificationApplicationFocusOut)
         {
             _hand.Release();
+            _wantsShield = false;
         }
         else if (what == (int)NotificationApplicationFocusIn && _lead is not null)
         {
@@ -159,7 +163,13 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 _camera.Look(pixels);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }:
-                Act();
+                if (!Strike())
+                {
+                    Act();
+                }
+                break;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right } shield:
+                Shield(shield.Pressed);
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
                 Choose(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
@@ -189,7 +199,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         var seconds = play.Clock.IsPaused ? 0 : (float)delta;
         _rest -= seconds;
-        var way = play.Clock.IsPaused ? Vector2.Zero : Way();
+        KeepFight(puppet, seconds);
+        var way = play.Clock.IsPaused || Stands ? Vector2.Zero : Wish();
         var rules = people.PlaceOf(new(puppet.Person));
         foreach (var act in puppet.Update(new(way.X, way.Y), seconds, new(rules.X, rules.Y)))
         {
@@ -197,7 +208,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
         people.Led = new(
             puppet.Person, new(puppet.Place.X, puppet.Place.Y), new(puppet.Speed.X, puppet.Speed.Y),
-            _camera.IsFirstPerson ? _camera.Turn + Mathf.Pi : null, _camera.IsAtEyes);
+            _camera.IsFirstPerson ? _camera.Turn + Mathf.Pi : null, _camera.IsAtEyes,
+            puppet.Wheels is { } wheels ? new(wheels.X / 1000f, wheels.Z / 1000f) : null);
+        StrokePet(seconds);
         _sinceLook += (float)delta;
         if (_sinceLook >= SecondsBetweenLooks)
         {
@@ -216,6 +229,8 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
                 if (figure.Id == puppet.Person)
                 {
                     (_feet, _tall) = (figure.Place, figure.Look.Height);
+                    // The camera behind the body stays high: so near the water, it would have no room to go back.
+                    _afloat = Mathf.MoveToward(_afloat, _camera.IsFirstPerson && figure.Move is (People.Move.Swim or People.Move.Tread) ? 1 : 0, (float)delta / SecondsToFloat);
                     LookAtTheWork(figure, (float)delta);
                     break;
                 }
@@ -232,9 +247,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (_lead is not null && !_camera.IsFirstPerson)
         {
             // Only the camera behind a body asks for the way.
-            _room.Look(BodyCamera.EyesOf(_feet, _tall), _house);
+            _room.Look(BodyCamera.EyesOf(_feet, _tall, _afloat), _house);
         }
-        _camera.Follow(_feet, _tall, _house != 0, _isLong, (float)delta);
+        _camera.Follow(_feet, _tall, _afloat, _house != 0, _isLong, (float)delta);
         people.Camera = (_camera.IsActive, _camera.IsActive && !_camera.IsAtEyes);
     }
 
@@ -245,6 +260,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         {
             return;
         }
+        LetPetGo();
         (_lead, people.Led, play.City.OnlyOpen) = (null, null, null);
         play.SetMode(Mode.Normal);
         play.Say(lead.End());
@@ -254,6 +270,10 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
 
     private bool Press(InputEventKey key)
     {
+        if (Keyboard.IsScreen(key))
+        {
+            return false;
+        }
         if (key.Keycode == Key.Escape)
         {
             Leave();
@@ -272,6 +292,10 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         if (action == KeyActions.Work)
         {
             Act();
+        }
+        else if (action == KeyActions.Dodge)
+        {
+            Dodge();
         }
         else if (action == KeyActions.ChangeView)
         {
@@ -299,8 +323,9 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
     private void See(Puppet puppet)
     {
         var front = _camera.Front;
-        Hand = _lead!.Work.Look(puppet.Exact, new(front.X, front.Y));
-        Progress = _lead.Work.Progress();
+        Hand = WithPet(_lead!.Work.Look(puppet.Exact, new(front.X, front.Y)), front);
+        // A blow is no work: the prompt of the fight stays.
+        Progress = _fight is { IsFighting: true } ? null : _stroked?.Share ?? _lead.Work.Progress();
 
         // To take a log is too short for a move of the camera.
         _isLong = Progress is not null && play.World.TryGet<Doing>(new(puppet.Person), out var doing) && doing.Until == 0;
@@ -327,6 +352,11 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         See(puppet);
         if (Pick >= 0)
         {
+            if (Hand.Choices[Pick].Pet is < 0 and var pet)
+            {
+                BeginStroke(pet);
+                return;
+            }
             var act = Hand.Choices[Pick].Act;
             var stand = people.StandFor(act, Place, _camera.IsFirstPerson);
             if (stand is { } place && play.World.TryGet<Position>(new(act.Target), out var at))
@@ -340,7 +370,7 @@ internal sealed partial class DirectControl(PlayState play, LandView land, Peopl
         }
     }
 
-    private Vector2 Way()
+    private Vector2 Wish()
     {
         var side = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkRight, KeyActions.WalkLeft) + Keyboard.Arrows.X, -1, 1);
         var ahead = Mathf.Clamp(Keyboard.Axis(KeyActions.WalkAhead, KeyActions.WalkBack) - Keyboard.Arrows.Y, -1, 1);

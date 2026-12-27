@@ -62,10 +62,10 @@ public sealed class FamilyTests
         var town = new SmallTown();
         var hut = town.Building(BuildingType.Hut, 20, 20);
         var person = town.Settler(21, 21);
-        town.World.Set(person, new Hands(Good.Bread, 4, Good.Tool));
+        town.World.Set(person, new Hands(Good.Bread, 4, Good.StoneAxe));
         Deaths.Die(town.World, person, DeathCause.OldAge);
         Assert.False(town.World.Has<Citizen>(person));
-        Assert.Equal((4, 1), (town.Total(Good.Bread), town.Total(Good.Tool)));
+        Assert.Equal((4, 1), (town.Total(Good.Bread), town.Total(Good.StoneAxe)));
         var door = town.World.Get<Building>(hut).Entrance;
         Assert.All(town.World.All<Pile>(), pile => Assert.Equal(door, Cell.Of(town.World.Get<Position>(pile.Entity))));
     }
@@ -178,7 +178,7 @@ public sealed class FamilyTests
     public void Very_unhappy_people_leave_on_foot_after_a_long_time_and_take_nothing_away()
     {
         var town = new SmallTown();
-        var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Tool, 3), (Good.Bread, 80));
+        var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3), (Good.Bread, 80));
         town.Building(BuildingType.Well, 38, 30);
         var (woman, man) = town.Couple(30, 36);
         foreach (var person in new[] { woman, man })
@@ -202,7 +202,7 @@ public sealed class FamilyTests
         Assert.Empty(town.World.All<Job>());
         town.Until(() => town.People() == 0, Day - 100);
         Assert.Equal(2, CityLog.Of(town.World).Left);
-        Assert.Equal(3, town.Total(Good.Tool));
+        Assert.Equal(3, town.Total(Good.StoneAxe));
         Assert.Equal(80, town.Total(Good.Bread));
         Assert.Equal(80, town.Stored(store, Good.Bread));
     }

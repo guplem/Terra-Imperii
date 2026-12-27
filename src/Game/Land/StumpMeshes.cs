@@ -23,11 +23,14 @@ internal static class StumpMeshes
         (0.42f, Fresh), (0.27f, Fresh), (0.23f, Year), (0.19f, Fresh), (0.10f, Heart), (0, Heart),
     ];
 
-    public static ArrayMesh Stump(TreeShape shape)
+    public static ArrayMesh Stump(TreeShape shape) => StumpShape(shape).Build();
+
+    /// <summary>The points and the faces of a stump. Its foot has as many sides as the cut, so it is the one of a near tree.</summary>
+    public static Sculpt StumpShape(TreeShape shape)
     {
         var sculpt = TreeMeshes.Shape(shape, 0).Below(Cut);
         Break(sculpt, shape, 1);
-        return sculpt.Build();
+        return sculpt;
     }
 
     /// <summary>The lower end of the trunk that falls.</summary>

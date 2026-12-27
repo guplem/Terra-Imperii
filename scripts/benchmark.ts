@@ -1,5 +1,6 @@
 // `bun run benchmark [options]`: takes the camera trip of the game, and prints its speed as JSON.
 // `bun run benchmark --movie=trip.mp4`: saves the trip as a video. It needs ffmpeg and measures nothing.
+// `bun run benchmark --measure=8 --view=768,768,900,0,60`: measures one view for 8 seconds in place of the trip.
 // The options go to the game, such as `--size=1920x1080`. No check and no merge needs the benchmark.
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,7 +43,10 @@ function run(words: string[]): string {
   return output;
 }
 
-if (movie === undefined) {
+if (words.some((word) => word.startsWith("--measure="))) {
+  const lines = run(["--", ...options]).split("\n");
+  console.log(lines.filter((line) => /^(MEASURE|MEMORY|CLEANING|START)/.test(line)).join("\n"));
+} else if (movie === undefined) {
   const output = run(["--", "--benchmark=1", ...options]);
   const result = benchmarkResult(output);
   if (result === null) {

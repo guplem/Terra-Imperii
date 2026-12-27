@@ -22,7 +22,7 @@ def build(m):
     _yard(m.body)
     with m.body.indoors():
         furniture.ground(m.body, [(x * 0.97, y * 0.97) for x, y in corners], 0.045, soft=0, rings=2)
-    _room(m.interior, m.flame)
+    _room(m.interior)
     m.marker("Door", 0, -D - 0.9, 0)
     m.work((0.0, -0.95, 0.05, 180), (-2.1, -D - 1.75, 0, 180))
     m.beds((-1.55, 0.45, 0.19), (1.55, 0.45, 0.19))
@@ -35,6 +35,8 @@ def build(m):
     m.marker("StockWood_2x1x4_posts", -3.3, -0.918, 0, 90)
     m.marker("StockBread_1x1x2_each12", -1.55, -1.15, 0.05)
     m.marker("StockGrain_1x1x1_each7", -0.8, 1.38, 0.05)
+    m.marker("StockBerries_1x1x1_each7", 0.62, 0.68, 0.05)
+    m.marker("StockGreens_1x1x1_each7", -0.55, 0.68, 0.05)
     _site(m.stages, corners)
 
 
@@ -142,8 +144,8 @@ def _yard(b):
         b.lathe(3.15, y, 0.93 + b.rng.uniform(0, 0.08), [(0.02, 0), (0.09, 0.12), (0.06, 0.36), (0.02, 0.44)], [c.LEAF[i % 4], c.STRAW[0]], sides=5)
 
 
-def _room(i, flame):
-    furniture.hearth(i, 0, 0.05, 0.05, 0.42, stones=8, flame=flame)
+def _room(i):
+    furniture.hearth(i, 0, 0.05, 0.05, 0.42, stones=8)
     for x in (-0.5, 0.5):
         i.rod((x, 0.05, 0), (x, 0.05, 1.1), 0.03, c.WOOD, sides=5)
     i.rod((-0.62, 0.05, 1.07), (0.62, 0.05, 1.07), 0.028, c.WOOD, sides=5)

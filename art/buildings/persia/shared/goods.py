@@ -142,12 +142,13 @@ def balance(part, x, y, z, high=0.8, turn=0.0):
 
 
 def flames(part, x, y, z, size):
-    for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for k, (h, w, shade) in enumerate(((1.7, 0.6, p.EMBER), (1.1, 0.45, p.YELLOW), (1.3, 0.42, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def oven(part, x, y, z, size=0.9, turn=0.0, flame=None):
+def oven(part, x, y, z, size=0.9, turn=0.0, burns=False):
     """A round clay oven, open at the top. The flat breads stick to its wall. The hole for the air is at -y."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -155,8 +156,8 @@ def oven(part, x, y, z, size=0.9, turn=0.0, flame=None):
         part.lathe(0, 0, 0.6 * s, [(0.32 * s, 0), (0.1 * s, 0.03)], p.EMBER, sides=9)
         part.box(0, -0.45 * s, 0, 0.38 * s, 0.2 * s, 0.32 * s, p.MUD_DARK, bevel=0.0)
         part.box(0, -0.51 * s, 0.02, 0.22 * s, 0.1 * s, 0.21 * s, p.SOOT, bevel=0.0)
-    if flame is not None:
-        flames(flame, x, y, z + 0.61 * s, 0.26 * s)
+    if burns:
+        flames(part, x, y, z + 0.61 * s, 0.26 * s)
 
 
 def dome_oven(part, x, y, z, size=1.3, turn=0.0, lit=True):
@@ -173,10 +174,10 @@ def dome_oven(part, x, y, z, size=1.3, turn=0.0, lit=True):
             part.box(0, -0.45 * s, 0.505, 0.3 * s, 0.08 * s, 0.09 * s, p.EMBER, bevel=0.0)
 
 
-def lamp(part, x, y, z, h=1.1, fire=None):
-    """A tall stand of bronze in steps, as on the reliefs of Persepolis. fire is the part of the flame."""
+def lamp(part, x, y, z, h=1.1):
+    """A tall stand of bronze in steps, as on the reliefs of Persepolis."""
     part.lathe(x, y, z, [(0.2, 0), (0.17, 0.06), (0.05, 0.12), (0.045, h * 0.55), (0.1, h * 0.6), (0.05, h * 0.65), (0.05, h - 0.16), (0.19, h)], p.BRONZE, sides=7, crease={2})
-    flames(fire or part, x, y, z + h - 0.005, 0.14)
+    part.light(x, y, z + h - 0.005)
 
 
 # --- furniture -----------------------------------------------------------------------------------------

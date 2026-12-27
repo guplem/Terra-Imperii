@@ -1,4 +1,5 @@
 using Terra.Sim.Core;
+using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -13,13 +14,17 @@ public sealed class LandTests
     [Fact]
     public void Another_seed_gives_another_land() => Assert.NotEqual(Lands.Of(1).ToString(), Lands.Of(2).ToString());
 
-    // Without the choices of the game, so a new choice does not change the number.
+    // Without the choices of the game and the lives of the first people, so a new choice does not change the number.
     [Fact]
     public void The_hash_has_a_fixed_value_on_every_system()
     {
         var world = Lands.World(1).Copy([]);
         world.Remove<GameChoices>(world.All<Land>()[0].Entity);
-        Assert.Equal(4727592953777491027UL, world.StateHash());
+        foreach (var (person, _) in world.All<Life>())
+        {
+            world.Remove<Life>(person);
+        }
+        Assert.Equal(17453852319234073794UL, world.StateHash());
     }
 
     [Fact]
@@ -47,7 +52,7 @@ public sealed class LandTests
             }
             var trees = world.All<Tree>().Count;
             var outcrops = world.All<StoneOutcrop>().Count;
-            var good = sea > 5000 && river > 500 && stone > 300 && highest > 20_000 && trees is > 3000 and < 10_000 && outcrops == 16;
+            var good = sea > 5000 && river > 500 && stone > 300 && highest > 20_000 && trees is > 3000 and < 10_000 && outcrops is > 30 and < 60;
             return good ? "" : $"seed {seed}: sea {sea}, river {river}, stone {stone}, top {highest}, trees {trees}, outcrops {outcrops}";
         });
         Assert.Empty(bad.Where(text => text.Length > 0));

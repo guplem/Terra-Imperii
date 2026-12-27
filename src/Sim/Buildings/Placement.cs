@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 
@@ -36,7 +37,7 @@ public static class Placement
         {
             return Crossings.Check(world, land, building) is not Refusal.None and var problem ? problem
                 : Others(world, building, instead, IsHidden, city) is not Refusal.None and var other ? other
-                : Things(world, building.Covers, asKnown ? city : null);
+                : Lying(world, building, asKnown ? city : null);
         }
         foreach (var cell in building.Cells())
         {
@@ -45,16 +46,13 @@ public static class Placement
             {
                 return ground;
             }
-            if (kind.OnStone && land.GroundAt(cell.Center.X, cell.Center.Z) != Terrain.Ground.Stone)
-            {
-                return Refusal.NeedsStone;
-            }
         }
-        var (low, high) = land.HeightRange(
-            building.Column * Land.CellSize,
-            building.Row * Land.CellSize,
-            building.Columns * Land.CellSize,
-            building.Rows * Land.CellSize);
+        var needs = LandGifts.Problem(world, land, building);
+        if (needs != Refusal.None)
+        {
+            return needs;
+        }
+        var (low, high) = HeightRange(land, building);
         if (high - low > kind.MostRise)
         {
             return Refusal.TooSteep;
@@ -68,8 +66,29 @@ public static class Placement
         {
             return others;
         }
-        var things = Things(world, building.Covers, asKnown ? city : null);
+        var things = Lying(world, building, asKnown ? city : null);
         return things != Refusal.None || kind.Open ? things : OpenGround.Check(world, land, building, instead, IsHidden);
+    }
+
+    /// <summary>The lowest and the highest ground below a building.</summary>
+    public static (int Low, int High) HeightRange(Land land, Building building)
+    {
+        if (building.Slant == null)
+        {
+            return land.HeightRange(building.Column * Land.CellSize, building.Row * Land.CellSize, building.Columns * Land.CellSize, building.Rows * Land.CellSize);
+        }
+        const int step = Land.CellSize / 2;
+        var (low, high, walls) = (int.MaxValue, int.MinValue, building.Walls);
+        for (var aside = -walls.HalfWide; aside <= walls.HalfWide; aside += step)
+        {
+            for (var ahead = -walls.HalfDeep; ahead <= walls.HalfDeep; ahead += step)
+            {
+                var at = walls.Out(aside, ahead);
+                var height = land.HeightAt(at.X, at.Z);
+                (low, high) = (Math.Min(low, height), Math.Max(high, height));
+            }
+        }
+        return (low, high);
     }
 
     /// <summary>The first problem of one cell with the land itself.</summary>
@@ -91,7 +110,7 @@ public static class Placement
         return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
     }
 
-    /// <summary>Goods on the ground stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
+    /// <summary>Goods on the ground and graves stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
     internal static Refusal Things(World world, Func<Cell, bool> covers, int? planner = null)
     {
         foreach (var (entity, _) in world.All<Pile>())
@@ -101,7 +120,28 @@ public static class Placement
                 return Refusal.GoodsInTheWay;
             }
         }
-        return Refusal.None;
+        return KnownGraves(world, planner).Any(covers) ? Refusal.GraveInTheWay : Refusal.None;
+    }
+
+    // The things under the building, and a grave where people go in.
+    private static Refusal Lying(World world, Building building, int? planner) =>
+        Things(world, building.Covers, planner) is not Refusal.None and var thing ? thing
+        : KnownGraves(world, planner).Any(Crossings.Mouths(building).Append(building.Entrance).Contains) ? Refusal.GraveInTheWay
+        : Refusal.None;
+
+    /// <summary>
+    /// The places of the graves. A plan has only those that the city sees. A dead person has no place before the graveyard
+    /// finds one.
+    /// </summary>
+    internal static IEnumerable<Cell> KnownGraves(World world, int? planner)
+    {
+        foreach (var (entity, _) in world.All<Grave>())
+        {
+            if (world.TryGet<Position>(entity, out var at) && !(planner is { } city && Sights.IsHidden(world, city, entity.Id)))
+            {
+                yield return Cell.Of(at);
+            }
+        }
     }
 
     /// <summary>The city that plans does not see these goods of others.</summary>
@@ -127,21 +167,29 @@ public static class Placement
     {
         // A road over a canal is a small bridge.
         if (Overlap(building, other) && !(Crossings.TakesRoad(building, other) && Ownership.Of(world, entity) == city)
-            && (building.Type, other.Type) is not ((BuildingType.Road, BuildingType.Canal) or (BuildingType.Canal, BuildingType.Road)))
+            && (building.Role, other.Role) is not ((Role.Road, Role.Canal) or (Role.Canal, Role.Road)))
         {
             return Refusal.SomethingInTheWay;
         }
         // Nobody wants to wade to a door.
-        if (building.Type == BuildingType.Canal && !other.Kind.Open && building.Covers(other.Entrance))
+        if (building.Role == Role.Canal && !other.Kind.Open && building.Covers(other.Entrance))
         {
             return Refusal.BlocksAnEntrance;
         }
-        if (other.Type == BuildingType.Canal && !building.Kind.Open && other.Covers(building.Entrance))
+        if (other.Role == Role.Canal && !building.Kind.Open && other.Covers(building.Entrance))
         {
             return Refusal.NoWayIn;
         }
         if (!other.Kind.Open && !building.Kind.Open)
         {
+            if (other.Slant != null && building.Holds(Doorway.Step(other)))
+            {
+                return Refusal.BlocksAnEntrance;
+            }
+            if (building.Slant != null && other.Holds(Doorway.Step(building)))
+            {
+                return Refusal.NoWayIn;
+            }
             if (building.Covers(other.Entrance))
             {
                 return Refusal.BlocksAnEntrance;
@@ -161,11 +209,11 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        if (other.Kind.Deck != null && (!building.Kind.Open || building.Type == BuildingType.Canal) && Crossings.Mouths(other).Any(building.Covers))
+        if (other.Kind.Deck != null && (!building.Kind.Open || building.Role == Role.Canal) && Crossings.Mouths(other).Any(building.Covers))
         {
             return Refusal.BlocksAnEntrance;
         }
-        if (building.Kind.Deck != null && (!other.Kind.Open || other.Type == BuildingType.Canal) && Crossings.Mouths(building).Any(other.Covers))
+        if (building.Kind.Deck != null && (!other.Kind.Open || other.Role == Role.Canal) && Crossings.Mouths(building).Any(other.Covers))
         {
             return Refusal.NoWayIn;
         }
@@ -173,6 +221,18 @@ public static class Placement
     }
 
     internal static bool Overlap(Building a, Building b) =>
-        a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
+        a.Slant != null || b.Slant != null ? OverlapAslant(a, b)
+        : a.Column < b.Column + b.Columns && b.Column < a.Column + a.Columns
         && a.Row < b.Row + b.Rows && b.Row < a.Row + a.Rows;
+
+    // Two houses can stand wall to wall at any angle. A road is as wide as its cells, so no wall may cut one of them.
+    private static bool OverlapAslant(Building a, Building b)
+    {
+        var (one, other) = (a.Bounds, b.Bounds);
+        if (one.Column >= other.Column + other.Columns || other.Column >= one.Column + one.Columns || one.Row >= other.Row + other.Rows || other.Row >= one.Row + one.Rows)
+        {
+            return false;
+        }
+        return a.Kind.Open || b.Kind.Open ? a.Cells().Any(b.Covers) : a.Walls.Overlaps(b.Walls);
+    }
 }

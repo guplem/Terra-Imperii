@@ -54,6 +54,15 @@ internal sealed partial class FlowField
         return this;
     }
 
+    /// <summary>One more goal. The cost is then the one to the nearest goal. Such a field knows no later change of the map.</summary>
+    public void Add(int goal)
+    {
+        if (_map.Cost(goal, Before) > 0)
+        {
+            Offer(goal, 0);
+        }
+    }
+
     /// <summary>Becomes the same as another field.</summary>
     public FlowField Copy(FlowField other)
     {

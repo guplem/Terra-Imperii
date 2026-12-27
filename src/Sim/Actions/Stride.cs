@@ -1,9 +1,12 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Paths;
+using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Actions;
 
@@ -11,7 +14,7 @@ namespace Terra.Sim.Actions;
 /// The steps of a body that the player leads by hand: straight to a place, with no search for a way. Walls, deep water
 /// and steep ground stop it. The screen uses the same methods, so that the body obeys before the rules answer.
 /// </summary>
-public static class Stride
+public static partial class Stride
 {
     /// <summary>The body stays this far from a wall, in millimetres.</summary>
     public const int Girth = 250;
@@ -28,26 +31,41 @@ public static class Stride
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
-        var cost = ways.Cost(world, Cell.Of(at)) is var known and > 0 ? known : CostMap.Flat;
-        var pace = Body.Pace(world.Get<Citizen>(person), world.Get<Hands>(person), world.Now);
-        return pace * CostMap.Flat / Math.Max(CostMap.Flat / 2, cost);
+        return Carriers.Pace(world, person, Math.Max(CostMap.Flat / 2, SwimRules.CostAt(world, ways, person, Cell.Of(at))));
     }
 
     /// <summary>
-    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays.
+    /// The place after a short step, shorter than a cell. At a wall, the part of the step along the wall stays. An enemy
+    /// keeps some room.
     /// </summary>
-    public static Position Slide(World world, Ways ways, Position from, Position to) => Slide(world, ways, from, to, true);
+    /// <param name="world">The world.</param>
+    /// <param name="ways">The ways of this body.</param>
+    /// <param name="person">The body. An enemy keeps some room.</param>
+    /// <param name="from">The place of the body.</param>
+    /// <param name="to">The end of the step.</param>
+    /// <param name="goal">Where the body goes after the step. It can be far away. Null is the end of the step.</param>
+    /// <param name="swims">Deep water does not stop this body: see <see cref="SwimRules.Check"/>.</param>
+    public static Position Slide(World world, Ways ways, Entity person, Position from, Position to, Position? goal = null, bool swims = false) => Slide(world, ways, person, from, to, true, swims, goal);
 
-    // The search for the trees is slow, and nobody else who walks goes around a trunk.
-    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees)
+    // The search for the trees is slow, and nobody else who walks goes around a trunk. A soldier who fights stays dry.
+    internal static Position Slide(World world, Ways ways, Entity person, Position from, Position to, bool seesTrees, bool swims, Position? goal = null)
+    {
+        var place = Slide(world, ways, from, to, seesTrees, swims, goal);
+        var free = Elbows.Around(world, person, from, place);
+        return free == place || IsFree(world, ways, from, free, swims) ? free : from;
+    }
+
+    /// <summary>The same for a thing with no enemy, such as the wheels of a cart.</summary>
+    internal static Position Slide(World world, Ways ways, Position from, Position to, bool seesTrees, bool swims, Position? goal = null)
     {
         var land = Placement(world);
-        to = BeforeRock(world, from, to);
+        to = BeforeWalls(world, ways, from, BeforeRock(world, from, to));
         var x = Math.Clamp(to.X, Girth, (land.Columns * Land.CellSize) - Girth - 1);
         var z = Math.Clamp(to.Z, Girth, (land.Rows * Land.CellSize) - Girth - 1);
-        var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z)));
-        var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at))));
-        return seesTrees ? AroundTrees(world, ways, from, place) : place;
+        var side = Along(from.X, x, at => IsFree(world, ways, from, new(at, from.Z), swims));
+        var place = new Position(side, Along(from.Z, z, at => IsFree(world, ways, new(side, from.Z), new(side, at), swims)));
+        place = OffWalls(world, ways, from, place, swims);
+        return seesTrees ? AroundTrees(world, ways, from, place, goal ?? to, swims) : place;
     }
 
     // The body slides along the rock. Someone who already stands in it, such as a worker, can only go out.
@@ -55,9 +73,16 @@ public static class Stride
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Type != BuildingType.Quarry || !building.Covers(Cell.Of(from)) || IsOnlyPlanned(world, entity))
+            if (building.Role != Role.Stone || !building.Holds(from) || IsOnlyPlanned(world, entity))
             {
                 continue;
+            }
+            if (building.Slant != null)
+            {
+                var walls = building.Walls;
+                var ((_, before), (aside, ahead)) = (walls.Into(from), walls.Into(to));
+                var least = Math.Min(before, Rock - walls.HalfDeep);
+                return ahead >= least ? to : walls.Out(aside, least);
             }
             var (left, top) = (building.Column * Land.CellSize, building.Row * Land.CellSize);
             var (right, bottom) = (left + (building.Columns * Land.CellSize), top + (building.Rows * Land.CellSize));
@@ -75,30 +100,72 @@ public static class Stride
     // The rock shows with the first work.
     private static bool IsOnlyPlanned(World world, Entity building) => world.Has<Site>(building) && Construction.Progress(world, building) <= 0;
 
-    // The body slides around a trunk. Someone who already stands in one can only go out.
-    private static Position AroundTrees(World world, Ways ways, Position from, Position to)
+    // The body goes around a trunk. Someone who already stands in one can only go out.
+    private static Position AroundTrees(World world, Ways ways, Position from, Position to, Position goal, bool swims)
     {
         foreach (var (entity, size) in Trunks(world))
         {
             var trunk = world.Get<Position>(entity);
-            long dx = to.X - trunk.X;
-            long dz = to.Z - trunk.Z;
             var wide = Trunk * size / 1000;
-            if (Math.Abs(dx) >= wide || Math.Abs(dz) >= wide)
+            if (Math.Abs(to.X - trunk.X) >= wide || Math.Abs(to.Z - trunk.Z) >= wide)
             {
                 continue;
             }
-            long oldX = from.X - trunk.X;
-            long oldZ = from.Z - trunk.Z;
-            var least = Math.Min(wide, WholeMath.Root((oldX * oldX) + (oldZ * oldZ)));
-            var apart = WholeMath.Root((dx * dx) + (dz * dz));
-            if (apart < least)
+            var least = Math.Min(wide, Apart(from, trunk));
+            if (Apart(to, trunk) < least)
             {
-                var round = apart == 0 ? from : new Position(trunk.X + (int)(dx * least / apart), trunk.Z + (int)(dz * least / apart));
-                return IsFree(world, ways, from, round) ? round : from;
+                // Who wants to stand in the trunk comes as near as possible. Everybody else goes around it, if no wall is there.
+                var next = Apart(goal, trunk) < wide ? to : Beside(trunk, from, goal, Apart(from, to));
+                var round = OnRing(trunk, next, least);
+                return round is not null && IsFree(world, ways, from, round, swims) && BeforeWalls(world, ways, from, round) == round ? round : from;
             }
         }
         return to;
+    }
+
+    // A step at a right angle to the trunk. The far goal says to which side, because a short step has no exact direction.
+    private static Position Beside(Position trunk, Position from, Position goal, long step)
+    {
+        long x = from.X - trunk.X;
+        long z = from.Z - trunk.Z;
+        step = ((goal.Z - trunk.Z) * x) - ((goal.X - trunk.X) * z) < 0 ? -step : step;
+        var far = Math.Max(1, Apart(from, trunk));
+        return new(from.X - Whole(z * step, far), from.Z + Whole(x * step, far));
+    }
+
+    // The place at this distance from the trunk, on the line to another place. It is never nearer, or the next step would
+    // begin in the trunk. In the middle of the trunk, there is no such line.
+    private static Position? OnRing(Position trunk, Position at, long far)
+    {
+        long x = at.X - trunk.X;
+        long z = at.Z - trunk.Z;
+        var apart = Apart(at, trunk);
+        return apart == 0 ? null : new(trunk.X + Outward(x * far, apart), trunk.Z + Outward(z * far, apart));
+    }
+
+    // The steps of a fast screen have only some millimetres. Without the nearest number, the body would stand still.
+    private static int Whole(long value, long by) => (int)((value + (Math.Sign(value) * by / 2)) / by);
+
+    private static int Outward(long value, long by) => (int)((value + (Math.Sign(value) * (by - 1))) / by);
+
+    private static long Apart(Position a, Position b)
+    {
+        long x = a.X - b.X;
+        long z = a.Z - b.Z;
+        return WholeMath.Root((x * x) + (z * z));
+    }
+
+    /// <summary>A body can stand here and touches no wall.</summary>
+    public static bool HasRoom(World world, Ways ways, Position at)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            if (!ways.HasGround(world, Cell.Of(new(at.X + (i % 2 == 0 ? -Girth : Girth), at.Z + (i < 2 ? -Girth : Girth)))))
+            {
+                return false;
+            }
+        }
+        return HasRoomAtWalls(world, ways, at);
     }
 
     private static IEnumerable<(Entity Entity, int Size)> Trunks(World world) =>
@@ -114,7 +181,7 @@ public static class Stride
         long dz = to.Z - from.Z;
         var length = WholeMath.Root((dx * dx) + (dz * dz));
         var next = length <= pace ? to : new(from.X + (int)(dx * pace / length), from.Z + (int)(dz * pace / length));
-        var place = Slide(world, ways, from, next, seesTrees);
+        var place = Slide(world, ways, person, from, next, seesTrees, seesTrees && SwimRules.Check(world, person) == Refusal.None, to);
         world.Set(person, place);
         return place != to && place != from;
     }
@@ -137,10 +204,10 @@ public static class Stride
 
     // The middle of the body and its four corners. A corner that is already behind a wall does not count: a person can
     // stand very near to one when the player takes the body.
-    private static bool IsFree(World world, Ways ways, Position from, Position to)
+    private static bool IsFree(World world, Ways ways, Position from, Position to, bool swims)
     {
         var cell = Cell.Of(to);
-        if (!ways.IsOpen(world, Cell.Of(from), cell))
+        if (!ways.IsOpenToWalls(world, Cell.Of(from), cell, swims))
         {
             return false;
         }
@@ -148,7 +215,7 @@ public static class Stride
         {
             var (x, z) = (i % 2 == 0 ? -Girth : Girth, i < 2 ? -Girth : Girth);
             var corner = Cell.Of(new(to.X + x, to.Z + z));
-            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpen(world, cell, corner))
+            if (corner != Cell.Of(new(from.X + x, from.Z + z)) && !ways.IsOpenToWalls(world, cell, corner, swims))
             {
                 return false;
             }

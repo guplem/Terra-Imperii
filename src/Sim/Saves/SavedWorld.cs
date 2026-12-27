@@ -78,6 +78,21 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
+    /// <summary>A new list with a type of its own, such as a list of peoples, for a field that a step adds.</summary>
+    public SavedThing MakeList(string type, string field, object?[] items)
+    {
+        var kind = Kinds.FirstOrDefault(kind => kind.Name == type);
+        if (kind is null)
+        {
+            kind = new(type, false) { Fields = { field } };
+            Kinds.Add(kind);
+            Things[kind] = [];
+        }
+        var made = new SavedThing(kind) { Values = { items } };
+        Things[kind].Add(made);
+        return made;
+    }
+
     /// <summary>Takes a field away. Else its old value comes back when the record gets a field of this name again.</summary>
     public void DropField(string kind, string field)
     {
@@ -130,10 +145,10 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
         }
     }
 
-    /// <summary>Takes a component away from each entity.</summary>
+    /// <summary>Takes a component away from each entity, or forgets an enum that only a dropped record used.</summary>
     public void Drop(string kind)
     {
-        foreach (var known in Of(kind, false))
+        foreach (var known in Of(kind, null))
         {
             Stores.RemoveAll(store => store.Things[0].Kind == known);
             Kinds.Remove(known);

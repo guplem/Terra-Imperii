@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Interface;
 
 namespace Terra.Game.Shell;
 
@@ -12,7 +13,11 @@ public sealed partial class Capture(string file) : Node
 {
     // The shadows and the light need some frames to settle.
     private const int FramesToWait = 12;
+
+    // The card sends the last photo of the buttons some frames after the studio is ready.
+    private const int FramesAfterPhotos = 6;
     private readonly double _after = double.Parse(Arguments.Value("after") ?? "0", CultureInfo.InvariantCulture);
+    private IconStudio? _studio;
     private int _frames;
     private double _passed;
 
@@ -25,6 +30,7 @@ public sealed partial class Capture(string file) : Node
     {
         // Every capture has the same size, on each screen.
         SetSize();
+        _studio = GetTree().Root.FindChildren("*", owned: false).OfType<IconStudio>().FirstOrDefault();
     }
 
     /// <summary>The size of a picture or a test. A borderless window can be as large as the screen.</summary>
@@ -40,6 +46,10 @@ public sealed partial class Capture(string file) : Node
     public override void _Process(double delta)
     {
         _passed += delta;
+        if (_studio is { IsBusy: true })
+        {
+            _frames = Math.Min(_frames, FramesToWait - FramesAfterPhotos);
+        }
         if (++_frames < FramesToWait || _passed < _after)
         {
             return;

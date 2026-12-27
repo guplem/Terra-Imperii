@@ -5,11 +5,31 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the player does with the other city.</summary>
+/// <summary>What the player does with the other cities.</summary>
 internal sealed partial class PlayState
 {
-    /// <summary>The other city of the map, or null.</summary>
-    public int? Neighbor { get; } = RelationWords.Neighbor(world);
+    private readonly Dictionary<int, DealDraft> _drafts = [];
+    private int _chosen;
+    private IReadOnlyList<int> _known = [];
+    private (SimWorld? Of, long Tick) _knownAt;
+
+    /// <summary>The other cities that we know: see <see cref="NeighborNews.Known"/>.</summary>
+    /// <remarks>The screen asks many times in each picture, and only a tick can change the answer.</remarks>
+    public IReadOnlyList<int> Neighbors
+    {
+        get
+        {
+            var now = (Whole, Whole.Now);
+            if (_knownAt != now)
+            {
+                (_knownAt, _known) = (now, NeighborNews.Known(Whole));
+            }
+            return _known;
+        }
+    }
+
+    /// <summary>The neighbor of the page: the last one that the player opened, or the first one. It is null for a city that is alone.</summary>
+    public int? Neighbor => Neighbors is { Count: > 0 } known ? known.Contains(_chosen) ? _chosen : known[0] : null;
 
     /// <summary>
     /// Also what our people do not see. Only the words about the relation read it. The name, the place and the age of our news
@@ -24,18 +44,60 @@ internal sealed partial class PlayState
         set
         {
             field = value;
+            IsDealsOpen = false;
 
-            // Both pages have the same place on the screen.
+            // All pages have the same place on the screen.
             IsLifeOpen &= !value;
+            IsKnowledgeOpen &= !value;
         }
     }
 
-    public void ToggleRelation() => IsRelationOpen = !IsRelationOpen && Neighbor is not null;
+    /// <summary>The page of the deals takes the place of the page about the neighbor.</summary>
+    public bool IsDealsOpen { get; private set; }
 
-    /// <summary>Goes to the messenger who waits. The panel of the selection shows the words and the answers.</summary>
-    public void Talk()
+    /// <summary>The deal that the player puts together with the neighbor of the page. It stays when the page closes, and each neighbor has its own.</summary>
+    public DealDraft Draft
     {
-        if (MessengerWords.Waiting(world) is { } person)
+        get
+        {
+            var city = Neighbor ?? 0;
+            if (!_drafts.TryGetValue(city, out var draft))
+            {
+                _drafts[city] = draft = new(city);
+            }
+            return draft;
+        }
+    }
+
+    public void OpenDeals() => IsDealsOpen = IsRelationOpen;
+
+    public void CloseDeals() => IsDealsOpen = false;
+
+    /// <summary>The key closes the page, or opens the one that matters most now: see <see cref="NeighborNews.ToOpen"/>.</summary>
+    public void ToggleRelation()
+    {
+        var city = IsRelationOpen ? null : NeighborNews.ToOpen(Whole, _chosen);
+        (_chosen, IsRelationOpen) = (city ?? _chosen, city is not null);
+    }
+
+    /// <summary>Opens the page about this neighbor.</summary>
+    public void OpenRelation(int city) => (_chosen, IsRelationOpen) = (city, true);
+
+    /// <summary>The flag of a neighbor opens its page, and closes it when it is there already.</summary>
+    public void ToggleRelation(int city)
+    {
+        if (IsRelationOpen && Neighbor == city)
+        {
+            IsRelationOpen = false;
+            return;
+        }
+        OpenRelation(city);
+    }
+
+    /// <summary>Goes to the messenger of this neighbor who waits. The panel of the selection shows the words and the answers.</summary>
+    public void Talk(int city)
+    {
+        if (MessengerWords.Waiting(world, city) is { } person)
         {
             IsRelationOpen = false;
             Selection.Set([person]);
@@ -51,10 +113,10 @@ internal sealed partial class PlayState
         Selection.Click(0, false);
     }
 
-    /// <summary>Moves the camera to the other city, where we last saw it.</summary>
-    public void VisitNeighbor()
+    /// <summary>Moves the camera to another city, where we last saw it.</summary>
+    public void Visit(int city)
     {
-        if (Neighbor is { } city && NeighborNews.Place(Whole, city) is { } place)
+        if (NeighborNews.Place(Whole, city) is { } place)
         {
             LookAt(place);
         }

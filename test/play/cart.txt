@@ -1,0 +1,34 @@
+# The player takes the cart of the first store by hand, puts goods of the store on it, pulls it away and lets it go. The
+# pause keeps the hands of the person empty. The simple picture is enough here, and it is fast without a graphics card.
+# options: --quality=low
+key Space
+wheel -4
+wait 1
+click free-hands
+key T
+expect leading
+wait 1.2
+walk cart 0.9
+aim wheels
+choose TakePoles
+key E
+until pulls 5
+walk door:Shelter 1
+choose Take:Stone
+key E
+until on-cart:Stone 5
+walk ground:0,6 1.2
+expect pulls
+choose LetGo
+key E
+until cart-led:0 5
+expect on-cart:Stone
+key Esc
+expect leading:0
+expect selected:1
+
+# The city does not forget a full cart: the next free person brings it in, and the cart goes home.
+key Space
+speed 8
+until on-cart:Stone:0 120
+until cart-led:0 120

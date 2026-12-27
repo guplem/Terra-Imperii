@@ -98,7 +98,7 @@ public sealed class Selection
     public bool SaveGroup(World world, int number)
     {
         // A group is for orders, and a neighbor takes none. So a look at a neighbor never takes a group away.
-        int[] ours = [.. _items.Where(id => !world.IsForeign(id))];
+        int[] ours = [.. _items.Where(id => id > 0 && !world.IsForeign(id))];
         if (ours.Length == 0 && _items.Count > 0)
         {
             return false;

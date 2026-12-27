@@ -31,7 +31,7 @@ def build(m):
         _court(b)
     _street(b)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", 0, Y0 - 1.5, 0)
     m.work((-5.0, -2.75, F, -90), (0, -2.35, F, 180), (0.0, 5.35, F, 0), (5.5, -6.2, F, 0), (3.35, 1.0, F, -90))
     m.beds((5.95, -2.75, F + 0.43, -90), (5.95, 1.9, F + 0.43, -90), (-5.95, 7.35, F + 0.43, 90))
@@ -138,9 +138,9 @@ def _roof(r):
         r.lump(-5.9 + (k % 5) * 0.3, -6.2 + (k // 5) * 0.32, TOP, (0.24, 0.2, 0.09), p.FIG, sides=5, small=True)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     # Left: the kitchen, and the red bath.
-    goods.tannur(i, -6.1, -2.75, F, 0.95, turn=90, flame=flame)
+    goods.tannur(i, -6.1, -2.75, F, 0.95, turn=90, burns=True)
     goods.table(i, -5.6, -4.3, F, 1.3, 0.65)
     for k in range(3):
         goods.loaf(i, -5.9 + k * 0.32, -4.3, F + 0.72, 0.28)
@@ -168,7 +168,7 @@ def _rooms(i, flame):
     goods.bowl(i, -0.2, 6.55, F + 0.46, 0.32, fill=p.FRUIT[0])
     goods.pot(i, 0.25, 6.6, F + 0.46, 0.3, color=p.GLASS[0])
     for x in (-2.6, 2.6):
-        goods.burner(i, x, 4.85, F, 1.15, fire=flame)
+        goods.burner(i, x, 4.85, F, 1.15)
     # The store, and the two rooms at the street: the office of the trader, and the guard.
     goods.rack(i, 5.3, 7.9, F, count=5, size=0.95)
     goods.basket(i, 3.6, 7.7, F, 0.6, fill=[p.GRAIN])

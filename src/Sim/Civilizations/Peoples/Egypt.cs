@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Civilizations.Peoples;
 
@@ -31,9 +32,13 @@ internal static class Egypt
             BuildingType.Sheepfold,
             BuildingType.Weaver,
             BuildingType.Footbridge,
+            BuildingType.ToolBench,
+            BuildingType.Stable,
         },
 
+        // The handbook knows donkeys and no cart for goods, so donkeys carry the heavy goods.
         // The Egyptian names, such as Waset for Thebes.
         ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"],
-        EgyptianBook.Rows);
+        EgyptianBook.Rows,
+        CarrierType.Donkey);
 }

@@ -27,7 +27,7 @@ def mirror(rings, side):
 
 def add_arms(skin, wide=1.0, start=SHOULDER + 0.055, bracelet=None):
     rows = [
-        (start, 0.050 if skin.level == 0 else 0.042, 0.052 if skin.level == 0 else 0.043, 3),
+        (start, 0.046 if skin.level == 0 else 0.042, 0.047 if skin.level == 0 else 0.043, 3),
         ((start + ELBOW) / 2 + 0.02, 0.045, 0.047, 0),
         (ELBOW - 0.035, 0.040, 0.041, 1),
         (ELBOW, 0.038, 0.039, 3 if skin.level != 3 else -1),

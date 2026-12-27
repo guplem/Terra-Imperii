@@ -69,8 +69,8 @@ def _outside(b):
 
 def _kitchen(i):
     # The maize boils with lime in the first pot. The tamales steam in the second one.
-    goods.hearth(i, i, 0.75, CY + 0.1, F, fill=p.MAIZE[1], size=0.6)
-    goods.hearth(i, i, 1.95, CY + 0.35, F, fill=p.HUSK[0], size=0.54)
+    goods.hearth(i, 0.75, CY + 0.1, F, fill=p.MAIZE[1], size=0.6)
+    goods.hearth(i, 1.95, CY + 0.35, F, fill=p.HUSK[0], size=0.54)
     goods.bowl(i, 0.05, CY + 0.32, F, 0.36, color=p.CLAY[1], fill=p.BURNED[0])
     # Two people grind side by side, and the dough waits in a bowl.
     goods.metate(i, -1.35, CY + 0.0, F)

@@ -69,20 +69,24 @@ internal sealed partial class TogetherMenu : MenuLayer
         if (guest.TakeCity() is { } city)
         {
             _isOpening = true;
-            Leave(() =>
-            {
-                try
+            Leave(
+                () =>
                 {
-                    return Together.Open(guest, city);
-                }
-                catch (SaveException error)
+                    try
+                    {
+                        return Together.Open(guest, city);
+                    }
+                    catch (SaveException error)
+                    {
+                        GD.PushWarning($"The city of the host did not open: {error}");
+                        throw new MenuException(Texts["together.end.Damaged"]);
+                    }
+                },
+                failed: () =>
                 {
-                    GD.PushWarning($"The city of the host did not open: {error}");
                     Stop();
                     Go(ShowFirst);
-                    throw new MenuException(Texts["together.end.Damaged"]);
-                }
-            });
+                });
         }
     }
 

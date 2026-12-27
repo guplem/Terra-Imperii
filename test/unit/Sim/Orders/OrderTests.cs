@@ -14,7 +14,7 @@ public sealed class OrderTests
     private static SmallTown Village()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.Tool, 8));
+        town.Building(BuildingType.Store, 28, 28, 0, (Good.Wood, 40), (Good.Stone, 20), (Good.StoneAxe, 8), (Good.StonePick, 8), (Good.StoneFieldTools, 8));
         town.Farm(20, 34, 20);
         for (var i = 0; i < 20; i++)
         {

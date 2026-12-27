@@ -106,7 +106,7 @@ public sealed class StockPlaceTests
             ["StockWood_2x1x4_posts"] = new(quarter, new(2, 0, 6)),
             ["StockBread_1x1x2"] = new(Basis.Identity, new(2, 0.1f, 6)),
         }, fit), new(-5, -5, 10, 10), Civilization.Rome);
-        var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.Tool, false));
+        var (wood, bread, tool) = (stock.Of(Good.Wood, false), stock.Of(Good.Bread, false), stock.Of(Good.StoneAxe, false));
         Assert.True(wood.Place.IsEqualApprox(new(quarter, new(2, 0, 3))), "The place moves with the model, but a log keeps its size.");
         Assert.Equal((true, false), (wood.OnGround, bread.OnGround));
 
@@ -159,7 +159,7 @@ public sealed class StockPlaceTests
             var place = stack * unit.Place;
 
             // A basket and a jar are round, so a box goes a little into them.
-            var body = (good switch { Good.Bread => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
+            var body = (good switch { Good.Bread or Good.Stone or Good.Clay or Good.Berries or Good.Greens or Good.Meat => new(0.5f, 0.43f, 0.5f), Good.Water => new(0.29f, 0.6f, 0.29f), _ => StackTests.Body(good) }) * unit.Place.Basis.Scale;
             var foot = good == Good.Wood ? stack * (unit.Place * new Vector3(0, GoodMeshes.LogRadius, 0)) - new Vector3(0, body.Y / 2, 0) : place.Origin;
 
             // A log turns around its own axis, but its box does not.
@@ -182,7 +182,7 @@ public sealed class StockPlaceTests
     internal static (Glb Model, Transform3D Fit, Rect2 Ground, StockPlaces Stock) Read(BuildingType type, Civilization builders)
     {
         var model = new Glb(ModelNames.Of(type, builders));
-        var body = model.Box("Body");
+        var body = model.Whole;
         var fit = BuildingModel.Fitted(type, builders, body, model.Box("Roof"), model.Markers);
         var box = fit * body;
         var ground = new Rect2(box.Position.X, box.Position.Z, box.Size.X, box.Size.Z);
@@ -199,14 +199,23 @@ public sealed class StockPlaceTests
         {
             world.Set(entity, new Site(0));
         }
-        else if (HomeKinds.Of(type) is { } home)
+        else if (BuildingKinds.Of(type, Civilization.Rome).Home is { } home)
         {
             world.Set(entity, new Household(home.Beds, true, 0, false, false));
+        }
+        if (type == BuildingType.Market && !isSite)
+        {
+            var stock = Read(type, builders).Stock;
+            foreach (var good in StockPlaces.OnStalls)
+            {
+                Assert.True(stock.Has(good), $"The market has no place for {good}.");
+                yield return (good, stock.Of(good, false).Most(GoodLooks.Of(good, builders)));
+            }
         }
         foreach (var good in GoodKinds.All)
         {
             // A home takes wood only from autumn on.
-            var most = good == Good.Wood && HomeKinds.Of(type) is not null && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
+            var most = good == Good.Wood && BuildingKinds.RoleOf(type) == Role.Home && !isSite ? Pantry.WinterLogs : Storage.Limit(world, entity, good);
             if (most > 0)
             {
                 yield return (good, most);

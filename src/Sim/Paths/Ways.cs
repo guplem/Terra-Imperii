@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Paths;
@@ -9,7 +10,8 @@ namespace Terra.Sim.Paths;
 /// Finds the way for everybody. It is a cache: each answer depends only on the land and the buildings, so it is not
 /// part of the state. The systems of one world share one.
 /// </summary>
-public sealed class Ways
+/// <param name="travel">What goes there. Each kind of travel has its own map of the costs.</param>
+public sealed partial class Ways(Travel travel = Travel.Feet)
 {
     // A fixed number of fields is a trap: with more goals than that, each walker throws away the field of another one.
     private const int KeepTicks = 300;
@@ -34,15 +36,20 @@ public sealed class Ways
     // Dropped fields and their pages, for the next goals.
     private readonly Stack<FlowField> _spare = new();
     private readonly Stack<int[]> _pages = new();
+    private FlowField? _around;
     private World? _world;
     private CostMap _map = null!;
     private Blocks _blocks = null!;
-    private (long, long, long, long, long) _seen;
+    private (long, long, long, long, long, long) _seen;
     private long _cleanedAt;
+    private readonly Ways?[] _others = new Ways?[Enum.GetValues<Travel>().Length];
 
     // The changes of the map since the start of this cache. A field remembers how many of them it knows.
     private readonly List<(long Tick, List<OldCost> Cells)> _changes = [];
     private int _told;
+
+    /// <summary>The ways for another kind of travel. A world with no cart never pays for the map of the wheels.</summary>
+    public Ways For(Travel other) => other == travel ? this : _others[(int)other] ??= new(other);
 
     /// <summary>The cost of a cell. Flat grass costs 10, and a cost of 20 makes a walker twice as slow.</summary>
     public int Cost(World world, Cell cell)
@@ -51,13 +58,25 @@ public sealed class Ways
         return _map[_map.Index(cell)];
     }
 
+    /// <summary>The same for the speed of somebody who is there.</summary>
+    public int Ease(World world, Cell cell)
+    {
+        Refresh(world);
+        return _map.Ease(_map.Index(cell));
+    }
+
     /// <summary>
     /// A body can go from one cell to a cell beside it. The only way into a building and out of it is the door.
     /// </summary>
-    public bool IsOpen(World world, Cell from, Cell to)
+    /// <param name="world">The world.</param>
+    /// <param name="from">The cell of the body.</param>
+    /// <param name="to">The cell beside it.</param>
+    /// <param name="swims">Deep water near a bank is open for this body.</param>
+    public bool IsOpen(World world, Cell from, Cell to, bool swims = false)
     {
         Refresh(world);
-        return from == to || _map.LetsThrough(_map.Index(from), _map.Index(to));
+        var (here, there) = (_map.Index(from), _map.Index(to));
+        return from == to || (IsInWater(world, from, to, swims) ?? _map.LetsThrough(here, there));
     }
 
     /// <summary>The step goes along a bridge, or onto it.</summary>
@@ -71,7 +90,7 @@ public sealed class Ways
     {
         Refresh(world);
         var region = _blocks.Region(_map.Outside(_map.Index(from)));
-        return region != 0 && region == _blocks.Region(_map.Index(goal));
+        return region != 0 ? region == _blocks.Region(_map.Index(goal)) : IsDeep(world, from) && CanReachFromWater(world, from, goal);
     }
 
     /// <summary>
@@ -82,6 +101,10 @@ public sealed class Ways
         if (!CanReach(world, from, goal))
         {
             return FlowField.NoWay;
+        }
+        if (IsDeep(world, from))
+        {
+            return DistanceFromWater(world, from, goal);
         }
         var start = _map.Outside(_map.Index(from));
         var cost = Known(world, goal).Cost(start, Far);
@@ -97,13 +120,47 @@ public sealed class Ways
     }
 
     /// <summary>
-    /// The next cell on the best way. It is <paramref name="from"/> at the goal. Inside a building, it is the way out.
+    /// Says of a cell if one of these places is so near, with one search for all of them. Ask it only in the same tick, and
+    /// before the next call.
+    /// </summary>
+    internal Func<Cell, bool> Around(World world, IEnumerable<Cell> places, int most)
+    {
+        Refresh(world);
+        FlowField? field = null;
+        foreach (var place in places.Select(_map.Index))
+        {
+            if (field == null)
+            {
+                field = (_around ??= New()).Start(place, Now);
+            }
+            else
+            {
+                field.Add(place);
+            }
+        }
+        return cell => field?.Cost(_map.Index(cell), most) is not (null or FlowField.NoWay);
+    }
+
+    /// <summary>
+    /// The cost of the way from a cell to this place, or null when it is more than <paramref name="most"/>. Ask it only in the
+    /// same tick, and before the next call of this or of <see cref="Around"/>.
+    /// </summary>
+    internal Func<Cell, int?> CostsFrom(World world, Cell place, int most)
+    {
+        Refresh(world);
+        var field = (_around ??= New()).Start(_map.Index(place), Now);
+        var land = Placement.TheLand(world);
+        return cell => land.Has(cell) && field.Cost(_map.Index(cell), most) is var cost and not FlowField.NoWay ? cost : null;
+    }
+
+    /// <summary>
+    /// The next cell on the best way. It is <paramref name="from"/> at the goal. On closed ground, it is the way out.
     /// </summary>
     public Cell Next(World world, Cell from, Cell goal)
     {
         Refresh(world);
         var start = _map.Index(from);
-        var exit = _map.Exit(start);
+        var exit = _map.WayOut(start);
         return _map.At(exit != start ? exit : Open(world, start, goal) ?? Fresh(world, goal).Next(start));
     }
 
@@ -115,11 +172,15 @@ public sealed class Ways
     {
         Refresh(world);
         var start = _map.Index(from);
-        if (_map.Exit(start) != start)
+        if (_map.WayOut(start) != start)
         {
-            return _map.At(_map.Exit(start));
+            return _map.At(_map.WayOut(start));
         }
         goal = Leading(world, person, start, goal);
+        if (!IsLate)
+        {
+            return _map.At(Known(world, goal).Next(start));
+        }
         if (world.TryGet<Detour>(person, out var detour))
         {
             if (detour.Goal == goal && Beat(_map.Index(goal), world.Now) <= detour.Since)
@@ -181,6 +242,10 @@ public sealed class Ways
         }
     }
 
+    // The people hear late of a new wall, because many of them share the work of the repair. The few carts know it at once,
+    // so their map leaves no news in the state.
+    private bool IsLate => travel == Travel.Feet;
+
     // The next cell on the known way, or null when the way does not exist or a new wall closes it.
     private int? Open(World world, int start, Cell goal, int most = FlowField.NoWay)
     {
@@ -193,7 +258,7 @@ public sealed class Ways
     private FlowField Known(World world, Cell goal)
     {
         var index = _map.Index(goal);
-        var beat = Beat(index, world.Now);
+        var beat = IsLate ? Beat(index, world.Now) : Now;
         if (!_fields.TryGetValue(index, out var field))
         {
             Forget(world.Now);
@@ -245,7 +310,9 @@ public sealed class Ways
     /// <summary>Reads the changes of the map since the last time.</summary>
     internal void Refresh(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), world.Revision<Felling>(), world.Revision<Demolition>() + world.Revision<Barred>());
+        // Only wheels care for a tree and its stump.
+        var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
         if (_world == world && _seen == now)
         {
             return;
@@ -255,16 +322,18 @@ public sealed class Ways
         {
             _fields.Clear();
             _fresh.Clear();
+            _around = null;
             _spare.Clear();
             _changes.Clear();
-            _map = new(Placement.TheLand(world));
+            _map = new(Placement.TheLand(world), travel);
+            _swims = null;
         }
         (_world, _seen, _cleanedAt) = (world, now, Math.Min(_cleanedAt, world.Now));
         var changed = _map.Update(world);
         if (isNew)
         {
             _blocks = new(_map);
-            foreach (var (_, news) in world.All<WayNews>())
+            foreach (var (_, news) in IsLate ? world.All<WayNews>() : [])
             {
                 Add(news.Tick, [.. news.Costs.Cells]);
             }

@@ -51,14 +51,42 @@ internal sealed class DeckState
         ? _waiting[job.Number].Where(pair => At[pair.By.Number] > pair.Wait.From).Select(pair => pair.Wait.Moment).Append(0).Max()
         : job.Waits.Where(wait => At[wait.Other.Number] < wait.Moment).Select(wait => wait.From).Append(job.Seconds).Min();
 
-    /// <summary>The first job that nobody has and that this person can begin.</summary>
-    public DeckJob? Next(DeckWorker worker)
+    /// <summary>
+    /// The limit can come before the moment of the job, when the player took away the person who did the job before it.
+    /// </summary>
+    public bool CanGoOn(DeckJob job) => _isDown ? LimitOf(job) < At[job.Number] : LimitOf(job) > At[job.Number];
+
+    /// <summary>Each job is done, and nobody has one.</summary>
+    public void Finish()
     {
+        foreach (var job in _plan.Jobs)
+        {
+            (At[job.Number], IsDone[job.Number], Holder[job.Number]) = (GoalOf(job), true, 0);
+        }
+    }
+
+    /// <summary>The thing goes back to the start of its job. A load only stays where it is.</summary>
+    public void Release(DeckWorker worker)
+    {
+        if (worker.Job is { } job)
+        {
+            Holder[job.Number] = 0;
+            At[job.Number] = job.IsHaul ? At[job.Number] : StartOf(job);
+            (worker.Job, worker.Returns) = (null, false);
+        }
+    }
+
+    /// <summary>The first job that nobody has and that this person can begin.</summary>
+    /// <param name="worker">The person.</param>
+    /// <param name="people">All people here. A child takes a log only when no grown person is here.</param>
+    public DeckJob? Next(DeckWorker worker, IEnumerable<DeckWorker> people)
+    {
+        var onlyLight = worker.IsSmall && people.Any(other => !other.IsSmall && !other.Leaves);
         var jobs = _plan.Jobs;
         for (var i = 0; i < jobs.Count; i++)
         {
             var job = jobs[_isDown ? jobs.Count - 1 - i : i];
-            if (!IsDone[job.Number] && Holder[job.Number] == 0 && IsFree(job, worker))
+            if (!IsDone[job.Number] && Holder[job.Number] == 0 && !(onlyLight && job.IsHeavy) && IsFree(job, worker))
             {
                 return job;
             }

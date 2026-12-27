@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -12,6 +13,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Paths;
+using Terra.Sim.Sight;
 using Terra.Sim.Water;
 using Terra.Sim.Work;
 
@@ -21,16 +23,21 @@ namespace Terra.Sim.Notices;
 public sealed class NoticeSystem(Ways ways) : ISystem
 {
     private readonly Woods _woods = new(ways);
+    private readonly WoodNear _near = new(ways);
     private readonly Territory _territory = new();
 
     private const int Interval = 100;
 
     // The food of the city, in hundredths of a day. A notice ends a little later than it starts, so it does not blink.
-    private const int LittleFood = 250;
+    internal const int LittleFood = 250;
     private const int VeryLittleFood = 140;
     private const int Relief = 40;
 
     private const int FarWater = 150;
+
+    // In tenths of a year. The player has time to look for another wood, and a few young trees do not end the notice.
+    private const int LittleWood = 10;
+    private const int EnoughWood = 13;
 
     /// <summary>One bad morning is not worth a message.</summary>
     private const int BadDay = Calendar.TicksPerDay / 2;
@@ -61,7 +68,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             if (known.Remove(next.Kind, out var old))
             {
-                world.Set(old.Entity, next with { Since = old.Notice.Since });
+                // The screen shows this one only in its first minutes, and another camp is news.
+                world.Set(old.Entity, next with { Since = next.Kind == NoticeKind.FewTrees && next.Place != old.Notice.Place ? next.Since : old.Notice.Since });
             }
             else
             {
@@ -91,12 +99,15 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         Cold(world, people, Add);
         Fuel(world, Add);
         Clothes(world, Add);
-        Trees(world, Add);
+        Trees(world, known.TryGetValue(NoticeKind.FewTrees, out var few) ? few.Item2.Place : 0, Add);
+        Ground(world, Add);
         Fields(world, Add);
         Homes(world, people, Add);
         Moods(world, Add);
         Neighbors(world, Add);
+        Soldiers(world, Add);
         Fading(world, Add);
+        Waiting(world, Add);
         return all;
     }
 
@@ -174,14 +185,14 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     // Advice, and in autumn a warning for a city that already began with sheep. Nobody must keep them. The first year has other cares, and in winter it is too late.
     private static void Clothes(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Type is BuildingType.Sheepfold or BuildingType.Weaver).ToArray();
+        var makers = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Role is Role.Herd or Role.Weaver).ToArray();
         var season = Clock.SeasonOf(world.Now);
         if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter)
         {
             return;
         }
         // Wool with nobody to weave it keeps nobody warm.
-        var hasWeaver = makers.Any(item => item.Component.Type == BuildingType.Weaver && Storage.IsReady(world, item.Entity));
+        var hasWeaver = makers.Any(item => item.Component.Role == Role.Weaver && Storage.IsReady(world, item.Entity));
         var ready = GoodKinds.Worn.Sum(good => Pantry.Count(world, Ownership.FirstCity, good)) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);
         var missing = Garment.Missing(world, Ownership.FirstCity) - ready;
         if (missing > 0)
@@ -193,10 +204,10 @@ public sealed class NoticeSystem(Ways ways) : ISystem
     }
 
     // The people of such a camp wait for ever, and the player sees only that the wood does not grow.
-    private void Trees(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    private void Trees(World world, int known, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var camps = Ownership.All<Building>(world, Ownership.FirstCity)
-            .Where(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity)).ToArray();
+            .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)).ToArray();
         var empty = camps.Where(item => !_woods.HasTree(world, item.Entity)).ToArray();
         foreach (var (camp, _) in camps)
         {
@@ -214,6 +225,48 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             var severity = empty.Length == camps.Length ? Severity.Warning : Severity.Info;
             add(NoticeKind.NoTrees, severity, empty[0].Component.Middle, empty.Length, empty[0].Entity.Id);
+        }
+        // A camp with nothing left has its own notice. To count the trees takes long, so each time it is the turn of one camp, and
+        // of the one that already told it.
+        var turn = camps.Length == 0 ? 0 : (int)(world.Now / Interval % camps.Length);
+        var few = camps.Where((item, i) => i == turn || item.Entity.Id == known).Except(empty)
+            .Select(item => (item.Entity, item.Component, Wood: _near.Of(world, item.Component, Ownership.FirstCity, item.Entity)))
+            .Where(item => item.Wood.Tenths < (item.Entity.Id == known ? EnoughWood : LittleWood)).OrderBy(item => item.Wood.Tenths).ThenBy(item => item.Entity.Id).ToArray();
+        if (few.Length > 0)
+        {
+            add(NoticeKind.FewTrees, Severity.Info, few[0].Component.Middle, few[0].Wood.Logs, few[0].Entity.Id);
+        }
+    }
+
+    // Nobody fetches the goods, so the work there stands still.
+    private static void Waiting(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        var full = PickUps.Watch(world, Ownership.FirstCity).Where(item => world.Now - item.Since >= BadDay).ToArray();
+        if (full.Length > 0)
+        {
+            add(NoticeKind.GoodsWait, Severity.Info, world.Get<Building>(full[0].Place).Middle, full.Length, full[0].Place.Id);
+        }
+    }
+
+    // Long before the end, so that the player has years to find another place.
+    private static void Ground(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        if (Digging.IsEndless(world))
+        {
+            return;
+        }
+        var places = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => Storage.IsReady(world, item.Entity))
+            .Select(item => (item.Entity, item.Component.Middle, Digging.Under(world, item.Component)?.Deposit)).Where(item => item.Deposit != null).ToArray();
+        var low = places.Where(item => item.Deposit is { IsLow: true, Left: > 0 }).OrderBy(item => item.Deposit!.Left).ThenBy(item => item.Entity.Id).ToArray();
+        var empty = places.Where(item => item.Deposit!.Left == 0).ToArray();
+        if (low.Length > 0)
+        {
+            add(NoticeKind.LittleLeftToDig, Severity.Info, low[0].Middle, low[0].Deposit!.Left, low[0].Entity.Id);
+        }
+        if (empty.Length > 0)
+        {
+            var isLast = places.All(item => item.Deposit!.Left == 0);
+            add(NoticeKind.NothingLeftToDig, isLast ? Severity.Warning : Severity.Info, empty[0].Middle, empty.Length, empty[0].Entity.Id);
         }
     }
 
@@ -250,7 +303,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
         if (Relations.IsShunned(world, Ownership.FirstCity))
         {
-            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, 0);
+            add(NoticeKind.NoFamilies, Severity.Warning, Placement.TheLand(world).Start, people.Length, Relations.ClosedTo(world, Ownership.FirstCity)[0]);
         }
         if (homeless.Length > 0)
         {
@@ -267,7 +320,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
 
     // Water and bread: before these, a new city has more important things to do than to grow. It starts with a farm.
     private static bool HasFirstSteps(World world) => Culture.PeopleOf(world).FoodChain
-        .Where(type => type != BuildingType.Farm).Prepend(BuildingType.Well).All(type => IsReady(world, type));
+        .Where(role => role != Role.Farm).Prepend(Role.Water).All(role => IsReady(world, role));
 
     private void Neighbors(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
@@ -279,8 +332,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
             var severity = journey.Purpose switch
             {
                 // After these, silence closes the doors.
-                Purpose.Warn or Purpose.WarnOfTrees => Severity.Danger,
-                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence => Severity.Warning,
+                Purpose.Warn or Purpose.WarnOfTrees or Purpose.Threaten or Purpose.ThreatenForHarm => Severity.Danger,
+                Purpose.Complain or Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => Severity.Warning,
                 _ => Severity.Info,
             };
             add(NoticeKind.MessengerWaits, severity, world.Get<Position>(person), waiting.Length, person.Id);
@@ -289,6 +342,26 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         if (guests.Length > 0)
         {
             add(NoticeKind.OnForeignLand, Severity.Warning, guests[0].Component.Middle, guests.Length, guests[0].Entity.Id);
+        }
+    }
+
+    private static void Soldiers(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    {
+        foreach (var (_, raid) in world.All<Raid>())
+        {
+            var soldiers = raid.Victim == Ownership.FirstCity ? Ownership.All<Combat.Duty>(world, raid.City) : [];
+            if (soldiers.Count == 0)
+            {
+                continue;
+            }
+            // A click moves the camera to the place. In the fog it is the neighbor who gathers, or our own middle, where they want to go.
+            var seen = soldiers.FirstOrDefault(item => Sights.Of(world, Ownership.FirstCity, item.Entity) == View.Seen).Entity;
+            var comes = raid.Stage == RaidStage.March;
+            var at = seen != default ? world.Get<Position>(seen)
+                : comes ? Ownership.Middle(world, Ownership.FirstCity)
+                : Outlook.Middle(world, Ownership.FirstCity, raid.City);
+            add(comes ? NoticeKind.SoldiersCome : NoticeKind.SoldiersGather, Severity.Danger, at, soldiers.Count, comes ? seen.Id : raid.City);
+            return;
         }
     }
 
@@ -301,8 +374,8 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         }
     }
 
-    private static bool IsReady(World world, BuildingType type) =>
-        Ownership.All<Building>(world, Ownership.FirstCity).Any(item => item.Component.Type == type && Storage.IsReady(world, item.Entity));
+    private static bool IsReady(World world, Role role) =>
+        Ownership.All<Building>(world, Ownership.FirstCity).Any(item => item.Component.Role == role && Storage.IsReady(world, item.Entity));
 
     private static void Moods(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {

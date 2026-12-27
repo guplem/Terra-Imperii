@@ -2,11 +2,15 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Water;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -15,13 +19,13 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
-    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool hasKnowledge = false,
-        Climate? climate = null)
+    public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null,
+        Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null, Func<int, int, int>? water = null)
     {
-        World = new World(1, GameRules.Systems(hasKnowledge));
+        World = new World(1, GameRules.Systems());
         var count = (size + 1) * (size + 1);
         var heights = new int[count];
-        var water = new int[count];
+        var waters = new int[count];
         var grounds = new Ground[count];
         var fresh = new int[count];
         for (var i = 0; i < count; i++)
@@ -30,7 +34,7 @@ internal sealed class SmallTown
             grounds[i] = ground?.Invoke(c, r) ?? Ground.Grass;
             var isWet = grounds[i] is Ground.River or Ground.Sea;
             heights[i] = isWet ? 3_000 : height?.Invoke(c, r) ?? 5_000;
-            water[i] = isWet ? 4_900 : Land.NoWater;
+            waters[i] = isWet ? 4_900 : water?.Invoke(c, r) ?? Land.NoWater;
         }
         if (climate != null)
         {
@@ -46,10 +50,21 @@ internal sealed class SmallTown
         {
             World.Set(land, climate);
         }
-        World.Set(land, new Land(size, size, new Position(size * 1000, size * 1000), heights, water, grounds, fresh));
+        var places = zones is null ? null : Enumerable.Range(0, count).Select(i => zones(i % (size + 1), i / (size + 1))).ToArray();
+        World.Set(land, new Land(
+            size, size, new Position(size * 1000, size * 1000), heights, waters, grounds, fresh, places?.Select(place => place.Zone).ToArray(),
+            places?.Select(place => place.Rich).ToArray()));
     }
 
     public World World { get; }
+
+    /// <summary>The amount of a zone. Its form comes from the constructor.</summary>
+    public Entity Deposit(int zone, int units, Good good = Good.Stone, Position? heart = null)
+    {
+        var entity = World.Create();
+        World.Set(entity, new Deposit(zone, good, units, units, heart ?? At(0, 0)));
+        return entity;
+    }
 
     public static Position At(int c, int r) => new Cell(c, r).Center;
 
@@ -80,6 +95,14 @@ internal sealed class SmallTown
         return tree;
     }
 
+    public Entity Wild(WildType type, int c, int r)
+    {
+        var source = World.Create();
+        World.Set(source, At(c, r));
+        World.Set(source, new Wild(type, 1000, 0, WildKinds.Of(type).Most));
+        return source;
+    }
+
     public Entity Person(int c, int r, int age = 25, int strength = 50)
     {
         var person = World.Create();
@@ -95,6 +118,14 @@ internal sealed class SmallTown
         var person = Person(c, r, strength: strength);
         World.Set(person, new Controlled());
         return person;
+    }
+
+    /// <summary>The city knows how to make this building.</summary>
+    public void Know(BuildingType type)
+    {
+        // The first tick gives the city its knowledge.
+        Run(1);
+        KnowledgeRules.Teach(World, [KnowledgeRules.Lacks(World, type)!.Piece]);
     }
 
     public void Order(Order order) => OrderSystem.Give(World, order);
@@ -131,11 +162,13 @@ internal sealed class SmallTown
 
     public int Stored(Entity building, Good good) => World.Get<Stock>(building).Held[good];
 
-    /// <summary>Every unit of the good in hands, in buildings and on the ground.</summary>
+    /// <summary>Every unit of the good in hands, on carts, in buildings and on the ground.</summary>
     public int Total(Good good) => TotalOf(World, good);
 
     public static int TotalOf(World world, Good good) =>
         world.All<Hands>().Sum(item => item.Component.Holds(good))
+        + world.All<Terra.Sim.Homes.Basket>().Sum(item => item.Component.Held[good])
         + world.All<Stock>().Sum(item => item.Component.Held[good])
-        + world.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount);
+        + world.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount)
+        + world.All<Carrier>().Sum(item => item.Component.Holds(good));
 }

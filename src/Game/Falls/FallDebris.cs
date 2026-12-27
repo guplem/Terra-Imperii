@@ -74,7 +74,7 @@ internal sealed partial class FallDebris : Node3D
     public void Move(float step)
     {
         // The card prepares the materials in the first pictures, not at the first fall.
-        var isEarly = Engine.GetProcessFrames() < DayLight.WarmFrames;
+        var isEarly = WarmUp.IsOn;
         _foliage.Visible = (_foliage.Visible && MoveLeaves(step)) || isEarly;
         _dust.Visible = (_dust.Visible && MoveClouds(step)) || isEarly;
     }

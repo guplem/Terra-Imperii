@@ -113,18 +113,19 @@ def mat(part, x, y, z, w, d, turn=0.0, border=e.HEMATITE, color=None):
 
 
 def flames(part, x, y, z, size):
-    for i, (h, w, tone) in enumerate(((1.6, 0.6, e.EMBER), (1.1, 0.45, e.YELLOW), (1.2, 0.42, e.EMBER))):
-        a = i * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.6) as fire:
+        for i, (h, w, tone) in enumerate(((1.6, 0.6, e.EMBER), (1.1, 0.45, e.YELLOW), (1.2, 0.42, e.EMBER))):
+            a = i * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
 
 
-def griddle(part, x, y, z, flame=None, size=0.62, bread=True):
+def griddle(part, x, y, z, size=0.62, bread=True):
     """A flat plate of clay on three stones over a fire. Kush baked its sorghum bread on it."""
     for i in range(3):
         a = i * math.tau / 3 + math.pi / 2
         part.lump(x + math.cos(a) * size * 0.4, y + math.sin(a) * size * 0.4, z - 0.02, (0.22, 0.22, 0.27), e.BLACK_STONE, sides=6, small=True)
     part.lathe(x, y, z, [(size * 0.42, 0.005), (size * 0.1, 0.05)], e.CHARCOAL, sides=8)
-    flames(flame or part, x, y, z + 0.04, 0.12)
+    flames(part, x, y, z + 0.04, 0.12)
     part.lathe(x, y, z + 0.23, [(size * 0.5, 0), (size * 0.56, 0.05), (size * 0.5, 0.055), (size * 0.48, 0.035)], e.BLACK_CLAY[0], sides=11, smooth=False, bottom=True)
     if bread:
         part.lathe(x + 0.02, y, z + 0.265, [(size * 0.36, 0), (size * 0.33, 0.025)], e.BREAD, sides=9)

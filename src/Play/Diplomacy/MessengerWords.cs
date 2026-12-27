@@ -4,7 +4,10 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 
 namespace Terra.Play.Diplomacy;
@@ -21,7 +24,11 @@ public sealed record Effect(string Text, bool? IsGood, bool IsMore);
 /// <param name="Result">What comes of it, in one sentence.</param>
 /// <param name="Effects">The numbers behind it.</param>
 /// <param name="Obstacle">Why it is not possible now, or null.</param>
-public sealed record AnswerCard(Choice Choice, string Title, string Result, IReadOnlyList<Effect> Effects, string? Obstacle);
+public sealed record AnswerCard(Choice Choice, string Title, string Result, IReadOnlyList<Effect> Effects, string? Obstacle)
+{
+    /// <summary>What the player gives, as signs, or null when the answer costs nothing. The title is the same as a sentence.</summary>
+    public GoodLine? Price { get; init; }
+}
 
 /// <summary>Who comes from another city, what they say, and what the player can answer.</summary>
 public static class MessengerWords
@@ -30,23 +37,26 @@ public static class MessengerWords
     private const int Near = 120_000;
 
     /// <summary>The messenger who waits for the player, or null.</summary>
-    public static int? Waiting(World world) =>
-        world.All<Journey>().Where(item => IsWaiting(item.Component)).Select(item => (int?)item.Entity.Id).FirstOrDefault();
+    /// <param name="world">The world.</param>
+    /// <param name="city">Only a messenger of this city, or of each one with null.</param>
+    public static int? Waiting(World world, int? city = null) =>
+        world.All<Journey>().Where(item => IsWaiting(item.Component) && (city is null || Ownership.Of(world, item.Entity) == city))
+            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
 
     public static bool IsWaiting(World world, int person) => world.TryGet<Journey>(new(person), out var journey) && IsWaiting(journey);
 
     /// <summary>
-    /// Somebody carries our answer home. The city hears it only then, so the relation does not change before.
+    /// Somebody carries our answer home to this city. The city hears it only then, so the relation does not change before.
     /// </summary>
-    public static bool IsAnswerOnTheWay(World world) =>
-        world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
+    public static bool IsAnswerOnTheWay(World world, int city) =>
+        world.All<Journey>().Any(item => Ownership.Of(world, item.Entity) == city && item.Component is { Host: Ownership.FirstCity, Answer: not Choice.None } && item.Component.Choices.Contains(item.Component.Answer));
 
     /// <summary>
     /// How far the talk about this wrong is, or null when nobody speaks about it now. The city of the messenger hears the
     /// answer later, but the player was there.
     /// </summary>
     internal static string? Talk(World world, Entity wrong) => world.All<Journey>().Select(item => item.Component)
-        .Where(journey => journey.Subject == wrong.Id && journey.Purpose is Purpose.Complain or Purpose.Warn)
+        .Where(journey => journey.Subject == wrong.Id && journey.Purpose is Purpose.Complain or Purpose.Warn or Purpose.Threaten)
         .Select(journey => journey switch
         {
             { Stage: Stage.Load or Stage.Go } => null,
@@ -64,21 +74,29 @@ public static class MessengerWords
             .Select(item => item.Entity.Id);
     }
 
-    /// <summary>The words of the messenger.</summary>
+    /// <summary>The words of the messenger. <see cref="Goods"/> shows what a trade brings and takes.</summary>
     public static string Says(World world, Texts texts, int person)
     {
         var journey = world.Get<Journey>(new(person));
         var name = world.CityName(person);
         return journey.Purpose switch
         {
-            Purpose.OfferTrade when world.TryGet<Agreement>(new(journey.Subject), out var offer) =>
-                texts[journey.Key, name, Units(texts, offer.Brings), Units(texts, offer.Takes)],
+            Purpose.Propose when world.TryGet<Deal>(new(journey.Subject), out var deal) =>
+                texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To)],
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
-            Purpose.Complain or Purpose.Warn when Building(world, journey) is { } building =>
+            Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],
-            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price)],
+            _ => texts[journey.Key, name, Units(texts, journey.Gives), Units(texts, journey.Price), Dug(world, texts, journey)],
         };
     }
+
+    // What the two cities dig in the same place.
+    private static string Dug(World world, Texts texts, Journey journey) => texts[$"good.{Digging.GoodOf(world, new(journey.Subject))}"];
+
+    /// <summary>What a trade brings and takes, below the words of the messenger. It is empty for all other messages.</summary>
+    public static IReadOnlyList<GoodLine> Goods(World world, Texts texts, int person) =>
+        world.TryGet<Journey>(new(person), out var journey) && journey.Purpose == Purpose.OfferTrade && world.TryGet<Agreement>(new(journey.Subject), out var offer)
+            ? GoodLines.Trade(texts, offer.Brings, offer.Takes) : [];
 
     /// <summary>The words as speech. A question has its own sign at the end.</summary>
     public static string Quote(string words) => words.EndsWith('?') || words.EndsWith('!') ? $"“{words}”" : $"“{words}.”";
@@ -87,8 +105,11 @@ public static class MessengerWords
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {
         { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Look } => "journey.home",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look } => "journey.home",
         { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
+        { Purpose: Purpose.Teach } => "journey.teach",
+        { Purpose: Purpose.Settle } => "journey.settle",
+        { Purpose: Purpose.Propose } => "journey.deal",
         { Purpose: Purpose.Trade } => "journey.trade",
         { Purpose: Purpose.BringGift } => "journey.gift",
         { Purpose: Purpose.Look } => "journey.look",
@@ -105,9 +126,12 @@ public static class MessengerWords
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
-                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : "")],
+                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)],
                 Effects(texts, Forecast.Of(world, new(person), choice)),
-                Obstacle(world, texts, journey, choice))),
+                Obstacle(world, texts, journey, choice))
+            {
+                Price = Price(world, texts, journey, choice),
+            }),
         ];
     }
 
@@ -145,8 +169,25 @@ public static class MessengerWords
 
     private static string? Obstacle(World world, Texts texts, Journey journey, Choice choice) =>
         choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
+            || (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, Ownership.FirstCity, deal.From, deal.Gets) != Refusal.None)
             ? texts["choice.not-enough"]
             : null;
+
+    // The words of the answer without the goods, such as "Pay", and then their signs.
+    private static GoodLine? Price(World world, Texts texts, Journey journey, Choice choice)
+    {
+        if (choice is not (Choice.GiveGift or Choice.Pay) || journey.Price is not { Amount: > 0 } price)
+        {
+            return null;
+        }
+        var cost = Amounts.Of((price.Good, price.Amount));
+        var missing = Math.Max(0, price.Amount - CityGoods.Count(world)[(int)price.Good].Stored);
+        return GoodLines.Costs(texts, cost, Amounts.Of((price.Good, missing))) with
+        {
+            Title = texts[$"choice.{choice}", ""].TrimEnd(),
+            Name = texts[$"choice.{choice}", Units(texts, price)],
+        };
+    }
 
     private static bool IsNear(Position at, Position middle)
     {

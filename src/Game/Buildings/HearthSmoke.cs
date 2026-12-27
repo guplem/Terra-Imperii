@@ -1,5 +1,5 @@
 using Godot;
-using Terra.Sim.Homes;
+using Terra.Play.Time;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Buildings;
@@ -44,7 +44,7 @@ internal sealed partial class HearthSmoke : MultiMeshInstance3D
             return;
         }
         _lookedAt = _world.Now;
-        int[] homes = [.. _world.All<Hearth>().Select(item => item.Entity).Where(home => Hearth.IsLit(_world, home) && _city.Views.ContainsKey(home.Id)).Select(home => home.Id).Order()];
+        int[] homes = [.. HomeFires.Lit(_world).Concat(WorkFires.OfLogs(_world)).Where(_city.Views.ContainsKey).Order()];
         if (homes.SequenceEqual(_homes))
         {
             return;

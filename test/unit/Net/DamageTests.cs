@@ -2,10 +2,12 @@ using Terra.Net.Messages;
 using Terra.Net.Sharing;
 using Terra.Net.Wire;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -27,13 +29,17 @@ public sealed class DamageTests
         new PlaceBuilding(BuildingType.BrickHouse, 4, 5, 1, Civilization.Egypt), new Replace(8, BuildingType.Temple, Civilization.Rome),
         new PlaceCanal(new([new(3, 4), new(3, 5)])),
         new CancelSite(5), new Demolish(int.MaxValue), new Replace(9, BuildingType.Bakery),
-        new AssignJob(1, 2), new LeaveJob(-1),
-        new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6)),
+        new AssignJob(1, 2), new AssignJob(1, 2, true), new FixJob(3, true), new FixJob(3, false), new LeaveJob(-1), new ChooseKeeper(4, 5),
+        new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6, 7)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
         new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
-        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4),
+        new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseEffort(BuildingType.Quarry, Effort.More),
+        new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
+        new Remember(4, true), new Remember(4, false),
+        new GoFirst(5, true), new GoFirst(5, false), new SellHere(5, true), new SellHere(5, false),
+        new FixShelf(5, Good.Stone, 40, 80, true), new AskFor(5, Good.Stone, AskForm.Bring, 10), new StopAsking(5, Good.Stone, true), new StopAsking(5, Good.Spear, false), new FreeShelf(5, Good.Stone), new FreeShelf(5, Good.Wood, true),
     ];
 
     private static readonly Message[] Messages =
@@ -161,16 +167,19 @@ public sealed class DamageTests
         T Kind<T>()
             where T : struct, Enum => random.GetItems(Enum.GetValues<T>(), 1)[0];
         CellList Cells() => new(Enumerable.Range(0, random.Next(6)).Select(_ => new Cell(Number(), Number())));
+        DealParts Parts() => new(Enumerable.Range(0, random.Next(4)).Select(_ => random.Next(2) == 0
+            ? DealPart.Goods(random.Next(2) == 0 ? Good.Wood : Good.Water, random.Next(4))
+            : new DealPart(Kind<DealKind>(), Load.None, 0, random.Next(3_000), Kind<Piece>())));
         for (var i = 0; i < 3_000; i++)
         {
-            guest.Clock!.Give(random.Next(14) switch
+            guest.Clock!.Give(random.Next(21) switch
             {
                 0 => new PlaceBuilding(Kind<BuildingType>(), Number(), Number(), random.Next(5)),
                 1 => new PlaceFarm(Number(), Number(), random.Next(5), Cells()),
                 2 => new PlaceRoad(Cells()),
                 3 => new Replace(Number(), Kind<BuildingType>()),
-                4 => new AssignJob(random.Next(3_000), random.Next(3_000)),
-                5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number())),
+                4 => new AssignJob(random.Next(3_000), random.Next(3_000), random.Next(2) == 0),
+                5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number(), Number())),
                 6 => new TakeControl(random.Next(3_000)),
                 7 => new AnswerMessenger(random.Next(3_000), Kind<Choice>()),
                 8 => new SendGift(random.Next(4), Kind<Good>(), Number()),
@@ -178,6 +187,13 @@ public sealed class DamageTests
                 10 => new StartDuty(random.Next(3_000), Kind<DutyKind>(), random.Next(3_000), Cells()),
                 11 => new EndDuty(random.Next(3_000)),
                 12 => new ChooseEffort(Kind<BuildingType>(), Kind<Effort>()),
+                13 => new GiveIn(random.Next(3_000)),
+                14 => new ProposeDeal(random.Next(4), Parts(), Parts()),
+                15 => new FixShelf(random.Next(3_000), Kind<Good>(), random.Next(100), random.Next(1_100), random.Next(2) == 0),
+                16 => new FreeShelf(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
+                17 => new FixJob(random.Next(3_000), random.Next(2) == 0),
+                18 => new AskFor(random.Next(3_000), Kind<Good>(), Kind<AskForm>(), random.Next(1_100)),
+                19 => new StopAsking(random.Next(3_000), Kind<Good>(), random.Next(2) == 0),
                 _ => new Perform(random.Next(3_000), new(Kind<Deed>(), Number(), Kind<Good>(), Number(), random.Next(2) == 0 ? null : new Position(Number(), Number()))),
             });
             if (i % 20 == 0)

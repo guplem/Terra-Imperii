@@ -51,7 +51,7 @@ public sealed class EffortWordTests
         Assert.Equal("The city has enough wood. The people help to carry", BuildingWords.State(_town.World, English, camp.Id));
         _town.World.Destroy(cutter);
         Assert.Empty(Lines());
-        Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single().Level);
+        Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp).Level);
 
         Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
 
@@ -59,7 +59,7 @@ public sealed class EffortWordTests
         Assert.Equal(3, EffortWords.OpenJobs(_town.World, camp));
         Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["Wood camp: nobody works here"], Lines());
-        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single();
+        var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp);
         Assert.Equal((Level.Bad, BuildingType.WoodCamp), (row.Level, row.Work));
     }
 
@@ -120,7 +120,7 @@ public sealed class EffortWordTests
         }
         for (var i = 0; i < sent; i++)
         {
-            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id));
+            _town.Order(new AssignJob(_town.Settler(8 + i, 16).Id, bare.Id, true));
         }
         for (var i = 0; i < free; i++)
         {
@@ -174,7 +174,7 @@ public sealed class EffortWordTests
     {
         _town.WaitUntil(Calendar.TicksPerDay);
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 80), (Good.Bread, 80));
-        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.Tool, 3));
+        var camp = _town.Building(BuildingType.WoodCamp, 40, 40, 0, (Good.StoneAxe, 3));
         for (var i = 0; i < 80; i++)
         {
             _town.Tree(38 + (i % 10), 46 + (i / 10));
@@ -237,5 +237,13 @@ public sealed class EffortWordTests
         Assert.EndsWith("The city keeps fewer logs to build with. The homes always get theirs.", EffortWords.Help(English, BuildingType.WoodCamp, Effort.Less));
         Assert.Equal(English["effort.More.help"], EffortWords.Help(English, BuildingType.Farm, Effort.More));
         Assert.Equal(English["effort.Normal.help"], EffortWords.Help(English, BuildingType.WoodCamp, Effort.Normal));
+    }
+
+    // Pots never break, so no stock of them follows the choice.
+    [Fact]
+    public void More_work_for_the_potter_promises_no_stock_of_pots()
+    {
+        Assert.DoesNotContain("pots", EffortWords.Help(English, BuildingType.Potter, Effort.More), StringComparison.Ordinal);
+        Assert.Contains("clay", EffortWords.Help(English, BuildingType.ClayPit, Effort.More), StringComparison.Ordinal);
     }
 }

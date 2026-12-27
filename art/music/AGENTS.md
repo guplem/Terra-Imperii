@@ -67,5 +67,6 @@ Two civilizations must never sound alike in their first ten seconds. `docs/music
 ## A piece that a player hears for hours
 
 - Give it one tune that a person can sing, and leave silence between its phrases.
-- Begin softly. End on the first note of the next piece. The list in `src/Game/Audio/MusicLibrary.cs` gives the order.
+- Begin softly, and let the end ring out. Any piece can come next, after 10 seconds of silence or more, so its key does not matter. `src/Play/Hearing/MusicOrder.cs` chooses it.
+- The names mean something: `theme` opens the start menu, `morning` prefers the morning, and `evening` the evening. A new piece also needs its name in `src/Game/Audio/MusicLibrary.cs`.
 - After a change to the harmony, run `python art/music/harmony.py`. It lists the half steps and tritones between two parts, with the ring of the strings. A half step of 0.9 seconds or more fails the tests. A shorter one is fine only when the tune passes through it.

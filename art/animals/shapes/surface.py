@@ -101,6 +101,7 @@ class Body:
 
     def __init__(self, soft):
         self.soft, self.tubes = soft, []
+        self.rough = None  # `rough(points)` gives the metres that the skin stands out, such as the curls of wool
 
     def add(self, tube, soft=None):
         self.tubes.append((tube, soft or self.soft))
@@ -112,7 +113,7 @@ class Body:
         for tube, soft in self.tubes:
             own = tube.distance(points)
             total = own if total is None else melt(total, own, soft)
-        return total
+        return total if self.rough is None else total - self.rough(points)
 
     def normal(self, points, step=0.004):
         points = np.asarray(points, float)

@@ -46,6 +46,7 @@ internal sealed partial class Chips : MultiMeshInstance3D
         {
             Move.Chop => (new Color("d9b27a"), ForBlow),
             Move.DigStone => (new Color("b9b2a6"), ForBlow),
+            Move.Shovel => (new Color("7a5a3c"), ForBlow),
             _ => (new Color("c49a63"), 3),
         };
         var front = new Vector3(Mathf.Sin(blow.Direction), 0, Mathf.Cos(blow.Direction));
@@ -86,7 +87,7 @@ internal sealed partial class Chips : MultiMeshInstance3D
         }
 
         // The card prepares the material in the first pictures, not at the first blow.
-        Visible = some || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = some || WarmUp.IsOn;
     }
 
     private readonly record struct Chip(Vector3 From, Vector3 Speed, float Floor, float Size, float Turn, float Age);

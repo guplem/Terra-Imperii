@@ -1,0 +1,44 @@
+# "Continue" goes into the city behind the start menu, with no other scene. Nothing of the city changed in the menu.
+# options: --menu=1 --quality=low
+wait 1
+click menu.new
+click menu.begin
+reload
+speed 4
+wait 3
+key Space
+expect paused
+remember
+key F5
+until saved 20
+key Esc
+click menu.to-start
+reload
+expect passages:3
+expect menu
+expect played:0
+wait 6
+expect same
+# The key of the pause has no meaning here.
+key Space
+click menu.continue
+until played 20
+expect passages:3
+expect menu:0
+expect paused
+expect same
+wait 2
+key Space
+wait 1
+expect speed:1
+key F5
+until saved 20
+key Esc
+expect menu
+# A save that is not behind the menu needs its own scene.
+click menu.load
+click menu.save-row
+reload
+expect passages:4
+# Godot can crash when it closes in the first moment of a city.
+wait 2

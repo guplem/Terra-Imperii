@@ -29,7 +29,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
         }
         var isFirst = _seen.Item1 < 0;
         _seen = now;
-        var all = world.All<Building>().Where(item => item.Component.Type == BuildingType.Road)
+        var all = world.All<Building>().Where(item => item.Component.Role == Role.Road)
             .Select(item => (Cell: new Cell(item.Component.Column, item.Component.Row), IsReady: !world.Has<Site>(item.Entity)))
             .ToHashSet();
         var roads = all.GroupBy(road => (Mathf.FloorToInt(road.Cell.C / (float)Tile), Mathf.FloorToInt(road.Cell.R / (float)Tile), road.IsReady))

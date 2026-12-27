@@ -5,7 +5,7 @@ The middle of the yard stays free, because the game puts the sheep there.
 
 import math
 
-from kit import furniture, palette as c, props, roofs, stages, walls
+from kit import furniture, lamps, palette as c, props, roofs, stages, walls
 
 X, Y0, Y1 = 6.3, -4.9, 5.2  # the yard
 HX0, HX1, HY0, HY1, H = -6.3, -2.2, 1.5, 5.2, 2.5  # the room of the shepherd
@@ -19,6 +19,9 @@ def build(m):
     furniture.ground(b, [(-6.8, -5.3), (-1.8, -6.0), (1.8, -6.0), (6.8, -5.3), (7.0, 1), (6.7, 5.6), (-6.7, 5.6), (-7.0, 1)], 0.02)
     _wall(b)
     _gate(b)
+    # The torch hangs on the gate. A stand on the ground would be in the way of the sheep.
+    with m.porch.placed(GATE[0], Y0 - 0.31, 0):
+        m.porch.light(*lamps.torch(m.porch, 1.25), way=(0, -1, 0))
     _room(m)
     _shelter(m)
     _yard(b)
@@ -92,18 +95,22 @@ def _room(m):
 
 
 def _shelter(m):
-    b, i, r = m.body, m.interior, m.roof
-    # The back wall is the wall of the yard, only higher.
-    for k in range(9):
-        wide = (SX1 - SX0) / 9
-        for row in range(4):
-            b.box(SX0 + (k + 0.5) * wide, SY1 - 0.02 + 0.02 * (row % 2), 1.04 + row * 0.42, wide - 0.02, 0.4, 0.41, c.STONE if (row + k) % 3 else c.ROCK, bevel=0.0)
+    b, i = m.body, m.interior
+    # The back wall is the wall of the yard, only higher. A dark core closes the joints between the stones.
+    b.box((SX0 + SX1) / 2, SY1, 1.02, SX1 - SX0 - 0.06, 0.26, 1.68, c.ROCK, bevel=0.0)
+    for row in range(4):
+        count, shift = 9, 0.5 * (row % 2)
+        for k in range(count + (row % 2)):
+            low, high = max(0.0, k - shift), min(count, k + 1 - shift)
+            wide = (SX1 - SX0) / count
+            b.box(SX0 + (low + high) / 2 * wide, SY1 - 0.02 + 0.02 * (row % 2), 1.04 + row * 0.42, (high - low) * wide - 0.02, 0.4, 0.41, c.STONE if (row + k) % 3 else c.ROCK, bevel=0.0)
     for x in (SX0 + 0.2, SX0 + 2.8, SX0 + 5.3, SX1 - 0.2):
         furniture.post(b, x, SY0, 0, SH + 0.02, 0.17, brace=0.38)
     b.beam((SX0 - 0.1, SY0, SH + 0.1), (SX1 + 0.1, SY0, SH + 0.1), 0.17, 0.17, c.WOOD)
     for x in (SX0 + 0.05, SX1 - 0.05):
         b.beam((x, SY0, SH + 0.12), (x, SY1 - 0.2, SH + 0.72), 0.12, 0.14, c.WOOD)
-    roofs.shed_roof(r, SX0, SY0, SX1, SY1, SH + 0.2, 0.75, eave=0.45, side=0.25, col=0.54, row=0.72)
+    # The front is open, so nobody needs to look through this roof. It stays when the roof of the room goes away.
+    roofs.shed_roof(b, SX0, SY0, SX1, SY1, SH + 0.2, 0.75, eave=0.45, side=0.25, col=0.54, row=0.72)
     with b.indoors():
         furniture.ground(b, walls.rectangle(SX0 + 0.1, SY0 + 0.05, SX1 - 0.1, SY1 - 0.25), 0.045, color=c.STRAW[1], soft=0, rings=4)
     # A long rack with hay at the wall, and straw to lie on.

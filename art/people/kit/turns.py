@@ -28,11 +28,19 @@ def back(q):
     return np.array((q[0], -q[1], -q[2], -q[3]))
 
 
+def _cross(a, b):
+    """The same as `np.cross`, which is 20 times slower for one point."""
+    if a.ndim > 1 or b.ndim > 1:
+        return np.cross(a, b)
+    (ax, ay, az), (bx, by, bz) = a.tolist(), b.tolist()
+    return np.array((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx))
+
+
 def turned(q, v):
     u = np.asarray(q[1:])
     v = np.asarray(v, float)
-    t = 2 * np.cross(u, v)
-    return v + q[0] * t + np.cross(u, t)
+    t = 2 * _cross(u, v)
+    return v + q[0] * t + _cross(u, t)
 
 
 def around(axis, degrees):

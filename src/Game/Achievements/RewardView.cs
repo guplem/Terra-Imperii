@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Moments;
 using Terra.Game.Play;
@@ -65,6 +66,10 @@ internal sealed partial class RewardView(PlayState play, Rewards rewards, PauseM
 
     public override void _Process(double delta)
     {
+        if (Passage.IsBusy)
+        {
+            return;
+        }
         _sinceReward += delta;
         var isReading = menu.IsOpen || play.IsPageOpen;
         if (_plate is not null && _plate.IsOpen == isReading)

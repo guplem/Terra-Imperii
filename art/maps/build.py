@@ -16,12 +16,20 @@ from plants import BIOMES
 
 HERE = Path(__file__).parent
 TARGET = HERE.parents[1] / "src" / "Sim" / "Terrain" / "Maps"
-FORMAT = 1
+FORMAT = 2
+
+# The rows of `src/Sim/Deposits/MaterialKinds.cs`, in the same order.
+MATERIALS = ["stone"]
 
 
 def whole(value: float) -> int:
     """The nearest whole number."""
     return int(np.floor(value + 0.5))
+
+
+def millimetres(frame: shape.Frame, at: list[float]) -> list[int]:
+    """The place in the game of a place on the Earth."""
+    return [whole(float(value) * 1000) for value in frame.game(*at)]
 
 
 def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarray) -> bytes:
@@ -34,10 +42,12 @@ def make(recipe: dict, area: earth.Window, height: np.ndarray, biomes: np.ndarra
     kinds = sorted(set(biomes.flat))
     nearest = biomes[np.clip(np.floor(rows + 0.5).astype(int), 0, area.rows - 1),
                      np.clip(np.floor(columns + 0.5).astype(int), 0, area.columns - 1)]
-    places = [*frame.game(*recipe["city"]["at"]), *frame.game(*recipe["quarry"]["at"])]
+    famous = recipe["famous"]
     return b"".join([
-        struct.pack("<4s4iQ4i", b"TMAP", FORMAT, recipe["cells"], recipe["cells"], shape.STEP, recipe["seed"],
-                    *(whole(float(value) * 1000) for value in places)),
+        struct.pack("<4s4iQ2i", b"TMAP", FORMAT, recipe["cells"], recipe["cells"], shape.STEP, recipe["seed"],
+                    *millimetres(frame, recipe["city"]["at"])),
+        struct.pack("<i", len(famous)),
+        *(struct.pack("<3i", MATERIALS.index(zone["material"]), *millimetres(frame, zone["at"])) for zone in famous),
         struct.pack("<i", len(kinds)),
         *(struct.pack("<2i", *BIOMES[int(kind)]) for kind in kinds),
         # Centimetres are fine enough, and they fit in two bytes.

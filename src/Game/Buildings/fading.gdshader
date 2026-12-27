@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "res://Buildings/painted.gdshaderinc"
+#include "res://Buildings/floors.gdshaderinc"
 
 // A building that grows shows only up to this height over its ground, in metres.
 instance uniform float built = 1000.0;
@@ -28,7 +29,7 @@ void fragment() {
 		discard;
 	}
 	vec3 way = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	vec3 paint = painted(snowed(clamp(COLOR.rgb, 0.0, 1.0), way));
+	vec3 paint = floored(painted(snowed(clamp(COLOR.rgb, 0.0, 1.0), way)), COLOR.a, dFdx(place.xz), dFdy(place.xz));
 	ALBEDO = warmed(seen(paint), clamp(dot(NORMAL, VIEW), 0.0, 1.0));
 	EMISSION = paint * lamp_on(place, way, over);
 	FOG = air_at(place, CAMERA_POSITION_WORLD);
@@ -36,5 +37,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * cloud * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += soft_light(NORMAL, LIGHT) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? cloud : room_light(place.xz)) * LIGHT_COLOR / PI;
 }

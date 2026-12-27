@@ -93,11 +93,10 @@ internal static class Stacks
     // From the middle of a row of logs to its side.
     private static float Side(Form form) => ((form.Wide - 1) * form.Apart * Log / 2) + GoodMeshes.LogRadius;
 
-    // A block of stone that is not full is a flat slab, and a log is shorter. A sack or a basket is smaller.
+    // A log that is not full is shorter, and a sack or a basket is smaller.
     private static Transform3D Part(GoodLook look, float part) => new(
         Basis.FromScale(
-            look.IsCut ? new(1, part, 1)
-            : look.Heap == Heap.Logs ? new(Mathf.Lerp(Emptiest, 1, part), 1, 1)
+            look.Heap == Heap.Logs ? new(Mathf.Lerp(Emptiest, 1, part), 1, 1)
             : Vector3.One * Mathf.Lerp(Emptiest, 1, part)), Vector3.Zero);
 
     private static float Length(GoodLook look, Form form) => (look.Heap == Heap.Logs ? 1 : form.Wide) * look.Size.X;

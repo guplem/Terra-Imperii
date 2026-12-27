@@ -42,7 +42,7 @@ public sealed class WaterSystem : ISystem
 
     private static void Flow(World world)
     {
-        var ready = world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal && !world.Has<Site>(item.Entity)).ToArray();
+        var ready = world.All<Building>().Where(item => item.Component.Role == Role.Canal && !world.Has<Site>(item.Entity)).ToArray();
         if (ready.Length == 0)
         {
             return;

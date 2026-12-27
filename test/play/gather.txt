@@ -1,0 +1,24 @@
+# options: --seed=2 --size=1600x900
+# In the first spring, somebody gathers wild food by hand, and it comes into the store.
+key Space
+wait 1
+look wild:Greens
+# Nobody is selected, so the pointer only says what grows there.
+move wild:Greens
+wait 0.5
+view ground:0,0 45 30 50
+click free-hands
+look wild:Greens
+right wild:Greens
+wait 0.4
+expect answer:order.gather.Greens
+key Space
+speed 6
+until doing:Gather 90
+until stored:Greens:1 200
+speed 1
+# No berry is ripe in spring, so the click says when they come.
+look wild:BerryBush
+right wild:BerryBush
+wait 0.4
+expect answer:order.gather.BerryBush.empty

@@ -81,7 +81,7 @@ public sealed class WorkSoundTests
             Assert.All(GoodKinds.All, good => Assert.Equal((GoodLooks.Of(good, people).Down, GoodLooks.Of(good, people).Down), (WorkSounds.Touch(Deed.Take, good, people), WorkSounds.Touch(Deed.Put, good, people))));
 
             // Without looking, the player hears if it is wood, stone, a sack, bread, water or a tool.
-            Good[] each = [Good.Wood, Good.Stone, Good.Grain, Good.Bread, Good.Water, Good.Tool];
+            Good[] each = [Good.Wood, Good.Stone, Good.Grain, Good.Bread, Good.Water, Good.StoneAxe];
             Assert.Equal(each.Length, each.Select(good => GoodLooks.Of(good, people).Down.Name).Distinct().Count());
         }
         var grounds = Enum.GetValues<Footing>();

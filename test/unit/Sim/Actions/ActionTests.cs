@@ -20,25 +20,24 @@ public sealed class ActionTests
     public void A_player_can_chop_a_tree_carry_the_log_and_store_it_by_hand()
     {
         var town = new SmallTown();
-        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.Tool, 1));
+        var camp = town.Building(BuildingType.WoodCamp, 20, 20, 0, (Good.StoneAxe, 1));
         var store = town.Building(BuildingType.Store, 30, 30);
         var tree = town.Tree(26, 20);
         var me = town.Puppet(24, 24);
         town.Do(me, Act.WalkTo(camp));
-        town.Do(me, Act.Take(camp, Good.Tool, 1));
+        town.Do(me, Act.Take(camp, Good.StoneAxe, 1));
         town.Do(me, Act.WalkTo(tree));
         town.Do(me, Act.Work(Deed.Chop, tree));
         town.Run(Falling.Ticks);
         var pile = town.World.All<Pile>().Single().Entity;
         town.Do(me, Act.WalkTo(pile));
-        // An axe in one hand leaves no room for a log, which needs two.
-        Assert.Equal(Refusal.HandsFull, ActionRules.Check(town.World, me, Act.Take(pile, Good.Wood, 1)));
-        town.Do(me, Act.Drop(Good.Tool, 1));
+        // A log needs both hands, so the axe goes into the belt.
         town.Do(me, Act.Take(pile, Good.Wood, 1));
+        Assert.True(town.World.Get<Hands>(me).HasToolInBelt);
         town.Do(me, Act.WalkTo(store));
         town.Do(me, Act.Put(store, Good.Wood, 1));
         Assert.Equal(1, town.Stored(store, Good.Wood));
-        Assert.Equal(Hands.Empty, town.World.Get<Hands>(me));
+        Assert.Equal((Good.None, true, false), (town.World.Get<Hands>(me).Load, town.World.Get<Hands>(me).HasTool, town.World.Get<Hands>(me).HasToolInBelt));
         Assert.True(town.World.Get<Skills>(me).Level(Skill.Woodcutting) > 0);
     }
 
@@ -56,15 +55,14 @@ public sealed class ActionTests
     }
 
     [Fact]
-    public void A_normal_person_carries_two_logs_or_stones_a_weak_one_carries_one_and_a_load_slows_the_walk()
+    public void A_normal_person_carries_two_logs_a_weak_one_carries_one_and_a_load_slows_the_walk()
     {
         var town = new SmallTown();
         var strong = town.Puppet(20, 20);
         var weak = town.Puppet(20, 20, strength: 20);
-        var stone = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Stone, 3);
-        town.Do(weak, Act.Take(stone, Good.Stone, 9));
+        var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 4);
+        town.Do(weak, Act.Take(wood, Good.Wood, 9));
         Assert.Equal(1, town.World.Get<Hands>(weak).Amount);
-        var wood = Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 3);
         int WalkTime(int column)
         {
             Assert.Equal(Refusal.None, ActionRules.Start(town.World, strong, Act.WalkTo(SmallTown.At(column, 20))));
@@ -103,7 +101,7 @@ public sealed class ActionTests
         Assert.Equal(Refusal.WrongPlace, ActionRules.Check(town.World, me, Act.Work(Deed.Bake, bakery)));
         town.Do(me, Act.Enter(bakery));
         Assert.Equal(Refusal.NotReady, ActionRules.Check(town.World, me, Act.Work(Deed.Bake, bakery)));
-        town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
+        town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1), (Good.Wood, 1))));
         town.Do(me, Act.Work(Deed.Bake, bakery));
         Assert.Equal(Amounts.Of((Good.Bread, 6)), town.World.Get<Stock>(bakery).Held);
     }
@@ -121,7 +119,7 @@ public sealed class ActionTests
         }
         var me = town.Puppet(30, 30);
         var bare = ChopTime(me, 20);
-        town.World.Set(me, new Hands(Good.None, 0, Good.Tool));
+        town.World.Set(me, new Hands(Good.None, 0, Good.StoneAxe));
         var normal = ChopTime(me, 21);
         town.World.Set(me, Skills.None.After(Skill.Woodcutting, 60_000));
         var master = ChopTime(me, 22);

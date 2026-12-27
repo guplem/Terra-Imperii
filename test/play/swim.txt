@@ -1,0 +1,38 @@
+# options: --scene=village --quality=low
+# The player stands at deep water with a load and reads why the body stops. Then a person with empty hands swims to the
+# other bank and is wet there. The camera behind the body never jumps in the water.
+key Space
+wheel -4
+key Space
+until carries:Wood 120
+key Space
+click carrier:Wood
+key T
+until leading 5
+wait 1.2
+walk swim:0 0.9
+aim swim:1
+hold W 3
+expect why
+expect swims:0
+key Esc
+until leading:0 5
+wait 1
+key Space
+look free-hands
+click free-hands
+key T
+until leading 5
+wait 1.2
+walk swim:0 0.9
+aim swim:1
+watch
+hold W 5
+expect swims
+hold W 42
+expect swims:0
+expect wet
+expect steady
+expect clear
+key Esc
+expect leading:0

@@ -35,6 +35,9 @@ internal sealed class Glb
 
     public Aabb Box(string part) => Triangles(part).SelectMany(triangle => triangle).Aggregate((Aabb?)null, (box, point) => box?.Expand(point) ?? new(point, Vector3.Zero))!.Value;
 
+    /// <summary>The box of the walls, the things around them and the yard. The game puts it on the site.</summary>
+    public Aabb Whole => Box("Body").Merge(Box("Yard"));
+
     /// <summary>The corners of each triangle. A part that the model does not have gives none.</summary>
     public IEnumerable<Vector3[]> Triangles(string part)
     {

@@ -7,6 +7,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Combat;
 
@@ -98,7 +99,12 @@ public sealed class CombatSystem(Ways ways) : ISystem
         if (tick < ticks && apart > 0)
         {
             var step = Math.Min(AttackTimes.DodgeMillimetres / ticks, apart);
-            world.Set(person, Stride.Slide(world, ways, from, Aim.From(from, toward).Ahead(from, step), world.Has<Work.Controlled>(person)));
+            // Nobody jumps into the body or the shield of an enemy, and the direction stays when one is in the way.
+            var next = Aim.From(from, toward).Ahead(from, step);
+            if (Elbows.Around(world, person, from, next) == next)
+            {
+                world.Set(person, Stride.Slide(world, ways, person, from, next, world.Has<Controlled>(person), false));
+            }
         }
     }
 
@@ -108,6 +114,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         var weapon = Weapons.Of(world.Get<Hands>(person));
         var city = Ownership.Of(world, person);
         var aim = Aim.From(from, act.Place!);
+        var ordered = Targets.IsOrdered(world, person, act.Target) ? act.Target : 0;
         if (weapon.IsThrown)
         {
             var most = Scatter * (1_000 - (Fighting.Level(world, person) * 2 / 3)) / 1_000;
@@ -115,7 +122,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             var (x, z) = (aim.X + (aim.Side.X * miss / Aim.One), aim.Z + (aim.Side.Z * miss / Aim.One));
             var stone = world.Create();
             world.Set(stone, from);
-            world.Set(stone, new Shot(person.Id, city, act.Target, Fighting.Power(world, person), x, z, weapon.Reach + ShotStep));
+            world.Set(stone, new Shot(person.Id, city, ordered, Fighting.Power(world, person), x, z, weapon.Reach + ShotStep));
             return;
         }
         var (best, nearest) = (default(Entity), int.MaxValue);
@@ -129,7 +136,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
             // The chosen person comes first, and then the nearest one.
             var apart = other.Id == act.Target ? -1 : Aim.Apart(from, place);
             if (apart < nearest && (place == from || aim.Along(Aim.From(from, place)) >= BlowWide)
-                && Targets.CanMeet(world, city, act.Target, other) && Targets.IsClear(world, ways, from, place))
+                && Targets.CanMeet(world, city, ordered, other) && Targets.CanHit(world, ways, from, place))
             {
                 (best, nearest) = (other, apart);
             }
@@ -177,7 +184,7 @@ public sealed class CombatSystem(Ways ways) : ISystem
         (int)Math.Clamp((((long)(place.X - from.X) * aim.X) + ((long)(place.Z - from.Z) * aim.Z)) / Aim.One, int.MinValue, int.MaxValue);
 
     /// <summary>No house stands between the two places, so a stone can fly there.</summary>
-    internal static bool CanFly(World world, Position from, Position to) =>
+    public static bool CanFly(World world, Position from, Position to) =>
         Aim.Apart(from, to) is var apart && Free(world, Aim.From(from, to), from, apart) == apart;
 
     private static int Free(World world, Aim aim, Position from, int most)
@@ -185,10 +192,10 @@ public sealed class CombatSystem(Ways ways) : ISystem
         const int look = Land.CellSize / 4;
         for (var way = 0; way <= most; way += look)
         {
-            var cell = Cell.Of(aim.Ahead(from, way));
+            var at = aim.Ahead(from, way);
             foreach (var (building, place) in world.All<Building>())
             {
-                if (!place.Kind.Open && place.Covers(cell) && !world.Has<Site>(building))
+                if (!place.Kind.Open && place.Holds(at) && !world.Has<Site>(building))
                 {
                     return way - 1;
                 }

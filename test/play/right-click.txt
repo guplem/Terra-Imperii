@@ -1,0 +1,153 @@
+# options: --scene=village --citizens=30 --size=1280x720 --quality=low
+# The words beside the pointer say what a right click will do. Then the click does it. People walk, so the time stands still
+# while the robot aims.
+wait 1
+key Space
+click free-hands
+expect selected:1
+
+# Bare ground has only two feet, and a new target needs a moment.
+move ground:0,24
+wait 0.7
+expect feet
+
+# A tree: the same person cuts it and carries the first load.
+look tree
+move tree
+wait 0.7
+expect tells:Cut_this
+expect tells:Then_brings_2_logs
+right tree
+expect answer:order.chop
+expect silent
+key Space
+until errand:Chop 5
+speed 12
+until errand:Haul 200
+until holds:Wood:2 20
+until holds:Wood:0 60
+speed 1
+key Space
+
+# A workplace: the job lasts.
+look WoodCamp
+move WoodCamp
+wait 0.7
+expect tells:Wood_camp:_work_here
+right WoodCamp
+key Space
+until job:WoodCamp 5
+key Space
+move ground:0,24
+move WoodCamp
+wait 0.7
+expect tells:Already_works_here
+
+# A hold offers the lock.
+press WoodCamp
+let-go part:Deedalways
+expect locked:1
+key Space
+wait 0.4
+key Space
+move ground:0,24
+move WoodCamp
+wait 0.7
+expect tells:and_always_stays
+
+# A road and a house of the neighbor: a walk and a short wait.
+look their-house
+move their-house
+wait 0.7
+expect tells:Go_to_the_
+look Road:14
+move Road:14
+wait 0.7
+expect tells:Go_to_the_road
+look Store
+move Store
+wait 0.7
+expect tells:Shelter:_work_here
+
+# A hold shows all actions of the store. A row with a reason stays closed.
+press Store
+expect deeds:5
+expect whole
+expect silent
+let-go
+expect deeds:5
+click part:Deedput
+expect deeds:5
+key Esc
+expect deeds:0
+expect selected:1
+
+# A click beside the list only closes it.
+press Store
+let-go
+click 1035,352
+expect deeds:0
+expect selected:1
+
+# Take two logs and bring them to a site. The end of the press chooses the first row.
+key Space
+key B
+key Q
+look place:Hut:2,20
+click place:Hut:2,20
+until site:Hut 5
+key Space
+expect mode:Normal
+look Store
+click free-hands
+expect selected:1
+press Store
+let-go part:Deedtake
+click part:DeedWood
+click part:Deed2
+expect deeds:2
+click part:Deedplace
+expect mode:Bringing
+move 1035,352
+wait 0.7
+expect tells:Bring_2_logs_to...
+look newest-site
+move newest-site
+wait 0.7
+expect tells:Bring_2_logs_to_this_site
+# Both buttons do what the words say.
+right newest-site
+expect mode:Normal
+expect answer:order.carry
+key Space
+until errand:Haul 5
+until holds:Wood:2 90
+until holds:Wood:0 90
+key Space
+
+# A site: who builds and who carries.
+move 1035,352
+move newest-site
+wait 0.7
+expect tells:Build:_Hut
+
+# A group: how many do what.
+key Esc
+expect selected:0
+look tree
+click free-hands
+shift-click other-person
+move tree
+wait 0.7
+expect tells:Then_2_people_bring
+
+# "Give work" says the same words.
+key R
+move ground:0,20
+move tree
+wait 0.7
+expect tells:Then_2_people_bring
+expect mode:GivingWork
+right tree
+expect answer:order.chop
+expect mode:Normal

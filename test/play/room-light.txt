@@ -1,0 +1,9 @@
+# options: --scene=town --citizens=60 --time=21 --size=1280x720
+# The light of one open room reaches the next house. That house closes while the light burns, and the game must still
+# end with no error.
+wait 1
+view Hut:1 8 200 60
+wait 2
+glide Hut:2 8 200 60 3
+glide Hut:3 8 200 60 3
+wait 1

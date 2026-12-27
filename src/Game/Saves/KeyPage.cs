@@ -78,7 +78,7 @@ internal abstract partial class MenuLayer
             LeaveKeys(action);
             return;
         }
-        var name = Keyboard.NameOf(key);
+        var name = Keyboard.IsScreen(key) ? KeyNames.Screen : Keyboard.NameOf(key);
         if (!KeyNames.IsFree(name))
         {
             Say(IsFixed(name) ? Texts["keys.not-free", Texts.NameOf(name)] : Texts["keys.not-known"]);
@@ -95,7 +95,7 @@ internal abstract partial class MenuLayer
     // An action of another people still swaps its key, but this player cannot see it.
     private static bool IsShown(KeyAction action) => KeyActions.IsFor(action, Texts.People);
 
-    private static bool IsFixed(string name) => name is "Left" or "Right" or "Up" or "Down" || name.StartsWith("Key", StringComparison.Ordinal);
+    private static bool IsFixed(string name) => name is "Left" or "Right" or "Up" or "Down" or KeyNames.Screen || name.StartsWith("Key", StringComparison.Ordinal);
 
     private void AskSwap(KeyAction action, string name, KeySwap swap)
     {

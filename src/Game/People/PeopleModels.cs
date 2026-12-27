@@ -1,3 +1,4 @@
+using Terra.Game.Curtains;
 using Godot;
 using Terra.Play.Civilizations;
 using static Terra.Game.People.ModelReader;
@@ -12,12 +13,16 @@ internal sealed class PeopleModels
     /// <summary>The mesh that only makes the shadow.</summary>
     public const int Shadow = 4;
 
+    private static Task<PeopleModels>? _known;
     private readonly Dictionary<Clothes, Bodies> _bodies = [];
     private readonly Dictionary<string, Clip> _clips;
     private readonly Dictionary<Figure, Wear[]> _pieces = [];
     private readonly Dictionary<Figure, Mesh[]> _armor = [];
     private readonly Dictionary<string, Mesh> _things = [];
     private readonly Dictionary<Manner, ClipSet> _ways;
+
+    /// <summary>The models are the same in each city, so the program reads them once, on another thread.</summary>
+    public static Task<PeopleModels> Load() => _known ??= Passage.HasCurtain ? Task.Run(() => new PeopleModels()) : Task.FromResult(new PeopleModels());
 
     public PeopleModels()
     {

@@ -10,8 +10,8 @@ from preview import LOOKS, choose, draw, draw_person, floor, make, render, scene
 from soldiers import draw_fighter
 
 HELD = {
-    "Chop": "Axe", "DigStone": "Pick", "Hammer": "Hammer", "Hoe": "Hoe", "Harvest": "Sickle", "DrawWater": "Rope", "Eat": "Bread",
-    "WalkTool": "Axe", "CarryArms": "Block", "CarryShoulder": "Log", "HoldArms": "Basket", "HoldShoulder": "Amphora", "Sow": "Basket",
+    "Chop": "Axe", "DigStone": "Pick", "Shovel": "Spade", "Hammer": "Hammer", "Hoe": "Hoe", "Harvest": "Sickle", "DrawWater": "Rope", "Eat": "Bread",
+    "WalkTool": "Axe", "CarryArms": "Block", "CarryShoulder": "Log", "HoldArms": "Basket", "HoldShoulder": "Amphora", "Sow": "Basket", "Gather": "BerryBasket", "Throw": "StoneSpear",
     "Take": "Block", "Put": "Block",
 }  # fmt: skip
 

@@ -162,7 +162,7 @@ public sealed class HomeTests
         Assert.False(town.World.Has<Household>(old));
         town.Until(() => !town.World.Has<Building>(old), 3_000);
         // Half of the wood of the walls comes back.
-        Assert.Equal((3, 3 + 4), (town.Total(Good.Bread), town.Total(Good.Wood)));
+        Assert.Equal((3, 3 + 3), (town.Total(Good.Bread), town.Total(Good.Wood)));
         town.Until(() => town.Stored(store, Good.Bread) + town.Stored(next, Good.Bread) == 3, 3_000);
     }
 }

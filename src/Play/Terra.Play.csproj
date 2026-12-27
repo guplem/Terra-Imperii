@@ -2,6 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Terra.Play</RootNamespace>
   </PropertyGroup>
+  <ItemGroup><InternalsVisibleTo Include="Terra.Play.Tests" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Sim/Terra.Sim.csproj" />
     <!-- The texts are inside the program, so an export can never forget them. -->

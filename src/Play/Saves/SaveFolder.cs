@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Saves;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -137,6 +138,7 @@ public sealed class SaveFolder(string path)
         {
             throw new SaveException(SaveProblem.Damaged);
         }
+        KnowledgeSystem.Begin(world);
         using var stream = new MemoryStream(bytes);
         return (SaveFile.ReadHeader(stream).Header, world, FileMark.Of(file, bytes));
     }

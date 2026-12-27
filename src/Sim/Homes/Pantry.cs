@@ -4,6 +4,8 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Transport;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
@@ -19,20 +21,27 @@ public static class Pantry
     /// <summary>In winter, a home without wood calls louder than the oldest site: a wall can wait, and a cold child cannot.</summary>
     private const int ColdHome = 3_000;
 
+    /// <summary>From this number on, <see cref="Hurry"/> means that somebody is hungry or cold soon.</summary>
+    internal const int Hungry = 600;
+
     /// <summary>The most units that a home keeps: food for one day, and wood from autumn to the end of winter.</summary>
     internal static int Limit(Household household, Good good, long now) => GoodKinds.Of(good).Home switch
     {
         HomeUse.EachDay => household.People * Needs.FoodPerDay / Needs.FoodIn(good),
+        HomeUse.Fresh => household.People,
         HomeUse.WorseTimes => household.EatsGrain ? household.People + 1 : 0,
         HomeUse.Winter => Clock.SeasonOf(now) >= Season.Autumn ? WinterLogs : 0,
+        HomeUse.Kept => 1,
         _ => 0,
     };
 
+    internal static bool Wants(Household household, Good good, int held, long now) => held < Least(household, good, now);
+
     /// <summary>Carriers come when half is gone. Else somebody walks through the village for each loaf.</summary>
-    internal static bool Wants(Household household, Good good, int held, long now)
+    internal static int Least(Household household, Good good, long now)
     {
         var limit = Limit(household, good, now);
-        return limit > 0 && (GoodKinds.Of(good).Home == HomeUse.Winter ? held < limit : held <= limit / 2);
+        return limit == 0 || GoodKinds.Of(good).Home == HomeUse.Winter ? limit : (limit / 2) + 1;
     }
 
     /// <summary>How much louder than other needs a home calls, in the cost of a way.</summary>
@@ -47,12 +56,16 @@ public static class Pantry
         {
             return held[good] >= WinterLogs / 2 ? 200 : Clock.IsWinter(world.Now) ? ColdHome : 800;
         }
+        if (GoodKinds.Of(good).Home == HomeUse.Kept)
+        {
+            return 0;
+        }
         var meals = 0;
         foreach (var food in GoodKinds.Foods)
         {
             meals += held[food];
         }
-        return meals < household.People ? 600 : 0;
+        return meals < household.People ? Hungry : 0;
     }
 
     /// <summary>The own home, if it has room for these goods.</summary>
@@ -93,15 +106,63 @@ public static class Pantry
         return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
     }
 
+    /// <summary>
+    /// Some home still needs more logs for this winter than lie free in the city. The logs in another home or beside the
+    /// fire of a workplace are not free: a full home gives none to the cold one next to it.
+    /// </summary>
+    internal static bool LacksFuel(World world, int city)
+    {
+        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
+        var need = ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+        var (lacks, kept) = (0, 0);
+        foreach (var (home, _) in Ownership.All<Household>(world, city))
+        {
+            var held = world.Get<Stock>(home).Held[Good.Wood];
+            (lacks, kept) = (lacks + Math.Max(0, need - held), kept + held);
+        }
+        return lacks > 0 && lacks > Wood(world, city) - kept - WorkFire.Beside(world, city);
+    }
+
+    /// <summary>
+    /// The logs that the homes take from the stores soon, before a new site gets them. They begin with the autumn, so the end
+    /// of the summer counts too. Some homes wait, so it is not all that they miss.
+    /// </summary>
+    internal static int WinterWishes(World world, int city, Ledger ledger)
+    {
+        if (Clock.SeasonOf(world.Now + (Calendar.TicksPerDay / 3)) < Season.Autumn && Clock.SeasonOf(world.Now) < Season.Autumn)
+        {
+            return 0;
+        }
+        var missing = Ownership.All<Household>(world, city).Sum(item => Math.Max(0, WinterLogs - world.Get<Stock>(item.Entity).Held[Good.Wood] - ledger.Coming(item.Entity, Good.Wood)));
+        return missing * 3 / 5;
+    }
+
     /// <summary>All the wood that can go into a fire.</summary>
     public static int Wood(World world, int city = Ownership.FirstCity) => Count(world, city, Good.Wood);
 
+    // The same places as in `Count`, but one look for all foods. The rules ask this many times in a tick.
     private static long Food(World world, int city)
     {
         var food = 0L;
-        foreach (var good in GoodKinds.Foods)
+        foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
-            food += (long)Count(world, city, good) * Needs.FoodIn(good);
+            food += world.Has<Site>(entity) ? 0 : Needs.FoodIn(stock.Held);
+        }
+        foreach (var (_, pile) in Ownership.All<Pile>(world, city))
+        {
+            food += (long)pile.Amount * Needs.FoodIn(pile.Good);
+        }
+        foreach (var (_, hands) in Ownership.All<Hands>(world, city))
+        {
+            food += (long)hands.Holds(hands.Load) * Needs.FoodIn(hands.Load);
+        }
+        foreach (var (_, basket) in Ownership.All<Basket>(world, city))
+        {
+            food += Needs.FoodIn(basket.Held);
+        }
+        foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
+        {
+            food += (long)carrier.Holds(carrier.Load) * Needs.FoodIn(carrier.Load);
         }
         return food;
     }
@@ -122,6 +183,14 @@ public static class Pantry
         foreach (var (_, hands) in Ownership.All<Hands>(world, city))
         {
             all += hands.Holds(good);
+        }
+        foreach (var (_, basket) in Ownership.All<Basket>(world, city))
+        {
+            all += basket.Held[good];
+        }
+        foreach (var (_, carrier) in Ownership.All<Carrier>(world, city))
+        {
+            all += carrier.Holds(good);
         }
         return all;
     }

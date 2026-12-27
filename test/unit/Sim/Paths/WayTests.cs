@@ -1,7 +1,9 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -301,6 +303,7 @@ public sealed class WayTests
     {
         var town = new SmallTown(ground: (c, _) => c is >= 30 and <= 33 ? Ground.River : Ground.Grass);
         var walker = town.Puppet(20, 20);
+        town.World.Set(walker, new Hands(Good.Wood, 1, Good.None));
         Assert.False(new Ways().CanReach(town.World, new(20, 20), new(44, 20)));
         town.Do(walker, Act.WalkTo(SmallTown.At(44, 20)), 5);
         Assert.Equal(new Cell(20, 20), Cell.Of(town.World.Get<Position>(walker)));

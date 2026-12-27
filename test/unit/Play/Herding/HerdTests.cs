@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Herding;
+using Terra.Play.Life;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -100,6 +101,124 @@ public sealed class HerdTests
         var before = herd.Sheep.Select(sheep => (sheep.At, sheep.Ahead)).ToArray();
         herd.Move(new(43, 40), pen, new UsedGround(), 0);
         Assert.Equal(before, herd.Sheep.Select(sheep => (sheep.At, sheep.Ahead)));
+    }
+
+    [Fact]
+    public void A_sheep_that_lies_stays_until_it_stands()
+    {
+        var (herd, pen) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12));
+        herd.Move(new(40, 40), pen, new UsedGround(), Step);
+        var sheep = herd.Sheep[2];
+        (sheep.MayGo, var at) = (false, sheep.At);
+        for (var i = 0; i < 200; i++)
+        {
+            herd.Move(new(40 + (i * 0.05f), 40), pen, new UsedGround(), Step);
+        }
+        Assert.Equal(at, sheep.At);
+        Assert.True(sheep.Goes);
+        sheep.MayGo = true;
+        herd.Move(new(50, 40), pen, new UsedGround(), Step);
+        Assert.NotEqual(at, sheep.At);
+    }
+
+    [Fact]
+    public void A_sheep_walks_around_the_ones_that_lie()
+    {
+        var (herd, pen, nearest) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12), float.MaxValue);
+        herd.Move(default, pen, new UsedGround(), Step);
+        foreach (var sheep in herd.Sheep.Where((_, i) => i % 2 == 0))
+        {
+            sheep.MayGo = false;
+        }
+        for (var i = 0; i < 7200; i++)
+        {
+            herd.Move(new(MathF.Sin(i / 600f) * 30, 0), pen, new UsedGround(), Step / 3);
+            nearest = MathF.Min(nearest, herd.Sheep.Where(one => one.MayGo).Min(one => herd.Sheep.Where(other => !other.MayGo).Min(other => Vector2.Distance(one.At, other.At))));
+        }
+        herd.Move(default, pen, new UsedGround(), Step);
+        for (var i = 0; i < 1800; i++)
+        {
+            herd.Move(default, pen, new UsedGround(), Step / 3);
+        }
+        Assert.All(herd.Sheep.Where((_, i) => i % 2 == 1).Select(sheep => Enumerable.Range(0, 12).Min(k => Vector2.Distance(sheep.At, pen.Spot(k)))), far => Assert.InRange(far, 0, 1.2f));
+
+        // A sheep is 0.4 m wide, so two can pass side by side.
+        Assert.InRange(nearest, 0.55f, 2);
+    }
+
+    /// <summary>Between trees and with the acts of the picture, at slow and fast pictures.</summary>
+    [Theory]
+    [InlineData(0.1f)]
+    [InlineData(1 / 60f)]
+    [InlineData(1 / 144f)]
+    public void On_the_grass_no_sheep_hangs_in_a_step_crosses_another_or_gets_lost(float step)
+    {
+        for (var number = 0; number < 3; number++)
+        {
+            var town = new SmallTown();
+            for (var i = 0; i < 48; i++)
+            {
+                // The rules find a way with no tree for the middle of the flock.
+                var row = i * 4 % 11;
+                town.Tree(14 + (i * 7 % 23), row < 5 ? 14 + row : 16 + row);
+            }
+            var ground = new UsedGround();
+            ground.Follow(town.World);
+            var (herd, pen, random) = (new Herd(12, number), new Pen(Matrix3x2.CreateTranslation(-60, -60), new(-60, -60), 14, 12), new Random(number));
+            var habits = herd.Sheep.Select(_ => new Habit(random.NextSingle, act => act is Life.Act.Walk ? new(1.2f, 0.9f) : act is Life.Act.Gallop ? new(0.5f, 2.6f) : new(2), leaps: false)).ToArray();
+            var (hangs, longest, crossed, looks, middle) = (new float[12], 0f, 0, 0, new Vector2(34, 40));
+            for (var time = 0f; time < 175; time += step)
+            {
+                // A minute on the grass, then a way of some metres.
+                middle.X += time % 60 < 10 ? 1.2f * step : 0;
+                var before = herd.Sheep.Select(sheep => sheep.At).ToArray();
+                herd.Move(middle, pen, ground, step);
+                for (var k = 0; k < 12; k++)
+                {
+                    var (sheep, metres) = (herd.Sheep[k], Vector2.Distance(before[k], herd.Sheep[k].At));
+                    habits[k].Live(sheep.Speed > 2.7f ? Wish.Flee : sheep.Goes ? Wish.Go : sheep.Eats ? Wish.Eat : Wish.Calm, step, metres);
+                    sheep.MayGo = habits[k].Goes || habits[k].Act is Life.Act.Stand or Life.Act.Listen;
+                    hangs[k] = habits[k].Goes && metres < 0.1f * step ? hangs[k] + step : 0;
+                    longest = MathF.Max(longest, hangs[k]);
+                    crossed += herd.Sheep.Count(other => other != sheep && Vector2.Distance(other.At, sheep.At) < 0.5f);
+                    looks++;
+                }
+            }
+            Assert.InRange(longest, 0, 0.9f);
+            Assert.InRange(crossed / (float)looks, 0, 0.002f);
+            Assert.All(herd.Sheep, sheep => Assert.InRange(Vector2.Distance(sheep.At, middle), 0, 6));
+        }
+    }
+
+    [Fact]
+    public void On_the_grass_each_sheep_that_stands_has_room()
+    {
+        for (var number = 0; number < 8; number++)
+        {
+            var (herd, pen, near, looks) = (new Herd(12, number), new Pen(Matrix3x2.Identity, default, 14, 12), 0, 0);
+            for (var i = 0; i < 4000; i++)
+            {
+                herd.Move(new(40 + (i / 900 * 5), 40), pen, new UsedGround(), Step);
+                foreach (var one in herd.Sheep.Where(one => !one.Goes))
+                {
+                    near += herd.Sheep.Count(other => other != one && !other.Goes && Vector2.Distance(one.At, other.At) < 1.1f);
+                    looks++;
+                }
+            }
+            Assert.InRange(near / (float)looks, 0, 0.03f);
+        }
+    }
+
+    [Fact]
+    public void In_the_pen_some_sheep_lie_down()
+    {
+        var (herd, pen, rested) = (new Herd(12, 5), new Pen(Matrix3x2.Identity, default, 14, 12), 0);
+        for (var i = 0; i < 1200; i++)
+        {
+            herd.Move(default, pen, new UsedGround(), Step);
+            rested += herd.Sheep.Count(sheep => sheep.Rests);
+        }
+        Assert.InRange(rested / 1200f, 2, 9);
     }
 
     [Fact]

@@ -20,6 +20,17 @@ public sealed class BlowTests
 
     private World World => _arena.World;
 
+    // Two bodies in one place show a shield from the inside.
+    [Fact]
+    public void A_dodge_stops_before_the_body_of_an_enemy()
+    {
+        var (me, foe) = (_arena.Puppet(60_000, 60_000), _arena.Puppet(61_200, 60_000, _arena.Them));
+        Assert.Equal(Refusal.None, _arena.Start(me, Act.Dodge(new(90_000, 60_000))));
+        _arena.Town.Run(8);
+        Assert.InRange(Aim.Apart(World.Get<Position>(me), World.Get<Position>(foe)), 500, 1_000);
+        Assert.True(World.Get<Position>(me).X < 61_200);
+    }
+
     // Else a new weapon would hit like a fist.
     [Fact]
     public void Each_weapon_has_its_own_row() =>

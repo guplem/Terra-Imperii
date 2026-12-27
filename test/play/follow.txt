@@ -1,0 +1,61 @@
+# options: --scene=town --citizens=40 --play-for=200
+# The key F: the person stays in the middle at each speed, while the player zooms and turns. A step of the camera ends it.
+view Store 40 0 50
+until person 60
+key Space
+wait 0.5
+click person
+expect is:Adult
+key F
+expect followed
+key Space
+wait 1.5
+watch
+until walked:15 90
+expect middle
+key KpAdd
+key KpAdd
+watch
+until walked:40 60
+wheel -4
+hold Q 0.6
+expect followed
+until walked:60 60
+expect middle
+
+# The player can look at another thing on the way, and also at nothing.
+key Esc
+expect selected:0
+expect followed
+key F
+expect followed:0
+key KpSubtract
+key KpSubtract
+key Space
+view Store 40 0 50
+click person
+expect is:Adult
+key F
+expect followed
+hold W 0.05
+expect followed:0
+key F
+expect followed
+key H
+expect followed:0
+
+# A house cannot walk, so the camera only goes there. A body that the player leads takes the camera, and gives it back alone.
+click person
+key F
+expect followed
+key T
+expect leading
+key Esc
+expect leading:0
+expect followed:0
+wait 1.2
+# The person can stand far from the store.
+view Store 40 0 50
+click Store
+key F
+expect followed:0

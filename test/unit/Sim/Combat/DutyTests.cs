@@ -122,7 +122,7 @@ public sealed class DutyTests
     [Theory]
     [InlineData(DutyKind.Follow)]
     [InlineData(DutyKind.Escort)]
-    public void A_person_who_follows_stays_near_and_stops_when_the_other_dies(DutyKind kind)
+    public void A_person_who_follows_stays_near_and_holds_the_place_when_the_other_dies(DutyKind kind)
     {
         var (person, friend) = (_arena.Person(20_000, 20_000), _arena.Puppet(24_000, 20_000));
         _arena.Duty(person, kind, friend.Id, new([]));
@@ -132,7 +132,7 @@ public sealed class DutyTests
         Assert.True(IsNear(person, World.Get<Position>(friend)));
         Terra.Sim.Families.Deaths.Die(World, friend, DeathCause.Hunger);
         _arena.Town.Run(20);
-        Assert.False(World.Has<Duty>(person));
+        Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind);
     }
 
     [Fact]
@@ -166,7 +166,38 @@ public sealed class DutyTests
             World.Set(person, new Position(20_000, 20_000));
             World.Tick();
         }
-        Assert.False(World.Has<Duty>(person));
+        // The soldier holds the place then. Only the player sends soldiers back to work.
+        Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind);
+    }
+
+    // "People are afraid. Somebody with a bad wound, or alone against three, runs home." A soldier with neither stays.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Soldiers_whose_target_runs_or_dies_do_not_run_from_the_other_enemies(bool dies)
+    {
+        var foe = _arena.Person(40_000, 40_000, _arena.Them, Good.Sword);
+        _arena.Person(47_000, 40_000, _arena.Them, Good.Sword);
+        Entity[] mine = [.. Enumerable.Range(0, 3).Select(i => _arena.Person(37_000, 39_000 + (i * 1_000), 0, Good.Sword))];
+        _arena.Duty(World.All<Hands>().Select(item => item.Entity).First(person => World.Get<Position>(person).X == 47_000), DutyKind.Defend, 0, Arena.Point(23, 20), _arena.Them);
+        foreach (var person in mine)
+        {
+            _arena.Duty(person, DutyKind.Attack, foe.Id, new([]));
+        }
+        if (dies)
+        {
+            World.Destroy(foe);
+        }
+        else
+        {
+            World.Set(foe, new Flight(World.Now));
+        }
+        for (var i = 0; i < 30; i++)
+        {
+            _arena.Town.Run(1);
+            Assert.DoesNotContain(World.All<Flight>(), item => mine.Contains(item.Entity));
+        }
+        Assert.All(mine, person => Assert.Equal(DutyKind.Defend, World.Get<Duty>(person).Kind));
     }
 
     [Fact]
@@ -174,7 +205,7 @@ public sealed class DutyTests
     {
         var ground = _arena.Ground((Good.Sword, 1), (Good.Shield, 1));
         var person = _arena.Person(40_000, 40_000);
-        World.Set(person, new Hands(Good.None, 0, Good.Tool));
+        World.Set(person, new Hands(Good.None, 0, Good.StoneAxe));
         _arena.Duty(person, DutyKind.Defend, 0, Arena.Point(30, 30));
         _arena.Town.Until(() => World.Get<Hands>(person) is { Weapon: Good.Sword, HasShield: true }, 90 * Second);
         Assert.Equal((0, 0), (_arena.Town.Stored(ground, Good.Sword), _arena.Town.Stored(ground, Good.Shield)));

@@ -29,15 +29,15 @@ internal sealed record Wardrobe(Clothes Clothes)
     /// <summary>For each figure, lists of which a person takes one thing each.</summary>
     public required IReadOnlyDictionary<Figure, Wear[][]> Wears { get; init; }
 
-    public Look Of(int id, bool male, int age, bool isForeign)
+    public Look Of(int id, bool male, int age, Livery? livery)
     {
         var random = new Dice(id);
         var figure = FigureOf(male, age);
         var skin = random.Pick(Skins);
         var hair = random.Pick(IsOld(age) ? Greys : skin.Luminance < 0.42f ? Hairs[..2] : Hairs);
         var wear = Wears[figure].Aggregate(Wear.None, (all, list) => all | random.Pick(list));
-        var trims = (wear & (Wear.Veil | Wear.HairCloth)) != 0 ? (isForeign ? ForeignHeadCloths : HeadCloths) : isForeign ? ForeignTrims : Trims;
-        var cloth = Vary(random.Pick(isForeign ? ForeignCloth : male ? Men : Women), ref random);
+        var trims = (wear & (Wear.Veil | Wear.HairCloth)) != 0 ? livery?.HeadCloths ?? HeadCloths : livery?.Trims ?? Trims;
+        var cloth = Vary(random.Pick(livery?.Cloth ?? (male ? Men : Women)), ref random);
         var trim = Vary(random.Pick(trims), ref random);
         if (Mathf.Abs(trim.Luminance - cloth.Luminance) < 0.10f)
         {

@@ -108,7 +108,7 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
     private void Put(PlantKind kind, Member member, float size, Color tint, Color petal = default, float radius = 0)
     {
         var (x, z) = (member.Place.X, member.Place.Y);
-        if (relief.DepthAt(x, z) > Undergrowth.Wet || Undergrowth.IsBeach(relief, x, z) || (kind is not (PlantKind.Stone or PlantKind.Pebble or PlantKind.TallGrass) && IsStone(member.Place)))
+        if (relief.DepthAt(x, z) > Undergrowth.Wet || Undergrowth.IsBeach(relief, x, z) || (kind is not (PlantKind.Stone or PlantKind.Pebble or PlantKind.TallGrass) && IsStone(member.Place)) || (kind != PlantKind.TallGrass && IsClay(member.Place)))
         {
             return;
         }
@@ -128,6 +128,8 @@ internal sealed class Meadow(Relief relief, GroundKinds kinds, float[] forest, L
     private float Wood(Vector2 at) => Mathf.Min(relief.Sample(forest, at.X, at.Y), 1);
 
     private bool IsStone(Vector2 at) => relief.Land.GroundAt(Mathf.RoundToInt(at.X * 1000), Mathf.RoundToInt(at.Y * 1000)) == Ground.Stone;
+
+    private bool IsClay(Vector2 at) => relief.Land.GroundAt(Mathf.RoundToInt(at.X * 1000), Mathf.RoundToInt(at.Y * 1000)) == Ground.Clay;
 
     private static float Any(Member member, int layer) => SoftNoise.Hash(Mathf.FloorToInt(member.Place.X * 97), Mathf.FloorToInt(member.Place.Y * 97), layer);
 

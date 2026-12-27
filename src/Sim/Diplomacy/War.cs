@@ -2,12 +2,13 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Notices;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Diplomacy;
 
-/// <summary>Two cities fight each other. It is the component of its own entity. Nothing in the game starts one yet.</summary>
+/// <summary>Two cities fight each other. It is the component of its own entity. A <see cref="Raid"/> begins and ends it.</summary>
 public sealed record War(int First, int Second, long Since);
 
 public static class Wars
@@ -23,6 +24,8 @@ public static class Wars
         }
         return false;
     }
+
+    internal static bool IsAny(World world, int city) => world.All<War>().Any(item => item.Component.First == city || item.Component.Second == city);
 
     internal static void Begin(World world, int a, int b)
     {
@@ -69,6 +72,10 @@ internal static class Incidents
     /// </summary>
     public static void Report(World world, int victim, int offender, Position at, bool isDeath)
     {
+        if (victim == Ownership.FirstCity)
+        {
+            DealRules.Attacked(world, offender, victim);
+        }
         if (victim == Ownership.FirstCity || !world.Has<City>(new(victim)))
         {
             return;
@@ -90,6 +97,8 @@ internal static class Incidents
 
     private static void Suffer(World world, int victim, int offender, Position at, bool isDeath)
     {
+        // Nobody knows of a broken peace before somebody tells it.
+        DealRules.Attacked(world, offender, victim);
         var (entity, known) = Of(world, victim, offender);
         // Nobody paid for the last attack yet, so this one is too much. A paid one is over.
         var isAgain = known is { Talks: not Talks.Settled };

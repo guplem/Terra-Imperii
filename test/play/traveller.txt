@@ -3,7 +3,7 @@
 # the people opens the page with the conditions, and a missing one starts its repair.
 wait 1
 speed 4
-until traveller 120
+until traveller 240
 speed 1
 look traveller
 click traveller

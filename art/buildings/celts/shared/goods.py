@@ -233,9 +233,10 @@ def wood_pile(part, x, y, z, length=1.1, across=5, rows=3, turn=0.0):
 
 
 def flames(part, x, y, z, size=0.5):
-    for i, (h, w, shade) in enumerate(((1.0, 0.34, p.EMBER), (0.7, 0.28, p.YELLOW), (0.75, 0.25, p.EMBER))):
-        a = i * 2.1
-        part.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.4) as fire:
+        for i, (h, w, shade) in enumerate(((1.0, 0.34, p.EMBER), (0.7, 0.28, p.YELLOW), (0.75, 0.25, p.EMBER))):
+            a = i * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
 amphora, sack, tool = props.amphora, props.sack, props.tool

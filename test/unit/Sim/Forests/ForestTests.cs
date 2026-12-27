@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
@@ -44,6 +45,20 @@ public sealed class ForestTests
         Assert.InRange(Math.Abs(place.X - foot.X), 1_300, 1_900);
         Assert.InRange(place.Z - foot.Z, 1_900, 2_500);
         Assert.True(town.World.Get<Laid>(pile).AlongZ > 900);
+    }
+
+    [Fact]
+    public void Wheels_go_around_a_stump_until_its_wood_is_gone()
+    {
+        var town = new SmallTown();
+        var stump = Cut(town, 20, 20);
+        int Cost(Travel travel) => new Ways(travel).Cost(town.World, new(20, 20));
+        town.Run(Falling.Ticks + 1);
+        Assert.Equal(0, Cost(Travel.Wheels));
+        Assert.True(Cost(Travel.Feet) > 0);
+        town.Run(Year);
+        Assert.True(town.World.Has<Rotten>(stump));
+        Assert.True(Cost(Travel.Wheels) > 0);
     }
 
     [Fact]

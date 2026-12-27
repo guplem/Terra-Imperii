@@ -26,6 +26,10 @@ public sealed record Culture(Civilization Civilization)
     public static Building Plan(World world, Design design, int column, int row, int turn, int city = Ownership.FirstCity) =>
         new(design.Type, column, row, turn) { Builders = design.People ?? Of(world, city) };
 
+    /// <summary>The simplest building of the city for this role.</summary>
+    public static Building First(World world, Role role, int column, int row, int turn, int city = Ownership.FirstCity) =>
+        Plan(world, PeopleOf(world, city).First(role), column, row, turn, city);
+
     /// <summary>What a city chooses to get such a building.</summary>
     public static Design DesignOf(World world, Building building, int city = Ownership.FirstCity) =>
         new(building.Type, building.Builders == Of(world, city) ? null : building.Builders);

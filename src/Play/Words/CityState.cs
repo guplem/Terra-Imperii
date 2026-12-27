@@ -24,7 +24,7 @@ public sealed record CityState(int FoodDays, Level Food, int FuelDays, Level Fue
 {
     public static CityState Of(World world)
     {
-        var beds = world.Ours<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => HomeKinds.Of(item.Component.Type)?.Beds ?? 0);
+        var beds = world.Ours<Building>().Where(item => Storage.IsReady(world, item.Entity)).Sum(item => item.Component.Kind.Home?.Beds ?? 0);
 
         // Who leaves for ever has no bed here any more, also on the way out.
         var people = world.Ours<Citizen>().Count(item => !world.Has<Leaving>(item.Entity));

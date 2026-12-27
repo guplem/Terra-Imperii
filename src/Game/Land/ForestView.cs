@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using Godot;
+using Terra.Game.Shell;
+using Terra.Play.Loading;
 using Terra.Sim.Terrain;
 using Tree = Terra.Sim.Terrain.Tree;
 using SimWorld = Terra.Sim.Core.World;
@@ -6,20 +9,33 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Land;
 
 /// <summary>
-/// Draws every tree, in square tiles. When the rules remove a tree, only its tile is made again.
+/// Draws every tree, in square tiles. When the rules remove a tree, it only leaves its tile. New trees come in a tile of
+/// their own.
 /// </summary>
 internal sealed partial class ForestView : Node3D
 {
+    // The side of the smallest tile, in metres. Each other tile has some of them on a side.
     private const float Tile = 64;
 
     private static readonly StringName Leaves = "leaves";
     private static readonly StringName Thinning = "thinning leaves";
     private static readonly StringName Limbs = "limbs";
 
-    // The distances where a tree changes its detail.
-    private static readonly float[] Limits = [48, 105, 225];
+    // The distances where a near tree changes its detail, and where a far one comes in its place. The first two have many
+    // leaves, and the most triangles.
+    private static readonly float[] Limits = [NearLeaves.Whole, NearLeaves.End, 105, 225, FarFrom];
 
-    // A simple shape makes the shadow, because the sun draws each shadow up to four times. From here it is one ball.
+    // A tile with fewer trees takes the next new ones too.
+    private const int Few = 64;
+
+    // At these two distances, a tree is about 23 and 9 pixels high on a screen of 900 lines.
+    private const float FarFrom = 400;
+    private const float SpeckFrom = 1000;
+
+    // A simple shape makes the shadow, because the sun draws each shadow up to four times. From the first distance on it
+    // is simpler, and from the second one it is one ball. The first change goes pixel by pixel: a small tree that grows
+    // would throw a dark spot on the sunny ground near its foot.
+    private const float ShadowChange = 60;
     private const float ShadowLimit = 240;
 
     private readonly SimWorld _world;
@@ -27,8 +43,17 @@ internal sealed partial class ForestView : Node3D
     private readonly DetailWatch _watch;
     private readonly DetailShape[][][] _details = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
     private readonly DetailShape[][][] _shadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
-    private readonly Dictionary<(int, int), (long Mark, TreeTile Node)> _tiles = [];
+    private readonly DetailShape[][][] _farShadows = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
+    private readonly DetailShape[][][] _far = new DetailShape[Enum.GetValues<TreeShape>().Length][][];
+    private readonly TreeChanges _changes = new();
+    private readonly Layer[] _layers;
+
+    // The last detail of each tree that is not in a tile any more, by its number.
+    private readonly Dictionary<int, int> _last = [];
     private long _shown = -1;
+
+    // The first tiles come one after another. A tree that falls before all are there must wait, or it would stay for ever.
+    private bool _isBeginning;
     private (bool Crown, bool Thinning, bool Limbs) _parts = BareTrees.Shown(0);
 
     /// <param name="world">The trees of the rules.</param>
@@ -45,9 +70,9 @@ internal sealed partial class ForestView : Node3D
         foreach (var shape in Enum.GetValues<TreeShape>())
         {
             var details = new DetailShape[TreeMeshes.Details][];
-            for (var detail = 0; detail < details.Length; detail++)
+            for (var detail = 0; detail < TreeMeshes.Details; detail++)
             {
-                var paint = detail == 0 ? near : material;
+                var paint = detail <= 1 ? near : material;
                 var leaves = new DetailShape(TreeMeshes.Make(shape, detail), paint, changing);
                 details[detail] = BareTrees.Is(shape) && detail < BareTrees.Details
                     ?
@@ -58,21 +83,29 @@ internal sealed partial class ForestView : Node3D
                     ]
                     : [leaves];
             }
-            _details[(int)shape] = details;
+            _details[(int)shape] = [.. details[..(TreeMeshes.Far + 1)], []];
+            _far[(int)shape] = [[], .. details[(TreeMeshes.Far + 1)..]];
             _shadows[(int)shape] =
             [
-                [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
-                [new(details[^1][0].Mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(TreeMeshes.Make(shape, TreeMeshes.Shadow), material, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [new(TreeMeshes.Make(shape, TreeMeshes.MiddleShadow), material, changing, GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
+                [],
+            ];
+            _farShadows[(int)shape] =
+            [
+                [],
+                [new(details[TreeMeshes.Far][0].Mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)],
             ];
         }
-        foreach (var tile in country.GroupBy(tree => (Mathf.FloorToInt(tree.X / (2 * Tile)), Mathf.FloorToInt(tree.Z / (2 * Tile)))))
+        _layers = Layers();
+        foreach (var (layer, _, trees) in InTiles([.. country], Layers()))
         {
-            AddChild(new TreeTile(this, [.. tile]));
+            AddChild(new TreeTile(this, trees, layer.Make));
         }
     }
 
     /// <summary>The trees that the rules have now.</summary>
-    public List<PlantedTree> Trees { get; private set; } = [];
+    public List<PlantedTree> Trees => _changes.Trees;
 
     /// <summary>The strength of the winter now.</summary>
     public Func<float> Winter { get; init; } = () => 0;
@@ -105,60 +138,114 @@ internal sealed partial class ForestView : Node3D
     {
         ShowWinter(Winter());
         var revision = _world.Revision<Tree>();
-        if (revision == _shown)
+        if (revision == _shown || _isBeginning)
         {
             return;
         }
-        var isFirst = _shown < 0;
         _shown = revision;
-        Trees = PlantedTrees.OfWorld(_world);
-        var now = Trees.GroupBy(TileOf).ToDictionary(tile => tile.Key, tile => tile.ToList());
-        foreach (var key in _tiles.Keys.Union(now.Keys).ToList())
+        var (gone, added) = _changes.Look(_world);
+        foreach (var tree in gone)
         {
-            var trees = now.GetValueOrDefault(key, []);
-            var mark = trees.Aggregate(17L, (sum, tree) => unchecked((sum * 31) + tree.Id));
-            if (_tiles.TryGetValue(key, out var old))
+            _last[tree.Id] = NearDetail(tree) ?? 0;
+            foreach (var layer in _layers)
             {
-                if (old.Mark == mark)
-                {
-                    continue;
-                }
-                old.Node.QueueFree();
+                _ = layer.At(layer.KeyOf(tree)).Any(tile => tile.Remove(tree));
             }
-            var node = new TreeTile(this, trees, old.Node);
-            AddChild(node);
-            _tiles[key] = (mark, node);
         }
-        if (!isFirst)
+        foreach (var tree in added)
         {
-            Changed?.Invoke();
+            _last.Remove(tree.Id);
         }
+        foreach (var (layer, key, here) in InTiles(added, _layers))
+        {
+            Grow(layer.At(key), layer.Make, here);
+        }
+        Changed?.Invoke();
     }
 
-    private static (int, int) TileOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / Tile), Mathf.FloorToInt(tree.Z / Tile));
+    // New trees get a tile of their own. While it is small, the next ones join it, because each tile is a draw call.
+    private void Grow(List<TreeTile> tiles, MakeCopies make, List<PlantedTree> trees)
+    {
+        var old = tiles.Count > 0 && tiles[^1].Trees.Count < Few ? tiles[^1] : null;
+        var made = new TreeTile(this, [.. old?.Trees ?? [], .. trees], make, old);
+        if (old is not null)
+        {
+            tiles.RemoveAt(tiles.Count - 1);
+            old.QueueFree();
+        }
+        tiles.Add(made);
+        AddChild(made);
+    }
+
+    /// <summary>The first trees of the rules. Another thread makes them.</summary>
+    public IEnumerable<WorkStep> Begin()
+    {
+        (_shown, _isBeginning) = (_world.Revision<Tree>(), true);
+        ShowWinter(Winter());
+        var making = Task.Run(() => InTiles(_changes.Look(_world).New, _layers).AsParallel()
+            .Select(tile => (Tiles: tile.Layer.At(tile.Key), Node: new TreeTile(this, tile.Trees, tile.Layer.Make))).ToList());
+        yield return new(LoadingBar.Land, making);
+        foreach (var (tiles, node) in making.Result)
+        {
+            tiles.Add(node);
+            AddChild(node);
+            yield return LoadingBar.Land;
+        }
+        _isBeginning = false;
+    }
+
+    // The sun draws a tile up to four times, so the near shadows have the smallest ones. The eye sees thousands of far trees at
+    // one time. They are cheap, but each tile is a draw call for each shape. So the far trees have the largest tiles.
+    private Layer[] Layers() => [new(3, Near), new(8, Far), new(1, NearShadows), new(2, FarShadows)];
+
+    private static List<(Layer Layer, (int, int) Key, List<PlantedTree> Trees)> InTiles(List<PlantedTree> trees, Layer[] layers) =>
+        [.. layers.SelectMany(layer => trees.GroupBy(layer.KeyOf).Select(tile => (layer, tile.Key, tile.ToList())))];
 
     /// <summary>The shapes of one detail: the crown with its trunk, and then the limbs and the thin crown of a
     /// tree that is bare in winter.</summary>
     public DetailShape[] ShapesOf(TreeShape shape, int detail) => _details[(int)shape][detail];
 
+    /// <summary>
+    /// The detail that a tree shows, or the last one that it had when it is gone. The distance alone is not enough,
+    /// because a tree near a limit keeps the detail that it had before.
+    /// </summary>
+    public int DetailOf(PlantedTree tree, float distance)
+    {
+        var shown = _last.Remove(tree.Id, out var last) ? last : NearDetail(tree);
+        return shown ?? Limits.Count(limit => distance > limit * Picture.Details.PlantReach);
+    }
+
+    private int? NearDetail(PlantedTree tree) => _layers[0].At(_layers[0].KeyOf(tree)).Select(tile => tile.DetailOf(tree)).FirstOrDefault(detail => detail is not null);
+
     /// <summary>The simple shape that makes the shadow of a near tree.</summary>
     public Mesh ShadowOf(TreeShape shape) => _shadows[(int)shape][0][0].Mesh;
 
     /// <summary>
-    /// Trees of one shape: first the ones that the eye sees, then their shadows. They go on with the changes of the older
-    /// copies whose place they take.
+    /// Trees of one shape: the near ones, the far ones and the shadows of both. They go on with the changes of the older copies
+    /// whose place they take.
     /// </summary>
-    public DetailCopies[] Copies(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies[]? old = null)
+    public DetailCopies[] Copies(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies[]? old = null) =>
+        [Near(shape, copies, old?[0]), Far(shape, copies, old?[1]), NearShadows(shape, copies, old?[2]), FarShadows(shape, copies, old?[3])];
+
+    private DetailCopies Near(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
+        GoOn(old, new(_watch, copies, _details[(int)shape], Limits, Largest(shape)) { IsShown = IsShown, HasPartner = true });
+
+    private DetailCopies Far(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
+        GoOn(old, new(_watch, copies, _far[(int)shape], [FarFrom, SpeckFrom], Largest(shape)) { HasPartner = true });
+
+    private DetailCopies NearShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
+        GoOn(old, new(_watch, copies, _shadows[(int)shape], [ShadowChange, ShadowLimit], Largest(shape)));
+
+    private DetailCopies FarShadows(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old) =>
+        GoOn(old, new(_watch, copies, _farShadows[(int)shape], [ShadowLimit], Largest(shape)));
+
+    private Mesh Largest(TreeShape shape) => _details[(int)shape][0][0].Mesh;
+
+    private static DetailCopies GoOn(DetailCopies? old, DetailCopies made)
     {
-        var largest = _details[(int)shape][0][0].Mesh;
-        DetailCopies[] made =
-        [
-            new(_watch, copies, _details[(int)shape], Limits, largest) { IsShown = IsShown },
-            new(_watch, copies, _shadows[(int)shape], [ShadowLimit], largest),
-        ];
-        for (var i = 0; i < made.Length && old is not null; i++)
+        if (old is not null)
         {
-            made[i].Keep(old[i]);
+            made.Keep(old);
         }
         return made;
     }
@@ -178,22 +265,49 @@ internal sealed partial class ForestView : Node3D
             tint);
     }
 
+    private delegate DetailCopies MakeCopies(TreeShape shape, IReadOnlyList<Copy> copies, DetailCopies? old);
+
+    // One kind of copies of all trees, in tiles.
+    private sealed record Layer(int Together, MakeCopies Make)
+    {
+        private readonly ConcurrentDictionary<(int, int), List<TreeTile>> _tiles = [];
+
+        public (int, int) KeyOf(PlantedTree tree) => (Mathf.FloorToInt(tree.X / (Tile * Together)), Mathf.FloorToInt(tree.Z / (Tile * Together)));
+
+        public List<TreeTile> At((int, int) key) => _tiles.GetOrAdd(key, _ => []);
+    }
+
     // The trees of one square of the land.
     private sealed partial class TreeTile : Node3D
     {
-        private readonly Dictionary<TreeShape, DetailCopies[]> _shapes = [];
+        private readonly Dictionary<TreeShape, DetailCopies> _shapes = [];
+        private readonly ForestView _forest = null!;
 
         public TreeTile()
         {
         }
 
-        public TreeTile(ForestView forest, List<PlantedTree> trees, TreeTile? old = null)
+        public TreeTile(ForestView forest, List<PlantedTree> trees, MakeCopies make, TreeTile? old = null)
         {
+            (_forest, Trees) = (forest, trees);
             foreach (var group in trees.GroupBy(tree => tree.Shape))
             {
-                var parts = _shapes[group.Key] = forest.Copies(group.Key, [.. group.Select(forest.CopyOf)], old?._shapes.GetValueOrDefault(group.Key));
-                Array.ForEach(parts, part => AddChild(part));
+                AddChild(_shapes[group.Key] = make(group.Key, [.. group.Select(forest.CopyOf)], old?._shapes.GetValueOrDefault(group.Key)));
             }
         }
+
+        public List<PlantedTree> Trees { get; } = [];
+
+        public bool Remove(PlantedTree tree)
+        {
+            if (_shapes.GetValueOrDefault(tree.Shape)?.Remove(_forest.CopyOf(tree).Place) != true)
+            {
+                return false;
+            }
+            Trees.RemoveAt(Trees.FindIndex(one => one.Id == tree.Id));
+            return true;
+        }
+
+        public int? DetailOf(PlantedTree tree) => _shapes.GetValueOrDefault(tree.Shape)?.DetailAt(_forest.CopyOf(tree).Place);
     }
 }

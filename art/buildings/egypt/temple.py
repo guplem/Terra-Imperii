@@ -22,8 +22,15 @@ def build(m):
     _court(m)
     _hall(m)
     m.marker("Door", 0, TOWER[2] - 0.75, 0)
-    m.work((0, 5.0, F, 180), (0, -3.7, F, 180), (-2.3, 3.2, F, 90))
+    # Most people pray around the gifts in the open court. Few go on to the dark rooms of the god.
+    m.work(
+        (-1.3, -2.6, F, 90), (1.3, -2.6, F, -90), (0, -3.9, F, 180), (-1.2, -1.2, F, 180), (1.2, -1.2, F, 180),
+        (0, 2.7, F, 180), (-2.7, 2.7, F, 180), (2.7, 2.7, F, 180), (0, 5.0, F, 180),
+    )
     m.marker("Store", 2.6, 5.6, F)
+    # A banner hangs from each mast beside the gate.
+    for n, x in enumerate((-2.25, 2.25), 1):
+        m.marker(f"Banner{n}", x, TOWER[2] - 0.29, 3.9)
     _site(m.stages)
 
 

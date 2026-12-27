@@ -63,8 +63,8 @@ public sealed class OwnershipTests
     {
         var town = new SmallTown(ground: (_, r) => r > 50 ? Ground.Stone : Ground.Grass);
         var city = town.City(40, 30);
-        town.Building(BuildingType.Store, 10, 30, 0, (Good.Tool, 5), (Good.Bread, 40));
-        town.Building(BuildingType.Store, 50, 30, 0, (Good.Tool, 5), (Good.Bread, 40)).For(town, city);
+        town.Building(BuildingType.Store, 10, 30, 0, (Good.StoneAxe, 5), (Good.StonePick, 5), (Good.StoneFieldTools, 5), (Good.Bread, 40));
+        town.Building(BuildingType.Store, 50, 30, 0, (Good.StoneAxe, 5), (Good.StonePick, 5), (Good.StoneFieldTools, 5), (Good.Bread, 40)).For(town, city);
         var hut = town.Building(BuildingType.Hut, 30, 30);
         var quarry = town.Building(BuildingType.Quarry, 30, 54);
         var ours = town.Settler(40, 40);

@@ -2,7 +2,6 @@ using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Terrain;
-using Terra.Sim.Water;
 
 namespace Terra.Play.Hearing;
 
@@ -26,36 +25,26 @@ public static class Footings
     /// <param name="world">The world.</param>
     /// <param name="at">The place of the foot.</param>
     /// <param name="snow">From 0 to 1. Many feet clean the roads, and a roof keeps the floors dry.</param>
-    /// <param name="water">The depth of the water there, in metres.</param>
+    /// <param name="water">The depth of the water that the player sees there, in metres, also in a canal.</param>
     public static Footing Of(World world, Position at, float snow, float water)
     {
-        var cell = Cell.Of(at);
-        Footing? ditch = null;
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Covers(cell) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
+            // A road can lie over a canal as a bridge. The water in it counts below, because the rules fill it before the eye sees it.
+            if (building.Role != Role.Canal && building.Holds(at) && !world.Has<Site>(entity) && !world.Has<Demolition>(entity))
             {
-                if (building.Type != BuildingType.Canal)
-                {
-                    return Floor(building);
-                }
-                // A road can lie over it as a bridge.
-                ditch = world.TryGet<Channel>(entity, out var channel) && channel.HasWater ? Footing.Water : null;
+                return Floor(building);
             }
-        }
-        if (ditch is { } wet)
-        {
-            return wet;
         }
         return water > LeastWater ? Footing.Water : snow > LeastSnow ? Footing.Snow : Footing.Earth;
     }
 
     // As the models show it: the Roman store has boards, and the rich houses have tiles.
-    private static Footing Floor(Building building) => building.Type switch
+    private static Footing Floor(Building building) => building switch
     {
-        BuildingType.Store when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
-        BuildingType.Footbridge => Footing.Wood,
-        BuildingType.Road or BuildingType.BrickHouse or BuildingType.Temple => Footing.Paved,
+        { Role: Role.Store } when ModelNames.Of(building.Type, building.Builders) == "store" => Footing.Wood,
+        { Role: Role.Bridge } => Footing.Wood,
+        { Role: Role.Road } or { Role: Role.Temple, Kind.Stage: > 1 } or { Role: Role.Home, Kind.Stage: >= 3 } => Footing.Paved,
         _ => Footing.Earth,
     };
 }

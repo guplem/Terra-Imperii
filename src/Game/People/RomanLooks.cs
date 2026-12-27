@@ -17,8 +17,8 @@ public static class RomanLooks
     /// <param name="id">The number of the person.</param>
     /// <param name="male">Man or woman.</param>
     /// <param name="age">In years.</param>
-    /// <param name="isForeign">The person belongs to a neighbor.</param>
-    public static Look Of(int id, bool male, int age, bool isForeign = false)
+    /// <param name="livery">The colors of a neighbor, or null for one of ours.</param>
+    public static Look Of(int id, bool male, int age, Livery? livery = null)
     {
         var random = new Dice(id);
         var figure = FigureOf(male, age);
@@ -26,23 +26,23 @@ public static class RomanLooks
 
         // Dark skin goes with dark hair in most people.
         var hair = IsOld(age) ? random.Pick(Greys) : skin.Luminance < 0.42f ? Hairs[random.Below(2)] : random.Pick(Hairs);
-        var cloth = Vary(random.Pick(isForeign ? ForeignCloth : male ? Tunics : Dresses), ref random);
-        var trim = Vary(random.Pick(isForeign ? ForeignTrims : Trims), ref random);
+        var cloth = Vary(random.Pick(livery?.Cloth ?? (male ? Tunics : Dresses)), ref random);
+        var trim = Vary(random.Pick(livery?.Trims ?? Trims), ref random);
         if (Mathf.Abs(trim.Luminance - cloth.Luminance) < 0.08f)
         {
-            trim = (isForeign, cloth.Luminance > 0.5f) switch
+            trim = (livery, cloth.Luminance > 0.5f) switch
             {
-                (true, true) => ForeignTrims[1],
-                (true, false) => ForeignTrims[0],
+                ({ } other, true) => other.Trims[1],
+                ({ } other, false) => other.Trims[0],
                 (_, true) => Trims[1],
                 _ => Trims[2],
             };
         }
         var wear = WearOf(figure, ref random);
-        if (isForeign && wear.HasFlag(Wear.Veil))
+        if (livery is not null && wear.HasFlag(Wear.Veil))
         {
             // A dark veil looks like blue hair.
-            trim = ForeignTrims[0];
+            trim = livery.Trims[0];
         }
         return new Look(figure, wear, Vary(skin, ref random, 0.03f), hair, cloth, trim, HeightOf(figure, age) * random.Between(0.955f, 1.045f), random.Between(0.93f, 1.10f));
     }

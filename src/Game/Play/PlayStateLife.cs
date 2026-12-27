@@ -1,7 +1,10 @@
+using Terra.Play.Asks;
+using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -14,7 +17,7 @@ internal sealed partial class PlayState
     public bool IsLifeOpen { get; private set; }
 
     /// <summary>A page takes the left side of the screen.</summary>
-    public bool IsPageOpen => IsLifeOpen || IsRelationOpen;
+    public bool IsPageOpen => IsLifeOpen || IsRelationOpen || IsKnowledgeOpen;
 
     public LifePage LifePage { get; private set; }
 
@@ -33,7 +36,7 @@ internal sealed partial class PlayState
 
     public void OpenLife(LifePage page)
     {
-        IsRelationOpen = false;
+        ClosePages();
         (IsLifeOpen, LifePage) = (true, page);
     }
 
@@ -41,6 +44,7 @@ internal sealed partial class PlayState
     {
         IsRelationOpen = false;
         IsLifeOpen = false;
+        IsKnowledgeOpen = false;
     }
 
     /// <summary>How much of this work the player wants, also when the order still waits.</summary>
@@ -56,6 +60,48 @@ internal sealed partial class PlayState
         Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
     }
 
+    /// <summary>This store sells to families.</summary>
+    public bool SellsAt(int store) => Terra.Play.Money.CoinWords.SellsAt(world, clock.Waiting, store);
+
+    public void Sell(int store, bool sells)
+    {
+        if (sells != SellsAt(store))
+        {
+            Give([new SellHere(store, sells)]);
+        }
+    }
+
+    /// <summary>Who chose the job of this person.</summary>
+    public JobHold HoldOf(int person) => JobWords.Of(world, clock.Waiting, person);
+
+    /// <summary>Locks the person in the job, or opens the lock.</summary>
+    public void TurnLock(int person) => Give([new FixJob(person, HoldOf(person) != JobHold.Fixed)]);
+
+    /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
+    public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);
+
+    /// <summary>How many places can share the numbers of this one.</summary>
+    public int ShelvesAlike(Entity place, Good good) => ShelfRows.Alike(world, place, good);
+
+    public void FixShelf(Entity place, ShelfRow row, bool isForAll = false)
+    {
+        Give([ShelfRows.Fix(place, row, isForAll)]);
+        if (isForAll)
+        {
+            Say(texts["said.shelf.all", Interface.TopBar.Capital(row.Name)]);
+        }
+    }
+
+    /// <summary>What the player asked a place for, with the orders that still wait.</summary>
+    public IReadOnlyList<AskRow> AsksOf(Entity place) => AskRows.Of(world, texts, clock.Waiting, place);
+
+    public void Ask(AskFor ask) => Give([ask]);
+
+    public void StopAsking(Entity place, AskRow row) => Give([new StopAsking(place.Id, row.Good, row.IsBring)]);
+
+    /// <summary>The city sets the numbers of this good again.</summary>
+    public void FreeShelf(Entity place, Good good) => Give([new FreeShelf(place.Id, good)]);
+
     /// <summary>A click on a line of the page: it goes to the place, or selects the people.</summary>
     public void Follow(LifeRow row)
     {
@@ -66,12 +112,18 @@ internal sealed partial class PlayState
         }
         else if (row.Things.Count > 0)
         {
-            ClosePages();
-            Selection.Set(row.Things);
-
-            // The middle of people who live far from each other can be an empty meadow.
-            GoTo([MiddleOne(row.Things)]);
+            Show(row.Things);
         }
+    }
+
+    /// <summary>Closes the page, selects these things and goes there.</summary>
+    public void Show(IReadOnlyList<int> things)
+    {
+        ClosePages();
+        Selection.Set(things);
+
+        // The middle of people who live far from each other can be an empty meadow.
+        GoTo([MiddleOne(things)]);
     }
 
     private int MiddleOne(IReadOnlyList<int> things)

@@ -211,4 +211,61 @@ public sealed class DeckCrewTests
         crew.Join(1, new(0, 0.5f));
         Run(crew, _ => { });
     }
+
+    private static bool IsHeavy(DeckItem item) => item.Part is DeckPart.Piles or DeckPart.Beams or DeckPart.Cap;
+
+    [Fact]
+    public void A_child_leaves_the_logs_to_the_grown_people()
+    {
+        var crew = Crew(2);
+        crew.Join(3, new(0, -0.5f), 0.7f);
+        crew.Join(4, new(0.4f, -0.5f), 0.7f);
+        var helps = 0;
+        Run(crew, now =>
+        {
+            foreach (var item in now.Items.Where(item => now.Holds(3, item) || now.Holds(4, item)))
+            {
+                helps++;
+                Assert.False(IsHeavy(item), $"A child has {item}.");
+            }
+        });
+        Assert.True(helps > 0);
+    }
+
+    [Fact]
+    public void Children_alone_still_build_the_whole_bridge()
+    {
+        var crew = new DeckCrew(Work(12), false);
+        crew.Join(1, new(0, -0.5f), 0.7f);
+        crew.Join(2, new(0.4f, -0.5f), 0.7f);
+        Run(crew, _ => { });
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(0.85f)]
+    [InlineData(0.7f)]
+    public void The_hands_of_a_builder_of_any_size_touch_the_pile(float size)
+    {
+        var crew = new DeckCrew(Work(12), false);
+        for (var i = 1; i <= 4; i++)
+        {
+            crew.Join(i, new(0.4f * i, -0.5f), size);
+        }
+        var looked = 0;
+        Run(crew, now =>
+        {
+            foreach (var (item, pose) in PilesInHands(now).Where(pile => pile.Pose.Tail.Y < 1.05f && pile.Pose.Front.Y > -0.5f))
+            {
+                foreach (var body in now.People.Where(person => now.Holds(person, item)).Select(now.At).Where(body => body.Hands == DeckHands.Hold))
+                {
+                    // The hands are one metre high and 0.4 m before the body of a person of the usual size.
+                    looked++;
+                    Assert.InRange(pose.Tail.Z - body.Feet.Y, (0.4f * size) - 0.06f, (0.4f * size) + 0.06f);
+                    Assert.True(pose.Tail.Y <= size + 0.02f, $"{pose.Tail.Y} is over the hands of {size}.");
+                }
+            }
+        });
+        Assert.True(looked > 0);
+    }
 }

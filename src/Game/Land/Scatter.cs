@@ -54,20 +54,28 @@ internal static class Scatter
         one.CopyTo(values);
     }
 
+    /// <summary>An upright cylinder around a copy, however it turns: its middle, and half of its width and of its height.</summary>
+    public static (Vector3 Middle, Vector2 Half) Cylinder(Copy copy, Aabb shape)
+    {
+        var side = new Vector2(Mathf.Max(-shape.Position.X, shape.End.X), Mathf.Max(-shape.Position.Z, shape.End.Z)).Length();
+        return (
+            copy.Place + (Vector3.Up * shape.GetCenter().Y * copy.Size.Y),
+            new(side * Mathf.Max(copy.Size.X, copy.Size.Z), shape.Size.Y / 2 * copy.Size.Y));
+    }
+
     /// <summary>The room that all copies of a shape need.</summary>
     public static Aabb Around(IReadOnlyList<Copy> copies, Aabb shape)
     {
-        var box = new Aabb(copies[0].Place, Vector3.Zero);
-        var size = 0f;
-        foreach (var copy in copies)
+        // The copies turn, so the side of the shape can point to each direction. Each copy has its own room: a box that is
+        // too large makes the card draw a whole tile that nobody sees.
+        var reach = Mathf.Max(Mathf.Max(-shape.Position.X, shape.End.X), Mathf.Max(-shape.Position.Z, shape.End.Z)) * 1.3f;
+        Aabb Room(Copy copy)
         {
-            box = box.Expand(copy.Place);
-            size = Mathf.Max(size, Mathf.Max(copy.Size.X, copy.Size.Y));
+            var side = reach * Mathf.Max(copy.Size.X, copy.Size.Z);
+            var wide = new Vector3(side, 0, side);
+            var low = copy.Place - wide + (Vector3.Up * shape.Position.Y * copy.Size.Y);
+            return new(low, copy.Place + wide + (Vector3.Up * shape.End.Y * copy.Size.Y) - low);
         }
-        // The copies turn, so the side of the shape can point to each direction.
-        var reach = size * Mathf.Max(Mathf.Max(-shape.Position.X, shape.End.X), Mathf.Max(-shape.Position.Z, shape.End.Z)) * 1.3f;
-        var low = new Vector3(-reach, shape.Position.Y * size, -reach);
-        var high = new Vector3(reach, shape.End.Y * size, reach);
-        return new(box.Position + low, box.Size + high - low);
+        return copies.Skip(1).Aggregate(Room(copies[0]), (box, copy) => box.Merge(Room(copy)));
     }
 }

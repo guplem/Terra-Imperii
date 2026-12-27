@@ -43,7 +43,7 @@ click menu.to-start
 reload
 expect menu
 click menu.continue
-reload
+until played 20
 expect menu:0
 key Space
 key Esc
@@ -75,3 +75,5 @@ expect saves:2
 click menu.save-row
 reload
 expect menu:0
+# Godot can crash when it closes in the first moment of a city.
+wait 2

@@ -9,11 +9,16 @@ internal static class TerrainMesh
     private const float NearEnd = 220;
     private const float RimEnd = 420;
 
+    // Farther than the camera goes away from the city. A coarse ground would cover parts of the roads.
+    private const float MapEnd = 1100;
+
     /// <summary>A piece of the ground, with the corners that it covers.</summary>
     public readonly record struct Piece(int Column, int Row, int Cells, MeshInstance3D Node);
 
-    public static List<Piece> Build(Node3D parent, Relief relief, Material material)
+    /// <summary>Makes the ground, on any thread. The pieces are children of the node.</summary>
+    public static (Node3D Ground, List<Piece> Pieces) Build(Relief relief, Material material)
     {
+        var parent = new Node3D();
         List<Piece> made = [];
         var map = relief.Land.Columns;
         const int near = 64;
@@ -33,7 +38,8 @@ internal static class TerrainMesh
         }
         const int rim = 2 * near;
         Square(0, map, 0, 0, near, 1, 0, NearEnd);
-        Square(0, map, 0, 0, near, 2, NearEnd, 0);
+        Square(0, map, 0, 0, near, 2, NearEnd, MapEnd);
+        Square(0, map, 0, 0, near, 4, MapEnd, 0);
         Square(-rim, map + rim, 0, map, near, 2, 0, RimEnd);
         Square(-rim, map + rim, 0, map, near, 4, RimEnd, 0);
         Square(-4 * rim, map + (4 * rim), -rim, map + rim, 2 * near, 8, 0, 0);
@@ -49,7 +55,7 @@ internal static class TerrainMesh
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays[i], flags: next);
             var box = Around(relief, pieces[i].Column, pieces[i].Row, pieces[i].Cells);
             var isFar = pieces[i].Begin == NearEnd;
-            var castsItself = !isFar && pieces[i].End != NearEnd && pieces[i].Step <= 4;
+            var castsItself = !isFar && pieces[i].End != NearEnd && pieces[i].Begin != MapEnd && pieces[i].Step <= 4;
             if (isFar)
             {
                 // One detail makes the shadow from all distances, so the shadow never jumps. It is a little lower, so it
@@ -83,7 +89,7 @@ internal static class TerrainMesh
             parent.AddChild(piece);
             made.Add(new(pieces[i].Column, pieces[i].Row, pieces[i].Cells, piece));
         }
-        return made;
+        return (parent, made);
     }
 
     // Two details of one piece need the same box, because Godot measures the distance from its middle.

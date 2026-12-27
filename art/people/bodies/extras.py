@@ -6,9 +6,10 @@ import numpy as np
 
 from kit.mesh import CLOTH, FIXED, TRIM, ellipse, rgb, smooth
 from kit.skeleton import INDEX, REST
-from kit.weights import CHEST, KNEE, NECK, SHOULDER, skirt, torso
+from kit.weights import CHEST, KNEE, NECK, SHOULDER, hangs, skirt, torso
 
-from .clothes import WAIST, shell, shoulder_caps, torso_rows
+from .clothes import IN_METRES, WAIST, shell, shoulder_caps, torso_rows
+from .folds import Folds, line_of, tones
 from .hair import cap
 from .head import HEAD, place
 
@@ -35,8 +36,12 @@ def apron(skin, s):
     """A work apron of leather, from the waist to the knees."""
     belt = WAIST + s.high_belt
     low = max(s.hem + 0.03, KNEE + 0.03)
-    rows = [(low, *_below(s, low)), ((low + belt) / 2, *_below(s, (low + belt) / 2)), (belt + 0.005, *_around(s, belt))]
-    shell(skin, s, rows, -62, 62, skirt(belt - 0.03), FIXED, APRON, out=0.016)
+    heights = [low, (low + belt) / 2]
+    if skin.level == 0:
+        # The rows of the cloth below it, or the cloth comes through in a step.
+        heights = [low, *(z for z in sorted(belt - 0.014 - share * (belt - 0.014 - s.hem) for share, *_ in torso_rows(s)[1]) if low + 0.02 < z < belt - 0.02)]
+    rows = [*((z, *_below(s, z)) for z in heights), (belt + 0.005, *_around(s, belt))]
+    shell(skin, s, rows, -62, 62, skirt(belt - 0.03, long=hangs(s.hem)), FIXED, APRON, out=0.016)
 
 
 def _arms(skin, s, end, slot):
@@ -60,16 +65,16 @@ def cloak(skin, s):
         rows = rows[::2] + rows[-1:] if skin.level == 2 else [rows[0], rows[3], rows[-1]]
 
     def weigh(p, _=None):
-        """It hangs from the back and follows the legs only a little."""
+        """It hangs from the back and follows the legs, or the tunic of a long step comes through."""
         z = p[2]
         if z > CHEST - 0.05:
             return torso(p)
         low_share = smooth(0.95, 0.60, z)
         left = smooth(-0.12, 0.12, p[0])
         up = smooth(0.95, CHEST - 0.05, z)
-        return {"Chest": up, "Hips": (1 - up) * (1 - 0.45 * low_share), "ThighL": (1 - up) * 0.45 * low_share * left, "ThighR": (1 - up) * 0.45 * low_share * (1 - left)}
+        return {"Chest": up, "Hips": (1 - up) * (1 - 0.8 * low_share), "ThighL": (1 - up) * 0.8 * low_share * left, "ThighR": (1 - up) * 0.8 * low_share * (1 - left)}
 
-    shell(skin, s, rows, 68, 292, weigh, TRIM, lambda r, i: (0.95 + 0.07 * (i % 2),) * 3, out=0.022)
+    shell(skin, s, rows, 68, 292, weigh, TRIM, lambda r, i: (0.95 + 0.07 * (i % 2),) * 3, out=0.022, folds=Folds(0.019, gather=0.006, seed=4, count=7))
     # The upper part closes around the neck.
     sides = skin.by_level(10, 8, 5, 4)
     collar = [ellipse(sides, rx, ry, cy=cy, z=z) for z, rx, ry, cy in ((1.245, 0.186, 0.140, 0.012), (1.312, 0.172, 0.114, 0.024), (1.360, 0.112, 0.092, 0.016), (1.386, 0.080, 0.076, 0.012))]
@@ -84,25 +89,27 @@ def cloak(skin, s):
 
 def drape(skin, s, slot=TRIM):
     """A long cloth from the left shoulder, around the body and under the right arm, as a small toga."""
-    sides = skin.by_level(16, 10, 6, 4)
-    rings = []
-    for share, out in ((0.0, 0.020), (0.35, 0.034), (0.7, 0.030), (1.0, 0.016)):
+    rings, shades = [], []
+    for share, out in ((0.0, 0.024), (0.35, 0.037), (0.7, 0.032), (1.0, 0.016)):
         ring = []
-        for i in range(sides):
-            a = math.tau * i / sides
+        line = line_of(skin, Folds(0.011, gather=0.006, seed=6), 1 - share)
+        shades.append(tones(line, IN_METRES))
+        for u, inward in line:
+            a, far = math.tau * u, out - inward
             left = 0.5 + 0.5 * math.sin(a)  # 1 at the left side
             low, high = 0.76 + 0.40 * left**1.3, 1.03 + 0.335 * left**0.8
             z = low + (high - low) * share
             rx, ry, cy = _around(s, z) if z > WAIST + s.high_belt else _below(s, z)
             if z > 1.30:  # over the shoulder, not into the arm
                 rx = max(rx, 0.150)
-            ring.append((math.sin(a) * (rx + out), cy - math.cos(a) * (ry + out), z))
+            ring.append((math.sin(a) * (rx + far), cy - math.cos(a) * (ry + far), z))
         rings.append(ring)
 
     def weigh(p, _=None):
         return skirt(0.90)(p) if p[2] < 0.90 else torso(p)
 
-    skin.loft(rings, weigh, slot, lambda r, i: (0.93 + 0.08 * (i % 2),) * 3)
+    near = skin.level == 0
+    skin.loft(rings, weigh, slot, (1.0, 1.0, 1.0) if near else lambda r, i: (0.93 + 0.08 * (i % 2),) * 3, tones=shades if near else None)
 
 
 def shawl(skin, s, slot=TRIM):

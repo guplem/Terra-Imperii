@@ -7,7 +7,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Life;
 
 /// <summary>
-/// The sound of the places where people live and work: the mill, the oven, the fires, the families and the market. Each
+/// The sound of the places where people live and work: the mill, the oven, the fires, the families, the school and the market. Each
 /// kind has one voice, at the place of that kind that is nearest to the ear. So a large town is not louder than a small one.
 /// </summary>
 internal sealed partial class TownSounds(SimWorld world, LandView land, Surroundings around) : Node3D
@@ -59,7 +59,7 @@ internal sealed partial class TownSounds(SimWorld world, LandView land, Surround
         foreach (var (kind, (voice, strength)) in _voices)
         {
             // In a pause nobody moves, so nobody talks and no stone turns. The fires and the wind go on, as the river does.
-            var rests = _stands && kind is (TownSound.Mill or TownSound.Murmur or TownSound.Market or TownSound.Town);
+            var rests = _stands && kind is (TownSound.Mill or TownSound.Murmur or TownSound.Market or TownSound.School or TownSound.Town);
             var melts = kind != TownSound.Town ? 1 : Mathf.SmoothStep(NearTown, FarTown, around.Eye.DistanceTo(voice.Position));
             voice.Move(rests ? 0 : strength * melts, step);
         }

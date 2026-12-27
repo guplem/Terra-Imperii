@@ -14,12 +14,12 @@ internal abstract partial class MenuLayer
         [
             Group(
                 "letters.size",
-                Help(Enum.GetValues<LetterSize>().All(Letters.HasRoom) ? "letters.help" : "letters.no-room"),
-                [.. Enum.GetValues<LetterSize>().Select(size => Pick($"letters.{size}", Texts[$"letters.{size}"], () => TakeLetters(size), Letters.Shown == size, Letters.HasRoom(size) ? "" : Texts["letters.no-room"]))]),
+                Enum.GetValues<LetterSize>().All(Letters.HasRoom) ? "letters.help" : "letters.no-room",
+                [.. Enum.GetValues<LetterSize>().Select(size => Pick($"letters.{size}", Texts[$"letters.{size}"], () => TakeLetters(size), Letters.Shown == size, Letters.HasRoom(size) ? "" : Texts["letters.no-room"], Texts["letters.help"]))]),
             Group(
                 "menu.language",
-                Help("menu.language.help"),
-                [.. Texts.Languages.Select(language => Pick($"language.{language}", Terra.Play.Words.Texts.Load(language)["menu.language.name"], () => TakeLanguage(language), Texts.Language == language))]),
+                "menu.language.help",
+                [.. Texts.Languages.Select(language => Pick($"language.{language}", Terra.Play.Words.Texts.Load(language)["menu.language.name"], () => TakeLanguage(language), Texts.Language == language, help: Texts["menu.language.help"]))]),
         ]);
 
     private void TakeLetters(LetterSize size)

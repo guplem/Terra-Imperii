@@ -50,7 +50,7 @@ public static class Amends
         }
         Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
         Relations.Reconcile(world, victim, offender);
-        News.Report(world, NoticeKind.DoorsOpened, Severity.Info, Ownership.Middle(world, victim), 0, 1, offender);
+        News.Report(world, NoticeKind.DoorsOpened, Severity.Info, Ownership.Middle(world, victim), victim, 1, offender);
     }
 
     private static (Entity Entity, Grievance Grievance)[] Debts(World world, int victim, int offender) =>

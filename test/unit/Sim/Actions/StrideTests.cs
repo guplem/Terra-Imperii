@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
@@ -49,10 +50,11 @@ public sealed class StrideTests
     }
 
     [Fact]
-    public void It_does_not_go_into_deep_water()
+    public void It_does_not_go_into_deep_water_with_a_load()
     {
         var town = new SmallTown(ground: (c, _) => c >= 30 ? Ground.River : Ground.Grass);
         var me = town.Puppet(25, 20);
+        town.World.Set(me, new Hands(Good.Wood, 1, Good.None));
         Go(town, me, SmallTown.At(40, 20));
         Assert.InRange(Place(town, me).X, 26 * Land.CellSize, 30 * Land.CellSize);
         Assert.False(town.World.Has<Doing>(me));
@@ -195,6 +197,27 @@ public sealed class StrideTests
         town.World.Set(me, new Position(trunk.X + 10, trunk.Z));
         Go(town, me, SmallTown.At(28, 20));
         Assert.Equal(SmallTown.At(28, 20), Place(town, me));
+    }
+
+    [Fact]
+    public void A_trunk_exactly_on_the_way_does_not_stop_it()
+    {
+        var town = new SmallTown();
+        town.Tree(24, 20);
+        var me = town.Puppet(20, 20);
+        Go(town, me, SmallTown.At(28, 20), 120);
+        Assert.Equal(SmallTown.At(28, 20), Place(town, me));
+    }
+
+    [Fact]
+    public void It_stops_before_a_trunk_when_its_goal_is_there()
+    {
+        var town = new SmallTown();
+        var trunk = town.World.Get<Position>(town.Tree(24, 20))!;
+        var me = town.Puppet(20, 20);
+        Go(town, me, trunk with { Z = trunk.Z + 100 }, 120);
+        Assert.False(town.World.Has<Doing>(me));
+        Assert.True(Reach.Near(Place(town, me), trunk, 700));
     }
 
     [Fact]

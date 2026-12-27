@@ -66,16 +66,13 @@ internal static class Discovery
     /// <summary>Now and then, a skilled person sees how the work goes better.</summary>
     public static void Think(World world, CityKnowledge known)
     {
-        if (world.Random.Next(IdeaOdds) != 0)
-        {
-            return;
-        }
         var skilled = Ownership.All<Needs>(world, known.City).Where(item => IsHere(world, known.City, item.Entity.Id))
             .Select(item => (item.Entity, Skills: world.Get<Skills>(item.Entity))).ToArray();
         var ideas = KnowledgeRules.Near(world, known).Where(row => row.Skill != Skill.None)
             .Select(row => (Row: row, Best: skilled.OrderByDescending(item => item.Skills.Practice(row.Skill)).FirstOrDefault()))
             .Where(item => item.Best.Skills?.Level(item.Row.Skill) >= SkilledLevel).ToArray();
-        if (ideas.Length == 0)
+        // The chance comes last, so a city with no skilled person takes nothing from the random numbers of the others.
+        if (ideas.Length == 0 || world.Random.Next(IdeaOdds) != 0)
         {
             return;
         }
@@ -83,7 +80,7 @@ internal static class Discovery
         Add(world, known.City, idea.Piece, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
         if (!KnowledgeRules.Knows(world, idea.Piece, known.City))
         {
-            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City);
+            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), (int)idea.Piece, city: known.City);
         }
     }
 

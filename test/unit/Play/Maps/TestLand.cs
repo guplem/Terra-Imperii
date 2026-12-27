@@ -11,7 +11,8 @@ internal static class TestLand
     /// <param name="ground">The ground of a place from 0 to 1.</param>
     /// <param name="height">The metres of a dry place.</param>
     /// <param name="tree">A place that has trees.</param>
-    public static World Of(Func<double, double, Ground> ground, Func<double, double, int>? height = null, Func<double, double, bool>? tree = null)
+    /// <param name="hasZones">Its materials lie in zones, as in each new game. The test brings them.</param>
+    public static World Of(Func<double, double, Ground> ground, Func<double, double, int>? height = null, Func<double, double, bool>? tree = null, bool hasZones = false)
     {
         const int side = Columns + 1;
         T[] Each<T>(Func<double, double, T> value) => [.. Enumerable.Range(0, side * side).Select(at => value((double)(at % side) / Columns, (double)(at / side) / Columns))];
@@ -25,7 +26,9 @@ internal static class TestLand
             Each((x, y) => IsWet(x, y) ? -1_500 : 1_000 * (height?.Invoke(x, y) ?? 5)),
             Each((x, y) => IsWet(x, y) ? 0 : Land.NoWater),
             grounds,
-            Each((_, _) => fresh));
+            Each((_, _) => fresh),
+            hasZones ? new int[side * side] : null,
+            hasZones ? new int[side * side] : null);
         var world = new World(1, []);
         world.Set(world.Create(), land);
         for (var at = 0; tree is not null && at < Columns * Columns; at++)

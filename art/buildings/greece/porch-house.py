@@ -35,7 +35,7 @@ def build(m):
     _roof(m.roof)
     _upper(m.roof)
     _andron(m.interior)
-    _kitchen(m.interior, m.flame)
+    _kitchen(m.interior)
     _rooms(m.interior)
     m.marker("Door", 0, Y0 - 1.0, 0)
     m.work((5.3, -0.75, F, 0), (0.9, 4.95, F, 180), (1.15, -3.2, 0.13, 90), (-4.7, -1.55, F, 90), (5.75, -6.3, F, 90))
@@ -200,8 +200,8 @@ def _paint(i, lines, bands):
                 low = high
 
 
-def _kitchen(i, flame):
-    goods.hearth(i, flame, 5.3, -1.75, F, 0.95)
+def _kitchen(i):
+    goods.hearth(i, 5.3, -1.75, F, 0.95)
     goods.bench(i, 7.05, -1.6, F, 1.9, 0.6, 0.78, turn=90)
     for k in range(2):
         goods.loaf(i, 7.05, -2.2 + k * 0.4, F + 0.78, 0.27)

@@ -51,11 +51,11 @@ public static class Body
     public static int MostWeight(Citizen citizen, long now) =>
         (15 + (citizen.Strength * 3 / 5)) * Vigor(citizen, now) / 100;
 
-    /// <summary>The steps of a tick on flat ground, in millimetres. A full load takes 40% away.</summary>
-    public static int Pace(Citizen citizen, Hands hands, long now)
+    /// <summary>The steps of a tick on flat ground, in millimetres. A full load takes 40% away. The basket has its own weight.</summary>
+    public static int Pace(Citizen citizen, Hands hands, long now, int basket = 0)
     {
         var free = (140 + (citizen.Speed * 9 / 5)) * (100 + Vigor(citizen, now)) / 200;
-        var share = Math.Min(100, hands.Weight * 100 / Math.Max(1, MostWeight(citizen, now)));
+        var share = Math.Min(100, (hands.Weight + basket) * 100 / Math.Max(1, MostWeight(citizen, now)));
         return free * (100 - (share * 2 / 5)) / 100;
     }
 

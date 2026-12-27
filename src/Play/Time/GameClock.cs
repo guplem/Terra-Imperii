@@ -33,6 +33,7 @@ public sealed class GameClock : IDisposable
     private readonly Thread? _thread;
     private volatile bool _closing;
     private volatile bool _paused;
+    private volatile bool _isHeld;
     private volatile int _speed = 1;
     private volatile Exception? _failure;
     private long _newest;
@@ -45,11 +46,12 @@ public sealed class GameClock : IDisposable
     /// <param name="speed">The first speed. With 0, the game starts paused, and not one tick runs.</param>
     /// <param name="turns">The other computers of a shared city, or null. Then the speed is always normal, with no pause.</param>
     /// <param name="veil">What the city sees, or null when it sees all. It made the first <paramref name="shown"/>.</param>
-    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1, ITurns? turns = null, Veil? veil = null)
+    /// <param name="isHeld">The city is not on the screen yet: no tick runs until <see cref="Release"/>. A shared city does not wait, because the others play.</param>
+    public GameClock(World shown, IReadOnlyList<ISystem> systems, bool hasThread = true, int speed = 1, ITurns? turns = null, Veil? veil = null, bool isHeld = false)
     {
         (_turns, _veil, _whole) = (turns, veil, veil?.Whole ?? shown);
         (_speed, _paused) = turns is null ? (Math.Max(1, speed), speed == 0) : (1, false);
-        (Shown, Before, _hasThread) = (shown, shown.Copy([]), hasThread);
+        (Shown, Before, _hasThread, _isHeld) = (shown, shown.Copy([]), hasThread, isHeld && turns is null);
         _rules = _whole.Copy(systems);
         turns?.Begin(_rules);
         _newest = shown.Now;
@@ -119,6 +121,16 @@ public sealed class GameClock : IDisposable
         }
     }
 
+    /// <summary>No tick runs yet.</summary>
+    public bool IsHeld => _isHeld;
+
+    /// <summary>The player sees the city now, so its time begins.</summary>
+    public void Release()
+    {
+        _isHeld = false;
+        _call.Set();
+    }
+
     public void Give(Order order)
     {
         if (_turns is not null)
@@ -183,7 +195,7 @@ public sealed class GameClock : IDisposable
         try
         {
             TakeOrders();
-            _waiting += _paused ? 0 : seconds * World.TicksPerSecond * _speed;
+            _waiting += _paused || _isHeld ? 0 : seconds * World.TicksPerSecond * _speed;
             for (; _waiting >= 1 || IsBehind; _waiting = Math.Max(0, _waiting - 1))
             {
                 if (!TakeTurn())
@@ -210,7 +222,7 @@ public sealed class GameClock : IDisposable
             {
                 TakeOrders();
                 var now = watch.Elapsed.TotalSeconds;
-                if (_paused)
+                if (_paused || _isHeld)
                 {
                     next = now;
                     _call.WaitOne();

@@ -7,18 +7,24 @@ namespace Terra.Game.People;
 /// <summary>The own arms of the player, when the camera is at the eyes of a person.</summary>
 public sealed partial class Crowd
 {
-    private const float EyeHeight = 1.58f; // of the model
+    internal const float EyeHeight = 1.58f; // of the model
     private const float AimSpeed = 4; // from the look of the player to the work, in parts of a second
 
     // The arms before the eyes are this much higher and farther than in life, in metres.
     private static readonly Vector3 Arms = new(0, 0.26f, 0.26f);
     private static readonly Vector3 LoadedArms = new(0, 0.23f, 0.42f);
 
+    // The eyes are near the water, and the hands come up to it in front of them.
+    private static readonly Vector3 SwimmingArms = new(0, 0.86f, 0.10f);
+    private const float FloatSpeed = 1.5f;
+
     // Where the base of a load on the shoulder is in life. There it touches the head, and it would hide the world.
     private static readonly Vector3 OnShoulder = new(-0.200f, 1.385f, -0.030f);
     private const float Sway = 0.3f;
     private Joint _rest;
     private float _aim;
+    private float _afloat;
+    private float _kneels;
     private float _shoulder;
     private (Vector3 Place, Spin Turn) _own;
 
@@ -37,12 +43,20 @@ public sealed partial class Crowd
         var row = _rows.AsSpan(_people.Count * floats, floats);
         _rows.AsSpan(number * floats, floats).CopyTo(row);
         var camera = GetViewport().GetCamera3D().GlobalTransform;
+        var shift = Gear.ShieldBeforeEyes(person);
+        for (var bone = Bones.LeftArm + 1; bone < Bones.RightArm - 1; bone++)
+        {
+            // The rows of a matrix end with its place.
+            row[(bone * 12) + 3] += shift.X;
+            row[(bone * 12) + 7] += shift.Y;
+            row[(bone * 12) + 11] += shift.Z;
+        }
         foreach (var isLeft in (bool[])[true, false])
         {
             var beside = OwnArm.Shoulder(isLeft);
             var shoulder = camera * new Godot.Vector3(beside.X, beside.Y, beside.Z);
             var own = Vector3.Transform(new Vector3(shoulder.X, shoulder.Y, shoulder.Z) - _own.Place, Spin.Conjugate(_own.Turn)) / person.Scale;
-            _models.Rig.Reach(isLeft ? Bones.LeftArm : Bones.RightArm, own, person.Joints, row);
+            _models.Rig.Reach(isLeft ? Bones.LeftArm : Bones.RightArm, own, person.Joints, row, isLeft ? shift : Vector3.Zero);
         }
     }
 
@@ -55,7 +69,10 @@ public sealed partial class Crowd
             * Spin.CreateFromAxisAngle(Vector3.UnitX, -MathF.Asin(Math.Clamp(way.Y, -1, 1)));
 
         // The hands stay at the work before the body, also when the player looks to the side.
-        var isWorking = person.View.IsAtWork;
+        // A swimmer keeps them at the water in the same way.
+        var isAfloat = person.View.Move is Move.Swim or Move.Tread;
+        _afloat = Math.Clamp(_afloat + ((isAfloat ? 1 : -1) * (float)_step * FloatSpeed), 0, 1);
+        var isWorking = person.View.IsAtWork || isAfloat;
         _aim = Math.Clamp(_aim + ((isWorking ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
         var aim = _aim * _aim * (3 - (2 * _aim));
         var turn = Spin.Slerp(look, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), aim);
@@ -71,11 +88,16 @@ public sealed partial class Crowd
             // A farmer works with a basket or with grain in the arms. Then the hands are in front of the body.
             hang = hang.To(new(LoadedArms, Spin.Identity), aim);
         }
+        hang = hang.To(new(SwimmingArms, Spin.Identity), _afloat);
         hang = hang.To(new(Gear.ArmsBeforeEyes(person), Spin.Identity), person.Fights);
         var eye = new Vector3(camera.Origin.X, camera.Origin.Y, camera.Origin.Z);
         var (steady, all) = (person.OnShoulder ? Steady(person.Joints[Bones.Load], _shoulder) : new(Vector3.Zero, Spin.Identity), turn * hang.Turn);
         var place = Vector3.Transform(hang.Place - new Vector3(0, EyeHeight, 0), turn) + Vector3.Transform(steady.Place, all);
-        return (eye + (place * person.Scale), all * steady.Turn);
+        var before = (Place: eye + (place * person.Scale), Turn: all * steady.Turn);
+
+        // On one knee beside a pet, the hand must lie on the animal, so the body is where it is in life.
+        _kneels = Math.Clamp(_kneels + ((person.View.Move is Move.Stroke or Move.StrokeLow ? 1 : -1) * (float)_step * AimSpeed), 0, 1);
+        return (Vector3.Lerp(before.Place, person.Place, _kneels), Spin.Slerp(before.Turn, Spin.CreateFromAxisAngle(Vector3.UnitY, person.Turn), _kneels));
     }
 
     // Near the eyes, a long log would swing through the picture with each step. A part of the swing stays, for the life.

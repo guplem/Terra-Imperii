@@ -56,6 +56,16 @@ public enum RelationCause : byte
 
     /// <summary>Fear: they saw us fight.</summary>
     Threat,
+
+    /// <summary>Fear: the last fight between the cities. As long as it is fresh, nobody wants another one.</summary>
+    War,
+
+    // Trust once more: what became of a deal. See Terra.Sim.Deals.
+    KeptDeal,
+    BrokenDeal,
+
+    /// <summary>We broke a deal with another city, and they heard of it.</summary>
+    HeardOfBrokenDeal,
 }
 
 /// <summary>One reason, in tenths of a point, so that it fades slowly.</summary>
@@ -106,11 +116,12 @@ public enum Stance : byte
 /// <param name="NextPresent">A warm friend brings the next present after this tick.</param>
 /// <param name="Ignored">The visits in a row that nobody answered.</param>
 /// <param name="Topic">What the last visitor talked about. The next one talks about something else.</param>
+/// <param name="NextDig">The city asks for no place to dig before this tick.</param>
 /// <param name="Talks">All answers. The player learns the character of the city from them.</param>
 public sealed record Relation(
     int From, int To, RelationReasons Reasons, Stance Stance = Stance.Open, long Since = 0, long LastMessage = -1, long NextOffer = 0,
     long NextAsk = 0, int Excuses = 0, int Unanswered = 0, int Talks = 0, int Ignored = 0,
-    long NextPresent = 0, Topic Topic = Topic.None)
+    long NextPresent = 0, Topic Topic = Topic.None, long NextDig = 0)
 {
     /// <summary>From here on, they help when our food is short.</summary>
     public const int Friend = 30;
@@ -169,11 +180,21 @@ public static class Relations
     }
 
     /// <summary>
-    /// A neighbor closed its doors to the city. Travellers hear of it on the road. When nobody lives in that neighbor any
-    /// more, nobody tells it, and nobody could ever open the doors.
+    /// The neighbors that closed their doors to the city. When nobody lives in a neighbor any more, nobody tells it, and
+    /// nobody could ever open the doors.
     /// </summary>
-    public static bool IsShunned(World world, int city) => world.All<Relation>().Any(item =>
-        item.Component.To == city && item.Component.Stance == Stance.Closed && Ownership.HasPeople(world, item.Component.From));
+    public static IReadOnlyList<int> ClosedTo(World world, int city) =>
+    [
+        .. world.All<Relation>().Select(item => item.Component)
+            .Where(relation => relation.To == city && relation.Stance == Stance.Closed && Ownership.HasPeople(world, relation.From)).Select(relation => relation.From).Order(),
+    ];
+
+    /// <summary>
+    /// At least half of the neighbors closed their doors to the city. Travellers hear of it on the road. One quarrel out of
+    /// many does not make a bad name. For a computer city, the city of the player is a neighbor too, and it closes no doors.
+    /// </summary>
+    public static bool IsShunned(World world, int city) => ClosedTo(world, city).Count is > 0 and var closed
+        && 2 * closed >= Ownership.Cities(world).Count(other => other != city && Ownership.HasPeople(world, other));
 
     /// <summary>An honest act: the bad words lose half of their weight, and an excuse can help again.</summary>
     internal static void Reconcile(World world, int from, int to) =>
@@ -184,7 +205,7 @@ public static class Relations
         });
 
     private static bool IsBadWord(RelationCause cause) =>
-        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise;
+        cause is RelationCause.EmptyApology or RelationCause.Insult or RelationCause.RefusedToTalk or RelationCause.BrokenPromise or RelationCause.BrokenDeal;
 
     /// <summary>A fact has its value as long as it is true.</summary>
     internal static Relation With(Relation relation, RelationReason reason)
@@ -209,7 +230,7 @@ public static class Relations
         var fading = reason.Cause switch
         {
             RelationCause.Helped or RelationCause.RefusedHelp => SlowFading,
-            RelationCause.Visits or RelationCause.KeptAgreement => HabitFading,
+            RelationCause.Visits or RelationCause.KeptAgreement or RelationCause.KeptDeal => HabitFading,
             _ => Fading,
         };
         return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);

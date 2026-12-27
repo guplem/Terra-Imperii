@@ -30,7 +30,7 @@ def build(m):
         walls.partition(b, (-0.95, Y0 + 0.3), (-0.95, Y1 - 0.3), H - 0.01, [walls.gap(2.75, 1.05, 2.0)], ROOM)
     _yard(b, m.roof)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", -0.55, -5.1, 0)
     m.work((2.0, -3.05, 0.03, 135), (-2.95, -2.45, 0.03, 0))
     m.beds((-0.32, 0.64, F + 0.38), (0.66, 0.64, F + 0.38))
@@ -69,9 +69,9 @@ def _roof(r):
     goods.basket(r, 0.95, 0.1, z, 0.45, fill=e.MILLET, count=4)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     x, y, _ = KITCHEN
-    goods.griddle(i, x + 0.05, y - 0.05, 0.03, flame=flame, size=0.72)
+    goods.griddle(i, x + 0.05, y - 0.05, 0.03, size=0.72)
     goods.flat_breads(i, x + 0.75, y + 0.3, 0.03)
     goods.pot(i, x - 0.15, y + 0.85, 0.03, 0.44, fill=e.MILLET[0])
     goods.pot(i, x + 0.72, y - 0.6, 0.03, 0.34)

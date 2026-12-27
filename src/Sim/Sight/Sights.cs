@@ -30,7 +30,7 @@ public static class Sights
     }
 
     /// <summary>
-    /// The same for a thing. A city always knows its own people, buildings and goods. The trees and the rocks are a part of the
+    /// The same for a thing. A city always knows its own people, buildings, goods and graves. The trees and the rocks are a part of the
     /// land. A remembered building can be gone: <see cref="Remembered"/> says how it was. People and goods of others
     /// out of sight are unknown.
     /// </summary>
@@ -45,12 +45,12 @@ public static class Sights
             return Find(world, viewer, thing) is { } gone && Of(world, viewer, gone.Building.Middle) != View.Seen ? View.Remembered : View.Unknown;
         }
         var isBuilding = world.Has<Building>(thing);
-        if ((isBuilding || world.Has<Citizen>(thing) || world.Has<Pile>(thing)) && Ownership.Of(world, thing) == viewer)
+        if ((isBuilding || world.Has<Citizen>(thing) || world.Has<Pile>(thing) || world.Has<Lives.Grave>(thing)) && Ownership.Of(world, thing) == viewer)
         {
             return View.Seen;
         }
         var place = Of(world, viewer, at);
-        return place == View.Seen || world.Has<Tree>(thing) || world.Has<StoneOutcrop>(thing) ? place
+        return place == View.Seen || world.Has<Tree>(thing) || world.Has<StoneOutcrop>(thing) || world.Has<Wilds.Wild>(thing) ? place
             : isBuilding && Find(world, viewer, thing) != null ? View.Remembered
             : View.Unknown;
     }
@@ -137,7 +137,7 @@ public static class Sights
     }
 
     /// <summary>The thing is there, but the city knows nothing about it. So nobody can go to it by order.</summary>
-    internal static bool IsHidden(World world, int city, int thing) =>
+    public static bool IsHidden(World world, int city, int thing) =>
         world.Has<Position>(new(thing)) && Of(world, city, new Entity(thing)) == View.Unknown;
 
     internal static bool IsUnknown(World world, int city, Cell cell) =>

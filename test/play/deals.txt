@@ -1,0 +1,47 @@
+# options: --size=1280x720 --quality=low
+# The neighbor teaches how to build with mortar, for the price that it names. `deals-peace.txt` buys a peace.
+wait 1.5
+speed 40
+until messenger:Greet 90
+speed 1
+key N
+wait 0.3
+click part:TalkButton
+wait 1
+click part:AnswerWelcome
+speed 40
+until trust:4 60
+speed 1
+key N
+wait 0.3
+click part:DealsButton
+wait 0.5
+expect knows:Mortar:0
+click part:GetTeachMortar
+speed 40
+until can-send 90
+speed 1
+wait 0.3
+click part:SendDeal
+speed 40
+until answered:TooLittle 120
+speed 1
+wait 0.5
+click part:TakePrice
+speed 40
+until can-send 90
+speed 1
+wait 0.3
+click part:SendDeal
+speed 40
+until promises:1 120
+speed 1
+wait 0.5
+key Esc
+expect relation:1
+key Esc
+expect relation:0
+speed 40
+until knows:Mortar 300
+until promises:0 200
+speed 1

@@ -15,8 +15,8 @@ public sealed record Cue(Sound Sound, Beat Beat);
 /// </summary>
 public static class WorkSounds
 {
-    /// <summary>These have no sound. The fire and the murmur of the home are around a person who eats or sleeps. The sounds of combat come with its screen.</summary>
-    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave };
+    /// <summary>These have no sound. A spear has its own: see <see cref="Goods.SpearsView"/>. The fire and the murmur of the home are around a person who eats or sleeps. The voices of a market belong to the place.</summary>
+    public static IReadOnlySet<Deed> Silent { get; } = new HashSet<Deed> { Deed.Wait, Deed.Learn, Deed.Eat, Deed.Sleep, Deed.Strike, Deed.Guard, Deed.Dodge, Deed.Train, Deed.Browse, Deed.Pray, Deed.Talk, Deed.Play, Deed.Rest, Deed.Herd, Deed.Dress, Deed.Shear, Deed.Weave, Deed.Carve, Deed.Shape, Deed.Mourn, Deed.Throw };
 
     /// <summary>The voice of each kind of place in a town.</summary>
     public static IReadOnlyDictionary<TownSound, Sound> Places { get; } = new Dictionary<TownSound, Sound>
@@ -26,6 +26,7 @@ public static class WorkSounds
         [TownSound.Hearth] = Sound.Hearth,
         [TownSound.Murmur] = Sound.Murmur,
         [TownSound.Market] = Sound.Market,
+        [TownSound.School] = Sound.School,
         [TownSound.Town] = Sound.Town,
         [TownSound.Grain] = Sound.RipeGrain,
     };
@@ -34,6 +35,9 @@ public static class WorkSounds
     private static readonly IReadOnlyList<Cue> Hammering = [new(Sound.Hammer, new())];
 
     private static readonly IReadOnlyList<Cue> WithStone = [new(Sound.StoneOnTrunk, new())];
+
+    /// <summary>The spade throws the earth to the side, and it lands as a soft weight.</summary>
+    public static IReadOnlyList<Cue> InEarth { get; } = [new(Sound.SackDown, new(0.62f))];
 
     private static readonly Dictionary<Deed, IReadOnlyList<Cue>> InMotion = new()
     {
@@ -45,11 +49,17 @@ public static class WorkSounds
         // The blade is through the grain at 0, and the swish is strongest just before its end.
         [Deed.Harvest] = [new(Sound.Sickle, new(0, 0.28f))],
 
+        // The hand lays what it picked into the basket.
+        [Deed.Gather] = [new(Sound.BasketDown, new())],
+
         // The hand opens at 0, and the seeds need a moment to fall.
         [Deed.Sow] = [new(Sound.Seeds, new())],
 
         // The hands land on the dough. The weight of the body follows in the same sound.
         [Deed.Bake] = [new(Sound.Dough, new(0.53f))],
+
+        // A small stone takes a chip from the wood or from the other stone.
+        [Deed.MakeTool] = [new(Sound.StoneOnTrunk, new(0.53f))],
         [Deed.DrawWater] = [new(Sound.Rope, new(0.04f, Times: 2))],
     };
 
@@ -69,7 +79,7 @@ public static class WorkSounds
     {
         Deed.Take or Deed.Put => good == Good.None ? null : GoodLooks.Of(good, people).Down,
         Deed.Drink => Sound.SmallSplash,
-        Deed.Kindle => Sound.LogDown,
+        Deed.Kindle or Deed.TakePoles or Deed.LetGo => Sound.LogDown,
         _ => null,
     };
 

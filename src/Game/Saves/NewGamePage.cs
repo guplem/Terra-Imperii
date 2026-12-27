@@ -1,6 +1,7 @@
 using System.Globalization;
 using Godot;
 using Terra.Game.Interface;
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
@@ -24,7 +25,6 @@ internal abstract partial class MenuLayer
     private const float SmallestSide = 340;
     private const float RoomForHelp = 540;
     private const int LandGap = 4;
-    private const float AboutLine = 24;
 
     protected void ShowNew()
     {
@@ -39,6 +39,7 @@ internal abstract partial class MenuLayer
         var luck = (ulong)Random.Shared.Next();
         var number = NumberField();
         GameChoices Choices() => setup.Choose(MapOf(number.Text), luck);
+        GameChoices NewLand() => GameChoices.Land(MapOf(number.Text)) with { Scale = Enum.Parse<LandScale>(setup[GameSetup.Size], true) };
         void Start()
         {
             Session.Remember(setup);
@@ -46,17 +47,20 @@ internal abstract partial class MenuLayer
         }
         number.TextSubmitted += _ => Start();
 
-        var map = new LandMap(side, Texts, Choices) { Later = () => GameChoices.Land(MapOf(number.Text)) };
+        var map = new LandMap(side, Texts, Choices) { Later = NewLand };
         List<LandCard> cards = [.. setup.Choices.Single(choice => choice.Part == SetupPart.Map).Options.Select(place => new LandCard(place, Texts, Start))];
 
-        var name = Style.Text("", high > RoomForHelp ? Style.Page : Style.Head, Style.Ink, true);
-        var about = Style.Sentence("", words, Style.Lead);
-        about.CustomMinimumSize = new(words, 2 * AboutLine);
+        // The map and the facts show the land. The sentence about it is in the tip of its name.
+        var about = new Tip("");
+        var name = TipLayer.For(Style.Text("", high > RoomForHelp ? Style.Page : Style.Head, Style.Ink, true), () => about);
+        name.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
+        var size = Style.Text("", Style.Lead);
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
-        var ofNumber = Style.Row(12, Middle(Style.Text(Texts["menu.map"], Style.Lead)), number, other);
-        var help = Style.Sentence("", words, Style.Small, Style.SoftInk);
-        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part != SetupPart.Map).Select(choice => new SetupRow(setup, choice, Texts, words, high > RoomForHelp))];
+        var ofNumber = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number, other);
+        List<SetupRow> rows = [.. setup.Choices.Where(choice => choice.Part is not (SetupPart.Map or SetupPart.Land) && (choice.Part != SetupPart.Neighbor || setup.HasNeighborRows)).Select(choice => new SetupRow(setup, choice, Texts, words))];
+        var ofSize = new SetupRow(setup, setup.Choices.Single(choice => choice.Key == GameSetup.Size), Texts, words, () => LandSize.Of(NewLand()).Say(Texts));
+        rows.Add(ofSize);
         SetupRow[] Rows(SetupPart part) => [.. rows.Where(row => setup.Choices.Single(choice => choice.Key == row.Key).Part == part)];
 
         // A button for more is there only when a part of the game has a choice for it.
@@ -80,13 +84,23 @@ internal abstract partial class MenuLayer
         var begin = new StoneButton("menu.begin", Texts[NewWords.Begin], Start, Style.Head, true);
 
         MapStyle? hand = null;
+
+        // The way to the right goes to the chosen step, because Enter would take another one.
+        void Join()
+        {
+            var beside = rows.Except([ofSize]).Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
+            if (beside.IsInsideTree())
+            {
+                cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
+            }
+        }
         void Show()
         {
             var isNew = setup[GameSetup.Place] == GameSetup.NewLand;
             cards.ForEach(card => card.IsChosen = card.Place == setup[GameSetup.Place]);
             name.Text = Texts[$"place.{setup[GameSetup.Place]}"];
-            Style.Say(about, Texts[$"place.{setup[GameSetup.Place]}.help"], words);
-            Style.Say(help, Texts[isNew ? "menu.new.help" : "place.sources"], words);
+            about = new(name.Text, isNew ? Texts["place.new.help"] : $"{Texts[$"place.{setup[GameSetup.Place]}.help"]}\n{Texts["place.sources"]}");
+            (size.Text, size.Visible, ofSize.Visible) = (isNew ? "" : LandSize.Of(Choices()).Say(Texts), !isNew, isNew);
             ofNumber.Visible = isNew;
 
             var people = KindOf(setup[GameSetup.People]);
@@ -99,18 +113,32 @@ internal abstract partial class MenuLayer
             // The first card is the new land. The map draws it, so its picture can come later.
             // On a map to explore, it would tell what the large one hides. The cards of the real Earth keep theirs: everybody can know it.
             var isKnown = Choices().Vision.IsMapKnown;
-            if (map.TryCardOf(GameChoices.Land(MapOf(number.Text)), out var card) || !isKnown)
+            if (map.TryCardOf(NewLand(), out var card) || !isKnown)
             {
                 cards[0].Picture = isKnown ? card : null;
             }
             facts.Show(map.Facts, isKnown);
             map.Refresh();
-            foreach (var row in rows)
+            var isFull = map.Room is { } room && room < setup.NeighborCount;
+            foreach (var row in rows.Except(Rows(SetupPart.Neighbor)))
             {
-                var isAlone = row.Key == GameSetup.Neighbor && !map.HasRoom && Choices().Neighbor is not null;
-                var flag = row.Key != GameSetup.Neighbor ? map.Mine : new Color(Style.Neighbor, isAlone || Choices().Neighbor is null ? 0.3f : 1);
-                row.Refresh(flag, isAlone ? Texts["setup.neighbor.no-room"] : null);
+                row.Refresh(CityFlag.Ours(map.Mine.ToHtml(false)), !isFull || row.Key != GameSetup.Neighbors ? null
+                    : map.Room == 0 ? Texts["setup.neighbors.no-room"] : Texts["setup.neighbors.room", map.Room!.Value]);
+                row.ShowFlags(setup.NeighborCount, map.Room);
+                if (row.Key is GameSetup.NeighborSkill or GameSetup.NeighborTrait)
+                {
+                    // Nobody lives there, so nobody plans.
+                    row.Show(true, setup.NeighborCount > 0 && map.Room != 0);
+                }
             }
+
+            // The rows that nobody needs are away. They come and go below the number, so nothing moves under the mouse.
+            foreach (var (place, row) in Rows(SetupPart.Neighbor).Index())
+            {
+                row.Refresh(CityFlag.Of(place));
+                row.Show(place < setup.NeighborCount, map.Room is null || place < map.Room);
+            }
+            Join();
         }
         map.Finished += Show;
         rows.ForEach(row => row.Changed += Show);
@@ -134,17 +162,15 @@ internal abstract partial class MenuLayer
         }
 
         var lands = new ScrollPart(Style.Column(LandGap, [.. cards]));
-        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), new PartLine(), more, behind, help]));
+        choices = new ScrollPart(Style.Column(2, [.. Rows(SetupPart.City), .. Rows(SetupPart.Neighbor), new PartLine(), more, behind]));
         var parts = Style.Row(
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
             map,
-            Style.Column(Style.Near, name, about, facts, ofNumber, choices, begin));
+            Style.Column(Style.Near, name, size, facts, ofSize, ofNumber, new PartLine(), choices, begin));
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);
-        var beside = rows.Select(row => row.Holder).OfType<Control>().FirstOrDefault() ?? begin;
-        cards.ForEach(card => (card.Holder.FocusNeighborRight, card.Holder.FocusNeighborBottom) = (beside.GetPath(), begin.GetPath()));
         Show();
 
         // Later than the page, which gives the keyboard to its first button.

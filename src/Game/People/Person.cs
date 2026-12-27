@@ -5,15 +5,16 @@ using Terra.Play.Direct;
 namespace Terra.Game.People;
 
 /// <summary>What the crowd remembers of one person between two pictures.</summary>
-internal sealed class Person
+internal sealed partial class Person
 {
     /// <summary>The height of the figures in the file.</summary>
     public const float ModelHeight = 1.70f;
 
     private const float BlendSeconds = 0.24f;
     private const float StrikeBlendSeconds = 0.07f; // in combat: a slow blend would hide a short blow, and the feet of a dodge would slide
+    private const float Again = 0.35f; // a blow that meets a body goes back a little in each picture, and a new one jumps to its start
     private const float Far = 0.966f; // the cosine of half the angle: 30 degrees
-    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed
+    private const float SlowBlendSeconds = 0.7f; // to stand up from a bench or a bed, or to begin to swim
     private const float TurnSpeed = 11;
     private const float Teleport = 4;
     private const float StillSpeed = 0.06f;
@@ -46,6 +47,7 @@ internal sealed class Person
         Place = Plain(view.Place);
         var random = (uint)view.Id * 2654435761u;
         Chance = ChanceOf(view.Id);
+        Attention = new(Chance);
         _rate = 0.93f + (0.14f * ((random >> 5) & 255) / 255);
         _manner = Manners.Of(view.Look.Figure, view.Id);
         _ways = models.Clips(_manner);
@@ -113,7 +115,7 @@ internal sealed class Person
     public bool IsOnShoulder => OnShoulder && _clip.Kind is ("CarryShoulder" or "HoldShoulder");
 
     /// <summary>People carry this load on the shoulder.</summary>
-    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder;
+    public bool OnShoulder => _to.Load is Load.Log or Load.Sack or Load.Amphora or Load.LongOnShoulder or Load.Deer;
 
     /// <summary>The next tick of the rules.</summary>
     public void Next(PersonView view)
@@ -124,7 +126,7 @@ internal sealed class Person
             _manner = Manners.Of(view.Look.Figure, view.Id);
             _ways = _models.Clips(_manner);
         }
-        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress && _clip.Fights && !_clip.Loops;
+        _startsAgain |= view.Move == _to.Move && view.Progress < _to.Progress - Again && _clip.Fights && !_clip.Loops;
         _from = _to;
         _to = view;
         if ((view.Place - _from.Place).LengthSquared() > Teleport * Teleport)
@@ -228,6 +230,7 @@ internal sealed class Person
         }
         var across = OnShoulder && !IsOnShoulder ? 1f : 0f;
         Across += (across - Across) * Math.Min(1, _blend * 0.5f);
+        TurnHead();
     }
 
     private bool HasShield => _to.Left == LeftHand.LargeShield && _to.Load == Load.None && !_clip.Fights;
@@ -239,6 +242,7 @@ internal sealed class Person
         {
             _before.Turns[i] = Pose.Turns[i];
         }
+        (_before.Turns[Bones.Neck], _before.Turns[Bones.Head]) = _straight;
         Pose.Places.CopyTo(_before.Places, 0);
         (_gripBefore, _fightBefore) = (Grip, Fights);
         _blendSeconds = BlendSeconds;
@@ -261,7 +265,7 @@ internal sealed class Person
 
     private float BlendTo(Clip next)
     {
-        if (IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Kind != "Eat" && _clip.Kind != "Eat"))
+        if (IsInWater(_clip) || IsInWater(next) || IsLow(_clip) != IsLow(next) || (IsLow(next) && next.Kind != "Eat" && _clip.Kind != "Eat"))
         {
             return SlowBlendSeconds;
         }
@@ -288,13 +292,15 @@ internal sealed class Person
     /// A hand closes around each thing that it holds. Only the animations of combat do it themselves, and arms that carry a
     /// load stay as they are.
     /// </summary>
-    public static Grips Closed(Clip clip, PersonView view) => clip.Fights || view.Load != Load.None
+    public static Grips Closed(Clip clip, PersonView view) => clip.Fights || view.Load != Load.None || IsInWater(clip)
         ? Grips.None
         : (view.Tool != Tool.None ? Grips.Right : Grips.None) | (view.Left != LeftHand.None ? Grips.Left : Grips.None);
 
     public static float ChanceOf(int id) => (((uint)id * 2654435761u) >> 8) / (float)(1 << 24);
 
     public static bool HasEyesClosed(Clip clip, float moment) => clip.Kind == "Sleep" || (clip.Kind == "Die" && moment > 0.9f);
+
+    private static bool IsInWater(Clip clip) => clip.Kind is "Swim" or "Tread";
 
     private static bool IsLow(Clip clip) => clip.Kind is "Sit" or "Eat" or "Sleep";
 
@@ -308,7 +314,7 @@ internal sealed class Person
         {
             return (walks ? "Carry" : "Hold") + (OnShoulder ? "Shoulder" : "Arms");
         }
-        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.Spear;
+        var longTool = _to.Tool is Tool.Axe or Tool.Pick or Tool.Hoe or Tool.WoodHoe or Tool.Spade or Tool.Spear or Tool.WoodSpear or Tool.StoneSpear;
         if (walks)
         {
             return _to.Move == Move.Run ? "Run" : longTool ? "WalkTool" : "Walk";

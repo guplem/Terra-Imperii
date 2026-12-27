@@ -53,7 +53,7 @@ def breads(part, x, y, z, count=5, size=0.62, tray=True):
         part.lathe(x + part.rng.uniform(-0.015, 0.015), y + part.rng.uniform(-0.015, 0.015), z + 0.07 * tray + k * 0.028, [(r, 0), (r, 0.022), (r * 0.93, 0.03)], p.BREAD, sides=12, smooth=False)
 
 
-def griddle(part, x, y, z, turn=0.0, size=0.72, high=0.42, flame=None, bread=True, lid=False):
+def griddle(part, x, y, z, turn=0.0, size=0.72, high=0.42, bread=True, lid=False):
     """A round plate of clay on a stand of mud, with the fire under it. The hole for the wood looks to -y."""
     s = size
     with part.placed(x, y, z, turn=turn):
@@ -73,17 +73,14 @@ def griddle(part, x, y, z, turn=0.0, size=0.72, high=0.42, flame=None, bread=Tru
             part.lathe(0, 0, high + 0.05, [(s * 0.56, 0), (s * 0.4, 0.16), (s * 0.12, 0.3), (s * 0.07, 0.34), (s * 0.1, 0.4)], p.CLAY, sides=12, smooth=False)
         for k in (-1, 0, 1):
             part.rod((k * 0.09, -s * 0.85, 0.04), (k * 0.05, 0.05, 0.07), 0.035, p.STICKS, sides=5, end_color=p.PALE_WOOD[1])
-        if flame is None:
-            flames(part, 0, -s * 0.12, 0.06, s * 0.2)
-    if flame is not None:  # another part does not know the place of this one
-        with flame.placed(x, y, z, turn=turn):
-            flames(flame, 0, -s * 0.12, 0.06, s * 0.2)
+        flames(part, 0, -s * 0.12, 0.06, s * 0.2)
 
 
 def flames(part, x, y, z, size):
-    for k, (h, w, tone) in enumerate(((1.35, 0.6, p.EMBER), (1.0, 0.45, p.FLAME), (1.15, 0.42, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.55) as fire:
+        for k, (h, w, tone) in enumerate(((1.35, 0.6, p.EMBER), (1.0, 0.45, p.FLAME), (1.15, 0.42, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.3, y + math.sin(a) * size * 0.3, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], tone, sides=5, smooth=False)
 
 
 def mill(part, x, y, z, turn=0.0, flour=p.FLOUR):

@@ -28,6 +28,8 @@ public static class KeyActions
 
     public static readonly KeyAction Life = Own("Life", KeyGroup.People, KeyTime.Above, "L");
 
+    public static readonly KeyAction Knowledge = Own("Knowledge", KeyGroup.People, KeyTime.Above, "K");
+
     public static readonly KeyAction Build = Own("Build", KeyGroup.Building, KeyTime.Above, "B");
     public static readonly KeyAction Rotate = Own("Rotate", KeyGroup.Building, KeyTime.Placing, "R");
     public static readonly KeyAction GoToStone = Own("GoToStone", KeyGroup.Building, KeyTime.Placing, "F");
@@ -45,6 +47,7 @@ public static class KeyActions
     public static readonly KeyAction WalkLeft = Own("WalkLeft", KeyGroup.Body, KeyTime.Body, "A");
     public static readonly KeyAction WalkRight = Own("WalkRight", KeyGroup.Body, KeyTime.Body, "D");
     public static readonly KeyAction Work = Own("Work", KeyGroup.Body, KeyTime.Body, "E");
+    public static readonly KeyAction Dodge = Own("Dodge", KeyGroup.Body, KeyTime.Body, "Q");
     public static readonly KeyAction ChangeView = Own("ChangeView", KeyGroup.Body, KeyTime.Body, "V");
 
     private static readonly Dictionary<Command, KeyAction> OfCommands = Enum.GetValues<Command>().ToDictionary(command => command, Make);
@@ -59,11 +62,11 @@ public static class KeyActions
         .. ((KeyAction[])
         [
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
-            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life,
+            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge,
             Build, Rotate, GoToStone,
-            .. OfBuildings.Values.Where(action => KnowledgeRules.IsOn || action.At != KeyTime.ThirdPage), NextPage,
+            .. OfBuildings.Values, NextPage,
             Pause, Faster, Slower, Save, Music,
-            WalkAhead, WalkBack, WalkLeft, WalkRight, Work, ChangeView,
+            WalkAhead, WalkBack, WalkLeft, WalkRight, Work, Dodge, ChangeView,
         ]).OrderBy(action => action.Group),
     ];
 
@@ -92,13 +95,14 @@ public static class KeyActions
     {
         var (group, at) = command switch
         {
-            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown => (KeyGroup.People, KeyTime.People),
+            Command.GiveWork or Command.TakeControl or Command.LeaveJob or Command.PutDown
+                or Command.Attack or Command.Hold or Command.Remember => (KeyGroup.People, KeyTime.People),
             Command.Center => (KeyGroup.People, KeyTime.City),
-            Command.CancelSite => (KeyGroup.Building, KeyTime.Site),
+            Command.CancelSite or Command.First => (KeyGroup.Building, KeyTime.Site),
             Command.KeepBuilding => (KeyGroup.Building, KeyTime.Demolition),
             Command.BuildAnother => (KeyGroup.Building, KeyTime.Site | KeyTime.House),
             _ => (KeyGroup.Building, KeyTime.House),
         };
-        return new($"{command}", $"command.{command}", group, at, $"{Commands.Key(command)}");
+        return new($"{command}", command == Command.Center ? "keys.Center" : $"command.{command}", group, at, $"{Commands.Key(command)}");
     }
 }

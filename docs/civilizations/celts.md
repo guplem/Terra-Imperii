@@ -33,6 +33,8 @@ A star means our choice. Houses are four-sided, on posts [4].
 
 **Crops:** emmer wheat, hulled barley, peas, broad beans [4]. **Animals:** cattle, pigs, sheep, goats, horses [4]. Pigs live outdoors [2]. **Uncertain:** oxen pull ploughs and carts. Few horses farm [13]. **Water:** wells [4]. **Tools:** iron axe, scythe, billhook, shears; ploughshares of iron or wood [4]. **Drink:** barley beer, honey drink, imported wine [3].
 
+**Pets:** large hunting dogs. **Uncertain:** we opened no source for them yet, so open one before you make them. Row for the game: `PetKind.SlenderDog` 2, `PetKind.WatchDog` 1, one home in three (our choice).
+
 **The chain:** brine (coast) → salt loaves (salt house) → salted pork (smokehouse\*). Pork and wool cloaks go to Italy [2] (written after 50 BC).
 
 ## 4. Knowledge that others lack

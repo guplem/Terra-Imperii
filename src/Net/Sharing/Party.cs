@@ -79,6 +79,12 @@ public abstract class Party : ITurns, IDisposable
 
     private protected Lock Gate { get; } = new();
 
+    /// <summary>
+    /// Starts slow work beside the rules, such as a save, and then does the step that the work returns. A test chooses the
+    /// moment of that step. Else a busy computer would change what happens in the test.
+    /// </summary>
+    internal Action<Func<Action>> Beside { get; init; } = work => _ = Task.Run(() => work()());
+
     /// <summary>The players who hold the time now.</summary>
     private protected abstract IReadOnlyList<int> Late { get; }
 
@@ -108,6 +114,19 @@ public abstract class Party : ITurns, IDisposable
             }
         }
     }
+
+    /// <summary>Does slow work outside the lock. The step that it returns runs inside the lock.</summary>
+    private protected void DoBeside(Func<Action> work) => Beside(() =>
+    {
+        var finish = work();
+        return () =>
+        {
+            lock (Gate)
+            {
+                finish();
+            }
+        };
+    });
 
     /// <summary>The next thing to tell the player, or null.</summary>
     public News? TakeNews()

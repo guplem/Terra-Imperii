@@ -5,6 +5,7 @@ using Terra.Play.Orders;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -32,6 +33,16 @@ public sealed class TwoCityTests
         Assert.Equal((2, 0), (CityState.Of(town.World).People, CityState.Of(town.World).Beds));
         Assert.Equal((2, 2), (CityWords.Free(town.World).Count, CityWords.Idle(town.World).Count));
         Assert.Equal(60, CityGoods.Free(town.World)[Good.Wood]);
+    }
+
+    [Fact]
+    public void A_market_shows_only_the_goods_of_its_own_city()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 10)], [(Good.Bread, 60), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3)]);
+        town.Building(BuildingType.Bakery, 30, 30, 0, (Good.Bread, 5), (Good.Flour, 4));
+        var (ours, theirs) = (CityGoods.Of(town.World, Ownership.FirstCity), CityGoods.Of(town.World, city));
+        Assert.Equal((15, 4, 0), (ours[Good.Bread], ours[Good.Flour], ours[Good.StoneAxe]));
+        Assert.Equal((60, 3), (theirs[Good.Bread], theirs[Good.StoneAxe]));
     }
 
     [Fact]

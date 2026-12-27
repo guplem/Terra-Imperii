@@ -53,6 +53,32 @@ public sealed class OwnGroundTests
     }
 
     [Fact]
+    public void A_run_through_thick_bushes_touches_none_and_does_not_stop()
+    {
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed);
+            List<Round> bushes = [];
+            for (var i = 0; i < 90; i++)
+            {
+                var bush = new Round(new((float)random.NextDouble() * 60, ((float)random.NextDouble() * 40) - 20), 0.9f + (0.7f * (float)random.NextDouble()));
+                if (bushes.All(other => Vector2.Distance(other.Middle, bush.Middle) > other.Radius + bush.Radius + 1.5f))
+                {
+                    bushes.Add(bush);
+                }
+            }
+            var (at, slim) = (new Vector2(-3, 0), Room * OwnGround.Slim);
+            for (var step = 0; step < 60 * 14; step++)
+            {
+                var way = OwnGround.Toward(at, at + new Vector2(27, 0), slim, bushes) - at;
+                at = OwnGround.Step(at, at + (Vector2.Normalize(way) * 9.5f / 60), slim, bushes);
+                Assert.True(bushes.All(bush => Vector2.Distance(at, bush.Middle) > bush.Radius + slim - 0.01f), $"Seed {seed}: it is in a bush at {at}.");
+            }
+            Assert.True(at.X > 40, $"Seed {seed}: it is stuck at {at}.");
+        }
+    }
+
+    [Fact]
     public void A_whole_herd_that_changes_places_never_touches()
     {
         var random = new Random(3);

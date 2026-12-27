@@ -31,24 +31,26 @@ internal static class GrownCity
     private static readonly (BuildingType Type, int People)[] Shares =
     [
         (BuildingType.Store, 45), (BuildingType.Well, 30), (BuildingType.Bakery, 45), (BuildingType.Mill, 90),
-        (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30),
+        (BuildingType.Market, 150), (BuildingType.Temple, 150), (BuildingType.Farm, 20), (BuildingType.WoodCamp, 30), (BuildingType.HuntersCamp, 250),
         (BuildingType.Sheepfold, 60), (BuildingType.Weaver, 60),
     ];
 
-    public static World Create(int people, Vision? vision = null)
+    /// <summary>With 3, each third building stands at its own angle. With 0, all look straight to one side.</summary>
+    public static int Slanted { get; set; }
+
+    private static int _found;
+
+    /// <param name="people">The people of the city.</param>
+    /// <param name="vision">What each city sees, or null for all.</param>
+    /// <param name="neighbors">How many cities the computer leads.</param>
+    /// <param name="theirPeople">Each neighbor grows to so many people. With 0 it starts as in a new game.</param>
+    public static World Create(int people, Vision? vision = null, int neighbors = 1, int theirPeople = 0)
     {
-        var world = NewGame.Create(GameChoices.Land(Seed) with { Neighbor = Civilization.Rome }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(Seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)] }, GameRules.Systems());
         var random = new SimRandom(Seed);
         var middle = Cell.Of(Placement.TheLand(world).Start);
         AddRoads(world, middle, people);
-        AddHomes(world, random, middle, people);
-        foreach (var (type, share) in Shares)
-        {
-            for (var i = 0; i < people / share; i++)
-            {
-                Add(world, middle, type);
-            }
-        }
+        Grow(world, random, Ownership.FirstCity, middle, people);
         // Some new homes are not ready, because a city never stops to build.
         for (var i = 0; i < people / 50; i++)
         {
@@ -57,12 +59,32 @@ internal static class GrownCity
                 Construction.Found(world, place, false);
             }
         }
-        foreach (var (entity, building) in Ownership.All<Building>(world, Ownership.FirstCity))
+        int[] others = theirPeople == 0 ? [] : [.. Ownership.Cities(world).Skip(1)];
+        foreach (var city in others)
         {
-            Fill(world, entity, building.Type);
+            Grow(world, random, city, Cell.Of(Ownership.Middle(world, city)), theirPeople);
+        }
+        foreach (var city in (int[])[Ownership.FirstCity, .. others])
+        {
+            foreach (var (entity, building) in Ownership.All<Building>(world, city))
+            {
+                Fill(world, entity, building.Type);
+            }
         }
         Sights.Begin(world, vision ?? Vision.Absolute);
         return world;
+    }
+
+    private static void Grow(World world, SimRandom random, int city, Cell middle, int people)
+    {
+        AddHomes(world, random, city, middle, people);
+        foreach (var (type, share) in Shares)
+        {
+            for (var i = 0; i < people / share; i++)
+            {
+                Add(world, city, middle, type);
+            }
+        }
     }
 
     /// <summary>What a player does now and then: a new home and a piece of road beside it.</summary>
@@ -73,7 +95,7 @@ internal static class GrownCity
         {
             return;
         }
-        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn));
+        OrderSystem.Give(world, new PlaceBuilding(home.Type, home.Column, home.Row, home.Turn, Slant: home.Slant));
         var door = home.Entrance;
         OrderSystem.Give(world, new PlaceRoad(new(Enumerable.Range(0, 8).Select(i => new Cell(door.C + i, door.R)))));
     }
@@ -102,19 +124,19 @@ internal static class GrownCity
         }
     }
 
-    private static void AddHomes(World world, SimRandom random, Cell middle, int people)
+    private static void AddHomes(World world, SimRandom random, int city, Cell middle, int people)
     {
-        while (People(world) < people)
+        while (People(world, city) < people)
         {
-            var home = Add(world, middle, random.Next(3) == 0 ? BuildingType.BrickHouse : BuildingType.Hut);
-            AddFamily(world, random, home, Math.Min(PeopleInAHome, people - People(world)));
+            var home = Add(world, city, middle, random.Next(3) == 0 ? BuildingType.BrickHouse : BuildingType.Hut);
+            AddFamily(world, random, city, home, Math.Min(PeopleInAHome, people - People(world, city)));
         }
     }
 
-    /// <summary>The people of the city, without the neighbor.</summary>
-    public static int People(World world) => Ownership.All<Citizen>(world, Ownership.FirstCity).Count;
+    /// <summary>The people of one city.</summary>
+    public static int People(World world, int city = Ownership.FirstCity) => Ownership.All<Citizen>(world, city).Count;
 
-    private static void AddFamily(World world, SimRandom random, Entity home, int size)
+    private static void AddFamily(World world, SimRandom random, int city, Entity home, int size)
     {
         var door = world.Get<Building>(home).Entrance.Center;
         var age = 20 + random.Next(20);
@@ -124,6 +146,7 @@ internal static class GrownCity
         {
             var isWoman = i == 0 || (i > 1 && random.Next(2) == 0);
             var person = Village.AddPerson(world, random, isWoman ? Sex.Female : Sex.Male, i < 2 ? age : random.Next(age - 16), door);
+            Own(world, person, city);
             world.Set(person, new Resident(home.Id));
             // Nobody has the same hunger and the same tiredness: else the whole city does the same thing in one tick.
             world.Set(person, world.Get<Needs>(person) with { Food = 300 + random.Next(700), Water = 300 + random.Next(700), Sleep = 500 + random.Next(500) });
@@ -140,22 +163,33 @@ internal static class GrownCity
         }
     }
 
-    private static Entity Add(World world, Cell middle, BuildingType type)
+    /// <summary>One more building at the nearest free place.</summary>
+    public static Entity Add(World world, int city, Cell middle, BuildingType type)
     {
         // Better no measure than one of a smaller city.
-        var place = Find(world, middle, type) ?? throw new InvalidOperationException($"The map has no place for a {type}.");
+        var place = Find(world, middle, type, city) ?? throw new InvalidOperationException($"The map has no place for a {type}.");
         if (type != BuildingType.Farm)
         {
-            return Village.Put(world, type, new(place.Column, place.Row), place.Turn);
+            return Own(world, Village.Put(world, place, city), city);
         }
         var field = Farms.Suggest(world, place, FieldCells);
-        var farm = Village.Put(world, type, new(place.Column, place.Row), place.Turn);
+        var farm = Own(world, Village.Put(world, place, city), city);
         Farms.AddField(world, farm, field);
         return farm;
     }
 
+    // The things of the player have no owner.
+    private static Entity Own(World world, Entity entity, int city)
+    {
+        if (city != Ownership.FirstCity)
+        {
+            world.Set(entity, new Owner(city));
+        }
+        return entity;
+    }
+
     // The nearest free place in growing squares, with a lane around it. The front looks at the middle.
-    internal static Building? Find(World world, Cell middle, BuildingType type)
+    internal static Building? Find(World world, Cell middle, BuildingType type, int city = Ownership.FirstCity)
     {
         var others = world.All<Building>().Select(item => item.Component).ToArray();
         for (var ring = type == BuildingType.Farm ? 20 : 4; ring < 150; ring++)
@@ -166,19 +200,21 @@ internal static class GrownCity
                 var turn = i / (2 * ring);
                 var (c, r) = turn switch { 0 => (along, -ring), 1 => (ring, along), 2 => (-along, ring), _ => (-ring, -along) };
                 var place = new Building(type, middle.C + c, middle.R + r, turn);
-                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, Ownership.FirstCity) == Refusal.None
+                if (others.All(other => HasLane(place, other)) && Placement.Check(world, place, city) == Refusal.None
                     && (type != BuildingType.Farm || Farms.Suggest(world, place, FieldCells).Count >= LeastField))
                 {
-                    return place;
+                    var slanted = Slanted > 0 && _found++ % Slanted == 0 ? place.StandAt(place.Middle, (turn * 90) + (((ring * 37) + (i * 13)) % 90)) : place;
+                    if (slanted == place || (others.All(other => HasLane(slanted, other)) && Placement.Check(world, slanted, city) == Refusal.None))
+                    {
+                        return slanted;
+                    }
                 }
             }
         }
         return null;
     }
 
-    private static bool HasLane(Building place, Building other) =>
-        place.Column > other.Column + other.Columns || other.Column > place.Column + place.Columns
-        || place.Row > other.Row + other.Rows || other.Row > place.Row + place.Rows;
+    private static bool HasLane(Building place, Building other) => place.Bounds.HasLane(other.Bounds);
 
     private static void Fill(World world, Entity entity, BuildingType type)
     {
@@ -188,11 +224,13 @@ internal static class GrownCity
         }
         (Good, int)[] goods = type switch
         {
-            BuildingType.Store => [(Good.Wood, 60), (Good.Stone, 60), (Good.Grain, 40), (Good.Flour, 20), (Good.Bread, 80), (Good.Tool, 10)],
+            BuildingType.Store => [(Good.Wood, 60), (Good.Stone, 60), (Good.Grain, 40), (Good.Flour, 20), (Good.Bread, 80), (Good.StoneAxe, 10), (Good.StonePick, 10), (Good.StoneFieldTools, 10)],
             BuildingType.Hut or BuildingType.BrickHouse => [(Good.Bread, 10)],
-            BuildingType.Farm or BuildingType.WoodCamp => [(Good.Tool, 3)],
+            BuildingType.Farm => [(Good.StoneFieldTools, 3)],
+            BuildingType.WoodCamp => [(Good.StoneAxe, 3)],
+            BuildingType.HuntersCamp => [(Good.StoneSpear, 2)],
             BuildingType.Mill => [(Good.Grain, 4)],
-            BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12)],
+            BuildingType.Bakery => [(Good.Flour, 4), (Good.Bread, 12), (Good.Wood, 3)],
             _ => [],
         };
         if (goods.Length > 0)

@@ -77,17 +77,17 @@ public sealed class Host : Party
             }
             snapshot = _snapshots.Keep(rules, Leaders);
         }
-        _ = Task.Run(() =>
+        DoBeside(() =>
         {
             var hash = snapshot.World.StateHash();
-            lock (Gate)
+            return () =>
             {
                 snapshot.Hash = hash;
                 foreach (var peer in _peers.ToArray())
                 {
                     Compare(peer, snapshot);
                 }
-            }
+            };
         });
     }
 
@@ -302,7 +302,7 @@ public sealed class Host : Party
             // The new screen of the guest leads nobody.
             _orders.FreeBody(peer.Id, false);
         }
-        _ = Task.Run(() =>
+        DoBeside(() =>
         {
             byte[] bytes;
             try
@@ -312,20 +312,16 @@ public sealed class Host : Party
             catch (Exception error) when (error is not OutOfMemoryException)
             {
                 // The city of the host goes on, and only this guest cannot come.
-                lock (Gate)
-                {
-                    Remove(peer, Reason.Damaged);
-                }
-                return;
+                return () => Remove(peer, Reason.Damaged);
             }
-            lock (Gate)
+            return () =>
             {
                 if (peer.City == city && _peers.Contains(peer))
                 {
                     peer.Bytes = bytes;
                     peer.Line.Send(new CityStart(city, snapshot.Tick, bytes.Length, isAgain, snapshot.Leaders));
                 }
-            }
+            };
         });
     }
 

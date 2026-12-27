@@ -120,16 +120,16 @@ public sealed class Guest : Party
             }
             snapshot = _snapshots.Keep(rules, []);
         }
-        _ = Task.Run(() =>
+        DoBeside(() =>
         {
             var hash = snapshot.World.StateHash();
-            lock (Gate)
+            return () =>
             {
                 if (Ended is null && _isPlaying)
                 {
                     _line.Send(new HashOf(city, snapshot.Tick, hash));
                 }
-            }
+            };
         });
     }
 

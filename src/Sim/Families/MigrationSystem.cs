@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Paths;
@@ -16,7 +17,8 @@ namespace Terra.Sim.Families;
 /// <summary>New families come to a good city, and unhappy families go away. They walk over the edge of the map.</summary>
 public sealed class MigrationSystem(Ways ways) : ISystem
 {
-    private const int ArrivalInterval = 600;
+    /// <summary>The ticks between two moments when a family can come.</summary>
+    internal const int ArrivalInterval = 600;
     private const int DepartureInterval = 300;
     private const int DepartureOdds = 3;
 
@@ -30,6 +32,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             if (Cell.Of(world.Get<Position>(person)) == Cell.Of(leaving.Exit) || world.Now - leaving.Since > Calendar.TicksPerDay)
             {
                 Deaths.DropAll(world, person, world.Get<Position>(person));
+                Purses.TakeAway(world, person);
                 world.Destroy(person);
             }
         }
@@ -92,7 +95,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             return;
         }
         var home = new HomeList(world, city).All().First(item =>
-            HomeKinds.Of(item.Building.Type)!.Beds - item.People >= 2 + children);
+            item.Building.Kind.Home!.Beds - item.People >= 2 + children);
         var age = 20 + world.Random.Next(12);
         var mother = Add(world, Sex.Female, age, gate, home.Home);
         var father = Add(world, Sex.Male, age + world.Random.Next(6), gate, home.Home);

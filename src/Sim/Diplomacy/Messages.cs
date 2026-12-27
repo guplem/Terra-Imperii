@@ -1,5 +1,8 @@
+using Terra.Sim.Borders;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Sight;
@@ -17,7 +20,6 @@ internal static class Messages
     private const int FirstVisit = 3_200;
     private const int TicksForEachCell = 11;
     private const int Day = Calendar.TicksPerDay;
-    private const int MostAgreements = 3;
 
     /// <summary>In hundredths of a day. After a bad harvest, a city asks before its people starve.</summary>
     private const int HungryCity = 220;
@@ -59,6 +61,7 @@ internal static class Messages
             Purpose.Greet or Purpose.Visit => (Market.Present(stores), 1),
             Purpose.AskForFood => Market.Help(stores, [.. GoodKinds.Foods]),
             Purpose.AskForWood => Market.Help(stores, Good.Wood),
+            Purpose.AskToDig or Purpose.AskToShare => Market.Help(stores, Digging.GoodOf(world, new(journey.Subject))),
             Purpose.OfferView => (Market.PriceOfView(world, city, stores), 1),
             _ => null,
         };
@@ -66,12 +69,12 @@ internal static class Messages
     }
 
     // The most important word first. The land comes before food, and food before trade.
-    public static Journey? Next(World world, int city, int other, Relation relation)
+    public static Journey? Next(World world, int city, int other, Relation relation, KnownBorders borders)
     {
         var character = Character.Of(world, city);
         Journey Say(Purpose purpose, int subject = 0, Load? gives = null) => WithPrice(world, city, new(
             other, purpose, subject, gives == null ? Stage.Go : Stage.Load, world.Now, gives ?? Load.None, Load.None,
-            Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence), Outlook.Stores(world, city, other));
+            Tone: character.Tone(purpose), IsClosed: relation.Stance == Stance.Closed && purpose is Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal), Outlook.Stores(world, city, other));
 
         var isFirst = relation.LastMessage < 0;
         if (isFirst && world.Now + (Apart(world, city, other) * TicksForEachCell) < FirstVisit + character.Shyness)
@@ -80,9 +83,15 @@ internal static class Messages
         }
         // Behind closed doors, there is not much to say. A greedy city comes back sooner, for the payment.
         var isSilent = relation.Stance == Stance.Closed && world.Now - relation.LastMessage < character.Silence;
-        if (!isSilent && AboutLand(world, city, other, relation, character) is { } wrong)
+        if (!isSilent && Rhythm.CanInterrupt(world, city, other) && AboutLand(world, city, other, relation, character) is { } wrong)
         {
-            return Say(wrong.Purpose, wrong.Subject);
+            // The first word about a wrong is never a threat, also behind closed doors.
+            var isThreat = wrong.Grievance.Asked > 0 && Raids.CanThreaten(world, city, other);
+            return Say(!isThreat ? wrong.Purpose : wrong.Grievance.Cause == GrievanceCause.Building ? Purpose.Threaten : Purpose.ThreatenForHarm, wrong.Subject);
+        }
+        if (!Rhythm.IsTurn(world, city, other))
+        {
+            return null;
         }
         if (relation.Stance == Stance.Closed)
         {
@@ -97,6 +106,10 @@ internal static class Messages
         if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city) is { } help)
         {
             return Say(help);
+        }
+        if (!isFirst && DigTalks.Choose(world, city, other, relation, borders) is { } wish)
+        {
+            return Say(wish.Purpose, wish.Subject);
         }
         // A trade feeds more people than a present, so a present comes only when no offer can.
         var offered = Offer();
@@ -121,7 +134,7 @@ internal static class Messages
                 return Say(Purpose.OfferView);
             }
             return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
-                ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
+                ? Proposals.Choose(world, city, other, relation) ?? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
                 : null;
         }
         var entity = world.Create();
@@ -130,7 +143,7 @@ internal static class Messages
 
         Agreement? Offer() =>
             relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Outlook.IsHungry(world, city, other))
-            && world.All<Agreement>().Count(item => item.Component.Owed == 0 && item.Component.Carrier == city && item.Component.Partner == other) < MostAgreements
+            && Market.HasRoom(world, city, other)
                 ? Market.Offer(world, city, other, relation.Trust)
                 : null;
     }
@@ -173,9 +186,9 @@ internal static class Messages
             if (warns is { } isWarning)
             {
                 // The next blow closes the doors, so a warning would only repeat the complaint.
-                if (wrong.Cause == GrievanceCause.Violence)
+                if (wrong.Cause is GrievanceCause.Violence or GrievanceCause.BrokenDeal)
                 {
-                    return (Purpose.ComplainOfViolence, entity.Id, wrong);
+                    return (wrong.Cause == GrievanceCause.Violence ? Purpose.ComplainOfViolence : Purpose.ComplainOfDeal, entity.Id, wrong);
                 }
                 return wrong.Cause == GrievanceCause.Trees
                     ? (isWarning ? Purpose.WarnOfTrees : Purpose.ComplainOfTrees, entity.Id, wrong)

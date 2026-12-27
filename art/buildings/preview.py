@@ -30,6 +30,7 @@ STREET = [
     ("store", 27, -15, 180),
     ("farm-house", -20, -8.5, 90),
     ("wood-camp", -7, -20, 170),
+    ("stable", -31, -7, 25),
     ("quarry", 7, -21, 180),
     # The second street, behind the first one.
     ("theater", -21.5, 34.6, 0),

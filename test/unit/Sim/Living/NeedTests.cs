@@ -121,11 +121,11 @@ public sealed class NeedTests
         town.Building(BuildingType.Hut, 40, 30);
         town.WaitUntil(Clock.NightStart + 300);
         var person = town.Settler(28, 38);
-        town.World.Set(person, new Hands(Good.None, 0, Good.Tool, camp.Id));
+        town.World.Set(person, new Hands(Good.None, 0, Good.StoneAxe, camp.Id));
         town.World.Set(person, new Job(camp.Id, true));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 900);
         Assert.Equal(Hands.Empty, town.World.Get<Hands>(person));
-        Assert.Equal(1, town.Stored(camp, Good.Tool));
+        Assert.Equal(1, town.Stored(camp, Good.StoneAxe));
     }
 
     [Fact]
@@ -183,6 +183,20 @@ public sealed class NeedTests
         Assert.InRange(town.Total(Good.Wood), 12, 18);
         Assert.All(town.World.All<Needs>(), item => Assert.True(item.Component.Warmth > 600, $"{item}"));
         Assert.True(Hearth.IsLit(town.World, home));
+    }
+
+    [Fact]
+    public void A_family_that_comes_home_together_burns_one_log_and_not_one_for_each_person()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 20, 0, (Good.Wood, 6));
+        town.WaitUntil((3 * Day) + Clock.NightStart + 300);
+        for (var i = 0; i < 4; i++)
+        {
+            town.World.Set(town.Settler(20 + i, 23), new Resident(home.Id));
+        }
+        town.Run(600);
+        Assert.Equal(5, town.World.Get<Stock>(home).Held[Good.Wood]);
     }
 
     [Fact]

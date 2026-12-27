@@ -9,9 +9,6 @@ namespace Terra.Game.World;
 /// </summary>
 public sealed partial class DayLight(WorldClock clock) : Node3D
 {
-    /// <summary>In the first frames, everything that appears later in the game shows once with no size or no light.</summary>
-    public const ulong WarmFrames = 8;
-
     private const float MoonLight = 0.5f;
     private static readonly Color MoonColor = new("9cb6ff");
 
@@ -54,6 +51,8 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
 
     private const float LastHaze = 4600;
 
+    private static Task<ImageTexture>? _clouds;
+
     // The height of the eye, in metres, where one picture of the shadows takes the place of four.
     private const float HighestSplit = 24;
 
@@ -80,19 +79,28 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
     /// <summary>The gold of the leaves that fall, now, from 0 to 1.</summary>
     public float Gilded => Seasons.Gilded(Now.Year);
 
+    /// <summary>The direction from the ground to the sun or the moon, and the distance from the camera that has shadows.</summary>
+    public (Vector3 To, float Reach) Light => (_light.GlobalBasis.Z, _light.DirectionalShadowMaxDistance);
+
     /// <summary>The height of the ground at a place.</summary>
     public Func<float, float, float> Ground { get; set; } = (_, _) => 0;
+
+    /// <summary>The picture of the clouds. It is the same in each city, and another thread makes it once.</summary>
+    public static Task<ImageTexture> Clouds() => _clouds ??= Task.Run(() =>
+    {
+        using var noise = new FastNoiseLite { Seed = 5, Frequency = 0.016f, FractalOctaves = 4 };
+        var clouds = noise.GetSeamlessImage(256, 256);
+        clouds.Convert(Image.Format.Rgba8);
+        clouds.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(clouds);
+    });
 
     public override void _Ready()
     {
         AddChild(_light);
         AddChild(new WorldEnvironment { Environment = _air });
-        using var noise = new FastNoiseLite { Seed = 5, Frequency = 0.016f, FractalOctaves = 4 };
-        var clouds = noise.GetSeamlessImage(256, 256);
-        clouds.Convert(Image.Format.Rgba8);
-        clouds.GenerateMipmaps();
         _sky.Shader = GD.Load<Shader>("res://World/sky.gdshader");
-        _sky.SetShaderParameter("clouds", ImageTexture.CreateFromImage(clouds));
+        _sky.SetShaderParameter("clouds", Clouds().Result);
         AddChild(new MeshInstance3D
         {
             Mesh = WholeScreen(),

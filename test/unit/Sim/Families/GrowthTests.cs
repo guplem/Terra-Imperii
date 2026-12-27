@@ -6,6 +6,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests.Living;
@@ -73,9 +74,13 @@ public sealed class GrowthTests
         Assert.Empty(town.World.All<Traveller>());
         Keep(town, store, 420);
         var (person, traveller) = Assert.Single(town.World.All<Traveller>());
+
+        // The story of a life would say that this person came to the city.
+        Assert.False(town.World.Has<Life>(person));
         Assert.Equal((GrowthPart.Wood, false), (traveller.Reason, traveller.Speaks(town.World)));
         Assert.NotEqual(Ownership.FirstCity, Ownership.Of(town.World, person));
-        Assert.Equal((4, Civilization.Egypt), (town.People(), Culture.OfThing(town.World, person)));
+        // Only a birth adds somebody to the city.
+        Assert.Equal((4 + CityLog.Of(town.World, Ownership.FirstCity).Born, Civilization.Egypt), (town.People(), Culture.OfThing(town.World, person)));
         for (var i = 0; !town.World.Get<Traveller>(person).Speaks(town.World); i++)
         {
             Assert.True(i < 2_000);
@@ -145,7 +150,7 @@ public sealed class GrowthTests
     // The player had some minutes to repair it while the traveller was on the way.
     [Theory]
     [InlineData(1, GrowthPart.Food)]
-    [InlineData(80, null)]
+    [InlineData(200, null)] // Enough also when a family came in the meantime
     public void A_traveller_says_what_is_missing_at_the_store_and_not_what_was_missing_before(int bread, GrowthPart? reason)
     {
         var (town, _) = Hamlet(4, 2, (Good.Bread, bread), (Good.Wood, 40));

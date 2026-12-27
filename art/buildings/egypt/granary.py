@@ -32,6 +32,8 @@ def build(m):
     m.marker("Door", 0, FRONT - 1.3, 0)
     m.work((-1.95, -0.2, 0.03, 180), (4.35, -2.5, 0.185, 0), (1.95, -0.2, 0.03, 180), (-2.2, -2.9, 0.03, 90))
     m.marker("Store", 1.6, -2.6, 0.03)
+    for n, x in enumerate((-1.4, 1.4), 1):
+        m.marker(f"Banner{n}", x, FRONT - 0.23, 2.4)
     # It hardly rains in Egypt, so the goods stand in the court between the round towers. The way in from the gate stays
     # free, and the stones lie outside before the wall.
     m.marker("StockWood_7x1x7_posts_each2", 1.694, -2.364, 0.03, 90)
@@ -39,9 +41,18 @@ def build(m):
     m.marker("StockGrain_4x3x2_each5", 4.418, -0.63, 0.03)
     m.marker("StockFlour_4x3x2_each5", -2.138, -0.68, 0.03)
     m.marker("StockBread_5x1x3", 3.429, -4.482, 0.03)
-    m.marker("StockTool_1x5x16", -4.034, -4.331, 0.03, 90)
+    for n, tool in enumerate(("StoneAxe", "StonePick", "WoodSpade", "WoodFieldTools", "StoneFieldTools")):
+        m.marker(f"Stock{tool}_1x1x16", -4.06 + (n - 2) * 0.37, -4.331, 0.03, 90)
     m.marker("StockWool_2x2x2_each10", 1.916, 2.023, 0.03)
     m.marker("StockClothes_2x2x2_each10", -1.916, 2.023, 0.03)
+    m.marker("StockStraw_1x3x6_each5", 6.05, -6.1, 0.03)
+    m.marker("StockBerries_1x1x3", -5.6, 4.2, 0.03)
+    m.marker("StockGreens_1x1x3", 5.6, 4.2, 0.03)
+    m.marker("StockClay_2x1x2_each10", -4.45, -2.35, 0.03)
+    m.marker("StockPot_2x1x2_each5", -4.44, -1.76, 0.03)
+    m.marker("StockMeat_1x1x3", -3.15, 0.45, 0.03)
+    m.marker("StockWoodSpear_1x4x4", -4.65, 2.25, 0.03)
+    m.marker("StockStoneSpear_1x4x4", -4.65, 1.8, 0.03)
     _site(m.stages)
 
 

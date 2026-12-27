@@ -16,6 +16,15 @@ internal enum PlantKind
     RiverStone,
 }
 
+/// <summary>The shapes of the plants, from near to far.</summary>
+/// <param name="Kinds">What the eye sees of each kind.</param>
+/// <param name="BushShadows">The shapes that make the shadow of a bush.</param>
+/// <param name="StoneShadows">The shapes that make the shadow of a stone.</param>
+internal sealed record PlantShapes(IReadOnlyDictionary<PlantKind, DetailShape[][]> Kinds, DetailShape[][] BushShadows, DetailShape[][] StoneShadows);
+
+/// <summary>What somebody needs to draw small plants of its own.</summary>
+internal sealed record SmallPlants(DetailWatch Watch, PlantShapes Shapes);
+
 /// <summary>
 /// Bushes, flowers, reeds, high grass and stones. They are only for the eye: the rules do not know them. Their places
 /// come from the ground, so they do not move when the player opens the same land again.
@@ -35,6 +44,12 @@ internal static class Undergrowth
     private const float FordRoom = 2;
     private const float FlowersChange = 62;
     private const float BushEnd = 280;
+
+    // From here, a simple ball makes the shadow of a bush, and a stone with a quarter of the faces makes the one of a stone.
+    private const float ShadowChange = 40;
+
+    // From here, a stone or a bush is about 10 pixels high, and a simpler shape is enough.
+    private const float SmallChange = 110;
 
     // The group of the scene with the plants that the low quality leaves out.
     private const string Rich = "rich_plants";
@@ -94,6 +109,13 @@ internal static class Undergrowth
     /// <summary>The farthest leaf of a bush from its middle, in metres. A cleared place this near can change a tile.</summary>
     public const float BushReach = 2.6f;
 
+    /// <summary>The bush or the stone as an animal meets it, or null for a plant that it can walk through.</summary>
+    public static (Vector2 Place, float Radius)? SolidOf(PlantKind kind, Copy copy)
+    {
+        var radius = copy.Size.X * (kind is PlantKind.Bush or PlantKind.LowBush ? 1.2f : 1);
+        return kind is PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone && radius > 0.25f ? (new(copy.Place.X, copy.Place.Z), radius) : null;
+    }
+
     // A bush is wide. Its middle can be beside a road while its leaves lie on the stones, so its sides count too. The map
     // of the cleared ground has one value for each two metres, so it can miss the last metre of a road.
     private static bool IsCleared(Relief relief, float[] cleared, PlantKind kind, Copy copy)
@@ -115,46 +137,69 @@ internal static class Undergrowth
         return false;
     }
 
+    private static bool IsBush(PlantKind kind) => kind is PlantKind.Bush or PlantKind.LowBush;
+
     /// <summary>Draws the plants of a tile.</summary>
-    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, IReadOnlyDictionary<PlantKind, DetailShape[][]> shapes, DetailWatch watch)
+    public static Node3D Plant(List<(PlantKind Kind, Copy Copy)> found, PlantShapes shapes, DetailWatch watch)
     {
         var node = new Node3D();
         foreach (var group in found.GroupBy(item => item.Kind))
         {
             float[] limits = group.Key switch
             {
-                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone => [BushEnd],
+                PlantKind.Bush or PlantKind.LowBush or PlantKind.Stone or PlantKind.RiverStone => [SmallChange, BushEnd],
                 PlantKind.Flowers => [FlowersChange, SmallEnd],
                 _ => [SmallEnd],
             };
-            var details = shapes[group.Key];
-            var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], details, limits, details[0][0].Mesh);
-            if (IsRich(group.Key))
+            var details = shapes.Kinds[group.Key];
+            void Add(DetailShape[][] shown, float[] ends)
             {
-                plants.AddToGroup(Rich);
+                var plants = new DetailCopies(watch, [.. group.Select(item => item.Copy)], shown, ends, shown[0][0].Mesh);
+                if (IsRich(group.Key))
+                {
+                    plants.AddToGroup(Rich);
+                }
+                node.AddChild(plants);
             }
-            node.AddChild(plants);
+            Add(details, limits);
+            if (group.Key is PlantKind.Stone or PlantKind.RiverStone)
+            {
+                Add(shapes.StoneShadows, [ShadowChange, BushEnd]);
+            }
+        }
+
+        // All bushes throw almost the same shadow, so they share the draw calls for it.
+        if (found.Where(item => IsBush(item.Kind)).Select(item => item.Copy).ToList() is { Count: > 0 } bushes)
+        {
+            node.AddChild(new DetailCopies(watch, bushes, shapes.BushShadows, [ShadowChange, BushEnd], shapes.BushShadows[0][0].Mesh));
         }
         return node;
     }
 
     /// <summary>The shapes of each kind, from near to far. The last detail is empty: the plant went into the ground.</summary>
-    public static Dictionary<PlantKind, DetailShape[][]> Shapes(Material plants, Material changing, Material stone)
+    public static PlantShapes Shapes(Material plants, Material changing, Material stone)
     {
-        DetailShape[][] Large(Mesh mesh, Material material) => [[new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.On)], []];
+        // The stone with fewer faces has the same corners as the whole one and lies inside it, so its shadow never falls on it.
+        DetailShape[][] rock = [[new(SmallMeshes.Rock(5, 1, 7), stone)], [new(SmallMeshes.Rock(5, 0, 7), stone)], []];
+        DetailShape[][] Bush(int seed) => [[new(SmallMeshes.Bush(seed), plants, changing)], [new(SmallMeshes.Bush(seed, isFar: true), plants, changing)], []];
         DetailShape[][] Small(Mesh mesh, Material material) => [[new(mesh, material)], []];
-        return new()
+        DetailShape[] Shadow(Mesh mesh, Material material) => [new(mesh, material, Shadow: GeometryInstance3D.ShadowCastingSetting.ShadowsOnly)];
+        Dictionary<PlantKind, DetailShape[][]> kinds = new()
         {
-            [PlantKind.Bush] = Large(SmallMeshes.Bush(3), plants),
-            [PlantKind.LowBush] = Large(SmallMeshes.Bush(14), plants),
+            [PlantKind.Bush] = Bush(3),
+            [PlantKind.LowBush] = Bush(14),
             [PlantKind.Flowers] = [[new(SmallMeshes.Flowers(), plants, changing)], [new(SmallMeshes.Flowers(isFar: true), plants, changing)], []],
             [PlantKind.Reeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.ThickReeds] = Small(SmallMeshes.Reeds(), plants),
             [PlantKind.TallGrass] = Small(SmallMeshes.TallGrass(), plants),
-            [PlantKind.Stone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
-            [PlantKind.RiverStone] = Large(SmallMeshes.Rock(5, 1, 7), stone),
+            [PlantKind.Stone] = rock,
+            [PlantKind.RiverStone] = rock,
             [PlantKind.Pebble] = Small(SmallMeshes.Rock(8, 0, 4), stone),
         };
+        return new(
+            kinds,
+            [Shadow(SmallMeshes.Bush(3), plants), Shadow(SmallMeshes.BushShadow(), plants), []],
+            [Shadow(rock[0][0].Mesh, stone), Shadow(rock[1][0].Mesh, stone), []]);
     }
 
     // Reeds and pebbles beside the water, and the few things on a beach.

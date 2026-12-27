@@ -41,16 +41,22 @@ public sealed class DetailGroup
     public DetailGroup(Vector3[] places, float[] limits)
     {
         (_places, _limits, _shown) = (places, limits, new Detail[places.Length]);
-        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
-        foreach (var place in places)
-        {
-            (low, high) = (Vector3.Min(low, place), Vector3.Max(high, place));
-        }
-        _middle = (low + high) / 2;
-        _reach = Vector3.Distance(low, high) / 2;
+        (_middle, _reach) = Around(places);
     }
 
     public ReadOnlySpan<Detail> Shown => _shown;
+
+    /// <summary>The detail of all copies, or null when they have several or when one changes now.</summary>
+    public int? Only => !_isFirst && _changing == 0 && _least == _most ? _least : null;
+
+    /// <summary>The eye can move this far, in metres, and no copy changes. It is 0 when somebody must look each time.</summary>
+    public float Still { get; private set; }
+
+    /// <summary>The number of the copy at a place, or -1.</summary>
+    public int IndexOf(Vector3 place) => Array.IndexOf(_places, place);
+
+    /// <summary>The detail that the copy at a place shows now, or null when no copy is there or nobody looked yet.</summary>
+    public int? At(Vector3 place) => !_isFirst && IndexOf(place) is >= 0 and var copy ? _shown[copy].Now : null;
 
     /// <summary>
     /// Takes the place of an older group, before the first look. A copy at the same place goes on with its detail and with
@@ -85,11 +91,13 @@ public sealed class DetailGroup
             }
             _known = null;
             Count();
+            Still = Free(middle, reach);
             return true;
         }
 
         // Most groups are far from all limits, so they need no look at each copy.
-        if (_changing == 0 && _least == _most && Next(_least, middle - (_reach / reach)) == _least && Next(_least, middle + (_reach / reach)) == _least)
+        Still = Free(middle, reach);
+        if (Still > 0)
         {
             return false;
         }
@@ -114,8 +122,32 @@ public sealed class DetailGroup
         if (isNew)
         {
             Count();
+            Still = Free(middle, reach);
         }
         return isNew;
+    }
+
+    // The way from the group to the next limit on both sides, in metres.
+    private float Free(float middle, float reach)
+    {
+        if (Only is not { } detail)
+        {
+            return 0;
+        }
+        var near = detail == 0 ? float.NegativeInfinity : _limits[detail - 1] * (1 - Margin);
+        var far = detail == _limits.Length ? float.PositiveInfinity : _limits[detail] * (1 + Margin);
+        return Math.Max((Math.Min(middle - near, far - middle) * reach) - _reach, 0);
+    }
+
+    /// <summary>The middle of some places, and a distance from it that has all of them.</summary>
+    internal static (Vector3 Middle, float Reach) Around(Vector3[] places)
+    {
+        var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (var place in places)
+        {
+            (low, high) = (Vector3.Min(low, place), Vector3.Max(high, place));
+        }
+        return ((low + high) / 2, Vector3.Distance(low, high) / 2);
     }
 
     private void Count()

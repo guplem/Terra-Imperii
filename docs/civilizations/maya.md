@@ -34,6 +34,8 @@ Talud-tablero: sloping wall below a framed panel [3]. Rome had one great sun mar
 
 **Animals:** dogs and turkeys were tame; people hunted deer [13]. No animal pulls or carries: canoes, forehead straps (tumplines), litters for royalty [14].
 
+**Pets:** dogs and turkeys [13]. The Maya brought dogs from far away and kept them near the houses [30]. They have no cats and no horses. Row for the game: `PetKind.HouseDog`, one home in three (our choice). A turkey needs a new model.
+
 **Water:** store rain, filter it, release it to fields [4][5].
 
 **Tools:** no metal [16]. Pick: thick stone blade, probably hafted in wood (maybe later) [12]. Our choice: chert axe; maize picked by hand, no sickle.
@@ -146,3 +148,4 @@ Art shows at least one woman captive [21].
 27. [Instruments, IMS](https://www.instituteofmayastudies.org/wp-content/uploads/simple-file-list/Newsletters/2015_issues/IMS_2015_02.pdf). Supports: 8.
 28. [Bonampak, Wikipedia](https://en.wikipedia.org/wiki/Bonampak). Supports: 9.
 29. [Solarium Augusti, Wikipedia](https://en.wikipedia.org/wiki/Solarium_Augusti). Supports: 2.
+30. [Maya dogs, National Geographic](https://www.nationalgeographic.com/science/article/ancient-maya-dogs-culture-trade). Supports: part 3.

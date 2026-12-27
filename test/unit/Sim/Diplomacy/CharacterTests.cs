@@ -16,6 +16,18 @@ public sealed class CharacterTests
     private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
     private static readonly (Good, int)[] Fed = [(Good.Bread, 60)];
 
+    // The screen has words only for the tones of the list.
+    [Fact]
+    public void Each_character_speaks_in_a_tone_that_has_words()
+    {
+        foreach (var purpose in Enum.GetValues<Purpose>())
+        {
+            var tones = ((int[])[0, 100]).SelectMany(value => (Character[])[new(value, value, value)]).Select(character => character.Tone(purpose)).ToArray();
+            Assert.Empty(tones.Except(Journey.TonesOf(purpose)));
+        }
+        Assert.Equal((Trait.Greedy, Trait.Hot), (new Character(100, 100, 50).Tone(Purpose.AskToDig), new Character(100, 100, 50).Tone(Purpose.AskToShare)));
+    }
+
     [Fact]
     public void Each_seed_has_a_neighbor_with_its_own_character()
     {

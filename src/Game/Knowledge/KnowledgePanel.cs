@@ -1,0 +1,221 @@
+using Godot;
+using Terra.Game.Interface;
+using Terra.Game.Play;
+using Terra.Play.Keys;
+using Terra.Play.Knowledge;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+
+namespace Terra.Game.Knowledge;
+
+/// <summary>
+/// The page of the knowledge. It shows one group at a time: what the city can learn now, what it knows, or what comes
+/// later. The part below explains the chosen piece. The time goes on.
+/// </summary>
+internal sealed partial class KnowledgePanel : PageFrame
+{
+    private const float Gap = Wide - (2 * PieceTile.Wide);
+    private const float CommandWide = 66;
+
+    // Two lines of words keep their room, so the commands stay below the finger when the player chooses another piece.
+    private const float WordsHigh = 42;
+    private const ulong Milliseconds = 500;
+    private static readonly Nearness[] Groups = [Nearness.Near, Nearness.Known, Nearness.Far];
+
+    private readonly PlayState _play;
+    private readonly IconStudio _studio;
+    private readonly Dictionary<Piece, PieceTile> _tiles = [];
+    private StateLine _now = new();
+    private Nearness _group;
+    private string _shape = "";
+    private string _told = "";
+    private int _helper;
+    private ulong _looked;
+    private int[] _selected = [];
+    private Piece _shown;
+    private VBoxContainer _about = new();
+
+    public KnowledgePanel(PlayState play, IconStudio studio)
+    {
+        (_play, _studio) = (play, studio);
+        Visible = false;
+        AddChild(_now);
+        AddChild(_about);
+    }
+
+    public KnowledgePanel()
+        : this(null!, null!)
+    {
+    }
+
+    protected override Texts Texts => _play.Texts;
+
+    /// <summary>Changes the words and the tiles in place, so a click never loses its button.</summary>
+    public void Refresh()
+    {
+        // The panel of a new selection has the same place. Without this, a click on a house does nothing.
+        int[] selected = [.. _play.Selection.Items];
+        var isNewSelection = IsOpen && selected.Except(_selected).Any();
+        _selected = selected;
+        if (_play.IsKnowledgeOpen && (_play.Mode == Mode.Leading || isNewSelection))
+        {
+            _play.ClosePages();
+        }
+        var isNew = _play.IsKnowledgeOpen && !IsOpen;
+        IsOpen = _play.IsKnowledgeOpen;
+        if (!IsOpen)
+        {
+            return;
+        }
+        if (isNew || _shown != _play.Piece || Time.GetTicksMsec() - _looked >= Milliseconds)
+        {
+            Look(isNew || _shown != _play.Piece);
+        }
+        Put();
+    }
+
+    protected override void Again() => Look(false);
+
+    private void Look(bool isNewPiece)
+    {
+        (_looked, _shown) = (Time.GetTicksMsec(), _play.Piece);
+        var sheet = KnowledgeSheet.Of(_play.World, Texts, _play.Clock.Waiting);
+        var chosen = sheet.Cards.FirstOrDefault(card => card.Piece == _shown);
+        if (isNewPiece && chosen is not null)
+        {
+            // The page opens at the group of the piece.
+            _group = chosen.Nearness;
+        }
+        PieceCard[] cards = [.. sheet.Cards.Where(card => card.Nearness == _group).OrderBy(card => card.Realm)];
+        var shape = $"{_group}{HasRest}{sheet.NeedsSchool}{string.Join(',', sheet.Cards.Select(card => $"{card.Piece}{card.Nearness}"))}";
+        if (shape != _shape)
+        {
+            _shape = shape;
+            Build(sheet, cards);
+        }
+        if (_helper != sheet.Now.Helper || _now.AccessibilityName != sheet.Now.More)
+        {
+            _helper = sheet.Now.Helper;
+            Tell(_now, sheet.Now, LinkOf(sheet.Now.Helper));
+        }
+        foreach (var card in cards)
+        {
+            _tiles[card.Piece].Show(card, card.Piece == _shown);
+        }
+        About(chosen, sheet.NeedsSchool);
+    }
+
+    private WordButton? LinkOf(int school) => _play.World.TryGet<Building>(new(school), out var place)
+        ? StateLine.Link(_studio.Of(place), BuildingWords.Name(_play.World, Texts, place), () => _play.Show([school])) : null;
+
+    private void Build(KnowledgeSheet sheet, PieceCard[] cards)
+    {
+        Style.Clear(this);
+        _tiles.Clear();
+        (_told, _helper) = ("", -1);
+        _now = Line(sheet.Now);
+        TipLayer.For(_now, () => new(_now.AccessibilityName));
+        var grid = Style.Quiet(new GridContainer { Columns = 2 });
+        grid.AddThemeConstantOverride("h_separation", (int)Gap);
+        grid.AddThemeConstantOverride("v_separation", 0);
+        foreach (var card in cards)
+        {
+            var tile = new PieceTile(Books.Opens(Culture.Of(_play.World), PieceKinds.Of(card.Piece)).Count > 0, chosen => _play.OpenKnowledge(chosen.Piece)) { Name = $"Piece{card.Piece}" };
+            _tiles[card.Piece] = tile;
+            grid.AddChild(tile);
+        }
+        var steps = new Steps([.. Groups.Select(group => new Step(
+            Texts[$"knowledge.{group}", sheet.Cards.Count(card => card.Nearness == group)],
+            () =>
+            {
+                // The part below then explains a piece of this group.
+                (_group, _shape) = (group, "");
+                if (sheet.Cards.Where(card => card.Nearness == group).OrderBy(card => card.Realm).FirstOrDefault() is { } first)
+                {
+                    _play.OpenKnowledge(first.Piece);
+                }
+                Callable.From(Again).CallDeferred();
+            }, $"Group{group}", () => new(Texts[$"knowledge.state.{group}"])))], Array.IndexOf(Groups, _group))
+        { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        AddChild(Style.Column(
+            6, Head(new Glyph(Sign.Knowledge, 28, Style.TerracottaDark), Texts["knowledge.title"], _now, _play.ToggleKnowledge, Texts.KeyOf(KeyActions.Knowledge)),
+            new PartLine(), steps, grid, new PartLine(), _about = Style.Column(5)));
+    }
+
+    // What the piece gives, what it costs, and what the player can do with it now.
+    private void About(PieceCard? card, bool needsSchool)
+    {
+        var told = card is null ? "" : $"{card}|{string.Join('|', card.Ways)}|{string.Join('|', card.Needs)}|{card.Who?.Text}|{needsSchool}|{HasRest}";
+        if (told == _told || card is null || Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            return;
+        }
+        _told = told;
+        Style.Clear(_about);
+        var name = Style.Text(card.Name, Style.Name, Style.TerracottaDark, true);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _about.AddChild(Style.Row(Style.Apart, name, Price(card)));
+        var first = card.Who?.IsInDanger == true ? card.Who.Text : KnowledgeWords.First(Texts, card);
+        var words = Style.Column(3, Style.Paragraph(card.Gives, Wide));
+        words.CustomMinimumSize = new(Wide, WordsHigh);
+        if (first is not null)
+        {
+            words.AddChild(Style.Row(6, new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(first, Wide - 24, Style.Small, Style.Care)));
+        }
+        _about.AddChild(words);
+        if (HasRest)
+        {
+            // Who brought it, who knows it, and all ways to learn it.
+            string?[] rest = [card.Story, card.Who?.IsInDanger == true ? null : card.Who?.Text, .. card.Ways];
+            _about.AddChild(Rest(Style.Column(3, [.. rest.Where(line => line is { Length: > 0 }).Select(line => Style.Paragraph(line!, Wide, Style.Small, Style.SoftInk))])));
+        }
+        var row = new CommandRow();
+        row.Set([.. Offers(card, needsSchool)]);
+        if (row.GetChildCount() > 1)
+        {
+            _about.AddChild(new PartLine());
+            _about.AddChild(row);
+        }
+    }
+
+    // The lessons that are left, and their goods.
+    private HBoxContainer Price(PieceCard card)
+    {
+        var row = Style.Row(10);
+        if (card.Price.Lessons == 0)
+        {
+            return row;
+        }
+        row.AddChild(Style.Row(3, new Glyph(Sign.Knowledge, 18, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text($"{card.Price.Lessons}")));
+        foreach (var good in GoodKinds.All.Where(good => card.Price.Goods[good] > 0))
+        {
+            row.AddChild(Style.Row(3, TopBar.Picture(_studio.Of(good), 24), Style.Text($"{card.Price.Goods[good]}")));
+        }
+        row.AccessibilityName = card.Ways[0];
+        return TipLayer.For(row, () => new(card.Ways[0]));
+    }
+
+    private IEnumerable<CommandButton> Offers(PieceCard card, bool needsSchool)
+    {
+        if (card.Nearness != Nearness.Known && card.IsTaught)
+        {
+            yield return new(Sign.Wish, Texts["verb.Teach"], "", () => _play.Wish(card.Piece), CommandWide)
+            {
+                Name = "Wish",
+                IsActive = card.IsWish,
+                Tip = () => new(Texts["knowledge.wish"], Texts[!card.IsWish ? "knowledge.wish.help" : needsSchool ? "knowledge.wished.later" : "knowledge.wished"]),
+            };
+        }
+        if (card.Who is { People.Count: > 0 } who)
+        {
+            yield return new(Sign.Person, Texts["verb.Center"], "", () => _play.Show(who.People), CommandWide) { Name = "ShowHolders", Tip = () => new(Texts["knowledge.show"], Texts["knowledge.show.help"], who.Text) };
+        }
+        if (needsSchool)
+        {
+            yield return new(Sign.Build, Texts["verb.Build"], "", _play.PlaceSchool, CommandWide) { Name = "BuildSchool", Tip = () => new(Texts["knowledge.build-school"], Texts["knowledge.no-school"]) };
+        }
+    }
+}

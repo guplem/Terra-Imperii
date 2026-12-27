@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from synth import craft, creatures, ground, nature, voices, work
+from synth import craft, creatures, fight, ground, nature, voices, work
 from synth.dsp import fade, gain, level, shape_spectrum, high_pass
 from synth.master import limit
 from synth.room import convolve, impulse
@@ -88,6 +88,9 @@ RECIPES: dict[str, Recipe] = dict([
     placed("jar-down", craft.jar_down, 5, -4, 0.12),
     placed("basket-down", craft.basket_down, 4, -8, 0.10),
     placed("tool", craft.tool, 5, -5, 0.12),
+    placed("swing", fight.swing, 5, -12, 0.05),
+    placed("blow", fight.blow, 5, -2, 0.12),
+    placed("shield-blow", fight.shield_blow, 5, 0, 0.16),
     placed("step-paved", ground.step_paved, 6, -4, 0.10),
     placed("step-wood", ground.step_wood, 6, -4, 0.12),
     placed("step-snow", ground.step_snow, 6, -5, 0.03),
@@ -99,5 +102,9 @@ RECIPES: dict[str, Recipe] = dict([
     loop("murmur", voices.murmur, -10),
     loop("market", voices.market, -7),
     loop("town", voices.town, -3),
+    loop("school", voices.school, -8),
     placed("baby", voices.baby, 4, -8, 0.15),
+    placed("bark", voices.bark, 4, -4, 0.20),
+    placed("meow", voices.meow, 4, -10, 0.12),
+    placed("purr", voices.purr, 4, -12, 0.04),
 ])

@@ -6,8 +6,10 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
@@ -35,7 +37,7 @@ public sealed class OutlookTests
         var well = town.World.Create(); // In both games, so that all other things have the same numbers.
         if (hasHiddenWell)
         {
-            town.World.Set(well, new Building(BuildingType.Well, 78, 104, 0));
+            town.World.Set(well, new Building(BuildingType.Well, 38, 104, 0));
         }
         if (hasMet)
         {
@@ -108,10 +110,31 @@ public sealed class OutlookTests
                     town.Order(new AnswerMessenger(waiting.Entity.Id, journey.Choices[0]));
                 }
             }
+
+            // People walk around freely, so one of them can really see it after a day. Then it is no secret any more.
+            if (hasFog && i % 200 == 0 && Outlook.Buildings(games[0].Town.World, games[0].City, Ours).Any(item => item.Building.Row == 104))
+            {
+                Assert.True(i > Day, $"The neighbor saw it after {i} ticks.");
+                break;
+            }
             isSame = i % 200 != 0 || State(0) == State(1);
         }
         Assert.Equal(hasFog, isSame);
         Assert.Equal(hasFog, games[0].Town.Feels(games[0].City).Talks > 0);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_thirsty_guest_goes_only_to_a_well_that_the_own_city_saw(bool hasFog)
+    {
+        var (town, city) = Two(hasFog ? Fog : Vision.Absolute, hasHiddenWell: true);
+        town.Run(1);
+        var hidden = town.World.All<Building>().Single(item => item.Component.Row == 104);
+        var springs = new Springs(new Ways());
+        var beside = new Cell(hidden.Component.Entrance.C, hidden.Component.Entrance.R + 2);
+        Assert.Equal(hidden.Entity, springs.Nearest(town.World, beside, Ours)!.Value.Well);
+        Assert.Equal(hasFog, springs.Nearest(town.World, beside, Ours, city)?.Well != hidden.Entity);
     }
 
     [Fact]

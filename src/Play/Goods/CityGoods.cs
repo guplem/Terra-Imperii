@@ -1,8 +1,11 @@
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Transport;
 
 namespace Terra.Play.Goods;
 
@@ -41,12 +44,40 @@ public static class CityGoods
         {
             ground[(int)pile.Good] += pile.Amount;
         }
+        foreach (var (_, carrier) in world.Ours<Carrier>())
+        {
+            ground[(int)carrier.Load] += carrier.Amount;
+        }
         foreach (var (_, held) in world.Ours<Hands>())
         {
             hands[(int)held.Load] += held.Amount;
             hands[(int)held.Tool] += 1;
         }
+        foreach (var (_, basket) in world.Ours<Basket>())
+        {
+            foreach (var good in GoodKinds.All)
+            {
+                hands[(int)good] += basket.Held[good];
+            }
+        }
         return [.. Enumerable.Range(0, GoodKinds.Count).Select(good => new Holding(stored[good], workshops[good], ground[good], hands[good]))];
+    }
+
+    /// <summary>The goods in all ready buildings of any city. Its market shows them.</summary>
+    public static Amounts Of(World world, int city)
+    {
+        var all = new int[GoodKinds.Count];
+        foreach (var (place, stock) in Ownership.All<Stock>(world, city))
+        {
+            if (Storage.IsReady(world, place))
+            {
+                foreach (var good in GoodKinds.All)
+                {
+                    all[(int)good] += stock.Held[good];
+                }
+            }
+        }
+        return Amounts.Of([.. GoodKinds.All.Select(good => (good, all[(int)good]))]);
     }
 
     /// <summary>What carriers can bring to a new site, without the goods that a workshop keeps for its own work.</summary>
@@ -60,6 +91,8 @@ public static class CityGoods
                 free = free.With(good, stock.Held[good]);
             }
         }
+        free = world.Ours<Carrier>().Where(item => item.Component is { Leader: 0, Amount: > 0 })
+            .Aggregate(free, (all, item) => all.With(item.Component.Load, item.Component.Amount));
         return world.Ours<Pile>().Aggregate(free, (all, item) => all.With(item.Component.Good, item.Component.Amount));
     }
 }

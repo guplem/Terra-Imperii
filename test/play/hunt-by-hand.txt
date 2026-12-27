@@ -1,0 +1,24 @@
+# options: --scene=hamlet --hunt=Deer
+# The player leads somebody to the hunters' camp, takes a spear, goes near the deer, and throws it.
+wait 1
+click free-hands
+key T
+expect leading
+wait 1
+walk HuntersCamp 2.5
+wait 0.5
+until offer:Take:StoneSpear 3
+key E
+until hands:StoneSpear 5
+walk deer 24
+aim deer
+wait 0.5
+walk deer 11.5
+aim deer
+wait 0.3
+until offer:Throw 3
+key E
+wait 0.7
+wait 1.5
+key Esc
+expect leading:0

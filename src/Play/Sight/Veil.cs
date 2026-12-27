@@ -3,11 +3,14 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Homes;
+using Terra.Sim.Lives;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Trails;
@@ -22,8 +25,8 @@ namespace Terra.Play.Sight;
 /// </summary>
 /// <remarks>
 /// People, goods and work of others are there only while somebody looks. A building of others stays as it was at the last
-/// look. The trees and the paths also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
-/// with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller, too.
+/// look. The trees, the graves, the paths and the zones of materials also stay so. A save keeps only the houses, and if each one was ready: an opened game begins
+/// with the trees, the paths, the zones, the fields and the progress of the sites of now. A house from the story of a traveller, too.
 /// </remarks>
 public sealed class Veil
 {
@@ -43,10 +46,15 @@ public sealed class Veil
 
     private static readonly HashSet<Type> OfWood = [typeof(Position), typeof(Tree), typeof(Stump), typeof(Sapling)];
 
+    // A grave stays for ever, so the city never forgets one that it saw.
+    private static readonly HashSet<Type> OfGrave = [typeof(Position), typeof(Owner), typeof(Grave), typeof(Sim.Lives.Life)];
+
     private readonly World _shown = new(0, []);
     private readonly Dictionary<int, long> _revisions = [];
     private readonly Dictionary<int, long> _seenAt = [];
+    private readonly Dictionary<int, HerdTrack> _tracks = [];
     private Dictionary<int, Memory> _memories = [];
+    private HashSet<int> _graves = [];
     private SightMap? _map;
     private WornGround? _worn;
     private bool _isFirst = true;
@@ -89,6 +97,7 @@ public sealed class Veil
         var isSame = !_isFirst && ReferenceEquals(map, _map) && memories.Count == _memories.Count
             && memories.All(item => _memories.TryGetValue(item.Key, out var before) && before == item.Value);
         (_memories, _map) = (memories, map);
+        _graves = [.. _shown.All<Grave>().Where(item => item.Component.IsLaid).Select(item => item.Entity.Id)];
         _shown.Follow(whole, _revisions, type => TakingOf(type, whole, land.Id), isSame);
         foreach (var (id, item) in known)
         {
@@ -97,9 +106,32 @@ public sealed class Veil
                 Restore(item);
             }
         }
+        ShowTracks(whole);
         CoverPaths(whole, land, isSame);
         _isFirst = false;
         return _shown.Copy([]);
+    }
+
+    // A herd out of sight is only a memory: so many animals live there. One that is gone stays in it until somebody looks.
+    private void ShowTracks(World whole)
+    {
+        foreach (var (id, track) in _tracks.ToList())
+        {
+            var entity = new Entity(id);
+            if ((!whole.TryGet<WildHerd>(entity, out var herd) || herd.Home != track.Home) && Sights.Of(whole, Us, track.Home) == View.Seen)
+            {
+                _tracks.Remove(id);
+            }
+            var isMemory = _tracks.ContainsKey(id) && !_shown.Has<WildHerd>(entity);
+            if (isMemory && !(_shown.TryGet<HerdTrack>(entity, out var before) && before == track))
+            {
+                _shown.Set(entity, track);
+            }
+            else if (!isMemory && _shown.Has<HerdTrack>(entity))
+            {
+                _shown.Remove<HerdTrack>(entity);
+            }
+        }
     }
 
     private Dictionary<int, Memory> Remember(World whole, Dictionary<int, KnownBuilding> known)
@@ -123,6 +155,23 @@ public sealed class Veil
             else if (_shown.Has<Building>(thing))
             {
                 memories[thing.Id] = Memory.Fading;
+            }
+        }
+        foreach (var (entity, herd) in whole.All<WildHerd>())
+        {
+            var isSeen = Sights.Of(whole, Us, Herds.At(herd, whole.Now)) == View.Seen;
+            if (isSeen)
+            {
+                _seenAt[entity.Id] = whole.Now;
+            }
+            else if (!_seenAt.TryGetValue(entity.Id, out var last) || whole.Now - last >= Linger)
+            {
+                _seenAt.Remove(entity.Id);
+                memories[entity.Id] = Memory.None;
+            }
+            if (isSeen || (!_tracks.ContainsKey(entity.Id) && Herds.Knows(whole, Us, herd)))
+            {
+                _tracks[entity.Id] = HerdTrack.Of(herd);
             }
         }
         foreach (var item in known.Values)
@@ -164,17 +213,29 @@ public sealed class Veil
         {
             return id => id == land ? Taking.Follow : Taking.Leave;
         }
+        // Else the ground and the notices would tell that others dig there.
+        if (type == typeof(Deposit))
+        {
+            var ours = Ownership.All<Building>(whole, Us).Select(item => Digging.Under(whole, item.Component)?.Entity.Id).ToHashSet();
+            return id => _isFirst || ours.Contains(id) || !whole.TryGet<Deposit>(new(id), out var zone) || Sights.Of(whole, Us, zone.Heart) == View.Seen
+                ? Taking.Follow : Taking.Keep;
+        }
         // A stranger in sight has a home and a work place. Out of sight, that house has no people, no light and no sound. And
         // before we know it, it is a secret that it is there.
         if (type == typeof(Resident) || type == typeof(Job))
         {
             return id => (_memories.TryGetValue(id, out var own) && own != Memory.Fading) || HasHiddenHouse(whole, new(id)) ? Taking.Leave : Taking.Follow;
         }
+        var staysOnGrave = OfGrave.Contains(type);
         var (staysOnBuilding, staysInWood, isFall, isEnd) = (OfBuilding.Contains(type), OfWood.Contains(type), type == typeof(Falling), type == typeof(Demolition));
         return id =>
         {
             if (_memories.TryGetValue(id, out var memory))
             {
+                if (memory == Memory.None && staysOnGrave && _graves.Contains(id))
+                {
+                    return Taking.Keep;
+                }
                 return staysOnBuilding && memory is Memory.Fading or Memory.Old ? Taking.Keep
                     : memory == Memory.Fading || (staysOnBuilding && memory == Memory.Fresh && !isEnd) ? Taking.Follow
                     : Taking.Leave;

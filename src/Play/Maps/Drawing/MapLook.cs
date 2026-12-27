@@ -138,6 +138,7 @@ internal sealed record MapLook
     public required Vector3 LeafShade { get; init; }
 
     public required Vector3 Rock { get; init; }
+    public Vector3 Clay { get; init; } = Color("b9633f");
 
     /// <summary>The sail, the flag and the main winds.</summary>
     public required Vector3 Red { get; init; }

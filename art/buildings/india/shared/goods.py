@@ -157,19 +157,20 @@ def shelf(part, x, y, z, w=1.4, h=1.3, d=0.36, rows=3, put=None, step=0.36, turn
 def lamp(part, x, y, z, h=0.7):
     """A small oil lamp on a foot of copper."""
     part.lathe(x, y, z, [(0.15, 0), (0.05, 0.06), (0.028, 0.12), (0.028, h - 0.08), (0.06, h - 0.05), (0.13, h), (0.12, h + 0.02)], p.COPPER, sides=7)
-    part.lathe(x, y, z + h + 0.02, [(0.045, 0), (0.05, 0.05), (0.008, 0.17)], p.EMBER, sides=5)
+    part.light(x, y, z + h + 0.02)
 
 
 # --- fire and food ---------------------------------------------------------------------------------------
 
 
 def flames(part, x, y, z, size=0.4):
-    for k, (h, w, shade) in enumerate(((0.8, 0.28, p.EMBER), (0.55, 0.22, p.FLAME), (0.6, 0.2, p.EMBER))):
-        a = k * 2.1
-        part.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + size * 0.35) as fire:
+        for k, (h, w, shade) in enumerate(((0.8, 0.28, p.EMBER), (0.55, 0.22, p.FLAME), (0.6, 0.2, p.EMBER))):
+            a = k * 2.1
+            fire.lathe(x + math.cos(a) * size * 0.16, y + math.sin(a) * size * 0.16, z, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def stove(part, flame, x, y, z, turn=0.0, r=0.34, h=0.34, fill=p.RICE, holds=True):
+def stove(part, x, y, z, turn=0.0, r=0.34, h=0.34, fill=p.RICE, holds=True):
     """A stove of mud (chulli): a wall like a horseshoe that carries one pot. The fire goes in at its mouth (-y)."""
     with part.placed(x, y, z, turn=turn):
         shade = part.pick(p.MUD_FOOT, 0.02)
@@ -186,10 +187,7 @@ def stove(part, flame, x, y, z, turn=0.0, r=0.34, h=0.34, fill=p.RICE, holds=Tru
         disc(part, 0, 0, 0.012, r - 0.05, p.SOOT, 9)
         for k in (-1, 1):
             part.rod((k * 0.09, -r - 0.42, 0.035), (k * 0.03, 0.05, 0.075), 0.035, p.BARK, sides=5, end_color=p.EMBER)
-        fire = part if flame is None else flame
-        before, fire.frame = fire.frame, part.frame
-        flames(fire, 0, -0.08, 0.05, 0.34)
-        fire.frame = before
+        flames(part, 0, -0.08, 0.05, 0.34)
         if holds:
             # The belly of the pot is wider than the hole, so the rim of the stove carries it.
             cooking(part, 0, 0, h - 0.1, r * 0.98, fill)

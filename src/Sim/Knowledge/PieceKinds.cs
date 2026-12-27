@@ -9,18 +9,18 @@ public static class PieceKinds
     public static IReadOnlyList<PieceKind> All { get; } =
     [
         new(Piece.SeedRows, Realm.Earth) { Gain = Gain.Sowing, Percent = 25 },
-        new(Piece.Sickle, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
+        new(Piece.Sickle, Realm.Earth) { Gain = Gain.FieldToolLife, Percent = 50 },
         new(Piece.Plough, Realm.Earth) { Gain = Gain.Sowing, Percent = 25 },
         new(Piece.ThreshingFloor, Realm.Earth) { Gain = Gain.Barn, Percent = 50 },
         new(Piece.Calendar, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
 
         new(Piece.Wedges, Realm.Stone) { Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
-        new(Piece.Bricks, Realm.Stone) { Opens = new(BuildingType.BrickHouse, Civilization.Rome) },
-        new(Piece.Arch, Realm.Stone) { Opens = new(BuildingType.Temple, Civilization.Rome) },
+        new(Piece.Bricks, Realm.Stone) { Opens = [new(BuildingType.BrickHouse, Civilization.Rome)] },
+        new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome)] },
         new(Piece.Crane, Realm.Stone) { Gain = Gain.Building, Percent = 30 },
 
-        new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.Chopping, Percent = 20 },
+        new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.ToolLife, Percent = 50 },
         new(Piece.FrameSaw, Realm.Hands) { Gain = Gain.Building, Percent = 10 },
         new(Piece.DomeOven, Realm.Hands) { Gain = Gain.Bread, Percent = 20 },
         new(Piece.Millstones, Realm.Hands) { Gain = Gain.Grinding, Percent = 25 },
@@ -28,13 +28,13 @@ public static class PieceKinds
         new(Piece.WellPulley, Realm.Hands) { Gain = Gain.Water, Percent = 30 },
 
         new(Piece.Writing, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
-        new(Piece.Weights, Realm.People) { Opens = BuildingType.Market },
+        new(Piece.Weights, Realm.People) { Opens = [BuildingType.Market] },
         new(Piece.Accounts, Realm.People) { Gain = Gain.Shelves, Percent = 25 },
         new(Piece.Herbs, Realm.People) { Gain = Gain.LongLife, Percent = 8 },
 
         new(Piece.Shaduf, Realm.Earth) { Gain = Gain.Water, Percent = 30 },
-        new(Piece.WalledGarden, Realm.Earth) { Opens = new(BuildingType.BrickHouse, Civilization.Egypt) },
-        new(Piece.GreatStoneTemples, Realm.Stone) { Opens = new(BuildingType.Temple, Civilization.Egypt) },
+        new(Piece.WalledGarden, Realm.Earth) { Opens = [new(BuildingType.BrickHouse, Civilization.Egypt)] },
+        new(Piece.GreatStoneTemples, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Egypt)] },
         new(Piece.PapyrusSheets, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
     ];
 

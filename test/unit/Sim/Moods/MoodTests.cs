@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Tests.Pastimes;
 using Terra.Sim.Work;
 using Xunit;
 using static Terra.Sim.Tests.Living.Settlers;
@@ -64,8 +65,10 @@ public sealed class MoodTests
         town.Building(BuildingType.Temple, 40, 20);
         town.Building(BuildingType.Market, 20, 40);
         var (rich, _) = town.Couple(24, 28);
+        town.Remembers(rich, MoodCause.Temple);
+        town.Remembers(rich, MoodCause.Market);
         Assert.Equal(
-            [MoodCause.Bread, MoodCause.GoodHome, MoodCause.WaterNear, MoodCause.Temple, MoodCause.Market, MoodCause.WithFamily],
+            [MoodCause.Bread, MoodCause.GoodHome, MoodCause.WaterNear, MoodCause.WithFamily, MoodCause.Market, MoodCause.Temple],
             Ask(town, rich));
     }
 
@@ -84,6 +87,8 @@ public sealed class MoodTests
         town.Building(BuildingType.Market, 20, 40);
         var (person, _) = town.Couple(24, 28);
         town.World.Set(person, new Needs(food, water, 900, warmth, health, Good.Bread));
+        town.Remembers(person, MoodCause.Temple);
+        town.Remembers(person, MoodCause.Market);
         Ask(town, person);
         Assert.InRange(Mood.Of(town.World, person).Value, -200, Mood.VeryLow - 1);
         Assert.All(Mood.Of(town.World, person).Reasons.Items, reason => Assert.True(reason.Value < 0));

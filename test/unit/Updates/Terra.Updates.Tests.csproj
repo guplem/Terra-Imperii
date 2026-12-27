@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><IsPackable>false</IsPackable><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
+  <PropertyGroup><IsPackable>false</IsPackable><AllowUnsafeBlocks>true</AllowUnsafeBlocks><NoWarn>$(NoWarn);CA1707</NoWarn></PropertyGroup>
   <!-- The test of the shortcut uses this program as the launcher, so it has the name of the launcher. -->
   <PropertyGroup><Product>Terra Imperii</Product></PropertyGroup>
   <ItemGroup>

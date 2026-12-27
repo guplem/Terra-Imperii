@@ -1,95 +1,139 @@
 using Godot;
+using Terra.Game.Shell;
+using Terra.Play.Hearing;
 
 namespace Terra.Game.Audio;
 
-/// <summary>Plays the pieces of one civilization in a circle, with silence between them.</summary>
+/// <summary>
+/// Plays the pieces that <see cref="MusicPlan"/> chooses. It lives outside of the scene, so the music goes on when another
+/// city comes.
+/// </summary>
 public sealed partial class MusicPlayer : Node
 {
     private const float FadeSeconds = 4f;
-    private const float ShortestPause = 6f;
-    private const float LongestPause = 16f;
     private const float Silent = -60f;
+
+    private static MusicPlayer? _current;
+
     private readonly AudioStreamPlayer _player = new() { Bus = AudioBuses.Music };
-    private readonly Godot.Timer _pause = new() { OneShot = true };
-    private IReadOnlyList<string> _pieces = [];
-    private string _civilization = "";
-    private int _next;
+    private readonly MusicDip _dip = new();
+    private readonly MusicPlan _plan = new(MusicLibrary.PiecesOf, Random.Shared.NextDouble);
     private string? _loading;
     private Tween? _fade;
-    private static MusicPlayer? _current;
+
+    // The scene of the city gives it. It must not keep an old city in the memory.
+    private Func<double>? _hour;
+
+    /// <summary>The file of the piece that plays now, or null in a silence. For a test.</summary>
+    public static string? Piece => _current is { _player: { Playing: true } player } ? player.Stream.ResourcePath : null;
+
+    /// <summary>How many times the music of a people began anew, and did not only go on. For a test.</summary>
+    public static int Openings { get; private set; }
+
+    /// <summary>
+    /// The scene of a city begins. The same people keeps its piece or its silence. For another one, the current piece fades
+    /// away first.
+    /// </summary>
+    /// <param name="tree">The game.</param>
+    /// <param name="civilization">The name in the music library.</param>
+    /// <param name="isMenu">The start menu, which the theme opens.</param>
+    /// <param name="hour">The hour of the day in this city.</param>
+    public static void Enter(SceneTree tree, string civilization, bool isMenu, Func<double> hour)
+    {
+        if (_current is null)
+        {
+            _current = new MusicPlayer();
+
+            // The root is busy while its first scene appears.
+            tree.Root.CallDeferred(Node.MethodName.AddChild, _current);
+        }
+        _current._hour = hour;
+        Callable.From(() => _current?.Change(civilization, isMenu)).CallDeferred();
+    }
+
+    /// <summary>The scene of the city goes away, and its horns with it.</summary>
+    public static void Leave()
+    {
+        if (_current is { } music)
+        {
+            music._hour = null;
+            music._dip.EndCalls();
+        }
+    }
+
+    /// <summary>A call for the player sounds, such as a horn. The music goes down by some decibels until its end.</summary>
+    public static void GiveWay(double seconds, float depth) => _current?._dip.Call(seconds, depth, SoundSwitch.Loudness.Sounds);
+
+    /// <summary>The player wants to hear the music. So a silence between two pieces ends now.</summary>
+    public static void EndRest() => _current?._plan.EndRest();
 
     public override void _Ready()
     {
         // The music goes on when the player pauses the game.
         ProcessMode = ProcessModeEnum.Always;
-        _current = this;
         Sounds.AddVoice(_player);
         AddChild(_player);
-        AddChild(_pause);
-        _player.Finished += RestAfterPiece;
-        _pause.Timeout += StartNext;
+        _player.Finished += End;
     }
 
-    /// <summary>The player wants to hear how loud the music is. So a silence between two pieces ends now.</summary>
-    public static void Sample()
+    public override void _Process(double delta)
     {
-        if (_current is { } music && !music._player.Playing && music._pieces.Count > 0)
+        AudioBuses.LowerMusic(_dip.Update(delta));
+
+        // A rest can end while the game closes.
+        if (Closing.HasBegun)
         {
-            music._pause.Stop();
-            music.StartNext();
+            return;
+        }
+        switch (_plan.Update(delta, _hour?.Invoke() ?? 0, _dip.IsUnderCall))
+        {
+            case MusicStep.Load:
+                // On another thread, so the start of the piece never stops a frame.
+                TakeLoaded();
+                _loading = MusicLibrary.FileOf(_plan.People, _plan.Piece);
+                _ = ResourceLoader.LoadThreadedRequest(_loading);
+                break;
+            case MusicStep.Begin:
+                Begin();
+                break;
+            default:
+                break;
         }
     }
 
     public override void _ExitTree()
     {
-        _current = _current == this ? null : _current;
+        _current = null;
         TakeLoaded();
     }
 
-    /// <summary>Changes to the music of a civilization. The current piece fades away first.</summary>
-    public void Play(string civilization)
+    private void Change(string civilization, bool isMenu)
     {
-        if (civilization == _civilization)
+        Openings += civilization == _plan.People ? 0 : 1;
+        if (!_plan.Enter(civilization, isMenu, _player.Playing))
         {
             return;
         }
-        _civilization = civilization;
-        _pieces = MusicLibrary.PiecesOf(civilization);
-        _next = 0;
-        Skip();
-    }
-
-    /// <summary>Fades the current piece away and starts the next one after a short silence.</summary>
-    public void Skip()
-    {
         _fade?.Kill();
-        _pause.Stop();
-        if (!_player.Playing)
-        {
-            RestFor(1);
-            return;
-        }
         _fade = CreateTween();
         _fade.TweenProperty(_player, "volume_db", Silent, FadeSeconds).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad);
         _fade.TweenCallback(Callable.From(() =>
         {
             _player.Stop();
-            RestFor(2);
+            _plan.EndFade();
         }));
     }
 
-    private void RestAfterPiece() => RestFor(GD.RandRange(ShortestPause, LongestPause));
-
-    /// <summary>Silence. The next piece loads now, on another thread, so its start never stops a frame.</summary>
-    private void RestFor(double seconds)
+    private void End()
     {
-        if (_loading != _pieces[_next])
+        // The end of a piece can come before the end of its fade. The new people must not wait for a long rest then.
+        if (_fade?.IsValid() == true)
         {
-            TakeLoaded();
-            _loading = _pieces[_next];
-            _ = ResourceLoader.LoadThreadedRequest(_loading);
+            _fade.Kill();
+            _plan.EndFade();
+            return;
         }
-        _pause.Start(seconds);
+        _plan.EndPiece();
     }
 
     // Godot keeps a piece that it loaded until somebody takes it. Without this, it stays in the memory for ever.
@@ -100,19 +144,13 @@ public sealed partial class MusicPlayer : Node
         return piece is null ? null : ResourceLoader.LoadThreadedGet(piece) as AudioStream;
     }
 
-    private void StartNext()
+    private void Begin()
     {
-        // The pause can end while the game closes.
-        if (!Sounds.IsOn)
-        {
-            return;
-        }
-        var piece = _pieces[_next];
-        _next = (_next + 1) % _pieces.Count;
+        var piece = _loading;
         if (TakeLoaded() is not { } stream)
         {
             GD.PushWarning($"The music {piece} does not load. Run `bun run play`, which imports it.");
-            RestAfterPiece();
+            _plan.EndPiece();
             return;
         }
         _player.Stream = stream;

@@ -1,10 +1,13 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 
 namespace Terra.Sim.Tests.Cities;
@@ -29,9 +32,10 @@ internal static class Neighbors
     /// Our store with two people, and theirs with three people who want nothing. They have no trees, so their mayor
     /// can only build with what is in the store.
     /// </summary>
-    public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs, bool hasKnowledge = false)
+    public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs,
+        Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null)
     {
-        var town = new SmallTown(110, hasKnowledge: hasKnowledge);
+        var town = new SmallTown(110, ground, height);
         var city = town.City(90, 55);
         var store = town.Building(BuildingType.Store, 14, 50, 0, ours);
         var other = town.Building(BuildingType.Store, 88, 50, 0, theirs).For(town, city);
@@ -66,6 +70,22 @@ internal static class Neighbors
     /// <summary>The two cities already met, so no messenger comes only to greet.</summary>
     public static void Meet(this SmallTown town, int city, params RelationReason[] reasons) =>
         town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, new(reasons), LastMessage: 0));
+
+    /// <summary>An old city that knows its whole book. A new one knows nothing.</summary>
+    public static void KnowsAll(this SmallTown town, int city)
+    {
+        KnowledgeSystem.Begin(town.World);
+        KnowledgeRules.Teach(town.World, Culture.PeopleOf(town.World, city).Book.Select(row => row.Piece), city);
+    }
+
+    /// <summary>All people of a city are fresh, so that a messenger can go at the first chance. Their free time is luck.</summary>
+    public static void Refresh(this SmallTown town, int city)
+    {
+        foreach (var (person, _) in Ownership.All<Needs>(town.World, city))
+        {
+            town.World.Set(person, Needs.Fresh);
+        }
+    }
 
     public static Relation Feels(this SmallTown town, int city) => Relations.Of(town.World, city, Ownership.FirstCity);
 

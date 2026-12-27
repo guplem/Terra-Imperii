@@ -55,6 +55,10 @@ public sealed class MarkPlaceTests
     public void The_marks_are_clear_on_a_real_place_with_little_room()
     {
         var land = LandPreview.Of(GameChoices.At("naples"));
-        Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbor!.Value.East * Side, land.Neighbor.Value.South * Side, Widest)], land.Drawing.Room);
+        Check([(land.Mine.East * Side, land.Mine.South * Side, Short), (land.Neighbors[0].East * Side, land.Neighbors[0].South * Side, Widest)], land.Drawing.Room);
+
+        // Several neighbors have no names, because their flags say who they are.
+        Assert.True(land.Neighbors.Count > 1);
+        Check([(land.Mine.East * Side, land.Mine.South * Side, Short), .. land.Neighbors.Select(other => (other.East * Side, other.South * Side, 0.0))], land.Drawing.Room);
     }
 }

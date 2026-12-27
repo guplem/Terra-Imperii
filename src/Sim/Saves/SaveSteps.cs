@@ -116,7 +116,115 @@ internal static class SaveSteps
 
         // 22: bridges. Each older building has the size of its row.
         saved => saved.AddField("Terra.Sim.Buildings.Building", "Length", _ => 0L),
+
+        // 23: carts. In an old city, everybody still carries by hand, and each store gets its cart when the game goes on.
+        saved => saved.AddField("Terra.Sim.Work.Errand", "By", _ => 0L),
+
+        // 24: soldiers of a neighbor who come, and the words before it. An old city has none.
+        saved =>
+        {
+            const string Weapon = "Terra.Sim.Combat.Weapon";
+            if (saved.Kinds.Any(kind => kind.Name == Weapon))
+            {
+                saved.AddField(Weapon, "Shorter", _ => 0L);
+                saved.AddField(Weapon, "Slides", _ => 0L);
+            }
+        },
+
+        // 25: zones of materials. An old land has none, so its stone never ends.
+        saved =>
+        {
+            saved.AddField("Terra.Sim.Terrain.Land", "_zone", _ => null);
+            saved.AddField("Terra.Sim.Terrain.Land", "_rich", _ => null);
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "Materials", "Plenty");
+            Add(saved, "Terra.Sim.Diplomacy.Relation", "NextDig", 0L);
+        },
+
+        // 26: a game can have several neighbors, so the people of the one neighbor became a list.
+        saved =>
+        {
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList(
+                    "Terra.Sim.Civilizations.PeopleList", "_items", choices["Neighbor"] is { } one ? [one] : []));
+                saved.DropField(Choices, "Neighbor");
+            }
+        },
+
+        // 27: a computer city has a skill and a plan. In an old game, it goes on as a normal one, with no plan yet.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborSkill", "Normal");
+            Add(saved, "Terra.Sim.Terrain.GameChoices", "NeighborTrait", "None");
+        },
+
+        // 28: a people can have several kinds of farm. An old order places the only one.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Orders.PlaceFarm", "Type", "Farm");
+
+            // Two rows of tables. Only the saves of the tests have them.
+            foreach (var (kind, field, role) in new[] { ("Terra.Sim.Pastimes.Pastime", "At", "Market"), ("Terra.Sim.Transport.CarrierKind", "Rest", "Store") })
+            {
+                if (saved.Kinds.Any(known => known.Name == kind))
+                {
+                    saved.DropField(kind, field);
+                    saved.AddField(kind, field, _ => role);
+                }
+            }
+        },
+
+        // 29: a new land has a size. All lands before it were small.
+        saved => Add(saved, "Terra.Sim.Terrain.GameChoices", "Scale", "Small"),
+
+        // 30: a job is fixed or free. Each job from the player was fixed before.
+        saved =>
+        {
+            if (saved.Kinds.Any(kind => kind.Name == "Terra.Sim.Work.Job"))
+            {
+                saved.AddField("Terra.Sim.Work.Job", "IsFixed", job => job["ByOrder"]);
+            }
+            Add(saved, "Terra.Sim.Work.Job", "Until", 0L);
+            Add(saved, "Terra.Sim.Orders.AssignJob", "IsFixed", 1L);
+            if (saved.Kinds.Any(kind => kind.Name == "Terra.Sim.Lives.LifeLine"))
+            {
+                saved.AddField("Terra.Sim.Lives.LifeLine", "Place", _ => null);
+            }
+        },
+
+        // 31: a building can stand aslant. All older ones look straight to one side.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Buildings.Building", "Slant", null);
+            Add(saved, "Terra.Sim.Orders.PlaceBuilding", "Slant", null);
+            Add(saved, "Terra.Sim.Orders.PlaceFarm", "Slant", null);
+        },
+
+        // 32: a walk for the home has a list of goods. Before, each walk had one good.
+        saved => Add(saved, "Terra.Sim.Work.Errand", "List", null),
+
+        // 33: the one tool for all became tools of several kinds. An old city has only axes, and its people make the others.
+        saved => saved.RenameValue("Terra.Sim.Goods.Good", "Tool", "StoneAxe"),
+
+        // 34: the row of a carrier is no record any more. Only the saves of the tests have it.
+        saved =>
+        {
+            foreach (var name in new[] { "Terra.Sim.Transport.CarrierKind", "Terra.Sim.Transport.Puller", "Terra.Sim.Paths.Travel" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
     ];
+
+    // Not each old save has the kind.
+    private static void Add(SavedWorld saved, string kind, string field, object? value)
+    {
+        if (saved.Kinds.Any(known => known.Name == kind))
+        {
+            saved.AddField(kind, field, _ => value);
+        }
+    }
 
     /// <summary>The format that this game writes.</summary>
     public static int Newest => All.Count + 1;

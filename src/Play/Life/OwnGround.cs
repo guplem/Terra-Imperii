@@ -11,6 +11,9 @@ public readonly record struct Round(Vector2 Middle, float Radius);
 /// </summary>
 public static class OwnGround
 {
+    /// <summary>An animal that runs looks along its way, so it needs only this part of its room.</summary>
+    public const float Slim = 0.45f;
+
     private const int Tries = 40;
 
     // An animal looks this far for a thing in its way.

@@ -6,19 +6,22 @@ namespace Terra.Sim.Citizens;
 /// <param name="Load">The good of the load, or None.</param>
 /// <param name="Amount">The units of the load.</param>
 /// <param name="Tool">The tool or the shield, or None.</param>
-/// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool from a store.</param>
+/// <param name="ToolHome">The number of the workplace where the tool belongs, or 0 for a tool of nobody.</param>
 public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
 {
     public static Hands Empty { get; } = new(Good.None, 0, Good.None);
 
-    public bool HasTool => Tool == Good.Tool;
+    public bool HasTool => GoodKinds.IsTool(Tool);
 
     public bool HasShield => GoodKinds.IsShield(Tool);
 
     /// <summary>The weapon that is ready, or None. It is a load of one hand, so its owner can carry nothing else.</summary>
     public Good Weapon => GoodKinds.IsWeapon(Load) ? Load : Good.None;
 
-    public int Free => 2 - (Tool != Good.None ? 1 : 0) - GoodKinds.Of(Load).Hands;
+    /// <summary>The tool hangs in the belt, because the load needs both hands.</summary>
+    public bool HasToolInBelt => HasTool && GoodKinds.Of(Load).Hands == 2;
+
+    public int Free => Math.Max(0, 2 - (Tool != Good.None ? 1 : 0) - GoodKinds.Of(Load).Hands);
 
     public int Weight => (GoodKinds.Of(Load).Weight * Amount) + GoodKinds.Of(Tool).Weight;
 
@@ -39,7 +42,8 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
         {
             return 0;
         }
-        if (Load == Good.None && Free < kind.Hands)
+        // A tool goes into the belt when the load needs both hands. A shield does not.
+        if (Load == Good.None && (HasTool ? 2 : Free) < kind.Hands)
         {
             return 0;
         }
@@ -48,7 +52,7 @@ public sealed record Hands(Good Load, int Amount, Good Tool, int ToolHome = 0)
     }
 
     // These have their own place, beside the load.
-    private static bool IsAside(Good good) => good == Good.Tool || GoodKinds.IsShield(good);
+    private static bool IsAside(Good good) => GoodKinds.IsTool(good) || GoodKinds.IsShield(good);
 
     public Hands With(Good good, int change)
     {

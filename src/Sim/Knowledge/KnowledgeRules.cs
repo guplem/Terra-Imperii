@@ -8,16 +8,10 @@ namespace Terra.Sim.Knowledge;
 /// <summary>The questions that the other rules and the screen ask.</summary>
 public static class KnowledgeRules
 {
-    /// <summary>
-    /// The one switch of the whole feature. It is off until the player has a page for it. Then no city has the component,
-    /// and the game plays as before. The tests turn it on with <c>GameRules.Systems(true)</c>.
-    /// </summary>
-    public static bool IsOn => false;
-
     /// <summary>A city can forget what nobody knows any more. With false here, knowledge stays for ever.</summary>
     public static bool CanForget => true;
 
-    /// <summary>The knowledge of the city, or null when the feature is off.</summary>
+    /// <summary>The knowledge of the city, or null before its first tick.</summary>
     public static CityKnowledge? Of(World world, int city = Ownership.FirstCity) => Find(world, city)?.Knowledge;
 
     public static bool Knows(World world, Piece piece, int city = Ownership.FirstCity) => Of(world, city)?.Knows(piece) == true;
@@ -59,19 +53,52 @@ public static class KnowledgeRules
             return Refusal.NotOfThisPeople;
         }
 
-        // First the city, because many ask this and the books take longer.
         if (Of(world, city) is not { } known)
         {
-            // Without the feature, a school has nothing to teach, and nobody learns from others.
-            return !isOwn ? Refusal.NotOfThisPeople : type == BuildingType.School ? Refusal.NotKnown : Refusal.None;
+            // Before the first tick, nobody learned from others.
+            return isOwn ? Refusal.None : Refusal.NotOfThisPeople;
         }
         var openers = Books.Openers(people, type, design.People ?? people);
-        return openers.Count == 0 ? isOwn ? Refusal.None : Refusal.NotOfThisPeople
-            : KnowsOne(known, openers) ? Refusal.None : Refusal.NotKnown;
+        if (openers.Count == 0)
+        {
+            return isOwn ? Refusal.None : Refusal.NotOfThisPeople;
+        }
+
+        // Many ask this, so it takes no memory: a lambda would.
+        for (var i = 0; i < openers.Count; i++)
+        {
+            if (known.Knows(openers[i].Piece))
+            {
+                return Refusal.None;
+            }
+        }
+        return Refusal.NotKnown;
     }
 
-    // Apart, because a lambda in the check would cost memory also in a city without knowledge.
-    private static bool KnowsOne(CityKnowledge known, IReadOnlyList<PieceKind> pieces) => pieces.Any(kind => known.Knows(kind.Piece));
+    /// <summary>
+    /// The piece that the city still needs for this building, or null when it can build it. One piece is enough, so it is
+    /// the one that comes first.
+    /// </summary>
+    public static PieceKind? Lacks(World world, Design design, int city = Ownership.FirstCity)
+    {
+        var people = Culture.Of(world, city);
+        return Of(world, city) is not { } known || Check(world, design, city) != Refusal.NotKnown ? null
+            : Books.Openers(people, design.Type, design.People ?? people).MaxBy(kind => known.Find(kind.Piece)?.Progress ?? 0);
+    }
+
+    /// <summary>Gives a city some pieces and all that they need. Only a prepared scene and a test do this, never the rules.</summary>
+    public static void Teach(World world, IEnumerable<Piece> pieces, int city = Ownership.FirstCity)
+    {
+        if (Of(world, city) is not { } known)
+        {
+            return;
+        }
+        var holders = new Holders(Discovery.Youngest(world, city).Order());
+        foreach (var piece in Books.WithNeeds(Culture.Of(world, city), pieces).Where(piece => !known.Knows(piece)))
+        {
+            Change(world, city, now => now.With(new(piece, Learning.Full, Way.Old, world.Now, null, holders)));
+        }
+    }
 
     internal static void Change(World world, int city, Func<CityKnowledge, CityKnowledge> change)
     {
@@ -96,11 +123,12 @@ public static class KnowledgeRules
     // There is one for each city, so a list of two is faster than a table.
     private static (Entity Entity, CityKnowledge Knowledge)? Find(World world, int city)
     {
-        foreach (var (entity, knowledge) in world.All<CityKnowledge>())
+        var all = world.All<CityKnowledge>();
+        for (var i = 0; i < all.Count; i++)
         {
-            if (knowledge.City == city)
+            if (all[i].Component.City == city)
             {
-                return (entity, knowledge);
+                return all[i];
             }
         }
         return null;

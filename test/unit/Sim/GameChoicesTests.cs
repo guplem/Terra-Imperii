@@ -8,7 +8,7 @@ namespace Terra.Sim.Tests;
 
 public sealed class GameChoicesTests
 {
-    private static readonly GameChoices Latium = GameChoices.At("latium") with { People = Civilization.Egypt, Neighbor = Civilization.Rome };
+    private static readonly GameChoices Latium = GameChoices.At("latium") with { People = Civilization.Egypt, Neighbors = [Civilization.Rome] };
 
     [Fact]
     public void The_world_follows_each_choice()
@@ -17,7 +17,7 @@ public sealed class GameChoicesTests
         Assert.Equal(NewGame.Create(GameChoices.At("latium"), []).All<Land>()[0].Component.Start, world.All<Land>()[0].Component.Start);
         Assert.Equal(Civilization.Egypt, Culture.Of(world));
         Assert.Equal(Civilization.Rome, Culture.Of(world, world.All<City>().Single().Entity.Id));
-        Assert.Empty(NewGame.Create(Latium with { Neighbor = null }, []).All<City>());
+        Assert.Empty(NewGame.Create(Latium with { Neighbors = [] }, []).All<City>());
     }
 
     [Fact]

@@ -16,19 +16,23 @@ public static class CivilizationKinds
     public static IReadOnlyList<Civilization> Offered => Ready.Value;
 
     /// <summary>
-    /// The civilization of a neighbor: another one than the own, when a player can meet more than one. The number of the
-    /// land decides, so the same land always has the same neighbor.
+    /// The civilization of the next neighbor: one that this land has the least, so a player meets as many as possible. The
+    /// number of the land decides, so the same land always has the same neighbors.
     /// </summary>
-    public static Civilization NeighborOf(Civilization people, IReadOnlyList<Civilization> offered, ulong number)
+    /// <param name="there">The own civilization, and the ones of the neighbors before this one.</param>
+    /// <param name="offered">The civilizations that a player can meet.</param>
+    /// <param name="number">The number of the land.</param>
+    public static Civilization NeighborOf(IReadOnlyList<Civilization> there, IReadOnlyList<Civilization> offered, ulong number)
     {
-        Civilization[] others = [.. offered.Where(other => other != people)];
-        return others.Length == 0 ? people : others[number % (ulong)others.Length];
+        var least = offered.Min(each => there.Count(other => other == each));
+        Civilization[] rare = [.. offered.Where(each => there.Count(other => other == each) == least)];
+        return rare[number % (ulong)rare.Length];
     }
 
     /// <summary>The sentences that name grain, although each people has its own crop. The mill and its words are only for grain.</summary>
     public static IReadOnlyList<string> CropWords { get; } =
     [
-        "about.Farm", "goes.Harvest", "does.Harvest", "hand.Harvest", "hand.grows", "state.farm-ripe", "state.farm-grows",
+        "about.Farm", "about.FieldChest", "goes.Harvest", "does.Harvest", "hand.Harvest", "hand.grows", "state.farm-ripe", "state.farm-grows",
         "gain.Barn", "home.pantry.help", "top.food.help", "life.why.no-farm",
     ];
 
@@ -48,6 +52,7 @@ public static class CivilizationKinds
         {
             Models = own.Models.Concat(rome.Models.Where(item => !own.Models.ContainsKey(item.Key))).ToDictionary(),
             Music = own.Music ?? rome.Music,
+            Grave = own.Grave ?? rome.Grave,
             Cities = own.Cities ?? rome.Cities,
             Clothes = own.Clothes ?? rome.Clothes,
             Palette = own.Palette ?? rome.Palette,
@@ -68,7 +73,7 @@ public static class CivilizationKinds
     public static IReadOnlyList<string> Gaps(CivilizationKind kind, PeopleKind people)
     {
         (string Name, object? Part)[] parts =
-            [("music", kind.Music), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("map", kind.Map), ("horn", kind.Horn)];
+            [("music", kind.Music), ("grave", kind.Grave), ("cities", kind.Cities), ("clothes", kind.Clothes), ("palette", kind.Palette), ("frame", kind.Frame), ("map", kind.Map), ("horn", kind.Horn)];
         return
         [
             .. people.Buildings.Where(type => !BuildingKinds.IsOpen(type) && !kind.Models.ContainsKey(type)).Select(type => $"model.{type}"),

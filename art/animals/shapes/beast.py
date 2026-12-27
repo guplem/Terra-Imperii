@@ -168,7 +168,7 @@ class Beast:
         after = [smooth(at - soft, at + soft, row) for at, soft in JOINTS[leg[0]]]
         if leg[0] == "H":
             # Behind the knee the nearest row jumps, so there the height tells the bone.
-            after[0] = smooth(self.m.place((0, 0, 0.645))[2], self.m.place((0, 0, 0.415))[2], points[:, 2])
+            after[0] = smooth(*(self.m.place((0, 0, z))[2] for z in self.m.knee), points[:, 2])
         names = [name + leg[1] for name in CHAINS[leg[0]]]
         if leg[0] == "F":
             joint = self.rest["FUpper" + leg[1]][2]
@@ -189,10 +189,21 @@ class Beast:
             total = {"Head": t, "NeckTop": 1 - t}
         else:
             total = self._chain(points, ("Hips", "Loin", "Spine", "Chest", "Neck", "NeckTop", "Head"), self.nose, np.array((0.08, 0.08, 0.08, 0.16, 0.13, 0.05)) * h)
+            if self.m.chin:
+                from_poll = points - self.rest["Head"]
+                along = from_poll @ HEAD_WAY / self.head_long
+                near = np.linalg.norm(from_poll - HEAD_WAY * np.clip(along, 0, 1)[:, None] * self.head_long, axis=1) / self.head_long
+                share = smooth(-0.08, 0.14, along) * smooth(0.66, 0.46, near)
+                total = {name: w * (1 - share) + (share if name == "Head" else 0) for name, w in total.items()}
+                # The breast stays with the chest when the neck goes down.
+                breast = smooth(self.rest["Neck"][2] - 0.02 * h, self.rest["Neck"][2] - 0.20 * h, points[:, 2])
+                for name in ("Neck", "NeckTop"):
+                    total["Chest"] = total["Chest"] + total[name] * breast
+                    total[name] = total[name] * (1 - breast)
             inner = melt(self.trunk.distance(points), self.neck.distance(points), 0.05 * h)
             for number, leg in enumerate(self.legs):
                 # The skin on the middle line belongs to no side.
-                same = smooth(0.004 * h, 0.060 * h if leg[0] == "F" else 0.035 * h, points[:, 0] * (1 if leg[1] == "L" else -1))
+                same = smooth(0.004 * h, self.m.apart * h if leg[0] == "F" else 0.035 * h, points[:, 0] * (1 if leg[1] == "L" else -1))
                 skin = np.minimum(self.legs[leg].distance(points), self.muscles[number].distance(points))
                 share = smooth((0.030 if leg[0] == "F" else 0.045) * h, 0.0, skin) * smooth(-0.045 * h, 0.022 * h, inner) * same
                 total = {name: w * (1 - share) for name, w in total.items()}
@@ -236,7 +247,7 @@ class Beast:
 
         The trunk, the neck and the upper legs in one piece. The rings of the head and the lower legs begin in it."""
         h, m, poll = self.tall, self.m, self.rest["Head"]
-        cut = {"F": m.place((0, 0, 0.500))[2], "H": m.place((0, 0, 0.440))[2]}
+        cut = {"F": m.place((0, 0, m.cut[0]))[2], "H": m.place((0, 0, m.cut[1]))[2]}
         joints = np.array([self.rest[name + "L"] for name in ("FLower", "HLower")] + [self.rest[n] for n in ("Neck", "NeckTop", "Head")])
 
         def keep(p):
@@ -249,9 +260,9 @@ class Beast:
             # The light place around the tail needs a clear edge.
             return np.maximum(bends, smooth(0.24 * h, 0.12 * h, np.linalg.norm(p - self.rest["Tail4"], axis=1)) * 0.8)
 
-        low, high = m.place((-0.26, -1.15, 0.36)), m.place((0.26, 0.72, 1.0)) + (0, 0, 0.62 * m.neck * h)
+        low, high = m.place((-0.36, -1.15, 0.36)), m.place((0.36, 0.72, 1.0)) + (0, 0, 0.62 * m.neck * h)
         if self.level < 2:
-            points, faces = even_skin(self.body, low, high, h / (20, 12)[self.level], keep)
+            points, faces = even_skin(self.body, low, high, h / (20, 12)[self.level] / m.grain, keep)
         else:
             points, faces = reduced(self.body, *even_skin(self.body, low, high, h / 40, keep), triangles, dense)
         first = len(self.skin.points)
@@ -272,7 +283,7 @@ class Beast:
 
     def make(self):
         choose = self.skin.by_level
-        self._shell(choose(0, 0, 220, 90))
+        self._shell(choose(0, 0, *self.m.far))
         heads = choose([0, 0.4, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.4, 7.75, 8], [0, 1, 2, 3, 4, 5.5, 7, 8], [0, 1.5, 3, 5, 8], [0, 2, 8])
         self.loft(self.head, heads, choose(16, 8, 6, 4), head=True, far=1.25, ends=(True, True))
         for leg, tube in self.legs.items():

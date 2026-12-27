@@ -8,6 +8,7 @@ from mathutils.bvhtree import BVHTree
 REACH = 0.22  # metres: a surface nearer than this makes a shadow
 RAYS = 24
 SHADOW = (0.46, 0.33, 0.36)  # warm, as on the buildings
+WARM = (0.86, 1.05, 1.02)  # how much the bottom of a fold takes from each color
 
 
 def _dome():
@@ -45,7 +46,7 @@ def bake(skin):
         if key not in known:
             known[key] = _open(trees[option], Vector(p), Vector(n))
         light = known[key] + (1 - known[key]) * soft
-        skin.light.append(tuple(s + (1 - s) * light for s in SHADOW))
+        skin.light.append(tuple((s + (1 - s) * light) * (1 - (1 - skin.tones[i]) * warm) for s, warm in zip(SHADOW, WARM)))
 
 
 def _open(tree, point, normal):

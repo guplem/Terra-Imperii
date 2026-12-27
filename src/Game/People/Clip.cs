@@ -55,6 +55,8 @@ internal static class Bones
     public const int Load = 28;
     public const int Hips = 0;
     public const int Spine = 1;
+    public const int Chest = 2;
+    public const int Neck = 3;
     public const int Head = 4;
     public const int LeftHand = 8;
 

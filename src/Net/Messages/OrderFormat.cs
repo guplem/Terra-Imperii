@@ -1,8 +1,10 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -21,15 +23,25 @@ internal static class OrderFormat
     /// <summary>More cells than a road across the whole map.</summary>
     public const int MostCells = 1_000;
 
+    /// <summary>More parts than the rules accept.</summary>
+    private const int MostParts = 20;
+
     public static void Write(ByteWriter to, Order order)
     {
         switch (order)
         {
+            case PlaceBuilding { Slant: { } slant } place:
+                Start(to, 32, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders), slant.Degrees, slant.East, slant.South);
+                break;
             case PlaceBuilding place:
                 Start(to, 1, (int)place.Type, place.Column, place.Row, place.Turn, Number(place.Builders));
                 break;
+            case PlaceFarm { Slant: { } slant } farm:
+                Start(to, 33, (int)farm.Type, farm.Column, farm.Row, farm.Turn, slant.Degrees, slant.East, slant.South);
+                Cells(to, farm.Field);
+                break;
             case PlaceFarm farm:
-                Start(to, 2, farm.Column, farm.Row, farm.Turn);
+                Start(to, 2, (int)farm.Type, farm.Column, farm.Row, farm.Turn);
                 Cells(to, farm.Field);
                 break;
             case PlaceRoad road:
@@ -46,13 +58,13 @@ internal static class OrderFormat
                 Start(to, 6, replace.Building, (int)replace.Type, Number(replace.Builders));
                 break;
             case AssignJob assign:
-                Start(to, 7, assign.Person, assign.Workplace);
+                Start(to, 7, assign.Person, assign.Workplace, assign.IsFixed ? 1 : 0);
                 break;
             case LeaveJob leave:
                 Start(to, 8, leave.Person);
                 break;
             case Send { Errand: var errand } send:
-                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount);
+                Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount, errand.By);
                 break;
             case Perform { Act: var act } perform:
                 Start(to, act.Place is null ? 10 : 11, perform.Person, (int)act.Deed, act.Target, (int)act.Good, act.Amount);
@@ -97,6 +109,47 @@ internal static class OrderFormat
             case PlaceBridge bridge:
                 Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn);
                 break;
+            case GoOut visit:
+                Start(to, 23, visit.Person, visit.Building);
+                break;
+            case Remember remember:
+                Start(to, 24, remember.Person, remember.IsOn ? 1 : 0);
+                break;
+            case GiveIn give:
+                Start(to, 25, give.City);
+                break;
+            case ProposeDeal deal:
+                Start(to, 26, deal.City);
+                Parts(to, deal.Gives);
+                Parts(to, deal.Gets);
+                break;
+            case EndDeal end:
+                Start(to, 27, end.Deal);
+                break;
+            case GoFirst first:
+                Start(to, 28, first.Site, first.IsOn ? 1 : 0);
+                break;
+            case FixShelf fix:
+                Start(to, 29, fix.Place, (int)fix.Good, fix.Least, fix.Most, fix.IsForAll ? 1 : 0);
+                break;
+            case FreeShelf free:
+                Start(to, 30, free.Place, (int)free.Good, free.IsForAll ? 1 : 0);
+                break;
+            case FixJob fix:
+                Start(to, 31, fix.Person, fix.IsFixed ? 1 : 0);
+                break;
+            case AskFor ask:
+                Start(to, 34, ask.Place, (int)ask.Good, (int)ask.Form, ask.Amount);
+                break;
+            case StopAsking stop:
+                Start(to, 35, stop.Place, (int)stop.Good, stop.IsBring ? 1 : 0);
+                break;
+            case ChooseKeeper keeper:
+                Start(to, 36, keeper.Home, keeper.Person);
+                break;
+            case SellHere sell:
+                Start(to, 37, sell.Store, sell.IsOn ? 1 : 0);
+                break;
             default:
                 throw new NotSupportedException($"The order {order.GetType().Name} has no format.");
         }
@@ -108,14 +161,14 @@ internal static class OrderFormat
         return kind switch
         {
             1 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from)),
-            2 => new PlaceFarm(from.Int(), from.Int(), from.Int(), Cells(from)),
+            2 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Field: Cells(from)),
             3 => new PlaceRoad(Cells(from)),
             4 => new CancelSite(from.Int()),
             5 => new Demolish(from.Int()),
             6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
-            7 => new AssignJob(from.Int(), from.Int()),
+            7 => new AssignJob(from.Int(), from.Int(), from.Count(1) == 1),
             8 => new LeaveJob(from.Int()),
-            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int())),
+            9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int(), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),
             12 => new TakeControl(from.Int()),
@@ -129,11 +182,41 @@ internal static class OrderFormat
             20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
             21 => new PlaceCanal(Cells(from)),
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int()),
+            23 => new GoOut(from.Int(), from.Int()),
+            24 => new Remember(from.Int(), from.Count(1) == 1),
+            25 => new GiveIn(from.Int()),
+            26 => Deal(from.Int(), from),
+            27 => new EndDeal(from.Int()),
+            28 => new GoFirst(from.Int(), from.Count(1) == 1),
+            29 => new FixShelf(from.Int(), Known<Good>(from), from.Int(), from.Int(), from.Count(1) == 1),
+            30 => new FreeShelf(from.Int(), Known<Good>(from), from.Count(1) == 1),
+            31 => new FixJob(from.Int(), from.Count(1) == 1),
+            32 => new PlaceBuilding(Known<BuildingType>(from), from.Int(), from.Int(), from.Int(), People(from), SlantOf(from)),
+            33 => new PlaceFarm(Type: Known<BuildingType>(from), Column: from.Int(), Row: from.Int(), Turn: from.Int(), Slant: SlantOf(from), Field: Cells(from)),
+            34 => new AskFor(from.Int(), Known<Good>(from), Known<AskForm>(from), from.Int()),
+            35 => new StopAsking(from.Int(), Known<Good>(from), from.Count(1) == 1),
+            36 => new ChooseKeeper(from.Int(), from.Int()),
+            37 => new SellHere(from.Int(), from.Count(1) == 1),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
 
+    private static Slant SlantOf(ByteReader from) => new(from.Int(), from.Int(), from.Int());
+
     private static Act Act(ByteReader from) => new(Known<Deed>(from), from.Int(), Known<Good>(from), from.Int());
+
+    private static ProposeDeal Deal(int city, ByteReader from) => new(city, Parts(from), Parts(from));
+
+    private static void Parts(ByteWriter to, DealParts parts) => to.List(parts.Items, part =>
+    {
+        foreach (var number in (int[])[(int)part.Kind, (int)part.Load.Good, part.Load.Amount, part.Loads, part.Place, (int)part.Piece])
+        {
+            to.Number(number);
+        }
+    });
+
+    private static DealParts Parts(ByteReader from) => new(from.List(MostParts, () =>
+        new DealPart(Known<DealKind>(from), new(Known<Good>(from), from.Int()), from.Int(), from.Int(), Known<Piece>(from))));
 
     // The number 0 is for the own way of the city.
     private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;

@@ -4,11 +4,12 @@ The turn of a bone is the difference with the rest pose, in the world, as for th
 the front down, and a leg that hangs goes to the back.
 """
 
+import math
+
 import numpy as np
 
 from kit.turns import NONE, around, euler, times, toward, turned, unit
 
-LEFT = np.array((1.0, 0, 0))
 LEGS = ("FL", "FR", "HL", "HR")
 # How each joint shares the fold of a leg. In the front, the elbow brings the lower leg to the front. In the back, the
 # knee and the hock always fold together.
@@ -17,7 +18,8 @@ LEAST, MOST = -42.0, 125.0  # degrees
 
 
 def pitch(degrees):
-    return around(LEFT, degrees)
+    half = math.radians(degrees) / 2
+    return np.array((math.cos(half), math.sin(half), 0.0, 0.0))
 
 
 class Skeleton:
@@ -109,16 +111,38 @@ class Pose:
         names = ("FShoulder", "FUpper", "FLower", "FCannon", "FToe") if leg[0] == "F" else ("Hips", "HUpper", "HLower", "HCannon", "HToe")
         return names[i] if names[i] == "Hips" else names[i] + leg[1]
 
-    def foot(self, leg, x=0.0, y=0.0, z=0.0, heel=0.0, fold=0.0, slide=0.30, out=0.0, yaw=0.0):
+    def foot(self, leg, x=0.0, y=0.0, z=0.0, heel=0.0, fold=0.0, slide=0.30, out=0.0, yaw=0.0, sole=None):
         """Puts the point of a foot at a place: metres from where it stands in the rest pose. `heel` lifts the heel
         around that point. `fold` bends the wrist of a front leg in degrees. `slide` is the part of the swing that the
-        shoulder blade makes. `out` turns the knee away from the body.
+        shoulder blade makes. `out` turns the knee away from the body. `sole` is the
+        turn of the long bone over the toe in degrees, for an animal that stands on its whole back foot.
         """
         tip = self.s.tips[leg] + (x, y, z)
         self.wanted[leg] = z
         toe_turn = times(around((0, 0, 1), yaw), pitch(heel))
         toe = tip + turned(toe_turn, self.s.rest[self._bone(leg, 4)] - self.s.tips[leg])
-        self.leg(leg, toe, toe_turn, fold, slide, out)
+        if sole is None:
+            self.leg(leg, toe, toe_turn, fold, slide, out)
+        else:
+            self.plant(leg, toe, toe_turn, times(around((0, 0, 1), yaw), pitch(sole)), out)
+
+    def plant(self, leg, toe, toe_turn, cannon_turn, out=0.0):
+        """The long bone over the toe has a turn of its own, and the thigh and the shin bring the hock to it."""
+        upper, lower, cannon, end = (self._bone(leg, i) for i in range(1, 5))
+        offsets = [self.s.offset[self.s.index[name]] for name in (lower, cannon, end)]
+        start, hock = self.place(upper), toe - turned(cannon_turn, offsets[2])
+        want = float(np.linalg.norm(hock - start))
+        way = lambda f: offsets[0] + turned(pitch(f), offsets[1])  # noqa: E731
+        low, high = -100.0, (96.0 if self.s.m.pet else 60.0)
+        for _ in range(26):
+            middle = (low + high) / 2
+            low, high = (middle, high) if np.linalg.norm(way(middle)) > want else (low, middle)
+        heading = around((0, 0, 1), self.yaw(self["Hips"]))
+        aim = times(toward(turned(heading, way(high)), hock - start), heading)
+        aim = times(around(unit(hock - start), out if leg[1] == "L" else -out), aim)
+        self[upper], self[lower], self[cannon], self[end] = aim, times(aim, pitch(high)), cannon_turn, toe_turn
+        # When the leg is too short, the whole foot hangs from it.
+        self.missed[leg] = float(np.linalg.norm(self.place(end) - toe))
 
     def leg(self, leg, toe, toe_turn, fold=0.0, slide=0.30, out=0.0):
         """Brings the lower end of the cannon bone (the long bone over the toe) to a place."""

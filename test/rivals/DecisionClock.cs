@@ -5,10 +5,10 @@ using Terra.Sim.Core;
 namespace Terra.Rivals;
 
 /// <summary>
-/// The time that the decisions of each place need. One system leads all cities, but it asks who leads a city just before
+/// The time that the decisions of the first city and of its neighbors need. One system leads all cities, but it asks who leads a city just before
 /// that city decides. So the time until the next question belongs to that city.
 /// </summary>
-internal sealed class DecisionClock(Mayor first, Mayor second)
+internal sealed class DecisionClock(Mayor? first, Mayor second)
 {
     private readonly long[] _all = new long[2];
     private readonly long[] _slowest = new long[2];
@@ -16,7 +16,7 @@ internal sealed class DecisionClock(Mayor first, Mayor second)
     private long _start;
     private int _place = -1;
 
-    public Mayor Leader(int city)
+    public Mayor? Leader(int city)
     {
         Stop();
         Start(city == Ownership.FirstCity ? 0 : 1);

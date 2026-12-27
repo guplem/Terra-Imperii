@@ -12,12 +12,15 @@ public static class KeyNames
     public const string Minus = "-";
     public const string Dot = ".";
 
+    /// <summary>Between full screen and a window, as in many games. Alt+Enter does the same.</summary>
+    public const string Screen = "F11";
+
     // Some keyboards of Europe have one more key beside the left Shift. Godot calls it Section or Bar.
     private static readonly HashSet<string> Free =
     [
         Plus, Minus, Dot,
         .. Enumerable.Range('A', 26).Select(letter => $"{(char)letter}"),
-        .. Enumerable.Range(1, 12).Select(number => $"F{number}"),
+        .. Enumerable.Range(1, 12).Select(number => $"F{number}").Where(name => name != Screen),
         .. Enumerable.Range(0, 10).Select(number => $"Kp{number}"),
         "Key0", "Space", "Tab", "Enter", "Backspace", "Insert", "Delete", "Home", "End", "Pageup", "Pagedown", "Capslock",
         "KpEnter", "KpMultiply", "KpDivide", "KpPeriod",
@@ -29,7 +32,7 @@ public static class KeyNames
 
     public static IReadOnlyCollection<string> All => Free;
 
-    /// <summary>The player can give this key to an action. Esc, the arrows, 1 to 9 and Shift always do the same.</summary>
+    /// <summary>The player can give this key to an action. Esc, F11, the arrows, 1 to 9 and Shift always do the same.</summary>
     public static bool IsFree(string key) => Free.Contains(key);
 
     /// <summary>What the player reads: a word of the language, or what the keyboard prints there.</summary>

@@ -34,7 +34,7 @@ public sealed class HabitTests
             for (var i = 0; i < 6000; i++)
             {
                 var before = habit.Act;
-                habit.Live((Wish)(i / 200 * 7 % 4), Step, habit.Goes ? 1 * Step : 0);
+                habit.Live((Wish)(i / 200 * 7 % Enum.GetValues<Wish>().Length), Step, habit.Goes ? 1 * Step : 0);
                 Assert.True(habit.Act == before || Follows[before].Contains(habit.Act), $"{habit.Act} came after {before}.");
                 Assert.InRange(habit.Moment, 0, 1.2f);
             }
@@ -56,6 +56,49 @@ public sealed class HabitTests
                 habit.Live(wish, Step, 0);
             }
             Assert.InRange(time, 0, limit);
+        }
+    }
+
+    [Fact]
+    public void An_animal_that_wants_to_eat_eats_and_goes_on()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var habit = Make(seed);
+            habit.Begin();
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                habit.Live(Wish.Eat, Step, 0);
+            }
+            Assert.Equal(Act.Eat, habit.Act);
+        }
+    }
+
+    [Fact]
+    public void A_heavy_animal_runs_and_never_leaps()
+    {
+        var random = new Random(3);
+        var habit = new Habit(random.NextSingle, _ => new(1, 2), leaps: false);
+        for (var i = 0; i < 3000; i++)
+        {
+            habit.Live(Wish.Flee, Step, 0.1f);
+            Assert.NotEqual(Act.Leap, habit.Act);
+        }
+        Assert.Equal(Act.Gallop, habit.Act);
+    }
+
+    [Fact]
+    public void An_animal_that_wants_to_rest_lies_down_and_stays_there()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var habit = Make(seed);
+            habit.Begin();
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                habit.Live(Wish.Rest, Step, 0);
+            }
+            Assert.Equal(Act.Rest, habit.Act);
         }
     }
 

@@ -48,12 +48,21 @@ public static class Targets
             || (world.TryGet<Aggressor>(person, out var aggressor) && aggressor.Victim == city && aggressor.IsFresh(world)));
     }
 
+    /// <summary>The player ordered this person to attack the target. Only so can somebody hurt a person who is no enemy.</summary>
+    internal static bool IsOrdered(World world, Entity person, int target) =>
+        target != 0 && world.TryGet<Duty>(person, out var duty) && duty.Kind == DutyKind.Attack && duty.Target == target;
+
     /// <summary>
-    /// A weapon of this city can meet the person. A blow with a chosen target spares everybody else who is no enemy.
+    /// A weapon of this city can meet the person: an enemy, or the target of an order. So a blow that arrives after the
+    /// peace, or that the player strikes with the own hand, begins no quarrel.
     /// </summary>
-    internal static bool CanMeet(World world, int city, int target, Entity other) =>
+    internal static bool CanMeet(World world, int city, int ordered, Entity other) =>
         world.TryGet<Citizen>(other, out var citizen) && world.Has<Needs>(other) && Body.IsAdult(citizen, world.Now)
-        && Ownership.Of(world, other) != city && (target == 0 || target == other.Id || IsEnemy(world, city, other));
+        && Ownership.Of(world, other) != city && (ordered == other.Id || IsEnemy(world, city, other));
+
+    /// <summary>A hand weapon can meet the person at this place. From the bank, it also meets a swimmer.</summary>
+    internal static bool CanHit(World world, Ways ways, Position from, Position to) =>
+        ways.IsDeep(world, Cell.Of(to)) ? CombatSystem.CanFly(world, from, to) : IsClear(world, ways, from, to);
 
     /// <summary>No wall and no water is between two places near each other.</summary>
     internal static bool IsClear(World world, Ways ways, Position from, Position to)
@@ -64,7 +73,7 @@ public static class Targets
         for (var way = step; way < length + step; way += step)
         {
             var cell = Cell.Of(way < length ? aim.Ahead(from, way) : to);
-            if (!ways.IsOpen(world, last, cell))
+            if (!ways.IsOpenToWalls(world, last, cell, false) || ways.IsBehindWall(world, from, way < length ? aim.Ahead(from, way) : to))
             {
                 return false;
             }

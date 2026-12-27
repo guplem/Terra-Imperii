@@ -29,6 +29,8 @@
 
 Crops: barley, perhaps wheat, sesame, grapes, figs, dates, apples, pomegranates [1][2]. Animals: sheep, goats, cattle, poultry and donkeys. Horses, mules, camels carried loads [1]. **Uncertain:** what pulled the plow; use oxen. Water: canals [3], springs, qanats [7]. Tools: iron saw, iron digging tool, bronze hoe or scraper [4]. **Uncertain:** axe, sickle, pick; show iron.
 
+**Pets:** dogs, with respect. The Vendidad, a book of the faith, forbids to harm them [22]. Row for the game: `PetKind.WatchDog` 2, `PetKind.SlenderDog` 1, one home in three (our choice).
+
 **The chain:** barley and grapes (field, garden) → bread and wine (bakery, press) → sealed travel ration (treasury) → fast message (post station).
 
 ## 4. Knowledge that others lack
@@ -111,3 +113,4 @@ Women sang at court [16]. Offerings: on high mountains, no temple, no pipes, a c
 19. [Architectural Pottery, Lefevre](https://chestofbooks.com/architecture/Pottery/Chapter-II-Glazed-And-Enamelled-Bricks-And-Tiles-History.html). Supports: part 2.
 20. [Persian column, Wikipedia](https://en.wikipedia.org/wiki/Persian_column). Supports: part 2.
 21. [The royal garden at Pasargadae, The Met](https://www.metmuseum.org/perspectives/pasargadae), read only as a summary. Supports: part 2.
+22. [Dogs in the ancient world, World History Encyclopedia](https://www.worldhistory.org/article/184/dogs-in-the-ancient-world/). Supports: part 3.

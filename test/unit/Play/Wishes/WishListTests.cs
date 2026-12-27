@@ -23,7 +23,7 @@ public sealed class WishListTests
         Assert.False(list.IsReady);
         Look(town, list);
         Assert.True(list.IsReady);
-        Assert.Equal(["people:Well", "people:Market"], list.Offers.Take(2).Select(wish => wish.Key));
+        Assert.Equal(["people:DugWell", "people:Market"], list.Offers.Take(2).Select(wish => wish.Key));
         var achievement = Assert.IsType<AchievementWish>(list.Offers[2]);
         Assert.InRange(achievement.Share(town.World), 0, 0.99f);
         Assert.Equal(achievement.Line.Name, WishWords.Title(English, achievement));
@@ -71,7 +71,7 @@ public sealed class WishListTests
         Assert.Null(list.Update(town.World, English));
         town.Run(200);
         Look(town, list);
-        Assert.Equal(["people:Market", "people:Temple"], list.Offers.Take(2).Select(wish => wish.Key));
+        Assert.Equal(["people:Market", "people:Shrine"], list.Offers.Take(2).Select(wish => wish.Key));
     }
 
     // The homes look around once in a minute, so a new building stands there for a while before they use it.
@@ -184,10 +184,10 @@ public sealed class WishListTests
     public void A_wish_of_a_save_is_one_of_the_offers()
     {
         var town = PeopleWishTests.Quarter(4);
-        var list = List(StateOf(town, BuildingType.Temple));
+        var list = List(StateOf(town, BuildingType.Shrine));
         Look(town, list);
         list.Leave();
-        Assert.Contains("people:Temple", list.Offers.Select(wish => wish.Key));
+        Assert.Contains("people:Shrine", list.Offers.Select(wish => wish.Key));
     }
 
     // The player builds at the good place while the search still looks at the world of a moment before.
@@ -220,7 +220,7 @@ public sealed class WishListTests
 
     // The player leaves just after the building is ready, and the thanks wait for the next game.
     [Theory]
-    [InlineData(BuildingType.Well)]
+    [InlineData(BuildingType.DugWell)]
     [InlineData(BuildingType.Market)]
     [InlineData(BuildingType.BrickHouse)]
     public void A_loaded_game_still_gives_the_thanks_for_a_building_that_is_just_ready(BuildingType type)
@@ -303,12 +303,12 @@ public sealed class WishListTests
     }
 
     [Theory]
-    [InlineData("people:Temple")]
+    [InlineData("people:Shrine")]
     [InlineData("City")]
     public void A_loaded_game_goes_on_with_the_wish_that_the_player_followed(string key)
     {
         var town = PeopleWishTests.Quarter(4);
-        var kept = key == "City" ? key : StateOf(town, BuildingType.Temple);
+        var kept = key == "City" ? key : StateOf(town, BuildingType.Shrine);
         var list = List(kept);
         Assert.Equal(kept, list.State);
         Look(town, list);

@@ -25,7 +25,7 @@ internal sealed class FinishedRoads(SimWorld world, LandView land)
             return;
         }
         _seen = world.Revision<Site>();
-        var roads = world.All<Building>().Where(item => item.Component.Type == BuildingType.Road && !world.IsForeign(item.Entity.Id))
+        var roads = world.All<Building>().Where(item => item.Component.Role == Role.Road && !world.IsForeign(item.Entity.Id))
             .ToDictionary(item => new Cell(item.Component.Column, item.Component.Row), item => world.Has<Site>(item.Entity));
         var open = roads.Where(road => road.Value).Select(road => road.Key).ToHashSet();
         var fresh = (_open ?? []).Where(cell => roads.TryGetValue(cell, out var waits) && !waits).ToList();

@@ -61,20 +61,30 @@ A job has a target. The target is a place or another entity. [P]
 
 ### Combat
 
-The rules exist, but no screen offers them yet. [A]
-
 - The same blow does the same harm, whether a player or the game leads the person. [A]
 - What counts: the moment, the distance, the direction, the breath, the body and the practice. There is only a little luck. [A]
 - A shield stops a blow from the front, and costs breath. A dodge helps only in the short time in which the blow arrives. A tired person strikes weakly. [A]
 - The weapons are a spear, a sword and a sling. A tool or a fist also hurts, but less. The sling throws pebbles that lie everywhere. A shield takes the hand of the tool. [A]
-- Weapons live in the training ground, four of each kind. A soldier fetches them there. Nobody makes them yet, so the menu does not offer the training ground. [A]
+- Weapons live in the training ground, with room for twelve of each kind. A soldier fetches them there. The builders make the first four of each kind, from its wood and stone. After that, its people make spears, slings and shields from wood and wool at a table, before they practice. Nobody makes swords until people melt iron. [A] (#335)
 - People learn to fight in the training ground, where nobody gets hurt. A real fight teaches more. [A]
 - People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. Who runs is no soldier any more, until the player gives a new order. [A]
-- A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. [A]
+- A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. When the danger is over, a soldier with a bad wound also goes to bed, and then comes back to the post. [A]
 - The dead leave their goods on the ground, and the family is sad. [A]
 - Nobody can hurt a child, and children never fight. [A]
 - An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one before the payment, or a death, closes the doors. Then presents open them again, as for cut trees. Blows of the same city with less than a minute between them are one attack. [A]
 - In a war, soldiers spare the messengers. Else nobody could offer peace. [A]
+- An army comes only behind closed doors, for a wrong that is still open. First a messenger brings an ultimatum. After a refusal, or with no answer, the soldiers gather at home for two and a half minutes, and only then they come. A neighbor with much fear, with few people or with no training ground does not come. A present that opens the doors sends the army home. [A]
+- A player who answers the complaints can live for ever with no war. [A]
+- An army has two to five soldiers. More than two come only when they are at most a third of the adults of the other city. It comes in the morning, and never in winter. It goes home before the night, or when more than half of it is gone. Then the neighbor has no wish for another fight for about two years. [A]
+- With several neighbors, only one threatens or sends soldiers at a time. After a fight, all of them leave us in peace for about two years. No soldiers go from one neighbor to another one. [A]
+- The player can end the war at any time on the page of the neighbor: the city gives what the soldiers came for, and they go home. [A]
+- To attack is an order of its own, with its own button. In peace, no other click can begin a fight. In a war, the right button on an enemy attacks too. When the war ends, our soldiers stop at once and hold their place. They also hold it when their target runs, dies or is lost. [A]
+- People with no weapon do not fight. They run home from an enemy with a weapon. A city that somebody attacks calls some of its people, and they go back to work after it. [A]
+- Only free hands practice in the training ground, because work comes first. The player can choose more practice there. [A]
+- Somebody with a bad wound stays at home, and the family there helps the wound to heal. [A]
+- In a body, the left button strikes, the right button holds the shield, and one key dodges. The blow goes where the person looks. A person in a body cannot strike somebody who is no enemy. [A]
+- Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. Who runs away goes around the enemy, and the winner stays. The player always sees the weapon of the enemy, except behind the own raised shield. [A]
+- The screen shows no blood. A bar over the head and the movement of the body show who is hurt. [A]
 
 ## Camera and input
 
@@ -88,6 +98,7 @@ The rules exist, but no screen offers them yet. [A]
 - With Shift, a person gets several orders, one after another, and the player sees them. [P] (#341)
 - The key F follows a person or a thing until the player moves the camera or presses F again. [P] The zoom and the turn do not end it. [A] (#309)
 - A building can stand at any angle. A tap on the key R turns it in fixed steps, and a hold turns it freely. [P] The step is 45 degrees. [A] (#324, #332)
+- The first village and the computer cities turn their houses a little off the grid, at most 9 degrees, and only where it closes no more ground. [A] (#324)
 - The player can change each key, the loudness of each kind of sound, and the size of the letters. [P]
 - Esc, the arrows, 1 to 9 and the mouse stay as they are. A key that has another use can swap with it. [A]
 
@@ -99,14 +110,26 @@ The rules exist, but no screen offers them yet. [A]
 - Tools, weapons and goods are real objects in an inventory. Hands are limited: a citizen with a sword cannot carry a log. [P]
 - A citizen takes the tool of the job at the workplace, and leaves it there after work. [P]
 - Citizens take jobs on their own, or the player gives one. The player can fix a person in a job. Without that, the person can go to more important work. [P] (#322)
+- A job from the player lasts until food is short, or wood while nobody cuts any. Who took a job alone goes first. An order in a time of shortage counts for one day. A lock in the panel, or "Always work here" in the list of a long right click, keeps the person there always. In a workplace, a flag on a face means that the player chose this person, and a lock means that the person always stays. [A] (#322)
 - The player can see what each person does, why, and where they go. Load, work, home and family are separate parts of the panel. [P] The game never invents a reason. [A] (#317)
+- The reason has its number, such as "The building site still needs 4 stones". When the rules are not sure, the panel shows no reason. Soft dots on the ground show the direction of the goal and not the exact way. The story of a life has its own page beside the mood. [A] (#317)
+- When the person whom the player leads dies, the message names the cause. [A] (#272)
 - One person of a family keeps the home, fetches what all need, and cooks. [P] In a small village, this is only a duty of some minutes. [A] (#336, #349)
-- Old people take light work first. [A] (#336)
+- The family chooses the keeper: first an adult without a job, then an old person, and never by sex. The player can choose another one with a long right click on the home. When the keeper dies, is ill, is a soldier, travels or is led by the player, another adult takes over at once. A keeper that the player chose comes back later. [A] (#336)
+- The keeper brings all that the home lacks in one basket: food for one day, and the wood of the winter from autumn on. A keeper without a job is also a helper of the city, so no workplace loses people. A keeper with a job goes when the workplace has nothing to do. Another place near the way home is worth a second stop. When a home is hungry or cold soon, each helper and carrier comes too. Other work puts the basket on the ground, and a heavy basket makes the way slower. [A] (#336)
+- Old people take light work first: from 48 years on, the school, the loom, the well and the home. Nobody has to leave a job for it. [A] (#336)
 - A child belongs to the family of the parents until the wedding. [A] (#353)
 - Not every citizen knows where each thing is. [P]
 - Children grow three times faster than the calendar, so a child is an adult after about three hours at normal speed. An adult follows the calendar. Without this, a player waits nine hours for each new adult. [A]
+- Free people visit the market, the temple, the well and friends, and children play near home. After the work, each adult goes out once, except in winter. Then the family sits at its fire. The player can also send them with a right click. In winter, a visitor turns back in time to be home at bedtime. An order also counts at night, but only as long as the person is warm enough for the way back. [A]
+- Work comes first. A visitor on the way turns around for it. Who is already at a stall or prays ends that first, for at most 18 seconds. [A]
+- The joy comes from the visit and not from the building. It lasts three and a half days, so it carries a person over the winter day. A market or a temple that is far from home helps less, and the mood says so. [A]
+- The stalls show the bread, grain, flour, tools and water that the city has. Before coins it is only a picture: no good leaves a store. The cloth and the pots are always there. [A]
 - A very unhappy family leaves the city after a day and a half. It stays if the mood becomes bearable before that. The game always shows the reasons. [A]
-- New families come only to a city with free beds, food, a good mood and about two logs for each home. So hunger and cold have a price. [A]
+- New families come only to a city with free beds, food, a good mood and about four logs for each home. So hunger and cold have a price. [A] It was two logs. Since people gather food by hand, fewer die of hunger, and more of them would come to a city whose woods are empty. (#330)
+- Each person has the story of a life in a few lines: the birth, the work, the wedding, the children and the losses. Each line comes from a real event. A person keeps ten lines at most, so a save stays small. The first people have no birth in their story, because nobody saw it. [A]
+- The player can choose to remember a person. Then calm news tells what happens to this person and to the family. The news never blinks and has no sound of its own. [A]
+- A death says the name and what the person did. The family walks to a grave outside the houses. The first visitor lays the stone, and the grave stays for ever. Nobody can build on it, so no grave lies in a zone of a material. Each people has its own form of a grave. [A]
 - The sign of the people shows these four conditions, and each one with its repair. The page of the city adds the conditions of a birth. No text says that all is well while no family can come. [A]
 - When two beds stay free for a season and nobody comes, a traveller stops at the store, says what is missing, and goes on. The next one comes two seasons later at the earliest. Nobody can command or hurt a traveller. [A]
 - Slavery exists as a historical social status. It brings unrest and the risk of revolt, and a society can end it. [A]
@@ -122,9 +145,15 @@ The rules exist, but no screen offers them yet. [A]
 ## From the hut to the rich city
 
 - The start is small: two or three huts and a small farm, enough to survive. The village has few goods, and nothing that pays a large building. [P] The food lasts until the first harvest. [A] (#305)
-- The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. [A] (#338)
+- Rome begins with three huts of mud and straw, an open shelter and a small field. The goods of the start pay for the first small buildings, and all else comes from the hands: straw, small stones and logs. A neighbor of the same people begins with the same. Each people has its own first goods. [A] (#340)
+- The first page of the menu has only what mud, straw and wood can make. All other buildings are on the next pages, with no new condition. [A] (#340)
+- The first goals ask for straw, a tool, a new hut, a well and a shrine. Seven people can do all of it. In the second half of the first autumn, no new goal comes, because each log is for the winter. [A] (#340)
+- A small first building does the same work as the later one, with fewer people and less room. Nothing makes the player take it away. [A] (#340)
+- The goals do not stop at a site that only waits. The clay pit, the mill, the oven and the first bread come directly after the first small buildings, and then the quarry. A people or a land with no clay begins with the quarry, or on a land to explore with the bread. While people build the quarry, the goals go on. While a site waits for stone, the next goal comes. [A] (#305)
+- The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
 - There are more than two stages. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A stage is a name and never a gate. [A] (#340, #346, #352, #356)
+- The way is slow: the first brick house comes after about two hours, and iron after about three to four. [A] (#352, #356)
 - The first farm is a ploughed field with a chest or a small roof. Later farms are larger and have more land. [P] (#340)
 - A first temple can be of wood. A temple of stone takes time to earn. [P] (#346)
 - Better buildings hold more people, more goods or more work. The best ones wait for knowledge. [P] (#346, #352)
@@ -134,14 +163,33 @@ The rules exist, but no screen offers them yet. [A]
 
 - There are many goods, and several ways to the same goal, such as berries, hunting, herds and fields for food. The top bar joins the goods in groups. [P] (#325, #330, #343, #350)
 - Tools have kinds, and materials: wood, stone, then iron. Better tools work faster. Somebody makes each tool, and the player can see where it comes from. [P] An axe and a pick begin with a head of stone. Tools wear out slowly, and the city makes the next one alone. [A] (#338)
+- A worker with no tool makes a simple one by hand, from a log or a stone. The logs of two winters stay for the homes. At the tool bench, a free person makes tools faster, and only there people make field tools of stone. The bench keeps one spare tool for each work that people do. A better tool goes to the work alone, and the old one goes back to the store. [A] (#338)
+- A long canal gets a spade, because bare hands are slow. Nobody trades tools: a people without stone buys the stone. The tool of a person whom the player leads never breaks. [A] (#338)
 - Small stones are for tools, and people can gather them by hand. Large blocks for a temple need another quarry. [P] (#330, #344)
+- The land gives berries and wild apples, wild food of the spring (leaves, roots and eggs), straw and small stones. The player sees them, and one click sends somebody. Bushes give fruit each year, grass grows again in a day, and stones do not come back. [A] (#330)
+- The gatherers' camp has two people who bring what the city lacks most. The first goal of Rome asks for it, because its huts need straw. Without a camp, free people gather only for a site that waits, or when there is almost no food. Wood for the winter comes first. [A] (#330)
+- Until people cut blocks, the quarry gives small stones. [A] (#330, #344)
 - People melt metal, and make tools and weapons of it in a forge. [P] Ore lies far from the start. [A] (#356)
 - People hunt, and better weapons hunt better. They keep pigs and cattle, and can tame the animals that allow it. [P] Hunters always leave a pair. [A] (#343, #350)
-- A well stands only over ground water, and some dry places have it too. [P] Each start has one place near. [A] (#331)
+- Deer and rabbits live in herds on open grass, far from the houses. The rules know each animal, so the player sees the same ones that the hunters see. An animal that is hit falls and lies there as if it slept, with no blood. No wild animal attacks a person. [A] (#343)
+- A hunter goes near, throws the spear, fetches it, and carries the animal home. About 5 of 10 throws hit with a point of wood, and 7 of 10 with a point of stone. Practice adds up to 2. With no spear, people catch only rabbits, with stones: 3 of 10 hit. [A] (#343)
+- One meat feeds as much as two loaves. A deer gives 10, and a rabbit 2. [A] (#343)
+- Hunters leave the young too, and so does a person whom the player leads. Deer have young in spring, and rabbits in spring, summer and autumn. When the land has too few herds of a kind, a new one comes from the edge of the map in spring. [A] (#343)
+- The hunters' camp is a choice: no goal asks for it. With the camp in the hand, green ground is near deer, and yellow ground has only rabbits. A line says how many animals live near. [A] (#343)
+- A well stands only over ground water, and some dry places have it too. [P] Each start has a place near. [A] (#331)
+- Ground water is near beside a river and in low ground, and some hidden spots have it, also in a desert. Over deep water, a well needs more work, and its water comes slower. A well never runs out. [A]
+- With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]
 - Bread needs flour, water and fire. [P] (#342)
+- The first bread of Rome comes from an oven of clay, with one flour for six loaves. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
+- The homes get their wood first. From autumn on, nobody brings logs to an oven or a kiln while a home lacks wood for the winter. In the winter, a cold home also gets the logs that lie beside an oven. [A] (#342)
+- While the homes lack wood for the winter, all places for woodcutters get their people before the first digger of stone or clay and before the first potter. A site that waits for the stone or the clay, and a player who chooses more of this work, still get their digger. Nobody takes a job at an oven or a kiln that gets no log now. [A] (#342)
+- The bakery stays, as the later kitchen of stone. It burns wood too, and its thick walls make a log last twice as long. A people that has no clay yet keeps its old way to bread. [A] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
+- Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)
+- A potter makes pots from clay and fire. One pot in a store keeps three more units of fresh food, up to four times as much as without pots. A home with a pot is a little more comfortable. A pot never breaks. [A] (#342)
+- Only the material opens clay, pots and the oven, and no knowledge. Until the city has clay, these buildings are pale in the menu, and say where to look. Clay can also come by trade. [A] (#342)
 - Food never rots. A store takes only a little fresh food, and more with pots. [A] (#330, #342)
-- Different foods and a warm meal make people a little happier. No food is a duty. [A] (#330, #349)
+- Different foods and a warm meal make people a little happier. A home gets 4 points of mood for each kind of food after the first one, up to three kinds, for two days. No food is a duty. [A] (#330, #349)
 
 ## The forest
 
@@ -149,11 +197,34 @@ The rules exist, but no screen offers them yet. [A]
 - The stump stays for one year. Then a young tree grows there, when another tree is not farther than 40 m. It is a tree again after three years more. So a wood comes back from its edges, and never takes the open land of a city. A new house takes the young trees out of its yard. [A]
 - Nothing grows again under a building, a road or a field, or where the crown would go through a roof. [A]
 - The plan of a camp shows which ground is good. The game warns when the trees near a camp become few. There is no hard border around a camp, because people walk. [P] (#337)
+- Green ground has a forest that grows back as fast as one camp cuts it. Yellow ground has enough trees, but many are a long walk away. The trees that this camp would cut shine, and one line says for how many years the wood lasts. The message comes when about a year of wood is left. [A]
 - Without an axe, a person hits the tree with a stone. [A]
+
+## Materials in the ground
+
+- Some zones of the land are rich in a material, and a building that digs, such as a quarry, makes sense only there. The place is not fixed: the player chooses it inside of the zones. [P]
+- The materials last very long, but they run out. Then cities want the same places, and conflicts begin. [P]
+- A setting of a new game says how much there is: plenty, scarce or without an end. [P] Plenty is the first choice, and scarce is an eighth of it. [A]
+- Each land has a small, poor zone of stone a short walk from the start, and larger, richer ones farther away. A famous place of the real Earth is a zone too. [A]
+- A zone is rich in its heart and poor at its border. The richness changes only the speed, from about 80% to 145% of the usual one. The player reads the number before the building stands. [A]
+- The zones that the city knows shine softly while such a building is in the hand, green where they are rich. [A]
+- The ground shows its state: the large rocks go away one by one, and pale cuts and holes grow from the heart to the border. [A]
+- A calm message comes when a fifth of a zone is left, and another one at its end. Both name the next zone where a quarry fits, and a click goes there. When we know no such zone, they say to look for one, and never tell a hidden one. The panel says what is left and for about how many years. [A]
+- Nobody is stuck: a neighbor with stone sells it, and a quarry that people take down gives a part of its price back. [A]
+- A neighbor chooses its place with the same rules. It speaks before it feels a wrong: it asks to dig where we dig, or for a part of the stone when we came to its zone later and little is left. With fog, it knows only the quarries that somebody saw. A messenger who finds our quarry gone goes home in peace. Its character decides the words, how much trust it needs to ask, and how soon it asks again. [A]
 
 ## Economy and logistics
 
 - People, animals, carts and ships move goods from place to place. Nothing teleports. [P]
+- Each store has one hand cart, and the player pays nothing for it. The city takes it for a large and far job, and carries the rest by hand. [A]
+- A cart carries one good, about four loads of a strong person. It is slow on grass and faster on a road. It cannot go up a steep hill or through trees. It crosses a canal only on a road over it. The wooden bridge is too narrow for it, so there the people carry by hand. [A]
+- A cart that nobody pulls stays there with its goods, and somebody else brings them in. [A]
+- A stable has one donkey, and two oxen with a heavy cart. The city takes the best carrier for each load, and the player gives no order. [A] (#61)
+- The donkey carries three loads and goes where people go. The ox cart carries twelve, needs flat ground, and is best on a road. A cart for a road brings stone from 300 m away in less than half of the time of the hands. [A]
+- Somebody leads the animals and walks beside them. In the stable they eat straw, one bundle for each animal in a day. Carriers bring it. Without straw they eat grass, and in winter they get hungry and slow. They never die of it, and today they do not grow old. [A]
+- The animals come with the stable, as the sheep come with their fold. Trade and birth can come later (#350). [A]
+- When something stands before the stable, the animals stay outside with their cart, and they still work. The panel says it. [A]
+- Rome has all three. Egypt has the donkey and no cart, and the Maya will always carry by hand. A computer city builds a stable when it has 60 people. [A]
 - A remote camp needs supplies, such as food for a quarry. [P]
 - Farms and animals need water. Rain changes by region. [P]
 - Each land has its rain for each season. The first land of a new player has enough. Athens and Carthage are dry in summer, and Alexandria has nearly no rain. [A]
@@ -163,15 +234,23 @@ The rules exist, but no screen offers them yet. [A]
 - The first village of a dry land has a canal already, and a mayor digs one for each dry field. [A]
 - Nobody drinks from a canal, there is no flood, and there are no pumps yet. [A]
 - Hunger and cold can cost the player a city. [P]
-- People work in the stores as carriers. They fetch goods from the places that make them, first what a store lacks most. [P] A small village has one carrier, and free people carry too. [A] (#329)
+- People work in the stores as carriers. They fetch goods from the places that make them, first what a store lacks most. [P] The first carrier comes when the village has 15 people, and free helpers carry too. From 30 people on, up to one adult in eight works in the stores, and one in eight stays free. The player can give a store up to four. [A] (#329)
+- The woodcutters pile the logs of each tree in a stack beside the camp, for up to 30 logs. The carriers take them from there. A full stack stops the axes. When the city does not lack wood, they stop at 8 logs and help to carry. [A] (#329)
+- When a place is full for half a day although a store has room, a calm notice advises a nearer store or more carriers. [A] (#329)
 - Everything has a limit: homes, stores, the places that make goods, and what a person carries. Each store has a least and a most of each good, and the player can change both. [P] (#323) The city proposes numbers that work, so a player who never opens them has a good city. The winter wood of the homes always goes first. [A]
+- Below its least, people bring a good. Above its most, a place takes none, and a store gives the rest to another one. A least never holds goods back: homes, sites and workshops can always take from a store. Only another store cannot, and with coins the sale to families stops at the least too. A trade that the player accepted always finds room, also over the most. [A]
+- The goal of the city is the sum of its stores. The stores with the numbers of the city share what the player did not ask for elsewhere. Loose goods go first to the store with too little, and only a number of the player moves goods from store to store. When the player fixed all stores, only these numbers count. [A]
+- Each good in a store or a workshop is one bar with two marks. A click opens it, and the player moves the marks. One button gives the numbers back to the city, and one gives them to all stores. The numbers of a home and a site cannot change. [A]
 - Some stores are for special goods, and have more room for them. [P] (#347)
-- The player can ask a place to make a number of goods or to never stop, and can ask for a transport. [P] (#335)
+- The player can ask a place to make a number of goods or to never stop, and can ask for a transport. [P] (#335) A line of the list makes a number once, keeps a number there, or goes on as long as there is room. The first line that has its materials goes on. A place has at most six lines. A good has at most one line to make it and one to bring it. Only a place with several recipes has lines to make goods. Each place that takes goods, except a home, has lines to bring them. A line whose materials the city has also calls workers. With no line, the city makes what it lacks most. [A]
+- "Bring goods here" counts each unit that arrives, and ends at the number. Carriers do it before the sites, but after a hungry or a cold home. [A] (#335)
 - A city can have a second place to live, such as beside a far quarry, and goods travel between both. [P] It is a village of the same city, with one knowledge and one relation to others. [A] (#348)
 - The computer players must work well with the new economy. [P] They live with the same goods, stages and money. [A] (#351, #358)
+- The top bar has the food in days, wood, stone, all other materials, the tools and, once a city has them, the arms. The mouse opens the goods of a group, with what came and went in the last day. A click there keeps a good in the bar, three at most, and the save remembers them. [A] (#325)
+- A good that is short takes the place of the picture of its group, with a warning. Food that is ready to eat is short when it is gone in half a day and the city has a place that makes it, a building material when all sites need more than the city can give, and wood when the homes have too little for the winter. [A] (#325)
 - A number in the top bar counts everything that the city has, also what people carry. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
-- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays. [A]
-- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. These are automatic numbers. [A]
+- Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. A job from the player stays, except when something urgent is short. A locked one always stays. [A]
+- A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people carry. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. A clay pit stops at twice the clay of the largest building. These are automatic numbers. [A]
 - Each kind of work has one simple choice: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with. [A]
 - The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
 
@@ -190,8 +269,10 @@ The rules exist, but no screen offers them yet. [A]
 - Carriers never teach what gives nothing to a people, such as a market to people with no market. [A]
 - A better building replaces the old one. Buildings do not level up. [P]
 - **Replace tool:** select one or many buildings, then choose the new type. Workers demolish and build again on the same site. A building that does not fit is skipped, and the game says why. [P]
-- The rules of the knowledge exist, but one switch keeps them off until the player has a page for them. [A]
-- The first houses, the farm, the well, the mill, the bakery, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
+- The key K opens the page of the knowledge. It shows the four families, and for one piece what it gives, how to learn it and who knows it. The city knows from the first minute what it can learn. [A]
+- A click on a building that waits for knowledge opens this page at its piece. A click on a message about knowledge does the same. [A]
+- The first steps ask for a school when the city has five homes, two stores and enough wood for the first winter. They do not ask for it in the first spring. A step that only waits for stone does not hold the school back, and after the first winter the wood does not either. The school is a help and never a duty. [A]
+- The first houses, the farm, the well, the mill, the oven, the bakery, the clay pit, the potter, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough. [A]
@@ -202,15 +283,24 @@ The rules exist, but no screen offers them yet. [A]
 
 ## Money
 
-The person wants to explore this part. [P] The coins come with #353, #354 and #355, and reach the player only when #357 turns them on.
+The person wants to explore this part. [P] The coins come with #408, #353, #354 and #355, and reach the player only when #357 turns them on.
 
 - People are paid for work and pay for goods. A family shares its money. They can work at any hour. [P]
-- The player has a budget and taxes, and the taxes pay for the work. Taxes can make people less happy. [P]
+- All buildings belong to the city, and nobody owns a business. Its one chest pays the people who gather, carry and build, and the coins of each sale go back to it. Carriers do not pay for what they carry, for now. [P]
+- The player chooses the prices and the pay. [P] The page of the chest has five controls at most: the price of food, of firewood and of comforts, the pay of a day, and the tax. Prices and pay have three steps, 20% apart. The coins are small, so that each step is a whole number: a loaf costs 4 and a full day pays 40. [A] (#354)
+- The tax is optional and starts at none. [P] Its steps are none, 2%, 5% and 10% of the savings each evening. Comforts take its place, so coins stay off until comforts exist. [A] (#354, #357)
+- High prices and low pay cost joy and new families. [P] This works through the mood. The good mood from money has a limit. [A]
+- To carry goods to a site and to build there are two paid jobs. A building costs goods and coins, and each summary shows both. [P] The game says "about" before the click, and the true cost at the end. Before coins exist, it shows time, always for two people, so that two places are easy to compare. One site can go first, and only a hungry or cold home comes before it. An empty chest never stops a site: all earn less, daily work comes first, and each site keeps one builder. [A] (#408, #353)
+- A market is a store that sells, and there can also be stores for wood or for building goods. [P] Each store has one switch, "Sells to families", and needs one seller. The market always sells food, and only the market gives joy. Workshops do not sell, but the tavern will. The least of each good is for sites, tools and the winter, and only the rest is for sale. [A] (#353)
+- A purse pays as far as it goes, and the city gives the rest. Berries and greens cost 8. When a carrier brings goods to a home, the family pays at the door. Soldiers and messengers get the same pay. Clothes are free until #357. [A] (#353)
+- What lies in a home is private. [P]
+- A home with no store that sells near gets plain food and winter wood from the city for nothing, but no comforts. [A] (#353)
+- The city has 400 coins for each family. When a new family leaves fewer, the city makes the difference. It never makes coins for a building. [A]
 - A city must not work only because its buildings stand. The player manages it, calmly and step by step. [P]
-- The city begins with a common store. Coins come with the first market, and only together with taxes and something nice to buy. [A]
-- The person thought of pay for each log. We chose pay for time, so that slow people do not get poor. The screen says about what one unit costs. [A]
-- People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. An empty purse kills nobody. [A]
-- Nobody owns a business: all belong to the player. Carriers do not pay for what they carry, for now. [P]
+- The city begins with a common store. Pay begins when the first market has a seller and bread, and the sale one day later, with a small feast. The player gets coins only together with the page of the chest and the first comforts. [A]
+- The person thought of pay for each log. We chose pay by the day, so that slow people do not get poor. The screen says what one unit cost yesterday. Carriers get the same pay, shown apart. "First: gather, carry or build" pays a quarter more and brings people there. [A]
+- People choose between the store and the forest by distance, need and wealth. A family with no money can hunt, gather or cut its own wood. [P] Below that, the city gives bread and winter wood. Nobody starves or freezes because of coins. [A]
+- A person can have a dream, such as a warm cloak. A bar shows the savings for it, and the story of the life says when the person bought it. [A] (#357)
 - When a family splits, a part of its money goes with the person who leaves. [P] This happens at the wedding. [A]
 - Later there are places to eat outside of the home. [P] (#363)
 
@@ -227,8 +317,25 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Each reason of the relation has its own value. A memory loses half of its value in about 11 days. A fact, such as "your city is larger", lasts as long as it is true. [A]
 - The neighbor learns an answer only when its messenger is home again. With no answer in half a day, the messenger goes home, and that costs a little trust. [A]
 - The steps are complaint, warning, closed doors. A neighbor that fears the city, or earns from the trade, keeps to complaints. Fear does not make trust. [A]
-- Closed doors are the threat of today: no trade, no gifts and no help. No new family comes to a city whose neighbor keeps its doors closed, because travellers hear of it. We chose this and not a neighbor that takes our buildings down: the game stays calm. [A]
-- The player can open closed doors at any time, and waits for no messenger: first take the buildings off their land, then send presents. Presents pay for the cut trees at the price of the neighbor, and the last one opens the doors. When the land is free, the neighbor also offers peace on its own. [A]
+- Closed doors are the usual threat: no trade, no gifts and no help. No new family comes to a city when half of its neighbors or more keep their doors closed, because travellers hear of it. We chose this and not a neighbor that takes our buildings down: the game stays calm. [A]
+- The player can open closed doors at any time, and waits for no messenger: first take the buildings off their land, then send presents. Presents pay for the cut trees at the price of the neighbor, and the last one opens the doors. When the land is free, the neighbor also offers peace on its own. A deal about peace opens the doors too. [A]
+- A deal has two lists: what we give and what we get. Both cities can propose one. A messenger walks with it, and the answer comes home with the messenger. A neighbor that says no names its reason, and its price when it has one. [A]
+- Goods come one time, or in each season but winter for one year. Peace and the news of what a city sees last one year too. Peace binds both cities, whoever gives it, so it costs the same on both sides, and it opens the doors. Land is about one building on foreign land: its owner takes it away, or it can stay for ever. A lesson and a family walk there. At most two deals go on with one neighbor. [A]
+- A broken deal is a grievance, and the other side owes nothing any more. All cities hear of it and trust the breaker less. A broken peace closes the doors. Nobody is guilty when the carriers of the other city did not come, or when it has no home for the family. Who did all and only waits for the other side can let the deal go with no blame. [A]
+- A peace settles the old wrongs, but only a paid price keeps them settled. When somebody breaks the deal before that, or when nobody comes for the price, each wrong comes back as it was. A new wrong during the peace stays. [A]
+- A deal about peace sends the soldiers of a neighbor home and ends the war. The soldiers of both cities stop their attacks at once, also with no war. A smaller deal does not. [A]
+- A neighbor promises only what it can miss for all payments together, and its mayor builds only with what is over. So a small promise does not stop the city. Nobody promises one place, one lesson or one peace two times. [A]
+- With fog, an attack on a neighbor breaks the peace when somebody of that city saw it, or hears of it at home. [A]
+- Each part of a deal has its own last day. When one part cannot happen and it is nobody's fault, the player hears it, and the deal brings no trust. [A]
+- A deal begins when the messenger is home, and only if both cities still have what they said. Else nobody broke a word. [A]
+- A neighbor sends more people for a deal than for a trade, and the last day waits while the goods still come. In a deal for each season, up to 4 loads come each time, because a small city carries no more. [A]
+- A trade of each day in a deal ends when the deal breaks. It counts for the limit of three trades. A site that is not ready pays for nothing, because the next one costs nothing. [A]
+- The ultimatum of a neighbor is not a deal: its messenger threatens, and then its soldiers gather. The player ends that with a deal about peace, or gives at once what they came for. [A] (#186)
+- With fog, the page of the deals tells no secret: it does not say what lies in their stores, or what they will probably answer. The messenger brings it home. [A]
+- With fog, a neighbor that proposes a deal asks only for goods that somebody of it saw. When our messenger comes, it says what we have. It offers a lesson or a family only when it shares its view with us, because nobody sees from far what our people know and who has a free home. [A]
+- In a deal, news of what a city sees goes one way, once a day. The shared view of friends is more: each one sees all at once, and the neighbor offers it. Friends who share their view have no news to deal with. [A]
+- A neighbor proposes a deal at most once a year, in place of a visit. So the deals bring no more messengers. [A]
+- The computer cities also make deals with each other, and the player hears nothing of them. The player puts together one new deal for each neighbor, and the news name the city. [A]
 - Nobody pays for nothing. When the building goes away before the messenger is home, the messenger brings the payment back. With fog, a messenger on the way home knows only what its own city knows. When that city still believes in the building, it keeps the payment. [A]
 - A city with no people left has no opinion: its closed doors stop nobody. [A]
 - The first excuse helps, the second one is only words, and the third one is an insult. Good trade makes the neighbor patient, but each visit takes some patience away. [A]
@@ -244,9 +351,20 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
-- A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. The pennants of today go away. [A] (#360)
+- The mayor plans: it gives points to each wish, looks some days ahead, and saves its goods for the wish on top. Its homes stand in rows near the wells, and roads grow where people walk. [A]
+- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and the same way to forget. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and a trade teaches both. A neighbor with no stone in reach stays a village of huts until somebody trades stone with it. [A, from the wish of the person for fair rivals]
+- A game chooses the skill of its neighbor: easy, normal, hard or very hard. The skill says only how well it plans: how often it thinks, how far it looks ahead, how much it forgets and how much it builds at once. No skill gets goods for free, knows a secret or attacks more. Normal is the first choice. [A, from the wish of the person for a good intelligence]
+- The character also changes what a neighbor builds first. A proud one wants its temple early, an open one its market, a greedy one its stores and its quarry, and a careful one its fields. It is a surprise, and the player can choose the clearest trait behind "More". [A]
+- On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
+- A neighbor never starts where the land around it cannot feed a small town. A land with no such place has no neighbor. [A] (#287)
+- A mark on the ground under the pointer, and a band in the panel, show whose a thing is. No flag is as large as a house. A few banners hang where a real city had them, also in our own city. [P] The mark has the color of that city, and red is only for an enemy. A label at the pointer has its flag and its name. Only the store, the temple, the market and the training ground have a banner: a cloth of at most 1.2 m, under the roof. From far, one plate with the flag and the name stands over each city that we know. [A] (#360)
 - The screen counts only our city. A click on a thing of another city shows a panel with no orders. [A]
-- The neighbor wears blue and green, and each of its buildings has a blue pennant. [A]
+- The player chooses the number of the neighbors and their civilizations. [P] The computer leads up to five cities, as far as the land has room. [A] One neighbor stays the usual choice, because it is the calm start that we know best. [A]
+- Each neighbor starts on flat grass near fresh water, at least 160 m from every other city. Places with good soil, stone near them and few trees come first. A land with less room says how many cities fit, and takes no more. [A]
+- More neighbors do not mean more noise. The cities share the time of the player, so about two to four messengers come in a year, whatever the number of the neighbors. The one that waited the longest comes first. [A]
+- The neighbors also visit each other. They trade, help, complain and close their doors with the same rules, and the page of the relation shows it. Two carriers walk for such a trade, so their people have time for home. Only for hungry people more of them bring food. [A]
+- They also ask each other for stone, or for the right to dig. An angry neighbor refuses. [A]
+- Each neighbor has a flag with its own color, form and figure, on its few banners, on the map and on the panels. Its people wear that color. So a player who sees colors badly still knows whom it is. [A] The first neighbor is blue, as before. [A]
 - The borders are visible while the player holds a building, looks at the relation, or selects a foreign thing. They are faint from far. A building on foreign land is yellow, and the text beside the pointer says that they will complain. [A]
 - A messenger speaks in the panel of the selection, and each answer shows its likely result before the click. The time goes on. [A]
 - The key N opens the page of the relation: each part with its value, its meaning and its reasons, the traits that the player learned, and the open payments. [A]
@@ -256,7 +374,7 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - A game starts with a known map or with a map to explore, and with fog of war or with absolute vision. [P]
 - The computer players must not know where things are when the fog hides them. [P]
 - Unknown land is empty paper under a soft mist, as a map that nobody drew yet. Remembered land is pale and has no people and no animals. The edge is soft. A stranger goes away softly, and nobody can select the stranger from that moment. [A]
-- The trees and the paths also stay as they were at the last look. [A]
+- The trees, the paths and the zones of materials also stay as they were at the last look. [A]
 - Before we meet the neighbor, the screen does not tell their name. "See their city" goes to the houses that we know, and the page says when we last saw them. Nobody tells us that a city is empty before we see it. [A]
 - A place is unknown, remembered or seen. A city remembers the land and the buildings as they were. It sees people, animals and goods only while somebody looks. [A]
 - A known map shows the land, but not the buildings of others. [A]
@@ -283,7 +401,7 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Candidates: Egypt, Greece, Carthage, Kush, Aksum, Persia, China, Maurya India, the Celts, the Maya. [A] Mali, the Aztecs and the Mongols. [P]
 - Each civilization shows its best time. In a free game, peoples who never met can be neighbors. A campaign follows history. [A, approved by the person]
 - What joins them is the way of life: people, animals, water and wind move everything, and hands do the work and the fight. [A, approved by the person]
-- Clothes, hair and hats show the people from far: white linen and black wigs in Egypt, folds and patterned borders in Greece, long robes and caps in Carthage. A neighbor of any people still wears blue and green. [A]
+- Clothes, hair and hats show the people from far: white linen and black wigs in Egypt, folds and patterned borders in Greece, long robes and caps in Carthage. A neighbor of any people still wears the color of its flag. [A]
 - **No guns and no cannons.** Early gunpowder can be the mark of a civilization that knew it, such as fire arrows or a bomb from a catapult. It is about as strong as a bow, a crossbow or a catapult. China has fireworks. [P]
 - A later time is not an advantage by itself. Knowledge such as the stirrup costs work, and others can learn it. [A, approved by the person]
 - No medieval Europe with knights and castles for now. It would take away the ancient mood. [A, approved by the person]
@@ -293,7 +411,8 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 ## Maps
 
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
-- The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice when the computer is fast enough. [A] (#307)
+- The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
+- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
 - Real maps use ETOPO 2022 for height and RESOLVE Ecoregions 2017 for biomes. Show the credit for both in the game and in the README. [P]
 - Campaigns by region on large maps: North America, South America, Europe, the Mediterranean with North Africa, Africa, and regions of Asia. Place the important cities of the time. [P]
@@ -309,11 +428,16 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - A page sets up the game before it starts: the map, the number of players and the civilizations. [P]
 - The choices about what the player sees belong there too. **A known map with fog of war is the choice at the start.** [P]
 - The page shows only what works today. A new choice comes with its part of the game. The two choices of the view are behind "More". [A]
-- With fog or with a map to explore, the page does not show where the neighbor starts. With a map to explore, it shows only the land around the first huts. [A]
-- The page remembers only a choice that is not the first option. So a player who never chose follows a better first option. [A]
+- With fog or with a map to explore, only the cities that we met have a flag in the bar and a page. Before we meet anybody, there is one gray flag with no name, so nothing tells how many there are. [A]
+- A small person on a flag says that a messenger of this city waits. The key N opens the page of that city first. [A]
+- With fog or with a map to explore, the page does not show where the neighbors start. With a map to explore, it shows only the land around the first huts. [A]
+- The page remembers only a choice that is not the usual option. So a player who never chose follows a better usual option. [A]
 - One click starts a good game, and the page remembers the choices of the last one. It does not remember the number of a new land, so each new game is another land. [A]
 - A curtain leads from the menu into a city. It enters from left to right, shows progress and a tip, and leaves in the same direction. [P] (#328)
-- The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. Only the game moves this camera. [A] (#334, #302)
+- The same curtain comes for each change of the city: a saved game, the start menu, another language, the speed test and a game with friends. When the program starts, it is already closed. [A]
+- The time of the city begins when the curtain opens. A shared city does not wait, because the other players would wait too. [A]
+- The curtain never waits for the player to read. [A]
+- The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. People still walk and work there in the picture. Only the game moves this camera. After "Continue", it flies to the place that the player left, and the player can take it at once. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
 - Friends who play together begin a new city on the same page. [A]
 
@@ -325,12 +449,14 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Agents make the models with code. The person reviews the result and asks for changes. [P]
 - People, and animals of one kind, share a skeleton and its animations. A free (CC0) animation library is the start. [P]
 - Farms follow the shape of the land. [P]
+- No floor goes over the edge of its building, and no ground is a flat plate without texture. A thing that is not necessary there goes away. [P] So an open yard is trodden earth that is one with the land, or lies on a base of stones on a slope. A yard inside the walls of a house keeps its own floor, with a texture. [A] (#479)
 - Interiors are visible, with the people and the work inside. [P]
 - The camera goes from the eyes of a citizen to the full map. Detail drops smoothly with distance, and nothing jumps in or out. [P]
 - Nothing flickers. Two faces never lie in the same plane. [P]
 - Everything makes physical sense. Nothing floats, sinks or goes through another thing. [P]
 - Agents check the game in motion, with many pictures in a row, and not only in single pictures. [P]
 - Costs and products are signs with numbers. Each building in the menu has a sign for its purpose. [P] Reasons and consequences stay words. [A] (#318)
+- A missing good shows what the city has of it, such as "2 of 8", with a warning sign. A site shows what lies there, and on its own line what the city lacks. A workshop shows what it needs, makes and keeps, each with its limit. [A] (#318)
 - The commands of a selected person or building look like a part of their panel. [P] (#333)
 - Things in a room have a use. They never only fill the room. [P] (#315)
 - Each light comes from a lamp or a fire that the player can see. Fires light their room. [P] (#359)
@@ -338,7 +464,15 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Far trees are simple shapes and not flat pictures, because pixels cost more than triangles on the computer of the person. [A]
 - The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
 - People cross deep water on a bridge, also with loads. The person wants a first bridge to be a moment to remember. [P]
-- The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. [A]
+- The river has low places where people cross on foot, and there they get wet. [P] (#247)
+- Perhaps people swim over deep water, but never with a load. The person said "perhaps" ("quizás"), and an agent chose to do it. [P] (#247)
+- A tool or a weapon goes on the back of a swimmer. Nobody swims with a shield or a cart, and a child younger than 8 does not swim. [A]
+- A swim is four times slower than a walk on grass. A person swims for a work or a need when the way around is about 100 m longer or more, and only up to 24 m of water. In winter the way around must be much longer. [A]
+- Nobody drowns. A person who has nothing to do in the water goes to the bank. [A]
+- Nobody fights in deep water, but the water protects nobody. A soldier swims on to the bank before a fight. An order needs a way on foot, because the food and the bed are on the other side. If there is none, the game says so, and nobody goes. Where a ford is far, a soldier with no shield swims as a short cut. A patrol takes the ford, because it goes for ever. From the bank, stones and long arms meet a swimmer, and other soldiers wait at the edge. [A]
+- After a ford the legs are wet, and after a swim the whole body. It dries in some hours, slower in winter and five times faster at the fire of the home. In winter wet clothes take warmth, but alone they never kill. [A]
+- The work needs a way on foot, because goods must come back. A place that only a swimmer reaches gives a warning before the player builds there. [A]
+- The player drags a bridge from bank to bank. It has a price for its length, and a wooden one crosses up to 20 m of water. Four builders need about 80 seconds for 12 m and about 160 for 24 m, because they carry each log and board to its place. Only grown people build it, because a log is as long as three children. A child can bring boards. [A]
 - The builders push the logs out, lay the boards and hit the piles into the river, and they always stand on the floor that they made. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]
 - Nobody can take a bridge down while people or goods on the other bank have no other way back. When nobody needs that bank, the player can. [A]
@@ -352,7 +486,9 @@ The person wants to explore this part. [P] The coins come with #353, #354 and #3
 - Agents compose the music as code and render it with software. Each civilization has its own style and instruments. [P]
 - The world, the buildings and the units have sound. Horns or trumpets of the civilization announce events. [P]
 - The pieces come in a changing order, never the same one two times in a row, with some minutes of silence between them. [P] (#310)
-- The music goes down under an announcement and comes back. [P] (#310) An announcement in the tempo of the music is a wish for later. [P] (#365)
+- All pieces play once before one comes again. The silence is 10 to 20 seconds, and two to three minutes after each second piece. The evening piece prefers the evening, and the morning piece the morning. [A]
+- The theme opens the start menu. A load or a new city of the same people does not begin the music again. A silence ends when the player goes to the start menu or turns the music on. [A]
+- The music goes down under an announcement and comes back. [P] (#310) Under a fanfare it is almost silent, and under a horn about half as loud. A softer call lowers it less. [A] An announcement in the tempo of the music is a wish for later. [P] (#365)
 - The pieces should be longer, and there should be more of them. [P] (#364)
 
 ## Multiplayer
@@ -373,7 +509,7 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 
 - The player can save, export and import each game. [P]
 - Before version 1, a new version of the game does not need to open older saves. Nobody plays yet. [P] It still says so in plain words and never breaks. [A]
-- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has a neighbor. [A]
+- A city from before the neighbor stays without one. The player built it with no borders in mind, and a new neighbor could stand on its fields. A new game has one, or as many as the player chooses, when the land has good places for them. [A]
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
@@ -388,14 +524,24 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - The benchmark is a fixed automatic camera trip inside the game. It also works as a trailer. It measures the frames per second (FPS). [P] It goes through a town with a grown neighbor, as in a long game. [A]
 - Target: 30 FPS on the person's laptop (Intel Arc integrated graphics). 15 FPS is the minimum in the heaviest scene. [P]
 - The benchmark is never a merge requirement, because work can run on a cloud machine. [P]
-- The `optimize-game` skill uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
+- The guide `docs/speed.md` uses the benchmark on a real computer to improve speed. It changes no feature and no rule of play. [P]
 - The speed test is on the page of the picture settings, because there the player wants to know if the game runs well. [P]
-- The game opens in full screen. [P] (#312)
+- The game opens in full screen. [P] F11 or Alt+Enter changes to a window and back, everywhere, and the game keeps the choice. The player cannot change these two keys. [A] (#312)
 - A panel opens at once. Its pictures can come later, with a gray sign in their place. [P] (#301)
 - The page has few settings in plain words: one quality, full screen or window, and a limit of pictures in a second. The high quality is the full picture and the default. When a computer stays under 27 FPS, the game takes the next lower one until it closes, and says so. After two such starts in a row, the lower one stays. A choice of the player always wins. [A]
 - The player can start the speed test during a game. The city is saved first, and it comes back at the same moment. [A]
 - A result under 30 FPS offers the next lower quality. [A]
 - CI checks limits that do not depend on the graphics card, such as the triangles and draw calls of a scene. [A]
+
+### Pets
+
+- Families have pets. The Romans have dogs, the Egyptians have cats, and other peoples get their own. The work for it stays reasonable. [P] (#253)
+- A pet is only a picture. It costs nothing, eats nothing and never dies in front of the player. No save has it, and two computers show the same one. [A]
+- About one home in three has a pet, and half in Egypt. The first family always has one, so the player sees it in the first minutes. It belongs to the family and not to the house, so it moves with them, and it stays the same after a wedding or a death. Two families in one house can have two. [A]
+- A dog goes with one of its family to the work, waits there, greets who comes home, barks at a stranger and sleeps at the fire. A cat goes alone, lies on a wall in the sun, washes itself and hunts at dusk. [A]
+- A pet goes around the people. The people do not know it, so it gives way and they do not. [A]
+- A click says the name of the pet and its family. In direct control, the player can stroke it. No order goes to a pet. [A]
+- Horses are no pets of a house. They wait for a stable, and the turkeys of the Maya and the Aztecs wait for these peoples. [A]
 
 ## The life of the city
 
@@ -421,9 +567,9 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - After two crashes in a row, the launcher opens the version before. [A]
 - The button for a check on request does not exist yet.
 - The game does not start with Windows. [A, approved by the person]
-- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] (#311)
-- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old coin with a temple. [A] (#320)
-- The web page says what the game is, and it is a showcase of the large features. Each change that is worth an announcement, or that changes something on the page, updates it. Small changes stay out. [P]
+- The installer in the terminal shows moving drawings of the ancient world, a loading bar, and what it does now. [P] The bar never invents progress. [A] All drawings move on one slow common beat of 200 ms, because other movement makes a person dizzy. [P] (#311)
+- The game has one mark in a classical style, also in the Windows search and on the web page. [P] It is an old gold coin with a temple and a wreath on terracotta. Below 64 pixels it is a simpler drawing with three columns. [A] (#320)
+- The web page says what the game is, and it is a showcase of the features that make this game special, new or curious, or that make somebody want to play. Each has a film from the real game, made by one command. A change that makes something on the page false repairs it. From time to time, an important new feature gets a place. Small changes stay out. [P]
 - Windows can show a blue SmartScreen warning. The person accepts it. The README explains it. [P]
 
 ## Order of work

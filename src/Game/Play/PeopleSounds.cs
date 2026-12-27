@@ -5,6 +5,7 @@ using Terra.Game.People;
 using Terra.Play.Hearing;
 using Terra.Play.Time;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -46,7 +47,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var length = Swing.Cycle(motion);
-        foreach (var cue in length > 0 ? WorkSounds.Strokes(DigWork.Seen(world, doing.Act), Motions.HasStone(world, person)) : [])
+        foreach (var cue in length > 0 ? motion == Move.Shovel ? WorkSounds.InEarth : motion == Move.Gather && doing.Act.Deed != Deed.Gather ? [] : WorkSounds.Strokes(DigWork.Seen(world, doing.Act), Motions.HasStone(world, person)) : [])
         {
             if (cue.Beat.Falls(before / length, now / length, length, clock.Speed) && heard.Strokes.Next(clock.Speed))
             {
@@ -68,7 +69,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
             return;
         }
         var at = new Position((int)(place.X * 1000), (int)(place.Z * 1000));
-        var ground = Footings.Of(clock.Shown, at, land.Winter(), land.DepthAt(place.X, place.Z));
+        var ground = Footings.Of(clock.Shown, at, land.Winter(), land.WadeAt(place.X, place.Z));
         Sounds.PlayAt(WorkSounds.Of(ground), place, ground == Footing.Water ? SoftWater : 0);
     }
 
@@ -93,7 +94,7 @@ internal sealed class PeopleSounds(GameClock clock, LandView land)
     private void Follow(Entity building, IReadOnlyList<Cue> cues, Vector3 place)
     {
         var world = clock.Shown;
-        if (!world.TryGet<Building>(building, out var shop) || shop.Kind.Recipe is not { } recipe)
+        if (AskRules.Now(world, building) is not { } recipe)
         {
             return;
         }

@@ -135,7 +135,7 @@ wait 1.2
 
 # Into the own home, and out of it backwards. There the camera stands high over the walls, and comes down again.
 key Space
-view Store 24 0 65
+view Store 45 0 65
 until person 60
 key Space
 wait 1

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Camera;
 using Terra.Game.Play;
 using Terra.Game.Saves;
@@ -70,18 +71,19 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
 
     public override void _Input(InputEvent @event)
     {
-        if (_isAlone || _isMovie || _isLeaving || !IsEnd(@event))
+        if (Passage.IsBusy || _isAlone || _isMovie || _isLeaving || !IsEnd(@event))
         {
             return;
         }
         GetViewport().SetInputAsHandled();
         _isLeaving = true;
-        Session.Go(GetTree(), Session.TakeWaiting());
+        _ = Passage.Go(GetTree(), Session.TakeWaiting);
     }
 
     /// <summary>The player wants to go on: Esc, Enter, Space or a click.</summary>
     public static bool IsEnd(InputEvent @event) => @event switch
     {
+        InputEventKey key when Keyboard.IsScreen(key) => false,
         InputEventKey { Pressed: true, Echo: false } key => Trip.IsEndedBy(key.Keycode.ToString(), key.AltPressed || key.CtrlPressed || key.MetaPressed),
         InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } => true,
         _ => false,
@@ -90,6 +92,12 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     public override void _Process(double delta)
     {
         var now = Time.GetTicksUsec();
+        if (Passage.IsBusy)
+        {
+            // The curtain still covers the first pictures, so the wait before the trip begins later.
+            _last = now;
+            return;
+        }
         var length = (now - _last) / 1e6;
         _last = now;
         var isFirst = _at < 0;
@@ -140,7 +148,7 @@ internal sealed partial class TripRun(StrategyCamera camera, GameView game, Vect
     private void Show(double at)
     {
         var pose = Trip.At(at);
-        camera.Show(View(at));
+        camera.Lead(View(at));
         WorldClock.Shown = new((float)(pose.Hour % 24 / 24), (float)pose.Year, pose.Hour / 24 / 2);
 
         // From the street, the houses are whole. From above, the near ones open as in the game.

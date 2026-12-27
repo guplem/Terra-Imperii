@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 753,
   "city": { "name": "Campus Martius", "at": [12.474, 41.898] },
-  "quarry": { "name": "Tibur, the travertine of Rome", "at": [12.71, 41.95] },
+  "famous": [{ "name": "Tibur, the travertine of Rome", "material": "stone", "at": [12.71, 41.95] }],
   "lens": { "at": [12.485, 41.892], "radius": 400, "magnify": 10 },
   "stretch": [
     [0, 0.6],

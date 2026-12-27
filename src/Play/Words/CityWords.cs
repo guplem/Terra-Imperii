@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
+using Terra.Play.Stories;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -22,7 +23,20 @@ namespace Terra.Play.Words;
 /// <param name="At">The place for the camera, or null for the place of the target.</param>
 /// <param name="Key">The same key means the same problem, also when the numbers in the text change.</param>
 public sealed record Notice(
-    string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "");
+    string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "")
+{
+    /// <summary>At most five words for the line on the screen. The text is in its tip.</summary>
+    public string Line { get; init; } = "";
+
+    /// <summary>It happened, and it needs nothing from the player.</summary>
+    public bool IsNews { get; init; }
+
+    /// <summary>The number of the neighbor that it is about, or null.</summary>
+    public int? City { get; init; }
+
+    /// <summary>How many people or things it speaks of.</summary>
+    public int Count { get; init; } = 1;
+}
 
 /// <summary>
 /// The notices of the screen. A remark waits a moment, because many of them solve themselves: a new workplace gets its
@@ -72,28 +86,47 @@ public static class CityWords
     public static string Days(Texts texts, int hundredths) =>
         hundredths >= 1_000 ? $"{hundredths / 100}" : $"{hundredths / 100}{texts["decimal"]}{hundredths / 10 % 10}";
 
+    /// <summary>
+    /// How long something lasts, for one look: "7 days", and "14 hours" when it is less than a day. It never says more
+    /// than there is. The tip has the exact number.
+    /// </summary>
+    public static string WholeDays(Texts texts, int hundredths) =>
+        hundredths >= 200 ? texts["top.days", hundredths / 100]
+        : hundredths >= 100 ? texts["top.day"]
+        : hundredths * 24 / 100 == 1 ? texts["top.hour"]
+        : texts["top.hours", hundredths * 24 / 100];
+
     /// <summary>What the player should know, the most important first. It is never more than three lines.</summary>
     public static IReadOnlyList<Notice> Notices(World world, Texts texts) => [.. AllNotices(world, texts).Take(MostNotices)];
 
     /// <summary>Everything, the most serious first. Of two equal ones, a problem comes before the news.</summary>
-    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts) =>
-    [
-        .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts)).Concat(RuleNotices.News(world, texts))
-            .DistinctBy(notice => notice.Text).OrderByDescending(notice => notice.Severity),
-    ];
+    public static IReadOnlyList<Notice> AllNotices(World world, Texts texts)
+    {
+        Notice[] news = [.. RuleNotices.News(world, texts)];
+        return Order(
+        [
+            .. RuleNotices.Problems(world, texts).Concat(Visitors(world, texts)).Concat(Remarks(world, texts))
+                .Concat(news).Concat(StoryNews.Of(world, texts, news))
+                .DistinctBy(notice => notice.Text),
+        ]);
+    }
+
+    /// <summary>The most serious first. A messenger waits for an answer, so only a danger comes before that.</summary>
+    public static IReadOnlyList<Notice> Order(IReadOnlyList<Notice> notices) =>
+        [.. notices.OrderByDescending(notice => notice.Severity == Severity.Danger ? 3 : notice.Key == "notice.MessengerWaits" ? 2 : notice.Severity == Severity.Warning ? 1 : 0)];
 
     // The rules look for a messenger only from time to time. So the calm word before that comes from here, and the first
     // seconds at the store too.
     private static IEnumerable<Notice> Visitors(World world, Texts texts)
     {
         var coming = MessengerWords.Coming(world)
-            .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes"));
+            .Select(person => new Notice(texts["notice.messenger-comes", NeighborNews.CityOf(world, texts, person)], person, Key: "notice.messenger-comes") { IsNews = true });
         if (GrowthWords.Speaker(world) is { } speaker)
         {
-            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller"));
+            coming = coming.Append(new(texts["notice.traveller", MessengerWords.Quote(GrowthWords.Says(world, texts, speaker))], speaker, Key: "notice.traveller") { Line = texts["short.traveller"] });
         }
         return MessengerWords.Waiting(world) is { } waiting && RuleNotices.Find(world, NoticeKind.MessengerWaits) is null
-            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits"))
+            ? coming.Append(new(texts["notice.messenger-waits", world.CityName(waiting)], waiting, Key: "notice.MessengerWaits") { Line = texts["short.MessengerWaits", 1] })
             : coming;
     }
 
@@ -113,27 +146,30 @@ public static class CityWords
             var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
             foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
-                var help = Maker(good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Type == maker) ? maker : (BuildingType?)null;
+                var help = Maker(world, good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker)) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
-                var isStuck = type == BuildingType.WoodCamp && good == Good.Wood && help is null
-                    && !world.Ours<Building>().Any(item => item.Component.Type == BuildingType.WoodCamp && Storage.IsReady(world, item.Entity));
+                var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
+                    && !world.Ours<Building>().Any(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity));
                 notices.Add(new(
-                    texts[isStuck ? "notice.needs.Tree" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help));
+                    texts[isStuck ? "notice.needs.Tree" : good == Good.Straw ? "notice.needs.Straw" : help is null ? "notice.site-waits" : $"notice.needs.{help}", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]], entity.Id, help)
+                {
+                    Line = texts["short.site-waits", BuildingWords.Name(world, texts, building), texts[$"good.{good}"]],
+                });
             }
         }
         foreach (var (entity, building) in world.Ours<Building>())
         {
             if (EffortWords.LacksPeople(world, entity))
             {
-                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id));
+                notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id) { Line = texts["short.no-workers", BuildingWords.Name(world, texts, building)] });
             }
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
-                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Room(world, entity, good) <= 0 && NeedsRoom(world, good)).Take(1))
+                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
-                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id));
+                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id) { Line = texts["short.store-full", texts[$"good.{good}"]] });
                 }
             }
         }
@@ -142,13 +178,14 @@ public static class CityWords
 
     private static bool NeedsRoom(World world, Good good) =>
         !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
-        && (Maker(good) is not { } maker || EffortWords.Enough(world, maker) is null);
+        && (Maker(world, good) is not { } maker || EffortWords.Enough(world, maker) is null);
 
     // Where the material for a site comes from.
-    private static BuildingType? Maker(Good good) => good switch
+    private static BuildingType? Maker(World world, Good good) => good switch
     {
-        Good.Stone => BuildingType.Quarry,
-        Good.Wood => BuildingType.WoodCamp,
+        Good.Stone => Culture.PeopleOf(world).First(Role.Stone),
+        Good.Clay => Culture.PeopleOf(world).First(Role.Clay),
+        Good.Wood => Culture.PeopleOf(world).First(Role.Wood),
         _ => null,
     };
 

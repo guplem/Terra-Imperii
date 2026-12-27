@@ -164,7 +164,7 @@ public sealed class AchievementTests
         Work(world, BuildingType.Mill);
         Work(world, BuildingType.Bakery);
         Assert.Equal(new Progress(2, 3), Of(world, Achievement.OwnBread));
-        Assert.Equal(new Progress(2, 8), Of(world, Achievement.AllCrafts));
+        Assert.Equal(new Progress(2, 12), Of(world, Achievement.AllCrafts));
         foreach (var (entity, _) in world.All<Building>())
         {
             world.Set(entity, new Site(0));
@@ -277,16 +277,17 @@ public sealed class AchievementTests
     {
         var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
-        foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Well, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
+        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
         {
             OrderSystem.Give(world, Near(world, start, type));
             world.Tick();
         }
-        for (var i = 0; i < 2 * Day && !Earned.Has(world, Achievement.OwnBread); i++)
+        Achievement[] first = [Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread];
+        for (var i = 0; i < 2 * Day && !first.All(achievement => Earned.Has(world, achievement)); i++)
         {
             world.Tick();
         }
-        Assert.All((Achievement[])[Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread], achievement => Assert.True(Earned.Has(world, achievement), $"{achievement}"));
+        Assert.All(first, achievement => Assert.True(Earned.Has(world, achievement), $"{achievement}"));
     }
 
     // The nearest place in growing squares around the middle of the village.

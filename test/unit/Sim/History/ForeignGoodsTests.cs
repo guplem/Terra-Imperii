@@ -61,6 +61,6 @@ public sealed class ForeignGoodsTests
         town.Person(20, 26);
         town.Order(new Demolish(hut.Id));
         town.Until(() => !town.World.Has<Building>(hut), 6_000);
-        Assert.Equal((4, 4), (GoodsLog.Of(town.World).Made[Good.Wood], Ours(town, Good.Wood)));
+        Assert.Equal((3, 3), (GoodsLog.Of(town.World).Made[Good.Wood], Ours(town, Good.Wood)));
     }
 }

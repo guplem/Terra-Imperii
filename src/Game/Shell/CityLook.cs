@@ -1,6 +1,7 @@
 using Terra.Game.Audio;
 using Terra.Game.Interface;
 using Terra.Play.Civilizations;
+using Terra.Play.Hearing;
 using Terra.Sim.Civilizations;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -18,10 +19,10 @@ internal static class CityLook
     public static CivilizationKind Kind { get; private set; } = CivilizationKinds.Filled(Civilization.Rome);
 
     /// <summary>The horn of the city tells good news.</summary>
-    public static Sound GoodNews => new($"{Kind.Horn}-good-news");
+    public static Sound GoodNews => new($"{Kind.Horn}-good-news", Dip: MusicDip.Horn);
 
     /// <summary>The horn of the city tells danger.</summary>
-    public static Sound Warning => new($"{Kind.Horn}-warning");
+    public static Sound Warning => new($"{Kind.Horn}-warning", Dip: MusicDip.Horn);
 
     /// <summary>Call it before the first panel, because a panel keeps its words and its colors.</summary>
     public static void Begin(SimWorld world)

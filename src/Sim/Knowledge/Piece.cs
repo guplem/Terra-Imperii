@@ -89,4 +89,10 @@ public enum Gain : byte
     /// <summary>The age from which people can die of old age.</summary>
     LongLife,
     Lessons,
+
+    /// <summary>The days of work until a hoe or a sickle breaks.</summary>
+    FieldToolLife,
+
+    /// <summary>The same for an axe, a pick and a spade.</summary>
+    ToolLife,
 }

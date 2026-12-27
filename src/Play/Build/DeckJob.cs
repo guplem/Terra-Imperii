@@ -55,6 +55,9 @@ public sealed class DeckJob
     /// <summary>It brings a whole load from the bank.</summary>
     public bool IsHaul { get; internal set; }
 
+    /// <summary>A whole load, a log or a pile.</summary>
+    public bool IsHeavy => IsHaul || Items[0].Part is DeckPart.Piles or DeckPart.Beams or DeckPart.Cap;
+
     /// <summary>The moment at which the load of this job is out of the wood on the bank.</summary>
     public float IsOutAt { get; internal set; }
 

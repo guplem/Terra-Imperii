@@ -10,6 +10,7 @@ import numpy as np
 
 FIXED, SKIN, HAIR, CLOTH, TRIM = range(5)
 EYE = 0.25  # as FIXED, but the game closes it for a moment when a person blinks
+IRIS = 0.40  # as EYE, and the game moves it to the side where the person looks
 WHITE = (1.0, 1.0, 1.0)
 
 
@@ -39,7 +40,7 @@ class Skin:
 
     def __init__(self, level):
         self.level = level
-        self.points, self.weights, self.normals = [], [], []
+        self.points, self.weights, self.normals, self.tones = [], [], [], []
         self.faces = []  # (indexes, slot, color, option)
         self.option = 0
 
@@ -59,10 +60,11 @@ class Skin:
         """Keeps the rows that this detail needs. The last value of a row is the last level that uses it."""
         return [row[:-1] for row in rows if row[-1] >= self.level]
 
-    def loft(self, rings, weigh, slot, color=WHITE, closed=True, start=False, end=False, crease=(), flat=False, flip=False, loop=False, ribs=False):
-        """Skin over rings of points. `weigh(point, row)` gives the bones. `color` can be a function of (row, side).
+    def loft(self, rings, weigh, slot, color=WHITE, closed=True, start=False, end=False, crease=(), flat=False, flip=False, loop=False, ribs=False, tones=None):
+        """Skin over rings of points. `weigh(point, row)` gives the bones. `color` and `slot` can be functions of (row, side).
 
         `loop` joins the last ring to the first one. With `ribs`, the light is smooth only from ring to ring.
+        `tones` darkens single points, for the bottom of a fold. Then a narrow face turns the light as much as a broad one.
         """
         rings = [[np.asarray(p, float) for p in ring] for ring in rings]
         count = len(rings[0])
@@ -75,6 +77,8 @@ class Skin:
                 corners = [(r, s), (r, e), (above, e), (above, s)]
                 quads[r, s] = corners[::-1] if flip else corners
         normals = {key: self._normal([rings[r][s] for r, s in quad]) for key, quad in quads.items()}
+        if tones:
+            normals = {key: normal / max(np.linalg.norm(normal), 1e-12) for key, normal in normals.items()}
         known = {}
 
         def vertex(r, s, face):
@@ -87,17 +91,17 @@ class Skin:
                         near = (near_r, near_s % count if closed else near_s)
                         if near in normals and (band < 0 or near_r == band) and (not flat or near == face):
                             total += normals[near]
-                known[key] = self._add(rings[r][s], weigh(rings[r][s], r), total)
+                known[key] = self._add(rings[r][s], weigh(rings[r][s], r), total, tones[r][s] if tones else 1.0)
             return known[key]
 
         for face, quad in quads.items():
             shade = color(*face) if callable(color) else color
-            self._face([vertex(r, s, face) for r, s in quad], slot, shade)
+            self._face([vertex(r, s, face) for r, s in quad], slot(*face) if callable(slot) else slot, shade)
         for wanted, r, turned in ((start, 0, True), (end, len(rings) - 1, False)):
             if wanted:
                 ring = rings[r][::-1] if turned != flip else rings[r]
                 shade = color(min(r, len(rings) - 2), 0) if callable(color) else color
-                self.patch(ring, lambda p, r=r: weigh(p, r), slot, shade)
+                self.patch(ring, lambda p, r=r: weigh(p, r), slot(min(r, len(rings) - 2), 0) if callable(slot) else slot, shade)
 
     def patch(self, points, weigh, slot, color=WHITE):
         """One flat face with its own corners."""
@@ -138,12 +142,13 @@ class Skin:
             total += np.cross(a, b)
         return total
 
-    def _add(self, point, weights, normal):
+    def _add(self, point, weights, normal, tone=1.0):
         weights = {bone: w for bone, w in weights.items() if w > 0.004}
         best = sorted(weights.items(), key=lambda item: -item[1])[: 4 - min(self.level, 2)]
         total = sum(w for _, w in best)
         size = np.linalg.norm(normal)
         self.points.append(point)
+        self.tones.append(tone)
         self.weights.append({bone: w / total for bone, w in best})
         self.normals.append(normal / size if size > 1e-12 else np.array((0, 0, 1.0)))
         return len(self.points) - 1

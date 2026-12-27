@@ -9,5 +9,10 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <NuGetAudit>true</NuGetAudit>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- In each build. .NET does this alone only for `Release`, but Godot exports the game as `ExportRelease`. Without
+         this line, the rules in the installed game are about three times slower, and the tests about five times.
+         A debugger that must show each variable needs a build with the options `no-incremental` and `p:Optimize=false`. The way
+         back needs `no-incremental` too, because .NET does not compile again when only this value changes. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 </Project>

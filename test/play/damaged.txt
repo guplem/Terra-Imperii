@@ -18,6 +18,8 @@ expect menu
 expect saves:2
 expect skipped
 click menu.continue
-reload
+until played 20
 expect menu:0
 expect same
+# Godot can crash when it closes in the first moment of a city.
+wait 2

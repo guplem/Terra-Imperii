@@ -1,0 +1,57 @@
+# options: --neighbor=egypt,rome,egypt --size=1280x720 --quality=low
+# Three neighbors: each one has a flag in the bar and a page, and the page changes between them.
+wait 1
+key N
+expect whose:1
+click part:Tab3
+expect whose:3
+key N
+expect relation:0
+
+# The page remembers the last neighbor. A click on its flag closes it, and another flag opens its own page.
+key N
+expect whose:3
+click part:Neighbors2
+expect whose:2
+click part:Neighbors2
+expect relation:0
+
+# Each neighbor has its own new deal.
+click part:Neighbors2
+click part:DealsButton
+wait 1
+click part:GivePeace
+until can-send 60
+click part:DealBack
+click part:Tab3
+click part:DealsButton
+wait 1
+expect can-send:0
+key Esc
+key Esc
+expect relation:0
+
+# A present goes to the city of the page.
+click part:Neighbors3
+expect whose:3
+until gift 60
+click part:GiftBread
+speed 30
+until trust:1 400
+
+# Below the pointer and in the panel, the player reads whose a house is. Our own store has no such sign.
+speed 1
+key Esc
+view their-house 40 30 40
+move their-house
+wait 0.5
+expect part:Owner
+click their-house
+expect part:OwnerBand
+key Esc
+view Store 40 30 40
+move Store
+wait 0.5
+expect part:Owner:0
+click Store
+expect part:OwnerBand:0

@@ -23,3 +23,16 @@ expect answer:order.go
 key Space
 until down:Hut 3
 until site:Hut 3
+
+# The wheel over the menu does not move the camera behind it.
+key Esc
+key Esc
+expect menu:1
+wait 1
+watch
+move 60,850
+wheel 3
+key Esc
+expect menu:0
+wait 1
+expect led

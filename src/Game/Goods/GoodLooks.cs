@@ -50,17 +50,11 @@ internal sealed class GoodLook(Action<Sculpt> draw, Vector3 size, Form loose, Lo
     /// <summary>The most turn of a piece around the up axis. Nobody sees the turn of a round thing.</summary>
     public float Turn { get; init; } = Mathf.Tau;
 
-    /// <summary>A piece that is not full is a flat slab and not a smaller thing.</summary>
-    public bool IsCut { get; init; }
-
     /// <summary>The thing on a small button, when the piece of the world does not say enough there.</summary>
     public Action<Sculpt>? Photo { get; init; }
 
     /// <summary>How far the camera of the photo looks down.</summary>
     public float Tilt { get; init; } = 0.55f;
-
-    /// <summary>The bar at the top shows it only after the city has some.</summary>
-    public bool IsLate { get; init; }
 
     public ArrayMesh Mesh => _mesh ??= Built(draw);
 
@@ -86,26 +80,40 @@ internal static class GoodLooks
     private static readonly Dictionary<Good, GoodLook> Shared = new()
     {
         [Good.Wood] = new(GoodMeshes.Log, new(2.04f, Log, Log), new(5, 1, 5), Load.Log, Sound.LogDown) { Heap = Heap.Logs },
-        [Good.Stone] = new(GoodMeshes.StoneBlock, new(0.8f, 0.44f, 0.61f), new(3, 2, 4), Load.Block, Sound.StoneDown) { Turn = 0.05f, IsCut = true },
+        [Good.Stone] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 2, Sound.StoneDown, GatheredMeshes.StoneSign),
+        [Good.Clay] = Heaped(GatheredMeshes.Clay, Load.ClayBasket, 2, Sound.SackDown, GatheredMeshes.ClaySign),
+        [Good.Berries] = Heaped(GatheredMeshes.Berries, Load.BerryBasket, 6, Sound.BasketDown, GatheredMeshes.BerrySign),
+        [Good.Greens] = Heaped(GatheredMeshes.Greens, Load.GreensBasket, 6, Sound.BasketDown, GatheredMeshes.GreensSign),
+        [Good.Straw] = new(GatheredMeshes.StrawBundle, new(1.12f, 0.32f, 0.36f), new(3, 2, 4), Load.Straw, Sound.SackDown) { Turn = 0.06f, Photo = GatheredMeshes.StrawSign, Tilt = 0.2f },
 
         // In the world both are a sack. On a small button, the two sacks would look the same.
         [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
-        [Good.Flour] = Sack(White, new("fffdf4"), GoodMeshes.OpenSack),
+        [Good.Flour] = Sack(White, new("fffdf4"), GoodSigns.FlourSack, 0.2f),
         [Good.Bread] = Basket(GoodMeshes.RomanBread),
-        [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Tilt = 0.2f },
+        [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
 
-        // It has its own place in the hands, and it is no load.
-        [Good.Tool] = new(GoodMeshes.Tool, new(1.02f, 0.06f, 0.37f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
+        [Good.Pot] = new(PotMeshes.Pot, new(0.42f, 0.44f, 0.42f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Sign, Tilt = 0.25f },
+
+        [Good.Meat] = Heaped(HuntMeshes.Legs, Load.MeatBasket, 5, Sound.BasketDown, HuntMeshes.LegSign),
+
+        // They have their own place in the hands, and they are no load.
+        [Good.StoneAxe] = Tool(ToolMeshes.Axe, GoodSigns.StoneAxe),
+        [Good.StonePick] = Tool(ToolMeshes.Pick, GoodSigns.StonePick),
+        [Good.WoodSpade] = Tool(ToolMeshes.Spade, GoodSigns.WoodSpade),
+        [Good.WoodFieldTools] = Tool(ToolMeshes.WoodField, GoodSigns.WoodFieldTools),
+        [Good.StoneFieldTools] = Tool(ToolMeshes.StoneField, GoodSigns.StoneFieldTools),
+
+        [Good.WoodSpear] = Long(HuntMeshes.WoodSpear, HuntMeshes.WoodSpearSign),
+        [Good.StoneSpear] = Long(HuntMeshes.StoneSpear, HuntMeshes.StoneSpearSign),
 
         // The arms of a soldier. The body holds them, so they are no load either.
-        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f },
-        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
-        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f },
-        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool),
+        [Good.Spear] = new(ArmMeshes.Spear, new(2, 0.055f, 0.2f), new(1, 10, 1), Load.None, Sound.Tool) { Turn = 0.03f, Photo = GoodSigns.Spears, Tilt = 0.2f },
+        [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sword, Tilt = 0.2f },
+        [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sling, Tilt = 0.2f },
+        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool) { Tilt = 1.2f },
 
-        // A village knows nothing of wool, and the bar at the top has little room.
-        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, IsLate = true },
-        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, IsLate = true },
+        [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
+        [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, Photo = GoodSigns.Tunic, Tilt = 0.2f },
     };
 
     private static readonly Dictionary<(Civilization, Good), GoodLook> Own = new()
@@ -121,10 +129,20 @@ internal static class GoodLooks
         : Shared.TryGetValue(good, out var look) ? look
         : throw new NotSupportedException($"{good} has no look. Give it a row in {nameof(GoodLooks)}.");
 
+    private static GoodLook Tool(Action<Sculpt> draw, Action<Sculpt> photo) =>
+        new(draw, ToolMeshes.Room, new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.04f, Photo = photo, Tilt = 0.2f };
+
+    private static GoodLook Long(Action<Sculpt> draw, Action<Sculpt> photo) =>
+        new(draw, HuntMeshes.Room, new(1, 5, 4), Load.None, Sound.Tool) { Turn = 0.02f, Photo = photo, Tilt = 0.2f };
+
     /// <summary>A sack of any crop or meal.</summary>
     /// <param name="content">The color of what the open neck shows.</param>
-    private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo) =>
-        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo };
+    private static GoodLook Sack(Color cloth, Color content, Action<Sculpt> photo, float tilt = 0.55f) =>
+        new(sculpt => GoodMeshes.Sack(sculpt, cloth, content), Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Heap = Heap.Sacks, Photo = photo, Tilt = tilt };
+
+    /// <summary>A basket with many small things.</summary>
+    private static GoodLook Heaped(Action<Sculpt> content, Load load, int units, Sound down, Action<Sculpt> photo) =>
+        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), load, down) { Units = units, Photo = photo, Tilt = 0.3f };
 
     /// <summary>A basket with six units of a food.</summary>
     private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>

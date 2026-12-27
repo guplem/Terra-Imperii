@@ -10,8 +10,8 @@ import { giveWay, outOfSight, programPath, toolEnvironment } from "./lib/tools.t
 
 giveWay();
 
-// This stops a game that hangs. With no graphics card, a first start needs about one minute, because it prepares the shaders.
-const mostSeconds = 150;
+// This stops a game that hangs. With no graphics card, a first start needs one or two minutes, because it prepares the shaders.
+const mostSeconds = 240;
 const limits = { triangles: 1_500_000, drawCalls: 1500 };
 const project = join(import.meta.dirname, "..", "src", "Game");
 const words = process.argv.slice(2);

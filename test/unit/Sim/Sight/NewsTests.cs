@@ -198,10 +198,10 @@ public sealed class NewsTests
         var (town, soldier, stranger, friend, attack) = Hunt();
         Assert.Null(Refused(town, attack));
         town.Run(300);
-        Assert.True(town.World.Has<Duty>(soldier));
+        Assert.Equal(DutyKind.Attack, town.World.Get<Duty>(soldier).Kind);
         town.World.Set(friend, SmallTown.At(10, 100));
         town.World.Set(stranger, SmallTown.At(105, 5));
-        town.Until(() => !town.World.Has<Duty>(soldier), 300);
+        town.Until(() => town.World.Get<Duty>(soldier).Kind == DutyKind.Defend, 300);
         Assert.Equal(Refusal.NotSeen, Refused(town, attack));
     }
 
@@ -212,8 +212,8 @@ public sealed class NewsTests
         var hut = town.Building(BuildingType.Hut, 100, 50).For(town, Ownership.Of(town.World, stranger));
         town.World.Set(stranger, town.World.Get<Building>(hut).Middle);
         Assert.Null(Refused(town, attack));
-        Assert.True(town.World.Has<Duty>(soldier));
-        town.Until(() => !town.World.Has<Duty>(soldier), 300);
+        Assert.Equal(DutyKind.Attack, town.World.Get<Duty>(soldier).Kind);
+        town.Until(() => town.World.Get<Duty>(soldier).Kind == DutyKind.Defend, 300);
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public sealed class NewsTests
         town.Until(() =>
         {
             town.World.Set(soldier, new Errand(ErrandKind.Sleep, bed.Id));
-            return !town.World.Has<Duty>(soldier);
+            return town.World.Get<Duty>(soldier).Kind == DutyKind.Defend;
         }, 300);
     }
 

@@ -1,4 +1,5 @@
 using Terra.Play.Maps.Drawing;
+using Terra.Play.Pets;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 
@@ -87,6 +88,9 @@ public sealed record Palette
 /// <param name="Music">The name of its pieces in the music library.</param>
 public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> Models, NameBook Names, string? Music)
 {
+    /// <summary>The model file of a grave.</summary>
+    public string? Grave { get; init; }
+
     public CityBook? Cities { get; init; }
 
     public Clothes? Clothes { get; init; }
@@ -103,6 +107,9 @@ public sealed record CivilizationKind(IReadOnlyDictionary<BuildingType, string> 
     /// `-warning`.
     /// </summary>
     public string? Horn { get; init; }
+
+    /// <summary>The animals that live with its families.</summary>
+    public PetBook Pets { get; init; } = PetBook.None;
 
     /// <summary>The goods that make it special, by their names in <see cref="Sim.Goods.Good"/>. The rules can lack them.</summary>
     public IReadOnlyList<string> SpecialGoods { get; init; } = [];

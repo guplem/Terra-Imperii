@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Godot;
 using Terra.Play.Hearing;
 
@@ -13,7 +14,8 @@ public sealed partial class Sounds : Node
     private const float SecondsToStop = 0.06f;
     private const string VoiceGroup = "voices";
     private static Sounds? _current;
-    private readonly Dictionary<Sound, AudioStream[]> _loaded = [];
+    // They stay for the next city.
+    private static readonly ConcurrentDictionary<Sound, AudioStream[]> Loaded = [];
     private readonly Dictionary<Sound, int> _last = [];
     private readonly Voices<AudioStreamPlayer3D> _voices;
 
@@ -25,6 +27,15 @@ public sealed partial class Sounds : Node
     public override void _EnterTree() => _current = this;
 
     public override void _ExitTree() => _current = null;
+
+    /// <summary>Reads some sounds before the game needs them. Another thread can do it.</summary>
+    public static void Read(IEnumerable<Sound> sounds)
+    {
+        foreach (var sound in sounds)
+        {
+            Loaded.GetOrAdd(sound, Load);
+        }
+    }
 
     /// <summary>A sound for the player, such as a horn. It always plays, also during a pause.</summary>
     public static void Play(Sound sound)
@@ -43,6 +54,11 @@ public sealed partial class Sounds : Node
         player.Finished += player.QueueFree;
         AddVoice(player);
         sounds.AddChild(player);
+
+        if (sound.Dip < 0)
+        {
+            MusicPlayer.GiveWay(player.Stream.GetLength(), sound.Dip);
+        }
     }
 
     /// <summary>The camera is near enough to hear a sound at this place.</summary>
@@ -156,10 +172,7 @@ public sealed partial class Sounds : Node
     /// <summary>A variation that is not the one before.</summary>
     private AudioStream Pick(Sound sound)
     {
-        if (!_loaded.TryGetValue(sound, out var streams))
-        {
-            _loaded[sound] = streams = Load(sound);
-        }
+        var streams = Loaded.GetOrAdd(sound, Load);
         var index = streams.Length == 1 ? 0 : GD.RandRange(0, streams.Length - 2);
         if (streams.Length > 1 && _last.TryGetValue(sound, out var last) && index >= last)
         {

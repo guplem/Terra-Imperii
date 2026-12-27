@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 814,
   "city": { "name": "Carthage, between the river and the hill of Byrsa", "at": [10.28, 36.88] },
-  "quarry": { "name": "Djebel Ammar", "at": [10.065, 36.875] },
+  "famous": [{ "name": "Djebel Ammar", "material": "stone", "at": [10.065, 36.875] }],
   "stretch": [
     [0, 1.2],
     [20, 3.2],

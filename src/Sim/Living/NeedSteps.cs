@@ -25,10 +25,10 @@ internal static class NeedSteps
             ErrandKind.Dress => Dress(world, ways, person, errand),
             ErrandKind.Eat => Eat(world, ways, person, errand, needs),
             ErrandKind.Drink => needs.Water >= Needs.Full * 9 / 10 ? null : Drink(world, ways, springs, person, errand),
-            ErrandKind.Sleep => !NeedPlan.StaysInBed(world, needs) ? null
-                : errand.To == 0 ? new Act(Deed.Sleep)
+            ErrandKind.Sleep => !NeedPlan.StaysInBed(world, person, needs) ? null
+                : errand.To == 0 ? Leisure.Aside(world, ways, person) ?? new Act(Deed.Sleep)
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? new Act(Deed.Sleep, home.Id),
-            _ => !NeedPlan.StaysAtTheFire(world, home, needs) ? null
+            _ => !NeedPlan.StaysAtTheFire(world, person, home, needs) ? null
                 : GoIn(world, ways, person, home) ?? Kindle(world, home) ?? Act.Wait(RestTicks),
         };
     }
@@ -81,11 +81,11 @@ internal static class NeedSteps
         return springs.Nearest(world, Cell.Of(at), Ownership.Of(world, person)) is { } water && water.Well == default ? Act.WalkTo(water.At.Center) : null;
     }
 
-    private static Act? GoIn(World world, Ways ways, Entity person, Entity home) =>
+    internal static Act? GoIn(World world, Ways ways, Entity person, Entity home) =>
         ErrandSteps.GoTo(world, ways, person, home)
         ?? (Reach.Inside(world, world.Get<Position>(person), home) ? null : Act.Enter(home));
 
-    private static Act? Kindle(World world, Entity home) =>
+    internal static Act? Kindle(World world, Entity home) =>
         Clock.IsWinter(world.Now) && !Hearth.IsLit(world, home) && world.Get<Stock>(home).Held[Good.Wood] > 0
             ? new Act(Deed.Kindle, home.Id)
             : null;

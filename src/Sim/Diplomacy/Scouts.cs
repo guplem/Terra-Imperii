@@ -25,7 +25,6 @@ internal static class Scouts
 
     /// <summary>In cells. Another city needs its own land, so nobody looks for it nearer than this.</summary>
     private const int Nearest = 60;
-    private const int Usual = 120;
     private const int Spacing = 12;
 
     /// <summary>In cells. Two searchers go in different directions.</summary>
@@ -118,6 +117,7 @@ internal static class Scouts
         var from = person is { } walker ? Cell.Of(world.Get<Position>(walker)) : (Cell?)null;
         var land = Placement.TheLand(world);
         var home = Cell.Of(Ownership.Middle(world, city));
+        var usual = NeighborSite.WishOf(GameChoices.Of(world)?.Scale ?? LandScale.Small);
         List<(int Score, Cell Cell)> all = [];
         for (var r = Spacing; r < land.Rows - Spacing; r += Spacing)
         {
@@ -128,7 +128,7 @@ internal static class Scouts
                 if (apart >= Nearest && IsOpen(land, cell) && IsNew(at) && CanCarryOn(world, person, from, cell, home)
                     && busy.All(other => Distance(Cell.Of(other.Place), cell) >= Apart))
                 {
-                    all.Add((Math.Abs(apart - Usual) + (from is { } near ? Distance(near, cell) : 0) + world.Random.Next(Spacing), cell));
+                    all.Add((Math.Abs(apart - usual) + (from is { } near ? Distance(near, cell) : 0) + world.Random.Next(Spacing), cell));
                 }
             }
         }

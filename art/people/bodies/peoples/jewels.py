@@ -5,7 +5,9 @@ import math
 from kit.mesh import FIXED, rgb
 from kit.weights import torso
 
-from .garments import GOLD, outline
+from .garments import GOLD, _front, outline
+
+OVER = 0.015  # metres from the chest to the beads: over a tunic, its sleeves and the straps of a dress
 
 TURQUOISE, RED = rgb("3E9C98"), rgb("B4483A")
 
@@ -19,9 +21,13 @@ def _rows(s, reach, steps, sides, wide=0.078):
         for k in range(sides):
             a = math.tau * k / sides
             flat = abs(math.sin(a)) ** 1.5
-            z = (1.388 - reach * t) * (1 - flat) + (1.390 - 0.016 * t) * flat
+            z = (1.388 - reach * t) * (1 - flat) + (1.392 - 0.013 * t) * flat
             _, ry, cy = outline(s, min(z, 1.376))
-            ring.append((math.sin(a) * (0.066 + wide * t), cy - math.cos(a) * (max(ry, 0.064) + 0.016), z + 0.004))
+            x, y = math.sin(a) * (0.066 + wide * t), cy - math.cos(a) * (max(ry, 0.064) + 0.016)
+            # The chest is more square than a circle, so the beads follow the cloth where it stands out more.
+            is_back = y > cy
+            chest, _ = _front(s, x, min(z, 1.376), OVER + (0.004 if is_back else 0), back=is_back)  # a sleeve goes far back in a step
+            ring.append((x, max(y, chest) if is_back else min(y, chest), z + 0.004))
         rings.append(ring)
     return rings
 

@@ -29,7 +29,7 @@ public sealed class CivilizationKindTests
             Civilization.Rome => [],
             Civilization.Egypt =>
             [
-                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver",
+                "model.WoodCamp", "model.Quarry", "model.Farm", "model.Mill", "model.School", "model.TrainingGround", "model.Sheepfold", "model.Weaver", "model.ToolBench", "model.Stable",
                 "cities", "palette", "frame", "horn",
                 "good.Papyrus", "good.Linen",
                 "knowledge.FinestLinen",
@@ -74,14 +74,17 @@ public sealed class CivilizationKindTests
     [Fact]
     public void A_neighbor_has_another_civilization_when_there_is_one()
     {
-        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf(Civilization.Rome, [Civilization.Rome], 5));
-        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf(Civilization.Rome, Enum.GetValues<Civilization>(), 5));
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome], 5));
+        Assert.Equal(Civilization.Egypt, CivilizationKinds.NeighborOf([Civilization.Rome], [Civilization.Rome, Civilization.Egypt], 5));
+
+        // The next one is again a people that this land has the least.
+        Assert.Equal(Civilization.Rome, CivilizationKinds.NeighborOf([Civilization.Rome, Civilization.Egypt, Civilization.Egypt], [Civilization.Rome, Civilization.Egypt], 5));
     }
 
     [Fact]
     public void The_people_of_a_neighbor_have_the_names_of_their_civilization()
     {
-        var world = NewGame.Create(GameChoices.Land(12) with { Neighbor = Civilization.Egypt }, []);
+        var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Egypt] }, []);
         foreach (var (person, citizen) in world.All<Citizen>())
         {
             var names = CivilizationKinds.Of(world.IsForeign(person.Id) ? Civilization.Egypt : Civilization.Rome).Names;
@@ -104,7 +107,10 @@ public sealed class CivilizationKindTests
     public void A_people_with_another_crop_needs_its_own_words_for_each_sentence_about_grain()
     {
         var aboutGrain = English.Keys.Where(key => English[key].Contains("grain", StringComparison.OrdinalIgnoreCase)
-            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind");
+            && !key.Contains("Mill", StringComparison.Ordinal) && !key.Contains("Grain", StringComparison.Ordinal) && key != "hand.Grind"
+
+            // Egypt counts its pay in measures of grain. That is its money and no crop.
+            && !key.EndsWith("@Egypt", StringComparison.Ordinal));
         Assert.Equal(CivilizationKinds.CropWords.Order(), aboutGrain.Order());
         Assert.Empty(CivilizationKinds.WordGaps(Civilization.Egypt, Good.Grain));
         Assert.Equal(CivilizationKinds.CropWords.Select(key => $"word.{key}@Egypt"), CivilizationKinds.WordGaps(Civilization.Egypt, Good.Bread));

@@ -25,6 +25,7 @@ public sealed partial class UpdateChecker : Node
 
     public override void _Ready()
     {
+        GuideTaskBar();
         // Only an installed copy updates itself. The launcher sets this variable.
         if (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is not { Length: > 0 } root)
         {
@@ -33,6 +34,31 @@ public sealed partial class UpdateChecker : Node
         }
         _versions = new InstalledVersions(root);
         _ = Task.Run(() => CheckForever(root, _versions, _closing.Token));
+    }
+
+    private static nint Window => (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
+
+    // An old pin starts the game with no launcher, so its folder can tell the install too.
+    private static void GuideTaskBar()
+    {
+        if (!OperatingSystem.IsWindows()
+            || (System.Environment.GetEnvironmentVariable("TERRA_INSTALL_ROOT") is { Length: > 0 } root ? root : TaskBar.RootOf(System.Environment.ProcessPath ?? "")) is not { } install)
+        {
+            return;
+        }
+        if (TaskBar.Guide(Window, install))
+        {
+            GD.Print("TASKBAR a pin opens the launcher");
+        }
+        _ = Task.Run(() => RepairPins(install));
+    }
+
+    private static void RepairPins(string install)
+    {
+        if (OperatingSystem.IsWindows() && TaskBar.RepairPins(install, TaskBar.PinFolder) > 0)
+        {
+            GD.Print("TASKBAR repaired");
+        }
     }
 
     // A crash in the first seconds never reaches this line, so the launcher sees a bad start.
@@ -49,9 +75,13 @@ public sealed partial class UpdateChecker : Node
     public override void _ExitTree()
     {
         // When only the city changes, nobody knows yet if this version can show it.
-        if (!Session.IsChanging)
+        if (!Session.IsChanging || Closing.HasBegun)
         {
             _versions?.MarkHealthy(Hud.Version);
+            if (OperatingSystem.IsWindows() && Window != 0)
+            {
+                TaskBar.Forget(Window);
+            }
         }
         _closing.Cancel();
     }
@@ -74,10 +104,16 @@ public sealed partial class UpdateChecker : Node
 
     private static void RepairShortcut(string root)
     {
-        if (OperatingSystem.IsWindows() && StartShortcut.Repair(root, StartShortcut.File))
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        if (StartShortcut.Repair(root, StartShortcut.File))
         {
             GD.Print("SHORTCUT repaired");
         }
+        // With the id of the window, the game and a pin from the Start menu are one button.
+        TaskBar.Repair(root, StartShortcut.File);
     }
 
     private static async Task CheckOnce(string root, CancellationToken closing)

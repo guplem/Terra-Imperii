@@ -11,6 +11,10 @@ public enum Answer : byte
     Build,
     Chop,
     Carry,
+
+    /// <summary>Soldiers go to a place or stay near somebody.</summary>
+    Guard,
+    Fight,
     No,
 }
 

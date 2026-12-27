@@ -1,0 +1,66 @@
+# options: --scene=hamlet --knows=Mortar --size=1280x720 --quality=low
+# The page of the knowledge: a closed building leads to it, the player wishes for bricks and builds a school. The city
+# learns, and then a brick house has its place. It knows mortar already, because the lessons take long to draw.
+wait 1
+key B
+key Tab
+wait 0.5
+move button:Q
+until part:Tip 3
+key Q
+expect mode:Menu
+expect piece:Bricks
+move part:Wish
+until part:Tip 3
+click part:Wish
+expect study:Bricks
+key K
+expect knowledge:0
+key Esc
+key K
+expect piece:Bricks
+click part:GroupFar
+wait 0.5
+click part:PieceArch
+expect piece:Arch
+expect study:Bricks
+
+# The panel of a house has the same place as the page, so a click on a house closes the page.
+click Bakery
+expect knowledge:0
+expect is:Building
+key Esc
+key K
+wait 0.5
+
+# The page gives the school to the pointer.
+click part:BuildSchool
+expect knowledge:0
+expect mode:Placing
+wait 0.5
+look place:School:4,14
+click place:School:4,14
+until site:School 3
+speed 30
+until ready:School 200
+until knows:Bricks 280
+speed 1
+
+# The news opens the page at the new piece, and one click goes to the people who know it.
+key K
+click part:GroupKnown
+wait 0.5
+click part:PieceBricks
+wait 0.5
+click part:ShowHolders
+expect knowledge:0
+expect some:1
+key Esc
+key B
+key Tab
+key Q
+expect mode:Placing
+expect knowledge:0
+look place:BrickHouse:8,20
+click place:BrickHouse:8,20
+until site:BrickHouse 3

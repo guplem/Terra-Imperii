@@ -1,0 +1,13 @@
+# options: --menu=1 --quality=low
+# In the start menu, only the game leads the camera. The keys and the wheel do nothing.
+wait 2
+watch
+wait 1
+expect led
+hold W 0.7
+hold E 0.7
+hold Right 0.7
+move 60,850
+wheel 3
+wheel -3
+expect led

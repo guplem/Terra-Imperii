@@ -1,4 +1,7 @@
 using System.Numerics;
+using Terra.Sim.Core;
+using Terra.Sim.Deposits;
+using Terra.Sim.Goods;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Maps.Drawing;
@@ -7,6 +10,7 @@ namespace Terra.Play.Maps.Drawing;
 internal enum Material
 {
     Stone,
+    Clay,
 }
 
 /// <summary>A piece of land that is rich in a material.</summary>
@@ -19,7 +23,30 @@ internal sealed record MaterialZone(Material Material, Vector2 Middle)
     private const int Fewest = 24;
 
     /// <summary>All zones of a land, the largest first.</summary>
-    public static IReadOnlyList<MaterialZone> Of(Land land)
+    public static IReadOnlyList<MaterialZone> Of(World world)
+    {
+        var land = world.All<Land>()[0].Component;
+        if (!land.HasZones)
+        {
+            return OfGround(land);
+        }
+        var wide = (float)land.Columns * Land.CellSize;
+        return
+        [
+            .. world.All<Deposit>().Select(item => item.Component).OrderByDescending(zone => zone.Whole)
+                .Select(zone => new MaterialZone(MaterialOf(zone.Good), new Vector2(zone.Heart.X, zone.Heart.Z) / wide)),
+        ];
+    }
+
+    private static Material MaterialOf(Good good) => good switch
+    {
+        Good.Stone => Material.Stone,
+        Good.Clay => Material.Clay,
+        _ => throw new InvalidOperationException($"{good} has no sign on a map."),
+    };
+
+    // A land with no zones comes from an old save. Its stone lies where the ground is stone.
+    private static IReadOnlyList<MaterialZone> OfGround(Land land)
     {
         HashSet<(int Column, int Row)> left = [];
         for (var row = 0; row <= land.Rows; row++)

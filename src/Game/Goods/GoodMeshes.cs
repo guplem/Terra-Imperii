@@ -31,30 +31,6 @@ internal static class GoodMeshes
         sculpt.Tube(new(0.35f, LogRadius, 0.08f), new(0.42f, LogRadius + 0.1f, 0.2f), 0.05f, 0.04f, 5, Bark, Cut);
     }
 
-    public static void StoneBlock(Sculpt sculpt)
-    {
-        var (light, dark) = (new Color("d6cbb6"), new Color("a89c88"));
-        Vector3[] at = [.. Enumerable.Range(0, 8).Select(i => new Vector3(
-            ((i & 1) == 0 ? -0.36f : 0.36f) + ((SoftNoise.Hash(i, 1, 320) - 0.5f) * 0.05f),
-            (i & 2) == 0 ? 0 : 0.42f + ((SoftNoise.Hash(i, 2, 320) - 0.5f) * 0.05f),
-            ((i & 4) == 0 ? -0.27f : 0.27f) + ((SoftNoise.Hash(i, 3, 320) - 0.5f) * 0.05f)))];
-        foreach (var (a, b, c, d, way) in ((int, int, int, int, Vector3)[])
-            [(2, 3, 7, 6, Vector3.Up), (4, 5, 7, 6, Vector3.Back), (0, 1, 3, 2, Vector3.Forward), (1, 5, 7, 3, Vector3.Right), (0, 4, 6, 2, Vector3.Left)])
-        {
-            var middle = (at[a] + at[b] + at[c] + at[d]) / 4;
-            var paint = way.Y > 0 ? light : dark.Lerp(light, 0.4f + (way.Z * 0.25f));
-            var ring = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner].Lerp(middle, 0.06f) + (way * 0.02f), way, paint)).ToArray();
-            sculpt.Face(ring[0], ring[1], ring[2]);
-            sculpt.Face(ring[0], ring[2], ring[3]);
-            var edge = ((int[])[a, b, c, d]).Select(corner => sculpt.Add(at[corner], (at[corner] - new Vector3(0, 0.2f, 0)) + way, paint.Darkened(0.18f))).ToArray();
-            for (var i = 0; i < 4; i++)
-            {
-                sculpt.Face(edge[i], edge[(i + 1) % 4], ring[i]);
-                sculpt.Face(edge[(i + 1) % 4], ring[(i + 1) % 4], ring[i]);
-            }
-        }
-    }
-
     // The fleeces are rolled, and two ropes hold them.
     public static void Bundle(Sculpt sculpt)
     {
@@ -115,20 +91,6 @@ internal static class GoodMeshes
             }
         }
     }
-
-    /// <summary>An open sack with white flour, for the button of the flour.</summary>
-    public static void OpenSack(Sculpt sculpt)
-    {
-        var cloth = new Color("a97c45");
-        sculpt.Lump(new(0, 0.24f, 0), new(0.31f, 0.3f, 0.27f), 1, 0.05f, 3, (point, normal) =>
-            (cloth.Darkened(0.3f).Lerp(cloth, Mathf.Clamp(point.Y * 2.2f, 0, 1)), normal, 0));
-        sculpt.Tube(new(0, 0.3f, 0), new(0, 0.5f, 0), 0.27f, 0.36f, 14, cloth.Darkened(0.12f), cloth.Lightened(0.12f));
-        sculpt.Lump(new(0, 0.47f, 0), new(0.3f, 0.17f, 0.3f), 2, 0.05f, 3, (_, normal) => (new Color("ffffff"), normal, 0));
-    }
-
-    public static void Tool(Sculpt sculpt) =>
-        // It lies flat, so that the next one can lie on it.
-        Tools.Axe(sculpt, new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2) * new Basis(Vector3.Back, Mathf.Pi / 2), new(0.33f, 0.028f, -0.12f)));
 
     public static void Basket(Sculpt sculpt, Action<Sculpt> content)
     {
@@ -239,6 +201,40 @@ internal static class GoodMeshes
         {
             sculpt.Tube(new(side * 0.09f, 0.55f, 0), new(side * 0.2f, 0.47f, 0), 0.02f, 0.02f, 4, Clay, Clay);
             sculpt.Tube(new(side * 0.2f, 0.47f, 0), new(side * 0.15f, 0.36f, 0), 0.02f, 0.02f, 4, Clay, Clay);
+        }
+    }
+
+    /// <summary>Only for a small button: a drop says "water" there, and a jar can hold all things.</summary>
+    public static void Drop(Sculpt sculpt)
+    {
+        const int sides = 32;
+        const int rings = 24;
+        var (deep, clear, shine) = (new Color("1f6fae"), new Color("58b4e4"), new Color("eefaff"));
+
+        // The light comes from the left of the photo. The paint has no gloss, so the shine is a color.
+        var toLight = new Vector3(0.08f, 0.35f, 0.94f).Normalized();
+        var toShine = new Vector3(0.02f, 0.28f, 0.96f).Normalized();
+        static Vector2 At(float turn) => new(Mathf.Sin(turn) * Mathf.Pow(Mathf.Sin(turn / 2), 1.4f) * 0.29f, 0.36f + (Mathf.Cos(turn) * 0.36f));
+        for (var ring = 0; ring <= rings; ring++)
+        {
+            var turn = Mathf.Pi * ring / rings;
+            var along = At(Mathf.Min(Mathf.Pi, turn + 0.01f)) - At(Mathf.Max(0, turn - 0.01f));
+            for (var i = 0; i <= sides; i++)
+            {
+                var way = Vector3.Back.Rotated(Vector3.Up, Mathf.Tau * i / sides);
+                var normal = ((way * -along.Y) + (Vector3.Up * along.X)).Normalized();
+                var paint = deep.Lerp(clear, Mathf.SmoothStep(-0.7f, 0.9f, normal.Dot(toLight)));
+                sculpt.Add((way * At(turn).X) + new Vector3(0, At(turn).Y, 0), normal, paint.Lerp(shine, 0.9f * Mathf.SmoothStep(0.93f, 0.975f, normal.Dot(toShine))));
+            }
+        }
+        for (var ring = 0; ring < rings; ring++)
+        {
+            for (var i = 0; i < sides; i++)
+            {
+                var (above, below) = ((ring * (sides + 1)) + i, ((ring + 1) * (sides + 1)) + i);
+                sculpt.Face(above, below, above + 1);
+                sculpt.Face(above + 1, below, below + 1);
+            }
         }
     }
 

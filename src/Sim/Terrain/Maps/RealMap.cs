@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 
 namespace Terra.Sim.Terrain.Maps;
 
@@ -14,7 +15,7 @@ internal readonly record struct Plants(int Forest, int Pines);
 /// </summary>
 internal sealed class RealMap
 {
-    private const int Format = 1;
+    private const int Format = 2;
     private const string Ending = ".map";
 
     // Bytes from 0 to 255 name the kinds of plants.
@@ -51,7 +52,12 @@ internal sealed class RealMap
         }
         Seed = BinaryPrimitives.ReadUInt64LittleEndian(Take(8));
         City = new(Whole(), Whole());
-        Quarry = new(Whole(), Whole());
+        var famous = new (MaterialKind, Position)[Count(12, MostKinds)];
+        for (var i = 0; i < famous.Length; i++)
+        {
+            famous[i] = (MaterialKinds.All[Whole()], new(Whole(), Whole()));
+        }
+        Famous = famous;
         _plants = new Plants[Count(8, MostKinds)];
         for (var i = 0; i < _plants.Length; i++)
         {
@@ -96,8 +102,8 @@ internal sealed class RealMap
     /// <summary>The settlers look for their place around here.</summary>
     public Position City { get; }
 
-    /// <summary>The middle of the ground with stone.</summary>
-    public Position Quarry { get; }
+    /// <summary>The famous quarries and mines of the place, each with its richest point.</summary>
+    internal IReadOnlyList<(MaterialKind Kind, Position At)> Famous { get; }
 
     /// <summary>Places along the river, about one metre apart, from the source into the sea.</summary>
     public List<(int X, int Z)> River { get; }

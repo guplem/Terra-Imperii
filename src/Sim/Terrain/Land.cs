@@ -9,6 +9,9 @@ public enum Ground : byte
     Sand,
     Grass,
     Stone,
+
+    /// <summary>Red and soft.</summary>
+    Clay,
 }
 
 /// <summary>
@@ -27,12 +30,18 @@ public sealed partial record Land
     private readonly int[] _water;
     private readonly Ground[] _ground;
     private readonly int[] _fresh;
+
+    // A land from an old save has none of these two.
+    private readonly int[]? _zone;
+    private readonly int[]? _rich;
     private readonly string _digest;
 
-    internal Land(int columns, int rows, Position start, int[] height, int[] water, Ground[] ground, int[] fresh)
+    internal Land(int columns, int rows, Position start, int[] height, int[] water, Ground[] ground, int[] fresh,
+        int[]? zone = null, int[]? rich = null)
     {
         (Columns, Rows, Start) = (columns, rows, start);
         (_height, _water, _ground, _fresh) = (height, water, ground, fresh);
+        (_zone, _rich) = (zone, rich);
         _digest = Digest();
     }
 
@@ -47,7 +56,11 @@ public sealed partial record Land
 
     /// <summary>Each corner has all its values. A save from another place can lack some.</summary>
     public bool IsWhole => Columns > 0 && Rows > 0 && (Columns + 1L) * (Rows + 1L) is var count
-        && _height?.Length == count && _water?.Length == count && _ground?.Length == count && _fresh?.Length == count;
+        && _height?.Length == count && _water?.Length == count && _ground?.Length == count && _fresh?.Length == count
+        && (_zone == null ? _rich == null : _zone.Length == count && _rich?.Length == count);
+
+    /// <summary>The land says where its materials are. See <c>Sim.Deposits</c>.</summary>
+    public bool HasZones => _zone != null;
 
     public bool Has(Cell cell) => cell.C >= 0 && cell.R >= 0 && cell.C < Columns && cell.R < Rows;
 
@@ -81,6 +94,11 @@ public sealed partial record Land
             Add(_water[i]);
             Add((int)_ground[i]);
             Add(_fresh[i]);
+        }
+        for (var i = 0; i < _zone?.Length; i++)
+        {
+            Add(_zone[i]);
+            Add(_rich![i]);
         }
         return $"Land {hash:X16}";
     }

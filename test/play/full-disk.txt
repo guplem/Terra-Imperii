@@ -29,7 +29,7 @@ reload
 expect menu
 expect saves:1
 click menu.continue
-reload
+until played 20
 expect menu:0
 expect paused
 expect waits:1

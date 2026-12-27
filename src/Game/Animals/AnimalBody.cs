@@ -6,9 +6,9 @@ using Terra.Play.Life;
 namespace Terra.Game.Animals;
 
 /// <summary>
-/// What the drawing knows of an animal. `Shown` is from 0 to 1, for one that comes or goes softly. `Look` turns the head to the left, in radians. The ears turn by themselves.
+/// What the drawing knows of an animal. `Shown` is from 0 to 1, for one that comes or goes softly. `Look` turns the head to the left, in radians. The ears turn by themselves. `Bare` is the part of the wool that is gone. `OnFloor` is for a pet in a house, on a wall or in the air: its feet go to the height of its place and not to the land.
 /// </summary>
-internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, float Shown, Act Act, float Moment, float Look, float LeftEar, float RightEar);
+internal readonly record struct AnimalView(Vector3 Place, float Heading, float Size, float Shown, Act Act, float Moment, float Look, float LeftEar, float RightEar, float Bare = 0, bool OnFloor = false);
 
 /// <summary>The pose of one animal at this moment.</summary>
 internal sealed class AnimalBody
@@ -70,6 +70,17 @@ internal sealed class AnimalBody
         }
     }
 
+    /// <summary>
+    /// How this bone moved from the rest pose, in the space of the animal: for a thing that is tied to it. It is of the last
+    /// picture, and before the first one the animal is at rest.
+    /// </summary>
+    public (Vector3 Shift, Quaternion Turn) Moved(int bone)
+    {
+        var joint = _joints[bone];
+        return _act is null ? (Vector3.Zero, Quaternion.Identity)
+            : (joint.Place - Vector3.Transform(Model.Rests[bone], joint.Turn) + new Vector3(0, (Place.Y - View.Place.Y) / View.Size, 0), joint.Turn);
+    }
+
     private int Bone(string leg, string part) => Model.Bone($"{leg[0]}{part}{leg[1]}");
 
     private void Read(float step)
@@ -119,7 +130,7 @@ internal sealed class AnimalBody
         float Under(Vector3 foot)
         {
             var at = View.Place + Vector3.Transform(foot * View.Size, heading);
-            return ground(at.X, at.Z);
+            return View.OnFloor ? View.Place.Y : ground(at.X, at.Z);
         }
         var feet = Model.Feet;
         var (front, back) = ((Under(feet[0]) + Under(feet[1])) / 2, (Under(feet[2]) + Under(feet[3])) / 2);

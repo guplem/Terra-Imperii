@@ -2,7 +2,7 @@
 
 The names: `x`, `y`, `z`, `pitch`, `yaw`, `roll`, `bend`, `side` and `twist` of the trunk, `low`, `top`, `head`, `turn`,
 `look` and `lean` of the neck, `jaw`, `ears`, `earL`, `earR` and `back` of the ears, `lift`, `wag` and `curl` of the tail, and
-for each leg `FL.x`, `FL.y`, `FL.z`, `FL.heel`, `FL.fold` and `FL.out`. All lengths are shares of the height of the animal.
+for each leg `FL.x`, `FL.y`, `FL.z`, `FL.heel`, `FL.fold` and `FL.out`. `HL.sole` lays the long foot of a rabbit flat: see `Pose.foot`. All lengths are shares of the height of the animal.
 """
 
 import numpy as np
@@ -12,7 +12,7 @@ from kit.keys import Track
 from .pose import LEGS, Pose
 
 TRUNK = ("x", "y", "z", "pitch", "yaw", "roll", "bend", "side", "twist")
-FOOT = ("x", "y", "z", "heel", "fold", "out")
+FOOT = ("x", "y", "z", "heel", "fold", "out", "sole")
 
 
 def build(skeleton, numbers):
@@ -56,19 +56,24 @@ def tip(pose, leg):
     return pose.on(bone, pose.s.tips[leg])
 
 
-def slide(clip, on_ground=0.003):
-    """How far a foot that stands moves over the ground in one step, in centimetres."""
+ON_GROUND = 0.003  # a foot is on the ground when it is lower than this share of the height of the animal
+
+
+def slide(clip):
+    """How far a foot that stands moves over the ground in one step, as a share of the height."""
+    tall = clip.poses[0].s.tall
     speed, worst = np.array((0, -clip.stride / (len(clip.poses) - 1))), 0.0
     for leg in LEGS:
         run = np.zeros(2)
         for a, b in zip(clip.poses, clip.poses[1:]):
             p, q = tip(a, leg), tip(b, leg)
-            down = max(p[2], q[2]) < on_ground
+            down = max(p[2], q[2]) < ON_GROUND * tall
             run = run + (q - p)[:2] + speed if down else np.zeros(2)
             worst = max(worst, float(np.linalg.norm(run)))
-    return worst * 100
+    return worst / tall
 
 
-def missed(clip, on_ground=0.003):
-    """How far a foot that must stand is from its place, in centimetres. In the air it does not matter."""
-    return max((far for pose in clip.poses for leg, far in pose.missed.items() if pose.wanted[leg] < on_ground), default=0) * 100
+def missed(clip):
+    """How far a foot that must stand is from its place, as a share of the height. In the air it does not matter."""
+    tall = clip.poses[0].s.tall
+    return max((far for pose in clip.poses for leg, far in pose.missed.items() if pose.wanted[leg] < ON_GROUND * tall), default=0) / tall

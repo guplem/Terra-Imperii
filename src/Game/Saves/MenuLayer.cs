@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using Terra.Game.Curtains;
 using Terra.Game.Interface;
 using Terra.Game.Net;
 using Terra.Game.Shell;
@@ -44,8 +45,9 @@ internal abstract partial class MenuLayer : CanvasLayer
     /// <summary>The game of this scene, for a new scene in another language. Null is the start menu.</summary>
     protected abstract Start? Current();
 
-    /// <summary>Another city comes. The one of this moment can save itself, or ask the player, before it goes on.</summary>
-    protected virtual void BeforeLeaving(Action leave) => leave();
+    /// <summary>Another city comes, and the one of this moment saves itself first. It is false when the menu must ask the player.</summary>
+    /// <param name="leave">What the menu does when the player wants to go on without the save.</param>
+    protected virtual Task<bool> CanLeave(Action leave) => Task.FromResult(true);
 
     public override void _Ready()
     {
@@ -58,6 +60,8 @@ internal abstract partial class MenuLayer : CanvasLayer
         _all.AddChild(Style.Quiet(_middle));
         _all.Resized += Fit;
         _middle.MinimumSizeChanged += Fit;
+        Picture.ScreenSwitched += ShowSwitch;
+        TreeExiting += () => Picture.ScreenSwitched -= ShowSwitch;
         var place = Style.Quiet(new CenterContainer());
         place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
         (place.OffsetTop, place.OffsetBottom) = (-106, -66);
@@ -120,7 +124,7 @@ internal abstract partial class MenuLayer : CanvasLayer
         page();
     }
 
-    /// <summary>Shows a page also while the menu says "Loading".</summary>
+    /// <summary>Shows a page also when the menu says "Loading" or a curtain covers it.</summary>
     protected void Interrupt(Action page)
     {
         _middle.Visible = true;
@@ -227,39 +231,44 @@ internal abstract partial class MenuLayer : CanvasLayer
 
     protected void Open(string file) => Leave(() => Session.Open(file));
 
-    /// <summary>Shows "Loading", and then the other city. A bad file gives only a message.</summary>
-    protected async void Leave(Func<Start?> next, bool isAnother = true)
+    /// <summary>The way to another city. A bad file gives only a message, and the menu stays.</summary>
+    /// <param name="next">Makes or opens the city, in another thread. Null is the start menu.</param>
+    /// <param name="isAnother">The city of now goes to the disk first.</param>
+    /// <param name="failed">Hears that the city did not come.</param>
+    protected async void Leave(Func<Start?> next, bool isAnother = true, Action? failed = null)
     {
-        _middle.Visible = false;
-        Say(Texts["menu.loading"]);
-
-        // The words need one picture before the work begins.
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        if (Passage.IsBusy)
+        {
+            return;
+        }
+        if (!Passage.HasCurtain)
+        {
+            // The words need one picture before the work begins.
+            _middle.Visible = false;
+            Say(Texts["menu.loading"]);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        }
         try
         {
-            var start = next();
-            void Change()
+            await Passage.Go(GetTree(), next, async start =>
             {
+                if (isAnother && !await CanLeave(() => Leave(() => start, false)))
+                {
+                    return false;
+                }
                 if (start is { IsTrip: true } && Current() is { } city)
                 {
                     // The city is on the disk now. After the test, it goes on at this moment.
                     Session.Waiting = city;
                 }
-                Session.Go(GetTree(), start);
-            }
-            if (isAnother)
-            {
-                BeforeLeaving(Change);
-            }
-            else
-            {
-                Change();
-            }
+                return true;
+            });
         }
         catch (Exception error) when (error is SaveException or MenuException)
         {
             GD.PushWarning($"The city did not open: {error}");
+            failed?.Invoke();
             _middle.Visible = true;
             _page();
             Say(error is SaveException save ? SaveWords.Problem(Texts, save.Problem) : error.Message);

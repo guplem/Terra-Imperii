@@ -1,6 +1,7 @@
 """Yards of earth, white platforms, stairs, and the steps of a Maya building site."""
 
 from kit import furniture
+from kit.mesh import STONE
 
 from . import outline, palette as p
 
@@ -28,7 +29,8 @@ def floor(part, x0, y0, x1, y1, z, color=None, size=1.2, inside=None):
             if inside:
                 piece = outline.clip(piece, inside)
             if len(piece) > 2:
-                part.face(piece, part.pick(color or p.FLOOR, 0.018))
+                with part.floor_of(STONE):
+                    part.face(piece, part.pick(color or p.FLOOR, 0.018))
 
 
 def tier(part, points, z0, z1, body=p.LIME, edge=p.RED, foot=None, lean=0.07, lip=0.05, band=0.16, smooth=False):
@@ -49,7 +51,7 @@ def tier(part, points, z0, z1, body=p.LIME, edge=p.RED, foot=None, lean=0.07, li
 def platform(part, points, z, top=p.FLOOR, rings=4, base=0.0, **style):
     """A low white platform with a red edge. A smooth white floor lies on it. base is the height where it begins."""
     line = tier(part, points, base, z, **style)
-    furniture.ground(part, line, z, color=top, soft=0, rings=rings)
+    furniture.ground(part, line, z, color=top, soft=0, rings=rings, made=STONE)
 
 
 def stair(part, x, y, z0, z1, width, count, run=0.32, riser=p.LIME, tread=p.FLOOR, side=p.LIME, step=1.4):

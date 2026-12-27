@@ -41,7 +41,11 @@ internal sealed class SiteWays(CityView city)
     }
 
     /// <summary>The place at the side of the site, for a person whose last place is not known.</summary>
-    public Vector2 Beside(int person, Vector2 at) => ToGodot(_around[person].Fence.Outside(Plain(at)));
+    public Vector2 Beside(int person, Vector2 at)
+    {
+        var around = _around[person];
+        return around.ToWorld(around.Fence.Outside(around.ToSite(at)));
+    }
 
     /// <summary>The place of the body in this picture.</summary>
     /// <param name="person">The number of the person.</param>
@@ -52,10 +56,10 @@ internal sealed class SiteWays(CityView city)
     public Vector2 Next(int person, Vector2 from, Vector2 goal, Vector2? front, float far)
     {
         var around = _around[person];
-        var way = front is { } side ? Plain(side) : (System.Numerics.Vector2?)null;
+        var way = front is { } side ? around.Turned(side) : (System.Numerics.Vector2?)null;
         var isSite = GodotObject.IsInstanceValid(around.View) && !around.View.IsWhole;
-        var isInside = front is null && around.Fence.IsInside(Plain(goal));
-        if (isSite && isInside && around.Stood is not null && around.Fence.IsInside(Plain(from)))
+        var isInside = front is null && around.Fence.IsInside(around.ToSite(goal));
+        if (isSite && isInside && around.Stood is not null && around.Fence.IsInside(around.ToSite(from)))
         {
             // Between two hours of work, the builder waits at the wall.
             return from;
@@ -66,9 +70,8 @@ internal sealed class SiteWays(CityView city)
         for (var i = 0; i < 6 && far > 0; i++)
         {
             // It leaves its old wall first, before it goes to a wall at another side.
-            around.Stood = around.Stood is null || !around.Fence.IsInside(Plain(at)) ? way ?? around.Stood : around.Stood;
-            var next = around.Fence.Next(Plain(at), Plain(goal), way, around.Stood);
-            to = new(next.X, next.Y);
+            around.Stood = around.Stood is null || !around.Fence.IsInside(around.ToSite(at)) ? way ?? around.Stood : around.Stood;
+            to = around.ToWorld(around.Fence.Next(around.ToSite(at), around.ToSite(goal), way, around.Stood));
             var made = at.DistanceTo(to);
             (at, far) = (at.MoveToward(to, far), far - made);
             if (made < 0.001f)
@@ -83,28 +86,25 @@ internal sealed class SiteWays(CityView city)
         return at;
     }
 
+    // On the site itself, so it is a straight rectangle at each angle of the building.
     private static Fence FenceOf(BuildingView view)
     {
         var isSite = !view.IsReady && !view.IsDown;
         var ground = view.Model.Ground.GrowIndividual(Air, Air, Air, isSite ? Goods : Air);
-        var (one, other) = (view.Transform * new Vector3(ground.Position.X, 0, ground.Position.Y), view.Transform * new Vector3(ground.End.X, 0, ground.End.Y));
-        return new(new(Mathf.Min(one.X, other.X), Mathf.Min(one.Z, other.Z)), new(Mathf.Max(one.X, other.X), Mathf.Max(one.Z, other.Z)));
+        return new(Plain(ground.Position), Plain(ground.End));
     }
 
     private BuildingView? SiteAt(Vector2 at)
     {
-        var cell = new Cell((int)(at.X / 2), (int)(at.Y / 2));
         foreach (var view in city.Views.Values)
         {
-            if (!view.IsWhole && view.Building.Covers(cell))
+            if (!view.IsWhole && view.Holds(at))
             {
                 return view;
             }
         }
         return null;
     }
-
-    private static Vector2 ToGodot(System.Numerics.Vector2 v) => new(v.X, v.Y);
 
     private static System.Numerics.Vector2 Plain(Vector2 v) => new(v.X, v.Y);
 
@@ -113,6 +113,18 @@ internal sealed class SiteWays(CityView city)
         public BuildingView View => view;
 
         public Fence Fence => fence;
+
+        private readonly Transform3D _toWorld = view.Transform;
+        private readonly Transform3D _toSite = view.Transform.AffineInverse();
+
+        public System.Numerics.Vector2 ToSite(Vector2 at) => Flat(_toSite * new Vector3(at.X, 0, at.Y));
+
+        /// <summary>The same for a direction.</summary>
+        public System.Numerics.Vector2 Turned(Vector2 way) => Flat(_toSite.Basis * new Vector3(way.X, 0, way.Y));
+
+        public Vector2 ToWorld(System.Numerics.Vector2 at) => _toWorld * new Vector3(at.X, 0, at.Y) is var place ? new(place.X, place.Z) : default;
+
+        private static System.Numerics.Vector2 Flat(Vector3 place) => new(place.X, place.Z);
 
         public System.Numerics.Vector2? Stood { get; set; }
 

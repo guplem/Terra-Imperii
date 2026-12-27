@@ -5,20 +5,29 @@ namespace Terra.Game.Land;
 /// <summary>The shapes of the small plants and the stones, from code.</summary>
 internal static class SmallMeshes
 {
-    public static ArrayMesh Bush(int seed)
+    /// <summary>A bush of round parts. From far, it needs fewer of them, with fewer faces.</summary>
+    public static ArrayMesh Bush(int seed, bool isFar = false)
     {
         var sculpt = new Sculpt();
         var (shade, light) = (new Color("3f5a27"), new Color("93a84a"));
         (Vector3 Center, float Radius)[] balls =
             [(new(0, 0.55f, 0), 0.8f), (new(0.7f, 0.4f, 0.25f), 0.58f), (new(-0.55f, 0.42f, 0.4f), 0.6f), (new(0.05f, 0.4f, -0.65f), 0.55f)];
-        for (var i = 0; i < balls.Length; i++)
+        for (var i = 0; i < (isFar ? 3 : balls.Length); i++)
         {
-            sculpt.Lump(balls[i].Center, new Vector3(1, 0.85f, 1) * balls[i].Radius, i == 0 ? 1 : 0, 0.2f, seed + i, (point, normal) =>
+            sculpt.Lump(balls[i].Center, new Vector3(1, 0.85f, 1) * balls[i].Radius, i == 0 && !isFar ? 1 : 0, 0.2f, seed + i, (point, normal) =>
             {
                 var glow = Mathf.Clamp((point.Y * 0.62f) + (normal.Y * 0.25f), 0, 1);
                 return (shade.Lerp(light, glow), normal + new Vector3(0, 0.3f, 0), point.Y * 0.35f);
             });
         }
+        return sculpt.Build();
+    }
+
+    /// <summary>One flat ball in the place of a bush. It makes the shadow from far.</summary>
+    public static ArrayMesh BushShadow()
+    {
+        var sculpt = new Sculpt();
+        sculpt.Lump(new(0.05f, 0.45f, 0), new(1.1f, 0.68f, 1.1f), 0, 0, 0, (_, normal) => (Colors.White, normal, 0));
         return sculpt.Build();
     }
 

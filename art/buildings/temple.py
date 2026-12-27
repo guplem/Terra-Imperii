@@ -39,7 +39,16 @@ def build(m):
         furniture.paving(b, x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3, BASE + 0.02, 0.6, check=(c.MOSAIC[:1], [c.ROSE]), border=[c.DARK_RED])
     _cell(m.interior)
     m.marker("Door", 0, FRONT - 2.6, 0)
-    m.work((0, 1.35, BASE + 0.02, 180), (0, FRONT - 1.75, 0, 0), (-1.45, 0.6, BASE + 0.02, 180))
+    # They hang on the wall beside the door, because the beam over the columns goes away with the roof.
+    for n, x in enumerate((-1.95, 1.95), 1):
+        m.marker(f"Banner{n}", x, CELL[1] - 0.13, BASE + 3.3)
+    # People pray at the altar outside, before the god, and between the columns.
+    floor = BASE + 0.02
+    m.work(
+        (-3.15, FRONT - 2.55, 0, 90), (0, 1.4, floor, 180), (-2.0, FRONT - 1.6, 0, 0),
+        (-1.0, 1.4, floor, 180), (1.0, 1.4, floor, 180), (0.95, -2.3, floor, 180), (-0.95, -2.3, floor, 180),
+        (-1.4, 0.2, floor, 180), (1.4, 0.2, floor, 180),
+    )
     m.marker("Store", 2.3, 3.0, BASE + 0.02)
     _site(m.stages)
 

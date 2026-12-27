@@ -12,5 +12,5 @@
   <!-- The city of `bun run measure-rules`. -->
   <ItemGroup><Compile Include="../../measure/GrownCity.cs" LinkBase="Measure" /></ItemGroup>
   <!-- The parts of `bun run rivals`, without its start. -->
-  <ItemGroup><Compile Include="../../rivals/*.cs" Exclude="../../rivals/Program.cs" LinkBase="Rivals" /></ItemGroup>
+  <ItemGroup><Compile Include="../../measure/Player.cs;../../rivals/*.cs" Exclude="../../rivals/Program.cs" LinkBase="Rivals" /></ItemGroup>
 </Project>

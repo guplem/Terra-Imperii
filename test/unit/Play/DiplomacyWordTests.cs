@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -9,6 +10,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Xunit;
@@ -40,9 +42,11 @@ public sealed class DiplomacyWordTests
         town.Until(() => MessengerWords.Coming(town.World).Any(), 2 * Day);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == "Somebody from Veii comes to talk to you");
         Assert.Null(MessengerWords.Waiting(town.World));
+        var veii = NeighborNews.Known(town.World).Single();
         town.Until(() => MessengerWords.Waiting(town.World) is not null, Day);
         var person = MessengerWords.Waiting(town.World)!.Value;
         Assert.Contains("Veii", MessengerWords.Says(town.World, English, person), StringComparison.Ordinal);
+        Assert.Equal(("A messenger waits", Level.Low, person), (RelationBrief.Now(town.World, English, veii).Words, RelationBrief.Now(town.World, English, veii).Level, RelationBrief.Now(town.World, English, veii).Helper));
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
         town.Run(100); // The rules now have their own notice too.
@@ -56,7 +60,7 @@ public sealed class DiplomacyWordTests
         town.Run(2);
         Assert.Null(MessengerWords.Waiting(town.World));
         Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Text.Contains("waits for your answer", StringComparison.Ordinal));
-        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, RelationWords.Neighbor(town.World)!.Value), StringComparison.Ordinal);
+        Assert.StartsWith("Your answer is on its way to Veii", RelationWords.Summary(town.World, English, NeighborNews.Known(town.World).Single()), StringComparison.Ordinal);
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
     }
 
@@ -79,7 +83,7 @@ public sealed class DiplomacyWordTests
     public void The_page_shows_each_part_with_its_reasons_and_its_change()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Equal((city, "Veii"), (RelationWords.Neighbor(town.World), RelationWords.Name(town.World, city)));
+        Assert.Equal((city, "Veii"), (NeighborNews.Known(town.World).Single(), RelationWords.Name(town.World, city)));
         Assert.StartsWith("You do not know each other", RelationWords.Summary(town.World, English, city), StringComparison.Ordinal);
         town.Building(BuildingType.Quarry, 68, 53);
         town.Answer(Purpose.Greet, Choice.Welcome);
@@ -90,6 +94,7 @@ public sealed class DiplomacyWordTests
         Assert.StartsWith("Quarry west of their city", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
         Assert.NotNull(meters["Grievances"].Reasons[0].At);
         Assert.Equal(Level.Bad, meters["Grievances"].Level);
+        Assert.Equal("Quarry on their land", RelationBrief.Bad([.. meters.Values])[0].Brief);
         Assert.Equal(Level.Low, RelationWords.LevelOf(town.World, city));
     }
 
@@ -110,15 +115,34 @@ public sealed class DiplomacyWordTests
         var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
         Assert.Equal((agreement.Id, "Each carrier brings 3 loaves and takes 1 log", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
         Assert.True(deal.CanEnd);
+        Assert.Equal([("Each carrier brings", "3"), ("Each carrier takes", "1")], deal.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, 0));
         var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal(("You owe them 6 logs. They come for it", "3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal([("You owe", "6")], debt.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         var gifts = RelationWords.Gifts(town.World, English, city);
         Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
         Assert.All(gifts, gift => Assert.True(gift.Trust > 0));
         town.Order(new SendGift(city, gifts[0].Load.Good, gifts[0].Load.Amount));
         town.Until(() => town.Feels(city).Trust > 0, Day);
         Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
+    }
+
+    // The goods stand below the words as signs, so the words do not repeat them.
+    [Fact]
+    public void A_messenger_with_a_trade_shows_what_goes_and_what_comes()
+    {
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        town.Meet(city);
+        var offer = town.World.Create();
+        town.World.Set(offer, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, false, 0, 0, 0));
+        var person = town.World.Create();
+        town.World.Set(person, new Owner(city));
+        town.World.Set(person, new Journey(0, Purpose.OfferTrade, offer.Id, Stage.Wait, town.World.Now, Load.None, Load.None, Tone: Trait.Proud));
+        Assert.Equal("Veii offers a fair trade, every day until one of us ends it", MessengerWords.Says(town.World, English, person.Id));
+        Assert.Equal([(Good.Bread, "3"), (Good.Wood, "1")], MessengerWords.Goods(town.World, English, person.Id).Select(line => (line.Signs[0].Good, line.Signs[0].Number)));
+        town.World.Set(person, new Journey(0, Purpose.Greet, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 1), Tone: Trait.Open));
+        Assert.Empty(MessengerWords.Goods(town.World, English, person.Id));
     }
 
     [Fact]
@@ -137,6 +161,8 @@ public sealed class DiplomacyWordTests
         var pay = MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Pay);
         Assert.Contains("8 logs", pay.Title, StringComparison.Ordinal);
         Assert.NotNull(pay.Obstacle);
+        Assert.Equal(("Pay", "7/8", true), (pay.Price!.Title, pay.Price.Signs[0].Number, pay.Price.Signs[0].IsMissing));
+        Assert.Null(MessengerWords.Answers(town.World, English, person).Single(answer => answer.Choice == Choice.Refuse).Price);
     }
 
     [Theory]
@@ -251,7 +277,7 @@ public sealed class DiplomacyWordTests
         Assert.Empty(MessengerWords.Answers(town.World, English, person));
         town.Run(120);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MatterSolved");
-        Assert.False(MessengerWords.IsAnswerOnTheWay(town.World));
+        Assert.False(MessengerWords.IsAnswerOnTheWay(town.World, city));
     }
 
     [Fact]
@@ -284,7 +310,7 @@ public sealed class DiplomacyWordTests
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
-        IReadOnlyList<Deal> Deals() => RelationWords.Deals(town.World, English, city);
+        IReadOnlyList<TradeLine> Deals() => RelationWords.Deals(town.World, English, city);
         Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, Deals()));
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         var trade = town.World.Create();

@@ -20,6 +20,8 @@ public sealed class FriendTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
+        town.Run(Day);
+        town.Refresh(city);
         town.Answer(Purpose.Visit, Choice.Welcome);
         var first = town.Feels(city);
         Assert.InRange(first.Points(RelationCause.Visits), 1, 6);

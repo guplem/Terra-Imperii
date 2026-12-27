@@ -1,7 +1,9 @@
+using Terra.Play.Stories;
 using Terra.Play.Time;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 
 namespace Terra.Play.Direct;
@@ -43,6 +45,10 @@ public sealed class Lead
             _clock.Give(new ReleaseControl(Puppet.Person));
         }
         (_clock.Speed, _clock.IsPaused) = _before;
-        return _texts[isOver ? "control.gone" : "control.left", Name];
+        return isOver && Death() is { } death ? _texts["control.died", death] : _texts[isOver ? "control.gone" : "control.left", Name];
     }
+
+    // Who went away for ever has no grave.
+    private string? Death() => _clock.Shown.All<Grave>().Where(item => item.Component.Name.Id == Puppet.Person)
+        .Select(item => StoryWords.EndOf(_clock.Shown, _texts, item.Entity.Id)).LastOrDefault();
 }

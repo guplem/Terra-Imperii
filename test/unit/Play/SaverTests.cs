@@ -4,6 +4,7 @@ using Terra.Play.Words;
 using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Tests;
@@ -18,7 +19,12 @@ public sealed class SaverTests : IDisposable
     private readonly SmallTown _town = new(16);
     private long _time = 1_800_000_000;
 
-    public SaverTests() => _folder = new(Path.Combine(_path, "saves"));
+    // The first tick gives the city its knowledge. The opening of a city without it does the same, and changes the world.
+    public SaverTests()
+    {
+        _folder = new(Path.Combine(_path, "saves"));
+        _town.Run(1);
+    }
 
     public void Dispose()
     {
@@ -65,6 +71,18 @@ public sealed class SaverTests : IDisposable
         Assert.True(saver.IsSafe(world));
         File.Delete(file);
         Assert.False(saver.IsSafe(world));
+    }
+
+    // The player can open the page of the knowledge in a pause, before the first tick.
+    [Fact]
+    public void An_old_city_knows_what_it_built_as_soon_as_it_is_open()
+    {
+        var town = new SmallTown(16);
+        town.Building(BuildingType.BrickHouse, 5, 5);
+        Assert.Null(KnowledgeRules.Of(town.World));
+        var (_, world, _) = SaveFolder.Open(_folder.Write(SaveKind.Own, town.World, Next(), []).Path, []);
+        Assert.True(KnowledgeRules.Knows(world, Piece.Bricks));
+        Assert.Equal(Refusal.NotKnown, KnowledgeRules.Check(world, BuildingType.Temple, 0));
     }
 
     // The player started the game twice and opened the same city in both.

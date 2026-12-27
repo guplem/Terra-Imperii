@@ -1,6 +1,9 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Direct;
+using Terra.Play.Fights;
 using Terra.Play.Keys;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 
@@ -25,7 +28,10 @@ internal sealed partial class HandPrompt : Control
     private readonly WordStrip _help = new(14);
     private readonly SeasonBar _done = new() { Visible = false };
     private readonly HBoxContainer _needs = Style.Row(12);
-    private string _shownNeeds = "";
+    private readonly Meter _health = Meter.Of(Sign.Trust);
+    private readonly Meter _breath = Meter.Of(Sign.Breath);
+    private readonly HBoxContainer _fight;
+    private readonly Dictionary<string, Meter> _meters = ((string[])["Food", "Water", "Sleep", "Warmth"]).ToDictionary(name => name, name => Meter.Of(Enum.Parse<Sign>(name)));
     private float _sinceStart;
 
     public HandPrompt(PlayState play, DirectControl direct)
@@ -44,8 +50,15 @@ internal sealed partial class HandPrompt : Control
         }
         var row = Style.Row(9, Style.Quiet(_keyBox), _main);
         row.Alignment = BoxContainer.AlignmentMode.Center;
-        _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_needs)));
+        _fight = Style.Row(18, _health, _breath);
+        (_health.AccessibilityName, _breath.AccessibilityName) = (play?.Texts["hand.health"] ?? "", play?.Texts["hand.breath"] ?? "");
+        _fight.Alignment = BoxContainer.AlignmentMode.Center;
+        _plate.AddChild(Style.Column(2, row, _done, _why, _tip, _more, Style.Quiet(_fight), Style.Quiet(_needs)));
         _needs.Alignment = BoxContainer.AlignmentMode.Center;
+        foreach (var meter in _meters.Values)
+        {
+            _needs.AddChild(meter);
+        }
         AddChild(Style.Quiet(_plate));
         AddChild(_help);
     }
@@ -71,6 +84,13 @@ internal sealed partial class HandPrompt : Control
         }
         var texts = _play.Texts;
         var hand = _direct.Hand;
+        var fight = _direct.IsInFight && _direct.Progress is null ? _direct.FightHand : null;
+        _fight.Visible = fight is not null;
+        if (fight is not null)
+        {
+            ShowFight(texts, fight);
+            return;
+        }
         var pick = _direct.Pick;
         var isBusy = _direct.Progress is not null;
         (_done.Visible, _done.Share) = (isBusy, _direct.Progress ?? 0);
@@ -83,6 +103,28 @@ internal sealed partial class HandPrompt : Control
         Say(_more, others.Length > 0 ? texts["hand.more", string.Join(" · ", others)] : "");
         ShowNeeds();
         _help.Text = texts["control.help"];
+        Place();
+    }
+
+    // In a fight, only the blow, the health and the breath matter.
+    private void ShowFight(Texts texts, FightHand fight)
+    {
+        (_done.Visible, _key.Text, _keyBox.Visible) = (false, texts["hand.mouse"], true);
+        Say(_main, texts[fight.HasSling ? "hand.throw" : "hand.fight"]);
+        foreach (var label in (Label[])[_why, _tip, _more])
+        {
+            Say(label, "");
+        }
+        var health = FightWords.Health(_play.World, _direct.Person) / 1000f;
+        _health.Set(MeterState.Of(health, health < 0.5f ? Level.Bad : health < 0.8f ? Level.Low : Level.Good));
+        _breath.Set(MeterState.Of(fight.Breath, fight.Breath < 0.25f ? Level.Bad : fight.Breath < 0.5f ? Level.Low : Level.Good));
+        ShowNeeds();
+        _help.Text = texts[fight.HasSling ? "control.sling" : "control.fight"];
+        Place();
+    }
+
+    private void Place()
+    {
         _plate.ResetSize();
 
         // The hands and the work fill the middle, so the words have the corners, as in the city.
@@ -105,6 +147,10 @@ internal sealed partial class HandPrompt : Control
     // To sleep is no work, so it has its own words.
     private string Busy(Texts texts)
     {
+        if (_direct.PetName is { } pet)
+        {
+            return texts["hand.busy.pet", pet];
+        }
         var key = _play.World.TryGet<Doing>(new(_direct.Person), out var doing) ? $"hand.busy.{doing.Act.Deed}" : "";
         return texts[texts.Has(key) ? key : "hand.busy"];
     }
@@ -113,17 +159,15 @@ internal sealed partial class HandPrompt : Control
     private void ShowNeeds()
     {
         var needs = NeedWords.Urgent(_play.World, _direct.Person);
-        var shown = string.Join(' ', needs.Select(need => $"{need.Name}{need.Share <= 0}"));
-        if (shown == _shownNeeds)
+        foreach (var (name, meter) in _meters)
         {
-            return;
-        }
-        _shownNeeds = shown;
-        Style.Clear(_needs);
-        foreach (var need in needs)
-        {
-            var color = Style.Of(need.Share <= 0 ? Level.Bad : Level.Low);
-            _needs.AddChild(Style.Row(5, new Glyph(Enum.Parse<Sign>(need.Name), 18, color), Style.Text(_play.Texts[$"hand.need.{need.Name}"], Style.Body, Style.Ink)));
+            var need = needs.FirstOrDefault(need => need.Name == name);
+            meter.Visible = need is not null;
+            if (need is not null)
+            {
+                meter.Set(MeterState.Of(need.Share, need.Share <= 0 ? Level.Bad : Level.Low));
+                meter.AccessibilityName = _play.Texts[$"hand.need.{name}"];
+            }
         }
         _needs.Visible = needs.Count > 0;
     }

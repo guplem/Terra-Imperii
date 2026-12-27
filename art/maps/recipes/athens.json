@@ -7,7 +7,7 @@
   "cells": 768,
   "seed": 490,
   "city": { "name": "Athens, at the foot of the Acropolis", "at": [23.722, 37.992] },
-  "quarry": { "name": "The marble of Pentelikon", "at": [23.85, 38.045] },
+  "famous": [{ "name": "The marble of Pentelikon", "material": "stone", "at": [23.85, 38.045] }],
   "stretch": [
     [0, 0.6],
     [20, 2],

@@ -18,7 +18,12 @@ public sealed class SaveFolderTests : IDisposable
     private readonly SmallTown _town = new(16);
     private long _time = 1_800_000_000;
 
-    public SaveFolderTests() => _folder = new(Path.Combine(_path, "saves"));
+    // The first tick gives the city its knowledge. The opening of a city without it does the same, and changes the world.
+    public SaveFolderTests()
+    {
+        _folder = new(Path.Combine(_path, "saves"));
+        _town.Run(1);
+    }
 
     public void Dispose()
     {

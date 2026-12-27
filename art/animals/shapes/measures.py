@@ -59,6 +59,17 @@ class Measures:
     ear: float = 1.0
     muzzle: float = 1.0
     tail: float = 1.0  # its length
+    hops: bool = False  # a rabbit moves both back legs together, and its back feet lie flat on the ground
+    pet: bool = False  # a dog or a cat: it sits, and it has the movements of `moves/pet.py`
+    cut: tuple = (0.500, 0.440)  # where the front and the back legs leave the shell of the trunk
+    knee: tuple = (0.645, 0.415)  # the skin of the knee bends between these heights
+    breast: float = 0.495  # the lowest point of the breast, which lies on the ground when the animal rests
+    chin: bool = False  # a thick neck begins at the chin, so there the skin must follow the head, and the breast must not follow the neck
+    apart: float = 0.060  # at this distance from the middle, the skin belongs only to the front leg of its side
+    grain: float = 1.0  # smaller squares of the skin when it is more than 1
+    works: bool = False  # an ox or a donkey never runs: its model has no gallop and no leap
+    pace: tuple = (1.45, 0.63, 1.0, 1.0)  # of the walk: seconds of one turn, share of it that a foot stands, height and length of the steps
+    far: tuple = (220, 90)  # triangles of the trunk in the two levels of far
     moved: dict = field(default_factory=dict)  # bones that need another place
     forms: dict = field(default_factory=dict)  # tables that replace those of `beast.py`, such as "HEAD"
 
@@ -72,29 +83,30 @@ class Measures:
     def bones(self):
         """name: (parent, place in metres). A bone comes after its parent."""
         result = {}
+        neck, poll_spot = (np.array(self.moved.get(name, spot), float) for name, spot in (("Neck", _NECK), ("Head", _HEAD)))
 
         def add(name, parent, spot):
-            spot = np.array(self.moved.get(name, spot), float)
+            spot = np.array(spot, float)
             if name in ("NeckTop", "Head", "Jaw") or name.startswith("Ear"):
-                base = self.place(_NECK)
-                poll = base + (_HEAD - _NECK) * self.neck * self.height
+                base = self.place(neck)
+                poll = base + (poll_spot - neck) * self.neck * self.height
                 if name == "NeckTop":
-                    at = base + (spot - _NECK) * self.neck * self.height
+                    at = base + (spot - neck) * self.neck * self.height
                 else:
-                    at = poll + (spot - _HEAD) * self.head * self.height
+                    at = poll + (spot - poll_spot) * self.head * self.height
             elif name.startswith("Tail"):
-                start = np.array(_CENTER["Tail"][1])
+                start = np.array(self.moved.get("Tail", _CENTER["Tail"][1]), float)
                 at = self.place(start) + (spot - start) * self.tail * self.height
             else:
                 at = self.place(spot)
             result[name] = (parent, at)
 
         for name, (parent, spot) in _CENTER.items():
-            add(name, parent, spot)
+            add(name, parent, self.moved.get(name, spot))
         for side, sign in (("L", 1), ("R", -1)):
             for name, (parent, spot) in _SIDE.items():
                 above = parent if parent in _CENTER else parent + side
-                add(name + side, above, np.array(spot) * (sign, 1, 1))
+                add(name + side, above, np.array(self.moved.get(name, spot)) * (sign, 1, 1))
         return result
 
 

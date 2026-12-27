@@ -14,7 +14,7 @@ internal static class Looks
     /// <param name="isWarm">In winter: the person has warm clothes, or not. In the other seasons it is null.</param>
     public static Look Of(SimWorld world, int id, bool male, int age, bool? isWarm = null)
     {
-        var look = Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, world.IsOfNeighbor(id));
+        var look = Of(CivilizationKinds.Filled(Culture.OfThing(world, new Entity(id))).Clothes!.Value, id, male, age, Livery.Of(world, id));
         return isWarm is { } warm ? look with { Wear = WearRules.InWinter(look, warm) } : look;
     }
 
@@ -22,12 +22,12 @@ internal static class Looks
     public static bool? IsWarm(SimWorld world, int id) =>
         Clock.IsWinter(world.Now) && !world.IsForeign(id) ? Garment.IsWarm(world, new Entity(id)) : null;
 
-    public static Look Of(Clothes clothes, int id, bool male, int age, bool isForeign = false) => clothes switch
+    public static Look Of(Clothes clothes, int id, bool male, int age, Livery? livery = null) => clothes switch
     {
-        Clothes.Roman => RomanLooks.Of(id, male, age, isForeign),
-        Clothes.Egyptian => Wardrobes.Egypt.Of(id, male, age, isForeign),
-        Clothes.Greek => Wardrobes.Greece.Of(id, male, age, isForeign),
-        Clothes.Punic => Wardrobes.Carthage.Of(id, male, age, isForeign),
+        Clothes.Roman => RomanLooks.Of(id, male, age, livery),
+        Clothes.Egyptian => Wardrobes.Egypt.Of(id, male, age, livery),
+        Clothes.Greek => Wardrobes.Greece.Of(id, male, age, livery),
+        Clothes.Punic => Wardrobes.Carthage.Of(id, male, age, livery),
         _ => throw new NotSupportedException($"{clothes} has no chooser."),
     };
 

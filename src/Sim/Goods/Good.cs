@@ -14,8 +14,12 @@ public enum Good : byte
     Bread,
     Water,
 
-    /// <summary>The screen draws it as the tool of the work: an axe, a pick or a sickle.</summary>
-    Tool,
+    // The tools. Each kind with its material is one good, and its row says what it does.
+    StoneAxe,
+    StonePick,
+    WoodSpade,
+    WoodFieldTools,
+    StoneFieldTools,
 
     // The arms. A weapon is the load of one hand, and a shield takes the place of the tool.
     Spear,
@@ -27,6 +31,28 @@ public enum Good : byte
 
     /// <summary>A warm tunic and a cloak for one person.</summary>
     Clothes,
+
+    /// <summary>Berries, and the fruit of wild trees.</summary>
+    Berries,
+
+    /// <summary>What the land gives in spring: early leaves, roots and eggs.</summary>
+    Greens,
+
+    /// <summary>Dry high grass or reeds, for roofs and walls.</summary>
+    Straw,
+
+    /// <summary>Soft wet earth for pots, ovens and bricks.</summary>
+    Clay,
+
+    /// <summary>A jar of burned clay with a lid. Food stays good in it.</summary>
+    Pot,
+
+    /// <summary>From wild animals. It stays good only for some time.</summary>
+    Meat,
+
+    // The spears of the hunt. A hunter needs a free hand for the meat, so they are tools and no arms.
+    WoodSpear,
+    StoneSpear,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -40,8 +66,37 @@ public enum HomeUse : byte
     /// <summary>Food that a home takes only while the city has nothing better.</summary>
     WorseTimes,
 
+    /// <summary>Food that the land gives only for some time. A home has a little of it beside the daily food.</summary>
+    Fresh,
+
     /// <summary>It burns in the fire, so a home fills up in autumn.</summary>
     Winter,
+
+    /// <summary>A thing for the house. A home takes one and keeps it.</summary>
+    Kept,
+}
+
+/// <summary>What a good is for. The screen joins the goods of a group, and a store can keep more of one group than of another.</summary>
+public enum GoodGroup : byte
+{
+    None,
+
+    /// <summary>People eat or drink it.</summary>
+    Food,
+
+    /// <summary>The builders use it.</summary>
+    Building,
+
+    /// <summary>A workshop makes something else from it.</summary>
+    Raw,
+
+    /// <summary>A person has it for a long time: tools and clothes.</summary>
+    Tools,
+
+    Arms,
+
+    /// <summary>It makes a home or a store better, and nobody works with it.</summary>
+    House,
 }
 
 /// <summary>What a soldier does with a good.</summary>
@@ -88,8 +143,13 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public bool Stored => stored;
 
+    public GoodGroup Group { get; init; }
+
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public int Price { get; init; } = 1;
+
+    /// <summary>What a family pays for one unit, in coins, in a city with coins. With 0, nobody sells it to a family.</summary>
+    public int HomePrice { get; init; }
 
     /// <summary>Neighbors offer it, ask for it and give it as a present.</summary>
     public bool IsTraded { get; init; }
@@ -104,6 +164,15 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public Arm Arm { get; init; }
 
+    /// <summary>Null for a good that is no tool.</summary>
+    public ToolKind? Tool { get; init; }
+
+    /// <summary>It comes only for some time in the year. A store takes a little of it, and then people do other work.</summary>
+    public bool IsFresh => Home == HomeUse.Fresh;
+
+    /// <summary>In a store, one unit makes room for so many more units of each fresh food.</summary>
+    public int KeepsFresh { get; init; }
+
     /// <summary>People take it from a store and put it on.</summary>
     public bool IsWorn { get; init; }
 }
@@ -115,37 +184,61 @@ public static class GoodKinds
         new(0, 0, 0, false),
 
         // Wood: a log
-        new(20, 2, 2, true) { Price = 6, IsTraded = true, Home = HomeUse.Winter },
+        new(20, 2, 2, true) { Group = GoodGroup.Building, Price = 6, HomePrice = 8, IsTraded = true, Home = HomeUse.Winter },
 
-        // Stone: a block
-        new(20, 2, 2, true) { Price = 7, IsTraded = true },
+        // Stone: small stones in a basket
+        new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 7, IsTraded = true },
 
         // Grain: a sack. It gives more as bread than as porridge.
-        new(15, 1, 3, true) { Price = 4, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
+        new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, HomePrice = 12, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
 
         // Flour: a sack
-        new(15, 1, 3, true) { Price = 4 },
+        new(15, 1, 3, true) { Group = GoodGroup.Raw, Price = 4 },
 
         // Bread: a loaf, in a basket
-        new(1, 1, 12, true) { IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
+        new(1, 1, 12, true) { Group = GoodGroup.Food, HomePrice = 4, IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
 
         // Water: a jar
-        new(12, 1, 2, false),
+        new(12, 1, 2, false) { Group = GoodGroup.Food },
 
-        // Tool
-        new(4, 1, 1, true) { Price = 15 },
+        // The tools. An axe and a pick begin with a head of stone, because wood cuts no tree and breaks no rock.
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Axe, Good.Stone, 100, 8) },
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Pick, Good.Stone, 100, 8) },
+        new(3, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spade, Good.Wood, 70, 4) },
+        new(3, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Field, Good.Wood, 70, 4) },
+        new(4, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Field, Good.Stone, 100, 8) { IsByHand = false } },
 
         // Spear, sword, sling and shield: only a training ground keeps the arms.
-        new(2, 1, 1, false) { Arm = Arm.Weapon },
-        new(1, 1, 1, false) { Arm = Arm.Weapon },
-        new(1, 1, 1, false) { Arm = Arm.Weapon },
-        new(6, 1, 1, false) { Arm = Arm.Shield },
+        new(2, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(1, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+        new(6, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Shield },
 
         // Wool: a bundle
-        new(5, 1, 6, true),
+        new(5, 1, 6, true) { Group = GoodGroup.Raw },
 
         // Clothes: a folded set
-        new(4, 1, 6, true) { IsWorn = true },
+        new(4, 1, 6, true) { Group = GoodGroup.Tools, IsWorn = true },
+
+        // Berries and greens: a bowl, in a basket
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
+        new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Greens, 8), Home = HomeUse.Fresh },
+
+        // Straw: a bundle
+        new(5, 2, 4, true) { Group = GoodGroup.Building, Price = 3, IsTraded = true },
+
+        // Clay: wet lumps in a basket
+        new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true },
+
+        // Pot
+        new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 12, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3 },
+
+        // Meat: a piece in the skin. A whole deer lies over one shoulder.
+        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Meat, 10), Home = HomeUse.Fresh },
+
+        // The spears of the hunt: a pointed pole, and one with a head of flint
+        new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spear, Good.Wood, 70, 4) { Hits = 50 } },
+        new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Spear, Good.Stone, 100, 8) { Hits = 67, IsByHand = false } },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>
@@ -167,6 +260,14 @@ public static class GoodKinds
 
     public static ImmutableArray<Good> Shields { get; } = [.. All.Where(IsShield)];
 
+    /// <summary>The tools, the best one of each use first.</summary>
+    public static ImmutableArray<Good> Tools { get; } = [.. All.Where(IsTool).OrderByDescending(good => Of(good).Tool!.Speed).ThenBy(good => good)];
+
+    private static readonly ImmutableArray<Good>[] ByUse = [.. Enum.GetValues<ToolUse>().Select(use => Tools.Where(tool => Of(tool).Tool!.Use == use).ToImmutableArray())];
+
+    /// <summary>The tools for this work, the best one first.</summary>
+    public static ImmutableArray<Good> ToolsFor(ToolUse use) => ByUse[(int)use];
+
     public static GoodKind Of(Good good) => Kinds[(int)good];
 
     /// <summary>What the farms of a people grow.</summary>
@@ -187,6 +288,8 @@ public static class GoodKinds
         }
         return shared;
     }
+
+    public static bool IsTool(Good good) => Of(good).Tool is not null;
 
     /// <summary>A weapon or a shield.</summary>
     public static bool IsArm(Good good) => Of(good).Arm != Arm.None;

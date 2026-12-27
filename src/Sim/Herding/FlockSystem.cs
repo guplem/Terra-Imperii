@@ -17,8 +17,8 @@ public sealed class FlockSystem(Ways ways) : ISystem
     private const int Interval = 10;
 
     // In millimetres of one tick. A flock that is behind runs, so it never loses the shepherd.
-    private const int Pace = 190;
-    private const int Run = 300;
+    private static readonly int Pace = HerdKinds.Of(HerdType.Sheep).Pace;
+    private static readonly int Run = HerdKinds.Of(HerdType.Sheep).Run;
     private const int Behind = 5_000;
     private const int FarBehind = 9_000;
 
@@ -28,7 +28,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
         {
             foreach (var (entity, building) in world.All<Building>())
             {
-                if (building.Type == BuildingType.Sheepfold && Storage.IsReady(world, entity) && !world.Has<Flock>(entity))
+                if (building.Role == Role.Herd && Storage.IsReady(world, entity) && !world.Has<Flock>(entity))
                 {
                     // They come with half of their wool.
                     world.Set(entity, new Flock(Flocks.Sheep, building.Middle, Flocks.FullFleece / 2, world.Now, -1, 0));
@@ -75,7 +75,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
         foreach (var (entity, building) in world.All<Building>())
         {
             // The flock is wide, so the first sheep drink before its middle is at the well.
-            if (building.Type == BuildingType.Well && Storage.IsReady(world, entity)
+            if (building.Role == Role.Water && Storage.IsReady(world, entity)
                 && Math.Max(Math.Abs(building.Entrance.C - cell.C), Math.Abs(building.Entrance.R - cell.R)) <= 1 + (Behind / Land.CellSize))
             {
                 return true;
@@ -131,7 +131,7 @@ public sealed class FlockSystem(Ways ways) : ISystem
 
     private Position GoHome(World world, Building home, Position at) =>
         at == home.Middle ? at
-        : home.Covers(Cell.Of(at)) || Cell.Of(at) == home.Entrance ? Step(at, home.Middle, Pace)
+        : home.Holds(at) || Cell.Of(at) == home.Entrance || Doorway.IsAt(home, at) ? Step(at, home.Middle, Pace)
         : Walk(world, at, home.Entrance, Pace);
 
     private static Entity? Shepherd(World world, Entity fold)

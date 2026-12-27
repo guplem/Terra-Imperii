@@ -2,8 +2,11 @@
 // because a hole costs time on each pixel.
 
 #include "common.gdshaderinc"
+#include "dug.gdshaderinc"
 #include "fords.gdshaderinc"
+#include "clay.gdshaderinc"
 #include "wet.gdshaderinc"
+#include "gifts.gdshaderinc"
 #ifdef HAS_DITCHES
 #include "res://Water/ditch.gdshaderinc"
 #endif
@@ -34,7 +37,7 @@ void vertex() {
 
 void fragment() {
 #ifdef HAS_DITCHES
-	if (is_ditch(place.xz)) {
+	if (ditch_side(place.xz) < DITCH_CUT) {
 		discard;
 	}
 #endif
@@ -107,7 +110,9 @@ void fragment() {
 	vec3 rock = mix(rock_color, rock_color * vec3(0.82, 0.78, 0.72), smoothstep(0.0, 0.8, layer) * (0.05 + middle.g * 0.32) * (1.0 - smoothstep(120.0, 380.0, far)) + smoothstep(0.015, 0.11, steep) * 0.25);
 	rock *= 0.94 + small.r * 0.18;
 	rock = mix(rock, meadow_color * 0.95, smoothstep(0.60, 0.70, middle.b + small.r * 0.2 - steep * 1.6) * 0.5);
+	rock = dug_rock(rock, color, place.xz, middle.b, small.r, place.y);
 	color = mix(color, rock, stone);
+	color = with_clay(color, place.xz, bent, brush, middle.b, small.r, far);
 
 	// The eye finds a valley and a ridge from far.
 	color *= mix(1.0, 0.68 + kind.b * 0.58 - kind.b * kind.b * 0.10, 0.6 + 0.4 * smoothstep(60.0, 400.0, far));
@@ -130,6 +135,7 @@ void fragment() {
 
 	color = with_water_help(color, place.xz, (1.0 - stone) * (1.0 - beach) * (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
 	color *= 0.955 + 0.09 * smoothstep(0.36, 0.64, small.g * 0.5 + middle.r * 0.5);
+	color = with_gifts(color, place.xz, (1.0 - smoothstep(-0.4, -0.1, dry_depth)) * known);
 
 	// Near the camera, each face shows a little, as in cut paper.
 	vec3 face = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));

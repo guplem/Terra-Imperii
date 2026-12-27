@@ -39,7 +39,7 @@ public static class SharedViews
         world.Set(world.Create(), new SharedView(from, to, world.Now + Lasts));
         Sights.Tell(world, from, to, Teller.Friend);
         Sights.Tell(world, to, from, Teller.Friend);
-        News.Report(world, NoticeKind.ViewShared, Severity.Info, Ownership.Middle(world, from), 0, 1, to);
+        News.Report(world, NoticeKind.ViewShared, Severity.Info, Ownership.Middle(world, from), from, 1, to);
     }
 
     /// <summary>The time is over, or nobody lives in one of the two cities.</summary>
@@ -69,6 +69,6 @@ public static class SharedViews
     private static void End(World world, Entity entity, SharedView view)
     {
         world.Destroy(entity);
-        News.Report(world, NoticeKind.ViewEnded, Severity.Info, Ownership.Middle(world, view.From), 0, 1, view.To);
+        News.Report(world, NoticeKind.ViewEnded, Severity.Info, Ownership.Middle(world, view.From), view.From, 1, view.To);
     }
 }

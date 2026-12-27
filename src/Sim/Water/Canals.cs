@@ -104,14 +104,14 @@ public static class Canals
 
     /// <summary>Every cell with a canal, also the ones that people still dig.</summary>
     public static CellMarks All(World world) =>
-        new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal).Select(item => item.Component.Entrance));
+        new(world.All<Building>().Where(item => item.Component.Role == Role.Canal).Select(item => item.Component.Entrance));
 
     /// <summary>
     /// The canals that can bring water to a new one. A canal that people take away soon has none. A planner is a city that
     /// knows nothing about the hidden ones.
     /// </summary>
     internal static CellMarks Staying(World world, int? planner = null) =>
-        new(world.All<Building>().Where(item => item.Component.Type == BuildingType.Canal && !world.Has<Demolition>(item.Entity)
+        new(world.All<Building>().Where(item => item.Component.Role == Role.Canal && !world.Has<Demolition>(item.Entity)
             && !(planner is { } city && Sights.IsHidden(world, city, item.Entity.Id))).Select(item => item.Component.Entrance));
 
     /// <summary>The first problem of a planned canal. All its cells must get water, or it would be only a hole.</summary>
@@ -176,7 +176,7 @@ public static class Canals
         }
     }
 
-    private static Building Plan(World world, Cell cell, int city) => Culture.Plan(world, BuildingType.Canal, cell.C, cell.R, 0, city);
+    private static Building Plan(World world, Cell cell, int city) => Culture.First(world, Role.Canal, cell.C, cell.R, 0, city);
 
     private static int MiddleHeight(Land land, Cell cell)
     {

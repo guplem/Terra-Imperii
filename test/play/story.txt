@@ -1,0 +1,232 @@
+# options: --scene=town --citizens=24 --size=1280x720 --quality=low
+# A whole life in the panel. The player marks six small children. Later, one of them works, marries and has a child:
+# `told` finds only a marked person. A save keeps the story and the marks. First, the town gets wood
+# for the winters and bread for the children.
+picture off
+wins off
+wait 1
+speed 1
+key B
+key Tab
+key A
+look place:WoodCamp:0,60
+shift-click place:WoodCamp:0,60
+look place:WoodCamp:35,46
+shift-click place:WoodCamp:35,46
+look place:WoodCamp:-30,-44
+shift-click place:WoodCamp:-30,-44
+look place:WoodCamp:60,40
+shift-click place:WoodCamp:60,40
+back
+until menu:0 10
+view ground:0,10 60 0 60
+key B
+key Tab
+key D
+look place:Farm:30,30
+drag place:Farm:30,30 740,420
+back
+until menu:0 10
+key B
+key Tab
+key D
+look place:Farm:-40,30
+drag place:Farm:-40,30 740,420
+back
+until menu:0 10
+key B
+key Tab
+key D
+look place:Farm:0,-40
+drag place:Farm:0,-40 740,420
+back
+until menu:0 10
+key B
+key Tab
+key D
+look place:Farm:50,0
+drag place:Farm:50,0 740,420
+back
+until menu:0 10
+view ground:0,10 75 0 60
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+click part:More
+expect reads:Born
+key G
+pause off
+until remembered:1 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until remembered:2 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until remembered:3 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until remembered:4 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until remembered:5 20
+speed 60
+until small-child 200
+speed 8
+catch small-child 200
+expect is:Child
+expect reads:Born
+key G
+pause off
+until remembered:6 20
+
+# They grow up. Then the town needs wood and homes, so that the young families have room.
+speed 400
+until aged:15 300
+pass 14000
+speed 1
+view ground:0,10 90 0 60
+key B
+key Tab
+key A
+look place:WoodCamp:0,74
+shift-click place:WoodCamp:0,74
+back
+until menu:0 10
+key B
+key Q
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+look place:Hut:10,20
+shift-click place:Hut:10,20
+back
+until menu:0 10
+speed 400
+pass 7000
+speed 1
+key B
+key Tab
+key A
+look place:WoodCamp:35,60
+shift-click place:WoodCamp:35,60
+back
+until menu:0 10
+key B
+key Q
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+look place:Hut:30,40
+shift-click place:Hut:30,40
+back
+until menu:0 10
+speed 400
+pass 7000
+# More homes would bring more people than the farms can feed, and then no child comes.
+until told 500
+speed 1
+view ground:0,10 75 0 60
+catch told 200
+expect reads:Born
+expect reads:Worked
+expect reads:Married
+expect reads:HadChild
+
+# The save keeps the story and the marks.
+key F5
+until saved 20
+remember
+# The first Esc closes the panel of the person.
+key Esc
+key Esc
+expect menu
+click menu.load
+click menu.save-row
+reload
+picture off
+expect same
+expect told
+view ground:0,10 75 0 60
+speed 1
+catch told 200
+click part:More
+expect reads:Born
+expect reads:Worked
+expect reads:Married
+expect reads:HadChild

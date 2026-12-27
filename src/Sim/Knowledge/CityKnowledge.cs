@@ -3,7 +3,7 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Knowledge;
 
-/// <summary>What one city knows and learns. It is a component of its own entity. A city without it can build everything.</summary>
+/// <summary>What one city knows and learns. It is a component of its own entity. The first tick gives it to each city.</summary>
 /// <param name="City">The number of the city.</param>
 /// <param name="Pieces">The pieces that the city knows or began to learn.</param>
 /// <param name="Study">What the player wants in the school, or None.</param>
@@ -13,11 +13,13 @@ public sealed record CityKnowledge(int City, Learnings Pieces, Piece Study = Pie
     /// <summary>The state of a piece, or null when nobody ever heard of it.</summary>
     public Learning? Find(Piece piece)
     {
-        foreach (var item in Pieces.Items)
+        // Many ask this, and a walk with `foreach` would take memory each time.
+        var items = Pieces.Items;
+        for (var i = 0; i < items.Count; i++)
         {
-            if (item.Piece == piece)
+            if (items[i].Piece == piece)
             {
-                return item;
+                return items[i];
             }
         }
         return null;

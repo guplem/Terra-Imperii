@@ -52,6 +52,22 @@ public sealed class DetailTests
     }
 
     [Fact]
+    public void ACopyNearALimitSaysTheDetailThatItShows()
+    {
+        var group = Line(0, 200);
+        Assert.Null(group.At(Vector3.Zero));
+        group.Follow(Eye(49), 0);
+        group.Follow(Eye(51), 1);
+
+        Assert.Equal(0, group.At(Vector3.Zero));
+        Assert.Equal(2, group.At(new(200, 0, 0)));
+        Assert.Null(group.At(new(1, 0, 0)));
+
+        group.Follow(Eye(52), 2);
+        Assert.Equal(1, group.At(Vector3.Zero));
+    }
+
+    [Fact]
     public void AShorterReachChangesEachDetailNearer()
     {
         var group = Line(0);

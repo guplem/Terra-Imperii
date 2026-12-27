@@ -46,7 +46,7 @@ def build(m):
     roof = _roof()
     roof.straw(m.roof, 5)
     _patio(b)
-    _room(m.interior, m.flame)
+    _room(m.interior)
     m.marker("Door", 0, -3.4, 0)
     m.work((1.72, CY + 0.42, F, 0), (-2.35, -2.5, 0.02, 0))
     m.beds((-2.55, CY + 0.35, F + 0.4), (-1.35, CY + 0.75, F + 0.4))
@@ -66,10 +66,10 @@ def _patio(b):
     home.wood_pile(b, -2.75, CY - HY - 0.33, F, length=0.7, across=4, rows=3, turn=90)
 
 
-def _room(i, flame):
+def _room(i):
     home.bed(i, -2.55, CY + 0.35, F, blanket=p.RED[0], stripe=p.CREAM)
     home.bed(i, -1.35, CY + 0.75, F, blanket=p.BLUE_GREEN, stripe=p.CREAM)
-    goods.hearth(i, flame, 2.75, CY + 0.1, F, fill=p.DOUGH)
+    goods.hearth(i, 2.75, CY + 0.1, F, fill=p.DOUGH)
     goods.metate(i, 1.72, CY - 0.2, F)
     goods.bowl(i, 1.25, CY - 0.45, F, 0.3, fill=p.MAIZE[0])
     home.rack(i, 1.55, CY + 1.62, F, 1.25, 1.2, 0.36, 3, _pots)

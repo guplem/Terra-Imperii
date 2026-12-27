@@ -25,7 +25,7 @@ def build(m):
     _court(b)
     _gate(m)
     _roof(m.roof)
-    _rooms(m.interior, m.flame)
+    _rooms(m.interior)
     m.marker("Door", GATE, Y0 - 1.0, 0)
     m.work((-1.35, 2.2, F, 180), (2.2, -2.3, 0.05, -90))
     m.beds((2.35, 3.65, F + 0.48), (3.75, 3.65, F + 0.48))
@@ -99,10 +99,10 @@ def _roof(r):
     roofs.upper(r, SIDE, (-X, Y0), (WING + 0.12, Y0), H)
 
 
-def _rooms(i, flame):
+def _rooms(i):
     walls.inner(i, (0.65, ROOMS + 0.1), (0.65, Y1 - 0.3), H - 0.02, [], walls.PLAIN, thick=0.2)
     # The hearth, and the food of the family.
-    goods.hearth(i, flame, -1.35, 3.1, F, 0.85)
+    goods.hearth(i, -1.35, 3.1, F, 0.85)
     goods.shelf(i, -2.9, 4.42, F, w=1.5, h=1.35, rows=3, goods=lambda p, x, y, z, n: goods.cup(p, x, y, z, 0.24) if n % 2 else goods.vase(p, x, y, z, 0.27, "jug", sides=6), step=0.4)
     goods.table(i, -3.55, 2.85, F, 1.1, 0.6, 0.62, turn=8)
     for k in range(2):

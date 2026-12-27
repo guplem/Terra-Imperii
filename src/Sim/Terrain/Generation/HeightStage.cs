@@ -19,7 +19,7 @@ internal static class HeightStage
                 var inland = x - shore;
                 var index = draft.At(c, r);
                 draft.Inland[index] = inland;
-                draft.Height[index] = Base(inland) + Hills(noise, x, z, inland);
+                draft.Height[index] = Base(inland) + Hills(noise, x, z, inland, draft.Scale);
             }
         }
     }
@@ -37,7 +37,7 @@ internal static class HeightStage
         : inland < 30_000 ? inland / 20
         : 1_500 + ((inland - 30_000) / 60);
 
-    private static int Hills(FixedNoise noise, int x, int z, int inland)
+    private static int Hills(FixedNoise noise, int x, int z, int inland, LandScale scale)
     {
         var fade = WholeMath.Smooth(inland, 40_000, 220_000);
         if (fade == 0)
@@ -48,6 +48,11 @@ internal static class HeightStage
         long share = WholeMath.Smooth(shape, -200, 2_800);
         long tall = 30_000 + (8_000L * noise.At(5, x, z, 96_000) / One);
         var hill = share * tall / One;
+        if (scale != LandScale.Small)
+        {
+            // A larger land has parts with high hills and parts with wide plains.
+            hill = hill * (One + (6L * noise.At(8, x, z, 480_000) / 10)) / One;
+        }
         // Small bumps, so that the open ground is not a table.
         hill += 700L * noise.At(6, x, z, 32_000) / One;
         return (int)(hill * fade / One);

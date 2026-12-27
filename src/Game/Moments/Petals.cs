@@ -84,7 +84,7 @@ internal sealed partial class Petals(LandView land) : MultiMeshInstance3D
         }
 
         // The card prepares the material in the first pictures, not at the first feast.
-        Visible = some || Engine.GetProcessFrames() < DayLight.WarmFrames;
+        Visible = some || WarmUp.IsOn;
     }
 
     private readonly record struct Petal(Vector3 From, float Floor, float Turn, float Size);

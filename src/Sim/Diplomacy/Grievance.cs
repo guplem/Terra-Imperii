@@ -30,6 +30,9 @@ public enum GrievanceCause : byte
 
     /// <summary>The other city struck or killed people without a war.</summary>
     Violence,
+
+    /// <summary>The other city broke a deal.</summary>
+    BrokenDeal,
 }
 
 /// <summary>How far the talks about one grievance are.</summary>
@@ -70,7 +73,7 @@ public static class Grievances
     private const int Center = 30_000;
     private const int MostTrees = 40;
 
-    /// <summary>Up to so many points, the trees or the blows are nothing. The city speaks only about more.</summary>
+    /// <summary>Up to so many points, the trees, the blows or the words are nothing. The city speaks only about more.</summary>
     internal const int FewTrees = 9;
 
     public static IReadOnlyList<(Entity Entity, Grievance Grievance)> Of(World world, int victim, int offender) =>
@@ -109,17 +112,18 @@ public static class Grievances
         && (wrong.Cause == GrievanceCause.Building ? Believes(world, wrong) : wrong.Points > FewTrees);
 
     /// <summary>
-    /// Nothing is left of what the messenger came for: the land is free, or somebody paid already. A messenger with
+    /// Nothing is left of what the messenger came for: the land is free, the quarry is gone, or somebody paid already. A messenger with
     /// another purpose never has a solved matter.
     /// </summary>
     /// <param name="world">The world.</param>
     /// <param name="journey">The messenger.</param>
     /// <param name="isAtHome">Ask what the city of the messenger knows. At our door, the messenger sees and hears the truth.</param>
-    public static bool IsSolved(World world, Journey journey, bool isAtHome = false) => Journey.IsAboutLand(journey.Purpose)
-        && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong, isAtHome));
+    public static bool IsSolved(World world, Journey journey, bool isAtHome = false) => journey.Purpose == Purpose.AskToShare
+        ? !world.Has<Building>(new(journey.Subject))
+        : Journey.IsAboutLand(journey.Purpose) && !(world.TryGet<Grievance>(new(journey.Subject), out var wrong) && IsStanding(world, wrong, isAtHome));
 
-    // Old anger about trees fades while the messenger walks. That does not end the matter in the middle of the talk.
-    private static bool IsStanding(World world, Grievance wrong, bool isAtHome) => wrong.Talks != Talks.Settled
+    // Old anger about trees fades while the messenger walks or the soldiers gather. That does not end the matter in the middle of the talk.
+    internal static bool IsStanding(World world, Grievance wrong, bool isAtHome) => wrong.Talks != Talks.Settled
         && (wrong.Cause != GrievanceCause.Building || (isAtHome ? Believes(world, wrong) : BuildingOf(world, wrong) != null));
 
     /// <summary>From 0 to 100, for the whole land or for one zone.</summary>
@@ -152,12 +156,12 @@ public static class Grievances
         };
     }
 
-    /// <summary>What a new building on foreign land is worth. A quarry takes the stone away for ever.</summary>
-    internal static int Weight(BuildingType type) => type switch
+    /// <summary>What a new building on foreign land is worth. A pit takes the stone or the clay away for ever.</summary>
+    internal static int Weight(Role role) => role switch
     {
-        BuildingType.Quarry => 30,
-        BuildingType.WoodCamp or BuildingType.Farm => 25,
-        BuildingType.Well => 12,
+        Role.Stone or Role.Clay => 30,
+        Role.Wood or Role.Farm => 25,
+        Role.Water => 12,
         _ => 20,
     };
 
@@ -175,6 +179,14 @@ public static class Grievances
         var before = known is { Talks: not Talks.Settled }
             ? known
             : new Grievance(victim, offender, GrievanceCause.Trees, zone, 0, at, known?.Points ?? 0, Talks.None, world.Now);
-        world.Set(known == null ? world.Create() : entity, before with { At = at, Points = Math.Min(MostTrees, before.Points + 2) });
+        world.Set(known == null ? world.Create() : entity, before with { At = at, Points = Worse(before.Points, 1) });
     }
+
+    /// <summary>These trees are enough for a complaint, together with the ones of before, when the victim sees it.</summary>
+    public static bool IsTooMany(World world, int victim, int offender, IEnumerable<Position> trees) =>
+        trees.GroupBy(at => ZoneOf(world, victim, at)).Any(zone => Worse(
+            Of(world, victim, offender).FirstOrDefault(item => item.Grievance.Cause == GrievanceCause.Trees && item.Grievance.Zone == zone.Key).Grievance?.Points ?? 0,
+            zone.Count()) > FewTrees);
+
+    private static int Worse(int points, int trees) => Math.Min(MostTrees, points + (2 * trees));
 }

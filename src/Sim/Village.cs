@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Terra.Sim.Water;
@@ -21,10 +22,6 @@ public static class Village
     private const int FieldCells = 40;
     private const int Farthest = 20;
 
-    // For all peoples. A good that nobody of them can use stays away.
-    private static readonly Amounts Supplies = Amounts.Of(
-        (Good.Wood, 40), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 60), (Good.Tool, 14));
-
     internal static void Settle(World world, ulong seed, int city = Ownership.FirstCity)
     {
         // Its own numbers: the random numbers of the world start with the first tick.
@@ -32,11 +29,17 @@ public static class Village
         var middle = Cell.Of(Ownership.Middle(world, city));
 
         // The store is in the middle, and each front looks at it.
-        var store = Put(world, BuildingType.Store, new(middle.C - 2, middle.R - 8), 0, city);
-        world.Set(store, new Stock(Useful(Culture.PeopleOf(world, city))));
-        Put(world, BuildingType.Hut, new(middle.C - 9, middle.R - 3), 3, city);
-        Put(world, BuildingType.Hut, new(middle.C - 7, middle.R + 5), 2, city);
-        Put(world, BuildingType.Hut, new(middle.C + 1, middle.R + 6), 2, city);
+        var folk = Culture.PeopleOf(world, city);
+        var store = Put(world, Role.Store, new(middle.C - 2, middle.R - 2 - folk.Of(folk.First(Role.Store)).Depth), 0, city);
+        world.Set(store, new Stock(Useful(folk, folk.Start.InTheStore)));
+        foreach (var (at, turn) in (ReadOnlySpan<(Cell, int)>)[(new(middle.C - 9, middle.R - 3), 3), (new(middle.C - 7, middle.R + 5), 2), (new(middle.C + 1, middle.R + 6), 2)])
+        {
+            var home = Put(world, Role.Home, at, turn, city);
+            if (Useful(folk, folk.Start.InEachHome) is { Total: > 0 } food)
+            {
+                world.Set(home, new Stock(food));
+            }
+        }
         AddFarm(world, city, new(middle.C + 7, middle.R - 3));
 
         DigCanal(world, city);
@@ -73,16 +76,17 @@ public static class Village
         world.Set(person, new Citizen(sex, born, Value(sex == Sex.Male ? 56 : 46), Value(50), Value(sex == Sex.Male ? 48 : 53)));
         world.Set(person, Hands.Empty);
         world.Set(person, Skills.None);
+        LifeBook.Came(world, person);
         world.Set(person, Needs.Fresh with { Food = 600 + random.Next(400), Water = 600 + random.Next(400) });
         return person;
     }
 
-    private static Amounts Useful(PeopleKind people) =>
-        GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, Supplies[good]));
+    private static Amounts Useful(PeopleKind people, Amounts goods) =>
+        GoodKinds.All.Where(people.Uses).Aggregate(Amounts.Empty, (all, good) => all.With(good, goods[good]));
 
     private static void AddFarm(World world, int city, Cell at)
     {
-        var farm = Near(world, Culture.Plan(world, BuildingType.Farm, at.C, at.R, 3, city), city);
+        var farm = Near(world, Culture.First(world, Role.Farm, at.C, at.R, 3, city), city);
         Clear(world, farm);
         var entity = Construction.Found(world, farm, true, city);
         Farms.AddField(world, entity, Farms.Suggest(world, farm, FieldCells));
@@ -95,17 +99,25 @@ public static class Village
         {
             foreach (var cell in cells)
             {
-                Clear(world, Culture.Plan(world, BuildingType.Canal, cell.C, cell.R, 0, city));
+                Clear(world, Culture.First(world, Role.Canal, cell.C, cell.R, 0, city));
             }
             Canals.Found(world, cells, true, city);
             WaterSystem.Settle(world);
         }
     }
 
+    private static Entity Put(World world, Role role, Cell at, int turn, int city) =>
+        Put(world, Culture.PeopleOf(world, city).First(role), at, turn, city);
+
     /// <summary>A ready building at the nearest place to the wish where it fits.</summary>
     internal static Entity Put(World world, BuildingType type, Cell at, int turn, int city = Ownership.FirstCity)
     {
-        var place = Near(world, Culture.Plan(world, type, at.C, at.R, turn, city), city);
+        return Put(world, Leaning.Of(world, Near(world, Culture.Plan(world, type, at.C, at.R, turn, city), city), city), city);
+    }
+
+    /// <summary>A ready building exactly here.</summary>
+    internal static Entity Put(World world, Building place, int city)
+    {
         Clear(world, place);
         return Construction.Found(world, place, true, city);
     }

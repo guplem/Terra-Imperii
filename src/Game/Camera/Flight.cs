@@ -35,7 +35,7 @@ public sealed partial class Flight(StrategyCamera camera, CameraView[] views, do
         CameraView At(int i) => views[Math.Clamp(i, 0, views.Length - 1)];
         var (a, b, c, d) = (At(part - 1), At(part), At(part + 1), At(part + 2));
         float Curve(Func<CameraView, float> value) => Mathf.CubicInterpolate(value(b), value(c), value(a), value(d), along - part);
-        camera.Show(new(
+        camera.Lead(new(
             Curve(view => view.X), Curve(view => view.Z), Mathf.Exp(Curve(view => Mathf.Log(view.Zoom))), Curve(view => view.Turn), Curve(view => view.Tilt)));
     }
 }

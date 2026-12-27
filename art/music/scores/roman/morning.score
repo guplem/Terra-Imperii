@@ -1,4 +1,4 @@
-; The city wakes up. It starts with almost nothing, and it ends open on A, where the next piece starts.
+; The city wakes up. It starts with almost nothing, and it ends open on A.
 title     A morning in the city
 output    Music/roman/morning
 mode      d dorian

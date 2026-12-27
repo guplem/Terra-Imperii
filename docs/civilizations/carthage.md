@@ -36,6 +36,8 @@ Stone ship sheds: 3rd century BC [4] or early 2nd [5]; timber first [4]. Appian 
 
 **Crops:** grapes, olives, figs, pomegranates, melons, almonds, grain (seeds) [4]. **Animals:** cattle, sheep, horses [9]; fat-tailed sheep [2]. Carts [2]; **Uncertain:** we choose oxen to pull. **Water:** wells [1], cisterns [3], field sluices [9]. **Tools:** plough, axe, mallet [2]. Byrsa had iron workshops [11]; iron axe, sickle, pick: our choice.
 
+**Pets:** dogs and cats are our choice. **Uncertain:** no source of this book speaks of them. Row for the game: `PetKind.WatchDog` 1, `PetKind.Cat` 1, one home in three.
+
 **The chain:** sea snails (shore) → dye (purple works) → purple cloth (weaver) → trade harbor. Workers crush the snails. In modern Morocco, covered vats stay near 50°C for 7-10 days [12]. Shells at Carthage and Kerkouane predate our span [12].
 
 ## 4. Knowledge that others lack

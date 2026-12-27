@@ -53,7 +53,7 @@ def _rice(i):
     """Hot rice from two round stoves, in bowls on a high foot."""
     x, y = RICE.x, RICE.y - D / 2
     for deep, fill in ((0.62, p.RICE), (1.62, p.SPICE[0])):
-        goods.stove(i, None, x - 0.64, y + deep, F, turn=90, r=0.33, fill=fill)
+        goods.stove(i, x - 0.64, y + deep, F, turn=90, r=0.33, fill=fill)
     goods.bench(i, x - 0.3, y - 0.72, 0.02, 1.6, 0.5, 0.42)
     for k in range(4):
         goods.bowl(i, x - 0.9 + k * 0.4, y - 0.72, 0.44, 0.24, fill=(p.RICE, p.RICE, p.SPICE[0], p.RICE)[k], foot=0.1)

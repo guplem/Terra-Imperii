@@ -18,7 +18,7 @@ void vertex() {
 	at.y = 1.0 + 0.4 * sin(time * 3.1) + 0.12 * sin(TIME * 9.0 + any.g * 30.0);
 	float beat = sin(TIME * (15.0 + any.g * 5.0) + any.r * 50.0) * 0.75 + 0.45;
 	float reach = abs(VERTEX.x);
-	vec3 wing = vec3(sign(VERTEX.x) * reach * cos(beat), reach * sin(beat), VERTEX.z) * (1.35 + any.b * 0.5) * step(any.a, strength);
+	vec3 wing = vec3(sign(VERTEX.x) * reach * cos(beat), reach * sin(beat), VERTEX.z) * (0.60 + any.b * 0.2) * step(any.a, strength);
 	vec2 ahead = normalize(next.xz + vec2(0.001));
 	wing.xz = vec2(wing.x * -ahead.y - wing.z * ahead.x, wing.x * ahead.x - wing.z * ahead.y);
 	VERTEX = at + wing;

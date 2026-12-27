@@ -34,7 +34,7 @@ def build(m):
         one.roof(r)
     _upper_tower(r)
     _hall_rooms(m.interior)
-    _side_rooms(m.interior, m.flame)
+    _side_rooms(m.interior)
     m.marker("Door", 0, Y0 - 1.2, 0)
     m.work((5.05, -5.3, F, 90), (0.0, 4.35, UP, 180), (-4.75, -2.1, F, -90), (1.7, -0.6, 0.05, 90))
     m.beds((-4.75, 6.65, UP + 0.35), (4.75, 6.65, UP + 0.35), (-6.1, 0.45, F + 0.35))
@@ -102,7 +102,7 @@ def _room(b, one, holes, rail=()):
             long = math.dist(a, c)
             frame.studs(b, a, c, [min(long - 0.05, max(0.05, long * k / one.bays)) for k in range(one.bays + 1)] if n % 2 == 0 else [0.05, long - 0.05], one.h, rail)
         with b.indoors():
-            furniture.paving(b, -one.w / 2 + 0.26, -one.d / 2 + 0.26, one.w / 2 - 0.26, one.d / 2 - 0.26, 0.006, 1.6, colors=p.GROUND)
+            furniture.paving(b, -one.w / 2 + 0.26, -one.d / 2 + 0.26, one.w / 2 - 0.26, one.d / 2 - 0.26, 0.006, 1.6, colors=p.GROUND, made=furniture.EARTH)
 
 
 def _wing(b):
@@ -137,7 +137,7 @@ def _tower(b):
         for n, (a, c) in enumerate(zip(ring, ring[1:] + ring[:1])):
             frame.studs(b, a, c, [0.05, 3.35] if n < 2 else [0.05, 1.7, 3.35], TOWER.h)
         with b.indoors():
-            furniture.paving(b, -1.44, -1.44, 1.44, 1.44, 0.006, 1.5, colors=p.GROUND)
+            furniture.paving(b, -1.44, -1.44, 1.44, 1.44, 0.006, 1.5, colors=p.GROUND, made=furniture.EARTH)
 
 
 def _upper_tower(r):
@@ -204,7 +204,7 @@ def _hall_rooms(i):
             i.box(0, -0.11 + k * 0.055, 0.187, 1.2, 0.012, 0.012, p.SILK, bevel=0.0, bottom=True)
 
 
-def _side_rooms(i, flame):
+def _side_rooms(i):
     # The room of the writer, with a bed for the son and shelves full of rolls of bamboo strips.
     goods.bed(i, -6.1, 0.45, F, cover=p.GREEN, w=1.1)
     goods.mat(i, -5.9, -2.1, F + 0.006, 1.0, 1.4, turn=0)
@@ -215,7 +215,7 @@ def _side_rooms(i, flame):
     goods.shelf(i, -6.6, -2.95, F, 1.4, 1.45, 0.36, 3, _roll, 0.24, turn=90)
     goods.chest(i, -4.6, -3.35, F, 0.8, color=p.WOOD)
     # The kitchen at the gate.
-    places, top = goods.stove(i, flame, 6.35, -5.0, F, 1.9, 0.85, turn=90, pots=2, chimney=0.75)
+    places, top = goods.stove(i, 6.35, -5.0, F, 1.9, 0.85, turn=90, pots=2, chimney=0.75)
     goods.steamer(i, 6.35, -5.0 + places[0], F + top, 3, 0.32)
     goods.pot(i, 6.35, -5.0 + places[1], F + top, p.MILLET[0])
     goods.table(i, 5.0, -3.75, F, 1.4, 0.6, 0.72)

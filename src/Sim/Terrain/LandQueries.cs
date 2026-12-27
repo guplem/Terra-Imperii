@@ -35,6 +35,12 @@ public sealed partial record Land
     /// <summary>The ground of the nearest corner.</summary>
     public Ground GroundAt(int x, int z) => _ground[NearestCorner(x, z)];
 
+    /// <summary>The number of the zone with a material, or 0.</summary>
+    public int ZoneAt(int x, int z) => _zone?[NearestCorner(x, z)] ?? 0;
+
+    /// <summary>From 1 at the poor border of a zone to 100 in its heart, and 0 outside.</summary>
+    public int RichnessAt(int x, int z) => _rich?[NearestCorner(x, z)] ?? 0;
+
     /// <summary>The distance to the nearest river, from the nearest corner. The sea is salt water, so it does not count.</summary>
     public int FreshWaterDistance(int x, int z) => _fresh[NearestCorner(x, z)];
 
@@ -57,6 +63,21 @@ public sealed partial record Land
         {
             return 0;
         }
+        // The two triangles of HeightAt. The mean of the cell would hide a saddle.
+        var (northWest, northEast) = (CornerHeight(c, r), CornerHeight(c + 1, r));
+        var (southWest, southEast) = (CornerHeight(c, r + 1), CornerHeight(c + 1, r + 1));
+        var steep = TooSteep(northEast - northWest, southWest - northWest)
+            || TooSteep(southEast - southWest, southEast - northEast);
+        return IsDeep(c, r) || steep ? 0 : 10;
+    }
+
+    /// <summary>The water in this cell is too deep to stand in.</summary>
+    public bool IsDeep(int c, int r)
+    {
+        if (c < 0 || r < 0 || c >= Columns || r >= Rows)
+        {
+            return false;
+        }
         var depth = 0;
         for (var i = 0; i < 4; i++)
         {
@@ -67,13 +88,13 @@ public sealed partial record Land
                 depth += Math.Max(0, water - CornerHeight(column, row));
             }
         }
-        // The two triangles of HeightAt. The mean of the cell would hide a saddle.
-        var (northWest, northEast) = (CornerHeight(c, r), CornerHeight(c + 1, r));
-        var (southWest, southEast) = (CornerHeight(c, r + 1), CornerHeight(c + 1, r + 1));
-        var steep = TooSteep(northEast - northWest, southWest - northWest)
-            || TooSteep(southEast - southWest, southEast - northEast);
-        return depth / 4 > WadingDepth || steep ? 0 : 10;
+        return depth / 4 > WadingDepth;
     }
+
+    /// <summary>The highest water at the corners of the cell, or <see cref="NoWater"/>. It can end under the ground.</summary>
+    public int SurfaceAt(Cell cell) => Math.Max(
+        Math.Max(CornerWater(cell.C, cell.R), CornerWater(cell.C + 1, cell.R)),
+        Math.Max(CornerWater(cell.C, cell.R + 1), CornerWater(cell.C + 1, cell.R + 1)));
 
     // The rise from one side of a cell to the other, to the east and to the south.
     private static bool TooSteep(long east, long south)

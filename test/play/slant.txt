@@ -1,0 +1,32 @@
+# The player builds one hut with a tap of the key that turns it, and one with a hold, where the front follows the mouse.
+# People build both, and the families go in and sleep.
+key Space
+wheel -3
+wait 1
+key B
+key Q
+move place:Hut:4,14
+expect mode:Placing
+key R
+wait 0.5
+shot ../../captures/slant-tap.png
+shift-click place:Hut:4,14
+move place:Hut:-8,14
+wait 0.4
+hold R 1.6 to place:Hut:-14,22
+wait 0.4
+shot ../../captures/slant-hold.png
+click place:Hut:-14,22
+key Space
+wait 1
+until site:Hut:2 5
+expect angle:45
+expect slanted:2
+speed 60
+until ready:Hut:5 400
+speed 1
+wait 1
+look Hut:3
+shot ../../captures/slant-huts.png
+look Hut:4
+shot ../../captures/slant-free.png

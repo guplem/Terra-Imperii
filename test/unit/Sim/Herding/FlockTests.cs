@@ -21,7 +21,7 @@ public sealed class FlockTests
         var town = new SmallTown(ground: ground);
         var fold = town.Building(BuildingType.Sheepfold, 28, 28);
         var shepherd = town.Person(30, 38);
-        town.World.Set(shepherd, new Job(fold.Id, true));
+        town.World.Set(shepherd, new Job(fold.Id, true, true));
         return (town, fold, shepherd);
     }
 
@@ -204,7 +204,7 @@ public sealed class FlockTests
         var (town, fold, _) = Pasture();
         town.World.Set(fold, new Stock(Amounts.Of((Good.Wool, 4))));
         var weaver = town.Building(BuildingType.Weaver, 40, 28);
-        town.World.Set(town.Person(42, 38), new Job(weaver.Id, true));
+        town.World.Set(town.Person(42, 38), new Job(weaver.Id, true, true));
         town.WaitUntil(Day);
         Assert.True(town.Total(Good.Clothes) + town.World.All<Terra.Sim.Living.Garment>().Count >= 4);
     }
@@ -240,7 +240,7 @@ public sealed class FlockTests
         // The only ford is far in the south.
         var town = new SmallTown(200, (c, r) => c is 39 or 40 && (r is < 180 or > 190) ? Ground.River : Ground.Grass);
         var fold = town.Building(BuildingType.Sheepfold, 30, 28);
-        town.World.Set(town.Person(32, 38), new Job(fold.Id, true));
+        town.World.Set(town.Person(32, 38), new Job(fold.Id, true, true));
         Shorn(town, fold);
         for (var day = 0; day < 2; day++)
         {
@@ -285,7 +285,7 @@ public sealed class FlockTests
         var town = new SmallTown(200);
         var fold = town.Building(BuildingType.Sheepfold, 28, 28);
         var shepherd = town.Person(30, 38);
-        town.World.Set(shepherd, new Job(fold.Id, true));
+        town.World.Set(shepherd, new Job(fold.Id, true, true));
         Shorn(town, fold);
         for (var r = 38; r < 170; r++)
         {

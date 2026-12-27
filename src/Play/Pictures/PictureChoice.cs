@@ -15,8 +15,10 @@ public enum Quality
 /// <param name="IsFullScreen">The game covers the whole screen, with no frame and no bar.</param>
 /// <param name="Limit">The most pictures in a second. 0 is no limit.</param>
 /// <param name="IsChosen">The player chose the quality. If not, the game can lower it on a slow computer.</param>
-public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullScreen = false, int Limit = 0, bool IsChosen = false)
+public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullScreen = true, int Limit = 0, bool IsChosen = false)
 {
+    private const string Window = "window";
+
     /// <summary>The lower quality that the game took by itself. It ends when the game closes.</summary>
     public Quality? Lowered { get; init; }
 
@@ -39,7 +41,7 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
     /// <summary>A value that is missing, broken or from another version gives its default.</summary>
     public static PictureChoice Read(Func<string, string> value) => new(
         QualityOf(value("quality")) ?? Quality.High,
-        value("full_screen") == "on",
+        value("screen") != Window,
         int.TryParse(value("limit"), NumberStyles.None, CultureInfo.InvariantCulture, out var limit) && Limits.Contains(limit) ? limit : 0,
         value("quality_chosen") == "on")
     {
@@ -61,7 +63,9 @@ public sealed record PictureChoice(Quality Quality = Quality.High, bool IsFullSc
     public void Write(Action<string, string> set)
     {
         set("quality", Quality.ToString());
-        set("full_screen", IsFullScreen ? "on" : "off");
+        // Only a choice against the default is in the file. An old `full_screen` there says nothing, because the game wrote it
+        // for each player.
+        set("screen", IsFullScreen ? "" : Window);
         set("quality_chosen", IsChosen ? "on" : "off");
         set("lowered", Lowered?.ToString() ?? "");
         set("limit", Limit.ToString(CultureInfo.InvariantCulture));

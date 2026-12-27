@@ -6,9 +6,11 @@ namespace Terra.Game.Interface;
 internal sealed partial class StoneButton : Button
 {
     private const float Edge = 14;
+    private const float TightEdge = 9;
     private readonly ButtonGround _ground;
     private Glyph? _sign;
     private bool _isFlush;
+    private bool _isTight;
 
     public StoneButton()
         : this("", "", () => { })
@@ -66,6 +68,16 @@ internal sealed partial class StoneButton : Button
         }
     }
 
+    /// <summary>A step of a strip: it has no line of its own and less room at its sides.</summary>
+    public bool IsTight
+    {
+        init
+        {
+            _isTight = value;
+            Pad();
+        }
+    }
+
     /// <summary>A small sign before the words, such as an arrow for a way back.</summary>
     public Sign Sign
     {
@@ -84,7 +96,9 @@ internal sealed partial class StoneButton : Button
         }
     }
 
-    private float Left => _isFlush ? 0 : Edge;
+    private float Side => _isTight ? TightEdge : Edge;
+
+    private float Left => _isFlush ? 0 : Side;
 
     private float SignSide => Mathf.Round(GetThemeFontSize("font_size") * 0.62f);
 
@@ -102,7 +116,7 @@ internal sealed partial class StoneButton : Button
         foreach (var state in (string[])["normal", "hover", "pressed", "disabled"])
         {
             var isDown = state == "pressed";
-            AddThemeStyleboxOverride(state, new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = Edge, ContentMarginTop = isDown ? 2 : 0, ContentMarginBottom = isDown ? 0 : 2 });
+            AddThemeStyleboxOverride(state, new StyleBoxEmpty { ContentMarginLeft = left, ContentMarginRight = Side, ContentMarginTop = isDown ? 2 : 0, ContentMarginBottom = isDown ? 0 : 2 });
         }
     }
 }

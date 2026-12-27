@@ -8,13 +8,32 @@ expect quality:High
 expect limit:0
 key Esc
 click menu.options
+
+# The key changes the page that is open. An old button there would take the change back.
+key F11
+expect screen:window
+click limit.60
+expect screen:window
+key F11
+expect screen:full
+click limit.0
 click menu.picture
 click quality.Low
 expect quality:Low
 click limit.30
 expect limit:30
-click screen.full
+expect screen:full
 click screen.window
+expect screen:window
+click screen.full
+
+# F11 and Alt+Enter work everywhere, and the open page shows the change.
+key F11
+expect screen:window
+key Alt+Enter
+expect screen:full
+key F11
+expect screen:window
 remember
 # The test has no limit, and it measures the quality of the player.
 click menu.benchmark
@@ -29,6 +48,7 @@ reload
 expect trip:0
 expect menu:0
 expect same
+expect screen:window
 expect paused
 expect limit:30
 expect quality:Low

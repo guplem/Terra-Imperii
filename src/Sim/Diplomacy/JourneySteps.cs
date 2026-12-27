@@ -19,6 +19,9 @@ internal static class JourneySteps
     /// <summary>A messenger waits five minutes for an answer.</summary>
     public const int Patience = 3_000;
     private const int LongestStage = Calendar.TicksPerDay;
+
+    /// <summary>A slow walk with a load, a detour and a drink, for each cell of the straight line.</summary>
+    private const int TicksForEachCell = 25;
     private const int Rest = 50;
 
     /// <summary>So near to a building of the other city, its people show the way.</summary>
@@ -36,7 +39,7 @@ internal static class JourneySteps
         while (world.TryGet<Journey>(person, out var journey))
         {
             // Something went wrong, for example the way is closed. The person is free again.
-            if (world.Now - journey.Since > LongestStage)
+            if (world.Now - journey.Since > MostTicks(world, person, journey))
             {
                 world.Remove<Journey>(person);
                 break;
@@ -65,6 +68,16 @@ internal static class JourneySteps
         return null;
     }
 
+    // A way of more than half a kilometre can take longer than a day.
+    private static long MostTicks(World world, Entity person, Journey journey)
+    {
+        var city = Ownership.Of(world, person);
+        var (home, host) = (Ownership.Middle(world, city), Outlook.Middle(world, city, journey.Host));
+        long across = home.X - host.X;
+        long down = home.Z - host.Z;
+        return Math.Max(LongestStage, WholeMath.Root((across * across) + (down * down)) / Land.CellSize * TicksForEachCell);
+    }
+
     // The land became free while the messenger stood there, or while the payment went home.
     private static bool IsForNothing(World world, Journey journey) =>
         journey.Stage == Stage.Return
@@ -78,7 +91,7 @@ internal static class JourneySteps
     private static void GiveUp(World world, Entity person, Journey journey)
     {
         var back = journey.Answer == Choice.Pay ? world.Get<Hands>(person).Holds(journey.Gets.Good) : 0;
-        News.Report(world, NoticeKind.MatterSolved, Severity.Info, world.Get<Position>(person), person.Id, 1, journey.Host);
+        News.Report(world, NoticeKind.MatterSolved, Severity.Info, world.Get<Position>(person), Ownership.Of(world, person), 1, journey.Host);
         Turn(world, person, journey with
         {
             Stage = back > 0 ? Stage.Deliver : Stage.Return,
@@ -194,7 +207,7 @@ internal static class JourneySteps
     private static Act? Drink(World world, Ways ways, Springs springs, Entity person, Journey journey, int most = int.MaxValue)
     {
         var at = Cell.Of(world.Get<Position>(person));
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host) is not { } water
+        if (!world.TryGet<Needs>(person, out var needs) || needs.Water >= Thirsty || springs.Nearest(world, at, journey.Host, Ownership.Of(world, person)) is not { } water
             || water.Cost > most)
         {
             return null;
@@ -214,18 +227,19 @@ internal static class JourneySteps
         }
         if (isOwed || world.Get<Hands>(person).Holds(journey.Gives.Good) == 0)
         {
-            Outcomes.Delivered(world, Ownership.Of(world, person), journey);
-            return Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
+            Outcomes.Delivered(world, Ownership.Of(world, person), journey, person);
+            // Whoever came to live here has no way back.
+            return !world.Has<Journey>(person) ? null : Turn(world, person, journey with { Stage = journey.Gets.Amount > 0 ? Stage.Collect : Stage.Return, Answer = Choice.Accept });
         }
         // A gift has no price, so a full store cannot refuse it. It lies beside the store, and the people there bring it in.
-        if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null
+        if (journey.Gets.Amount == 0 && Store(world, journey.Host, store => Storage.Space(world, store, journey.Gives.Good) >= journey.Gives.Amount) == null
             && Center(world, journey.Host) is { } place)
         {
             return ErrandSteps.GoTo(world, ways, person, place) ?? Act.Put(default, journey.Gives.Good, journey.Gives.Amount);
         }
         // Nobody gives goods away when the other side has nothing for the exchange.
         var isFair = journey.Gets.Amount == 0 || InStores(world, journey.Host, journey.Gets.Good) >= journey.Gets.Amount;
-        return isFair && Store(world, journey.Host, store => Storage.Room(world, store, journey.Gives.Good) >= journey.Gives.Amount) is { } store
+        return isFair && Store(world, journey.Host, store => Storage.Space(world, store, journey.Gives.Good) >= journey.Gives.Amount) is { } store
             ? ErrandSteps.GoTo(world, ways, person, store) ?? Act.Put(store, journey.Gives.Good, journey.Gives.Amount)
             : Turn(world, person, journey with { Stage = Stage.Return, Answer = Choice.Refuse });
     }

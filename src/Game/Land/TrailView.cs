@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Shell;
 using Terra.Play.Maps;
 using Terra.Play.Trails;
 using Terra.Sim.Trails;
@@ -26,13 +27,19 @@ internal sealed partial class TrailView(SimWorld world, int size, IReadOnlyList<
     /// <summary>No path took the flowers of this place away.</summary>
     public bool HasFlowers(Vector3 place) => _worn.Length == 0 || WornPicture.HasFlowers(_worn, size, place.X, place.Z);
 
-    public override void _Ready()
+    /// <summary>Paints the first picture. Another thread does it before the ground is on the screen.</summary>
+    public TrailView Prepare()
     {
         _seen = world.Revision<WornGround>();
         _worn = _painter.Paint(WornGround.Of(world));
         _pixels = new byte[_worn.Length * 2];
         _picture = ImageTexture.CreateFromImage(Next(_worn));
-        RenderingServer.GlobalShaderParameterSet("worn_map", _picture);
+        return this;
+    }
+
+    public override void _Ready()
+    {
+        RenderingServer.GlobalShaderParameterSet("worn_map", _picture!);
         RenderingServer.GlobalShaderParameterSet("worn_length", size * Relief.Cell);
         RenderingServer.GlobalShaderParameterSet(Change, 1f);
     }
@@ -55,7 +62,7 @@ internal sealed partial class TrailView(SimWorld world, int size, IReadOnlyList<
             _seen = now;
             // The wear never changes in place, so a thread can read it while the rules go on.
             var ground = WornGround.Of(world);
-            _work = Task.Run(() => _painter.Paint(ground));
+            _work = Closing.Work(() => _painter.Paint(ground));
         }
     }
 

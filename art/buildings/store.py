@@ -31,18 +31,29 @@ def build(m):
     m.marker("Door", 0, Y0 - 2.9, 0)
     m.work((0, Y0 - 1.0, FLOOR), (0, 0.6, FLOOR, 180))
     m.marker("Store", 0, 3.4, FLOOR)
+    for n, x in enumerate((-1.98, 1.98), 1):
+        m.marker(f"Banner{n}", x, Y0 - 0.12, 3.8)
     # Wood and stone are too heavy for the floor. They stand beside the walls, so the site is wider than the model. The
     # rest stays dry in the bays, at the two sides of the way through the middle.
     m.marker("Corner1", -5.494, -7.518, 0)
     m.marker("Corner2", 6.271, 6.6, 0)
     m.marker("StockWood_3x1x8_posts_apart120_blocks4", 5.682, -3.048, 0, 90)
-    m.marker("StockStone_3x1x4_each2_blocks4", -5.2, -3.989, 0, 90)
+    m.marker("StockStone_3x1x4_each2_blocks4", -5.3, -3.989, 0, 90)
     m.marker("StockGrain_6x3x2_each3", -3.024, 3.211, FLOOR, 90)
     m.marker("StockFlour_6x3x2_each3", -3.024, -0.812, FLOOR, 90)
     m.marker("StockBread_4x2x2", 3.035, 0.658, FLOOR, 90)
-    m.marker("StockTool_1x5x16", 3.153, -2.459, FLOOR)
+    for n, tool in enumerate(("StoneAxe", "StonePick", "WoodSpade", "WoodFieldTools", "StoneFieldTools")):
+        m.marker(f"Stock{tool}_1x1x16", 3.153, -2.459 + (n - 2) * 0.5, FLOOR)
     m.marker("StockWool_2x2x2_each10", 3.153, 2.894, FLOOR)
     m.marker("StockClothes_2x2x2_each10", 1.8, -2.4, FLOOR)
+    m.marker("StockStraw_1x3x6_each5", -0.88, -1.9, FLOOR)
+    m.marker("StockBerries_1x1x3", -3.55, -3.1, FLOOR)
+    m.marker("StockGreens_1x1x3", -2.8, -3.1, FLOOR)
+    m.marker("StockClay_2x1x2_each10", 1.45, 2.6, FLOOR)
+    m.marker("StockPot_2x1x2_each5", 1.21, 1.42, FLOOR, 90)
+    m.marker("StockMeat_1x1x3", 1.35, 0.3, FLOOR)
+    m.marker("StockWoodSpear_1x4x4", -1.2, 0.3, FLOOR, 90)
+    m.marker("StockStoneSpear_1x4x4", -1.2, 2.55, FLOOR, 90)
     stages.brick_site(m, stages.Shape(corners, H, 2.1, "y"))
 
 

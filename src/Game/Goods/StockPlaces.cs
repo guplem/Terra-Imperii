@@ -49,6 +49,27 @@ internal sealed partial class StockPlaces
         }
     }
 
+    /// <summary>
+    /// The goods that a market shows, when the city has them. Arms are not for sale. Each market has a marker for each one,
+    /// and a test finds a missing one.
+    /// </summary>
+    public static IReadOnlyList<Good> OnStalls { get; } = [Good.Bread, Good.Grain, Good.Flour, Good.StoneAxe, Good.StoneFieldTools, Good.Water];
+
+    /// <summary>The corners of the ground below the full stacks that stand outside of the rooms.</summary>
+    public IEnumerable<Vector3> Corners(Civilization builders)
+    {
+        foreach (var ((good, _), shelf) in _shelves.Where(item => !item.Key.IsSite && item.Value.OnGround))
+        {
+            var (look, half) = (GoodLooks.Of(good, builders), Stacks.Half(GoodLooks.Of(good, builders), shelf.Form));
+            for (var i = 0; i < shelf.Blocks * 4; i++)
+            {
+                yield return shelf.Place * (Stacks.Middle(look, shelf.Form, i / 4) + new Vector3(i % 2 == 0 ? -half.X : half.X, 0, i % 4 < 2 ? -half.Y : half.Y));
+            }
+        }
+    }
+
+    public bool Has(Good good) => _shelves.ContainsKey((good, false));
+
     public Shelf Of(Good good, bool isSite) =>
         _shelves.TryGetValue((good, isSite), out var shelf) ? shelf
         : isSite ? Site(good)

@@ -111,6 +111,35 @@ def harvest():
     return make("Harvest", 2.4, pose_at, start=1.12)
 
 
+def gather():
+    """The right hand picks something low, two times, and lays it into the load at the left hip."""
+    k = Tracks(
+        2.8, True,
+        hand=[(0.0, (0.02, -0.60, 0.35)), (0.18, (0.02, -0.59, 0.37)), (0.42, (-0.06, -0.57, 0.47)), (0.66, (-0.12, -0.58, 0.35)), (0.84, (-0.12, -0.57, 0.37)), (1.30, (0.02, -0.46, 0.86)), (1.62, (0.150, -0.255, 1.10)), (1.82, (0.155, -0.235, 1.06)), (2.10, (0.05, -0.40, 0.98)), (2.45, (0.02, -0.60, 0.50))],
+        bend=[(0.0, 58), (0.84, 56), (1.62, 14), (1.85, 13), (2.45, 48)],
+        pitch=[(0.0, 24), (0.84, 23), (1.62, 3), (1.85, 3), (2.45, 18)],
+        twist=[(0.0, 10), (0.66, 4), (1.62, 15), (2.3, 9)],
+        drop=[(0.0, 0.30), (0.84, 0.29), (1.62, 0.03), (1.85, 0.03), (2.45, 0.20)],
+        y=[(0.0, 0.13), (0.84, 0.13), (1.62, 0.02), (2.45, 0.10)],
+        look=[(0.0, 48), (0.84, 48), (1.62, 26), (2.45, 42)],
+        face=[(0.0, 0), (0.66, -5), (1.62, 14), (2.3, 2)],
+        curl=[(0.0, 70), (0.36, 82), (0.56, 40), (0.70, 82), (1.62, 80), (1.82, 15), (2.3, 15), (2.65, 25)],
+        heel=[(0.0, 24), (0.84, 24), (1.62, 4), (2.45, 18)],
+    )  # fmt: skip
+
+    def pose_at(t):
+        pose = Pose()
+        pose.body(**k.at(t, "y", "drop", "pitch", "bend", "twist", "look", "face"))
+        feet(pose, (0.15, -0.18, 10), (-0.15, 0.14, -22), heel_right=k.heel(t))
+        _basket_at_hip(pose)
+        hand = k.hand(t)
+        fingers = hand - pose.place("UpperArmR") + np.array((0.05, -0.12, -0.10))
+        pose.touch("R", hand, fingers, (0.45, 0.35, -0.8), elbow=(-0.8, 0.5, -0.3), curl=k.curl(t))
+        return pose
+
+    return make("Gather", 2.8, pose_at, start=1.62)
+
+
 def draw_water():
     """Hand over hand on the rope of a well. One hand holds while the other one goes to take."""
     half = 0.95
@@ -151,4 +180,4 @@ def grind():
 
 
 def clips():
-    return [grind(), hoe(), sow(), harvest(), draw_water()]
+    return [grind(), hoe(), sow(), harvest(), gather(), draw_water()]

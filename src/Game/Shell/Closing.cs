@@ -9,6 +9,24 @@ internal static class Closing
     // A computer with no working sound must close too.
     private const ulong MostMicroseconds = 500_000;
 
+    // In the first moments of a city, the pictures of the panels need some seconds on a slow computer. A game that does not
+    // wait for them ends with a crash.
+    private const ulong MostForWork = 8_000_000;
+
+    private static readonly List<Task> _works = [];
+
+    /// <summary>
+    /// Works in another thread while the city lives. The end of the game waits for it, because a thread that still makes a
+    /// picture or a mesh crashes when the engine goes away. Call it in the main thread.
+    /// </summary>
+    public static Task<T> Work<T>(Func<T> work)
+    {
+        var task = Task.Run(work);
+        _works.RemoveAll(old => old.IsCompleted);
+        _works.Add(task);
+        return task;
+    }
+
     /// <summary>The game waits for its last sound. Nothing new may begin.</summary>
     public static bool HasBegun { get; private set; }
 
@@ -41,6 +59,13 @@ internal static class Closing
                 }
                 while (AudioServer.GetTimeSinceLastMix() * 1_000_000 >= Time.GetTicksUsec() - from && Time.GetTicksUsec() < end);
             }
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        }
+
+        // Nothing of the city begins another work now.
+        tree.Paused = true;
+        for (var end = Time.GetTicksUsec() + MostForWork; _works.Exists(work => !work.IsCompleted) && Time.GetTicksUsec() < end;)
+        {
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         }
         tree.Quit(code);

@@ -62,7 +62,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
         {
             _boulders.Add(rock.AffineInverse());
         }
-        _stacks.AddRange(goods.Near(eyes with { Y = eyes.Y - land.HeightAt(eyes.X, eyes.Z) }, Reach));
+        _stacks.AddRange(goods.Near(eyes with { Y = eyes.Y - land.GroundAt(eyes.X, eyes.Z) }, Reach));
         foreach (var (id, view) in city.Views)
         {
             if (view.Stage < 1 || view.Position.DistanceTo(eyes) > FarthestSite)
@@ -70,7 +70,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
                 continue;
             }
             var site = view.Transform.AffineInverse();
-            if (view.Building.Type is BuildingType.Quarry or BuildingType.Well)
+            if (view.Building.Role is Role.Stone or Role.Water or Role.Herd)
             {
                 var near = _spare.Count > 0 ? _spare[^1] : new Faces([]);
                 _spare.Remove(near);
@@ -90,7 +90,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
         // A porch before the door is still outside.
         var (room, door) = (view.Model.Room, view.Model.Places["Door"].Origin.Z);
         var deep = Mathf.Min(room.End.Y, door) - room.Position.Y;
-        return view.Building.Type != BuildingType.Well && room.Size.X > 0 && deep > 0
+        return view.Building.Role != Role.Water && room.Size.X > 0 && deep > 0
             ? new(new(room.Position.X, -Reach, room.Position.Y), new(room.Size.X, (view.Model.Height * WallHeight) + Reach, deep))
             : null;
     }
@@ -177,13 +177,13 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
 
     private bool IsOver(Vector3 place)
     {
-        if (place.Y < land.SurfaceAt(place.X, place.Z) + Room)
+        if (place.Y < Mathf.Max(land.SurfaceAt(place.X, place.Z), land.GroundAt(place.X, place.Z)) + Room)
         {
             return false;
         }
         if (_stacks.Count > 0)
         {
-            var over = place with { Y = place.Y - land.HeightAt(place.X, place.Z) };
+            var over = place with { Y = place.Y - land.GroundAt(place.X, place.Z) };
             foreach (var (stack, room) in _stacks)
             {
                 if (room.HasPoint(stack * over))

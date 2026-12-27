@@ -1,5 +1,6 @@
 """The post station: a high gate with painted horses, three stalls with fresh horses, beds, bread and wine for the rider."""
 
+from kit import lamps
 from shared import columns, goods, ground, paint, palette as p, plants, roofs, walls
 
 X, Y0, Y1 = 6.9, -4.7, 4.9
@@ -25,6 +26,9 @@ def build(m):
     _stable(b)
     _yard(b)
     roofs.floor(b, -X + 0.1, Y0 + 0.1, X - 0.1, Y1 - 0.1, 0.02, p.EARTH)  # the round edge of the yard leaves the corners free
+    # The gate has no flat wall for a lamp, so a bowl of fire stands before it.
+    with m.porch.placed(GX + 1.45, Y0 - 0.95, 0):
+        m.porch.light(*lamps.stand(m.porch, 0.95))
     _roof(m.roof)
     _rooms(m.interior)
     m.marker("Door", GX, Y0 - 1.0, 0)

@@ -3,10 +3,11 @@
 import math
 
 from . import palette as c
+from .mesh import EARTH, OPEN, STONE
 
 
-def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=None, gap=0.0):
-    """A floor of square tiles. check holds two color lists that alternate."""
+def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=None, gap=0.0, made=STONE):
+    """A floor of square tiles. check holds two color lists that alternate. A floor of clay is `made` of EARTH."""
     nx, ny = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     dx, dy = (x1 - x0) / nx, (y1 - y0) / ny
     for i in range(nx):
@@ -17,7 +18,8 @@ def paving(part, x0, y0, x1, y1, z, size=0.6, colors=None, check=None, border=No
             if border and (i in (0, nx - 1) or j in (0, ny - 1)):
                 pick = border
             a, b = x0 + dx * i + gap, y0 + dy * j + gap
-            part.face([(a, b, z), (x0 + dx * (i + 1) - gap, b, z), (x0 + dx * (i + 1) - gap, y0 + dy * (j + 1) - gap, z), (a, y0 + dy * (j + 1) - gap, z)], part.pick(pick, 0.045))
+            with part.floor_of(made):
+                part.face([(a, b, z), (x0 + dx * (i + 1) - gap, b, z), (x0 + dx * (i + 1) - gap, y0 + dy * (j + 1) - gap, z), (a, y0 + dy * (j + 1) - gap, z)], part.pick(pick, 0.045))
 
 
 def boards(part, x0, y0, x1, y1, z, width=0.35, color=None):
@@ -40,9 +42,16 @@ def _soft(points, times=2):
     return points
 
 
-def ground(part, points, z=0.02, color=None, rings=3, soft=2):
-    """A patch of beaten earth. Its edge is round and uneven, or exact with soft=0."""
+def ground(part, points, z=0.02, color=None, rings=3, soft=2, floor=None, made=EARTH, own=False):
+    """Beaten earth. In a room, or with soft=0 inside the walls of a yard, it is a floor and ends exactly at the points.
+
+    Under the open sky it is a yard: only its form goes into the file, with some stones at its edge. The game draws the
+    trodden earth there, because a plate would look like paper on uneven land. `floor` says it when the usual answer is wrong.
+    With `own`, the yard keeps its color, because it is no earth.
+    """
     r, rough = part.rng, 0.03 if soft else 0.0
+    made = OPEN if made == EARTH and not part.inside else made
+    is_floor = part.inside or z > 0.1 or (soft == 0 and not part.site) if floor is None else floor
     points = [tuple(p) for p in _soft(points, soft)]
     x, y = sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points)
     tone = part.pick(color or c.EARTH, 0.0)
@@ -51,10 +60,15 @@ def ground(part, points, z=0.02, color=None, rings=3, soft=2):
         k = ring / rings
         edge = ring == rings and soft
         now = [(x + (p[0] - x) * k * r.uniform(1 - rough, 1 + rough), y + (p[1] - y) * k * r.uniform(1 - rough, 1 + rough), 0.004 if edge else z) for p in points]
+        if before is None and not is_floor:
+            part.yard(now, tone if own else None)
         if before:
             for i in range(len(points)):
                 j = (i + 1) % len(points)
-                part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], part.pick(tone, 0.006))
+                shade = part.pick(tone, 0.006)
+                if is_floor:
+                    with part.floor_of(made):
+                        part.face([before[i], before[j], now[j], now[i]] if ring else [before[i], before[j], (x, y, z)], shade)
         before = now
     for _ in range(len(points) // 2 if soft else 0):
         p, k, size = r.choice(points), r.uniform(0.5, 1.02), r.uniform(0.09, 0.2)
@@ -139,24 +153,25 @@ def chest(part, x, y, z, w=0.9, turn=0.0, color=None):
             part.box(sx * w, -0.01, 0.0, 0.07, 0.56, 0.575, c.BRONZE, bevel=0.0)
 
 
-def fire(part, x, y, z, size=0.5, flame=None):
-    """Burning wood. The game hides the flames of a home while its fire is out: they are in the part `flame`."""
+def fire(part, x, y, z, size=0.5):
+    """Burning wood. The game hides the flames while the fire is out: `burning` puts them into a part of their own."""
     for i in range(4):
         a = i * math.pi / 4 + 0.3
         dx, dy = math.cos(a) * size * 0.5, math.sin(a) * size * 0.5
         part.rod((x - dx, y - dy, z + 0.04), (x + dx, y + dy, z + 0.09), 0.045, c.SOOT, sides=5, end_color=c.EMBER)
-    for i, (h, w, shade) in enumerate(((0.75, 0.3, c.EMBER), (0.5, 0.24, c.YELLOW), (0.55, 0.22, c.EMBER))):
-        a = i * 2.1
-        (flame or part).lathe(x + math.cos(a) * size * 0.14, y + math.sin(a) * size * 0.14, z + 0.06, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
+    with part.burning(x, y, z + 0.06 + size * 0.35) as flame:
+        for i, (h, w, shade) in enumerate(((0.75, 0.3, c.EMBER), (0.5, 0.24, c.YELLOW), (0.55, 0.22, c.EMBER))):
+            a = i * 2.1
+            flame.lathe(x + math.cos(a) * size * 0.14, y + math.sin(a) * size * 0.14, z + 0.06, [(w * size * 0.7, 0), (w * size, h * size * 0.3), (0.01, h * size)], shade, sides=5, smooth=False)
 
 
-def hearth(part, x, y, z, radius=0.5, stones=9, flame=None):
+def hearth(part, x, y, z, radius=0.5, stones=9):
     """A ring of stones with a fire."""
     for i in range(stones):
         a = math.tau * i / stones
         part.lump(x + math.cos(a) * radius, y + math.sin(a) * radius, z - 0.02, (0.3, 0.3, 0.2), c.STONE, sides=5)
     part.lathe(x, y, z, [(radius * 0.85, 0.01), (radius * 0.3, 0.05)], c.SOOT, sides=9)
-    fire(part, x, y, z + 0.04, radius * 0.9, flame)
+    fire(part, x, y, z + 0.04, radius * 0.9)
 
 
 def column(part, x, y, z, h=3.0, r=0.2, color=None, base=c.DARK_RED, sides=10, leaves=False):
@@ -196,9 +211,9 @@ def post(part, x, y, z, h, size=0.16, color=None, brace=0.0, stone=True):
 
 
 def lamp(part, x, y, z):
-    """A bronze stand with an oil lamp."""
+    """A bronze stand with an oil lamp. The game draws its flame."""
     part.lathe(x, y, z, [(0.17, 0), (0.05, 0.06), (0.02, 0.12), (0.018, 1.1), (0.12, 1.16), (0.13, 1.2)], c.BRONZE, sides=6)
-    part.lathe(x, y, z + 1.2, [(0.05, 0), (0.055, 0.06), (0.01, 0.2)], c.EMBER, sides=5)
+    part.light(x, y, z + 1.2)
 
 
 def ladder(part, foot, head, width=0.42, steps=7):

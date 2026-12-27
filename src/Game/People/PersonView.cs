@@ -18,10 +18,16 @@ public enum Move : byte
     Sleep,
     Chop,
     DigStone,
+
+    /// <summary>With a spade, in a canal.</summary>
+    Shovel,
     Hammer,
     Hoe,
     Sow,
     Harvest,
+
+    /// <summary>Bends down, picks something by hand and lays it into the load at the hip.</summary>
+    Gather,
     DrawWater,
     Knead,
 
@@ -36,6 +42,18 @@ public enum Move : byte
 
     /// <summary>Pushes the beam of a mill, at the height of the chest.</summary>
     Grind,
+
+    /// <summary>Walks between the two poles of a cart, with a hand at each one.</summary>
+    Pull,
+
+    /// <summary>Stands between the poles.</summary>
+    HoldPoles,
+
+    /// <summary>Walks beside an animal, with its rope in the right hand.</summary>
+    Lead,
+
+    /// <summary>Stands beside the animal with the rope.</summary>
+    HoldRope,
 
     // --- Combat. The crowd takes the arms of a sword, a spear or a bow from the things in the hands.
 
@@ -81,6 +99,31 @@ public enum Move : byte
     AimBow,
     ReleaseBow,
     Salute,
+
+    // --- Free time.
+
+    /// <summary>Stands with open hands to the sky.</summary>
+    Pray,
+
+    /// <summary>Bends over a table, points at a thing and thinks about it.</summary>
+    Browse,
+
+    /// <summary>On one knee, with a hand on the head of a dog that is as high as the knee of a person.</summary>
+    Stroke,
+
+    /// <summary>The same for a cat or a small dog.</summary>
+    StrokeLow,
+
+    // --- In deep water. The feet are `Swimmers.Surface` below the surface.
+
+    /// <summary>Swims with the head over the water. A tool lies on the back.</summary>
+    Swim,
+
+    /// <summary>Stays at one place in deep water.</summary>
+    Tread,
+
+    /// <summary>Throws the tool in the right hand. It leaves the hand at the end of the action, `HuntRules.ThrowTicks`.</summary>
+    Throw,
 }
 
 /// <summary>What the right hand holds.</summary>
@@ -106,6 +149,15 @@ public enum Tool : byte
 
     /// <summary>An archer gets it with no other tool.</summary>
     Arrow,
+    Spade,
+
+    /// <summary>The first tools of the field are only of wood. The names without it have a stone edge.</summary>
+    WoodHoe,
+    WoodSickle,
+
+    /// <summary>The spears of the hunt. They fly away with the throw.</summary>
+    WoodSpear,
+    StoneSpear,
 }
 
 /// <summary>What the left hand holds. It stays in the hand in each movement.</summary>
@@ -127,6 +179,28 @@ public enum Load : byte
     Block,
     Basket,
     BreadBasket,
+    BerryBasket,
+    GreensBasket,
+    StoneBasket,
+    ClayBasket,
+    Straw,
+
+    /// <summary>The basket of a home keeper on the way to the store.</summary>
+    EmptyBasket,
+
+    /// <summary>The same basket with bread, leaves and berries.</summary>
+    HomeFood,
+    HomeGrain,
+
+    /// <summary>The same basket with firewood and food.</summary>
+    HomeWood,
+    MeatBasket,
+
+    /// <summary>An animal of the hunt, over the shoulder.</summary>
+    Deer,
+
+    /// <summary>Two of them, over the arms.</summary>
+    Rabbits,
 
     /// <summary>A long thing in the arms. The crowd does not draw it, because it moves with its own place, such as a log of a bridge.</summary>
     LongInArms,
@@ -148,7 +222,11 @@ public enum Load : byte
 /// <param name="Tool">In the right hand.</param>
 /// <param name="Load">In the arms or on the shoulder.</param>
 /// <param name="Left">In the left hand.</param>
+/// <param name="Slip">The metres that the tool goes back through the hand, along its shaft.</param>
 /// <param name="Shown">Below 1, a stranger comes into sight or goes out of it.</param>
+/// <param name="WetTo">The clothes are wet up to this height, in metres of the model.</param>
+/// <param name="Wetness">How wet they are, from 0 to 1.</param>
+/// <param name="IsToolInBelt">The load needs both hands, so the tool hangs in the belt behind the back.</param>
 public readonly record struct PersonView(
     int Id,
     Vector3 Place,
@@ -159,9 +237,13 @@ public readonly record struct PersonView(
     Tool Tool = Tool.None,
     Load Load = Load.None,
     LeftHand Left = LeftHand.None,
-    float Shown = 1)
+    float Slip = 0,
+    float Shown = 1,
+    float WetTo = 0,
+    float Wetness = 0,
+    bool IsToolInBelt = false)
 {
     /// <summary>The hands work at one place before the body.</summary>
-    public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Hammer or Move.Hoe or Move.Sow
-        or Move.Harvest or Move.DrawWater or Move.Knead or Move.Grind;
+    public bool IsAtWork => Move is Move.Chop or Move.DigStone or Move.Shovel or Move.Hammer or Move.Hoe or Move.Sow
+        or Move.Harvest or Move.Gather or Move.DrawWater or Move.Knead or Move.Grind;
 }

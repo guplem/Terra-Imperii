@@ -5,8 +5,9 @@ wait 1
 key L
 expect part:LifeFood
 key Esc
-click 300,300
+click 300,480
 expect life:0
+expect selected:0
 expect part:LifeFood:0
 key L
 expect life:People

@@ -1,9 +1,11 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -21,10 +23,11 @@ public abstract record Order;
 /// <param name="Row">The most northern row.</param>
 /// <param name="Turn">The side of the front.</param>
 /// <param name="Builders">The people whose way to build it the city learned, or null for the own way. The own people means the same.</param>
-public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null) : Order;
+/// <param name="Slant">How it leaves the grid, or null when it looks straight to a side.</param>
+public sealed record PlaceBuilding(BuildingType Type, int Column, int Row, int Turn, Civilization? Builders = null, Slant? Slant = null) : Order;
 
 /// <summary>A farm with the cells of its field. <c>Farms.Suggest</c> gives a good shape.</summary>
-public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field) : Order;
+public sealed record PlaceFarm(int Column, int Row, int Turn, CellList Field, BuildingType Type = BuildingType.Farm, Slant? Slant = null) : Order;
 
 /// <summary>A road, one site for each cell. It skips the cells that do not fit.</summary>
 public sealed record PlaceRoad(CellList Cells) : Order
@@ -49,6 +52,9 @@ public sealed record PlaceBridge(BuildingType Type, Cell From, int Turn) : Order
 /// <summary>Takes a site away. It also stops a demolition.</summary>
 public sealed record CancelSite(int Site) : Order;
 
+/// <summary>People carry the goods to this site and build it before the others. It takes this place from another site, or gives it back.</summary>
+public sealed record GoFirst(int Site, bool IsOn) : Order;
+
 /// <summary>People take the building down. All its goods and half of its materials stay on the ground.</summary>
 public sealed record Demolish(int Building) : Order;
 
@@ -62,15 +68,51 @@ public sealed record Demolish(int Building) : Order;
 public sealed record Replace(int Building, BuildingType Type, Civilization? Builders = null) : Order;
 
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
-public sealed record AssignJob(int Person, int Workplace) : Order;
+/// <param name="Person">The adult.</param>
+/// <param name="Workplace">The building.</param>
+/// <param name="IsFixed">The person stays there always. Else something urgent can call the person away.</param>
+public sealed record AssignJob(int Person, int Workplace, bool IsFixed = false) : Order;
+
+/// <summary>Locks a person in the job of now, or opens the lock.</summary>
+public sealed record FixJob(int Person, bool IsFixed) : Order;
 
 public sealed record LeaveJob(int Person) : Order;
+
+/// <summary>Chooses who keeps a home: an adult who lives there.</summary>
+public sealed record ChooseKeeper(int Home, int Person) : Order;
 
 /// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
 public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
 
+/// <summary>Fixes the least and the most of a good in one place. Carriers fill it to the least, and it takes no more than the most.</summary>
+/// <param name="Place">A store or a workplace.</param>
+/// <param name="Good">The good.</param>
+/// <param name="Least">Below it, somebody brings the good.</param>
+/// <param name="Most">At least the least. <see cref="ShelfRules.AsMuchAsFits"/> means the whole room.</param>
+/// <param name="IsForAll">All places of the same kind in the city get the same numbers.</param>
+public sealed record FixShelf(int Place, Good Good, int Least, int Most, bool IsForAll = false) : Order;
+
+/// <summary>Gives the numbers of a good back to the city.</summary>
+public sealed record FreeShelf(int Place, Good Good, bool IsForAll = false) : Order;
+
+/// <summary>Opens a store for families, or closes it. They pay there, in a city with coins.</summary>
+public sealed record SellHere(int Store, bool IsOn) : Order;
+
+/// <summary>Asks a place to make or to bring goods. A second one for the same good changes the line that is there.</summary>
+/// <param name="Place">A workplace with several recipes, or any place that carriers can fill.</param>
+/// <param name="Good">The good.</param>
+/// <param name="Form">How long the place works for it.</param>
+/// <param name="Amount">The units. For <see cref="AskForm.Always"/> it means nothing.</param>
+public sealed record AskFor(int Place, Good Good, AskForm Form, int Amount) : Order;
+
+/// <summary>Takes a line of the place away.</summary>
+public sealed record StopAsking(int Place, Good Good, bool IsBring) : Order;
+
 /// <summary>Sends a person to one errand, such as this tree or this site. The automatic plan goes on after it.</summary>
 public sealed record Send(int Person, Errand Errand) : Order;
+
+/// <summary>Sends a free person to a place of pleasure, such as a market or a temple. Work waits until the end of it.</summary>
+public sealed record GoOut(int Person, int Building) : Order;
 
 /// <summary>One small action. It is the way to move a body under direct control.</summary>
 public sealed record Perform(int Person, Act Act) : Order;
@@ -88,6 +130,15 @@ public sealed record SendGift(int City, Good Good, int Amount) : Order;
 /// <summary>Ends an agreement of trade. The carriers who are on the way finish their trip.</summary>
 public sealed record EndAgreement(int Agreement) : Order;
 
+/// <summary>One of our people brings a deal to another city. The answer comes home with that person.</summary>
+/// <param name="City">The other city.</param>
+/// <param name="Gives">What we give.</param>
+/// <param name="Gets">What we want.</param>
+public sealed record ProposeDeal(int City, DealParts Gives, DealParts Gets) : Order;
+
+/// <summary>Ends an agreed deal before its time. The other side remembers it.</summary>
+public sealed record EndDeal(int Deal) : Order;
+
 /// <summary>The schools of the city work toward this piece. They first teach what it needs.</summary>
 public sealed record Study(Piece Piece) : Order;
 
@@ -100,6 +151,12 @@ public sealed record StartDuty(int Person, DutyKind Kind, int Target, CellList R
 
 /// <summary>Ends the military job. The person brings the weapons back and works again.</summary>
 public sealed record EndDuty(int Person) : Order;
+
+/// <summary>Gives the soldiers of another city what they came for: the building goes away, or the stores pay. They go home.</summary>
+public sealed record GiveIn(int City) : Order;
+
+/// <summary>Marks a person, so that the player gets news of this life and of the family. Or it takes the mark away.</summary>
+public sealed record Remember(int Person, bool IsOn) : Order;
 
 /// <summary>An order that waits for its tick. It is a component of its own entity.</summary>
 /// <param name="Tick">The tick.</param>

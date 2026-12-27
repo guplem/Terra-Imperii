@@ -1,8 +1,8 @@
 namespace Terra.Game.Audio;
 
 /// <summary>
-/// The pieces of each civilization, in the order of play. The end of a piece prepares the first note of
-/// the next one, so keep the order. The theme comes first, because the game has no menu yet.
+/// The pieces of each civilization. `MusicOrder` chooses the next one by chance, with a rest of 10 seconds or more before it.
+/// So a piece can begin and end in any key. The names `theme`, `morning` and `evening` mean something there.
 /// </summary>
 public static class MusicLibrary
 {
@@ -14,6 +14,7 @@ public static class MusicLibrary
         ["carthaginian"] = ["theme", "morning", "work", "evening"],
     };
 
-    public static IReadOnlyList<string> PiecesOf(string civilization) =>
-        [.. Pieces[civilization].Select(piece => $"res://Audio/Music/{civilization}/{piece}.ogg")];
+    public static IReadOnlyList<string> PiecesOf(string civilization) => Pieces[civilization];
+
+    public static string FileOf(string civilization, string piece) => $"res://Audio/Music/{civilization}/{piece}.ogg";
 }

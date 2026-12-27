@@ -11,7 +11,7 @@ namespace Terra.Game.Tests;
 /// <summary>Each person of a home has a place to sleep, and a family can sit.</summary>
 public sealed class HomePlaceTests
 {
-    public static TheoryData<BuildingType, Civilization> AllHomes => [.. Enum.GetValues<BuildingType>().Where(type => HomeKinds.Of(type) is not null)
+    public static TheoryData<BuildingType, Civilization> AllHomes => [.. Enum.GetValues<BuildingType>().Where(type => BuildingKinds.RoleOf(type) == Role.Home)
         .SelectMany(type => Enum.GetValues<Civilization>().DistinctBy(builders => ModelNames.Of(type, builders)).Select(builders => (type, builders)))];
 
     [Theory]
@@ -19,7 +19,7 @@ public sealed class HomePlaceTests
     public void Each_person_of_a_home_has_an_own_place_to_sleep(BuildingType type, Civilization builders)
     {
         var places = new ModelPlaces(new Glb(ModelNames.Of(type, builders)).Markers, Transform3D.Identity);
-        var sleepers = Enumerable.Range(0, HomeKinds.Of(type)!.Beds).Select(number => HomePlaces.Bed(places, number).Origin).ToArray();
+        var sleepers = Enumerable.Range(0, BuildingKinds.Of(type, Civilization.Rome).Home!.Beds).Select(number => HomePlaces.Bed(places, number).Origin).ToArray();
         for (var i = 0; i < sleepers.Length; i++)
         {
             Assert.True(sleepers[i].Y > 0, $"Sleeper {i} lies on the land.");

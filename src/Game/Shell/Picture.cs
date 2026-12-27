@@ -14,6 +14,7 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
     private const string Section = "picture";
     private static Picture? _current;
     private static bool _isHeld;
+    private static bool _isOpen;
     private readonly SpeedWatch _watch = new();
     private ulong _last;
 
@@ -21,6 +22,9 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         : this((_, _) => { })
     {
     }
+
+    /// <summary>A key changed between full screen and a window.</summary>
+    public static event Action? ScreenSwitched;
 
     public static PictureChoice Choice { get; private set; } = Start();
 
@@ -40,6 +44,19 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         }
     }
 
+    /// <summary>
+    /// The engine opens in full screen, because most players have it and see no other window before. Call this as the first
+    /// act of the game for a player with a window. A new city must not change a window that the player made smaller.
+    /// </summary>
+    public static void Open()
+    {
+        if (!_isOpen && !Choice.IsFullScreen)
+        {
+            ShowScreen();
+        }
+        _isOpen = true;
+    }
+
     /// <summary>A measure needs all pictures that the computer can make.</summary>
     public static void HoldLimit(bool isHeld)
     {
@@ -52,10 +69,23 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
         _current = this;
         GetViewport().SizeChanged += Fit;
         Apply();
-        if (Choice.IsFullScreen)
+    }
+
+    // Before all menus and texts, or a page would take the key for itself.
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventKey { Pressed: true, Echo: false } key && Keyboard.IsScreen(key))
         {
-            ShowScreen();
+            GetViewport().SetInputAsHandled();
+            SwitchScreen();
         }
+    }
+
+    /// <summary>The key of the full screen. The way between two cities also hears it.</summary>
+    public static void SwitchScreen()
+    {
+        Change(Choice with { IsFullScreen = !Choice.IsFullScreen });
+        ScreenSwitched?.Invoke();
     }
 
     // The first start has the high quality. A computer that is too slow for it gets a lower one after some seconds.
@@ -108,7 +138,7 @@ public sealed partial class Picture(Action<string, Quality> say) : Node
 
     private void Apply()
     {
-        HoldLimit(false);
+        HoldLimit(_isHeld);
         Fit();
     }
 

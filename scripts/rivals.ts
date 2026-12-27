@@ -3,9 +3,13 @@
 //   bun run rivals [mayor] [other mayor]          one version, or two against each other: the table
 //   bun run rivals watch <land> [first] [second]  one game day by day. `--save=<file>` also keeps its end for a picture
 //   bun run rivals league [mayor]                 plays against each older version and writes its strength to league.json
+//   bun run rivals skills                         each skill against the one below
+//   bun run rivals robot [mayor]                  the mayor and a robot that plays like a person, in the same place
 //   bun run rivals quick                          for `bun run check`: no city dies out in three years on ten lands
 //
-// Options: `--lands=50`, `--from=1` (the number of the first land) and `--years=5`.
+// Options: `--lands=50`, `--from=1` (the number of the first land), `--years=5`, `--people=Rome`, `--place=athens` (a real
+// place, where the number is only the luck), `--neighbors=3` (the second mayor leads them all) and `--vision=fog` (as a new
+// game begins) or `--vision=explore`. Without a vision, all cities see all, as in the league.
 import { join } from "node:path";
 import { giveWay, programPath, toolEnvironment } from "./lib/tools.ts";
 

@@ -17,7 +17,7 @@ internal sealed record CrownForm(float Low, float High, float Wide, float Rise)
     /// <summary>Reads it from the points of a tree. It takes a moment, so read it before the first fall.</summary>
     public static CrownForm Of(TreeShape shape)
     {
-        var sculpt = TreeMeshes.Shape(shape, 2);
+        var sculpt = TreeMeshes.Shape(shape, 3);
         var leaves = sculpt.Points.Where((_, i) => sculpt.Colors[i].A > 0.5f).ToArray();
         static float Aside(Vector3 point) => new Vector2(point.X, point.Z).Length();
         var rise = leaves.Where(point => point.Y > StumpMeshes.Cut + 1)

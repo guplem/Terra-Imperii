@@ -26,7 +26,9 @@ internal sealed partial class WordButton : PanelContainer
         MouseDefaultCursorShape = isOff ? CursorShape.Arrow : CursorShape.PointingHand;
         AddChild(inside);
         Paint();
-        MouseEntered += () => Set(true, false);
+
+        // A page can make its buttons again just before the finger comes down. Then the button hears of the mouse only after that.
+        MouseEntered += () => Set(true, _isDown);
         MouseExited += () => Set(false, false);
     }
 
@@ -42,6 +44,28 @@ internal sealed partial class WordButton : PanelContainer
                 MouseDefaultCursorShape = value || _isOff ? CursorShape.Arrow : CursorShape.PointingHand;
                 Set(_isHovered, false);
             }
+        }
+    }
+
+    /// <summary>It is one line of a list, so it has a ground only below the mouse.</summary>
+    public bool IsBare
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
+        }
+    }
+
+    /// <summary>A link in a line of words. It is low, so the line keeps its height.</summary>
+    public bool IsLink
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
         }
     }
 
@@ -74,8 +98,12 @@ internal sealed partial class WordButton : PanelContainer
     {
         var fill = _isOff ? new Color(Style.MarbleShade, 0.3f) : _isDown ? Style.StoneDown : new Color(Style.StoneLight, _isHovered ? 1 : 0.45f);
         var box = _isPlain ? Style.Box(new Color(fill, 0), new Color(Style.Bronze, 0)) : Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.3f) : _isHovered ? Style.Terracotta : Style.Line);
-        box.SetContentMarginAll(5);
-        box.ContentMarginLeft = box.ContentMarginRight = 11;
+        if (IsBare && !_isHovered)
+        {
+            (box.BgColor, box.BorderColor) = (Colors.Transparent, Colors.Transparent);
+        }
+        box.SetContentMarginAll(IsLink ? 1 : IsBare ? 3 : 5);
+        box.ContentMarginLeft = box.ContentMarginRight = IsLink ? 6 : IsBare ? 4 : 11;
         AddThemeStyleboxOverride("panel", box);
         Modulate = _isOff ? new Color(1, 1, 1, 0.75f) : Colors.White;
     }

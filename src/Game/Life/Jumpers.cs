@@ -22,8 +22,14 @@ internal sealed partial class Jumpers : Node3D
     public Jumpers(Surroundings around)
     {
         _around = around;
-        _fish = new Creatures(around.Land, CreatureMeshes.Swimmer(new("5f8a94"), new("f0ead8"), 0, 0.02f, false), 1);
-        _dolphins = new Creatures(around.Land, CreatureMeshes.Swimmer(new("4d6a80"), new("dfe8ec"), 0.09f, 0.07f, true), Dolphins);
+        _fish = new Creatures(Paint(Vector3.Right), SwimmerShape.Fish(), 1);
+        _dolphins = new Creatures(Paint(Vector3.Up), SwimmerShape.Dolphin(), Dolphins);
+        ShaderMaterial Paint(Vector3 beats)
+        {
+            var paint = around.Land.Paint("res://Life/swimmer.gdshader");
+            paint.SetShaderParameter("beats", beats);
+            return paint;
+        }
         AddChild(_fish);
         AddChild(_dolphins);
         AddChild(_splashes);
@@ -111,7 +117,7 @@ internal sealed partial class Jumpers : Node3D
         // It starts under the water, so that only its nose comes out first.
         var rise = (jump.Up * jump.Time) - (0.5f * Gravity * jump.Time * jump.Time);
         var way = jump.Way + new Vector3(0, jump.Up - (Gravity * jump.Time), 0);
-        jump.Animals.Set(jump.Index, jump.From + (jump.Way * jump.Time) + new Vector3(0, rise - (jump.Size * 0.12f), 0), way, jump.Size, new(0, 0, 0, 0.35f));
+        jump.Animals.Set(jump.Index, jump.From + (jump.Way * jump.Time) + new Vector3(0, rise - (jump.Size * 0.12f), 0), way, jump.Size, new(jump.Time * 9, 0.18f, 0.30f));
     }
 
     private void Splash(Jump jump, float time, float strength)
