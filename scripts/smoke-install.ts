@@ -154,7 +154,7 @@ function hasNotices(name: string): boolean {
     "Copyright (c) .NET Foundation and Contributors",
     "License notice for zlib",
     ...(windows ? ["MICROSOFT .NET LIBRARY"] : []),
-    ...(hostPlatform === "macos" ? ["MoltenVK"] : []),
+    ...(hostPlatform === "macos" ? ["The Brenwill Workshop Ltd."] : []),
   ].every((notice) => text.includes(notice));
 }
 
