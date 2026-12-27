@@ -16,7 +16,7 @@ internal sealed class DeckState
         (_plan, _isDown) = (plan, isDown);
         At = [.. plan.Jobs.Select(job => isDown ? job.Seconds : 0)];
         (IsDone, Holder) = (new bool[plan.Jobs.Count], new int[plan.Jobs.Count]);
-        _hauls = [.. plan.Jobs.Where(job => job.IsHaul).OrderBy(job => job.Load)];
+        _hauls = [.. plan.Jobs.Where(job => job.IsLoad).OrderBy(job => job.Load)];
         _waiting = [.. plan.Jobs.Select(_ => new List<(DeckJob, DeckWait)>())];
         foreach (var job in plan.Jobs)
         {
@@ -86,7 +86,11 @@ internal sealed class DeckState
         for (var i = 0; i < jobs.Count; i++)
         {
             var job = jobs[_isDown ? jobs.Count - 1 - i : i];
-            if (!IsDone[job.Number] && Holder[job.Number] == 0 && !(onlyLight && job.IsHeavy) && IsFree(job, worker))
+            if (IsDone[job.Number] || Holder[job.Number] != 0)
+            {
+                continue;
+            }
+            if (!(onlyLight && job.IsHeavy) && IsFree(job, worker))
             {
                 return job;
             }
@@ -95,7 +99,7 @@ internal sealed class DeckState
     }
 
     /// <summary>A load is out of the wood on the bank. When people take a bridge down, only the last load that came back lies there.</summary>
-    public bool IsOut(DeckJob haul) => At[haul.Number] > 0 || (_isDown && (haul.Load == 0 || !IsDone[_hauls[haul.Load - 1].Number]));
+    public bool IsOut(DeckJob haul) => At[haul.Number] > 0 || (_isDown && haul.IsLoad && (haul.Load == 0 || !IsDone[_hauls[haul.Load - 1].Number]));
 
     // Somebody can go there when the work can begin, or when others already do all that comes first.
     private bool IsFree(DeckJob job, DeckWorker worker)

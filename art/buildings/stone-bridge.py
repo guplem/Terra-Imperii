@@ -2,27 +2,35 @@
 
 It has pieces and no fixed size, because a river has any width. An arch goes from the middle of one pier to the middle of
 the next one, from y = 0 to y = -6. A ramp goes from y = 0 to y = -4, and z = 0 is the floor. The game stretches the
-pieces along the bridge and bends them. A pier has a sharp end on both sides, so that the river parts around it. The
-forms of wood hold each arch until its last stone lies.
+pieces along the bridge and bends them. A pier has a sharp end on both sides, so that the river parts around it.
+
+People carry each stone, so each one is a closed piece that touches no other one. `ArchStones.cs` finds a stone by the
+place of its middle: change the numbers in both. `ArchStoneTests` compares them.
 """
 
 import math
+import random
 
 from kit import bake, palette as c, roads
 from kit.settle import settle
 
 ARCH, RAMP = 6.0, 4.0
 SIDE = 2.12  # from the middle to the face of the wall
+DEPTH = 0.5  # of the blocks of the wall
 ROUND = 2.3  # the radius of the opening
 RING = 0.46  # the height of the arch stones
 CROWN = 0.72  # from the floor down to the top of the opening
 SPRING = -CROWN - ROUND  # the height at which an arch begins
 DEEP = -6.4
 INSIDE = 1.72  # from the middle to a low wall
+WEDGES = 13
+COURSES = 6  # of a pier
+ROWS, HIGH, TOP = 6, 0.47, -0.16  # of the wall
+GAP = 0.003
 PALE = c.STONE
 WARM = [c.rgb(v) for v in ("CDB891", "C2AB84", "D8C6A2", "B9A47F", "D2BE98")]
 WET = [c.rgb(v) for v in ("8D8468", "978D70", "827A60")]
-CORE = c.rgb("A48F6B")
+RUBBLE = [c.rgb(v) for v in ("A48F6B", "94805F", "B09B78")]
 PAVE = [c.rgb(v) for v in ("BDB199", "CABEA5", "AFA48F", "D3C8B0", "B7A88C")]
 
 
@@ -30,54 +38,90 @@ def build(m):
     for n in range(1, 3):
         _pier(m.piece(f"Pier{n}"))
         _ring(m.piece(f"Arch{n}"))
-        _walls(m.piece(f"Wall{n}"))
+        _walls(m.piece(f"Wall{n}"), ARCH, 0.5)
         _road(m.piece(f"Road{n}"), ARCH, n)
         _low_wall(m.piece(f"Rail{n}"), ARCH)
-    _form(m.piece("Form"))
-    _ramp(m.piece("RampWall"))
+    _band(m.piece("Band"), ARCH)
+    _fill(m.piece("Fill"), ARCH)
+    # The odd rows go across the pier. Only at the banks, the wall has a straight end.
+    _teeth(m.piece("Tooth"), -0.5, 0.5)
+    _teeth(m.piece("FirstTooth"), 0.0, 0.5)
+    _teeth(m.piece("LastTooth"), ARCH - 0.5, ARCH)
+    _abutment(m.piece("Abutment"))
+    _walls(m.piece("RampWall"), RAMP, 0.5, None)
+    _teeth(m.pieces["RampWall"], 0.0, 0.5, None)
+    _teeth(m.pieces["RampWall"], RAMP - 0.5, RAMP, None)
+    _band(m.piece("RampBand"), RAMP)
+    _fill(m.piece("RampFill"), RAMP)
     _road(m.piece("RampRoad"), RAMP, 3)
     _low_wall(m.piece("RampRail"), RAMP)
     _heads(m.piece("Heads"))
+    _centre(m.piece("Centre"))
+    _stage(m.piece("Stage"))
+    _sled(m.piece("Sled"))
     m.finish = lambda: _finish(m)
 
 
 def _finish(m):
     for part in m.pieces.values():
         settle(part)
-    whole = bake.tree_of([m.pieces[name] for name in ("Pier1", "Arch1", "Wall1", "Road1", "Rail1")], ARCH)
-    ramp = bake.tree_of([m.pieces[name] for name in ("RampWall", "RampRoad", "RampRail")])
+    whole = bake.tree_of([m.pieces[name] for name in ("Pier1", "Arch1", "Wall1", "Tooth", "Band", "Fill", "Road1", "Rail1")], ARCH)
+    ramp = bake.tree_of([m.pieces[name] for name in ("RampWall", "RampBand", "RampFill", "RampRoad", "RampRail")])
     for name, part in m.pieces.items():
+        if name in ("Centre", "Stage", "Sled"):
+            own = bake.tree_of([part])
+            bake.paint(part, own, own, ground=-9.0)
+            continue
         tree = ramp if name.startswith("Ramp") else whole
         bake.paint(part, tree, tree, ground=-9.0, loop=0.0 if name.startswith("Ramp") else ARCH)
 
 
 def _pier(part):
-    """Courses of large blocks. The lowest ones are dark, because the river makes them wet."""
+    """Courses of blocks. The lowest ones are dark, because the river makes them wet."""
     r = part.rng
     half = (ARCH / 2 - ROUND) + 0.03
-    courses, top = 7, SPRING + 0.05
-    high = (top - DEEP) / courses
-    for i in range(courses):
+    top = SPRING + 0.05
+    high = (top - DEEP) / COURSES
+    for i in range(COURSES):
         z = DEEP + i * high
         color = WET if z < -4.4 else WARM
-        out = half + 0.1 * (i == 0) + r.uniform(-0.015, 0.015)
-        shape = [
-            (-SIDE, -out), (SIDE, -out), (SIDE + 0.62, -out * 0.55), (SIDE + 1.12, 0), (SIDE + 0.62, out * 0.55),
-            (SIDE, out), (-SIDE, out), (-SIDE - 0.62, out * 0.55), (-SIDE - 1.12, 0), (-SIDE - 0.62, -out * 0.55),
-        ]  # fmt: skip
-        inner = [(x * 0.992, y * 0.96) for x, y in shape]
-        part.loft(
-            [[(x, y, z) for x, y in shape], [(x, y, z + high - 0.05) for x, y in shape], [(x, y, z + high) for x, y in inner]],
-            color, smooth=False, vary=0.06,
-        )
+        out = half + 0.1 * (i == 0) + r.uniform(-0.012, 0.012)
+        for k in range(4):
+            for y0, y1 in ((-out, 0), (0, out)):
+                _block(part, -SIDE + k * SIDE / 2, -SIDE + (k + 1) * SIDE / 2, y0, y1, z, z + high, color)
+        for side in (-1, 1):
+            shape = _nose(side, out, 0.0)
+            inner = [(x * 0.992, y * 0.97) for x, y in shape]
+            low = z + GAP
+            part.loft(
+                [[(x, y, low) for x, y in shape], [(x, y, z + high - 0.04) for x, y in shape], [(x, y, z + high - GAP) for x, y in inner]],
+                color, smooth=False, vary=0.05, bottom=True,
+            )  # fmt: skip
     for side in (-1, 1):
         # The hat of stone on the sharp end leads the rain away.
-        foot = [(side * (SIDE - 0.02), -half), (side * (SIDE + 0.62), -half * 0.55), (side * (SIDE + 1.16), 0), (side * (SIDE + 0.62), half * 0.55), (side * (SIDE - 0.02), half)]
-        foot = foot if side > 0 else foot[::-1]
-        peak = (side * (SIDE - 0.02), 0, top + 0.95)
+        foot = _nose(side, half, 0.03)
+        peak = (side * (SIDE + 0.02), 0, top + 0.95)
         with part.solid():
-            for a, b in zip(foot, foot[1:]):
-                part.face([(*a, top), (*b, top), peak], part.pick(PALE, 0.06))
+            for a, b in zip(foot, foot[1:] + foot[:1]):
+                part.face([(*a, top + GAP), (*b, top + GAP), peak], part.pick(PALE, 0.06))
+            part.face([(x, y, top + GAP) for x, y in foot[::-1]], part.pick(PALE, 0.06))
+
+
+def _nose(side, out, more):
+    x = SIDE + GAP
+    shape = [(x, -out), (SIDE + 0.62 + more, -out * 0.55), (SIDE + 1.12 + more, 0), (SIDE + 0.62 + more, out * 0.55), (x, out)]
+    return shape if side > 0 else [(-x, y) for x, y in shape[::-1]]
+
+
+def _block(part, x0, x1, y0, y1, z0, z1, color, edge=0.02):
+    """A block with soft upper edges and a hair of air around it."""
+    tone = part.pick(color, 0.05)
+
+    def ring(z, inset):
+        a, b, c0, d = x0 + GAP + inset, x1 - GAP - inset, y0 + GAP + inset, y1 - GAP - inset
+        return [(a, c0, z), (b, c0, z), (b, d, z), (a, d, z)]
+
+    part.loft([ring(z0 + GAP, 0), ring(z1 - GAP - edge, 0), ring(z1 - GAP, edge)], lambda *_: tone, smooth=False, bottom=True)
 
 
 def _at(angle, radius):
@@ -87,100 +131,126 @@ def _at(angle, radius):
 
 
 def _ring(part):
-    """Wedges side by side, with a larger one in the middle. Each goes through the whole bridge, so its inside shows too."""
-    count = 15
-    for i in range(count):
-        a, b = 180 * i / count, 180 * (i + 1) / count
-        key = i == count // 2
+    """Wedges side by side, four stones for each, with a larger one in the middle. The soft edges draw the joints."""
+    for i in range(WEDGES):
+        a, b = 180 * i / WEDGES, 180 * (i + 1) / WEDGES
+        key = i == WEDGES // 2
         out = ROUND + RING + (0.12 if key else 0.0)
         face = SIDE + (0.13 if key else 0.07)
-        gap = 0.35
-        corners = [_at(a + gap, ROUND), _at(b - gap, ROUND), _at(b - gap, out), _at(a + gap, out)]
         shade = part.pick(PALE if i % 2 else WARM, 0.05)
-        for low, high in ((-face, -0.7), (-0.7, 0.72), (0.72, face)):
+
+        def corners(inset):
+            turn = 0.07 + math.degrees(inset / ROUND)
+            low, high = ROUND + inset, out - inset
+            return [_at(a + turn, low), _at(b - turn, low), _at(b - turn, high), _at(a + turn, high)][::-1]
+
+        for low, high in ((-face, -SIDE / 2), (-SIDE / 2, 0), (0, SIDE / 2), (SIDE / 2, face)):
             tone = part.pick([shade], 0.035)
-            part.loft([[(low, y, z) for y, z in corners[::-1]], [(high, y, z) for y, z in corners[::-1]]], lambda *_: tone, smooth=False, bottom=low < -1, top=high > 1)
+            first, last = 0.03 * (low < -SIDE), 0.03 * (high > SIDE)
+            rings = [(low + GAP, first)] + [(low + 0.03, 0)] * (first > 0) + [(high - 0.03, 0)] * (last > 0) + [(high - GAP, last)]
+            part.loft([[(x, y, z) for y, z in corners(inset)] for x, inset in rings], lambda *_: tone, smooth=False, bottom=True)
 
 
 def _over(y):
-    """The top of the arch stones at a place, or None beside them."""
-    apart = abs(y + ARCH / 2)
-    out = ROUND + RING * 0.6
+    """The top of the arch stones at a place, or None beside them. The next arches have theirs too."""
+    apart = min(abs(y + ARCH / 2 + turn * ARCH) for turn in (-1, 0, 1))
+    out = ROUND + RING * 0.8
     return SPRING + math.sqrt(out * out - apart * apart) if apart < out else None
 
 
-def _course(part, z, high, length, over=None):
-    """One row of blocks on both faces, cut where the arch is. Only the front of a block shows, so it has no other sides."""
-    r = part.rng
-    top = z + high
-    for side in (-1, 1):
-        y = 0.0
-        while y > -length + 0.01:
-            size = r.uniform(0.62, 1.05)
-            size = length + y if length + y - size < 0.45 else size
-            _block(part, side, y - 0.01, y - size + 0.01, z + 0.01, top - 0.01, over)
-            y -= size
+def _walls(part, length, shift, over=_over):
+    """The blocks on both faces. In each second row, they begin half a block later: see `_teeth` for the ends."""
+    for row in range(ROWS):
+        first = shift * (row % 2)
+        for i in range(round(length - 2 * first)):
+            _wall_block(part, row, first + i, first + i + 1, over)
 
 
-def _block(part, side, y0, y1, low, top, over):
-    steps = 6 if over else 1
-    line = [y0 + (y1 - y0) * i / steps for i in range(steps + 1)]
-    feet = [(y, max(low, (over(y) if over else None) or low)) for y in line]
-    kept = [(y, z) for y, z in feet if z < top - 0.04]
+def _teeth(part, start, end, over=_over):
+    for row in range(1, ROWS, 2):
+        _wall_block(part, row, start, end, over)
+
+
+def _wall_block(part, row, start, end, over):
+    low = TOP - (ROWS - row) * HIGH
+    top = low + HIGH - GAP
+    low += GAP
+    steps = 8 if over else 1
+    start, end = start + GAP, end - GAP
+    line = [-(start + (end - start) * i / steps) for i in range(steps + 1)]
+    kept = [(y, z) for y, z in ((y, max(low, (over(y) if over else None) or low)) for y in line) if z < top - 0.04]
     if len(kept) < 2 or kept[0][0] - kept[-1][0] < 0.12:
         return
-    # A straight foot needs only its two ends.
     if all(z == low for _, z in kept):
         kept = [kept[0], kept[-1]]
     shape = [*kept, (kept[-1][0], top), (kept[0][0], top)]
     middle = (sum(y for y, _ in shape) / len(shape), sum(z for _, z in shape) / len(shape))
-    out = side * (SIDE + part.rng.uniform(-0.012, 0.012))
-    back = [(side * (SIDE - 0.06), y, z) for y, z in shape]
-    front = [(out, y + math.copysign(0.028, middle[0] - y), z + math.copysign(0.028, middle[1] - z)) for y, z in shape]
-    rings = [back, front] if side < 0 else [back[::-1], front[::-1]]
-    part.loft(rings, WARM if part.rng.random() < 0.7 else PALE, smooth=False, vary=0.05)
-
-
-def _walls(part):
-    """The wall over the arches, up to the floor. A dark core behind it closes the joints."""
-    high = 0.44
-    rows = 6
-    for i in range(rows):
-        _course(part, -0.16 - (rows - i) * high, high, ARCH, _over)
-    count = 24
+    front = [(y + math.copysign(0.024, middle[0] - y), z + math.copysign(0.024, middle[1] - z)) for y, z in shape]
     for side in (-1, 1):
-        x = side * (SIDE - 0.05)
-        for i in range(count):
-            y0, y1 = -ARCH * i / count, -ARCH * (i + 1) / count
-            z0, z1 = (_over(y) or SPRING - 0.05 for y in (y0, y1))
-            quad = [(x, y0, z0), (x, y0, -0.16), (x, y1, -0.16), (x, y1, z1)]
-            part.face(quad if side < 0 else quad[::-1], part.pick([CORE], 0.03))
-    for y in (-0.02, -ARCH + 0.02):
-        # While people build, the end of the wall shows. It is full of small stones and mortar.
-        quad = [(-SIDE + 0.05, y, SPRING), (SIDE - 0.05, y, SPRING), (SIDE - 0.05, y, -0.1), (-SIDE + 0.05, y, -0.1)]
-        part.face(quad[::-1] if y > -1 else quad, part.pick(c.ROCK, 0.03))
-    _band(part, ARCH)
+        out = SIDE + part.rng.uniform(-0.012, 0.012)
+        rings = [[(side * x, y, z) for y, z in ring] for x, ring in ((SIDE - DEPTH, shape), (out - 0.026, shape), (out, front))]
+        color = WARM if part.rng.random() < 0.7 else PALE
+        part.loft(rings if side < 0 else [ring[::-1] for ring in rings], color, smooth=False, vary=0.04, bottom=True)
 
 
 def _band(part, length):
     """A line of flat stones that stands out at the height of the floor."""
-    count = round(length / 1.0)
     for side in (-1, 1):
-        for i in range(count):
-            size = length / count
-            part.box(side * (SIDE - 0.13), -(i + 0.5) * size, -0.17, 0.62, size - 0.015, 0.2, PALE, bevel=0.03, bottom=True)
+        for i in range(round(length)):
+            part.box(side * (SIDE - 0.13), -(i + 0.5), TOP + GAP, 0.62, 1 - 0.015, 0.19, PALE, bevel=0.03, bottom=True)
+
+
+def _fill(part, length):
+    """Rubble and mortar between the walls. Each heap is only a thick crust, and it goes up while people pour."""
+    r = part.rng
+    wide, count = SIDE - DEPTH - 0.005, 4
+    for i in range(round(length)):
+        shape = [(-wide + 2 * wide * k / count) for k in range(count + 1)]
+        y0, y1 = -i - GAP, -i - 1 + GAP
+        grid = [[(x, y, -0.09 + r.uniform(-0.012, 0.0)) for x in shape] for y in (y0, (y0 + y1) / 2, y1)]
+        with part.solid():
+            for a, b in zip(grid, grid[1:]):
+                for k in range(count):
+                    part.face([a[k], b[k], b[k + 1]], part.pick(RUBBLE, 0.05))
+                    part.face([a[k], b[k + 1], a[k + 1]], part.pick(RUBBLE, 0.05))
+            low = [(x, y, -0.4) for x, y in ((-wide, y0), (-wide, y1), (wide, y1), (wide, y0))]
+            part.face(low[::-1], part.pick(RUBBLE))
+            for edge, foot in ((grid[0], (low[0], low[3])), (grid[2][::-1], (low[2], low[1]))):
+                part.face([foot[0], foot[1], *edge[::-1]], part.pick(RUBBLE))
+            for side, (a, b) in ((0, (low[1], low[0])), (-1, (low[3], low[2]))):
+                line = [row[side] for row in grid]
+                part.face([a, b, *line] if side == 0 else [a, b, *line[::-1]], part.pick(RUBBLE))
 
 
 def _road(part, length, n):
-    """The floor of a road, a little higher in the middle."""
-    count = round(length / 1.0)
-    for i in range(count):
-        a, b = -length * i / count, -length * (i + 1) / count
-        part.face([(-INSIDE, a, -0.075), (-INSIDE, b, -0.075), (INSIDE, b, -0.075), (INSIDE, a, -0.075)], part.pick([CORE], 0.03))
-    for cell in roads.stones(2 * INSIDE, 5, 6, n):
-        cell = [(x, y * length / roads.LENGTH) for x, y in cell]
-        x = sum(p[0] for p in cell) / len(cell)
-        roads.slab(part, cell, -0.1, 0.045 * (1 - (x / INSIDE) ** 2) - 0.035 + part.rng.uniform(-0.008, 0.008), PAVE)
+    """The floor of a road, a little higher in the middle. Five stones lie side by side in each metre."""
+    for cell in _paving(round(length), n):
+        x, y = (sum(p[k] for p in cell) / len(cell) for k in (0, 1))
+        high = 0.045 * (1 - (x / INSIDE) ** 2) - 0.035 + part.rng.uniform(-0.008, 0.008)
+
+        def ring(inset, z):
+            near = [(p, max(0.2, 1 - inset / math.dist(p, (x, y)))) for p in cell]
+            return [(x + (p[0] - x) * k, y + (p[1] - y) * k, z) for p, k in near]
+
+        shade = part.pick(PAVE, 0.05)
+        part.loft([ring(0.02, -0.085), ring(0.045, high)], lambda *_: shade, smooth=False, bottom=True)
+
+
+def _paving(rows, n):
+    """Each stone is the space around one point. The points stay near their places, so that the game can count them."""
+    chance = random.Random(n)
+    wide = 2 * INSIDE / 5
+    points = {
+        (i, j): ((i + 0.5 + (0.2 if j % 2 else -0.2) + chance.uniform(-0.17, 0.17)) * wide - INSIDE, -(j + 0.5 + chance.uniform(-0.16, 0.16)))
+        for j in range(rows)
+        for i in range(5)
+    }
+    for (i, j), (x, y) in points.items():
+        cell = [(-INSIDE, max(y - 1.5, -rows)), (INSIDE, max(y - 1.5, -rows)), (INSIDE, min(y + 1.5, 0)), (-INSIDE, min(y + 1.5, 0))]
+        for (k, m), (px, py) in points.items():
+            if (k, m) != (i, j) and abs(m - j) < 3:
+                cell = roads._cut(cell, px - x, py - y, (px * px + py * py - x * x - y * y) / 2)
+        yield cell
 
 
 def _low_wall(part, length):
@@ -188,63 +258,83 @@ def _low_wall(part, length):
     r = part.rng
     for side in (-1, 1):
         x = side * (INSIDE + 0.19)
-        count = round(length / 1.0)
         for row in range(2):
-            for i in range(count):
-                size = length / count
-                middle = -(i + 0.5) * size
-                part.box(x, middle, 0.03 + row * 0.29, 0.32 + r.uniform(-0.015, 0.015), size - 0.02, 0.28, WARM if r.random() < 0.6 else PALE, bevel=0.0)
+            for i in range(round(length)):
+                part.box(x, -(i + 0.5), 0.035 + row * 0.29, 0.32 + r.uniform(-0.015, 0.015), 1 - 0.02, 0.284, WARM if r.random() < 0.6 else PALE, bevel=0.0, bottom=True)
         count = round(length / 1.5)
         for i in range(count):
             size = length / count
             a, b = -i * size - 0.01, -(i + 1) * size + 0.01
             shape = [(-0.23, 0), (0.23, 0), (0.23, 0.09), (0.13, 0.17), (-0.13, 0.17), (-0.23, 0.09)]
             tone = part.pick(PALE, 0.05)
-            part.loft([[(x + s, y, 0.61 + t) for s, t in shape] for y in (b, a)][::-1], lambda *_: tone, smooth=False, bottom=True)
+            part.loft([[(x + s, y, 0.615 + t) for s, t in shape] for y in (b, a)][::-1], lambda *_: tone, smooth=False, bottom=True)
 
 
-def _form(part):
-    """The wood below a new arch: frames that stand on the piers, and boards over them."""
-    r = part.rng
-    for x in (-1.75, -0.6, 0.6, 1.75):
-        ends = [_at(180 * i / 8, ROUND - 0.12) for i in range(9)]
-        for a, b in zip(ends, ends[1:]):
-            part.beam((x, *a), (x, *b), 0.12, 0.2, c.WOOD)
-        part.beam((x, *_at(0, ROUND - 0.1)), (x, *_at(180, ROUND - 0.1)), 0.14, 0.2, c.DARK_WOOD)
-        for angle in (45, 90, 135):
-            part.beam((x, -ARCH / 2 + math.cos(math.radians(angle)) * 0.5, SPRING), (x, *_at(angle, ROUND - 0.2)), 0.1, 0.13, c.WOOD)
-    count = 22
-    for i in range(count):
-        y, z = _at(180 * (i + 0.5) / count, ROUND - 0.03)
-        half = SIDE + r.uniform(-0.12, 0.14)
-        way = math.radians(180 * (i + 0.5) / count)
-        part.beam((-half, y, z), (half, y, z), 0.27, 0.05, c.PALE_WOOD, up=(0, math.cos(way), math.sin(way)))
-
-
-def _ramp(part):
-    """The wall at the bank goes down into the earth."""
-    high = 0.44
-    for i in range(5):
-        _course(part, -0.16 - (5 - i) * high, high, RAMP)
-    for side in (-1, 1):
-        x = side * (SIDE - 0.05)
-        quad = [(x, 0, -2.4), (x, 0, -0.16), (x, -RAMP, -0.16), (x, -RAMP, -2.4)]
-        part.face(quad if side < 0 else quad[::-1], part.pick([CORE], 0.03))
-    # The end over the water. The first arch leans on it.
-    for i in range(7):
-        r = part.rng
-        z = -0.16 - (i + 1) * 0.75
-        wide = 2 * (SIDE - 0.08 if i < 3 else SIDE) / 3
-        for k in (-1, 0, 1):
-            part.box(k * wide, -RAMP + 0.3, z, wide - 0.02, 0.62 + r.uniform(-0.02, 0.02), 0.735, WET if z < -4.4 else WARM, bevel=0.028)
-    _band(part, RAMP)
+def _abutment(part):
+    """The end of the bank, at y = 0. The first arch stands on it, and the ramp leans on its upper part."""
+    top = SPRING + 0.05
+    high = (top - DEEP) / COURSES
+    for i in range(COURSES):
+        z = DEEP + i * high
+        for k in range(4):
+            _block(part, -SIDE + k * SIDE / 2, -SIDE + (k + 1) * SIDE / 2, -0.73, 0.4, z, z + high, WET if z < -4.4 else WARM)
+    wide = SIDE - DEPTH - 0.01
+    for row in range(ROWS):
+        low = TOP - (ROWS - row) * HIGH
+        for k in range(4):
+            _block(part, -wide + k * wide / 2, -wide + (k + 1) * wide / 2, 0.02, 0.42, low, low + HIGH - 0.1 * (row == ROWS - 1), WARM)
 
 
 def _heads(part):
     """Two short pillars at the bank, where the road begins."""
     for side in (-1, 1):
         x = side * (INSIDE + 0.19)
-        part.box(x, 0, -0.9, 0.62, 0.62, 1.0, WARM, bevel=0.03)
-        part.box(x, 0, 0.1, 0.52, 0.52, 0.78, PALE, bevel=0.03)
+        part.box(x, 0, -0.9, 0.62, 0.62, 0.995, WARM, bevel=0.03, bottom=True)
+        part.box(x, 0, 0.1, 0.52, 0.52, 0.775, PALE, bevel=0.03, bottom=True)
         part.box(x, 0, 0.88, 0.66, 0.66, 0.13, PALE, bevel=0.035, bottom=True)
-        part.lathe(x, 0, 1.01, [(0.2, 0), (0.25, 0.12), (0.2, 0.27), (0.08, 0.35)], PALE, sides=10)
+        part.lathe(x, 0, 1.012, [(0.2, 0), (0.25, 0.12), (0.2, 0.27), (0.08, 0.35)], PALE, sides=10, bottom=True)
+
+
+def _centre(part):
+    """A quarter of the wood below a new arch: two frames with boards over them. Four of them stand side by side."""
+    r = part.rng
+    for x in (-0.38, 0.38):
+        path = [(x, *_at(180 * i / 12, ROUND - 0.15)) for i in range(13)]
+        part.bar(path, (0.1, 0.18), c.WOOD, up=(1, 0, 0), sides=4)
+        part.beam((x, *_at(0, ROUND - 0.06)), (x, *_at(180, ROUND - 0.06)), 0.12, 0.18, c.DARK_WOOD)
+        for angle in (45, 90, 135):
+            part.beam((x, -ARCH / 2 + math.cos(math.radians(angle)) * 0.5, SPRING), (x, *_at(angle, ROUND - 0.2)), 0.09, 0.12, c.WOOD)
+    count = 20
+    for i in range(count):
+        way = math.radians(180 * (i + 0.5) / count)
+        y, z = _at(180 * (i + 0.5) / count, ROUND - 0.035)
+        half = SIDE / 4 - r.uniform(0.01, 0.05)
+        part.beam((-half, y, z), (half, y, z), 0.3, 0.045, c.PALE_WOOD, up=(0, math.cos(way), math.sin(way)))
+
+
+STAGE = 10.0
+
+
+def _stage(part):
+    """The floor of the builders over the water: long logs with boards. z = 0 is its lower side."""
+    r = part.rng
+    for i, x in enumerate((-0.8, -0.27, 0.27, 0.8)):
+        part.rod((x, -0.02, 0.075), (x, -STAGE + 0.02, 0.075), 0.072 + 0.004 * (i % 2), c.DARK_WOOD, sides=7, end_color=c.PALE_WOOD)
+    count = 36
+    for i in range(count):
+        size = STAGE / count
+        with part.placed(r.uniform(-0.03, 0.03), -(i + 0.5) * size, 0.153, turn=r.uniform(-0.6, 0.6)):
+            part.box(0, 0, 0, 2.0 + r.uniform(-0.05, 0.05), size - 0.02, 0.045, c.PALE_WOOD if r.random() < 0.3 else c.WOOD, bevel=0.0, bottom=True)
+
+
+SLED = 3.6
+
+
+def _sled(part):
+    """Two runners with boards across. Its front is at y = -SLED, and it turns up there."""
+    r = part.rng
+    for x in (-0.36, 0.36):
+        path = [(x, 0, 0.05), (x, -SLED * 0.5, 0.05), (x, -SLED + 0.45, 0.05), (x, -SLED + 0.15, 0.1), (x, -SLED, 0.24)]
+        part.bar(path, 0.05, c.DARK_WOOD, sides=6)
+    for i in range(6):
+        part.box(0, -0.2 - i * 0.56, 0.1, 0.95 + r.uniform(-0.03, 0.03), 0.22, 0.05, c.WOOD, bevel=0.0, bottom=True)
