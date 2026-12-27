@@ -146,6 +146,11 @@ internal sealed partial class LandMarks : Control
             DrawCircle(at, ring, Style.Ink, true, -1, true);
             DrawCircle(at, ring - 0.8f, new(flag.Cloth), true, -1, true);
         }
+        // The one that a click moves is gold with a border, as each chosen thing.
+        if (number.Neighbor is not null && number.Neighbor == Mover)
+        {
+            DrawCircle(at, radius + 1, Style.TerracottaDark, true, -1, true);
+        }
         DrawCircle(at, radius, paper, true, -1, true);
     }
 
