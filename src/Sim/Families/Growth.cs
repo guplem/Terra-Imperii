@@ -51,7 +51,7 @@ public static class Growth
     internal const int BirthFood = 280;
 
     private const int LastBirthAge = 42;
-    private const int BirthPause = Calendar.TicksPerYear;
+    private const int BirthPause = Calendar.TicksPerAge;
 
     /// <summary>The conditions of a new family, in the order beds, food, wood, mood. Food counts the new couple too.</summary>
     public static IReadOnlyList<GrowthNeed> Families(World world, int city = Ownership.FirstCity) =>
@@ -105,7 +105,7 @@ public static class Growth
             && Body.Age(citizen, world.Now) is >= LifeSystem.WeddingAge and <= LastBirthAge;
     }
 
-    /// <summary>The last child of the woman is a year old, or she has none.</summary>
+    /// <summary>The last child of the woman was born a year of her life ago, or she has none.</summary>
     internal static bool HasRested(World world, Entity mother) =>
         Family.Of(world, mother).LastBirth is var last && (last == long.MinValue || world.Now - last >= BirthPause);
 

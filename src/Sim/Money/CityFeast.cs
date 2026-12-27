@@ -22,7 +22,7 @@ public static class CityFeast
     private const int Cooking = Calendar.TicksPerDay / 4;
 
     /// <summary>The market is open for the feast until the last people come.</summary>
-    private const int Evening = 1_000;
+    private const int Evening = Calendar.TicksPerDay / 6;
 
     /// <summary>What a visit at the feast adds to the mood. It fades as the joy of a market does.</summary>
     internal static Pastime Joy { get; } = new(Buildings.Role.Market, Actions.Deed.Browse, 0) { Joy = 8, Cause = MoodCause.Feast, FarCause = MoodCause.Feast };

@@ -151,7 +151,7 @@ public sealed partial class DayLight(WorldClock clock) : Node3D
         Give("moon_way", moon);
         Give("night", Night);
         Give("season", now.Year);
-        Give("cloud_drift", (float)(now.Elapsed % 1000 * 600));
+        Give("cloud_drift", (float)(now.Elapsed % 1000 * WorldClock.NormalDay));
         _sky.SetShaderParameter("cloud_bright", Three(colors.CloudBright));
         _sky.SetShaderParameter("cloud_dark", Three(colors.CloudDark));
         _sky.SetShaderParameter("halo", Four(colors.Halo));

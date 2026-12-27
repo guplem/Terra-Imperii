@@ -82,4 +82,4 @@ export const quiet = ["wait 1", "notices closed", "click part:HintSkip", "wait 1
 /** A town with the work of the day, and nobody else on the map. */
 export const workTown = ["--scene=town", "--citizens=100", "--neighbor=0"];
 /** On the second day, when the sheep eat on the free grass and the shepherd watches them. */
-export const flock = ["--scene=town", "--citizens=100", "--play-for=724", "--time=16"];
+export const flock = ["--scene=town", "--citizens=100", "--play-for=1086", "--time=16"];

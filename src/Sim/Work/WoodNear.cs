@@ -23,7 +23,7 @@ namespace Terra.Sim.Work;
 public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Yearly)
 {
     /// <summary>A cut tree is back after about so many years, so such a wood gives as much as it loses.</summary>
-    public const int ComesBack = 5;
+    public const int ComesBack = 4;
 
     /// <summary>A good wood has so many years of it near the camp.</summary>
     public const int CloseYears = 3;
@@ -44,8 +44,8 @@ public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Year
 public sealed class WoodNear(Ways ways)
 {
     /// <summary>
-    /// What a camp cuts in a usual year. It is the mean of the camps of 16 played cities in five years. A city with a year of its own
-    /// history has a better number.
+    /// What a busy camp cuts in a year. The mean camp of 16 played cities in five years cuts 57, because it stops when the stores are
+    /// full. The larger number warns a little early. A city with a year of its own history has a better one.
     /// </summary>
     internal const int UsualYear = 85;
 

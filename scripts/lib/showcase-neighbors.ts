@@ -7,7 +7,7 @@ export const neighbors: readonly Item[] = [
     ...picture,
     name: "neighbors",
     // More than one year, so the towns met each other. A longer time would win the game and show another page.
-    options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=3600", "--time=16.5"],
+    options: ["--scene=town", "--citizens=60", "--neighbor=3", "--play-for=5400", "--time=16.5"],
     steps: [
       "wait 1",
       "key N",

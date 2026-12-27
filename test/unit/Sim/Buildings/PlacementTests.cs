@@ -107,9 +107,10 @@ public sealed class PlacementTests
     public void Crops_grow_faster_on_fertile_ground()
     {
         var (good, poor) = (new Plot(1, 90, 0), new Plot(1, 30, 0));
-        Assert.Equal(PlotStage.Ripe, good.Stage(5_100, Climate.Wet));
-        Assert.True(poor.Growth(5_100, Climate.Wet) < 400);
-        Assert.Equal(PlotStage.Bare, new Plot(1, 90, -1).Stage(5_100, Climate.Wet));
+        const int almostADay = Calendar.TicksPerDay * 17 / 20;
+        Assert.Equal(PlotStage.Ripe, good.Stage(almostADay, Climate.Wet));
+        Assert.True(poor.Growth(almostADay, Climate.Wet) < 400);
+        Assert.Equal(PlotStage.Bare, new Plot(1, 90, -1).Stage(almostADay, Climate.Wet));
     }
 
     [Fact]

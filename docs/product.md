@@ -121,7 +121,7 @@ A job has a target. The target is a place or another entity. [P]
 - Old people take light work first: from 48 years on, the school, the loom, the well and the home. Nobody has to leave a job for it. [A] (#336)
 - A child belongs to the family of the parents until the wedding. [A] (#353)
 - Not every citizen knows where each thing is. [P]
-- Children grow three times faster than the calendar, so a child is an adult after about three hours at normal speed. An adult follows the calendar. Without this, a player waits nine hours for each new adult. [A]
+- Children grow three times faster than adults, so a child is an adult after about three hours at normal speed. A year in the life of an adult takes 40 minutes. This clock of the body does not follow the seasons, so longer days give nobody a longer childhood. [A] (#548)
 - **At a building, a person works or uses it.** Work (Trabajo) is what somebody does for the city, in a place of work, and it gets pay. To build is such a work. Use (Uso) is all else: to visit a temple, to play or to enjoy something. A use can cost coins, a good or nothing, and it can give joy, a good or nothing. All of the game follows these two words, with few systems. [P] (#508)
 - A site has four places of work, and who carries goods there takes none of them. Such a work lasts some hours: people come alone, and each one keeps the own job. The tool bench and a demolition are the same. To learn is a use. To teach, to carry and to practice with weapons are work. Before coins, all people in a market are visitors, also those behind the tables. [A] (#508)
 - One look at the panel of a site is enough. Its name says that it is not ready, and the line below says what it needs. It has one bar with a percent and no hours, the goods as numbers, and the people who work there. The player can add people there. It takes no orders for goods. [P] A click on a plus sends the nearest free adult: first who has nothing to do, then who works without a job. Nobody leaves a job, an order of the player, a meal or the bed for it. Workshops, homes and demolitions count their goods in the same way. Only a store keeps its bars, because the player asks how full it is. [A] (#520)
@@ -140,8 +140,9 @@ A job has a target. The target is a place or another entity. [P]
 
 ## Time
 
-- One day takes 10 minutes at normal speed. Each season is one day, so a year has four days and takes 40 minutes. [A]
-- People sleep at night. In winter nothing grows, and homes burn wood. [A]
+- Days are longer than the 10 minutes of the first versions, so that the player has time to look at the town. [P] One day takes 15 minutes at normal speed: 10 minutes of light and 5 minutes of night. Each season is one day, so a year has four days and takes one hour. [A] (#548)
+- What a body eats, what a home burns and the pay of a day belong to the day, and do not grow with it. A walk, a piece of work and a fight keep their speed. So more work fits in a day, and life has more room. [A] (#548)
+- People sleep at night. The evening is long: they go out, talk and sit at the fire until about the middle of the night, and the windows go dark one after another. So the player looks at an empty town only for a short time. In winter nothing grows, and homes burn wood. [A] (#548)
 - Warm clothes only give: less cold outside and longer work in the winter evening. A first village needs none. In winter, who has them wears a cloak or a shawl of their people, so the player sees who has none. [A]
 - The notice about missing clothes begins in the summer of the second year, as short advice. In autumn it is a warning, but only for a city with a sheepfold or a weaver. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people for two years. With no shepherd, the flock goes home alone, and no sheep dies. [A]
@@ -213,7 +214,7 @@ A job has a target. The target is a place or another entity. [P]
 ## The forest
 
 - A cut tree falls away from the person, and never on a house when another side is free. The trunk comes apart, and its logs roll to a pile beside it. [A]
-- The stump stays for one year. Then a young tree grows there, when another tree is not farther than 40 m. It is a tree again after three years more. So a wood comes back from its edges, and never takes the open land of a city. A new house takes the young trees out of its yard. [A]
+- The stump stays for one year. Then a young tree grows there, when another tree is not farther than 40 m. It is a tree again after two years more. So a wood comes back from its edges, and never takes the open land of a city. A new house takes the young trees out of its yard. [A]
 - Nothing grows again under a building, a road or a field, or where the crown would go through a roof. [A]
 - The plan of a camp shows which ground is good. The game warns when the trees near a camp become few. There is no hard border around a camp, because people walk. [P] (#337)
 - Green ground has a forest that grows back as fast as one camp cuts it. Yellow ground has enough trees, but many are a long walk away. The trees that this camp would cut shine, and one line says for how many years the wood lasts. The message comes when about a year of wood is left. [A]
@@ -435,7 +436,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 
 - Three kinds: procedural, prepared, and made from a real part of the Earth. [P]
 - The player chooses the size of a new land. The large one is at least twice as wide as the first lands were. [P] It is the first choice, and the page offers only sizes with 30 pictures in a second on the laptop of the person. [A] (#307)
-- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needs more than a day, and the trade died in a trial. [A] (#307)
+- A large land has two rivers with a ford each few hundred metres, parts with deep woods and parts with open country, and rich stone 500 to 900 m from the start. So a second place to live makes sense later. The neighbors live half as far away again as on a small land. With twice the way, a carrier needed more than a day of 10 minutes, and the trade died in a trial. [A] (#307)
 - The woods go on outside the area of play. [P] The haze hides their end. [A] (#361)
 - Barcelona is one of the real maps, with its mountains, because the person comes from there. The neighbors live on the coast too, and perhaps some in the interior. [P] (#499)
 - The first neighbor of Barcelona begins near Baetulo, on the coast. The others have places at the Llobregat and behind Collserola. The Llobregat ends beside Montjuïc, where an arm of it flowed in the time of Rome, and the sea has no harbor of today. [A] (#499)
@@ -502,7 +503,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Each light comes from a lamp or a fire that the player can see. Fires light their room. [P] (#359)
 - Trees grow from a program with a seed, so no wood is a row of copies. Each land has its own kinds. [P] (#362)
 - Far trees are simple shapes and not flat pictures, because pixels cost more than triangles on the computer of the person. [A]
-- The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about a year when nobody uses it. [A]
+- The ground remembers the people: many feet make the grass thin, and then a soft path. It heals in about 40 minutes when nobody uses it. [A]
 - People cross deep water on a bridge, also with loads. The person wants a first bridge to be a moment to remember. [P]
 - The river has low places where people cross on foot, and there they get wet. [P] (#247)
 - Perhaps people swim over deep water, but never with a load. The person said "perhaps" ("quizás"), and an agent chose to do it. [P] (#247)
@@ -517,7 +518,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The look of the stone bridge, with round arches and piers with sharp ends, has the yes of the person. [P] (#379) The person asked to finish it, so it does not wait for the blocks of the large quarry. [A]
 - A stone bridge is 4 m wide and carries a cart with goods. It crosses up to 24 m of water, and a city must know the arch first. [A]
 - Each 2 m of a stone bridge cost 4 stones of the quarry and 1 wood. The wood only holds the arches while they are new, so all of it lies on the bank at the end. When the stones become blocks (#344), the price becomes blocks too. [A]
-- Four builders need more than three days for a stone bridge over 16 m of water. They bring the stones on sleds, push the blocks over a floor of logs, and let them down on ropes. An arch rests on a form of wood until its last stone. The player can look at each step. [A]
+- Four builders need more than two days for a stone bridge over 16 m of water. They bring the stones on sleds, push the blocks over a floor of logs, and let them down on ropes. An arch rests on a form of wood until its last stone. The player can look at each step. [A]
 - People who take a stone bridge down hang the same wood below each arch. It is their own tool, so the city does not pay for it and does not get it. [A]
 - A stone bridge does not take the place of a wooden one: the player builds it beside the old one, and then takes the old one down. [A]
 - A bridge crosses a river, a lake or the sea. A road already crosses a canal, so no bridge does. A canal goes around the ends of a bridge. [A]

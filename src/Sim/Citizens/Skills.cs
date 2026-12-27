@@ -21,7 +21,7 @@ public enum Skill : byte
 /// <summary>The practice of a person in each kind of work, in ticks of work. A new trade is only a new <see cref="Skill"/>.</summary>
 public sealed record Skills
 {
-    // About one day of work gives half of the best level.
+    // Ten minutes of work, which is more than one day of it, give half of the best level.
     private const int HalfWay = 6_000;
 
     private static readonly Skill[] Trades = [.. Enum.GetValues<Skill>().Where(skill => skill != Skill.None)];

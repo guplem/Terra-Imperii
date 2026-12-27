@@ -20,11 +20,14 @@ public sealed class LifeSystem : ISystem
     private const int LastWeddingAge = 45;
     private const int MostAgeApart = 12;
 
-    // One chance in this many, at each turn. A year has 40 turns.
+    // One chance in this many, at each turn. A year of a life has 40 turns.
     private const int BirthOdds = 60;
 
     internal const int OldAge = 54;
     private const int DeathOdds = 4_000;
+
+    // The old people meet their luck four times in each year of their life.
+    private const int LuckInterval = Calendar.TicksPerAge / 4;
 
     public void Tick(World world)
     {
@@ -49,7 +52,7 @@ public sealed class LifeSystem : ISystem
             {
                 continue;
             }
-            if (turn % Calendar.TicksPerDay == 0)
+            if (turn % LuckInterval == 0)
             {
                 GrowOld(world, person);
             }

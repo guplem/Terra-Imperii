@@ -20,7 +20,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
     private const int Day = Calendar.TicksPerDay;
 
     /// <summary>A messenger who starts later comes home at night.</summary>
-    internal const int LastStart = 1_800;
+    internal const int LastStart = Day * 3 / 10;
 
     private const int Close = 60;
 

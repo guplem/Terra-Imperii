@@ -51,10 +51,10 @@ public class WildTests
         Assert.Equal(4, WildRules.Left(grass, Autumn));
         Assert.Equal(Autumn, WildRules.NextHarvest(grass, Summer + 10));
 
-        var late = grass with { Picked = Winter - 1_000 };
+        var late = grass with { Picked = Winter - (Calendar.TicksPerDay / 6) };
         Assert.Equal(0, WildRules.Left(late, Year));
-        Assert.Equal(4, WildRules.Left(late, Year + 5_000));
-        Assert.Equal(Year + 5_000, WildRules.NextHarvest(late, Winter + 10));
+        Assert.Equal(4, WildRules.Left(late, Year + (Calendar.TicksPerDay * 5 / 6)));
+        Assert.Equal(Year + (Calendar.TicksPerDay * 5 / 6), WildRules.NextHarvest(late, Winter + 10));
     }
 
     [Fact]

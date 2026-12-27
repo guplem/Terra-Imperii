@@ -171,9 +171,9 @@ public sealed class ForestTests
         town.Run(200);
         Assert.False(town.World.Has<Stump>(tree));
         Assert.True(town.World.Get<Sapling>(tree).Grown(town.World.Now) < 100);
-        town.Run(3 * Year / 2);
+        town.Run(Year);
         Assert.InRange(town.World.Get<Sapling>(tree).Grown(town.World.Now), 400, 600);
-        town.Run((3 * Year / 2) + 100);
+        town.Run(Year + 100);
         Assert.False(town.World.Has<Sapling>(tree));
         Assert.InRange(town.World.Get<Tree>(tree).SizePermille, 750, 1250);
     }

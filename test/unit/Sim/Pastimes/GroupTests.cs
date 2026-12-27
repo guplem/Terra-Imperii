@@ -162,7 +162,7 @@ public sealed class GroupTests
         town.World.Remove<Joys>(parents.Man);
         List<Deed?> woman = [];
         var sat = 0;
-        while (Clock.TimeOfDay(town.World.Now) < Clock.NightStart + 1_500)
+        while (Clock.TimeOfDay(town.World.Now) < Clock.NightStart + (Calendar.TicksPerDay / 4))
         {
             if (town.Does(parents.Woman) != Deed.Rest)
             {

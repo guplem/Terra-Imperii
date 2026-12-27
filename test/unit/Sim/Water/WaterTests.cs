@@ -49,7 +49,7 @@ public sealed class WaterTests
         var plot = new Plot(1, 80, 500);
         for (var now = 500L; now < Year * 2; now += 777)
         {
-            var old = Math.Min(1000, (Clock.WarmTicks(now) - Clock.WarmTicks(500)) * 10 * 80 / 4_500);
+            var old = Math.Min(1000, (Clock.WarmTicks(now) - Clock.WarmTicks(500)) * 10 * 80 / (Calendar.TicksPerDay * 3 / 4));
             Assert.Equal(old, plot.Growth(now, Climate.Wet));
         }
     }

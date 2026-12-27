@@ -12,7 +12,7 @@ namespace Terra.Sim.Cities.Planning;
 internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, Woods woods)
 {
     /// <summary>The most people who come in one day to a good city, more or less.</summary>
-    private const int NewcomersInADay = 8;
+    private const int NewcomersInADay = Calendar.TicksPerDay / 750;
 
     /// <summary>In winter nothing grows, so each day of it needs its food before. In hundredths of a day.</summary>
     private const int WinterFood = 100;
@@ -21,7 +21,7 @@ internal sealed class Prospect(World world, int city, Mayor mayor, Plans plans, 
     private const int ForBuilding = 40;
 
     /// <summary>The trees that a camp cuts in a day, more or less.</summary>
-    private const int TreesInADay = 6;
+    private const int TreesInADay = Calendar.TicksPerDay / 1_000;
 
     /// <summary>A home is near the water with a shorter walk than this, in metres. Then its people are happier.</summary>
     private const int NearWater = 60;

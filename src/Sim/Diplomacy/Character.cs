@@ -100,8 +100,8 @@ public sealed record Character(int Heat, int Greed, int Care)
     /// <summary>From one and a half times the usual time down to a half.</summary>
     internal int Delay(int ticks) => ticks * (150 - Heat) / 100;
 
-    /// <summary>A careful city looks at us for some minutes more before it says hello. In ticks.</summary>
-    internal int Shyness => Care * 16;
+    /// <summary>A careful city looks at us for two minutes more before it says hello. In ticks. With more, its people first go home for the evening meal.</summary>
+    internal int Shyness => Care * 12;
 
     /// <summary>The time between two visits of a city that closed its doors.</summary>
     internal int Silence => Delay((10 - (Greed / 15)) * Calendar.TicksPerDay);

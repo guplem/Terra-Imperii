@@ -7,7 +7,7 @@ export const gather: readonly Item[] = [
     ...loop,
     name: "gather",
     // The first summer. Somebody goes to a full bush, bends down and picks.
-    options: ["--seed=2", "--play-for=700", "--time=11"],
+    options: ["--seed=2", "--play-for=1050", "--time=11"],
     steps: [
       "click free-hands",
       "view wild:BerryBush 16 30 35",

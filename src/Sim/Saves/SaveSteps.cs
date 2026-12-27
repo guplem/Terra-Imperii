@@ -270,6 +270,9 @@ internal static class SaveSteps
             Add(saved, Neighbor, "Luck", 0L);
             Add(saved, Neighbor, "IsSecret", 0L);
         },
+
+        // 40: a day takes 15 minutes. Before, it took 10.
+        LongerDays.Stretch,
     ];
 
     // Not each old save has the kind.

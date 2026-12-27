@@ -24,11 +24,11 @@ public sealed class TrailSystem(Ways ways) : ISystem
     /// <summary>What one look at a walker adds to the cell.</summary>
     internal const int Step = 26;
 
-    // Each patch heals once in this number of looks: ten times in a day.
+    // Each patch heals once in this number of looks: once in a minute.
     private const int Turns = 60;
 
     // One part of this is gone after each turn. So the wear stays low where few people walk, however long they do it,
-    // and a path that nobody uses is grass again after about a year.
+    // and a path that nobody uses is grass again after about 40 minutes.
     private const int Part = 14;
 
     public void Tick(World world)

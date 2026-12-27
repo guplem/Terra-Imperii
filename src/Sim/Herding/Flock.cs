@@ -29,7 +29,7 @@ public static class Flocks
     public const int WoolOfASheep = 3;
 
     /// <summary>The ticks on good grass for all the wool. It is about two days, so one bad day costs nothing.</summary>
-    public const int FullFleece = 5_000;
+    public const int FullFleece = Calendar.TicksPerDay * 5 / 6;
 
     /// <summary>The sheep hear the shepherd from this distance, in millimetres.</summary>
     public const int Call = 20_000;

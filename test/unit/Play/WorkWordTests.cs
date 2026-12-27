@@ -30,14 +30,14 @@ public sealed class WorkWordTests
 
     [Theory]
     [InlineData(1, "10 min", "10 min")]
-    [InlineData(221, "50 min", "50 min")]
-    [InlineData(250, "1 h", "1 h")]
-    [InlineData(1_000, "4 h", "4 h")]
-    [InlineData(6_100, "24 h", "24 h")]
-    [InlineData(7_100, "2 days of work", "2 jornadas")]
-    [InlineData(8_875, "2.5 days of work", "2,5 jornadas")]
-    [InlineData(21_300, "6 days of work", "6 jornadas")]
-    [InlineData(71_000, "20 days of work", "20 jornadas")]
+    [InlineData(320, "50 min", "50 min")]
+    [InlineData(375, "1 h", "1 h")]
+    [InlineData(1_500, "4 h", "4 h")]
+    [InlineData(9_100, "24 h", "24 h")]
+    [InlineData(10_650, "2 days of work", "2 jornadas")]
+    [InlineData(13_300, "2.5 days of work", "2,5 jornadas")]
+    [InlineData(31_950, "6 days of work", "6 jornadas")]
+    [InlineData(106_500, "20 days of work", "20 jornadas")]
     public void Work_is_the_time_of_one_person(int ticks, string english, string spanish) =>
         Assert.Equal((english, spanish), (WorkWords.Time(English, ticks), WorkWords.Time(Spanish, ticks)));
 
@@ -51,7 +51,7 @@ public sealed class WorkWordTests
     [Fact]
     public void A_price_ends_with_the_work_and_its_tip_has_the_parts()
     {
-        var work = Cost(1_000, 500, 1_000, 500);
+        var work = Cost(1_500, 750, 1_500, 750);
         Assert.Equal("6 h to carry, 4 h to build, 2 h to cut the trees", WorkWords.Parts(English, work));
         var line = GoodLines.Costs(English, Amounts.Of((Good.Wood, 8)), Amounts.Empty, work: WorkWords.About(English, work), parts: "x");
         Assert.Equal(("about 12 h in total", "x", ""), (line.Work, line.WorkMore, line.Words));
@@ -59,7 +59,7 @@ public sealed class WorkWordTests
     }
 
     [Theory]
-    [InlineData(1_000, 1_000, 1_000, "12 h in total")]
+    [InlineData(1_000, 1_000, 1_000, "8 h in total")]
     [InlineData(200, 500, 500, "less than we thought")]
     [InlineData(1_000, 4_000, 1_000, "it took longer to bring stone")]
     [InlineData(4_000, 1_000, 1_000, "it took longer to bring wood")]
@@ -107,11 +107,11 @@ public sealed class WorkWordTests
         Assert.Null(Line());
         World.Set(site, new SiteWork(CostEstimate.Nothing, Cost(1_000, 0, 1_000)));
         Assert.StartsWith("To build: about ", Line()!.Name, StringComparison.Ordinal);
-        World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 1_000)));
+        World.Set(site, new SiteWork(Cost(1_500, 0, 0), Cost(1_500, 0, 1_500)));
         Assert.Matches("^about .* to go$", Line()!.Work);
         Assert.Equal("4 h done. Nobody can walk there", GoodLines.Work(World, English, site, () => null)!.Work);
         Assert.StartsWith("Done: 4 h to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
-        World.Set(site, new SiteWork(Cost(1_000, 0, 0), Cost(1_000, 0, 200)));
+        World.Set(site, new SiteWork(Cost(1_500, 0, 0), Cost(1_500, 0, 300)));
         World.Remove<Site>(site);
         Assert.Equal("Took: 4 h in total", Line()!.Name);
     }

@@ -138,12 +138,12 @@ public sealed class ActionTests
     }
 
     [Fact]
-    public void A_child_grows_three_times_faster_than_the_calendar_and_an_adult_does_not()
+    public void A_child_grows_three_times_faster_than_an_adult()
     {
         var (child, adult) = (new Citizen(Sex.Male, 0, 50, 50, 50), Body.Adulthood);
         Assert.InRange(adult, 3 * Hour, 13 * Hour / 4);
-        Assert.Equal((6, 13, 14), (Body.Age(child, 2 * Calendar.TicksPerYear), Body.Age(child, adult - 1), Body.Age(child, adult)));
-        Assert.Equal((14, 15), (Body.Age(child, adult + Calendar.TicksPerYear - 1), Body.Age(child, adult + Calendar.TicksPerYear)));
+        Assert.Equal((6, 13, 14), (Body.Age(child, 2 * Calendar.TicksPerAge), Body.Age(child, adult - 1), Body.Age(child, adult)));
+        Assert.Equal((14, 15), (Body.Age(child, adult + Calendar.TicksPerAge - 1), Body.Age(child, adult + Calendar.TicksPerAge)));
         Assert.All((int[])[0, 7, 13, 14, 60], age => Assert.Equal(age, Body.Age(child with { Born = Body.BornFor(age, 500) }, 500)));
     }
 
