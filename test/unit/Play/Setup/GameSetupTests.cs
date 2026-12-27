@@ -21,6 +21,10 @@ public sealed class GameSetupTests
 
     private static GameSetup New(params Civilization[] offered) => new(offered, _ => "");
 
+    private static GameSetup After(Dictionary<string, string> last, params Civilization[] offered) => new(offered, key => last.GetValueOrDefault(key, ""));
+
+    private static Civilization[] PeoplesOf(GameSetup setup) => [.. setup.Choose(12, 0).Neighbors.Select(neighbor => neighbor.People)];
+
     [Fact]
     public void A_player_who_chooses_nothing_gets_a_new_land_with_a_neighbor()
     {
@@ -38,7 +42,7 @@ public sealed class GameSetupTests
         Assert.Equal(GameChoices.At("latium") with { People = Egypt, Vision = Usual }, setup.Choose(12, 3));
         Assert.Equal(Materials.Plenty, setup.Choose(12, 3).Materials);
         (setup[GameSetup.Neighbors], setup[GameSetup.NeighborAt(0)], setup[GameSetup.NeighborAt(2)]) = ("3", "Egypt", "Rome");
-        Assert.Equal([Egypt, Rome, Rome], setup.Choose(12, 3).Neighbors);
+        Assert.Equal([Egypt, Rome, Rome], PeoplesOf(setup));
         Assert.Equal(3, setup.NeighborCount);
         setup[GameSetup.Amount] = "scarce";
         Assert.Equal(Materials.Scarce, setup.Choose(12, 3).Materials);
@@ -74,18 +78,87 @@ public sealed class GameSetupTests
     {
         var setup = New(Rome);
         setup[GameSetup.Sight] = "all";
-        Assert.Equal(["all"], setup.Choices.Select(setup.MemoryOf).Where(memory => memory.Length > 0));
+        Assert.Equal([(GameSetup.Sight, "all")], setup.Memory.Where(memory => memory.Option.Length > 0));
     }
 
     [Fact]
-    public void The_player_can_choose_how_well_the_neighbor_plans_and_behind_More_its_character()
+    public void Each_neighbor_has_its_own_skill_and_behind_an_arrow_its_own_character()
     {
         var setup = New(Rome);
-        Assert.Equal((SetupPart.City, SetupPart.More), (Part("skill"), Part("trait")));
-        setup["skill"] = "VeryHard";
-        setup["trait"] = "Greedy";
-        Assert.Equal(GameChoices.Land(12) with { Scale = LandScale.Large, Neighbors = [Rome], NeighborSkill = RivalSkill.VeryHard, NeighborTrait = Trait.Greedy, Vision = Usual }, setup.Choose(12, 0));
-        SetupPart Part(string key) => setup.Choices.Single(choice => choice.Key == key).Part;
+        (setup[GameSetup.Neighbors], setup[GameSetup.SkillOf(1)], setup[GameSetup.TraitOf(0)]) = ("3", "VeryHard", "Greedy");
+        Assert.Equal([new(Rome, Trait: Trait.Greedy), new(Rome, RivalSkill.VeryHard), Rome], setup.Choose(12, 0).Neighbors);
+        Assert.Equal((SetupPart.Neighbor, 1, SetupPart.BehindNeighbor, 0), (Row(GameSetup.SkillOf(1)).Part, Row(GameSetup.SkillOf(1)).Neighbor, Row(GameSetup.TraitOf(0)).Part, Row(GameSetup.TraitOf(0)).Neighbor));
+        SetupChoice Row(string key) => setup.Choices.Single(choice => choice.Key == key);
+    }
+
+    [Fact]
+    public void The_others_keep_their_choices_when_a_neighbor_goes_and_a_new_one_begins_as_usual()
+    {
+        var setup = New(Rome, Egypt);
+        setup[GameSetup.Neighbors] = "3";
+        (string, string, string)[] three = [("Rome", "Easy", "Patient"), ("Egypt", "Hard", "Hot"), ("Egypt", "VeryHard", "Proud")];
+        foreach (var (place, (people, skill, trait)) in three.Index())
+        {
+            (setup[GameSetup.NeighborAt(place)], setup[GameSetup.SkillOf(place)], setup[GameSetup.TraitOf(place)]) = (people, skill, trait);
+        }
+        setup.Remove(1);
+        NeighborChoice[] others = [new(Rome, RivalSkill.Easy, Trait.Patient), new(Egypt, RivalSkill.VeryHard, Trait.Proud)];
+        Assert.Equal(others, setup.Choose(12, 0).Neighbors);
+        setup.Add();
+        Assert.Equal((3, "surprise", "Normal", "surprise"), (setup.NeighborCount, setup[GameSetup.NeighborAt(2)], setup[GameSetup.SkillOf(2)], setup[GameSetup.TraitOf(2)]));
+        setup.Remove(0);
+        setup.Remove(0);
+        setup.Remove(0);
+        Assert.Equal(0, setup.NeighborCount);
+    }
+
+    [Theory]
+    [InlineData(1, null, "")]
+    [InlineData(1, 5, "")]
+    [InlineData(5, null, "There can be 5 neighbors at most")]
+    [InlineData(5, 5, "There can be 5 neighbors at most")]
+    [InlineData(3, 3, "Only 3 neighbors fit here")]
+    [InlineData(4, 1, "Only one neighbor fits here")]
+    [InlineData(0, 0, "No neighbor fits here")]
+    public void The_page_says_why_there_can_be_no_more_neighbors(int count, int? room, string words)
+    {
+        var setup = New(Rome);
+        setup[GameSetup.Neighbors] = $"{count}";
+        Assert.Equal(words, setup.WhyFull(room, Texts.Load("en")));
+        setup.Add();
+        Assert.Equal(Math.Min(count + 1, GameChoices.MostNeighbors), setup.NeighborCount);
+    }
+
+    // A screen reader reads only one button at a time, so each one names its neighbor.
+    [Fact]
+    public void The_words_of_a_card_name_its_neighbor()
+    {
+        var (setup, english, spanish) = (New(Rome), Texts.Load("en"), Texts.Load("es"));
+        string[] Said(int place) => [setup.TitleOf(place, english), setup.SayOf(place, "setup.neighbor-remove", english), setup.SayOf(place, "setup.neighbor-remove", spanish), setup.SayOf(place, "setup.neighbor-more", english)];
+        Assert.Equal(["Neighbor", "Remove the neighbor", "Quitar el vecino", "More about the neighbor"], Said(0));
+        Assert.Equal("The computer leads this city. You can trade, help and argue.", setup.HelpOfAdd(english));
+        setup.Add();
+        Assert.Equal(["Neighbor 2", "Remove neighbor 2", "Quitar el vecino 2", "More about neighbor 2"], Said(1));
+        setup[GameSetup.Neighbors] = "0";
+        Assert.StartsWith("You are alone on this land.", setup.HelpOfAdd(english), StringComparison.Ordinal);
+    }
+
+    // Before, one skill and one character counted for all neighbors.
+    [Fact]
+    public void The_skill_of_an_older_version_counts_for_each_neighbor_and_only_once()
+    {
+        Dictionary<string, string> last = new() { ["neighbors"] = "2", ["skill"] = "Hard", ["trait"] = "Open" };
+        var setup = After(last, Rome);
+        Assert.Equal([new(Rome, RivalSkill.Hard, Trait.Open), new(Rome, RivalSkill.Hard, Trait.Open)], setup.Choose(12, 0).Neighbors);
+        setup[GameSetup.SkillOf(1)] = "Normal";
+        foreach (var (key, option) in setup.Memory)
+        {
+            last[key] = option;
+        }
+        setup = After(last, Rome);
+        Assert.Equal(("Hard", "Normal"), (setup[GameSetup.SkillOf(0)], setup[GameSetup.SkillOf(1)]));
+        setup.Add();
+        Assert.Equal("Normal", setup[GameSetup.SkillOf(2)]);
     }
 
     [Fact]
@@ -94,14 +167,14 @@ public sealed class GameSetupTests
         var setup = New(Rome, Egypt);
         setup[GameSetup.People] = "surprise";
         Assert.Equal((Rome, Egypt), (setup.Choose(2, 1).People, setup.Choose(3, 0).People));
-        Assert.All(Enumerable.Range(0, 4), number => Assert.NotEqual(setup.Choose((ulong)number, 0).People, setup.Choose((ulong)number, 0).Neighbors.Single()));
+        Assert.All(Enumerable.Range(0, 4), number => Assert.NotEqual(setup.Choose((ulong)number, 0).People, setup.Choose((ulong)number, 0).Neighbors.Single().People));
         setup[GameSetup.Place] = "athens";
         Assert.Equal((Rome, Egypt), (setup.Choose(3, 0).People, setup.Choose(2, 1).People));
     }
 
     [Fact]
     public void With_one_civilization_nothing_is_left_to_the_surprise() =>
-        Assert.Equal(["Rome", "0", "1", "2", "3", "4", "5"], New(Rome).Choices.Where(choice => choice.Part == SetupPart.City && choice.Key != GameSetup.NeighborSkill).SelectMany(choice => choice.Options));
+        Assert.All(New(Rome).Choices.Where(choice => choice.Words == "civilization"), choice => Assert.Equal(["Rome"], choice.Options));
 
     [Fact]
     public void A_new_player_meets_one_neighbor_and_five_by_surprise_are_a_mix()
@@ -109,15 +182,15 @@ public sealed class GameSetupTests
         var setup = New(Rome, Egypt);
         Assert.Equal(1, setup.NeighborCount);
         setup[GameSetup.Neighbors] = "5";
-        var five = setup.Choose(12, 0).Neighbors;
-        Assert.Equal((5, Egypt, 2), (five.Count, five[0], five.Count(people => people == Rome)));
+        var five = PeoplesOf(setup);
+        Assert.Equal((5, Egypt, 2), (five.Length, five[0], five.Count(people => people == Rome)));
     }
 
     [Fact]
     public void It_begins_with_the_last_game_and_a_strange_memory_gives_the_first_option()
     {
         var last = new Dictionary<string, string> { [GameSetup.Place] = "naples", [GameSetup.People] = "Atlantis", [GameSetup.Neighbors] = "0", [GameSetup.Amount] = "endless" };
-        Assert.Equal(GameChoices.At("naples") with { Materials = Materials.Endless, Vision = Usual }, new GameSetup([Rome], key => last.GetValueOrDefault(key, "")).Choose(1, 1));
+        Assert.Equal(GameChoices.At("naples") with { Materials = Materials.Endless, Vision = Usual }, After(last, Rome).Choose(1, 1));
     }
 
     [Fact]
@@ -142,7 +215,8 @@ public sealed class GameSetupTests
         var setup = New(Rome, Egypt);
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            foreach (var choice in setup.Choices)
+            // The cards show the number of the neighbors, so nobody reads it.
+            foreach (var choice in setup.Choices.Where(choice => choice.Part != SetupPart.Count))
             {
                 Assert.True(texts.Has($"setup.{choice.Topic}"), choice.Key);
                 foreach (var option in choice.Options)

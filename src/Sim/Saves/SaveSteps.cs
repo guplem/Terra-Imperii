@@ -239,6 +239,28 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Work.Errand", "ForHome", 0L);
             Add(saved, "Terra.Sim.Work.Errand", "Why", "None");
         },
+
+        // 38: each neighbor has its own skill and character. Before, one choice counted for all of them.
+        saved =>
+        {
+            const string Choices = "Terra.Sim.Terrain.GameChoices";
+            const string Peoples = "Terra.Sim.Civilizations.PeopleList";
+            if (saved.Kinds.Any(kind => kind.Name == Choices))
+            {
+                saved.RenameField(Choices, "Neighbors", "Peoples");
+                saved.AddField(Choices, "Neighbors", choices => saved.MakeList("Terra.Sim.Terrain.NeighborList", "_items",
+                    [.. ((choices["Peoples"] as SavedThing)?["_items"] as object?[] ?? []).Select(people => saved.Make(
+                        "Terra.Sim.Terrain.NeighborChoice", ("People", people), ("Skill", choices["NeighborSkill"]), ("Trait", choices["NeighborTrait"])))]));
+                foreach (var old in new[] { "Peoples", "NeighborSkill", "NeighborTrait" })
+                {
+                    saved.DropField(Choices, old);
+                }
+            }
+            if (saved.Kinds.Any(kind => kind.Name == Peoples))
+            {
+                saved.Drop(Peoples);
+            }
+        },
     ];
 
     // Not each old save has the kind.

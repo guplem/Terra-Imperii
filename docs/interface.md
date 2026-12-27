@@ -41,6 +41,7 @@ Take the same words and the same order in the panels.
 - **A page opens at the top left,** and it uses the parts of a panel (`PageFrame.cs`). It has the same width as the other pages. It shows first what a player needs to decide, and the arrow opens the rest.
 - **A page can have one picture that explains,** such as a chart or the ring of the coins (`RingView`). It is no control: its numbers are counts, and its words are in its tip.
 - **A menu has the same strips** (`ChoiceStrip.cs`): the topic at the left, the choices at the right, one line for each. A sentence about a choice is in its tip.
+- **A page that sets up several cities has a card for each one** (`CityCard.cs`): the head, then its strips. A line in the color of the city stands along the whole left side of its card, also of the own one, so each row shows its owner when the head is out of sight. The card has no box and no band. The arrow in the head opens the rest, and the cross at the right end takes the city away. The room between two cards is larger than the room inside one. The button with "+" for one more stands below the last card, and one sentence with the reason takes its place when nobody else fits.
 - **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
 - **What needs the player comes before the news.** It gets a line, and the line stays until the problem is solved. News, such as a wedding, is a small sign with a number. A danger is a red plate.
 
