@@ -592,7 +592,7 @@
   "why.own.Wood.EmptyPurse": "Es para el fuego de su casa, y la familia no puede pagar la leña",
   "why.own.Wood.SavesCoins": "Es para el fuego de su casa, y la familia ahorra lo que gana",
   "why.own.Food.StoreIsFar": "Es para las comidas de su casa, y el almacén está lejos",
-  "why.own.Food.NothingInStores": "Es para las comidas de su casa, y ningún almacén tiene comida ahora",
+  "why.own.Food.NothingInStores": "Es para las comidas de su casa, y ningún almacén tiene comida lista ahora",
   "why.own.Food.EmptyPurse": "Es para las comidas de su casa, y la familia no puede pagar la comida",
   "why.own.Food.SavesCoins": "Es para las comidas de su casa, y la familia ahorra lo que gana",
   "why.pantry": "La despensa tiene comida para {0} días",

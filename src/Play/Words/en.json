@@ -592,7 +592,7 @@
   "why.own.Wood.EmptyPurse": "It is for the fire at home, and the family cannot pay for wood",
   "why.own.Wood.SavesCoins": "It is for the fire at home, and the family saves what it earns",
   "why.own.Food.StoreIsFar": "It is for the meals at home, and the store is far",
-  "why.own.Food.NothingInStores": "It is for the meals at home, and no store has food now",
+  "why.own.Food.NothingInStores": "It is for the meals at home, and no store has a meal ready now",
   "why.own.Food.EmptyPurse": "It is for the meals at home, and the family cannot pay for food",
   "why.own.Food.SavesCoins": "It is for the meals at home, and the family saves what it earns",
   "why.pantry": "The pantry has food for {0} days",

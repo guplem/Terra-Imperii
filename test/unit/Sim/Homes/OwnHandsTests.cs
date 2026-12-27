@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -109,5 +110,38 @@ public sealed class OwnHandsTests
         Assert.NotEqual(pile, Piles.Drop(town.World, SmallTown.At(30, 40), Good.Wood, 1));
         town.World.Set(pile, new OwnLogs(home.Id, OwnReason.StoreIsFar, town.World.Now - OwnLogs.Lasts));
         Assert.Equal(2, new Ledger(town.World).Available(pile, Good.Wood));
+    }
+
+    [Fact]
+    public void Nobody_cuts_a_tree_of_a_neighbor()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 10, 40);
+        town.Building(BuildingType.Well, 14, 46);
+        var city = town.City(40, 36);
+        town.Building(BuildingType.Hut, 34, 40).For(town, city);
+        var theirs = town.Tree(31, 40);
+        town.WaitUntil(Autumn);
+        town.Couple(12, 46);
+        for (var i = 0; i < 40; i++)
+        {
+            town.Run(20);
+            Assert.DoesNotContain(town.World.All<Errand>(), item => item.Component.Kind == ErrandKind.Chop);
+        }
+        town.Tree(4, 41);
+        town.Until(() => town.Stored(home, Good.Wood) >= 2, 3_000);
+        Assert.True(town.World.Has<Tree>(theirs));
+    }
+
+    [Fact]
+    public void A_hungry_family_with_no_other_food_hunts_rabbits_with_stones()
+    {
+        var town = new SmallTown(128);
+        var home = town.Building(BuildingType.Hut, 40, 60);
+        town.Building(BuildingType.Well, 46, 66);
+        Terra.Sim.Herding.WildHerds.Add(town.World, Terra.Sim.Herding.HerdType.Rabbits, SmallTown.At(70, 60), 8, 0);
+        town.Couple(42, 66);
+        town.Until(() => town.World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Hunt && item.Component.ForHome == home.Id), 600);
+        town.Until(() => town.Stored(home, Good.Meat) > 0, Day / 2);
     }
 }
