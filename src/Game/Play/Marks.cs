@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Life;
 using Terra.Game.Pets;
 using Terra.Game.Transport;
 using Terra.Play.Diplomacy;
@@ -46,14 +47,15 @@ internal sealed partial class Marks : Node3D
     private readonly PeopleView _people;
     private readonly CartsView _carts;
     private readonly PetsView _pets;
+    private readonly WildHerdsView _herds;
     private readonly ShaderMaterial _ring = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly ShaderMaterial _band = new() { Shader = GD.Load<Shader>("res://Play/mark.gdshader") };
     private readonly MultiMesh _rings = new() { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Quad(), InstanceCount = 512 };
     private readonly Dictionary<int, MeshInstance3D> _outlines = [];
 
-    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets)
+    public Marks(PlayState play, LandView land, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
     {
-        (_play, _land, _people, _carts, _pets) = (play, land, people, carts, pets);
+        (_play, _land, _people, _carts, _pets, _herds) = (play, land, people, carts, pets, herds);
         _band.SetShaderParameter("is_band", true);
         AddChild(new MultiMeshInstance3D
         {
@@ -120,6 +122,11 @@ internal sealed partial class Marks : Node3D
         {
             var radius = Mathf.Max(0.4f, eye.DistanceTo(pet.Place) * 0.0085f);
             Put(pet.Body.OnFloor ? new(Basis.Identity.Scaled(Vector3.One * radius), pet.Place + (Vector3.Up * PetLift)) : OnGround(pet.Place, radius, PetLift), _play.Selection.Has(pet.Pet.Id) ? Selected : Hovered);
+        }
+        foreach (var animal in _herds.Animals.Where(animal => animal.Herd == Hover || _play.Selection.Has(animal.Herd)))
+        {
+            // An order is for the herd, so each of its animals has a ring.
+            Ring(animal.Place, Mathf.Max(animal.Tall * 0.75f, eye.DistanceTo(animal.Place) * 0.006f), _play.Selection.Has(animal.Herd) ? Selected : Hovered);
         }
         foreach (var (id, place) in _carts.Places)
         {

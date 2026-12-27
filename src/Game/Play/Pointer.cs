@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
+using Terra.Game.Life;
 using Terra.Game.Pets;
 using Terra.Game.Transport;
 using Terra.Play.Selections;
@@ -22,7 +23,7 @@ namespace Terra.Game.Play;
 internal readonly record struct Aim(int Target, Vector3 Ground, int Below = 0);
 
 /// <summary>Finds the thing below a pixel. It uses the shapes of the picture, because the rules have no height.</summary>
-internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets)
+internal sealed class Pointer(SimWorld world, LandView land, CityView city, PeopleView people, CartsView carts, PetsView pets, WildHerdsView herds)
 {
     private const float Farthest = 2_500;
 
@@ -85,6 +86,12 @@ internal sealed class Pointer(SimWorld world, LandView land, CityView city, Peop
                 // The player looks into the home from above, so the walls before the pet do not count.
                 (best, at) = (pet.Pet.Id, hit);
             }
+        }
+        foreach (var animal in herds.Animals)
+        {
+            // It walks, so the pointer gets a little help. A person before it comes first.
+            var hit = Ball(from, way, animal.Place + (Vector3.Up * animal.Tall * 0.5f), Mathf.Max(0.4f, animal.Tall * 0.75f));
+            See(animal.Herd, hit - (hit < Farthest ? 1.2f : 0));
         }
         if (best == 0)
         {

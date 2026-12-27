@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Audio;
 using Terra.Game.Buildings;
 using Terra.Game.Land;
 using Terra.Play.Time;
@@ -31,6 +32,10 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
 
     private readonly Dictionary<Good, MultiMesh> _many = [];
 
+    /// <summary>The spears whose throw the player heard, and those that landed.</summary>
+    private readonly HashSet<int> _thrown = [];
+    private readonly HashSet<int> _landed = [];
+
     public SpearsView()
         : this(null!, null!, null!)
     {
@@ -55,10 +60,27 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
                 _many[pile.Good].SetInstanceTransform(count, At(entity, spear, world.Now + clock.Blend));
                 counts[pile.Good] = count + 1;
             }
+            Hear(entity.Id, spear, world.Now + clock.Blend);
         }
+        _thrown.RemoveWhere(id => !world.Has<FlyingSpear>(new(id)));
+        _landed.RemoveWhere(id => !world.Has<FlyingSpear>(new(id)));
         foreach (var (good, count) in counts)
         {
             _many[good].VisibleInstanceCount = count;
+        }
+    }
+
+    // An old spear of a saved game is silent.
+    private void Hear(int id, FlyingSpear spear, double now)
+    {
+        const int late = 8;
+        if (_thrown.Add(id) && now < spear.Lands)
+        {
+            Sounds.PlayAt(Sound.Swing, Ground(Metres(spear.From)) + (Vector3.Up * Hand));
+        }
+        if (now >= spear.Lands && _landed.Add(id) && now < spear.Lands + late)
+        {
+            Sounds.PlayAt(spear.IsHit ? Sound.SackDown : Sound.Tool, Ground(Metres(clock.Shown.Get<Position>(new(id)))));
         }
     }
 

@@ -25,6 +25,7 @@ internal static class Doors
         [(BuildingType.Potter, Civilization.Rome)] = 200,
         [(BuildingType.Shelter, Civilization.Rome)] = 1_000,
         [(BuildingType.ChoppingPlace, Civilization.Rome)] = -200,
+        [(BuildingType.HuntersCamp, Civilization.Rome)] = 200,
         [(BuildingType.Hut, Civilization.Egypt)] = 290,
         [(BuildingType.WoodCamp, Civilization.Egypt)] = 450,
         [(BuildingType.Quarry, Civilization.Egypt)] = 320,

@@ -24,16 +24,22 @@ const acts = [
     .matchAll(/^\s*([A-Z]\w*)/gm),
 ].map((match) => match[1]!);
 
-// A wild animal does not need the movements of a pet, and a dog does not wash itself. An animal that works never runs.
+// A wild animal does not need the movements of a pet, and a dog does not wash itself. An animal that works never runs. Nobody
+// hunts the animals of a farm, so they never fall.
 const WILD = acts.slice(0, acts.indexOf("Trot"));
+const TAME = WILD.filter((act) => act !== "Fall");
+const SHEEP = ["ram.glb", "ewe.glb", "lamb.glb"];
 const WAYS = ["Walk", "Trot", "Gallop", "LieDown", "Rest", "StandUp"];
 const DOG = ["Stand", ...WAYS, "SitDown", "Sit", "GetUp", "Greet", "Bark"];
 const CAT = [...DOG.filter((act) => act !== "Bark"), "Wash", "Creep", "Jump"];
-const WORKING = WILD.filter((act) => act !== "Gallop" && act !== "Leap");
+const WORKING = TAME.filter((act) => act !== "Gallop" && act !== "Leap");
 
 function actsOf(name: string): string[] {
   if (name === "ox.glb" || name === "donkey.glb") {
     return WORKING;
+  }
+  if (SHEEP.includes(name)) {
+    return TAME;
   }
   return name === "cat.glb" ? CAT : name.endsWith("dog.glb") ? DOG : WILD;
 }

@@ -16,6 +16,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
@@ -115,6 +116,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         { Thing: Thing.Cart } => Cart(id),
         { Thing: Thing.Tree } => TreeCard(id),
         { Thing: Thing.Wild } => WildCard(id),
+        { Thing: Thing.Herd } => HerdCard(id),
         _ => Card(id, _studio.Of(Good.Stone), () => Texts["stone"], Say(() => Texts["stone.gives"])),
     };
 
@@ -128,6 +130,14 @@ internal sealed partial class SelectionPanel : MarblePlate
             id, _studio.Of(good), () => World.TryGet<Wild>(entity, out var wild) ? Texts[$"wild.{wild.Type}"] : "",
             Gives(() => new(good, World.TryGet<Wild>(entity, out var wild) ? WildRules.Left(wild, World.Now) : 0), good),
             Say(() => WildWords.State(World, Texts, id)));
+    }
+
+    private VBoxContainer HerdCard(int id)
+    {
+        var herd = World.Get<WildHerd>(new(id));
+        var gives = new GoodTable(_studio, Wide, sign => new(TopBar.Capital(sign?.Name ?? ""), WildWords.Worth(Texts, Good.Meat)));
+        _live.Add(() => gives.Set(GoodLines.Of(Texts, "herd.gives", new(Good.Meat, herd.Life.Meat)) is { } line ? [line] : []));
+        return Card(id, _studio.Of(Good.Meat), () => Texts[$"herd.{herd.Type}"], gives, Say(() => HuntWords.State(World, Texts, id)));
     }
 
     // What a click of somebody brings from it: the picture and the number.

@@ -193,7 +193,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         yield return part;
         _city.IsSelected = _play.Selection.Has;
-        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets);
+        var pointer = _pointer = new Pointer(world, land, _city, _people, _carts, _pets, _herds);
         yield return part;
         if (Arguments.Value("robot") is { } script)
         {
@@ -215,7 +215,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         var keeper = new SaveKeeper(_play, start, rewards);
         AddChild(keeper);
         var placer = new Placer(_play, land, _paints);
-        var marks = new Marks(_play, land, _people, _carts, _pets);
+        var marks = new Marks(_play, land, _people, _carts, _pets, _herds);
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
