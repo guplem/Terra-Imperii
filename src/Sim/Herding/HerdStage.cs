@@ -31,7 +31,7 @@ internal static class HerdStage
 
     public static void Settle(World world, ulong seed)
     {
-        var (land, noise, open, reach) = (Placement.TheLand(world), new FixedNoise(seed), new OpenLand(world), new Reach(Placement.TheLand(world)));
+        var (land, noise, open, reach) = (Placement.TheLand(world), new FixedNoise(seed), OpenLand.Of(world), new Reach(Placement.TheLand(world)));
         var trees = world.All<Tree>().Select(item => world.Get<Position>(item.Entity)).ToArray();
         bool IsGood(Position at, HerdType type, bool isLate) => open.IsGrass(at) && Cell.Of(at) is var cell && reach.At(cell.C, cell.R) && open.IsQuiet(at, Quiet) && open.HasRoom(at, HerdKinds.Of(type).Apart)
             && (isLate || trees.Count(tree => Actions.Reach.Near(tree, at, 22_000)) >= 4)
@@ -96,7 +96,7 @@ internal static class HerdStage
             {
                 continue;
             }
-            open ??= new(world);
+            open ??= OpenLand.Of(world);
             var (width, depth) = ((land.Columns * Land.CellSize) - (2 * EdgeOfTheMap), (land.Rows * Land.CellSize) - (2 * EdgeOfTheMap));
             for (var i = 0; i < EdgeTries; i++)
             {

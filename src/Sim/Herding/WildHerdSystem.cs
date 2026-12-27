@@ -29,32 +29,43 @@ public sealed class WildHerdSystem : ISystem
     /// <summary>How far a herd goes in one walk to a home that is far away.</summary>
     private const int Stage = 48_000;
 
+    private readonly OpenLand _land = new();
+
+    // Only for one tick.
+    private readonly List<Position> _people = [];
+
     public void Tick(World world)
     {
         if (world.Now % Calendar.TicksPerYear == 0 && world.Now > 0)
         {
             HerdStage.Arrive(world);
         }
-        Position[]? people = null;
-        OpenLand? land = null;
-        foreach (var (entity, herd) in world.All<WildHerd>())
+        if (world.Now % Interval != 0)
         {
-            if ((world.Now + entity.Id) % Interval != 0)
-            {
-                continue;
-            }
-            people ??= [.. world.All<Citizen>().Select(item => world.Get<Position>(item.Entity))];
+            return;
+        }
+        var herds = world.All<WildHerd>();
+        if (herds.Count == 0)
+        {
+            return;
+        }
+        _people.Clear();
+        foreach (var (person, _) in world.All<Citizen>())
+        {
+            _people.Add(world.Get<Position>(person));
+        }
+        foreach (var (entity, herd) in herds)
+        {
             var at = Herds.At(herd, world.Now);
-            var danger = Danger(world, herd, at, people, out var isAlone);
-            if (isAlone && (world.Now + entity.Id) / Interval % Slow != 0)
+            var danger = Danger(world, herd, at, out var isAlone);
+            if (!isAlone || ((world.Now / Interval) + entity.Id) % Slow == 0)
             {
-                continue;
+                Think(world, entity, herd, at, danger);
             }
-            Think(world, entity, herd, at, danger, land ??= new(world));
         }
     }
 
-    private static void Think(World world, Entity entity, WildHerd herd, Position at, Position? danger, OpenLand land)
+    private void Think(World world, Entity entity, WildHerd herd, Position at, Position? danger)
     {
         if (herd.Day != WildHerds.Today(world))
         {
@@ -62,11 +73,11 @@ public sealed class WildHerdSystem : ISystem
         }
         if (danger is not null && !herd.IsRunning(world.Now))
         {
-            WildHerds.Scare(world, entity, danger, world.Now, land);
+            WildHerds.Scare(world, entity, danger, world.Now, _land.Read(world));
         }
-        else if (danger is null && WildHerds.IsRested(herd, world.Now, LeastRest + (int)((world.Now + (entity.Id * 97L)) / Interval % (MostRest - LeastRest))) && !Clock.IsNight(world.Now))
+        else if (danger is null && WildHerds.IsRested(herd, world.Now, LeastRest + (int)((herd.Until + (entity.Id * 97L)) % (MostRest - LeastRest))) && !Clock.IsNight(world.Now))
         {
-            Walk(world, entity, herd, at, land);
+            Walk(world, entity, herd, at, _land.Read(world));
         }
         if (at != world.Get<Position>(entity))
         {
@@ -101,16 +112,16 @@ public sealed class WildHerdSystem : ISystem
     }
 
     // The nearest person who is too near to one of the animals.
-    private static Position? Danger(World world, WildHerd herd, Position at, Position[] people, out bool isAlone)
+    private Position? Danger(World world, WildHerd herd, Position at, out bool isAlone)
     {
         isAlone = true;
         var fear = herd.Life.Fear;
+        var edge = (long)fear + Herds.Radius(herd.Kind);
         var (danger, nearest) = (default(Position?), (long)fear * fear);
-        foreach (var person in people)
+        foreach (var person in _people)
         {
             var apart = Herds.Apart(person, at);
             isAlone &= apart > (long)Alone * Alone;
-            var edge = (long)fear + Herds.Radius(herd.Kind);
             if (apart <= edge * edge && Herds.Nearest(herd, person, world.Now) is >= 0 and var animal
                 && Herds.Apart(person, Herds.Spot(herd, animal, world.Now)) is var near && near < nearest)
             {

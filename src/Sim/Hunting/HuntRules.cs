@@ -99,7 +99,7 @@ public static class HuntRules
         world.Set(person, skills.After(Skill.Hunting, Practice));
         if (world.Has<WildHerd>(target))
         {
-            WildHerds.Scare(world, target, from, lands, new OpenLand(world));
+            WildHerds.Scare(world, target, from, lands, OpenLand.Of(world));
         }
     }
 

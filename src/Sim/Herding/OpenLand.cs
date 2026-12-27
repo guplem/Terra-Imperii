@@ -6,16 +6,25 @@ using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Herding;
 
-/// <summary>Where a herd can walk now. It reads the houses once, so many herds can ask it.</summary>
+/// <summary>Where a herd can walk now. It is a cache: it reads the houses again when one is new or gone.</summary>
 internal sealed class OpenLand
 {
-    private readonly World _world;
-    private readonly Land _land;
     private readonly List<Position> _houses = [];
+    private World _world = null!;
+    private Land _land = null!;
+    private (long Buildings, long Fields) _seen;
 
-    public OpenLand(World world)
+    public static OpenLand Of(World world) => new OpenLand().Read(world);
+
+    public OpenLand Read(World world)
     {
-        (_world, _land) = (world, Placement.TheLand(world));
+        var now = (world.Revision<Building>(), world.Revision<Field>());
+        if (_world == world && _seen == now)
+        {
+            return this;
+        }
+        (_world, _land, _seen) = (world, Placement.TheLand(world), now);
+        _houses.Clear();
         foreach (var (entity, building) in world.All<Building>())
         {
             // A road closes no way, but nobody walks through a ditch.
@@ -31,6 +40,7 @@ internal sealed class OpenLand
                 }
             }
         }
+        return this;
     }
 
     /// <summary>No water, no steep ground and no building is on the straight line, and grass is at its end.</summary>
@@ -49,7 +59,14 @@ internal sealed class OpenLand
                 return false;
             }
         }
-        return !_houses.Exists(house => IsNearLine(house, from, to));
+        foreach (var house in _houses)
+        {
+            if (IsNearLine(house, from, to))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// <summary>Dry grass that is flat enough.</summary>
@@ -61,7 +78,17 @@ internal sealed class OpenLand
     }
 
     /// <summary>No house is so near.</summary>
-    public bool IsQuiet(Position at, int distance) => !_houses.Exists(house => Reach.Near(house, at, distance));
+    public bool IsQuiet(Position at, int distance)
+    {
+        foreach (var house in _houses)
+        {
+            if (Reach.Near(house, at, distance))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /// <summary>No tree stands so near. A herd of deer wants some room between the trunks.</summary>
     public bool HasRoom(Position at, int distance)
@@ -86,6 +113,7 @@ internal sealed class OpenLand
             return false;
         }
         var along = Math.Clamp((((long)house.X - from.X) * (to.X - from.X)) + (((long)house.Z - from.Z) * (to.Z - from.Z)), 0, length) * 1_000 / length;
-        return Reach.Near(house, new(from.X + (int)((to.X - from.X) * along / 1_000), from.Z + (int)((to.Z - from.Z) * along / 1_000)), yard);
+var (x, z) = (house.X - from.X - ((to.X - from.X) * along / 1_000), house.Z - from.Z - ((to.Z - from.Z) * along / 1_000));
+        return (x * x) + (z * z) <= (long)yard * yard;
     }
 }

@@ -5,6 +5,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Herding;
+using Terra.Sim.Hunting;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
@@ -69,6 +71,7 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
         Want.Wood => Order(Camp(type)),
         Want.Beds => Order(Best(type, _middle, 5, HomeWalk)),
         Want.Water => Order(Best(type, _middle, 4, place => WaterWalk(place) + (Apart(place.Entrance, _middle) / 2) + ((100 - LandGifts.Percent(world, place)) / DeepWater))),
+        _ when BuildingKinds.RoleOf(type) == Role.Hunt => Order(NearGame(type)),
         _ when Culture.PeopleOf(world, city).Of(type).Digs is not Good.None and var good => Order(Pit(type, good)),
         _ => Order(Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + Row(place))),
     };
@@ -114,6 +117,15 @@ internal sealed class Places(World world, int city, Mayor mayor, Prospect prospe
 
     // The walk of a carrier to the nearest store. The straight line crosses a river, and people do not.
     private int WayHome(Cell from) => _stores.Length == 0 ? woods.Way(world, from, _door) : _stores.Min(store => woods.Way(world, from, store));
+
+    // On the side of the town where the animals live. With none near, the hunters would only wait.
+    private Building? NearGame(BuildingType type)
+    {
+        Cell[] game = [.. world.All<WildHerd>().Select(item => item.Component)
+            .Where(herd => Herds.Knows(world, city, herd) && Cell.Of(herd.Home) is var home && Apart(home, _middle) <= HuntPlan.Farthest / CostMap.Flat && IsFree(home))
+            .Select(herd => Cell.Of(herd.Home))];
+        return game.Length == 0 ? null : Best(type, _middle, 5, place => Apart(place.Entrance, _middle) + (2 * game.Min(home => Apart(place.Entrance, home))) + Row(place));
+    }
 
     // A good soil grows faster, so it is worth some steps.
     private (Building, Order)? Field(BuildingType type) => Field(type, MiddleWalk) ?? Field(type, FlowField.NoWay);
