@@ -46,6 +46,20 @@ public sealed class KeeperWordTests
         Assert.StartsWith("8 loaves, 2 ", PersonWords.Hands(_town.World, _texts, keeper.Id), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(ErrandKind.Chop, Good.Wood, OwnReason.StoreIsFar, "Cuts a tree", "It is for the fire at home, and the store is far", "brings the first logs home")]
+    [InlineData(ErrandKind.Gather, Good.Berries, OwnReason.EmptyPurse, "Picks berries", "It is for the meals at home, and the family cannot pay for food", "brings the food home")]
+    public void The_player_reads_why_a_family_helps_itself(ErrandKind kind, Good good, OwnReason why, string doing, string reason, string then)
+    {
+        var person = _couple.Woman;
+        var source = kind == ErrandKind.Chop ? _town.Tree(50, 50) : _town.Wild(Sim.Wilds.WildType.BerryBush, 50, 50);
+        _town.World.Set(person, SmallTown.At(50, 51));
+        _town.World.Set(person, new Errand(kind, source.Id, 0, good, 2) { ForHome = _home.Id, Why = why });
+        _town.World.Set(person, new Sim.Actions.Doing(Sim.Actions.Act.Work(kind == ErrandKind.Chop ? Sim.Actions.Deed.Chop : Sim.Actions.Deed.Gather, source), _town.World.Now, 0));
+        var now = PersonNow.Of(_town.World, _texts, person.Id);
+        Assert.Equal((doing, reason, then), (now.Doing, now.Why, now.Then));
+    }
+
     [Fact]
     public void A_long_click_on_the_own_home_chooses_the_keeper()
     {
