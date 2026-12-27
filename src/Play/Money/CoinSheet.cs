@@ -47,7 +47,7 @@ public sealed record FeastOffer(Refusal Why, bool IsOn, string More);
 /// <param name="Now">The chest lasts, or not.</param>
 /// <param name="Outlook">How the money stands in one year.</param>
 /// <param name="Slow">Why a choice shows its result so late.</param>
-/// <param name="More">Lines behind the arrow: the new coins and the bread of the city.</param>
+/// <param name="More">Lines behind the arrow: what families paid at their doors, where the coins go, and the new coins.</param>
 public sealed record CoinSheet(
     CoinRing Ring, PageNow Now, IReadOnlyList<LeverRow> Levers, string Outlook, string Slow, FarHomes Far, FeastOffer Feast,
     IReadOnlyList<ShopRow> Shops, IReadOnlyList<string> More)
@@ -222,6 +222,12 @@ public sealed record CoinSheet(
 
     private static IEnumerable<string> Rest(World world, Texts texts, Chest chest)
     {
+        // The city carries much of it to the homes, so the places that sell show only a part of all sales.
+        var atShops = Sim.Money.Shops.All(world, Ownership.FirstCity).Sum(place => Till.Yesterday(world, place).Sold);
+        if (chest.Yesterday.Sold - atShops is >= CoinRules.Hundred and var atDoors)
+        {
+            yield return texts["budget.doors", CoinWords.Name(world, texts, atDoors)];
+        }
         foreach (var reason in CoinReasons.Of(world))
         {
             yield return CoinReasons.Say(world, texts, reason);
