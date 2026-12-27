@@ -2,18 +2,12 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Build;
-using Terra.Play.Goods;
 using Terra.Play.Keys;
-using Terra.Play.Knowledge;
-using Terra.Play.Orders;
-using Terra.Play.Selections;
-using Terra.Play.Money;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
-using Terra.Sim.Costs;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
@@ -148,33 +142,9 @@ internal sealed partial class CommandCard : MarblePlate
 
     private Tip TipOf(Design design, KeyAction action)
     {
-        var copies = 1;
-        var fits = "";
-        CostEstimate? work = null;
-        if (_play.Mode == Mode.Replacing)
-        {
-            var change = _play.Change(design);
-            copies = Math.Max(1, change.Fits.Count);
-            work = change.Fits.Count > 0 ? _play.Work.Of(_play.World, change) : null;
-            fits = change.Fits.Count == 0 && change.Refused.Count > 0
-                ? Texts[Response.KeyOf(change.Refused[0].Reason)]
-                : Texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count];
-        }
-        var missing = BuildMenu.Missing(_play.World, design, copies);
-        var kind = BuildMenu.KindOf(_play.World, design);
-        var cost = work ?? CostEstimates.Least(kind);
-        var dear = CoinWords.TooDear(_play.World, Texts, cost);
-        var unknown = KnowledgeWords.Missing(_play.World, Texts, design);
-        var lacks = BuildMenu.LacksMaterial(_play.World, design) is { } material ? Texts[$"missing.{material}"] : null;
-        return new(
-            BuildingWords.Name(Texts, design),
-            (design.People is { } people ? Texts.In(people) : Texts)[$"about.{design.Type}"],
-            unknown is not null ? "" : string.Join('\n', new[] { lacks ?? (missing.Total > 0 ? Texts["missing.wait"] : null), dear }.OfType<string>()),
-            fits.Length > 0 ? fits : unknown is null ? "" : $"{unknown}\n{Texts["knowledge.open"]}",
-            Texts.KeyOf(action))
-        {
-            Goods = new([CoinWords.Priced(_play.World, Texts, GoodLines.Offer(Texts, kind, copies, missing, work), cost, work is null)]),
-        };
+        var change = _play.Mode == Mode.Replacing ? _play.Change(design) : null;
+        var card = BuildingCards.Of(_play.World, Texts, design, change, change is { Fits.Count: > 0 } ? _play.Work.Of(_play.World, change) : null);
+        return new(card.Name, Key: Texts.KeyOf(action)) { Card = card };
     }
 }
 

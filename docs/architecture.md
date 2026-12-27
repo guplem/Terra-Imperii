@@ -43,7 +43,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 ## What a building costs
 
-`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the whole work of one person. Coins (#353) are the same ticks in other words, so they need no second count.
 
 `bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
 

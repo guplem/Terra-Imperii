@@ -59,8 +59,8 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Shrine, "Use: up to 9 visitors")]
     [InlineData(BuildingType.Shrine, "Gives: up to +15 mood for each visitor")]
     [InlineData(BuildingType.Market, "Use: up to 8 visitors")]
-    [InlineData(BuildingType.Shelter, "Gives: room for 80 of each building good | room for 30 of each food")]
-    [InlineData(BuildingType.Store, "Gives: room for 80 of each good")]
+    [InlineData(BuildingType.Shelter, "Gives: room for 80 of each building good | 30 of each other good")]
+    [InlineData(BuildingType.Store, "Gives: room for up to 80 of each good")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
     {
@@ -119,7 +119,7 @@ public sealed class BuildingCardTests
         Assert.Equal("Needs: 4 wood | 8 stone", Read(card.Rows[0]));
         Assert.EndsWith("| up to 8 builders", Read(card.Rows[1]), StringComparison.Ordinal);
         Assert.Equal("2 of 2 fit", card.Note);
-        var bad = Replacing.Of(World, [_town.Site(BuildingType.Hut, 40, 40).Id], design);
+        var bad = Replacing.Of(World, [_town.Building(BuildingType.DugWell, 40, 40).Id], design);
         Assert.NotEmpty(BuildingCards.Of(World, English, design, bad, null).Block);
     }
 
@@ -145,7 +145,7 @@ public sealed class BuildingCardTests
                 // Only a road, a bridge and a canal have nothing to show but their purpose.
                 Assert.True(BuildingKinds.IsOpen(design.Type) || BuildingKinds.RoleOf(design.Type) == Role.Stable
                     || card.Rows.Any(row => row.Part is CardPart.Makes or CardPart.Gives), $"{design}: {words}");
-                Assert.DoesNotMatch(@"\b(from [0-9a]|for two|desde [0-9]|para dos)", words);
+                Assert.DoesNotMatch(@"\b(from [0-9]|for two|desde [0-9]|para dos)", words);
                 Assert.True(card.About.Split(' ').Length <= 10, card.About);
             }
         }

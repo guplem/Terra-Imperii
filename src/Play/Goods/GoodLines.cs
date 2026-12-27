@@ -36,35 +36,6 @@ public static class GoodLines
             Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
         };
 
-    /// <summary>The price of a building of the menu.</summary>
-    /// <param name="texts">The words.</param>
-    /// <param name="kind">The building.</param>
-    /// <param name="copies">How many of them.</param>
-    /// <param name="missing">The part of the price that the city does not have.</param>
-    /// <param name="change">The work to put them in the place of others, or null when no place exists yet.</param>
-    public static GoodLine Costs(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
-    {
-        var least = CostEstimates.Least(kind);
-        return Costs(
-            texts,
-            kind.Cost.Times(copies),
-            missing,
-            kind.Deck is null ? "" : texts["goods.each-piece", Land.CellSize / 1000],
-            change is null ? WorkWords.From(texts, least) : WorkWords.About(texts, change),
-            WorkWords.Parts(texts, change ?? least),
-            change is null ? texts["work.from", WorkWords.Brief(texts, least.Total)] : WorkWords.Brief(texts, change.Total));
-    }
-
-    /// <summary>The price of a building of the menu, and behind an arrow what it makes: a good, or lessons.</summary>
-    public static GoodLine Offer(Texts texts, BuildingKind kind, int copies, Amounts missing, CostEstimate? change = null)
-    {
-        var price = Costs(texts, kind, copies, missing, change);
-        var made = kind.Recipe?.Out is { } good and not Good.None ? good : kind.Gathers;
-        return made != Good.None ? price with { Into = [new(made, texts[$"good.{made}"], "")], Name = $"{price.Name}. {texts["recipe.gathers", texts[$"good.{made}"]]}" }
-            : kind.Recipe is null ? price
-            : price with { Words = texts["goods.lessons"], MakesWords = true };
-    }
-
     /// <summary>The work of a site, done and to go, or the true work of a ready building. It is null when nobody counted it.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>

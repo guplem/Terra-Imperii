@@ -9,6 +9,9 @@ internal enum Sign
     Middle,
     Fast,
     Person,
+
+    /// <summary>Two people beside each other: who uses a place and does not work there.</summary>
+    People,
     Free,
     Idle,
     Build,

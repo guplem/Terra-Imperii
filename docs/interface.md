@@ -17,9 +17,21 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
-10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
+10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
+
+## The card of a building
+
+Before the click, the card says what a building is for, what it needs, how long it takes and what it gives. The person asked for a simple word before each part, because a sign alone was not clear. `BuildingCards` in `src/Play/Build` makes it from the rules, and `CardRows` draws it.
+
+- **The order is fixed:** name and key, the reason that blocks it (amber with "!"), what it is for, the rows, and what happens after the click.
+- **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Better. A row with nothing to say is not there.
+- **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both.
+- **Better compares with the simpler building of the same role,** and only when the rules give more. A second price for the same thing is not better.
+- **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
+
+Take the same words and the same order in the panels.
 
 ## The order
 
@@ -33,7 +45,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 ## The words
 
-- **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, or the result at the pointer.
+- **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, the purpose on the card of a building, or the result at the pointer.
 - **A word must stay for** the name of a thing, the now line, the verb of a command, and the name of a wish. A beginner cannot guess these from a sign.
 - **A sign with a number says** goods, limits, time, people, beds, distance, price and change.
 - **Only a tip says** the kin, the weight, the skill, why somebody does a step, and the parts of a work.
