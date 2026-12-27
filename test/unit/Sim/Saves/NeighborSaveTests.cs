@@ -161,7 +161,10 @@ public sealed class NeighborSaveTests
         saved.AddField(Choices, "Neighbors", _ => saved.MakeList("Terra.Sim.Civilizations.PeopleList", "_items", [.. peoples]));
         saved.AddField(Choices, "NeighborSkill", _ => "Hard");
         saved.AddField(Choices, "NeighborTrait", _ => "Proud");
-        SaveSteps.All[WithOneSkill - 1](saved);
+        foreach (var step in SaveSteps.All.Skip(WithOneSkill - 1))
+        {
+            step(saved);
+        }
         Assert.Equal(peoples.Select(people => new NeighborChoice(Enum.Parse<Civilization>(people), RivalSkill.Hard, Trait.Proud)), GameChoices.Of(saved.Build([]))!.Neighbors);
     }
 

@@ -47,8 +47,10 @@ public static class NewGame
         // All places before the first hut, so that a village never changes the place of the next one.
         NeighborList neighbors = [.. choices.Neighbors.Take(GameChoices.MostNeighbors)];
         var names = NeighborSite.Names([.. neighbors.Select(neighbor => neighbor.People)], seed);
-        foreach (var (at, site) in NeighborSite.Find(world, neighbors.Count, place is null ? choices.Scale : LandScale.Small).Index())
+        var places = neighbors.Count == 0 ? [] : NeighborSite.Find(world, place is null ? choices.Scale : LandScale.Small);
+        foreach (var (at, seat) in NeighborSeats.Of(neighbors, world.All<Land>()[0].Component.Start, places).Index())
         {
+            var site = places[seat - 1];
             var city = world.Create();
             world.Set(city, new City(names[at], site));
             world.Set(city, Character.Create(seed, at).With(neighbors[at].Trait));

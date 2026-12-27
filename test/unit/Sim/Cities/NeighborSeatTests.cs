@@ -58,7 +58,7 @@ public sealed class NeighborSeatTests
     [Fact]
     public void A_place_that_the_land_does_not_have_is_left_to_chance_and_a_land_with_no_room_leaves_out_the_last_ones()
     {
-        Assert.InRange(NeighborSeats.Of([new(Rome, Place: 4, Luck: 3)], Home, Five[..2]).Single(), 1, 2);
+        Assert.InRange(NeighborSeats.Of([new NeighborChoice(Rome, Place: 4, Luck: 3)], Home, Five[..2]).Single(), 1, 2);
         Assert.Equal(2, NeighborSeats.Of([Lucky(1), Lucky(2), new(Rome, Place: 1)], Home, Five[..2]).Count);
         Assert.Empty(NeighborSeats.Of([Lucky(1)], Home, []));
     }
@@ -70,7 +70,7 @@ public sealed class NeighborSeatTests
         Position[] all = [.. Middles(latium with { Neighbors = [Rome, Rome, Rome, Rome, Rome] })];
         Position[] ten = [.. Enumerable.Range(1, 10).AsParallel().Select(luck => Middles(latium with { Neighbors = [Lucky(luck)] }).Single())];
         Assert.InRange(ten.Distinct().Count(), 3, 5);
-        Assert.Subset([.. all], [.. ten]);
+        Assert.All(ten, place => Assert.Contains(place, all));
         Assert.Equal([all[2], all[0]], Middles(latium with { Neighbors = [new(Rome, Place: 3), Rome] }));
     }
 

@@ -98,7 +98,7 @@ public sealed class NeighborTests
     {
         var town = new SmallTown(200, (c, r) => c < 4 ? Ground.River : Math.Max(Math.Abs(c - 32), Math.Abs(r - 32)) <= meadow ? Ground.Grass : Ground.Sand,
             climate: Climate.Wet);
-        Assert.Equal(starts, NeighborSite.Find(town.World, GameChoices.MostNeighbors).Count > 0);
+        Assert.Equal(starts, NeighborSite.Find(town.World).Count > 0);
     }
 
     // The save is from the moment when the first messenger is on the way.
