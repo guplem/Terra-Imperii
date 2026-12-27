@@ -185,6 +185,15 @@ public sealed class BuildMenuTests
         Assert.Equal((MenuType.Essentials, Village, null), (menu.Type, menu.Stage, menu.Better));
     }
 
+    // The large farm needs a field of its own, so the tool cannot offer it, and the page of the player stays.
+    [Fact]
+    public void The_replace_tool_offers_nothing_that_it_cannot_make()
+    {
+        var menu = new OpenMenu(Of());
+        menu.Replace(BuildingType.FieldChest);
+        Assert.Equal((MenuType.Food, Village, null), (menu.Type, menu.Stage, menu.Better));
+    }
+
     // A goal can ask for a building of another stage. The next look into the menu is still at the stage of the player.
     [Fact]
     public void A_building_in_the_hand_shows_its_own_page_for_that_moment()

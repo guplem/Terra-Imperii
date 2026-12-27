@@ -27,7 +27,8 @@ public sealed class OldKeysTests
     {
         var choice = Read(("Neighbors", "Q"), ("Hut", "N"), ("BrickHouse", "N"));
         Assert.Equal(("Q", "N", "N"), (choice[KeyActions.Neighbors], choice[Of(BuildingType.Hut)], choice[Of(BuildingType.FieldChest)]));
-        Assert.Empty(choice.Lost);
+        Assert.DoesNotContain("building.Hut", choice.Lost);
+        Assert.Contains("building.FieldChest", choice.Lost);
     }
 
     [Fact]
@@ -47,6 +48,21 @@ public sealed class OldKeysTests
         Assert.DoesNotContain(KeyActions.All, action => action != Of(BuildingType.Hut) && action != KeyActions.NextStage && choice[action] != action.Key);
         Assert.DoesNotContain(KeyActions.All, action => action.Meets(KeyActions.NextStage) && choice[action] == choice[KeyActions.NextStage]);
         Assert.Empty(choice.Lost);
+    }
+
+    // The keys of the player stand in the way of each other here, so the cells swap. The key of the stages is new, and it moves nobody.
+    [Theory]
+    [InlineData("Hut=T Well=S Quarry=E", "ClayPit")]
+    [InlineData("Hut=T Quarry=Q BrickHouse=S", "BrickHouse ChoppingPlace WoodCamp")]
+    [InlineData("Quarry=Q BrickHouse=S", "ChoppingPlace WoodCamp")]
+    public void A_swap_of_the_cells_moves_only_its_own_and_names_them(string file, string moved)
+    {
+        (string Name, string Key)[] rows = [.. file.Split(' ').Select(row => (row.Split('=')[0], row.Split('=')[1]))];
+        var choice = Read(rows);
+        Assert.Equal(moved.Split(' ').Select(name => $"building.{name}").Order(), choice.Lost.Order());
+        Assert.Equal(rows[0].Key, choice[Of(Enum.Parse<BuildingType>(rows[0].Name))]);
+        Assert.Equal("Q", choice[Of(BuildingType.Farm)]);
+        Assert.DoesNotContain(KeyActions.All, action => KeyActions.All.Any(other => action.Meets(other) && choice[action] == choice[other]));
     }
 
     // The two stand in one cell now, so only one of the keys can stay.
