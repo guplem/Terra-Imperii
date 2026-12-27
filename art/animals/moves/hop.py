@@ -107,7 +107,7 @@ def lie_down(skeleton):
 
 def fall(skeleton):
     """A hunter hit it, and it lies flat in the grass."""
-    return _between(skeleton, "Fall", 0.6, SIT, LOW | {"z": -0.300, "roll": 9, "side": 8, "low": 34, "top": 40, "head": 26, "back": 70, "ears": 40})
+    return _between(skeleton, "Fall", 0.6, SIT, LOW | {"z": -0.296, "roll": 8, "side": 8, "low": 34, "top": 40, "head": 26, "back": 70, "ears": 40})
 
 
 def rest(skeleton, seconds=8.0):
