@@ -36,6 +36,7 @@ export const gather: readonly Item[] = [
       "view doing:Throw 12 62 15",
       "wait 5.5",
     ],
+    isMiddle: true,
     video: { seconds: 5, rate: 1300, mostKilobytes: 1300 },
   },
 ];

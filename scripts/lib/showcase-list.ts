@@ -177,9 +177,9 @@ export const showcase: readonly Item[] = [
   {
     ...loop,
     name: "land",
-    options: ["--life=now", "--time=8.5"],
-    // The nearest herd to the village, in the first morning.
-    steps: ["view deer 40 90 35", "wait 2", "view deer 27 90 13", "wait 11"],
+    options: ["--scene=hamlet", "--hunt=Deer", "--life=now", "--time=8.5"],
+    // Deer eat between the wood and the village. The hunters are still far from them.
+    steps: ["until stalks:75 60", "view game 19 62 13", "wait 11"],
     isMiddle: true,
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },
