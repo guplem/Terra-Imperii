@@ -22,6 +22,12 @@ internal static class HuntSteps
     /// <summary>From farther away, the hunter first comes near and then looks where they stand now.</summary>
     private const int Look = 32_000;
 
+    /// <summary>A hunt goes on so much farther than it begins, in millimetres.</summary>
+    private const int Longer = 50_000;
+
+    /// <summary>A hunter goes home with so many small animals.</summary>
+    private const int MostSmall = 4;
+
     /// <summary>Tries around the animal, in degrees from the side of the hunter.</summary>
     private static readonly int[] Sides = [0, 30, 330, 60, 300, 100, 260, 140, 220, 180];
 
@@ -43,43 +49,48 @@ internal static class HuntSteps
         {
             return Act.Wait(World.TicksPerSecond);
         }
-        var animal = Herds.Nearest(herd, at, world.Now, onlyGrown: true);
-        var throwing = Act.Throw(target, animal);
+        if (IsTooFar(world, person, herd))
+        {
+            return null;
+        }
+        var animal = Herds.Numbers(herd).Where(number => !Herds.IsYoung(herd, number) && ways.CanReach(world, Cell.Of(at), Cell.Of(Herds.Spot(herd, number, world.Now))))
+            .Select(number => (int?)number).MinBy(number => Herds.Apart(Herds.Spot(herd, number!.Value, world.Now), at));
+        if (animal is null)
+        {
+            // They all stand across the water. Some moments later, another one is on this side.
+            return Act.Wait(World.TicksPerSecond);
+        }
+        var throwing = Act.Throw(target, animal.Value);
         if (HuntRules.Check(world, person, throwing, at) == Refusal.None)
         {
             return throwing;
         }
-        var spot = Herds.Spot(herd, animal, world.Now);
+        var spot = Herds.Spot(herd, animal.Value, world.Now);
         return Approach(world, ways, at, spot, Reach.Near(at, spot, Look) ? herd.Life.Cast - Nearer : Look - Nearer);
     }
 
+    // The herd ran away from the hunters of a camp. They go home, and look which one is near now. The player can send somebody farther.
+    private static bool IsTooFar(World world, Entity person, WildHerd herd) =>
+        world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var camp) && camp.Role == Role.Hunt
+        && !Reach.Near(Herds.At(herd, world.Now), camp.Middle, HuntRules.Near + Longer);
+
     /// <summary>The hands have room for one more animal of this herd.</summary>
     internal static bool HasRoom(World world, Entity person, Hands hands, WildHerd herd) =>
+        (!herd.Life.IsSmall || hands.Holds(Good.Meat) < MostSmall * herd.Life.Meat) &&
         hands.Room(Good.Meat, Body.MostWeight(world.Get<Citizen>(person), world.Now)) >= herd.Life.Meat;
 
     // The spear first, and then the animal. Both lie near each other.
-    internal static Act? Collect(World world, Ways ways, Entity person, Hands hands)
+    internal static Act? Collect(World world, Ways ways, Entity person)
     {
-        if (Shots.SpearOf(world, person) is { } spear)
+        if (Shots.ToFetch(world, ways, person) is not { } shot)
         {
-            var lands = world.Get<FlyingSpear>(spear).Lands + AfterThrow - world.Now;
-            if (lands > 0)
-            {
-                return Act.Wait((int)lands);
-            }
-            if (hands.Tool == Good.None && CanReach(world, ways, person, spear))
-            {
-                return ErrandSteps.GoTo(world, ways, person, spear) ?? Act.Take(spear, world.Get<Pile>(spear).Good, 1);
-            }
+            return null;
         }
-        return Shots.PreyOf(world, person) is { } prey && world.Get<Prey>(prey).Falls is var falls && CanReach(world, ways, person, prey) && ActionRules.Units(world, person, Act.Take(prey, Good.Meat, int.MaxValue)) > 0
-            ? falls + AfterThrow > world.Now ? Act.Wait((int)(falls + AfterThrow - world.Now))
-            : ErrandSteps.GoTo(world, ways, person, prey) ?? Act.Take(prey, Good.Meat, world.Get<Pile>(prey).Amount)
-            : null;
+        var spear = world.TryGet<FlyingSpear>(shot, out var flying) ? flying : null;
+        var rest = (spear?.Lands ?? world.Get<Prey>(shot).Falls) + AfterThrow - world.Now;
+        var pile = world.Get<Pile>(shot);
+        return rest > 0 ? Act.Wait((int)rest) : ErrandSteps.GoTo(world, ways, person, shot) ?? Act.Take(shot, pile.Good, pile.Amount);
     }
-
-    private static bool CanReach(World world, Ways ways, Entity person, Entity pile) =>
-        ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, pile));
 
     // A place at this distance from the animal, on the side from which the hunter comes.
     private static Act? Approach(World world, Ways ways, Position at, Position spot, int apart)

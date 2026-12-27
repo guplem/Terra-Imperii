@@ -1,4 +1,5 @@
 using Terra.Play.Words;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
@@ -86,7 +87,8 @@ public sealed record GiftPicture(int Width, int Height, float Step, float First,
         var land = world.All<Land>()[0].Component;
         var (wide, high) = ((land.Columns + Block - 1) / Block, (land.Rows + Block - 1) / Block);
         const int size = Block * Land.CellSize / 1000;
-        var herds = HuntWords.Known(world).Where(herd => herd.Spare > 0).ToArray();
+        var borders = new Territory();
+        var herds = HuntWords.Known(world).Where(herd => herd.Spare > 0 && HuntWords.IsFree(world, borders, herd)).ToArray();
         var shades = new byte[wide * high];
         Parallel.For(0, high, r =>
         {

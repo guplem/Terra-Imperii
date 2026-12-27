@@ -15,7 +15,7 @@ public static class WildHerds
     public static Entity Add(World world, HerdType type, Position home, int grown, int young, Position? from = null)
     {
         var entity = world.Create();
-        var herd = new WildHerd(type, Bits(grown + young), Bits(grown + young) & ~Bits(grown), home, from ?? home, from ?? home, world.Now, world.Now, false, Today(world));
+        var herd = new WildHerd(type, Bits(grown + young), Bits(grown + young) & ~Bits(grown), home, from ?? home, from ?? home, world.Now, world.Now, false, Today(world), world.Now, home.X / 100 % 360);
         world.Set(entity, herd);
         world.Set(entity, herd.From);
         return entity;

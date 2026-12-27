@@ -39,7 +39,7 @@ internal sealed class OwnWork(World world, Ways ways, Ledger ledger, TreeMap tre
         {
             return null;
         }
-        if (building.Role == Role.Hunt && (Shots.SpearOf(world, person) ?? Shots.PreyOf(world, person)) is { } shot && world.Get<Hands>(person).Load is Good.None or Good.Meat)
+        if (building.Role == Role.Hunt && Shots.ToFetch(world, ways, person) is { } shot)
         {
             // A drink or the night came between the throw and the way to it.
             return Promise(new(ErrandKind.Hunt, shot.Id));

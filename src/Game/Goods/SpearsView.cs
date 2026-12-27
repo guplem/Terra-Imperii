@@ -30,7 +30,17 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
     /// <summary>After a hit, it falls to the ground in so many ticks.</summary>
     private const float Drop = 6;
 
+    /// <summary>A stone that fits in the hand, in metres.</summary>
+    private const float Pebble = 0.045f;
+
     private readonly Dictionary<Good, MultiMesh> _many = [];
+    private readonly MultiMesh _stones = new()
+    {
+        TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+        Mesh = new SphereMesh { Radius = Pebble, Height = Pebble * 1.6f, RadialSegments = 7, Rings = 4, Material = new StandardMaterial3D { AlbedoColor = new("8f887c"), Roughness = 1 } },
+        InstanceCount = Most,
+        VisibleInstanceCount = 0,
+    };
 
     /// <summary>The spears whose throw the player heard, and those that landed.</summary>
     private readonly HashSet<int> _thrown = [];
@@ -43,6 +53,7 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
 
     public override void _Ready()
     {
+        AddChild(new MultiMeshInstance3D { Multimesh = _stones, CustomAabb = new(Vector3.One * -5000, Vector3.One * 10000) });
         foreach (var good in GoodKinds.All.Where(good => ToolRules.UseOf(good) == ToolUse.Spear))
         {
             _many[good] = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Of(good, Civilization.Rome).Mesh, InstanceCount = Most, VisibleInstanceCount = 0 };
@@ -50,8 +61,11 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
         }
     }
 
+    public override void _ExitTree() => _stones.Dispose();
+
     public override void _Process(double delta)
     {
+        Stones();
         var (world, counts) = (clock.Shown, _many.Keys.ToDictionary(good => good, _ => 0));
         foreach (var (entity, spear) in world.All<FlyingSpear>())
         {
@@ -62,12 +76,33 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
             }
             Hear(entity.Id, spear, world.Now + clock.Blend);
         }
-        _thrown.RemoveWhere(id => !world.Has<FlyingSpear>(new(id)));
+        _thrown.RemoveWhere(id => !world.Has<FlyingSpear>(new(id)) && !world.Has<FlyingStone>(new(id)));
         _landed.RemoveWhere(id => !world.Has<FlyingSpear>(new(id)));
         foreach (var (good, count) in counts)
         {
             _many[good].VisibleInstanceCount = count;
         }
+    }
+
+    private void Stones()
+    {
+        var (world, count) = (clock.Shown, 0);
+        foreach (var (entity, stone) in world.All<FlyingStone>())
+        {
+            if (count == Most)
+            {
+                break;
+            }
+            var (from, goal) = (Metres(stone.From), Metres(world.Get<Position>(entity)));
+            var share = Mathf.Clamp((float)(world.Now + clock.Blend - stone.Since) / Mathf.Max(1, stone.Lands - stone.Since), 0, 1);
+            var rise = Vector3.Up * Arc * from.DistanceTo(goal) * 4 * share * (1 - share);
+            _stones.SetInstanceTransform(count++, new(Basis.Identity, (Ground(from) + (Vector3.Up * Hand)).Lerp(Ground(goal) + (Vector3.Up * Pebble), share) + rise));
+            if (_thrown.Add(entity.Id) && share < 1)
+            {
+                Sounds.PlayAt(Sound.Swing, Ground(from) + (Vector3.Up * Hand));
+            }
+        }
+        _stones.VisibleInstanceCount = count;
     }
 
     // An old spear of a saved game is silent.
@@ -88,7 +123,7 @@ internal sealed partial class SpearsView(GameClock clock, LandView land, Paints 
     {
         var world = clock.Shown;
         var (lies, from) = (Metres(world.Get<Position>(entity)), Metres(spear.From));
-        var prey = spear.IsHit ? world.All<Prey>().Where(item => item.Component.By == spear.By && item.Component.Falls == spear.Lands).Select(item => ((Vector2, float)?)(Metres(world.Get<Position>(item.Entity)), item.Component.Type == Sim.Herding.HerdType.Rabbits ? 0.1f : 0.65f)).FirstOrDefault() : null;
+        var prey = spear.IsHit ? world.All<Prey>().Where(item => item.Component.By == spear.By && item.Component.Falls == spear.Lands).Select(item => ((Vector2, float)?)(Metres(world.Get<Position>(item.Entity)), Sim.Herding.HerdKinds.Of(item.Component.Type).Wild!.IsSmall ? 0.1f : 0.65f)).FirstOrDefault() : null;
         var (goal, high) = prey ?? (lies, -Deep);
         var way = goal - from;
         var (length, ahead) = (Mathf.Max(way.Length(), 0.1f), way.Normalized());

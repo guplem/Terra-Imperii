@@ -33,16 +33,18 @@ internal sealed partial class PeopleView
                 return ((HuntRules.ThrowTicks + after) / ThrowTicks, Metres(world.Get<Position>(pile)));
             }
         }
+        foreach (var (stone, thrown) in world.All<FlyingStone>())
+        {
+            var after = world.Now + blend - thrown.Since;
+            if (thrown.By == person.Id && after >= 0 && after < ThrowTicks - HuntRules.ThrowTicks)
+            {
+                return ((HuntRules.ThrowTicks + after) / ThrowTicks, Metres(world.Get<Position>(stone)));
+            }
+        }
         return null;
     }
 
     /// <summary>Who hunts carries the animal itself, and not a basket with its meat.</summary>
-    private static Load GameOf(SimWorld world, Entity person, Load load)
-    {
-        if (load != Load.MeatBasket || !world.TryGet<Hands>(person, out var hands) || !HuntRules.HasSpear(hands))
-        {
-            return load;
-        }
-        return hands.Amount >= HerdKinds.Of(HerdType.Deer).Wild!.Meat ? Load.Deer : Load.Rabbits;
-    }
+    private static Load GameOf(SimWorld world, Entity person, Load load) =>
+        load == Load.MeatBasket && world.TryGet<Carries>(person, out var game) ? HerdKinds.Of(game.Type).Wild!.IsSmall ? Load.Rabbits : Load.Deer : load;
 }

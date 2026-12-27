@@ -1,11 +1,14 @@
+using System.Runtime.CompilerServices;
 using Terra.Play.Sight;
+using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Hunting;
-using Terra.Sim.Sight;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -13,13 +16,28 @@ namespace Terra.Play.Words;
 /// <summary>Says which wild animals live near a place, and what a hunter gets.</summary>
 public static class HuntWords
 {
+    private static readonly ConditionalWeakTable<World, Tuple<Territory, Ways>> Readers = [];
+
     /// <summary>The herds that the player knows: those of now, and those of the last look.</summary>
     public static IEnumerable<HerdTrack> Known(World world) => world.All<WildHerd>()
-        .Where(item => Vision.Of(world).IsMapKnown || Herds.Knows(world, Ownership.FirstCity, item.Component))
+        .Where(item => Herds.Knows(world, Ownership.FirstCity, item.Component))
         .Select(item => HerdTrack.Of(item.Component)).Concat(world.All<HerdTrack>().Select(item => item.Component));
 
-    /// <summary>The known herds that the people of a camp with this door can reach.</summary>
-    public static IReadOnlyList<HerdTrack> Near(World world, Position door) => [.. Known(world).Where(herd => IsNear(herd.Home, door))];
+    /// <summary>The known herds that the people of a camp with this door hunt: on land that is not of another city, and on this side of the water.</summary>
+    public static IReadOnlyList<HerdTrack> Near(World world, Position door)
+    {
+        var herds = Known(world).Where(herd => IsNear(herd.Home, door)).ToArray();
+        if (herds.Length == 0)
+        {
+            return herds;
+        }
+        // The pointer asks in each picture, and both read a world only once.
+        var (borders, ways) = Readers.GetValue(world, _ => new(new(), new()));
+        return [.. herds.Where(herd => IsFree(world, borders, herd) && ways.CanReach(world, Cell.Of(door), Cell.Of(herd.Home)))];
+    }
+
+    /// <summary>The herd lives on land of nobody, or on ours.</summary>
+    internal static bool IsFree(World world, Territory borders, HerdTrack herd) => borders.At(world, Cell.Of(herd.Home)) is null or Ownership.FirstCity;
 
     internal static bool IsNear(Position home, Position door)
     {
@@ -59,7 +77,14 @@ public static class HuntWords
     public static string Chance(World world, Texts texts, int person, Good spear) =>
         texts["hunt.hits", (HuntRules.Hits(spear, world.Get<Sim.Citizens.Skills>(new(person))) + 5) / 10];
 
-    /// <summary>How many live, and what the hunters leave.</summary>
-    public static string State(World world, Texts texts, int id) => !world.TryGet<WildHerd>(new(id), out var herd) ? ""
-        : texts[Herds.Spare(herd) > 0 ? "herd.state" : "herd.state.pair", texts[$"herd.count.{herd.Type}", Herds.Count(herd)], Herds.Young(herd)];
+    /// <summary>How many live, what the hunters leave, and how to hunt them.</summary>
+    public static string State(World world, Texts texts, int id)
+    {
+        if (!world.TryGet<WildHerd>(new(id), out var herd))
+        {
+            return "";
+        }
+        var young = Herds.Young(herd) > 0 ? texts["herd.young", Herds.Young(herd)] : "";
+        return $"{texts[$"herd.count.{herd.Type}", Herds.Count(herd)]}{young}. {texts[Herds.Spare(herd) > 0 ? "herd.state" : "herd.state.few"]}";
+    }
 }

@@ -37,14 +37,14 @@ public sealed class HuntPlayTests
     public void Before_the_click_a_plan_says_how_many_animals_live_near()
     {
         string Say() => LandWord.Of(World, English, Camp, new())!.Text;
-        Assert.Equal("No wild animals live near this place", Say());
+        Assert.Equal("We saw no wild animals near this place", Say());
         var rabbits = Herd(HerdType.Rabbits, 60, 40, 7, 1);
-        Assert.Equal("8 rabbits live near this place", Say());
+        Assert.Equal("Wild animals near: 8 rabbits", Say());
         Assert.False(LandWord.Of(World, English, Camp, new())!.IsGood);
         Herd(HerdType.Deer, 40, 80);
         Herd(HerdType.Deer, 60, 60);
         Herd(HerdType.Deer, 190, 190);
-        Assert.Equal("12 deer and 8 rabbits live near this place", Say());
+        Assert.Equal("Wild animals near: 12 deer and 8 rabbits", Say());
         Assert.True(LandWord.Of(World, English, Camp, new())!.IsGood);
         World.Destroy(rabbits);
         foreach (var (herd, _) in World.All<WildHerd>().ToArray())
@@ -52,7 +52,7 @@ public sealed class HuntPlayTests
             World.Destroy(herd);
         }
         Herd(HerdType.Deer, 60, 60, 2, 1);
-        Assert.Equal("Near this place live only 3 deer. Hunters leave a pair and the young", Say());
+        Assert.Equal("Too few animals near to hunt: 3 deer", Say());
     }
 
     [Fact]
@@ -107,8 +107,11 @@ public sealed class HuntPlayTests
     public void The_panel_of_a_herd_says_what_the_hunters_leave()
     {
         Assert.Equal(Thing.Herd, Kind.Of(World, Herd(HerdType.Deer, 60, 60).Id).Thing);
-        Assert.Equal("6 deer, and 2 of them are young. Hunters always leave a pair and the young.", HuntWords.State(World, English, Herd(HerdType.Deer, 60, 60, 4, 2).Id));
-        Assert.StartsWith("2 deer. Hunters leave this pair", HuntWords.State(World, English, Herd(HerdType.Deer, 60, 60, 2).Id), StringComparison.Ordinal);
+        string Say(int grown, int young = 0) => HuntWords.State(World, English, Herd(HerdType.Deer, 60, 60, grown, young).Id);
+        Assert.Equal("6 deer, 2 of them young. Hunters always leave a pair and the young. To hunt, select people and right-click the animals.", Say(4, 2));
+        Assert.StartsWith("6 deer, one of them young. Hunters", Say(5, 1), StringComparison.Ordinal);
+        Assert.StartsWith("6 deer. Hunters", Say(6), StringComparison.Ordinal);
+        Assert.Equal("1 deer. Too few to hunt. More are born in spring.", Say(1));
         Assert.Equal("", HuntWords.State(World, English, 9_999));
     }
 
@@ -139,6 +142,28 @@ public sealed class HuntPlayTests
         var after = new Handwork(World, English, me.Id).Look(World.Get<Position>(me)!, new Vector2(1, 0));
         Assert.Matches(World.All<Prey>().Count > 0 ? "You hit it. The animal and your spear lie 1. m away" : "You missed. Your spear lies .. m away", after.Why);
         Assert.Equal("", after.Tip);
+    }
+
+    [Fact]
+    public void The_action_key_says_why_somebody_cannot_hunt_and_how_a_stone_ended()
+    {
+        Hand Look(Entity entity, Good tool, out Entity me)
+        {
+            var herd = World.Get<WildHerd>(entity);
+            var spot = Herds.Spot(herd, Herds.Nearest(herd, new(0, herd.From.Z), World.Now, onlyGrown: true), World.Now);
+            me = _town.Puppet(20, 20);
+            World.Set(me, new Position(spot.X - 7_000, spot.Z));
+            World.Set(me, Hands.Empty with { Tool = tool });
+            return new Handwork(World, English, me.Id).Look(World.Get<Position>(me)!, new Vector2(1, 0));
+        }
+        Assert.Equal("Put the tool down first, to hunt", Look(Herd(HerdType.Deer, 80, 80), Good.StoneAxe, out _).Why);
+        Assert.Equal("Hunters leave the young and the last pair", Look(Herd(HerdType.Deer, 140, 80, 2, 1), Good.StoneSpear, out _).Why);
+        var throwing = Look(Herd(HerdType.Rabbits, 80, 140), Good.None, out var hunter);
+        Assert.Equal("Throw a stone at the rabbit. About 3 of 10 throws hit", throwing.Choices[0].Text);
+        _town.Do(hunter, throwing.Choices[0].Act);
+        _town.Run(8);
+        var after = new Handwork(World, English, hunter.Id).Look(World.Get<Position>(hunter)!, new Vector2(1, 0)).Why;
+        Assert.Equal(World.All<Prey>().Count > 0 ? "You hit it. Fetch the animal" : "You missed", after);
     }
 
     // The tip about a tool names its place, so each such place has words.

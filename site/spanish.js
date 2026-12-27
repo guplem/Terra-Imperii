@@ -45,7 +45,7 @@ window.spanish = {
   "gather.text": "La primera comida la regala el campo.",
   "gather.alt": "Una persona se agacha junto a un arbusto verde con bayas rojas y las pone en una cesta.",
   "hunt.text": "Los cazadores traen carne a casa y siempre dejan una pareja.",
-  "hunt.alt": "Un cazador lanza una lanza a un grupo de ciervos en un prado junto al río. Un ciervo cae y los demás huyen.",
+  "hunt.alt": "Un cazador arroja su lanza a un grupo de ciervos en un prado junto al río. Un ciervo cae y los demás huyen.",
   "zones.text": "Encuentra las zonas ricas en piedra.",
   "zones.alt":
     "Una cantera antes de construirla, sobre un campo de roca que brilla en verde en el centro y en amarillo en el borde. Una placa dice lo rico que es el suelo y cuántas piedras tiene.",

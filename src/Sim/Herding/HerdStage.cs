@@ -92,7 +92,7 @@ internal static class HerdStage
         OpenLand? open = null;
         foreach (var type in HerdKinds.Wild)
         {
-            if (world.All<WildHerd>().Count(item => item.Component.Type == type) >= Math.Max(1, squares * HerdKinds.Of(type).Wild!.Share / 1_000))
+            if (world.All<WildHerd>().Count(item => item.Component.Type == type && Herds.Grown(item.Component) >= Herds.Pair) >= Math.Max(1, squares * HerdKinds.Of(type).Wild!.Share / 1_000))
             {
                 continue;
             }

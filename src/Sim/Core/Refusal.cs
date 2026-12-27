@@ -116,4 +116,7 @@ public enum Refusal : byte
 
     /// <summary>Nobody catches a large animal with empty hands. See <c>Sim.Hunting</c>.</summary>
     NeedsSpear,
+
+    /// <summary>Hunters leave the young and the last pair. See <c>Sim.Hunting</c>.</summary>
+    Spared,
 }

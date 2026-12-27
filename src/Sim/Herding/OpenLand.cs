@@ -12,6 +12,9 @@ internal sealed class OpenLand
     /// <summary>The animals stand around the middle of their herd, so it keeps away from the edge of the map.</summary>
     private const int Edge = 12_000;
 
+    /// <summary>Nobody walks through a house and its yard, so far from the middle.</summary>
+    private const int Yard = 9_000;
+
     private readonly List<Position> _houses = [];
     private World _world = null!;
     private Land _land = null!;
@@ -64,7 +67,8 @@ internal sealed class OpenLand
         }
         foreach (var house in _houses)
         {
-            if (IsNearLine(house, from, to))
+            // Who built beside the herd did not catch it: it may always go farther from the house.
+            if (IsNearLine(house, from, to) && !(Reach.Near(house, from, Yard) && Herds.Apart(house, to) > Herds.Apart(house, from) && !Reach.Near(house, to, Yard)))
             {
                 return false;
             }
@@ -106,10 +110,8 @@ internal sealed class OpenLand
         return true;
     }
 
-    // A house and its yard are about 7 m around their middle.
     private static bool IsNearLine(Position house, Position from, Position to)
     {
-        const int yard = 9_000;
         var length = Herds.Apart(from, to);
         if (length == 0)
         {
@@ -117,6 +119,6 @@ internal sealed class OpenLand
         }
         var along = Math.Clamp((((long)house.X - from.X) * (to.X - from.X)) + (((long)house.Z - from.Z) * (to.Z - from.Z)), 0, length) * 1_000 / length;
 var (x, z) = (house.X - from.X - ((to.X - from.X) * along / 1_000), house.Z - from.Z - ((to.Z - from.Z) * along / 1_000));
-        return (x * x) + (z * z) <= (long)yard * yard;
+        return (x * x) + (z * z) <= (long)Yard * Yard;
     }
 }

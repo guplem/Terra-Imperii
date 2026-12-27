@@ -21,7 +21,9 @@ namespace Terra.Sim.Herding;
 /// <param name="Until">The tick when they are at <paramref name="To"/>.</param>
 /// <param name="Flees">They run on this walk.</param>
 /// <param name="Day">The last day that they lived. A new one can bring young.</param>
-public sealed record WildHerd(HerdType Type, int Animals, int Young, Position Home, Position From, Position To, long Since, long Until, bool Flees, int Day)
+/// <param name="Settled">The tick when they chose this home. Who looked at the place before knows nothing of them.</param>
+/// <param name="Side">The degrees of the first animal around the middle. It never changes, so nobody turns with a new home.</param>
+public sealed record WildHerd(HerdType Type, int Animals, int Young, Position Home, Position From, Position To, long Since, long Until, bool Flees, int Day, long Settled, int Side)
 {
     public HerdKind Kind => HerdKinds.Of(Type);
 
@@ -83,7 +85,7 @@ public static class Herds
     {
         var middle = At(herd, now);
         var meal = (int)((now + (animal * 71)) / Meal % 1_000);
-        var degrees = ((animal * Turn) + (meal * 53 % 29) + (herd.Home.X / 100 % 360)) % 360;
+        var degrees = ((animal * Turn) + (meal * 53 % 29) + herd.Side) % 360;
         var far = WholeMath.Root(((animal * 10) + 5) * 1_000_000L / 10) * herd.Kind.Apart / 1_000 * (90 + (meal * 37 % 21)) / 100;
         return new(middle.X + (int)(far * Compass.Sin(degrees) / Compass.One), middle.Z + (int)(far * Compass.Cos(degrees) / Compass.One));
     }
@@ -106,10 +108,10 @@ public static class Herds
     }
 
     /// <summary>
-    /// The city sees the herd, or its people saw the place where it lives. Hunters find the way from the tracks there.
+    /// The city sees the herd, or its people saw the place where it lives since it came there. Hunters find the way from the tracks.
     /// </summary>
     public static bool Knows(World world, int city, WildHerd herd) =>
-        Sights.Of(world, city, At(herd, world.Now)) == View.Seen || Sights.LastLook(world, city, herd.Home) is not null;
+        Sights.Of(world, city, At(herd, world.Now)) == View.Seen || Sights.LastLook(world, city, herd.Home) >= herd.Settled;
 
     internal static long Apart(Position a, Position b)
     {

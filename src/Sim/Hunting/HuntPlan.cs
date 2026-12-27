@@ -57,13 +57,13 @@ internal sealed class HuntPlan(Ways ways)
         return found;
     }
 
-    /// <summary>The meat that the stores of a city still take. What lies outside and what hunters bring now counts as here.</summary>
+    /// <summary>The meat that the stores and the camps of a city still take. What lies outside and what hunters bring now counts as here.</summary>
     public static int Room(World world, int city)
     {
         var room = 0;
-        foreach (var (store, _) in Ownership.All<Building>(world, city))
+        foreach (var (store, building) in Ownership.All<Building>(world, city))
         {
-            room += Storage.IsStore(world, store) ? Math.Max(0, Storage.Room(world, store, Good.Meat)) : 0;
+            room += (Storage.IsStore(world, store) || building.Role == Role.Hunt) && Storage.IsReady(world, store) ? Math.Max(0, Storage.Room(world, store, Good.Meat)) : 0;
         }
         foreach (var (_, pile) in Ownership.All<Pile>(world, city))
         {

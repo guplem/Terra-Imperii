@@ -13,7 +13,7 @@ public sealed class WildGroupTests
 
     private static readonly Position Home = new(60_000, 60_000);
 
-    private static WildHerd Herd(Position to, long until, bool flees) => new(HerdType.Deer, 0b111111, 0b110000, Home, Home, to, 100, until, flees, 0);
+    private static WildHerd Herd(Position to, long until, bool flees) => new(HerdType.Deer, 0b111111, 0b110000, Home, Home, to, 100, until, flees, 0, 0, 0);
 
     private static Vector2 Metres(Position at) => new(at.X / 1000f, at.Z / 1000f);
 

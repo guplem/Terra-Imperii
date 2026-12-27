@@ -109,7 +109,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 HuntRules.Throw(world, person, act);
                 break;
             case Deed.Take:
-                var spear = world.TryGet<FlyingSpear>(target, out var thrown) ? thrown : null;
+                var shot = (world.TryGet<FlyingSpear>(target, out var thrown) ? thrown : null, world.TryGet<Prey>(target, out var fallen) ? fallen : null);
                 var taken = ActionRules.Units(world, person, act);
                 Money.Sales.Take(world, person, target, act.Good, taken);
                 GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
@@ -133,7 +133,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     world.Set(person, world.Get<Hands>(person) with { ToolHome = target.Id });
                 }
-                HuntRules.Took(world, person, spear, target);
+                HuntRules.Took(world, person, act.Good, shot, target);
                 break;
             case Deed.TakePoles:
                 world.Set(target, world.Get<Carrier>(target) with { Leader = person.Id });

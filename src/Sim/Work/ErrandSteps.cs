@@ -55,7 +55,7 @@ internal static class ErrandSteps
         }
         if (errand.Kind == ErrandKind.Hunt)
         {
-            return HuntSteps.Collect(world, ways, person, hands) ?? Tool(world, ways, person, errand, hands) ?? HuntSteps.Next(world, ways, person, errand, hands);
+            return HuntSteps.Collect(world, ways, person) ?? Tool(world, ways, person, errand, hands) ?? HuntSteps.Next(world, ways, person, errand, hands);
         }
         var target = new Entity(errand.To);
         if (!world.Has<Position>(target))

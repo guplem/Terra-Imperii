@@ -45,6 +45,13 @@ public sealed class WildHerdSystem : ISystem
         {
             return;
         }
+        foreach (var (stone, thrown) in world.All<FlyingStone>())
+        {
+            if (world.Now >= thrown.Lands + FlyingStone.Stays)
+            {
+                world.Destroy(stone);
+            }
+        }
         var herds = world.All<WildHerd>();
         if (herds.Count == 0)
         {
@@ -99,15 +106,15 @@ public sealed class WildHerdSystem : ISystem
         {
             var (middle, range) = isDisturbed ? (at, Stage) : isAway ? (Toward(at, herd.Home), herd.Life.Range / 2) : (herd.Home, herd.Life.Range);
             var to = new Position(middle.X + world.Random.Next((2 * range) + 1) - range, middle.Z + world.Random.Next((2 * range) + 1) - range);
-            if ((isAway || (land.IsQuiet(to, Quiet * 2 / 3) && land.HasRoom(to, herd.Kind.Apart))) && land.HasWay(at, to))
+            if (land.HasWay(at, to) && (isAway || (land.IsQuiet(to, Quiet * 2 / 3) && land.HasRoom(to, herd.Kind.Apart))))
             {
                 var isHome = isDisturbed && land.IsQuiet(to, Quiet);
-                WildHerds.Go(world, entity, isHome ? herd with { Home = to } : herd, at, to, world.Now, herd.Kind.Pace);
+                WildHerds.Go(world, entity, isHome ? herd with { Home = to, Settled = world.Now } : herd, at, to, world.Now, herd.Kind.Pace);
                 return;
             }
         }
         // Nothing fits, so it waits as after a walk. A river on the way to a far home is a good reason to live here.
-        world.Set(entity, herd with { Home = isAway ? at : herd.Home, From = at, To = at, Since = world.Now, Until = world.Now, Flees = false });
+        world.Set(entity, herd with { Home = isAway ? at : herd.Home, Settled = isAway ? world.Now : herd.Settled, From = at, To = at, Since = world.Now, Until = world.Now, Flees = false });
     }
 
     private static Position Toward(Position from, Position to)

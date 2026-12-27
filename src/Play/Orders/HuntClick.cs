@@ -44,8 +44,12 @@ internal static class HuntClick
         }
         List<Order> orders = [];
         var spears = Spears(world);
-        foreach (var person in people.Take(Herds.Spare(herd)))
+        foreach (var person in people)
         {
+            if (orders.Count == Herds.Spare(herd))
+            {
+                break;
+            }
             if (HuntRules.HasSpear(world.Get<Hands>(new(person))))
             {
                 orders.Add(new Send(person, new(ErrandKind.Hunt, target.Id)));

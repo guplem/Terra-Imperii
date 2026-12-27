@@ -18,7 +18,7 @@ public sealed partial class Handwork
 
     private void Hunt(Vector2 front)
     {
-        if (_led != null || !Body.IsAdult(world.Get<Citizen>(_me), world.Now) || (Hands.HasTool && !HuntRules.HasSpear(Hands)))
+        if (_led != null || !Body.IsAdult(world.Get<Citizen>(_me), world.Now))
         {
             return;
         }
@@ -30,7 +30,8 @@ public sealed partial class Handwork
         var (best, found) = (Aimed, default((Entity Entity, WildHerd Herd, int Animal, float Far)?));
         foreach (var (entity, herd) in world.All<WildHerd>())
         {
-            foreach (var animal in Herds.Numbers(herd))
+            // A person spares the young, and looks at a last pair only to hear the reason.
+            foreach (var animal in Herds.Numbers(herd).Where(number => !Herds.IsYoung(herd, number)))
             {
                 var spot = Herds.Spot(herd, animal, world.Now);
                 var way = new Vector2(spot.X - _at.X, spot.Z - _at.Z) / 1000;
@@ -45,13 +46,23 @@ public sealed partial class Handwork
         {
             return;
         }
+        if (Hands.HasTool && !HuntRules.HasSpear(Hands))
+        {
+            _why = texts["hand.herd-tool"];
+            return;
+        }
+        if (Herds.Spare(group) == 0)
+        {
+            _why = texts["refusal.Spared"];
+            return;
+        }
         if (!HuntRules.HasSpear(Hands) && _tip.Length == 0)
         {
             _tip = WhereIs(ToolUse.Spear);
             _lacks = ToolUse.Spear;
         }
         var missing = (int)MathF.Ceiling(apart - (group.Life.Cast / 1000f));
-        var name = texts[$"hand.Throw.{group.Type}"];
+        var name = texts[HuntRules.HasSpear(Hands) || !group.Life.IsSmall ? $"hand.Throw.{group.Type}" : $"hand.Throw.{group.Type}.stone"];
         Offer(
             Act.Throw(target, number), texts["hand.aim", name, HuntWords.Chance(world, texts, _me.Id, Hands.Tool)],
             group.IsRunning(world.Now) ? texts["hand.herd-runs"] : missing > 0 && (HuntRules.HasSpear(Hands) || group.Life.IsSmall) ? texts["hand.herd-closer", missing] : null);
@@ -68,6 +79,13 @@ public sealed partial class Handwork
                 var isThere = world.All<Prey>().Any(item => item.Component.By == _me.Id);
                 return world.Now < spear.Lands ? texts["hand.spear-flies"]
                     : texts[!spear.IsHit ? "hand.spear-missed" : isThere ? "hand.spear-hit" : "hand.spear-lies", far];
+            }
+        }
+        foreach (var (_, stone) in world.All<FlyingStone>())
+        {
+            if (stone.By == _me.Id && world.Now >= stone.Lands)
+            {
+                return texts[stone.IsHit ? "hand.stone-hit" : "hand.stone-missed"];
             }
         }
         return null;

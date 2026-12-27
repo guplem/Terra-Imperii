@@ -38,7 +38,7 @@ public class HuntTests
             var town = new SmallTown(96);
             for (var i = 0; i < 200; i++)
             {
-                var herd = WildHerds.Add(town.World, HerdType.Rabbits, SmallTown.At(48, 48), 2, 0);
+                var herd = WildHerds.Add(town.World, HerdType.Rabbits, SmallTown.At(48, 48), 3, 0);
                 var at = Herds.Spot(town.World.Get<WildHerd>(herd), 0, town.World.Now);
                 var person = town.Puppet(10, 10);
                 town.World.Set(person, new Position(at.X - 7_000, at.Z));
@@ -106,7 +106,7 @@ public class HuntTests
             _town.Person(30 + i, 30);
         }
         _town.Until(() => _town.Stored(camp, Good.Meat) + _town.Stored(store, Good.Meat) >= 10, 4_000);
-        _town.Run(8_000);
+        _town.Run(16_000);
         var left = World.Get<WildHerd>(herd);
         Assert.Equal((2, 2), (Herds.Grown(left), Herds.Young(left)));
         Assert.Equal(20, _town.Total(Good.Meat));

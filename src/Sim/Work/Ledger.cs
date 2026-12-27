@@ -43,6 +43,15 @@ internal sealed class Ledger
                 _toolsOut[(hands.ToolHome, hands.Tool)] = _toolsOut.GetValueOrDefault((hands.ToolHome, hands.Tool)) + 1;
             }
         }
+        foreach (var (pile, spear) in world.All<FlyingSpear>())
+        {
+            // Its hunter fetches it from the grass, so the camp lacks no spear.
+            if (spear.Home != 0 && Shots.IsKept(world, pile))
+            {
+                var tool = (spear.Home, world.Get<Pile>(pile).Good);
+                _toolsOut[tool] = _toolsOut.GetValueOrDefault(tool) + 1;
+            }
+        }
     }
 
     public void Add(Errand errand, Hands hands, Amounts? basket = null)

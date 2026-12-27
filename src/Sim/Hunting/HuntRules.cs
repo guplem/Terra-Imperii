@@ -52,13 +52,15 @@ public static class HuntRules
         return !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Refusal.TooYoung
             : hands.Load is not (Good.None or Good.Meat) || (hands.Tool != Good.None && !HasSpear(hands)) ? Refusal.HandsFull
             : !HasSpear(hands) && !herd.Life.IsSmall ? Refusal.NeedsSpear
+            : Herds.Spare(herd) == 0 ? Refusal.Spared
             : Aim(world, herd, act, from) < 0 ? Refusal.TooFar
+            : Herds.IsYoung(herd, Aim(world, herd, act, from)) ? Refusal.Spared
             : herd.IsRunning(world.Now) ? Refusal.NotReady : Refusal.None;
     }
 
     /// <summary>Somebody can send this person to a herd: some animals are free to take, and a spear is there when they need one.</summary>
     internal static bool CanSend(World world, Entity person, Errand errand) =>
-        world.TryGet<WildHerd>(new(errand.To), out var herd) && Herds.Spare(herd) > 0 && Body.IsAdult(world.Get<Citizen>(person), world.Now)
+        world.TryGet<WildHerd>(new(errand.To), out var herd) && Herds.Spare(herd) > 0 && HuntSteps.HasRoom(world, person, world.Get<Hands>(person) with { Tool = errand.From == 0 ? world.Get<Hands>(person).Tool : errand.Good }, herd) && Body.IsAdult(world.Get<Citizen>(person), world.Now)
         && (errand.From == 0 ? herd.Life.IsSmall || HasSpear(world.Get<Hands>(person))
             : ToolRules.UseOf(errand.Good) == ToolUse.Spear && world.Has<Stock>(new(errand.From)) && Storage.Held(world, new(errand.From), errand.Good) > 0
                 && Ownership.Of(world, new(errand.From)) == Ownership.Of(world, person));
@@ -66,7 +68,7 @@ public static class HuntRules
     /// <summary>The animal that this throw is for, or -1 when it is too far away.</summary>
     public static int Aim(World world, WildHerd herd, Act act, Position from)
     {
-        var animal = act.Amount > 0 ? act.Amount - 1 : Herds.Nearest(herd, act.Place ?? from, world.Now);
+        var animal = act.Amount > 0 ? act.Amount - 1 : Herds.Nearest(herd, act.Place ?? from, world.Now, onlyGrown: true);
         return animal >= 0 && animal < herd.Kind.Most && Herds.Has(herd, animal) && Reach.Near(Herds.Spot(herd, animal, world.Now), from, herd.Life.Cast) ? animal : -1;
     }
 
@@ -99,6 +101,12 @@ public static class HuntRules
             world.Set(spear, new FlyingSpear(from, person.Id, hands.ToolHome, world.Now, lands, isHit));
             world.Set(person, hands.With(hands.Tool, -1));
         }
+        else
+        {
+            var stone = world.Create();
+            world.Set(stone, isHit ? spot : new Position(spot.X + 500, spot.Z + 300));
+            world.Set(stone, new FlyingStone(from, person.Id, world.Now, lands, isHit));
+        }
         world.Set(person, skills.After(Skill.Hunting, Practice));
         if (world.Has<WildHerd>(target))
         {
@@ -109,14 +117,23 @@ public static class HuntRules
     /// <summary>Somebody took the goods of a pile. A spear goes back to its rack, and it can break after many throws.</summary>
     /// <param name="world">The world.</param>
     /// <param name="person">Who took it.</param>
-    /// <param name="spear">What it was, or null for any other pile.</param>
+    /// <param name="good">What they took.</param>
+    /// <param name="shot">What it was. Both are null for any other place.</param>
     /// <param name="pile">The pile, which can be gone.</param>
-    internal static void Took(World world, Entity person, FlyingSpear? spear, Entity pile)
+    internal static void Took(World world, Entity person, Good good, (FlyingSpear? Spear, Prey? Prey) shot, Entity pile)
     {
+        var hands = world.Get<Hands>(person);
+        if (shot.Prey is { } prey)
+        {
+            world.Set(person, new Carries(prey.Type));
+        }
+        else if (good == Good.Meat)
+        {
+            world.Remove<Carries>(person);
+        }
         world.Remove<Prey>(pile);
         world.Remove<FlyingSpear>(pile);
-        var hands = world.Get<Hands>(person);
-        if (spear is null || !HasSpear(hands))
+        if (shot.Spear is not { } spear || !HasSpear(hands))
         {
             return;
         }
