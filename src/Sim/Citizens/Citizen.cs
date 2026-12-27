@@ -22,28 +22,28 @@ public static class Body
     public const int AdultAge = 14;
 
     /// <summary>
-    /// A child grows this many times faster than the calendar. Else a player waits nine hours for each new adult.
+    /// A child grows this many times faster than an adult. Else a player waits nine hours for each new adult.
     /// </summary>
     private const int ChildPace = 3;
 
     /// <summary>The ticks from the birth to the first day as an adult: about three hours at normal speed.</summary>
-    public const int Adulthood = AdultAge * Calendar.TicksPerYear / ChildPace;
+    public const int Adulthood = AdultAge * Calendar.TicksPerAge / ChildPace;
 
-    /// <summary>The age in years of the body. After childhood, it follows the calendar.</summary>
+    /// <summary>The age in years of the body. They are not the years of the calendar: see <see cref="Calendar.TicksPerAge"/>.</summary>
     public static int Age(Citizen citizen, long now)
     {
         var lived = now - citizen.Born;
         return lived < Adulthood
-            ? (int)(lived * ChildPace / Calendar.TicksPerYear)
-            : AdultAge + (int)((lived - Adulthood) / Calendar.TicksPerYear);
+            ? (int)(lived * ChildPace / Calendar.TicksPerAge)
+            : AdultAge + (int)((lived - Adulthood) / Calendar.TicksPerAge);
     }
 
     /// <summary>The tick of the birth of a person who has a birthday now.</summary>
     public static long BornFor(int age, long now) =>
-        now - (Math.Min(age, AdultAge) * (long)Calendar.TicksPerYear / ChildPace) - (Math.Max(0, age - AdultAge) * (long)Calendar.TicksPerYear);
+        now - (Math.Min(age, AdultAge) * (long)Calendar.TicksPerAge / ChildPace) - (Math.Max(0, age - AdultAge) * (long)Calendar.TicksPerAge);
 
     /// <summary>The ticks of one year of the body at this age.</summary>
-    public static int YearAt(int age) => age < AdultAge ? Calendar.TicksPerYear / ChildPace : Calendar.TicksPerYear;
+    public static int YearAt(int age) => age < AdultAge ? Calendar.TicksPerAge / ChildPace : Calendar.TicksPerAge;
 
     public static bool IsAdult(Citizen citizen, long now) => Age(citizen, now) >= AdultAge;
 

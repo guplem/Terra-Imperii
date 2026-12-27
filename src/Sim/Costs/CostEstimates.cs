@@ -23,7 +23,7 @@ namespace Terra.Sim.Costs;
 public static class CostEstimates
 {
     /// <summary>An average adult works this long in a day: the rest is sleep, food and the walks for them.</summary>
-    public const int WorkDay = 3_550;
+    public const int WorkDay = Calendar.TicksPerDay * 71 / 120;
 
     /// <summary>To come for one load, to take it and to put it down.</summary>
     private const int Handling = 160;

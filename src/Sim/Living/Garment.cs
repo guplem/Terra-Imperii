@@ -14,8 +14,8 @@ public sealed record Garment(long Until)
 {
     public const int Lasts = 2 * Calendar.TicksPerYear;
 
-    /// <summary>A person in warm clothes works for this time after the winter sunset, in ticks.</summary>
-    internal const int LongerDay = 600;
+    /// <summary>A person in warm clothes works for this time after the winter sunset.</summary>
+    internal const int LongerDay = Calendar.TicksPerDay / 10;
 
     /// <summary>The people of the city who will have no warm clothes at the end of this year. The mother keeps a baby warm.</summary>
     public static int Missing(World world, int city)

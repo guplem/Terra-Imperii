@@ -36,10 +36,10 @@ public sealed class BuildingCardTests
     {
         Fill();
         Assert.Equal(
-            ["Needs: 2 wood | 4 stone", "To build: 4 h in total | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
+            ["Needs: 2 wood | 4 stone", "To build: 2 h in total | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
             Rows(English, BuildingType.DugWell));
         Assert.Equal(
-            ["Necesita: 2 madera | 4 piedra", "Obra: 4 h en total | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
+            ["Necesita: 2 madera | 4 piedra", "Obra: 2 h en total | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
             Rows(Spanish, BuildingType.DugWell));
     }
 
@@ -110,7 +110,7 @@ public sealed class BuildingCardTests
         Assert.DoesNotContain(Rows(English, BuildingType.Market), row => row.StartsWith("Work", StringComparison.Ordinal));
         World.Set(World.Create(), new Chest(Ownership.FirstCity, 50_000, 0));
         Assert.Contains("Work: 1 job", Rows(English, BuildingType.Market));
-        Assert.Matches(@"^To build: 4 h in total \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
+        Assert.Matches(@"^To build: 2 h in total \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
     }
 
     [Fact]

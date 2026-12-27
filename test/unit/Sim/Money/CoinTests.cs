@@ -86,6 +86,8 @@ public sealed class CoinTests
         var town = new CoinTown();
         town.UntilSale();
         town.Town.Until(() => { town.Bake(); CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return CoinRules.Of(town.World)!.Percent < 100; }, Calendar.TicksPerDay);
+        town.Town.Until(() => { town.Bake(); return town.Chest.Coins > 0; }, Calendar.TicksPerDay);
+
         // The site comes only now. Else the hut can be ready before the chest has a coin for it.
         var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); return !town.World.Has<Site>(site); }, 4 * Calendar.TicksPerDay);
@@ -219,6 +221,8 @@ public sealed class CoinTests
             town.World.Set(town.Market, new Stock(held.With(Good.Bread, -held[Good.Bread])));
             town.Town.Run(Calendar.TicksPerDay / 8);
         }
-        Assert.Equal(12, town.World.All<Needs>().Count(item => item.Component.Food > 0 && item.Component.Health > 900));
+        var people = town.World.All<Needs>();
+        Assert.True(people.Count >= 12);
+        Assert.All(people, item => Assert.True(item.Component is { Food: > 0, Health: > 900 }));
     }
 }

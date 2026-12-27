@@ -135,7 +135,7 @@ public sealed class NeedTests
         var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 9));
         var me = town.Settler(30, 34, needs: Needs.Fresh with { Food = 160 });
         town.World.Set(me, new Controlled());
-        town.Run(500);
+        town.Run(10 * NeedSystem.Interval);
         Assert.InRange(town.NeedsOf(me).Food, 100, 120);
         Assert.False(town.World.Has<Errand>(me));
         Assert.Equal(Refusal.HandsEmpty, ActionRules.Check(town.World, me, new Act(Deed.Eat, 0, Good.Bread, 3)));

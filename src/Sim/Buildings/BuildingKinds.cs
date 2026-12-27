@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 
@@ -329,7 +330,7 @@ public static class BuildingKinds
             Skill = Skill.Pottery,
             Recipes = [new(Deed.Shape, Amounts.Of((Good.Clay, 1)), Good.Pot, 1, 30_000)],
             OutputLimit = 6,
-            LogTicks = 1_500,
+            LogTicks = Calendar.TicksPerDay / 4,
         },
         // Oven: a dome of clay below a roof of straw, with a table for the dough
         new(4, 4, Amounts.Of((Good.Wood, 4), (Good.Clay, 8)), 50_000, 2_500)
@@ -340,7 +341,7 @@ public static class BuildingKinds
             Skill = Skill.Baking,
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
             OutputLimit = 24,
-            LogTicks = 1_500,
+            LogTicks = Calendar.TicksPerDay / 4,
         },
         // HuntersCamp: a low roof of branches against a pole, open to the front
         new(4, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 20_000, 2_500)

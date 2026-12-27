@@ -183,8 +183,8 @@ public sealed class KeeperTests
         var (town, _) = Hamlet(1, 1, (Good.Bread, 60));
         town.WaitUntil(2 * Day);
         town.World.Set(Home(town), new Stock(Amounts.Empty));
-        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), 2_000);
-        town.Until(() => town.Stored(Home(town), Good.Bread) > 0, 1_000);
+        town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held[Good.Bread] > 0), Day / 2);
+        town.Until(() => town.Stored(Home(town), Good.Bread) > 0, Day / 6);
     }
 
     [Fact]

@@ -38,7 +38,7 @@ public sealed class PriorityTests
             town.World.Set(person, new Hands(Good.Stone, 1, Good.None));
             town.World.Set(person, new Errand(ErrandKind.Haul, store.Id, 0, Good.Stone, 1));
         }
-        town.Run(60);
+        town.Run(NeedSystem.Interval + 10);
         Assert.Equal(ErrandKind.Haul, town.World.Get<Errand>(hungry).Kind);
         // The walk to the store takes minutes. The thirst stops it on the way.
         Assert.Equal(ErrandKind.Drink, town.World.Get<Errand>(thirsty).Kind);
@@ -53,7 +53,7 @@ public sealed class PriorityTests
         town.Building(BuildingType.Well, 20, 60);
         var person = town.Settler(20, 64, needs: Fine with { Water = 155 });
         town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(110, 64))));
-        town.Run(60);
+        town.Run(NeedSystem.Interval + 10);
         Assert.Equal(ErrandKind.Drink, town.World.Get<Errand>(person).Kind);
         Assert.False(town.World.Has<Stay>(person));
     }
@@ -86,7 +86,7 @@ public sealed class PriorityTests
         town.World.Set(worker, new Errand(ErrandKind.Haul, home.Id, 0, Good.Stone, 1));
         Assert.Equal(Refusal.None, ActionRules.Start(town.World, worker, Act.WalkTo(SmallTown.At(110, 70))));
         town.Order(new Perform(sent.Id, Act.WalkTo(SmallTown.At(110, 72))));
-        town.Run(400);
+        town.Run(60 + (Day / 15));
         Assert.Equal(ErrandKind.Sleep, town.World.Get<Errand>(worker).Kind);
 
         // The player sent the other one, and knows why.
@@ -99,7 +99,7 @@ public sealed class PriorityTests
         var town = new SmallTown();
         var person = town.Settler(20, 20, needs: Fine with { Sleep = 60 });
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 60);
-        town.Until(() => !town.World.Has<Errand>(person), 3_000);
+        town.Until(() => !town.World.Has<Errand>(person), Day / 2);
         Assert.InRange(town.NeedsOf(person).Sleep, 500, 560);
         Assert.False(Clock.IsNight(town.World.Now));
     }
@@ -108,13 +108,13 @@ public sealed class PriorityTests
     public void Sleep_makes_less_thirst_and_a_small_child_gets_its_drink_from_the_family()
     {
         var town = new SmallTown();
-        var (awake, asleep, infant) = (town.Settler(20, 20, needs: Fine), town.Settler(22, 20, needs: Fine), town.Settler(24, 20, 2, Fine));
+        var (awake, asleep, infant) = (town.Settler(20, 20, needs: Fine), town.Settler(22, 20, needs: Fine with { Sleep = 500 }), town.Settler(24, 20, 2, Fine));
         foreach (var person in new[] { awake, asleep, infant })
         {
             town.World.Set(person, new Controlled());
         }
         ActionRules.Start(town.World, asleep, new Act(Deed.Sleep));
-        town.Run(200);
+        town.Run(4 * NeedSystem.Interval);
         Assert.Equal((968, 984, 1000), (town.NeedsOf(awake).Water, town.NeedsOf(asleep).Water, town.NeedsOf(infant).Water));
     }
 
@@ -123,7 +123,7 @@ public sealed class PriorityTests
     {
         var town = new SmallTown();
         var (child, adult, old) = (Hungry(10), Hungry(40), Hungry(70));
-        town.Run(500);
+        town.Run(10 * NeedSystem.Interval);
         Assert.Equal((900, 920, 900), (town.NeedsOf(child).Health, town.NeedsOf(adult).Health, town.NeedsOf(old).Health));
 
         Entity Hungry(int age) => town.Settler(20, 20, age, Fine with { Food = 0 });
@@ -165,13 +165,13 @@ public sealed class PriorityTests
     {
         var town = new SmallTown();
         var home = town.Building(BuildingType.Hut, 30, 30);
-        town.WaitUntil((3 * Day) + Clock.NightStart + 400);
+        town.WaitUntil((3 * Day) + Clock.NightStart + (Day / 15));
         var person = town.Settler(31, 31, needs: Fine with { Warmth = 160 });
         town.World.Set(person, new Resident(home.Id));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 200);
         town.Building(BuildingType.Store, 38, 30, 0, (Good.Wood, 9));
-        town.Until(() => Hearth.IsLit(town.World, home), 800);
-        town.Until(() => town.NeedsOf(person).Warmth > 300, 800);
+        town.Until(() => Hearth.IsLit(town.World, home), Day / 8);
+        town.Until(() => town.NeedsOf(person).Warmth > 300, Day / 8);
         Assert.Equal(8, town.Total(Good.Wood));
     }
 
@@ -181,7 +181,7 @@ public sealed class PriorityTests
         var town = new SmallTown();
         var home = town.Building(BuildingType.Hut, 30, 30);
         town.Building(BuildingType.Store, 44, 30, 0, (Good.Wood, 20));
-        town.WaitUntil((3 * Day) + Clock.NightStart + 400);
+        town.WaitUntil((3 * Day) + Clock.NightStart + (Day / 15));
         for (var i = 0; i < 4; i++)
         {
             town.Settler(30 + i, 34, needs: Fine with { Warmth = 160 });

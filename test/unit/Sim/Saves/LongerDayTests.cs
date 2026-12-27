@@ -1,4 +1,6 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
@@ -8,6 +10,7 @@ using Terra.Sim.Herding;
 using Terra.Sim.Homes;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
+using Terra.Sim.Moods;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -71,7 +74,7 @@ public sealed class LongerDayTests
         Assert.Equal(Now - 500, After(new Family(1, 2, 3, OldNow - 500)).LastBirth);
         Assert.Equal(long.MinValue, After(new Family(1, 2, 3)).LastBirth);
 
-        var grave = After(new Grave(new(5, Sex.Female, 0), before.Born, OldNow - OldDay, DeathCause.OldAge, 0, 0, Civilizations.Civilization.Rome, false, Grave.NoPlace));
+        var grave = After(new Grave(new(5, Sex.Female, 0), before.Born, OldNow - OldDay, DeathCause.OldAge, 0, 0, Civilization.Rome, false, Grave.NoPlace));
         Assert.Equal(Body.Age(before, OldNow - OldDay), grave.Age);
         Assert.Equal((Now - Calendar.TicksPerDay, Grave.NoPlace), (grave.Died, grave.Laid));
 
@@ -82,12 +85,12 @@ public sealed class LongerDayTests
     [Fact]
     public void Who_does_something_now_goes_on_with_it()
     {
-        var doing = After(new Actions.Doing(Actions.Act.Wait(100), OldNow - 40, OldNow + 60));
+        var doing = After(new Doing(Act.Wait(100), OldNow - 40, OldNow + 60));
         Assert.Equal((Now - 40, Now + 60), (doing.Since, doing.Until));
 
         // Zero means "until somebody ends it", and the numbers below zero mean "never".
-        Assert.Equal(0, After(new Actions.Doing(Actions.Act.Wait(100), OldNow, 0)).Until);
-        Assert.Equal(-1, After(new Moods.Mood(3, Moods.MoodReasons.None)).LowSince);
+        Assert.Equal(0, After(new Doing(Act.Wait(100), OldNow, 0)).Until);
+        Assert.Equal(-1, After(new Mood(3, MoodReasons.None)).LowSince);
     }
 
     // A new time in a record is in the calendar of its own version, so only the records of the old game count here.

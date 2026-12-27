@@ -16,13 +16,16 @@ namespace Terra.Sim.Diplomacy;
 /// <summary>Turns a journey into small actions, like the errands of the work.</summary>
 internal static class JourneySteps
 {
-    /// <summary>A messenger waits five minutes for an answer.</summary>
-    public const int Patience = 3_000;
+    /// <summary>A messenger waits half a day for an answer.</summary>
+    public const int Patience = Calendar.TicksPerDay / 2;
     private const int LongestStage = Calendar.TicksPerDay;
 
     /// <summary>A slow walk with a load, a detour and a drink, for each cell of the straight line.</summary>
     private const int TicksForEachCell = 25;
     private const int Rest = 50;
+
+    /// <summary>Who goes so far sleeps once on the way.</summary>
+    private const int Sleep = Calendar.TicksPerDay / 4;
 
     /// <summary>So near to a building of the other city, its people show the way.</summary>
     private const int Guided = 24_000;
@@ -75,7 +78,7 @@ internal static class JourneySteps
         var (home, host) = (Ownership.Middle(world, city), Outlook.Middle(world, city, journey.Host));
         long across = home.X - host.X;
         long down = home.Z - host.Z;
-        return Math.Max(LongestStage, WholeMath.Root((across * across) + (down * down)) / Land.CellSize * TicksForEachCell);
+        return Math.Max(LongestStage, (WholeMath.Root((across * across) + (down * down)) / Land.CellSize * TicksForEachCell) + Sleep);
     }
 
     // The land became free while the messenger stood there, or while the payment went home.

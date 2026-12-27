@@ -124,7 +124,7 @@ public sealed class MessengerTests
             copy.Set(copy.Create(), new Relation(city, 0, new([new(RelationPart.Trade, RelationCause.Exchanges, 600)]), LastMessage: 0));
             copy.Set(copy.Create(), new Grievance(
                 city, 0, GrievanceCause.Building, Zone.Center, mill.Id, SmallTown.At(78, 60), 20, Talks.Refused, -2 * Day, asked, true));
-            for (var i = 0; i < Day + 1_800; i++)
+            for (var i = 0; i < Day + DiplomacySystem.LastStart; i++)
             {
                 copy.Tick();
             }
@@ -169,6 +169,9 @@ public sealed class MessengerTests
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
+
+        // They have no wood, and a question about it in autumn would come before the warning.
+        Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
         town.Building(BuildingType.Quarry, 78, 60);
         var agreement = town.World.Create();
         town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 1), new(Good.Wood, 1), 1, true, 90 * Day, 0, 0));

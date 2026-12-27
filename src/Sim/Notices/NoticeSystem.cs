@@ -159,7 +159,7 @@ public sealed class NoticeSystem(Ways ways) : ISystem
 
     internal static bool IsFreezing(Needs needs) => needs is { Warmth: 0, Health: < Ill };
 
-    // From summer on, so the player has 20 minutes to cut wood.
+    // From summer on, so the player has two seasons to cut wood.
     private static void Fuel(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
         var season = Clock.SeasonOf(world.Now);

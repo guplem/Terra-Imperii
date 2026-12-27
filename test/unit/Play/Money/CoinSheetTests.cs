@@ -161,7 +161,7 @@ public sealed class CoinSheetTests
         }
 
         // It looks at a few in each look, and the others count as these.
-        sites.Look(town.World, _ => new CostEstimate(Amounts.Empty, 3_500, 0));
+        sites.Look(town.World, _ => new CostEstimate(Amounts.Empty, CoinRules.FullDay, 0));
         Assert.Contains("240", sites.Say(town.World, English), StringComparison.Ordinal);
         sites.Look(town.World, _ => null);
         sites.Look(town.World, _ => null);

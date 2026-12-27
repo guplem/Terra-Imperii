@@ -23,7 +23,7 @@ namespace Terra.Sim.Work;
 public readonly record struct WoodSupply(int Logs, int Close, int Soon, int Yearly)
 {
     /// <summary>A cut tree is back after about so many years, so such a wood gives as much as it loses.</summary>
-    public const int ComesBack = 5;
+    public const int ComesBack = 4;
 
     /// <summary>A good wood has so many years of it near the camp.</summary>
     public const int CloseYears = 3;

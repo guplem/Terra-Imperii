@@ -23,7 +23,7 @@ public static class CoinRules
     public const int DayPay = 40;
 
     /// <summary>The work of a full day.</summary>
-    public const int FullDay = 3_500;
+    public const int FullDay = Calendar.TicksPerDay * 7 / 12;
 
     /// <summary>All coins of a city, for each family.</summary>
     public const int ForFamily = 400;

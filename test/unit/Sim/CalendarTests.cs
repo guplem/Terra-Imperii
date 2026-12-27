@@ -5,6 +5,7 @@ using Terra.Sim.Forests;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
+using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -48,7 +49,7 @@ public sealed class CalendarTests
     [Fact]
     public void A_young_tree_needs_about_two_hours()
     {
-        var tree = new Sapling(Terrain.TreeKind.Broadleaf, 1000, 0, 0);
+        var tree = new Sapling(TreeKind.Broadleaf, 1000, 0, 0);
         Assert.True(tree.Grown(95 * Minute) < 1000);
         Assert.Equal(1000, tree.Grown(120 * Minute));
     }

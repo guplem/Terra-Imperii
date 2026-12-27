@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Transport;
@@ -24,7 +25,7 @@ internal static class Rome
             BuildingType.Mill,
 
             // Its thick walls keep the heat, so a log lasts twice as long as in an oven.
-            { BuildingType.Bakery, shared => shared with { LogTicks = 3_000 } },
+            { BuildingType.Bakery, shared => shared with { LogTicks = Calendar.TicksPerDay / 2 } },
             BuildingType.Well,
             BuildingType.Road,
             BuildingType.Canal,

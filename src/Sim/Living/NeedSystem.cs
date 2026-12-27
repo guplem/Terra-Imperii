@@ -9,11 +9,11 @@ using Terra.Sim.Work;
 
 namespace Terra.Sim.Living;
 
-/// <summary>The needs change with time. Each person has a turn every 5 seconds, so a tick stays cheap.</summary>
+/// <summary>The needs change with time. Each person has a turn every 7 seconds, so a tick stays cheap.</summary>
 public sealed class NeedSystem : ISystem
 {
     /// <summary>The ticks between two turns. A day has 120 turns.</summary>
-    public const int Interval = 50;
+    public const int Interval = Calendar.TicksPerDay / 120;
 
     /// <summary>The mother gives a small child its drink, so it does not walk to the well.</summary>
     public const int InfantAge = 5;

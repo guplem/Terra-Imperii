@@ -18,8 +18,8 @@ public sealed record Wet(long Until, bool IsWhole);
 public static class WetRules
 {
     /// <summary>After a swim, the clothes are dry in five hours of a warm day.</summary>
-    internal const int WholeDries = 1_200;
-    internal const int LegsDry = 400;
+    internal const int WholeDries = Calendar.TicksPerDay / 5;
+    internal const int LegsDry = WholeDries / 3;
 
     /// <summary>In winter, it takes this many times longer.</summary>
     internal const int WinterDries = 2;
