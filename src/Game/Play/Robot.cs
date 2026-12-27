@@ -139,7 +139,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Wheel((int)Number(words[1]));
                 break;
             case "key":
-                await GoOn(); // The page of a win takes each key, and it can open after the last step.
                 await Press(words[1], 2);
                 break;
             case "frames":
