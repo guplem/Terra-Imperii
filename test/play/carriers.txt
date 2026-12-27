@@ -3,8 +3,11 @@
 # options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
 wait 1
 view Store 45 20 50
+# The pause keeps the person below the mouse.
+pause on
 click free-hands
 right Store
+pause off
 until workers:Store:1 5
 key Escape
 view WoodCamp 16 20 40
