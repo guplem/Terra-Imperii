@@ -101,6 +101,9 @@ internal sealed partial class CityCard : VBoxContainer
     /// <summary>The player opened the arrow, and wants to see what it has.</summary>
     public event Action? Opened;
 
+    /// <summary>The arrow opened or closed, so the card has other lines.</summary>
+    public event Action? Folded;
+
     /// <summary>The player takes this neighbor away.</summary>
     public event Action? Removed;
 
@@ -112,6 +115,13 @@ internal sealed partial class CityCard : VBoxContainer
 
     /// <summary>The first part that the keyboard can reach, or null when there is nothing to choose.</summary>
     public Control? Holder => HasRoom ? _rows.FirstOrDefault()?.Holder : Remover;
+
+    /// <summary>The lines of this card for the keyboard, from above: the parts of each one, and the part that the arrows up and down go to.</summary>
+    public IEnumerable<(IReadOnlyList<Control> Parts, Control Holder)> Lines =>
+    [
+        .. _more is null || Remover is null ? [] : ((IReadOnlyList<Control>, Control)[])[HasRoom ? ([_more, Remover], _more) : ([Remover], Remover)],
+        .. _rows.Where(row => HasRoom && row.Holder is not null && (IsOpen || _inSight.IsAncestorOf(row))).Select(row => (row.Parts, row.Holder!)),
+    ];
 
     /// <summary>The arrow is open.</summary>
     public bool IsOpen
@@ -126,6 +136,7 @@ internal sealed partial class CityCard : VBoxContainer
                 _arrow.Sign = value ? Sign.Less : Sign.More;
             }
             Tell();
+            Folded?.Invoke();
         }
     }
 

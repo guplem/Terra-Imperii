@@ -44,17 +44,36 @@ public static class PersonWords
         }
         if (!Body.IsAdult(citizen, world.Now))
         {
-            return texts[$"job.child.{citizen.Sex}"];
+            return ForNow(world, texts, entity) is { Length: > 0 } work ? work : texts[$"job.{ChildKey(world, entity)}.{citizen.Sex}"];
         }
         if (world.Has<Duty>(entity))
         {
             return texts["job.soldier"];
         }
         var isKeeper = Sim.Homes.Keepers.HomeOf(world, entity) != null;
-        return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
-            ? isKeeper ? texts["job.and-keeper", texts[$"job.{workplace.Type}"]] : texts[$"job.{workplace.Type}"]
-            : texts[isKeeper ? "job.keeper" : "job.free"];
+        var (now, own) = (ForNow(world, texts, entity), Own(world, texts, entity));
+        var words = now.Length > 0 && own.Length > 0 ? texts["job.and-own", now, $"{char.ToLowerInvariant(own[0])}{own[1..]}"] : now + own;
+        return words.Length == 0 ? texts[isKeeper ? "job.keeper" : "job.free"] : isKeeper ? texts["job.and-keeper", words] : words;
     }
+
+    // To learn is a use of the school, and older children help to carry.
+    private static string ChildKey(World world, Entity child) =>
+        PlaceParts.At(world, child) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School ? "pupil"
+        : Sim.Money.WageSystem.Of(world, child) is not null ? "child-helper" : "child";
+
+    /// <summary>The own job with the care for the home, such as "Works in the mill. Keeps the home too". Nothing for a person with no fixed job.</summary>
+    public static string OwnAndHome(World world, Texts texts, Entity person) =>
+        Own(world, texts, person) is { Length: > 0 } own && Sim.Homes.Keepers.HomeOf(world, person) != null ? texts["job.and-keeper", own] : Own(world, texts, person);
+
+    /// <summary>The own job alone, or nothing for a person with no fixed job.</summary>
+    public static string Own(World world, Texts texts, Entity person) =>
+        world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";
+
+    /// <summary>The work of some hours, such as "Builder at the farm", or nothing. The own job waits for that time.</summary>
+    public static string ForNow(World world, Texts texts, Entity person) =>
+        PlaceParts.ForNow(world, person) is not (> 0 and var id) || world.Get<Building>(new(id)) is not { } place ? ""
+        : world.Has<Site>(new(id)) ? texts[$"job.builder.{world.Get<Citizen>(person).Sex}", texts.In(place.Builders)[$"at.{place.Type}"]]
+        : texts[world.Has<Demolition>(new(id)) ? "does.Demolish" : $"job.{place.Type}"];
 
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>

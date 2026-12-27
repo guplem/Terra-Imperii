@@ -14,7 +14,7 @@ namespace Terra.Play.Setup;
 /// What the player chooses on the page of a new game. Each choice has a good value from the start, so the player can
 /// begin at once.
 /// </summary>
-public sealed class GameSetup
+public sealed partial class GameSetup
 {
     /// <summary>The land that nobody knows yet, in the choice "place".</summary>
     public const string NewLand = "new";
@@ -33,6 +33,13 @@ public sealed class GameSetup
     private const string Surprise = "surprise";
     private const string SkillTopic = "skill";
     private const string TraitTopic = "trait";
+    private const string HomeTopic = "home";
+
+    /// <summary>Chance gives the neighbor a place, and the page does not show it. The game tells it to whoever looks.</summary>
+    public const string UnknownHome = "unknown";
+
+    /// <summary>Chance gives the neighbor a place, and the map shows it.</summary>
+    public const string KnownHome = "known";
 
     /// <summary>One neighbor gives the calm start that we know best.</summary>
     private const int UsualNeighbors = 1;
@@ -42,6 +49,12 @@ public sealed class GameSetup
     private const string Fog = "fog";
 
     private readonly Dictionary<string, string> _chosen;
+
+    // Which card stands on each place of the list. It gives the luck, so a neighbor that moves up keeps its place on the land.
+    private readonly List<int> _cards = [.. Enumerable.Range(0, GameChoices.MostNeighbors)];
+    private HomeMove? _move;
+    private int? _last;
+    private object? _land;
 
     /// <param name="offered">The civilizations that a player can choose.</param>
     /// <param name="last">The option of the last game for the name of a choice. A strange one gives the first option.</param>
@@ -87,6 +100,9 @@ public sealed class GameSetup
             new(SkillOf(place), SetupPart.Neighbor, [$"{RivalSkill.Easy}", $"{RivalSkill.Normal}", $"{RivalSkill.Hard}", $"{RivalSkill.VeryHard}"], SkillTopic, (game, option, _) =>
                 With(game, place, neighbor => neighbor with { Skill = Enum.Parse<RivalSkill>(option) }))
             { Topic = SkillTopic, Neighbor = place, Usual = $"{RivalSkill.Normal}" },
+            new(HomeOf(place), SetupPart.Neighbor, [UnknownHome, KnownHome, .. Enumerable.Range(1, GameChoices.MostNeighbors).Select(number => $"{number}")], "setup.home", (game, option, luck) =>
+                With(game, place, neighbor => neighbor with { Place = NumberOf(option) ?? 0, Luck = NeighborSeats.LuckOf(luck, _cards[place], option == UnknownHome), IsSecret = option == UnknownHome }))
+            { Topic = HomeTopic, Neighbor = place },
             new(TraitOf(place), SetupPart.BehindNeighbor, [Surprise, .. Enum.GetNames<Trait>().Where(trait => trait != $"{Trait.None}")], TraitTopic, (game, option, _) =>
                 With(game, place, neighbor => neighbor with { Trait = option == Surprise ? Trait.None : Enum.Parse<Trait>(option) }))
             { Topic = TraitTopic, Neighbor = place },
@@ -103,6 +119,9 @@ public sealed class GameSetup
 
     /// <summary>The choice of the character of a neighbor.</summary>
     public static string TraitOf(int place) => $"{NeighborAt(place)}-{TraitTopic}";
+
+    /// <summary>The choice of the place where a neighbor lives.</summary>
+    public static string HomeOf(int place) => $"{NeighborAt(place)}-{HomeTopic}";
 
     /// <summary>The number of the neighbors that the player wants. A small land can have room for fewer.</summary>
     public int NeighborCount => int.Parse(this[Neighbors], CultureInfo.InvariantCulture);
@@ -121,6 +140,9 @@ public sealed class GameSetup
                 this[here.Key] = this[next.Key];
             }
         }
+        _cards.Add(_cards[place]);
+        _cards.RemoveAt(place);
+        (_move, _last) = (null, _last == place ? null : _last - (_last > place ? 1 : 0));
         Forget(NeighborCount - 1);
         this[Neighbors] = $"{NeighborCount - 1}";
     }
@@ -156,16 +178,26 @@ public sealed class GameSetup
 
     /// <summary>
     /// What the next game should remember, by the key of each choice. The usual option is no memory, so when another option
-    /// becomes the usual one, a player who never chose gets it too. The one skill and character of older versions go away.
+    /// becomes the usual one, a player who never chose gets it too. The number of a place goes away too, because each land has
+    /// other places, and so do the one skill and character of older versions.
     /// </summary>
     public IEnumerable<(string Key, string Option)> Memory =>
-        [.. Choices.Select(choice => (choice.Key, this[choice.Key] is var option && option == choice.Usual ? "" : option)), (SkillTopic, ""), (TraitTopic, "")];
+        [.. Choices.Select(choice => (choice.Key, this[choice.Key] is var option && (option == choice.Usual || IsNumberOfHome(choice, option)) ? "" : option)), (SkillTopic, ""), (TraitTopic, "")];
 
     /// <summary>The option some places after the one of this moment. After the last one comes the first one.</summary>
     public void Turn(SetupChoice choice, int step)
     {
-        var at = choice.Options.ToList().IndexOf(this[choice.Key]) + step;
-        this[choice.Key] = choice.Options[((at % choice.Options.Count) + choice.Options.Count) % choice.Options.Count];
+        var options = OptionsOf(choice);
+        var at = options.ToList().IndexOf(Now(choice)) + step;
+        var option = options[((at % options.Count) + options.Count) % options.Count];
+        if (choice is { Topic: HomeTopic, Neighbor: { } neighbor })
+        {
+            Settle(neighbor, option);
+        }
+        else
+        {
+            this[choice.Key] = option;
+        }
     }
 
     /// <summary>The choices for the rules.</summary>
@@ -178,13 +210,13 @@ public sealed class GameSetup
     }
 
     /// <summary>The name of the option of this moment.</summary>
-    public string NameOf(SetupChoice choice, Texts texts) => NameOf(choice, this[choice.Key], texts);
+    public string NameOf(SetupChoice choice, Texts texts) => NameOf(choice, Now(choice), texts);
 
     public static string NameOf(SetupChoice choice, string option, Texts texts) =>
         ((string[])[Own(choice, option), $"{choice.Words}.{option}"]).FirstOrDefault(texts.Has) is { } key ? texts[key] : option;
 
     /// <summary>One sentence about the option of this moment.</summary>
-    public string HelpOf(SetupChoice choice, Texts texts) => HelpOf(choice, this[choice.Key], texts);
+    public string HelpOf(SetupChoice choice, Texts texts) => HelpOf(choice, Now(choice), texts);
 
     public static string HelpOf(SetupChoice choice, string option, Texts texts) =>
         texts[((string[])[$"{Own(choice, option)}.help", $"{choice.Words}.{option}.help"]).FirstOrDefault(texts.Has) ?? $"setup.{choice.Topic}.help"];

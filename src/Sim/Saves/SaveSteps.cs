@@ -261,6 +261,15 @@ internal static class SaveSteps
                 saved.Drop(Peoples);
             }
         },
+
+        // 39: each neighbor has a place. Before, it took the first free one, and the page showed it when all was in sight.
+        saved =>
+        {
+            const string Neighbor = "Terra.Sim.Terrain.NeighborChoice";
+            Add(saved, Neighbor, "Place", 0L);
+            Add(saved, Neighbor, "Luck", 0L);
+            Add(saved, Neighbor, "IsSecret", 0L);
+        },
     ];
 
     // Not each old save has the kind.

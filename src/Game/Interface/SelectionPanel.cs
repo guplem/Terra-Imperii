@@ -201,7 +201,7 @@ internal sealed partial class SelectionPanel : MarblePlate
         return new Tile(picture, press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), size)
         {
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
+                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), PlaceParts.ForNow(World, new(id)) == 0 && _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
                 {

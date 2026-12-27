@@ -16,6 +16,8 @@ click menu.setup.neighbor2-skill.Hard
 wheel -40
 wait 0.5
 click menu.setup.neighbor3-skill.VeryHard
+wheel 40
+wait 0.5
 click menu.neighbor2.remove
 expect option:neighbors=2
 expect option:neighbor-skill=Easy

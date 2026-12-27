@@ -78,7 +78,7 @@ for (const shell of shells) {
       "draws each beat, one after the other, also when one picture is slow",
       async () => {
         const from = await released({ milliseconds: 6000 });
-        const drawn = await drawnFrames(from, shell, 120, 6);
+        const drawn = await drawnFrames(from, shell, 120, 6, 25);
         const frieze = readFrieze(await Bun.file(join(root, "art", "installer", "frieze.txt")).text());
         const rgb = (letter: string): string =>
           `2;${[0, 2, 4].map((at) => parseInt((frieze.colors.get(letter) ?? "").slice(at, at + 2), 16)).join(";")}`;

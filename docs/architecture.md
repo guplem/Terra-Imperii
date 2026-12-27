@@ -54,7 +54,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 `Sim/Money` has all rules of the coins, in hundredths and in whole numbers. The switch `CoinRules.IsOn` is off until #357. A test, a scene (`--coins=yes`) and `bun run measure-rules --coins=1` (`2` also opens each store) call `CoinRules.Allow`, and only then does a city get a `Chest`. Without a chest, all of these rules do nothing.
 
 - **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
-- **`WageSystem` pays** at the end of a task, for the ticks since the last pay. `Stint` keeps the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
+- **`WageSystem` pays** at the end of a task, for the ticks since the last pay. `PlaceParts` in `Sim/Work` takes the words "work" and "use" of the panels from the same rule. A new `ErrandKind` or `Deed` needs its line in `PlacePartTests`. `Stint` keeps the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
 - **`Shops` says who sells,** and `Sales` moves the coins when goods change hands. The needs, the keeper and the task board ask `Terms` where a family may take a good. A home with no open store near takes it from each store, for nothing.
 - **`Budget` has the choices of the player,** as steps. The order `ChooseCoins` moves one `CoinLever`, and `Levers` has the numbers of the steps. `CoinMood` is the only place that says what the money adds to the mood. `CityFeast` is the feast from the chest, with the order `HoldFeast`.
 - **`CoinYear` is the look into the future.** The chest keeps its last days in `Past`, and each purse its last year at normal prices and normal pay. `CoinYear` plays this year again with another `Budget`. It changes nothing and uses no chance. New families, and what people then do in another way, are not in it.
@@ -286,6 +286,8 @@ To add a choice:
 
 A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetup.OfNeighbor`. `CityCard` shows it on the card of each neighbor, and `GameSetup.Remove` moves it up with the others.
 
+**Where a neighbor lives:** `NeighborSite` finds the places of a land in a fixed order, and `NeighborSeats` gives each neighbor one of them. The game and the page both ask it. The seats go first to the chosen numbers, then to the known neighbors and then to the secret ones, so a secret one never moves something that the player sees. `Play/Setup/MapMarks.cs` has all that the map shows of the cities. `MarkPlaces` finds the room for the mark of the player, and `NumberPlaces` for the numbers. Show a place in no other way, because a test proves there that a secret leaves no trace.
+
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the rivers and the hills. Read `art/maps/AGENTS.md`.
@@ -395,7 +397,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 
 People visit it when nothing needs them, and the visit makes them happier.
 
-1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it.
+1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it. The card and the row "Use" of the panel come from it.
 2. The reason of the mood: `Sim/Moods/Mood.cs`, one for near and one for far. Add them at the end.
 3. A new movement needs a `Deed` in `Sim/Actions/Act.cs`, a clip in `art/people/moves/` and a line in `Game/Play/Motions.cs` \*.
 4. The model needs the marker `Work1`, `Work2` and so on, one for each visitor. `IndoorsTests` proves that a body can walk to each one and that nobody stands in another one. A place where people also work needs own places for the workers.

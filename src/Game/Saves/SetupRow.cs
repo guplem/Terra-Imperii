@@ -57,7 +57,15 @@ internal sealed partial class SetupRow : HBoxContainer
                     Turn(step);
                 }
             };
-            ChoiceStrip.Explain(_option, () => new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts)));
+            ChoiceStrip.Explain(_option, () =>
+            {
+                // The words can say what a click on the map does, so they must count from the moment that the player sees them.
+                if (setup.Read(choice))
+                {
+                    Changed?.Invoke();
+                }
+                return new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts));
+            });
             var inside = Style.Quiet(new MarginContainer());
             inside.AddThemeConstantOverride("margin_left", 8);
             inside.AddThemeConstantOverride("margin_right", 8);
@@ -71,7 +79,7 @@ internal sealed partial class SetupRow : HBoxContainer
         AddChild(ChoiceStrip.Line(_whose, options, width));
     }
 
-    /// <summary>The player chose another option.</summary>
+    /// <summary>The player chose another option, or a click on the map does something else now.</summary>
     public event Action? Changed;
 
     public string Key => _choice.Key;
@@ -79,8 +87,11 @@ internal sealed partial class SetupRow : HBoxContainer
     /// <summary>The part that the keyboard can reach, or null when there is nothing to choose.</summary>
     public Control? Holder => _option ?? _steps.FirstOrDefault(step => step.IsActive) ?? _steps.FirstOrDefault();
 
+    /// <summary>All parts that the keyboard can reach.</summary>
+    public IReadOnlyList<Control> Parts => _option is { } option ? [option] : _steps;
+
     /// <summary>For a robot: `neighbors=3`.</summary>
-    public bool Shows(string option) => option == $"{_choice.Key}={_setup[_choice.Key]}";
+    public bool Shows(string option) => option == $"{_choice.Key}={_setup.Now(_choice)}";
 
     /// <summary>Shows the option of this moment.</summary>
     public void Refresh()

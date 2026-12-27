@@ -73,13 +73,9 @@ internal static class NeighborSite
         return names;
     }
 
-    /// <summary>At most so many places. A land with little room has fewer.</summary>
-    public static IReadOnlyList<Position> Find(World world, int count, LandScale scale = LandScale.Small)
+    /// <summary>All places of the land, and at most as many as a game can have neighbors. The number of a place is its place in this list.</summary>
+    public static IReadOnlyList<Position> Find(World world, LandScale scale = LandScale.Small)
     {
-        if (count == 0)
-        {
-            return [];
-        }
         var plans = scale == LandScale.Small ? Plans : WidePlans;
         var land = Placement.TheLand(world);
         var start = Cell.Of(land.Start);
@@ -96,15 +92,9 @@ internal static class NeighborSite
         {
             return [];
         }
-        if (count == 1)
-        {
-            // The most common game does not wait for the plan of the others.
-            return [first.Center];
-        }
         (Cell, int Soil, int)[] good = [.. places.Where(place => place.Soil >= LeastMeanSoil)];
 
-        // Always the plan for the most cities, and then the first ones of it. So a player who adds a city on the page of a
-        // new game sees the others stay.
+        // Always the plan for the most cities. So a player who adds a city on the page of a new game sees the others stay.
         List<Cell> most = [];
         foreach (var plan in plans)
         {
@@ -115,7 +105,7 @@ internal static class NeighborSite
             }
             most = cities.Count > most.Count ? cities : most;
         }
-        return [.. most.Skip(1).Take(count).Select(cell => cell.Center)];
+        return [.. most.Skip(1).Select(cell => cell.Center)];
     }
 
     /// <param name="Nearest">In cells of the straight line between two cities. No place is nearer.</param>
@@ -125,18 +115,18 @@ internal static class NeighborSite
 
     private static Cell? Best(IReadOnlyList<(Cell Cell, int Soil, int Price)> places, Func<Cell, bool> feeds, IReadOnlyList<Cell> cities, Plan plan)
     {
-        Cell? best = null;
-        var least = long.MaxValue;
-        foreach (var (cell, _, ground) in places)
+        // The best price first, because to count the soil takes longer than all else.
+        PriorityQueue<Cell, (long Price, int Order)> queue = new();
+        queue.EnqueueRange(places.Select((place, order) => (place, order, Apart: cities.Min(city => Apart(place.Cell, city)))).Where(item => item.Apart >= plan.Nearest)
+            .Select(item => (item.place.Cell, (item.place.Price + (Math.Abs(item.Apart - plan.Wished) * plan.Pull), item.order))));
+        while (queue.TryDequeue(out var cell, out _))
         {
-            var apart = cities.Min(city => Apart(cell, city));
-            var price = ground + (Math.Abs(apart - plan.Wished) * plan.Pull);
-            if (apart >= plan.Nearest && price < least && feeds(cell))
+            if (feeds(cell))
             {
-                (best, least) = (cell, price);
+                return cell;
             }
         }
-        return best;
+        return null;
     }
 
     private static long Apart(Cell a, Cell b) => WholeMath.Root(((long)(a.C - b.C) * (a.C - b.C)) + ((long)(a.R - b.R) * (a.R - b.R)));
