@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Terrain;
 using Xunit;
 
@@ -26,13 +27,14 @@ public sealed class StartCheckTests
     [Fact]
     public void Each_fault_says_in_plain_words_what_happened_and_where()
     {
-        Assert.Equal("Land 2: 1 person died of hunger.", Fault(Life(2, Calm with { DiedOfHunger = 1 })));
-        Assert.Equal("Land 2: 2 people died of thirst.", Fault(Life(2, Calm with { DiedOfThirst = 2 })));
-        Assert.Equal("Land 2: 4 people went away, because life was bad.", Fault(Life(2, Calm with { Left = 4 })));
-        Assert.Contains("3 people died of cold on all lands together", Fault(Life(2, Calm with { DiedOfCold = 3 })), StringComparison.Ordinal);
-        Assert.Contains("Land 2: the food fell to 0.4 days", Fault(Life(2) with { Food = new(40, 300, 500) }), StringComparison.Ordinal);
-        Assert.Contains("Land 2: the food grew to 30.0 days", Fault(Life(2) with { Food = new(210, 900, 3_000) }), StringComparison.Ordinal);
-        Assert.Contains("Land 2: the goods on the ground grew each year, from 20 to 90", Fault(Life(2) with { OnGround = [20, 35, 50, 70, 90] }), StringComparison.Ordinal);
+        Assert.Equal("1 person died of hunger. (land 2)", Fault(Life(2, Calm with { DiedOfHunger = 1 })));
+        Assert.Equal("2 people died of thirst. (land 2)", Fault(Life(2, Calm with { DiedOfThirst = 2 })));
+        Assert.Equal("4 people went away, because their life was bad. (land 2)", Fault(Life(2, Calm with { Left = 4 })));
+        Assert.StartsWith("3 people died of cold.", Fault(Life(2, Calm with { DiedOfCold = 3 })), StringComparison.Ordinal);
+        Assert.StartsWith("After the first year, the food fell to 0.4 days.", Fault(Life(2) with { Food = new(40, 300, 500) }), StringComparison.Ordinal);
+        Assert.StartsWith("The food grew to 30.0 days.", Fault(Life(2) with { Food = new(210, 900, 3_000) }), StringComparison.Ordinal);
+        Assert.StartsWith("The goods on the ground grew each year, up to 90.", Fault(Life(2) with { OnGround = [20, 35, 50, 70, 90] }), StringComparison.Ordinal);
+        Assert.Equal("3 people died of hunger. (land 1, 2)", Assert.Single(StartCheck.Faults([Life(1, Calm with { DiedOfHunger = 1 }), Life(2, Calm with { DiedOfHunger = 2 })])));
 
         static string Fault(StartLife bad) => Assert.Single(StartCheck.Faults([Life(1), bad]));
     }
@@ -59,7 +61,7 @@ public sealed class StartCheckTests
         var life = StartCheck.Live(world, 1, years: 1);
         Assert.Empty(StartCheck.Faults([life]));
         Assert.Equal(Calendar.TicksPerYear, world.Now);
-        Assert.Equal(life.First, Ownership.All<Living.Needs>(world, Ownership.FirstCity).Count);
+        Assert.True(life.Last >= life.First, $"{life.Last} people of {life.First}.");
         Assert.Empty(world.All<Site>());
     }
 }

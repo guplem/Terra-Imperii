@@ -1,6 +1,8 @@
 // `bun run measure-rules [people ...] [--ticks=5400] [--runs=1] [--fog] [--neighbors=5] [--their-people=70]`: the time and the new memory of each system in one tick,
 // and the size of a save after them.
 // Compare only runs on the same machine.
+// `bun run measure-rules --player=none` is the check of a change of food, wood, needs or work. It says pass or fail: see `StartCheck`.
+// `--lands=20 --first=1 --years=5 --town-years=3` are its usual numbers.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` the player wants less wood from the start, and with 2 more. With `--materials=2` the materials are scarce, and with 1 endless.
 // With `--coins=1` the city has coins (#353), with 2 the player also opens each store for families, and with -1 the same player builds the same markets without coins. Then a second table shows the chest and the purses in each year.
 // With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --pay=0 --tax=3 --work=3`. The words are in `Budget`.
@@ -24,6 +26,11 @@ var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 Player.Coins = Option("coins", 0);
 Player.Budget = new(Option("food", 1), Option("fuel", 1), Option("comfort", 1), Option("pay", 1), Option("tax", 0), (Terra.Sim.Money.WorkPart)Option("work", 0));
+if (args.Contains("--player=none"))
+{
+    Environment.ExitCode = StartReport.Print(Option("lands", 20), Option("first", 1), Option("years", 5), Option("town-years", 3)) ? 0 : 1;
+    return;
+}
 if (Option("seeds", 0) is var seeds and > 0)
 {
     Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
