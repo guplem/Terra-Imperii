@@ -2613,7 +2613,6 @@
   "tie.calm": "{0}: en calma",
   "tie.unknown": "{0}: aún no se conocen",
   "page.ties": "Con los demás",
-  "setup.neighbors": "Vecinos",
   "setup.neighbors.help": "El ordenador dirige cada una de estas ciudades. Entre ellas también comercian y discuten.",
   "setup.neighbors.add": "Añadir un vecino",
   "setup.neighbors.most": "Puede haber {0} vecinos como máximo",

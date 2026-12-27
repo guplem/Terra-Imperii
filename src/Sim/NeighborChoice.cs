@@ -32,7 +32,7 @@ public sealed class NeighborList(IEnumerable<NeighborChoice> items) : IReadOnlyL
 
     public override bool Equals(object? obj) => Equals(obj as NeighborList);
 
-    public override int GetHashCode() => _items.Aggregate(_items.Length, (sum, item) => (sum * 31) + item.GetHashCode());
+    public override int GetHashCode() => _items.Aggregate(_items.Length, (sum, item) => (sum * 31) + (int)item.People);
 
     public override string ToString() => string.Join(' ', _items.AsEnumerable());
 

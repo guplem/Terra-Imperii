@@ -2613,7 +2613,6 @@
   "tie.calm": "{0}: calm",
   "tie.unknown": "{0}: not met yet",
   "page.ties": "With the others",
-  "setup.neighbors": "Neighbors",
   "setup.neighbors.help": "The computer leads each of these cities. They also trade and argue with each other.",
   "setup.neighbors.add": "Add a neighbor",
   "setup.neighbors.most": "There can be {0} neighbors at most",
