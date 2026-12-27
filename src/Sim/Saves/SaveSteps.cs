@@ -215,6 +215,16 @@ internal static class SaveSteps
                 saved.Drop(name);
             }
         },
+
+        // 35: the chest got the choices of the player and a memory. The switch of the coins was off in each release, so only
+        // the saves of the tests have a chest.
+        saved =>
+        {
+            foreach (var name in new[] { "Terra.Sim.Money.Chest", "Terra.Sim.Money.CoinDay", "Terra.Sim.Money.Purse", "Terra.Sim.Money.PurseDay" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
     ];
 
     // Not each old save has the kind.

@@ -125,6 +125,7 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             (KeyActions.Pause, play.TogglePause), (KeyActions.Home, play.GoHome), (KeyActions.NextIdle, play.NextIdle),
             (KeyActions.Faster, () => play.ChangeSpeed(1)), (KeyActions.Slower, () => play.ChangeSpeed(-1)), (KeyActions.Build, play.ToggleMenu),
             (KeyActions.Neighbors, play.ToggleRelation), (KeyActions.Life, play.ToggleLife), (KeyActions.Knowledge, play.ToggleKnowledge),
+            (KeyActions.Chest, play.ToggleChest),
         ])
         {
             if (known == action)

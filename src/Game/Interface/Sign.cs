@@ -102,6 +102,9 @@ internal enum Sign
     /// <summary>Money: the chest, a purse, a pay or the coins of a price.</summary>
     Coin,
 
+    /// <summary>Grapes: a feast of the city.</summary>
+    Feast,
+
     /// <summary>A pin that keeps a good in the top bar.</summary>
     Pin,
 }

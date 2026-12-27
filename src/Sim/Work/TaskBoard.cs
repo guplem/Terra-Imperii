@@ -147,7 +147,7 @@ internal sealed partial class TaskBoard
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base + Waits(offer);
+                var score = Apart(here, offer.Start) + offer.Base + Waits(offer) - PaysMore(offer);
                 if (isCarrier && offer.Kind != ErrandKind.Haul)
                 {
                     // The others build. A carrier helps them when nothing waits.
