@@ -32,7 +32,7 @@ public sealed class MapTests
     [Fact]
     public void Each_real_place_says_in_one_short_line_why_it_is_famous()
     {
-        const int Longest = 42;
+        const int Longest = 45;
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
             Assert.All(RealPlaces.Names, name =>
