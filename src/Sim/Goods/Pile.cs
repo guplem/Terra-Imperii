@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Homes;
 using Terra.Sim.Hunting;
 using Terra.Sim.Terrain;
 
@@ -35,8 +36,8 @@ public static class Piles
     {
         foreach (var (entity, pile) in Ownership.All<Pile>(world, city))
         {
-            // What a hunter hit or threw lies alone, until somebody fetches it.
-            if (pile.Good == good && !world.Has<Prey>(entity) && !world.Has<FlyingSpear>(entity) && Cell.Of(world.Get<Position>(entity)) == Cell.Of(at))
+            // What a hunter hit or threw, or a family cut for its home, lies alone, until somebody fetches it.
+            if (pile.Good == good && !world.Has<Prey>(entity) && !world.Has<FlyingSpear>(entity) && !OwnLogs.IsKept(world, entity) && Cell.Of(world.Get<Position>(entity)) == Cell.Of(at))
             {
                 return entity;
             }

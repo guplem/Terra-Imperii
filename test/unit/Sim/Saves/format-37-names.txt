@@ -257,6 +257,8 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
+record Terra.Sim.Civilizations.PeopleList
+  _items List Name Terra.Sim.Civilizations.Civilization
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -863,6 +865,10 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.OwnLogs
+  Home Number
+  Since Number
+  Why Name Terra.Sim.Work.OwnReason
 record Terra.Sim.Homes.Resident
   Home Number
 record Terra.Sim.Homes.Table
@@ -1418,7 +1424,9 @@ record Terra.Sim.Terrain.CellList
   _cells List Thing Terra.Sim.Terrain.Cell
 record Terra.Sim.Terrain.GameChoices
   Materials Name Terra.Sim.Deposits.Materials
-  Neighbors Thing Terra.Sim.Terrain.NeighborList
+  NeighborSkill Name Terra.Sim.Cities.RivalSkill
+  NeighborTrait Name Terra.Sim.Diplomacy.Trait
+  Neighbors Thing Terra.Sim.Civilizations.PeopleList
   Number Number
   People Name Terra.Sim.Civilizations.Civilization
   Place Text
@@ -1446,12 +1454,6 @@ enum Terra.Sim.Terrain.LandScale
   Large
   Small
   VeryLarge
-record Terra.Sim.Terrain.NeighborChoice
-  People Name Terra.Sim.Civilizations.Civilization
-  Skill Name Terra.Sim.Cities.RivalSkill
-  Trait Name Terra.Sim.Diplomacy.Trait
-record Terra.Sim.Terrain.NeighborList
-  _items List Thing Terra.Sim.Terrain.NeighborChoice
 record Terra.Sim.Terrain.StoneOutcrop
   SizePermille Number
   Turn Number
@@ -1520,11 +1522,13 @@ enum Terra.Sim.Work.Effort
 record Terra.Sim.Work.Errand
   Amount Number
   By Number
+  ForHome Number
   From Number
   Good Name Terra.Sim.Goods.Good
   Kind Name Terra.Sim.Work.ErrandKind
   List Thing Terra.Sim.Goods.Amounts
   To Number
+  Why Name Terra.Sim.Work.OwnReason
 enum Terra.Sim.Work.ErrandKind
   Build
   Chop
@@ -1555,6 +1559,12 @@ record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
   Workplace Number
+enum Terra.Sim.Work.OwnReason
+  EmptyPurse
+  None
+  NothingInStores
+  SavesCoins
+  StoreIsFar
 record Terra.Sim.Work.ToolWear
   Ticks Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Work.WorkChoice

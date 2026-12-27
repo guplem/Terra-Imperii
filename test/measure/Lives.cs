@@ -38,6 +38,7 @@ internal static class Lives
         Console.WriteLine("| Player | City | People | Came | Born | Left | Hunger | Thirst | Cold | Most logs | Mean logs | Oldest pile, days | Oldest of all | Days with little food, % | Farmers then, % | Stones dug | Most in a year | Least left in a zone, % | Empty zones | First question about stone, year | Tools made | Tools broken |");
         Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         List<(string, MoneyBook[])> purses = [];
+        List<(string, ForestBook[])> forests = [];
         foreach (var isGood in (bool[])[true, false])
         {
             var lives = Enumerable.Range(first, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors, scale)).ToArray();
@@ -52,6 +53,7 @@ internal static class Lives
                     Row(player, $"neighbor {i + first}", [other]);
                 }
             }
+            forests.Add((player, [.. lives.Select(item => item.Forest)]));
             if (Player.Coins > 0)
             {
                 purses.Add((player, [.. lives.Select(item => item.Money)]));
@@ -61,13 +63,19 @@ internal static class Lives
         {
             MoneyBook.Print(player, years, books);
         }
+        foreach (var (player, books) in forests)
+        {
+            ForestBook.Print(player, books);
+        }
     }
 
-    private static (Life Own, Life[] Others, MoneyBook Money) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
+    private static (Life Own, Life[] Others, MoneyBook Money, ForestBook Forest) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
     {
         var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials, Scale = scale }, GameRules.Systems());
         var player = new Player(isGood);
         var money = new MoneyBook();
+        var forest = new ForestBook();
+        forest.See(world);
         if (Player.Coins > 0)
         {
             CoinRules.Allow(world);
@@ -88,6 +96,7 @@ internal static class Lives
             player.Tick(world);
             world.Tick();
             money.See(world);
+            forest.See(world);
             if (world.Now % Look == 0)
             {
                 own.See(world);
@@ -97,7 +106,7 @@ internal static class Lives
                 }
             }
         }
-        return (own, others, money);
+        return (own, others, money, forest);
     }
 
     private static void Row(string player, string city, Life[] lives)

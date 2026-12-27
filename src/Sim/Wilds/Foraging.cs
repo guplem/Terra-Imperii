@@ -87,17 +87,20 @@ internal sealed class Foraging(Ways ways)
     }
 
     /// <summary>The nearest food that somebody can eat where it grows, or null.</summary>
-    public Entity? Food(World world, Entity person, Func<int, bool> isTaken)
+    public Entity? Food(World world, Entity person, Func<int, bool> isTaken) =>
+        Food(world, Ownership.Of(world, person), Cell.Of(world.Get<Position>(person)), _ => true, isTaken)?.Source;
+
+    /// <summary>The nearest food of these goods from this place, with the cost of the way, or null.</summary>
+    public (Entity Source, Cell At, int Way)? Food(World world, int city, Cell here, Func<Good, bool> isWanted, Func<int, bool> isTaken)
     {
-        var here = Cell.Of(world.Get<Position>(person));
-        var (best, found) = (Farthest + 1, default(Entity?));
+        var (best, found) = (Farthest + 1, default((Entity, Cell, int)?));
         foreach (var good in WildKinds.Goods)
         {
             // The bush across the river looks near, so the real way decides.
-            if (GoodKinds.Of(good).Meal != null && Nearest(world, Ownership.Of(world, person), here, good, Farthest, isTaken) is { } source
-                && ways.Distance(world, here, Cell.Of(world.Get<Position>(source))) is var way && way < best)
+            if (GoodKinds.Of(good).Meal != null && isWanted(good) && Nearest(world, city, here, good, Farthest, isTaken) is { } source
+                && Cell.Of(world.Get<Position>(source)) is var at && ways.Distance(world, here, at) is var way && way < best)
             {
-                (best, found) = (way, source);
+                (best, found) = (way, (source, at, way));
             }
         }
         return found;
