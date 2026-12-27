@@ -165,6 +165,15 @@ public sealed class NeighborSaveTests
         Assert.Equal(peoples.Select(people => new NeighborChoice(Enum.Parse<Civilization>(people), RivalSkill.Hard, Trait.Proud)), GameChoices.Of(saved.Build([]))!.Neighbors);
     }
 
+    // Before format 39, the first neighbor always lived in the first place, and the page showed it.
+    [Fact]
+    public void A_neighbor_of_an_older_game_keeps_the_first_place_and_has_no_secret()
+    {
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-38-kinds.terra")), []);
+        Assert.All(GameChoices.Of(world)!.Neighbors, neighbor => Assert.Equal((0, 0UL, false), (neighbor.Place, neighbor.Luck, neighbor.IsSecret)));
+        Assert.NotEmpty(GameChoices.Of(world)!.Neighbors);
+    }
+
     [Fact]
     public void An_older_game_with_no_neighbor_gets_an_empty_list()
     {
