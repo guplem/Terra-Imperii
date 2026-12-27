@@ -36,9 +36,9 @@ window.spanish = {
   "land.title": "La tierra te da lo que necesitas",
   "land.text":
     "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir hacia dónde crece tu ciudad.",
-  "places.text": "Funda tu ciudad en un lugar real: el Lacio, Atenas, Alejandría, Cartago o Nápoles.",
+  "places.text": "Funda tu ciudad en un lugar real: Lacio, Atenas, Alejandría, Barcelona, Cartago, Nápoles.",
   "places.alt":
-    "La página de una partida nueva con seis tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
+    "La página de una partida nueva con su lista de tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
   "neighbors.title": "Tus vecinos tienen memoria",
   "neighbors.text":
     "Comercia, haz regalos o rompe una promesa. Cada pueblo vecino confía en ti o te teme según lo que haces.",

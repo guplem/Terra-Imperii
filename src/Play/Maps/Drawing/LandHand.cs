@@ -18,6 +18,7 @@ internal sealed class LandHand(MapHand hand)
 
     private readonly List<(Vector2 At, Vector2 Reach)> _taken = [];
     private readonly List<(float Row, Action Draw)> _signs = [];
+    private readonly List<Vector2> _hills = [];
     private readonly float _sign = hand.Frame.Sign;
     private readonly bool _isSmall = hand.Frame.IsSmall;
 
@@ -43,6 +44,7 @@ internal sealed class LandHand(MapHand hand)
             _taken.Add((hand.Frame.On(city) - new Vector2(0, 6 * unit), new Vector2(26, 18) * unit));
         }
         Hills();
+        HillsOfQuarries();
         Woods();
         if (!_isSmall)
         {
@@ -87,6 +89,7 @@ internal sealed class LandHand(MapHand hand)
             if (IsFree(foot, room) && IsOnLand(foot, size * 0.95f, _isSmall ? 19 : 9))
             {
                 var seed = hand.Dice.Next();
+                _hills.Add(foot);
                 Take(foot, room, 0, () =>
                 {
                     if (isMountain)
@@ -98,6 +101,30 @@ internal sealed class LandHand(MapHand hand)
                         HillForms.Hill(hand, foot, size, seed);
                     }
                 });
+            }
+        }
+    }
+
+    // A quarry can lie on a hill that stands alone, such as one at a coast. Then its stones take the room of the hill. But
+    // people know the place by the hill, so it stands behind the stones.
+    private void HillsOfQuarries()
+    {
+        const float alone = 9;
+        var (chart, frame, size, near) = (hand.Chart, hand.Frame, new Vector2(56, 34) * _sign, 40 * hand.Frame.Unit);
+        float Over(Vector2 pixel) => hand.At(chart.Height, pixel) - hand.At(chart.HeightAround, pixel);
+        var around = Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(y => new Vector2(x, y) * near / 8)).Where(away => away.Length() <= near).ToList();
+        foreach (var stones in chart.Zones.Where(zone => zone.Material == Material.Stone).Select(zone => frame.On(zone.Middle)))
+        {
+            var top = around.Select(away => stones + away).MaxBy(Over);
+            if (Over(top) <= alone || _hills.Exists(hill => Vector2.Distance(hill, top) < 40 * _sign))
+            {
+                continue;
+            }
+            // The large sign of a small picture can reach the sea. Then the hill moves to the nearest place with room.
+            var feet = around.OrderBy(away => away.LengthSquared()).Select(away => top + away + new Vector2(0, size.Y * 0.35f)).Select(foot => foot with { Y = MathF.Min(foot.Y, stones.Y) });
+            foreach (var foot in feet.Where(foot => IsOnLand(foot, size * 0.7f, 0)).Take(1))
+            {
+                Take(foot, size * new Vector2(0.4f, 0.4f), 0, () => HillForms.Mountain(hand, foot, size, 0.35f, 0.6f));
             }
         }
     }
