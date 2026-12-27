@@ -4,6 +4,7 @@
   "east": 14.7,
   "south": 40.48,
   "north": 41.13,
+  "region": "mediterranean",
   "cells": 768,
   "seed": 79,
   "city": { "name": "Pompeii", "at": [14.49, 40.752] },
