@@ -81,7 +81,7 @@ jobs:
           for try in 1 2; do
             if bun run build --version "$VERSION" && bun run smoke-install; then exit 0; fi
             echo "::warning title=Try $try failed::The build for $RUNNER_OS failed."
-            rm -rf src/Game/.godot dist
+            rm -rf src/Game/.godot dist || true
           done
           exit 1
       - uses: actions/upload-artifact@v7

@@ -46,7 +46,7 @@ $install = {
     $sums = Get-Content -LiteralPath (Join-Path $work 'SHA256SUMS')
     if (-not ($sums -match "  $([regex]::Escape($zip))$")) {
         # A release leaves out a system when its build failed. Then take the newest one that has it.
-        $list = if ($env:TERRA_RELEASE_LIST) { $env:TERRA_RELEASE_LIST } else { 'https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=50' }
+        $list = if ($env:TERRA_RELEASE_LIST) { $env:TERRA_RELEASE_LIST } else { 'https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=100' }
         $request = [Net.WebRequest]::Create($list)
         # GitHub refuses a program with no name.
         $request.UserAgent = 'TerraImperii'

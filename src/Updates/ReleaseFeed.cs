@@ -53,7 +53,7 @@ public sealed class ReleaseFeed(string root, string publicKey, HttpMessageHandle
             asset => asset.GetProperty("name").GetString()!,
             asset => new Uri(asset.GetProperty("browser_download_url").GetString()!));
         // A release leaves out a system when its build failed. The player there keeps the version that runs, until the next one.
-        if (!links.TryGetValue(AssetName, out var game) || !links.TryGetValue(LauncherAsset, out var launcher))
+        if (!links.TryGetValue(AssetName, out var game))
         {
             return null;
         }
@@ -70,7 +70,7 @@ public sealed class ReleaseFeed(string root, string publicKey, HttpMessageHandle
         }
         if (!LauncherIsCurrent(checksums))
         {
-            await using var file = new MemoryStream(await client.GetByteArrayAsync(launcher, cancel));
+            await using var file = new MemoryStream(await client.GetByteArrayAsync(links[LauncherAsset], cancel));
             installer.InstallLauncher(version, LauncherAsset, LauncherProgram, checksums, signature, file);
         }
         return version;

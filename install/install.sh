@@ -65,7 +65,7 @@ install_game() {
   if ! grep -q "  $zip$" "$work/SHA256SUMS"; then
     # A release leaves out a system when its build failed. Then take the newest one that has it.
     [ -z "$older" ] || { echo "The release has no files for this computer." >&2; exit 1; }
-    run curl -fsSL "${TERRA_RELEASE_LIST:-https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=50}" -o "$work/releases"
+    run curl -fsSL "${TERRA_RELEASE_LIST:-https://api.github.com/repos/guplem/Terra-Imperii/releases?per_page=100}" -o "$work/releases"
     older="$(tr ',' '\n' < "$work/releases" | sed -n "s|.*\"browser_download_url\": *\"\(http[^\"]*\)/$zip\".*|\1|p" | head -n 1)"
     [ -n "$older" ] || { echo "No release has files for this computer." >&2; exit 1; }
     from="$older"
