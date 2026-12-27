@@ -126,6 +126,7 @@ internal sealed partial class WildHerdsView(GameClock clock, LandView land, Func
             pack = new WildPack(land, type, isJump);
             AddChild(pack.Shapes);
         }
+        pack.Middle = new(at.X / 1000f, at.Z / 1000f);
         _packs[id] = pack;
     }
 

@@ -31,7 +31,7 @@ namespace Terra.Game.Play;
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
 /// `--coins=yes` gives the city its chest, so its first market begins the pay.
-/// `--slant=30` (or `mixed`) turns its buildings.
+/// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -160,6 +160,7 @@ internal static partial class Demo
         {
             DemoBridge.Order(rules, int.Parse(Arguments.Value("bridge") ?? "1000", CultureInfo.InvariantCulture));
         }
+        DemoHunt.Prepare(rules, () => Finish(rules));
         if (Arguments.Value("knows") is { } pieces)
         {
             KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));

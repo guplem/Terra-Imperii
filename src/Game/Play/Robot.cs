@@ -241,7 +241,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "clear" => _heads == 0,
             "led" => !_isPulled,
             "see-through" => _ghosts > 0 && _solids == 0 ? true : throw new InvalidOperationException($"The held building was see-through in {_ghosts} pictures and solid in {_solids}."),
-            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number) ?? Deeds(parts, number) ?? Coins(parts, number)) is { } answer => answer,
+            _ when (War(parts, number) ?? Followed(parts, number) ?? InBody(parts, number) ?? IsCart(parts, number) ?? Life(parts, number) ?? Story(parts, number) ?? Plate(parts, number) ?? Knowledge(parts, number) ?? Neighbor(parts, number) ?? Deeds(parts, number) ?? Coins(parts, number) ?? Hunt(parts, number)) is { } answer => answer,
             _ => IsSaveTrue(parts[0], parts[^1], number) ?? throw new FormatException($"The robot cannot ask \"{what}\"."),
         };
     }
@@ -315,6 +315,8 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 return Foe();
             case "deer" or "rabbits":
                 return Herd(parts[0]);
+            case "hunter":
+                return Of(Hunters().First());
             case "birds" or "landing":
                 return Birds(parts[0] == "landing");
             case "gulls":

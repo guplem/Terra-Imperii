@@ -74,7 +74,7 @@ internal sealed class WildPack
     public bool IsGone => _bodies.All(body => body.Grown <= 0 && body.Young <= 0);
 
     /// <summary>The middle of all animals in the picture.</summary>
-    public Vector2 Middle { get; private set; }
+    public Vector2 Middle { get; set; }
 
     /// <summary>It runs since this picture, and its feet make a sound.</summary>
     public bool Starts { get; private set; }
