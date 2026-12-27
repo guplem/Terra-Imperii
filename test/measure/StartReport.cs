@@ -16,7 +16,7 @@ internal static class StartReport
     private const double Minute = 60 * World.TicksPerSecond;
 
     /// <returns>True when the start feeds itself.</returns>
-    public static bool Print(int lands, int first, int years, int townYears)
+    public static bool Print(int lands, int first, int years, int townYears, bool hasAll)
     {
         ulong[] numbers = [.. Enumerable.Range(first, lands).Select(land => (ulong)land)];
         var villages = new StartLife[lands];
@@ -38,11 +38,11 @@ internal static class StartReport
         Console.WriteLine();
         Console.WriteLine("| Land | People at the start | At the end | Born | Went away | Hunger | Thirst | Cold | Old age | Least food after year 1, days | Mean | Most | Goods on the ground in each year |");
         Console.WriteLine("| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --- |");
-        foreach (var life in villages)
+        foreach (var life in hasAll ? villages : [])
         {
             Row($"{life.Land}", [life]);
         }
-        Row("**all**", villages);
+        Row("all", villages);
         if (townYears > 0)
         {
             PrintTowns(towns, townYears);
