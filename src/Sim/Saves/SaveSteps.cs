@@ -225,6 +225,13 @@ internal static class SaveSteps
                 saved.Drop(name);
             }
         },
+
+        // 36: a family can cut, gather and hunt for its own home. Before, all of this work was for the city.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Work.Errand", "ForHome", 0L);
+            Add(saved, "Terra.Sim.Work.Errand", "Why", "None");
+        },
     ];
 
     // Not each old save has the kind.

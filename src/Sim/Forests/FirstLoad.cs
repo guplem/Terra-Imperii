@@ -63,6 +63,11 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
             {
                 continue;
             }
+            if (errand.ForHome != 0)
+            {
+                GiveOwn(world, ways, person, errand, pile);
+                continue;
+            }
             rule ??= new(world, ways);
             if (rule.Of(person, pile, Cell.Of(world.Get<Position>(pile)), rule._ledger.Available(pile, Good.Wood)) is { } load)
             {
@@ -78,6 +83,23 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
             {
                 world.Remove<Errand>(person);
             }
+        }
+    }
+
+    // The first load of an own tree goes to the own home. The rest waits for the family, when no other logs lie in the pile.
+    private static void GiveOwn(World world, Ways ways, Entity person, Errand cut, Entity pile)
+    {
+        var home = new Entity(cut.ForHome);
+        var units = Math.Min(cut.Amount, Math.Min(Storage.Held(world, pile, Good.Wood), Storage.Room(world, home, Good.Wood)));
+        if (units <= 0 || !world.Has<Homes.Household>(home) || !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home)))
+        {
+            world.Remove<Errand>(person);
+            return;
+        }
+        world.Set(person, new Errand(ErrandKind.Haul, home.Id, pile.Id, Good.Wood, units) { ForHome = home.Id, Why = cut.Why });
+        if (world.Get<Pile>(pile) is { } logs && logs.Since == world.Now && logs.Amount > units)
+        {
+            world.Set(pile, new OwnLogs(home.Id, cut.Why, world.Now));
         }
     }
 

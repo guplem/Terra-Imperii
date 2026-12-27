@@ -5,6 +5,8 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Wilds;
+using Terra.Sim.Work;
 using Xunit;
 using static Terra.Sim.Tests.Living.Settlers;
 
@@ -38,7 +40,8 @@ public sealed class OwnHandsTests
         var (town, store, home) = Edge(storeAt);
         town.Until(() => town.Stored(home, Good.Wood) >= Pantry.WinterLogs, Day);
         Assert.Equal(isCut, town.World.All<Tree>().Count < 12);
-        Assert.Equal(isCut, town.Stored(store, Good.Wood) == 40);
+        // A walk for bread still brings some logs along.
+        Assert.Equal(isCut, town.Stored(store, Good.Wood) > 40 - Pantry.WinterLogs);
     }
 
     [Fact]
@@ -52,11 +55,6 @@ public sealed class OwnHandsTests
     [Fact]
     public void Nobody_begins_to_cut_a_tree_in_the_evening()
     {
-        var (town, _, _) = Edge(80);
-        foreach (var (person, _) in town.World.All<Terra.Sim.Living.Needs>().ToArray())
-        {
-            town.World.Set(person, Terra.Sim.Living.Needs.Fresh);
-        }
         var late = new SmallTown(128);
         late.Building(BuildingType.Hut, 20, 40);
         late.Tree(10, 40);
@@ -67,5 +65,49 @@ public sealed class OwnHandsTests
             late.Run(1);
             Assert.DoesNotContain(late.World.All<Doing>(), item => item.Component.Act.Deed == Deed.Chop);
         }
+    }
+
+    [Fact]
+    public void A_hungry_home_with_no_food_in_the_city_picks_berries_for_its_own_table()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Store, 40, 40, 0, (Good.Wood, 40));
+        town.Building(BuildingType.Well, 26, 46);
+        town.Wild(WildType.BerryBush, 14, 44);
+        town.Wild(WildType.BerryBush, 14, 46);
+        town.WaitUntil(Day);
+        town.Couple(22, 46);
+        town.Until(() => town.World.All<Errand>().Any(item => item.Component is { Kind: ErrandKind.Gather, Why: OwnReason.NothingInStores } && item.Component.ForHome == home.Id), 400);
+        town.Until(() => town.Stored(home, Good.Berries) == 2, 1_500);
+    }
+
+    [Fact]
+    public void Nobody_cuts_the_trees_in_the_yards()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Building(BuildingType.Well, 26, 46);
+        town.Tree(18, 41);
+        var wood = town.Tree(6, 40);
+        town.WaitUntil(Autumn);
+        town.Couple(22, 46);
+        town.Until(() => town.Stored(home, Good.Wood) >= 2, 3_000);
+        Assert.False(town.World.Has<Tree>(wood));
+        Assert.Single(town.World.All<Tree>());
+    }
+
+    [Fact]
+    public void The_rest_of_the_tree_waits_for_the_family_and_then_it_is_for_everybody()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        var pile = Piles.Drop(town.World, SmallTown.At(30, 40), Good.Wood, 2);
+        town.World.Set(pile, new OwnLogs(home.Id, OwnReason.StoreIsFar, town.World.Now));
+        town.World.Set(home, new Household(2, false, 10, false, false));
+        Assert.Equal((0, 2), (new Ledger(town.World).Available(pile, Good.Wood), new Ledger(town.World).Left(pile, Good.Wood)));
+        Assert.NotEqual(pile, Piles.Drop(town.World, SmallTown.At(30, 40), Good.Wood, 1));
+        town.World.Set(pile, new OwnLogs(home.Id, OwnReason.StoreIsFar, town.World.Now - OwnLogs.Lasts));
+        Assert.Equal(2, new Ledger(town.World).Available(pile, Good.Wood));
     }
 }

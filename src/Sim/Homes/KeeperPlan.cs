@@ -10,7 +10,7 @@ using Terra.Sim.Work;
 namespace Terra.Sim.Homes;
 
 /// <summary>What the keeper of a home fetches, and where. One walk brings all that the place has and the arms can carry.</summary>
-internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms)
+internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms, OwnHands land)
 {
     /// <summary>One log burns for a long time, so nobody walks for a single one.</summary>
     private const int FewLogs = 2;
@@ -37,12 +37,24 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         var held = world.Get<Stock>(home).Held;
         var here = Cell.Of(world.Get<Position>(person));
         // Without a way home, the goods would go out of the store and back into it for ever.
-        if (Loudest(here, home, household, held) is not { } loud || !ways.CanReach(world, here, Actions.Reach.Goal(world, home)))
+        if (!ways.CanReach(world, here, Actions.Reach.Goal(world, home)))
         {
             return null;
         }
+        var logs = Missing(home, household, held, Good.Wood);
+        if (land.Rest(person, home, logs) is { } rest)
+        {
+            return rest;
+        }
         var places = needs.Places(Cities.Ownership.Of(world, person));
-        if (Place(here, home, household, held, loud, places) is not { } from)
+        var call = Loudest(here, home, household, held);
+        var store = call is { } wanted ? Place(here, home, household, held, wanted, places) : null;
+        if ((call ?? NoStoreHas(home, logs)) is { } need && (need == Good.Wood || GoodKinds.Of(need).Meal != null)
+            && land.Instead(person, home, need, Missing(home, household, held, need), store) is { } own)
+        {
+            return own;
+        }
+        if (call is not { } loud || store is not { } from)
         {
             return null;
         }
@@ -109,6 +121,9 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         }
         return null;
     }
+
+    // What the home needs and no store has. Only the land can still give it.
+    private Good? NoStoreHas(Entity home, int logs) => logs >= FewLogs ? Good.Wood : Pantry.Hurry(world, home, Good.Bread) >= Pantry.Hungry ? Good.Bread : null;
 
     // The good that starts the walk: the wood of a cold home, then the best food that runs out, then the wood for later.
     // A good that nobody can fetch now never hides another one.

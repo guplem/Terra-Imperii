@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Living;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Measure;
 
@@ -19,8 +20,17 @@ internal sealed class ForestBook
 
     private readonly List<(int People, int Trees)> _years = [];
 
+    private readonly HashSet<(int Person, ErrandKind Kind, int To, OwnReason Why)> _own = [];
+
     public void See(World world)
     {
+        if (world.Now % 20 == 0)
+        {
+            foreach (var (person, errand) in Ownership.All<Errand>(world, Ownership.FirstCity).Where(item => item.Component.ForHome != 0 && item.Component.Kind != ErrandKind.Haul))
+            {
+                _own.Add((person.Id, errand.Kind, errand.To, errand.Why));
+            }
+        }
         if (world.Now % Calendar.TicksPerYear > 1 || _years.Count > world.Now / Calendar.TicksPerYear)
         {
             return;
@@ -32,6 +42,10 @@ internal sealed class ForestBook
 
     public static void Print(string player, ForestBook[] cities)
     {
+        Console.WriteLine();
+        Console.WriteLine($"What the families of the {player} player took from the land for their own homes, in a mean city: "
+            + string.Join(", ", cities.SelectMany(city => city._own).GroupBy(item => (item.Kind, item.Why)).OrderByDescending(group => group.Count())
+                .Select(group => $"{group.Key.Kind} because of {group.Key.Why} {((double)group.Count() / cities.Length).ToString("0.0", CultureInfo.InvariantCulture)}")));
         Console.WriteLine();
         Console.WriteLine($"The trees within 150 m of the first houses of the {player} player, in means. A town has {Town} people at the end.");
         Console.WriteLine();

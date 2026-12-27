@@ -85,6 +85,24 @@ public enum ErrandKind : byte
     Dress,
 }
 
+/// <summary>Why a family takes something from the land for its own home, and not from a store.</summary>
+public enum OwnReason : byte
+{
+    None,
+
+    /// <summary>The land needs less time, also when the store asks for nothing.</summary>
+    StoreIsFar,
+
+    /// <summary>No store and no workplace of the city has any.</summary>
+    NothingInStores,
+
+    /// <summary>The family cannot pay for it, and nobody is cold or hungry yet.</summary>
+    EmptyPurse,
+
+    /// <summary>The coins are worth more to the family than the time.</summary>
+    SavesCoins,
+}
+
 /// <summary>
 /// What a person tries to do now, in several actions. It is also the reservation: nobody else plans with the same
 /// goods, room, tree or plot. When the errand goes away, for any reason, the reservation goes with it.
@@ -93,14 +111,20 @@ public enum ErrandKind : byte
 /// <param name="To">The entity where the work is, or where the goods go.</param>
 /// <param name="From">For a haul or a meal: where the goods are, or 0 when they are already in the hands. For a canal: where the spade is. For a new tool: where its material is. For a hunt by order: where the spear is.</param>
 /// <param name="Good">For a haul, a meal or a tool. For a tree: wood, when the same person then carries the first load of it.</param>
-/// <param name="Amount">For a haul or a meal: the units.</param>
+/// <param name="Amount">For a haul or a meal: the units. For work for the own home: the units that it gets.</param>
 /// <param name="By">For a haul: the cart that carries the goods, or 0 for the hands. With no From, the goods are on the cart already.</param>
 public sealed record Errand(ErrandKind Kind, int To, int From = 0, Good Good = Good.None, int Amount = 0, int By = 0)
 {
     /// <summary>For a walk with the basket: all goods of it. <see cref="Good"/> is the one that started the walk.</summary>
     public Amounts? List { get; init; }
 
+    /// <summary>The own home, when somebody cuts, gathers or hunts only for it, or 0. The city does not pay for such work.</summary>
+    public int ForHome { get; init; }
+
+    /// <summary>Why the family does it alone.</summary>
+    public OwnReason Why { get; init; }
+
     // The text of the state hash. It names the cart only when there is one, so work by hand has the same hash as before.
     public override string ToString() =>
-        $"Errand {{ Kind = {Kind}, To = {To}, From = {From}, Good = {Good}, Amount = {Amount}{(By == 0 ? "" : $", By = {By}")}{(List is null ? "" : $", List = {List}")} }}";
+        $"Errand {{ Kind = {Kind}, To = {To}, From = {From}, Good = {Good}, Amount = {Amount}{(By == 0 ? "" : $", By = {By}")}{(List is null ? "" : $", List = {List}")}{(ForHome == 0 ? "" : $", ForHome = {ForHome}, Why = {Why}")} }}";
 }

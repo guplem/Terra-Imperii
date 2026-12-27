@@ -86,7 +86,7 @@ internal sealed class Planner
         _terms = new(world);
         _needs = new(world, ways, _ledger, springs, foraging, _terms);
         _walks = new(world, ways, springs, _needs);
-        _homes = new(world, ways, _ledger, _needs, _terms);
+        _homes = new(world, ways, _ledger, _needs, _terms, new(world, ways, _ledger, trees, borders, foraging, hunting, _terms));
         _pastimes = new(world, ways, trees);
         _own = new(world, ways, _ledger, trees, borders, foraging, hunting);
     }
@@ -214,6 +214,11 @@ internal sealed class Planner
                     return Turn.Busy;
                 }
             }
+            if (OwnLoad(person, errand) is { } load)
+            {
+                _world.Set(person, load);
+                continue;
+            }
             _world.Remove<Errand>(person);
 
             // The next errand can go to the same place, and nobody ordered that one.
@@ -228,15 +233,27 @@ internal sealed class Planner
         return Turn.Free;
     }
 
+    // What somebody gathered for the own home goes there. The rest in the hands is for the store, as each other load.
+    private Errand? OwnLoad(Entity person, Errand errand)
+    {
+        var (home, hands) = (new Entity(errand.ForHome), _world.Get<Hands>(person));
+        if (errand.ForHome == 0 || errand.Kind is not (ErrandKind.Gather or ErrandKind.Hunt) || hands.Load != errand.Good
+            || Storage.Room(_world, home, hands.Load) <= 0 || !_ways.CanReach(_world, Terrain.Cell.Of(_world.Get<Position>(person)), Reach.Goal(_world, home)))
+        {
+            return null;
+        }
+        return errand with { Kind = ErrandKind.Haul, To = home.Id, Amount = hands.Amount };
+    }
+
     // One bush seldom fills a basket, so the person goes on to the next one of the group.
     private Errand? NextBush(Entity person, Errand errand)
     {
         var load = _world.Get<Hands>(person).Load;
-        if (errand.Kind != ErrandKind.Gather || !WildKinds.Goods.Contains(load) || _foraging.Next(_world, person, load, id => _ledger.Claims(id) > 0) is not { } next)
+        if (errand.Kind != ErrandKind.Gather || ErrandSteps.HasOwnShare(errand, _world.Get<Hands>(person)) || !WildKinds.Goods.Contains(load) || _foraging.Next(_world, person, load, id => _ledger.Claims(id) > 0) is not { } next)
         {
             return null;
         }
-        var more = new Errand(ErrandKind.Gather, next.Id);
+        var more = errand with { To = next.Id };
         _ledger.Add(more, Hands.Empty);
         return more;
     }
