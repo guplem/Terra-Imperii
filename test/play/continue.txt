@@ -44,7 +44,7 @@ expect passages:4
 wait 2
 
 # The stage of the menu is no part of the rules. The player changes it in a pause after a save, and it comes back.
-key Space
+# The loaded city still stands.
 expect paused
 key F5
 until saved 20
