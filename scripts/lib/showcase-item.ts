@@ -74,3 +74,12 @@ export function outputs(item: Item): Output[] {
 // Values that entries of more than one file of the list use.
 export const town = ["--scene=town", "--citizens=100", "--play-for=60"];
 export const picture = { kind: "picture", width: 1280, quality: 78, mostKilobytes: 200 } as const;
+export const loop = { kind: "loop", width: 1280, quality: 74, mostKilobytes: 200 } as const;
+/** The panels are part of these films. A small window makes their words larger. */
+export const panels = { ...loop, languages: ["en", "es"] } as const;
+/** The plates of the first steps and of the wishes cover the town, and the news would lie over the picture. */
+export const quiet = ["wait 1", "notices closed", "click part:HintSkip", "wait 1"];
+/** A town with the work of the day, and nobody else on the map. */
+export const workTown = ["--scene=town", "--citizens=100", "--neighbor=0"];
+/** On the second day, when the sheep eat on the free grass and the shepherd watches them. */
+export const flock = ["--scene=town", "--citizens=100", "--play-for=724", "--time=16"];

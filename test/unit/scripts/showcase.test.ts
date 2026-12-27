@@ -48,6 +48,13 @@ test("the clips of a loop follow each other, and each one is the end of its game
   expect(() => joinWords([{ ...clips[0]!, length: 3 }], "bread.mkv")).toThrow("too short");
 });
 
+test("the clips of each loop are long enough for the film and its soft start", () => {
+  const loops = showcase.filter(({ clips }) => clips !== undefined);
+  expect(loops.length).toBeGreaterThan(3);
+  for (const item of loops)
+    expect(() => loopWords(item, "joined.mkv", lengthOf(item.clips!), "a.mp4")).not.toThrow();
+});
+
 test("an entry of the middle films a larger picture and cuts it to the size of the page", () => {
   const land = { ...showcase.find(({ name }) => name === "land")!, isMiddle: true };
   expect(gameWords(land, "game.avi", "robot.txt", undefined)).toContain("--size=1920x1080");

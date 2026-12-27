@@ -106,7 +106,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     // the land only for a moment after each step. That still finds an error of the drawing.
     private async Task Draw(int count, string? file = null)
     {
-        GetViewport().Disable3D = false;
+        GetViewport().Disable3D = _isDark;
         if (_isSteady)
         {
             await Frames(count);
@@ -116,7 +116,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             GetViewport().GetTexture().GetImage().SavePng(file);
         }
-        GetViewport().Disable3D = _isSteady;
+        GetViewport().Disable3D = _isSteady || _isDark;
     }
 
     private async Task Do(string[] words)

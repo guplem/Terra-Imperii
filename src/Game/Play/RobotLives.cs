@@ -13,6 +13,9 @@ internal sealed partial class Robot
 {
     private bool _closesWins;
 
+    // `picture off` lasts until `picture on`, and not only until the end of its step.
+    private bool _isDark;
+
     // `pass 10000` waits for so many ticks of the rules.
     // `catch told 60` stops the time and selects somebody of `LifePlace`.
     // `pause on` presses the key of the pause until the time stands still, and `pause off` until it runs.
@@ -69,7 +72,8 @@ internal sealed partial class Robot
                 _closesWins = words[1] == "off";
                 return true;
             case "picture":
-                GetViewport().Disable3D = words[1] == "off";
+                _isDark = words[1] == "off";
+                GetViewport().Disable3D = _isDark;
                 return true;
             default:
                 return false;
