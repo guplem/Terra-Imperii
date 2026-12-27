@@ -132,6 +132,10 @@ public sealed class HuntPlayTests
         Assert.Equal("Hunt the deer. About 7 of 10 throws hit", hand.Choices[0].Text);
         _town.Do(me, hand.Choices[0].Act);
         Assert.Single(World.All<FlyingSpear>());
+
+        // Another spear in a store is no help while the own one lies in the land.
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.WoodSpear, 1));
+        Assert.DoesNotContain("store", new Handwork(World, English, me.Id).Look(World.Get<Position>(me)!, new Vector2(1, 0)).Why, StringComparison.Ordinal);
     }
 
     // The tip about a tool names its place, so each such place has words.

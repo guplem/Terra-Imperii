@@ -178,8 +178,8 @@ export const showcase: readonly Item[] = [
     ...loop,
     name: "land",
     options: ["--life=now", "--time=8.5"],
-    // The deer come to the wood that the camera sees, and they run away from a camera that is too near.
-    steps: ["view ground:-60,40 50 90 35", "wait 4", "view deer 27 90 13", "wait 11"],
+    // The nearest herd to the village, in the first morning.
+    steps: ["view deer 40 90 35", "wait 2", "view deer 27 90 13", "wait 11"],
     isMiddle: true,
     video: { seconds: 9, rate: 1000, mostKilobytes: 1300 },
   },

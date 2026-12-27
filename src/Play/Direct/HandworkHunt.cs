@@ -40,7 +40,8 @@ public sealed partial class Handwork
         {
             return;
         }
-        if (!HuntRules.HasSpear(Hands) && _tip.Length == 0)
+        // The own spear still lies in the land: the player fetches this one, and no other.
+        if (!HuntRules.HasSpear(Hands) && _tip.Length == 0 && !world.All<FlyingSpear>().Any(item => item.Component.By == _me.Id))
         {
             _tip = WhereIs(ToolUse.Spear);
             _lacks = ToolUse.Spear;
