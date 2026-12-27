@@ -58,7 +58,7 @@ internal sealed partial class TaskBoard
     private void Gather(Good good, Cell place, int farthest, int patience)
     {
         // The ones who gather already count, so that not the whole village goes for two bundles of straw.
-        var busy = Ownership.All<Errand>(_world, _city).Count(item => item.Component.Kind == ErrandKind.Gather
+        var busy = Ownership.All<Errand>(_world, _city).Count(item => item.Component is { Kind: ErrandKind.Gather, ForHome: 0 }
             && _world.TryGet<Wild>(new(item.Component.To), out var wild) && wild.Kind.Good == good)
             + _offers.Count(offer => offer.Kind == ErrandKind.Gather && offer.Good == good);
         List<int> seen = [];

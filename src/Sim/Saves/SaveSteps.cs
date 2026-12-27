@@ -232,6 +232,13 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Buildings.Deck", "Style", "Logs");
             Add(saved, "Terra.Sim.Orders.PlaceBridge", "Builders", null);
         },
+
+        // 37: a family can cut, gather and hunt for its own home. Before, all of this work was for the city.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Work.Errand", "ForHome", 0L);
+            Add(saved, "Terra.Sim.Work.Errand", "Why", "None");
+        },
     ];
 
     // Not each old save has the kind.

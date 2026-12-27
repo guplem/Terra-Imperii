@@ -56,7 +56,7 @@ public sealed class WageSystem : ISystem
         }
     }
 
-    /// <summary>The work for the city that this person does now, or null. To shop, to cook and to bring wood home is not paid.</summary>
+    /// <summary>The work for the city that this person does now, or null. To shop, to cook and all work for the own home is not paid.</summary>
     public static (ErrandKind Kind, int To)? Of(World world, Entity person)
     {
         if (!world.TryGet<Errand>(person, out var errand))
@@ -64,7 +64,7 @@ public sealed class WageSystem : ISystem
             // A soldier and a messenger work for the city too.
             return world.Has<Duty>(person) || world.Has<Journey>(person) ? (ErrandKind.Train, 0) : null;
         }
-        return errand.Kind >= ErrandKind.Eat || errand.Kind is ErrandKind.Fetch or ErrandKind.Mourn or ErrandKind.Learn
+        return errand.ForHome != 0 || errand.Kind >= ErrandKind.Eat || errand.Kind is ErrandKind.Fetch or ErrandKind.Mourn or ErrandKind.Learn
             // A hungry person who picks berries eats them.
             || (errand.Kind == ErrandKind.Gather && world.TryGet<Living.Needs>(person, out var needs) && needs.Food < Living.Needs.Low)
             || (errand.Kind == ErrandKind.Haul && world.TryGet<Resident>(person, out var resident) && resident.Home == errand.To)
