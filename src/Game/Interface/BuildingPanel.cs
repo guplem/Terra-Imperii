@@ -1,5 +1,4 @@
 using Godot;
-using Terra.Game.People;
 using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.Money;
@@ -15,7 +14,7 @@ using Terra.Sim.Work;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The part for a building, a site and a demolition: the meters, who works here, and how much of this work.</summary>
+/// <summary>The part for a building, a site and a demolition: the meters, its people, and how much of this work.</summary>
 internal sealed partial class SelectionPanel
 {
     // The steps of the work stand at the right of the workers.
@@ -35,6 +34,10 @@ internal sealed partial class SelectionPanel
             }
             parts.Add(kind.Thing == Thing.Site ? Meters(() => GoodMeters.Site(World, Texts, entity)) : Left(entity));
             Asks(parts, entity, false);
+
+            // Who builds has a place, and any number of people can carry.
+            var builders = People(entity, PeoplePart.Work, Wide / 2);
+            parts.Add(kind.Thing == Thing.Site ? Style.Row(Style.Apart, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
         }
         else if (HomeWords.IsHome(World, id))
         {
@@ -47,21 +50,25 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
-            var plus = Asks(parts, entity, Sim.Money.Shops.Jobs(World, entity) > 0);
+            var plus = Asks(parts, entity, PlaceParts.HasWork(World, entity));
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Coins(entity));
-            if (building.Kind.Jobs == 0 && Sim.Money.Shops.Jobs(World, entity) is var sellers and > 0)
-            {
-                // A market needs only its seller, so there is no choice of more or less work.
-                parts.Add(Workers(entity, sellers, 0));
-            }
-            if (building.Kind.Jobs is var jobs and > 0)
+            if (building.Kind.Jobs > 0)
             {
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
                 var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
-                var workers = Workers(entity, jobs, plus is null ? 0 : AskTable.PlusSide + Style.Near);
-                parts.Add(plus is null ? Style.Row(Style.Near, workers, Push(), hammer, effort) : Style.Row(Style.Near, workers, plus, Push(), hammer, effort));
+                parts.Add(plus is null ? People(entity, PeoplePart.Work, Wide - StepsWide, Push(), hammer, effort)
+                    : People(entity, PeoplePart.Work, Wide - StepsWide - AskTable.PlusSide - Style.Near, plus, Push(), hammer, effort));
+            }
+            else if (PlaceParts.HasWork(World, entity))
+            {
+                // A market needs only its seller, and a bench the next free person. So there is no choice of more or less work.
+                parts.Add(plus is null ? People(entity, PeoplePart.Work, Wide) : People(entity, PeoplePart.Work, Wide / 2, plus));
+            }
+            if (PlaceParts.UsePlaces(World, entity) > 0)
+            {
+                parts.Add(People(entity, PeoplePart.Use, Wide));
             }
         }
         return Card(
@@ -212,40 +219,6 @@ internal sealed partial class SelectionPanel
             parts.AddChild(work);
         }
         return parts;
-    }
-
-    // One face for each worker, and an empty tile for each open job.
-    private HBoxContainer Workers(Entity building, int jobs, float taken)
-    {
-        var row = Style.Row(5);
-        var before = "";
-        _live.Add(() =>
-        {
-            var workers = HireSystem.Workers(World, building);
-            var now = $"|{string.Join(',', workers.Select(worker => $"{worker.Id}{Looks.IsWarm(World, worker.Id)}{_play.HoldOf(worker.Id)}{CarrierOf(worker)}"))}";
-            if (now == before)
-            {
-                return;
-            }
-            before = now;
-            Style.Clear(row);
-            var side = SideFor(Math.Max(jobs, workers.Count), Wide - StepsWide - taken);
-            foreach (var (worker, number) in workers.Select((worker, number) => (worker, number)))
-            {
-                var face = Face(worker.Id, side);
-                (face.Name, face.Flag) = ($"Worker{number}", FlagOf(_play.HoldOf(worker.Id)));
-                face.Corner = CarrierOf(worker) is not Good.None and var good ? _studio.Of(good) : null;
-                row.AddChild(face);
-            }
-            for (var i = workers.Count; i < jobs; i++)
-            {
-                row.AddChild(TipLayer.For(new Tile(EmptyTile.Person, side) { Name = $"FreeJob{i}" }, () => new(
-                    Texts["workers.free"], $"{Texts["workers.free.help"]}\n{CarrierWords.Count(World, Texts, building, HireSystem.Workers(World, building).Count, jobs)}")));
-            }
-        });
-        return row;
-
-        Good CarrierOf(Entity worker) => Storage.IsStore(World, building) ? CarrierWords.Brings(World, worker) : Good.None;
     }
 
     // A flag for the choice of the player, and a lock for a person who always stays. Who came alone has no sign.

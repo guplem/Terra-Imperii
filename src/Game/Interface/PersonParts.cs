@@ -74,8 +74,10 @@ internal sealed partial class SelectionPanel
         var before = (-1, JobHold.None);
         _live.Add(() =>
         {
-            var workplace = World.TryGet<Job>(entity, out var job) && World.Has<Building>(new(job.Workplace)) ? job.Workplace : 0;
-            var now = (workplace, _play.HoldOf(id));
+            // Who builds for some hours works at the site now. The own job waits, and the tip names it.
+            var site = PlaceParts.ForNow(World, entity);
+            var workplace = site != 0 ? site : World.TryGet<Job>(entity, out var job) && World.Has<Building>(new(job.Workplace)) ? job.Workplace : 0;
+            var now = (workplace, site != 0 ? JobHold.None : _play.HoldOf(id));
             if (now == before)
             {
                 return;
@@ -92,7 +94,7 @@ internal sealed partial class SelectionPanel
             {
                 Name = "Workplace",
                 Flag = FlagOf(now.Item2),
-                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
+                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), now.Item2 is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
             });
         });
         return Titled("work.title", place);

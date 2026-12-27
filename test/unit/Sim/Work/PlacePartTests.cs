@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -28,7 +29,7 @@ public sealed class PlacePartTests
         var (home, farm, site) = (_town.Building(BuildingType.Hut, 10, 30), _town.Farm(20, 40, 8), _town.Site(BuildingType.Hut, 40, 30));
         var plot = World.Get<Field>(farm)!.Plot(0);
         var (tree, marked, bush) = (_town.Tree(50, 50), _town.Tree(52, 50), _town.Wild(WildType.BerryBush, 54, 50));
-        World.Set(marked, new Terra.Sim.Forests.Felling(site.Id));
+        World.Set(marked, new Felling(site.Id));
         var person = _town.Settler(12, 20);
         World.Set(person, new Resident(home.Id));
 
@@ -112,7 +113,7 @@ public sealed class PlacePartTests
     {
         var site = _town.Site(BuildingType.Hut, 30, 30);
         var tree = _town.Tree(31, 31);
-        World.Set(tree, new Terra.Sim.Forests.Felling(site.Id));
+        World.Set(tree, new Felling(site.Id));
         var person = _town.Person(29, 28);
         World.Set(person, new Errand(ErrandKind.Chop, tree.Id));
         Assert.Equal(0, PlaceParts.WorkPlaces(World, site));
@@ -148,6 +149,7 @@ public sealed class PlacePartTests
         World.Set(teacher, new Errand(ErrandKind.Craft, school.Id));
         World.Set(pupil, new Errand(ErrandKind.Learn, school.Id));
         Assert.Equal((1, Terra.Sim.Knowledge.Schools.Seats), (PlaceParts.WorkPlaces(World, school), PlaceParts.UsePlaces(World, school)));
-        Assert.Equal(([teacher], [pupil]), ((Entity[])[.. PlaceParts.Workers(World, school)], (Entity[])[.. PlaceParts.Users(World, school)]));
+        Assert.Equal([teacher], PlaceParts.Workers(World, school));
+        Assert.Equal([pupil], PlaceParts.Users(World, school));
     }
 }

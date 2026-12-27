@@ -44,17 +44,26 @@ public static class PersonWords
         }
         if (!Body.IsAdult(citizen, world.Now))
         {
-            return texts[$"job.child.{citizen.Sex}"];
+            // To learn is a use of the school, and not a job.
+            var isPupil = PlaceParts.At(world, entity) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School;
+            return texts[$"job.{(isPupil ? "pupil" : "child")}.{citizen.Sex}"];
         }
         if (world.Has<Duty>(entity))
         {
             return texts["job.soldier"];
         }
         var isKeeper = Sim.Homes.Keepers.HomeOf(world, entity) != null;
-        return world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace)
-            ? isKeeper ? texts["job.and-keeper", texts[$"job.{workplace.Type}"]] : texts[$"job.{workplace.Type}"]
-            : texts[isKeeper ? "job.keeper" : "job.free"];
+        var own = world.TryGet<Job>(entity, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";
+        var words = ForNow(world, texts, entity, citizen) is not { } now ? own
+            : own.Length > 0 ? texts["job.and-own", now, $"{char.ToLowerInvariant(own[0])}{own[1..]}"] : now;
+        return words.Length == 0 ? texts[isKeeper ? "job.keeper" : "job.free"] : isKeeper ? texts["job.and-keeper", words] : words;
     }
+
+    // The work of some hours, such as "Builder at the farm". The own job waits for that time.
+    private static string? ForNow(World world, Texts texts, Entity person, Citizen citizen) =>
+        PlaceParts.ForNow(world, person) is not (> 0 and var id) || world.Get<Building>(new(id)) is not { } place ? null
+        : world.Has<Site>(new(id)) ? texts[$"job.builder.{citizen.Sex}", texts.In(place.Builders)[$"at.{place.Type}"]]
+        : texts[world.Has<Demolition>(new(id)) ? "does.Demolish" : $"job.{place.Type}"];
 
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
