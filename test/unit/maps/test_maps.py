@@ -202,6 +202,16 @@ class Regions(unittest.TestCase):
         across, down = places[::2], places[1::2]
         self.assertEqual((min(across), max(across), min(down), max(down)), (-100, 500, 4100, 4600))
 
+    def test_a_strait_becomes_wide_enough_for_the_pen(self):
+        shapes = shapefile([[square(-50, 42.05, 50, 80)], [square(-50, 0, 50, 41.95)]])
+        strait = {"at": [[2, 42], [8, 42]], "open": 1, "reach": 2}
+        for ring in regions.coasts(shapes, {**self.AREA, "straits": [strait]}):
+            near = [y for x, y in zip(ring[1][::2], ring[1][1::2]) if 300 <= x <= 700 and 4000 < y < 4400]
+            self.assertGreater(len(near), 3)
+            self.assertGreaterEqual(min(abs(y - 4200) for y in near), 50)
+        # A coast far away stays where it is.
+        self.assertEqual(regions.opened((20, 40), [strait]), (20, 40))
+
     def test_the_sea_inside_a_land_comes_after_it_and_a_rock_is_left_out(self):
         rings = regions.coasts(shapefile([[square(7.02, 41.01, 7.06, 41.05)], [square(1, 41, 9, 44), square(3, 42, 5, 43)[::-1]]]), self.AREA)
         self.assertEqual([kind for kind, _ in rings], ["land", "sea"])
