@@ -59,7 +59,7 @@ public sealed class KnowledgeWordTests
     public void A_building_that_nobody_knows_says_what_is_missing()
     {
         _town.Run(1);
-        Assert.Equal("Not known yet: Fired bricks", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
+        Assert.Equal("Not known yet: fired bricks", KnowledgeWords.Missing(_town.World, English, BuildingType.BrickHouse));
         Assert.Equal("First: Lime mortar and wedges for stone.", KnowledgeWords.First(English, Card(Piece.Arch)));
         Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));

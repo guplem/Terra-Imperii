@@ -207,7 +207,7 @@ internal sealed partial class SelectionPanel
         }
         if (World.Has<SiteWork>(place))
         {
-            var work = new GoodTable(_studio, Wide, workTip: more => new(Texts["work"], more));
+            var work = new GoodTable(_studio, Wide, workTip: more => new(Texts["card.Build"], more));
             _live.Add(() => work.Set(GoodLines.Work(World, Texts, place, () => _play.Work.Left(World, place)) is { } line ? [line] : []));
             parts.AddChild(work);
         }

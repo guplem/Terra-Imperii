@@ -68,11 +68,14 @@ public static class KnowledgeWords
 
     /// <summary>What comes before the piece, in one sentence, or null when nothing is missing.</summary>
     public static string? First(Texts texts, PieceCard card) => card.Needs.Count == 0 ? null
-        : texts["knowledge.first", string.Join(texts["and"], card.Needs.Select((name, number) => number == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..]))];
+        : texts["knowledge.first", string.Join(texts["and"], card.Needs.Select((name, number) => number == 0 ? name : Inside(name)))];
 
     /// <summary>What the city must learn before it can make this building, or null when it knows how. The page has the ways to learn it.</summary>
     public static string? Missing(World world, Texts texts, Design design) =>
-        KnowledgeRules.Lacks(world, design) is { } kind ? texts["knowledge.missing", Name(texts, kind.Piece)] : null;
+        KnowledgeRules.Lacks(world, design) is { } kind ? texts["knowledge.missing", Inside(Name(texts, kind.Piece))] : null;
+
+    // A name in the middle of a sentence.
+    private static string Inside(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 
     /// <summary>The own school can teach it. A piece of others comes only with a trade.</summary>
     private static bool IsTaught(World world, Piece piece) => Culture.PeopleOf(world).Row(piece) is not null;

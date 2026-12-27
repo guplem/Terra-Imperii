@@ -192,7 +192,7 @@ public sealed class LearnedBuildingTests
         Assert.StartsWith("Trade: 3 days", Assert.Single(card.Ways));
         Assert.Equal(["The shaduf"], card.Needs);
         Assert.Equal("It opens: Egyptian villa", card.Gives);
-        Assert.Equal("Not known yet: The walled garden", KnowledgeWords.Missing(World, English, Villa));
+        Assert.Equal("Not known yet: the walled garden", KnowledgeWords.Missing(World, English, Villa));
 
         var egypt = new SmallTown();
         Culture.Settle(egypt.World, Civilization.Egypt);
