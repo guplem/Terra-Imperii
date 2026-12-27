@@ -11,10 +11,11 @@ namespace Terra.Sim.Cities;
 public static class NeighborSeats
 {
     /// <summary>
-    /// In cells of the straight line from the player. Chance takes a farther place only when no other is free, because a
-    /// neighbor that nobody finds and nobody trades with is no neighbor.
+    /// In cells of the straight line from the player. Chance takes a farther place only when no other is free. In the fog,
+    /// neighbors up to here found the player in at most 4 days, and most of those behind 300 cells never came: see
+    /// `bun run rivals places`.
     /// </summary>
-    private const int Far = 240;
+    private const int Far = 250;
 
     /// <summary>
     /// The place of each neighbor, from 1. A land with too few places leaves out the last neighbors. First come the chosen
@@ -39,6 +40,12 @@ public static class NeighborSeats
         }
         return seats;
     }
+
+    /// <summary>What chance takes for one neighbor. It is never 0. The luck of a secret says nothing about the luck of a known place.</summary>
+    /// <param name="luck">The luck of the game.</param>
+    /// <param name="card">Which neighbor it is, also after another one went away.</param>
+    /// <param name="isSecret">The page does not show the place.</param>
+    public static ulong LuckOf(ulong luck, int card, bool isSecret) => new FixedNoise(luck).Hash(1, card, isSecret ? 1 : 0) | 1;
 
     // Each neighbor has its own list of wishes, so it stays where it is when another one comes or goes on another place.
     private static (int Away, ulong Luck) Wish(ulong luck, Position home, Position place, int number) =>

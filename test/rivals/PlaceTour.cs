@@ -12,7 +12,7 @@ namespace Terra.Rivals;
 
 /// <summary>
 /// One neighbor alone on each place of the lands that a player can choose for it. It says if the city lives there, and if the
-/// two cities still find each other and trade. Do it after a change of the places, and for each new map.
+/// two cities still find each other and talk. Do it after a change of the places, and for each new map.
 /// </summary>
 internal static class PlaceTour
 {
@@ -33,13 +33,13 @@ internal static class PlaceTour
         var plan = rows.SelectMany((row, at) => row.Games.Select(game => (Row: at, Choices: game with { Neighbors = [new(choices.People, Place: row.Place)] }))).ToArray();
         var ends = plan.AsParallel().AsOrdered().WithMergeOptions(ParallelMergeOptions.NotBuffered).Select(game => (game.Row, End: Play(game.Choices, years))).ToArray();
         Console.WriteLine($"One neighbor on each place, {years} years, {numbers.Length} numbers.\n");
-        Console.WriteLine("| Land | Place | Cells away | People there: fewest / mean | Early deaths | Finds us, day | First messenger, day | Loads traded |\n| --- | --: | --: | --: | --: | --: | --: | --: |");
+        Console.WriteLine("| Land | Place | Cells away | People there: fewest / mean | Early deaths | Finds us, day | First messenger, day | Messengers |\n| --- | --: | --: | --: | --: | --: | --: | --: |");
         foreach (var (at, row) in rows.Index())
         {
             var games = ends.Where(end => end.Row == at).Select(end => end.End).ToArray();
             string Mean(Func<End, double> value) => games.Average(value).ToString("0.0", CultureInfo.InvariantCulture);
             string Day(Func<End, long> value) => string.Join(' ', games.Select(game => value(game) is > 0 and var tick ? $"{1 + (tick / Calendar.TicksPerDay)}" : "never"));
-            Console.WriteLine($"| {row.Name} | {row.Place} | {games[0].Away} | {games.Min(game => game.People)} / {Mean(game => game.People)} | {Mean(game => game.Deaths)} | {Day(game => game.Found)} | {Day(game => game.Came)} | {Mean(game => game.Loads)} |");
+            Console.WriteLine($"| {row.Name} | {row.Place} | {games[0].Away} | {games.Min(game => game.People)} / {Mean(game => game.People)} | {Mean(game => game.Deaths)} | {Day(game => game.Found)} | {Day(game => game.Came)} | {Mean(game => game.Messengers)} |");
         }
         return ends.All(end => end.End.People > 0);
     }
@@ -53,7 +53,8 @@ internal static class PlaceTour
         var city = world.All<City>().Single();
         var (away, found, came) = (Cell.Of(city.Component.Middle), 0L, 0L);
         var home = Cell.Of(world.All<Land>()[0].Component.Start);
-        Dictionary<int, int> loads = [];
+        var messengers = 0;
+        HashSet<int> waiting = [];
         while (world.Now < (long)years * Calendar.TicksPerYear)
         {
             world.Tick();
@@ -62,15 +63,16 @@ internal static class PlaceTour
                 continue;
             }
             found = found == 0 && Outlook.Knows(world, city.Entity.Id, Ownership.FirstCity) ? world.Now : found;
-            came = came == 0 && world.All<Journey>().Any(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait }) ? world.Now : came;
-            foreach (var (deal, agreement) in world.All<Agreement>())
+            foreach (var (person, _) in world.All<Journey>().Where(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait }))
             {
-                loads[deal.Id] = agreement.Done;
+                came = came == 0 ? world.Now : came;
+                messengers += waiting.Contains(person.Id) ? 0 : 1;
             }
+            waiting = [.. world.All<Journey>().Where(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait }).Select(item => item.Entity.Id)];
         }
         var log = CityLog.Of(world, city.Entity.Id);
-        return new((int)Math.Round(Math.Sqrt(Math.Pow(away.C - home.C, 2) + Math.Pow(away.R - home.R, 2))), Ownership.All<Needs>(world, city.Entity.Id).Count, log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold, found, came, loads.Values.Sum());
+        return new((int)Math.Round(Math.Sqrt(Math.Pow(away.C - home.C, 2) + Math.Pow(away.R - home.R, 2))), Ownership.All<Needs>(world, city.Entity.Id).Count, log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold, found, came, messengers);
     }
 
-    private sealed record End(int Away, int People, int Deaths, long Found, long Came, int Loads);
+    private sealed record End(int Away, int People, int Deaths, long Found, long Came, int Messengers);
 }

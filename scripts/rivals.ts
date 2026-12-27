@@ -6,7 +6,7 @@
 //   bun run rivals skills                         each skill against the one below
 //   bun run rivals robot [mayor]                  the mayor and a robot that plays like a person, in the same place
 //   bun run rivals places                         one neighbor alone on each place of each real map: does it live, and does it
-//                                                 still trade? `--place=latium` takes one map, `--land=large` new lands
+//                                                 still find us? `--place=latium` takes one map, `--land=large` new lands
 //   bun run rivals quick                          for `bun run check`: no city dies out in three years on ten lands
 //
 // Options: `--lands=50`, `--from=1` (the number of the first land), `--years=5`, `--people=Rome`, `--place=athens` (a real
