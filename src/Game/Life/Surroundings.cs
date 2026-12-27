@@ -18,9 +18,6 @@ internal sealed class Surroundings(LandView land, DayLight day, bool hurry, int?
     /// <summary>Where the people are and build.</summary>
     public Settlement Town { get; } = new();
 
-    /// <summary>All animals on the ground, so that no herd walks through another one.</summary>
-    public List<Grazers> Herds { get; } = [];
-
     public bool Hurry => hurry;
 
     /// <summary>The place of the camera.</summary>

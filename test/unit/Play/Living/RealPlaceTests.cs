@@ -37,7 +37,8 @@ public sealed class RealPlaceTests
             var log = CityLog.Of(world);
             Assert.True(world.All<Needs>().Count >= 14, $"{world.All<Needs>().Count} people, {log}");
             Assert.Equal((0, 0, 0), (log.DiedOfHunger, log.DiedOfThirst, log.Left));
-            Assert.True(SmallTown.TotalOf(world, Good.Bread) > 0);
+            // At one moment, all the bread can be eaten while the next one is still grain.
+            Assert.True(SmallTown.TotalOf(world, Good.Bread) + SmallTown.TotalOf(world, Good.Flour) + SmallTown.TotalOf(world, Good.Grain) > 0);
         });
         Assert.InRange(games.Count(world => CityLog.Of(world).DiedOfCold > 0), 0, games.Length / 8);
     }

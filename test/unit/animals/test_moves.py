@@ -14,7 +14,7 @@ from moves import all_clips  # noqa: E402
 from moves.keys import missed, slide, tip  # noqa: E402
 from moves.pose import LEGS, Skeleton  # noqa: E402
 
-CLIPS = {name: {clip.name: clip for clip in all_clips(Skeleton(measures_of(name)))} for name in KINDS}
+CLIPS = {name: {clip.name: clip for clip in all_clips(Skeleton(measures_of(name)), name)} for name in KINDS}
 PETS = [name for name in KINDS if measures_of(name).pet]
 SEATED = ("SitDown", "Sit", "GetUp", "LieDown", "Rest", "StandUp", "Wash")
 WILD = {name: clips for name, clips in CLIPS.items() if name not in PETS}

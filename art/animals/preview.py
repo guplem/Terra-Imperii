@@ -93,7 +93,7 @@ def show_moves(words, option):
     """`move Walk Eat --who=Stag --side=90 --frames=10`: ten moments of each movement, from the left to the right."""
     who, count, side = option.get("who", "Doe"), int(option.get("frames", 10)), float(option.get("side", 90))
     skeleton = Skeleton(measures_of(who))
-    clips = [clip for clip in all_clips(skeleton) if not words or clip.name in words]
+    clips = [clip for clip in all_clips(skeleton, who) if not words or clip.name in words]
     size = skeleton.tall / 1.08
     wide, high = 1.75 * size, 1.95 * size
     half = (count + 1) // 2 if "rows" in option else count

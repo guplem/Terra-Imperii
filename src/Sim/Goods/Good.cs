@@ -234,7 +234,7 @@ public static class GoodKinds
         new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 12, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3 },
 
         // Meat: a piece in the skin. A whole deer lies over one shoulder.
-        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Meat, 12), Home = HomeUse.Fresh },
+        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Meat, 10), Home = HomeUse.Fresh },
 
         // The spears of the hunt: a pointed pole, and one with a head of flint
         new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spear, Good.Wood, 70, 4) { Hits = 50 } },

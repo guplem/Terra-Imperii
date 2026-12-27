@@ -65,6 +65,16 @@ internal static partial class GoodSigns
         Plate(sculpt, 0.12f, 0.06f, Flint, FlintEdge, [new(0.16f, 0.78f), new(0.29f, 0.62f), new(0.5f, 0.5f), new(0.52f, 0.68f), new(0.44f, 0.86f), new(0.3f, 0.98f)]);
     }
 
+    /// <summary>One spear for the hunt. The arms of the soldiers are two of them, so nobody takes one for the other.</summary>
+    public static void OneSpear(Sculpt sculpt, bool isStone)
+    {
+        Lean(sculpt, -0.1f, 0, 0.86f, isStone ? Grip : Pale);
+        Vector2[] head = isStone ? [new(0, 0.7f), new(0.17f, 0.84f), new(0.12f, 1.0f), new(0, 1.26f), new(-0.12f, 1.0f), new(-0.17f, 0.84f)]
+            : [new(-0.055f, 0.8f), new(0.055f, 0.8f), new(0.05f, 0.95f), new(0, 1.22f), new(-0.05f, 0.95f)];
+        Head(sculpt, 0.05f, 0.08f, isStone ? Flint : Grip.Darkened(0.35f), isStone ? FlintEdge : Pale, head);
+        Tie(sculpt, isStone ? 0.7f : 0.28f, isStone ? 0.84f : 0.46f);
+    }
+
     /// <summary>Two spears across each other. One alone was a thin line.</summary>
     public static void Spears(Sculpt sculpt)
     {

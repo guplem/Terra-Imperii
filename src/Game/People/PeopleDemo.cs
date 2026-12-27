@@ -18,7 +18,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     private const float Tick = 0.1f;
     private const float StreetLong = 26;
     private const float MeetLong = 14;
-    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Shovel, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow, Move.Swim, Move.Tread];
+    private static readonly Move[] Jobs = [Move.Chop, Move.DigStone, Move.Shovel, Move.Hammer, Move.Hoe, Move.Sow, Move.Harvest, Move.DrawWater, Move.Knead, Move.Talk, Move.Cheer, Move.Sit, Move.Eat, Move.Sleep, Move.Idle, Move.Take, Move.Put, Move.Die, Move.Grind, Move.Pray, Move.Browse, Move.Stroke, Move.StrokeLow, Move.Swim, Move.Tread, Move.Throw];
     private readonly Clothes _dressed = Looks.OfPicture(Arguments.Value("looks"), CityLook.Kind.Clothes!.Value);
     private readonly Crowd _crowd = new();
     private readonly List<Walker> _people = [];
@@ -137,6 +137,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
         Move.Hoe => (number % 2 == 0 ? Tool.Hoe : Tool.WoodHoe, Load.None),
         Move.Harvest => (number % 2 == 0 ? Tool.Sickle : Tool.WoodSickle, Load.None),
         Move.Sow => (Tool.None, Load.Basket),
+        Move.Throw => (number % 2 == 0 ? Tool.StoneSpear : Tool.WoodSpear, Load.None),
         Move.Take or Move.Put => (Tool.None, number % 2 == 0 ? Load.Block : Load.Log),
         Move.Walk => (number % 14) switch
         {
@@ -178,7 +179,7 @@ public sealed partial class PeopleDemo(LandView land, Vector2 center, int count,
     }
 
     // Everything that a worker can hold, for `--parade=tools`.
-    private static readonly Tool[] AllTools = [Tool.Axe, Tool.Pick, Tool.Spade, Tool.WoodHoe, Tool.WoodSickle, Tool.Hoe, Tool.Sickle, Tool.Hammer, Tool.Stone, Tool.Spear];
+    private static readonly Tool[] AllTools = [Tool.Axe, Tool.Pick, Tool.Spade, Tool.WoodHoe, Tool.WoodSickle, Tool.Hoe, Tool.Sickle, Tool.Hammer, Tool.Stone, Tool.Spear, Tool.WoodSpear, Tool.StoneSpear];
 
     private Walker InRow(int number)
     {

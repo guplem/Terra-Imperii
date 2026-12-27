@@ -316,7 +316,7 @@ internal sealed partial class Robot
         ?? throw new InvalidOperationException(fly ? "No bird flies to the grass." : "No bird is in the grass.");
 
     private Vector2 Herd(string kind) =>
-        GetTree().Root.FindChildren("*", owned: false).OfType<Life.Grazers>().Where(group => group.Kind == kind).Select(group => group.Home).FirstOrDefault(at => at is not null)
+        GetTree().Root.FindChildren("*", owned: false).OfType<Life.WildHerdsView>().Select(herds => herds.NearestOf(Enum.Parse<Sim.Herding.HerdType>(kind, true), play.Camera.Target)).FirstOrDefault()
         ?? throw new InvalidOperationException($"No {kind} came.");
 
     // Only the ones whom a click finds: a person or a house can be before them. That changes from click to click, so a second

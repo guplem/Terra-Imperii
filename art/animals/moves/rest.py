@@ -7,7 +7,7 @@ import numpy as np
 from kit.clip import make
 from kit.turns import turned
 
-from .calm import STAND, add, twitch, wave
+from .calm import STAND, _nose, add, twitch, wave
 from .keys import build, through
 from .pose import LEGS, pitch
 
@@ -54,6 +54,34 @@ def lie_down(skeleton, seconds=3.4):
     ]  # fmt: skip
     path = through(keys)
     return make("LieDown", seconds, lambda t: build(skeleton, path(t)), loop=False)
+
+
+def _asleep(skeleton):
+    """The neck lies on the grass, with the head beside the front feet."""
+    base = lying_of(skeleton) | {"roll": 9, "side": 9, "bend": 3, "head": 18, "ears": 62, "back": 30}
+    low, high = 0.0, 110.0
+    for _ in range(18):
+        more = (low + high) / 2
+        n = base | {"low": 4 + more, "top": 2 + more * 0.45}
+        low, high = (more, high) if _nose(build(skeleton, n))[2] > 0.035 * skeleton.tall else (low, more)
+    return n
+
+
+def fall(skeleton, seconds=1.1):
+    """A hunter hit it. Its legs give way, it sinks to the ground, and it stays there."""
+    end = _asleep(skeleton)
+    front = {key: value for key, value in end.items() if key[0] == "F"}
+    back = {key: value for key, value in end.items() if key[:2] in ("HL", "HR")}
+    zero = {f"{leg}.{key}": 0 for leg in LEGS for key in ("x", "y", "z", "heel", "fold", "out")}
+    keys = [
+        (0.0, zero | dict.fromkeys(("z", "pitch", "roll", "twist", "bend", "side"), 0) | STAND),
+        (0.12, {"low": -14, "top": -10, "head": -6, "pitch": -2, "z": -0.015}),
+        (0.45, front | {"z": end["z"] * 0.60, "pitch": 19, "roll": 2, "low": 16, "top": 12, "HL.z": 0, "HR.z": 0, "HL.heel": 0, "HR.heel": 0}),
+        (0.78, back | {"z": end["z"] + 0.01, "pitch": 3, "roll": 11, "side": 7, "low": 30, "top": 16}),
+        (seconds, end),
+    ]  # fmt: skip
+    path = through(keys)
+    return make("Fall", seconds, lambda t: build(skeleton, path(t)), loop=False)
 
 
 def rest(skeleton, seconds=8.0):

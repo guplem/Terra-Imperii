@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Hunting;
 using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Herding;
@@ -69,7 +70,7 @@ public sealed class WildHerdSystem : ISystem
     {
         if (herd.Day != WildHerds.Today(world))
         {
-            world.Set(entity, herd = WildHerds.Wake(herd, WildHerds.Today(world)));
+            world.Set(entity, herd = WildHerds.Wake(herd, WildHerds.Today(world), Fallen(world, entity)));
         }
         if (danger is not null && !herd.IsRunning(world.Now))
         {
@@ -84,6 +85,10 @@ public sealed class WildHerdSystem : ISystem
             world.Set(entity, at);
         }
     }
+
+    // The animals that still lie in the grass keep their numbers, so a young one never looks like one that fell.
+    private static int Fallen(World world, Entity herd) =>
+        world.All<Prey>().Where(item => item.Component.Herd == herd.Id).Aggregate(0, (bits, item) => bits | (1 << item.Component.Animal));
 
     // To other grass around the home. When people built there, the herd looks for another home.
     private static void Walk(World world, Entity entity, WildHerd herd, Position at, OpenLand land)

@@ -31,7 +31,7 @@ internal static class ModelShelf
             Work(() => Sounds.Read([.. WorkSounds.Places.Values, Sound.River, Sound.Sea, Sound.WindInTrees, Sound.Crickets, Sound.WinterWind])),
             Work(() =>
             {
-                foreach (var name in HerdKind.Deer.Models.Concat(HerdKind.Rabbits.Models).Concat(FlockView.Kinds).Distinct())
+                foreach (var name in HerdLook.Models.Concat(FlockView.Kinds).Distinct())
                 {
                     _ = AnimalModel.Of(name);
                 }

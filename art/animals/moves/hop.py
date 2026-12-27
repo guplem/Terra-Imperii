@@ -105,6 +105,11 @@ def lie_down(skeleton):
     return _between(skeleton, "LieDown", 1.1, SIT, LOW)
 
 
+def fall(skeleton):
+    """A hunter hit it, and it lies flat in the grass."""
+    return _between(skeleton, "Fall", 0.6, SIT, LOW | {"z": -0.310, "roll": 14, "side": 8, "low": 34, "top": 40, "head": 26, "back": 70, "ears": 40})
+
+
 def rest(skeleton, seconds=8.0):
     def at(t):
         breath = wave(t, seconds, 9)

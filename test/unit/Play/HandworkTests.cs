@@ -260,7 +260,7 @@ public sealed class HandworkTests
         Give(me, Good.Stone, 1);
         Assert.Equal(["Make a stone axe by hand", "Make a stone pick by hand"], Tools());
         Give(me, Good.Wood, 1);
-        Assert.Equal(["Make a wooden spade by hand", "Make a wooden hoe and sickle by hand"], Tools());
+        Assert.Equal(["Make a wooden spade by hand", "Make a wooden hoe and sickle by hand", "Make a wooden hunting spear by hand"], Tools());
     }
 
     [Fact]

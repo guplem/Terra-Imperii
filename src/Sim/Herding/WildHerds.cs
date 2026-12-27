@@ -70,7 +70,7 @@ public static class WildHerds
     }
 
     /// <summary>The first look of a new day. The young of the last time are grown, and each pair gets another one.</summary>
-    internal static WildHerd Wake(WildHerd herd, int today)
+    internal static WildHerd Wake(WildHerd herd, int today, int taken = 0)
     {
         var next = herd with { Day = today };
         if (!herd.Life.Births.Contains((Season)(today % Calendar.DaysPerYear)))
@@ -80,7 +80,7 @@ public static class WildHerds
         var (pairs, animals, young) = (Herds.Grown(herd) / 2, herd.Animals, 0);
         for (var number = 0; number < herd.Kind.Most && pairs > 0; number++)
         {
-            if ((animals & (1 << number)) == 0)
+            if (((animals | taken) & (1 << number)) == 0)
             {
                 (animals, young, pairs) = (animals | (1 << number), young | (1 << number), pairs - 1);
             }

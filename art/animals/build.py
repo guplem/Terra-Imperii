@@ -39,7 +39,7 @@ def write(name):
     rig = armature(skeleton.names, skeleton.parent, [skeleton.rest[bone] for bone in skeleton.names])
     for level in range(LEVELS):
         add_skin(rig, f"{name}{level}", make(name, level))
-    clips = all_clips(skeleton)
+    clips = all_clips(skeleton, name)
     for clip in clips:
         add_clip(rig, skeleton.names, clip.name, [frame(pose) for pose in clip.poses], (len(clip.poses) - 1) / FPS, ("Hips",))
     rig["clips"] = json.dumps({clip.name: {"loop": clip.loop, "stride": round(clip.stride, 4)} for clip in clips})

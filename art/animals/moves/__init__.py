@@ -13,7 +13,15 @@ HOPS = (hop.stand, hop.listen, hop.lower, hop.eat, hop.raise_, hop.walk, hop.gal
 RUNS = (gait.gallop, gait.leap)
 
 
-def all_clips(skeleton):
+# People hunt these.
+FALLS = {"Stag": rest.fall, "Doe": rest.fall, "Fawn": rest.fall, "Rabbit": hop.fall, "Kit": hop.fall}
+
+
+def all_clips(skeleton, name=None):
+    return _clips(skeleton) + ([FALLS[name](skeleton)] if name in FALLS else [])
+
+
+def _clips(skeleton):
     if skeleton.m.works:
         return [move(skeleton) for move in MOVES if move not in RUNS]
     return [move(skeleton) for move in (HOPS if skeleton.m.hops else pet.moves_of(skeleton) if skeleton.m.pet else MOVES)]
