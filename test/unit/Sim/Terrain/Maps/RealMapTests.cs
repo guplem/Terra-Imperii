@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Terrain;
+using Terra.Sim.Terrain.Generation;
 using Terra.Sim.Terrain.Maps;
 using Xunit;
 
@@ -114,19 +115,24 @@ public sealed class RealMapTests
         WalkingTests.AllCanBeReached(world);
     }
 
-    // The middle of the river is too deep to walk, but not in its two fords.
+    // The middle of a river is too deep to walk, but not in its two fords.
     [Theory]
     [MemberData(nameof(Names))]
-    public void A_walker_can_cross_the_river_at_two_fords(string name)
+    public void A_walker_can_cross_each_river_at_two_fords(string name)
     {
         var land = LandOf(name);
         var reached = SettlementTests.Walkable(land);
-        var middle = RealMap.Load(name).River
+        Assert.All(RealMap.Load(name).Rivers, river => Assert.Equal(2, FordsOf(land, reached, river)));
+    }
+
+    private static int FordsOf(Land land, bool[,] reached, IEnumerable<(int X, int Z)> river)
+    {
+        var middle = river
             .Where(at => at.X >= 0 && at.Z >= 0 && at.X < land.Columns * Land.CellSize && at.Z < land.Rows * Land.CellSize)
             .Where(at => land.GroundAt(at.X, at.Z) == Ground.River)
             .Select(at => reached[at.X / Land.CellSize, at.Z / Land.CellSize])
             .ToArray();
-        Assert.Equal(2, middle.Zip(middle.Skip(1)).Count(pair => !pair.First && pair.Second));
+        return middle.Zip(middle.Skip(1)).Count(pair => !pair.First && pair.Second);
     }
 
     [Fact]
@@ -151,9 +157,40 @@ public sealed class RealMapTests
     [InlineData(-1)]
     public void A_file_that_is_not_whole_is_refused(int length)
     {
-        using var file = typeof(RealMap).Assembly.GetManifestResourceStream("naples.map")!;
+        var bytes = BytesOf("naples");
+        Assert.Throws<InvalidDataException>(() => RealMap.Read(length < 0 ? [.. bytes, 0] : bytes[..length]));
+    }
+
+    // Alexandria has a river in its south-east. The other one here is new, far from it in the south-west.
+    [Fact]
+    public void A_map_can_have_more_than_one_river()
+    {
+        var known = RealMap.Load("alexandria").Rivers;
+        (int X, int Z)[] line = [.. Enumerable.Range(0, 900).Select(metre => (100_000 + (metre * 100), 1_300_000 - (metre * 1_000)))];
+        // The list of the rivers is the last part of the file: its count, and then the count and the places of each river.
+        var bytes = BytesOf("alexandria");
+        var rivers = bytes.Length - known.Sum(river => 4 + (8 * river.Count)) - 4;
+        bytes[rivers] = 2;
+        var map = RealMap.Read([.. bytes, .. Ints([line.Length, .. line.SelectMany(at => (int[])[at.X, at.Z])])]);
+        Assert.Equal([known[0], line], map.Rivers);
+
+        var world = new World(1, []);
+        LandGenerator.Fill(world, map);
+        var land = world.All<Land>().Single().Component;
+        Assert.Equal(Ground.River, land.GroundAt(150_000, 800_000));
+        Assert.Equal(0, land.FreshWaterDistance(150_000, 800_000));
+        RiverTests.NeverRises(land);
+        RiverTests.BanksHold(land);
+        RiverTests.WaterHasNoStep(land);
+    }
+
+    private static IEnumerable<byte> Ints(IEnumerable<int> values) => values.SelectMany(BitConverter.GetBytes);
+
+    private static byte[] BytesOf(string name)
+    {
+        using var file = typeof(RealMap).Assembly.GetManifestResourceStream($"{name}.map")!;
         var bytes = new byte[file.Length];
         file.ReadExactly(bytes);
-        Assert.Throws<InvalidDataException>(() => RealMap.Read(length < 0 ? [.. bytes, 0] : bytes[..length]));
+        return bytes;
     }
 }

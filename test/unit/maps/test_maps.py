@@ -24,7 +24,7 @@ RECIPE = {
     "city": {"at": [10.5, 40.5]}, "famous": [{"material": "stone", "at": [10.8, 40.8]}],
     "lens": {"at": [10.5, 40.5], "radius": 40, "magnify": 5},
     "stretch": [[0, 1], [100, 10], [1000, 50]],
-    "river": {"course": [[10.99, 40.6], [10.4, 40.5], [10.05, 40.45]]},
+    "rivers": [{"course": [[10.99, 40.6], [10.4, 40.5], [10.05, 40.45]]}, {"course": [[10.99, 40.2], [10.05, 40.15]]}],
     "hills": [{"at": [10.55, 40.55], "radius": 16, "height": 6}],
 }
 
@@ -143,7 +143,7 @@ class Build(unittest.TestCase):
     def test_the_file_has_all_its_parts(self):
         data = make()
         mark, form, columns, rows, step, seed, *places = struct.unpack_from("<4s4iQ6i", data)
-        self.assertEqual((mark, form, columns, rows, step, seed), (b"TMAP", 2, 64, 64, 4, 7))
+        self.assertEqual((mark, form, columns, rows, step, seed), (b"TMAP", 3, 64, 64, 4, 7))
         self.assertEqual(places[:2], [64_000, 64_000])
         # One famous place, and its material is the first one.
         self.assertEqual(places[2:4], [1, 0])
@@ -155,14 +155,21 @@ class Build(unittest.TestCase):
         land = np.frombuffer(data, "<i2", points, start).reshape(19, 19)
         self.assertLess(land[9, 1], 0)
         self.assertGreater(land[9, 17], 1000)
-        river = start + 3 * points
-        count = struct.unpack_from("<i", data, river)[0]
-        self.assertEqual(len(data), river + 4 + 8 * count)
+        at = start + 3 * points
+        rivers = struct.unpack_from("<i", data, at)[0]
+        self.assertEqual(rivers, 2)
+        at += 4
+        for north, south in ((40, 60), (90, 115)):
+            count = struct.unpack_from("<i", data, at)[0]
+            line = np.frombuffer(data, "<i4", 2 * count, at + 4).reshape(-1, 2)
+            self.assertTrue((line[:, 1] > north * 1000).all() and (line[:, 1] < south * 1000).all(), line)
+            at += 4 + 8 * count
+        self.assertEqual(len(data), at)
 
     def test_each_recipe_has_its_city_and_its_famous_places_on_the_map(self):
         for file in (MAPS / "recipes").glob("*.json"):
             recipe = build.read(file.stem)
-            self.assertTrue(recipe["famous"], file.name)
+            self.assertTrue(recipe["famous"] and recipe["rivers"], file.name)
             for lon, lat in [recipe["city"]["at"], *(zone["at"] for zone in recipe["famous"])]:
                 self.assertTrue(recipe["west"] < lon < recipe["east"] and recipe["south"] < lat < recipe["north"], file.name)
 
