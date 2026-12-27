@@ -54,7 +54,10 @@ public sealed partial class GameSetup
     private readonly List<int> _cards = [.. Enumerable.Range(0, GameChoices.MostNeighbors)];
     private HomeMove? _move;
     private int? _last;
-    private object? _land;
+    private (string, ulong, LandScale)? _land;
+
+    // Where the map shows the known neighbors, by their cards, as long as the land is the same.
+    private Dictionary<int, int> _shown = [];
 
     /// <param name="offered">The civilizations that a player can choose.</param>
     /// <param name="last">The option of the last game for the name of a choice. A strange one gives the first option.</param>
@@ -206,7 +209,7 @@ public sealed partial class GameSetup
     public GameChoices Choose(ulong number, ulong luck)
     {
         var isNew = this[Place] == NewLand;
-        return Choices.Aggregate(GameChoices.Land(isNew ? number : 0), (game, choice) => choice.Fill(game, this[choice.Key], isNew ? number : luck));
+        return Stay(Choices.Aggregate(GameChoices.Land(isNew ? number : 0), (game, choice) => choice.Fill(game, this[choice.Key], isNew ? number : luck)));
     }
 
     /// <summary>The name of the option of this moment.</summary>

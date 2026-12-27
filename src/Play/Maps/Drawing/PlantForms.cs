@@ -1,4 +1,5 @@
 using System.Numerics;
+using Terra.Play.Setup;
 
 namespace Terra.Play.Maps.Drawing;
 
@@ -57,6 +58,9 @@ internal static class PlantForms
             hand.Sheet.Ink([foot + (new Vector2(blade * 2.4f, 0) * hand.Frame.Unit), foot + (tip * hand.Frame.Unit)], 1.1f, color, 0.8f, 0.2f, 0.5f);
         }
     }
+
+    /// <summary>The room of the sign of a material on a large map around its middle, with its ink, in units.</summary>
+    public static Box SizeOf(Material material) => material == Material.Clay ? new(-31, -12, 31, 17) : new(-33, -22, 33, 17);
 
     /// <summary>The cut stones of a quarry.</summary>
     public static void Stones(MapHand hand, Vector2 middle)

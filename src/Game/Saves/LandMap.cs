@@ -90,8 +90,8 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>The number of the place where the map shows each neighbor. It is null for a secret one.</summary>
     public IReadOnlyList<int?> Seen => Now?.SeenOf(_wish().Neighbors) ?? [];
 
-    /// <summary>For a robot: the number that the player chose for each neighbor, or 0.</summary>
-    public IEnumerable<int> Chosen => _wish().Neighbors.Select(neighbor => neighbor.Place);
+    /// <summary>For a robot: the number that the player chose for each neighbor, or null.</summary>
+    public IReadOnlyList<int?> Chosen { get; set; } = [];
 
     /// <summary>The marks of the cities and the numbers of the places.</summary>
     public LandMarks Marks { get; }
@@ -99,8 +99,7 @@ internal sealed partial class LandMap : PanelContainer
     /// <summary>The facts of the land of this moment. None until the land is ready.</summary>
     public IReadOnlyList<LandFact> Facts => Now?.Facts ?? [];
 
-    /// <summary>The land of this moment, or null until it is ready.</summary>
-    public LandPreview? Now => _lands.GetValueOrDefault(KeyOf(_wish()));
+    private LandPreview? Now => _lands.GetValueOrDefault(KeyOf(_wish()));
 
     public override void _Process(double delta)
     {

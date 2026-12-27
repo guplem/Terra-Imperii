@@ -22,6 +22,7 @@ internal sealed partial class SetupRow : HBoxContainer
     private readonly Label _whose = null!;
     private readonly Label _only = null!;
     private readonly Func<string>? _name;
+    private bool _isRead;
 
     public SetupRow()
     {
@@ -57,13 +58,17 @@ internal sealed partial class SetupRow : HBoxContainer
                     Turn(step);
                 }
             };
+            _option.MouseEntered += () => _isRead = false;
+            _option.FocusEntered += () => _isRead = false;
             ChoiceStrip.Explain(_option, () =>
             {
-                // The words can say what a click on the map does, so they must count from the moment that the player sees them.
-                if (setup.Read(choice))
+                // The words can say what a click on the map does, so they count from the moment that the player sees them. They
+                // stay open for many pictures and count only once, because the player can set another neighbor in the meantime.
+                if (!_isRead && setup.Read(choice))
                 {
                     Changed?.Invoke();
                 }
+                _isRead = true;
                 return new(setup.NameOf(choice, texts), setup.HelpOf(choice, texts));
             });
             var inside = Style.Quiet(new MarginContainer());
@@ -101,6 +106,11 @@ internal sealed partial class SetupRow : HBoxContainer
             step.IsActive = option == _setup[_choice.Key];
         }
         _only.Text = _setup.NameOf(_choice, _texts);
+        if (_isRead && _option is not null && _setup.IsPassed(_choice))
+        {
+            // The words say that a click moves this neighbor, and that is over.
+            TipLayer.Show(null, _option);
+        }
         _whose.Text = _name?.Invoke() ?? _texts[$"setup.{_choice.Topic}"];
     }
 

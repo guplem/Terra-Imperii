@@ -121,7 +121,8 @@ internal abstract partial class MenuLayer
                 cards[0].Picture = isKnown ? card : null;
             }
             facts.Show(map.Facts, isKnown);
-            setup.See(map.Room, map.Seen, map.Now);
+            setup.See(map.Room, map.Seen, Choices());
+            map.Chosen = setup.Chosen;
             map.Marks.Mover = setup.Mover;
             map.Refresh();
             cities.Refresh(map.Marks.Mine, map.Room);

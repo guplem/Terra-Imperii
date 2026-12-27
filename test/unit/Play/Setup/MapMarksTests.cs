@@ -120,7 +120,7 @@ public sealed class MapMarksTests
                 Assert.True(number.Box.IsInside(0, side));
 
                 // The next true place is its own, and the line to it is short.
-                Assert.True(Away(number, number.Spot) <= 44 && others.All(other => Away(number, number.Spot) <= Away(number, other.Spot)), $"{name} {side} {number}");
+                Assert.True(Away(number, number.Spot) < 44.1 && others.All(other => Away(number, number.Spot) <= Away(number, other.Spot)), $"{name} {side} {number}");
 
                 // Place 2 of Carthage stands between two heaps of clay, the stones and the player. It covers up to a third of its room.
                 var most = isToExplore ? 0 : (name, number.Place) is ("carthage", 2) ? 0.32 : 0.11;

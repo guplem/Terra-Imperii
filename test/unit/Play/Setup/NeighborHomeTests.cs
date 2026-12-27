@@ -279,7 +279,7 @@ public sealed class NeighborHomeTests
                 foreach (var first in (string[])["5", Known])
                 {
                     var setup = New(4);
-                    foreach (var (neighbor, number) in (int[])[5, 4, 2, 1].Index())
+                    foreach (var (neighbor, number) in ((int[])[5, 4, 2, 1]).Index())
                     {
                         setup.Settle(neighbor, number);
                     }
