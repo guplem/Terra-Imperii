@@ -7,7 +7,8 @@ export const pets: readonly Item[] = [
     ...picture,
     name: "pets",
     // A Roman strokes the dog that follows her. The dog comes to the hand first.
-    options: ["--scene=village", "--play-for=20", "--time=10"],
+    // Earlier, the carriers of the first day stand before the camera.
+    options: ["--scene=village", "--play-for=120", "--time=10"],
     steps: [
       "until pet:WatchDog:friend 60",
       "key Space",

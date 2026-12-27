@@ -93,9 +93,11 @@ window.spanish = {
   "install.title": "Instala el juego",
   "install.lead":
     "Copia una línea, pégala y juega. Descarga unos 170 MB. Después, el juego se actualiza solo.",
-  "windows.open": "Pulsa la tecla Windows, escribe <kbd>PowerShell</kbd> y ábrelo.",
+  "windows.open":
+    "Pulsa la tecla Windows, escribe <kbd>PowerShell</kbd> y ábrelo. Verás una ventana que solo tiene texto. Es normal.",
   "windows.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
-  "windows.after": "Después, abre Terra Imperii desde el menú Inicio.",
+  "windows.after":
+    "No pide contraseña ni permisos de administrador. Después, abre Terra Imperii desde el menú Inicio.",
   "macos.open": "Pulsa Cmd y la barra espaciadora, escribe <kbd>Terminal</kbd> y ábrelo.",
   "macos.paste": "Copia esta línea, pégala ahí y pulsa Intro.",
   "macos.after":
