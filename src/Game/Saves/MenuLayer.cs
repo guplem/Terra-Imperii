@@ -117,7 +117,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     // The first page has buttons down to its foot, so the words stand beside it.
     protected void Say(string text)
     {
-        _said.OffsetLeft = _isBeside ? Mathf.Min(_all.Size.X / 2, BesideWidth) : 0;
+        _said.OffsetLeft = _isBeside ? BesideWidth : 0;
         _message.Text = text;
         _message.FitIn(_all.Size.X - _said.OffsetLeft - (2 * AroundPage));
     }
