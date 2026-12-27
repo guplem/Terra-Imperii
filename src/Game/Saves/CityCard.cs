@@ -73,7 +73,7 @@ internal sealed partial class CityCard : VBoxContainer
         if (place is { } neighbor)
         {
             var key = $"menu.{GameSetup.NeighborAt(neighbor)}";
-            _more = SignButton.Of($"{key}.more", _arrow, () => IsOpen = !IsOpen, ButtonSide, ButtonKind.Quiet);
+            _more = SignButton.Of($"{key}.more", _arrow, Turn, ButtonSide, ButtonKind.Quiet);
             ChoiceStrip.Explain(_more, () => new(_more!.AccessibilityName));
             Remover = SignButton.Of($"{key}.remove", new(Sign.Close, SignSide, Style.TerracottaDark), () => Removed?.Invoke(), ButtonSide, ButtonKind.Quiet);
             ChoiceStrip.Explain(Remover, () => new(Remover.AccessibilityName));
@@ -97,6 +97,9 @@ internal sealed partial class CityCard : VBoxContainer
 
     /// <summary>The player chose another option for this city.</summary>
     public event Action? Changed;
+
+    /// <summary>The player opened the arrow, and wants to see what it has.</summary>
+    public event Action? Opened;
 
     /// <summary>The player takes this neighbor away.</summary>
     public event Action? Removed;
@@ -153,6 +156,15 @@ internal sealed partial class CityCard : VBoxContainer
     {
         var color = new Color(new Color(_flag.Flag.Cloth), HasRoom ? 1 : Pale);
         DrawStyleBox(Style.Box(color, color, LineWide / 2, 0), new Rect2(LineAt, 0, LineWide, Size.Y));
+    }
+
+    private void Turn()
+    {
+        IsOpen = !IsOpen;
+        if (IsOpen)
+        {
+            Opened?.Invoke();
+        }
     }
 
     // The number of the neighbor can change, and the arrow can turn.

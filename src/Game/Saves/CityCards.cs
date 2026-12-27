@@ -41,6 +41,7 @@ internal sealed partial class CityCards : VBoxContainer
         {
             card.Changed += () => Changed?.Invoke();
             card.Removed += () => Remove(place);
+            card.Opened += () => Grew?.Invoke(card);
             AddChild(card);
         }
         _mine.Changed += () => Changed?.Invoke();
@@ -51,7 +52,7 @@ internal sealed partial class CityCards : VBoxContainer
     /// <summary>The player chose something, or a neighbor came or went.</summary>
     public event Action? Changed;
 
-    /// <summary>A card came at the end, and the player wants to see this part.</summary>
+    /// <summary>The list has something new, and the player wants to see this part.</summary>
     public event Action<Control>? Grew;
 
     /// <summary>The places where the list can stop, so that it begins with a whole card.</summary>
