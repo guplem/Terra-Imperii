@@ -12,6 +12,7 @@ WOOD, DARK, PALE = rgb("A67548"), rgb("6B472D"), rgb("CFA268")
 FLINT, FLINT_EDGE, CORD = rgb("8F887C"), rgb("C9C3B4"), rgb("D9C08A")
 HAIR, BELLY, TAIL, BACK = rgb("A9713F"), rgb("D8B88C"), rgb("F2E8D6"), rgb("8E5B31")
 GRAY, SOFT = rgb("94785C"), rgb("CDB99C")
+BRISTLE, RIDGE, SNOUT = rgb("6E594A"), rgb("463830"), rgb("8B695D")
 MEAT, FAT = rgb("A64B3A"), rgb("E9CDB0")
 
 
@@ -62,6 +63,24 @@ def deer():
         for y, z in ((-0.366, -0.625), (0.416, -0.665)):
             t.rod((side * 0.056, y, z + 0.01), (side * 0.056, y, z - 0.045), 0.015, DARK, 5, 0.012)
     t.skin.ball((0, 0.475, -0.065), np.array((0.032, 0.030, 0.060)), t.bone, FIXED, TAIL, sides=6, rows=3)
+    return t.skin
+
+
+def wild_pig():
+    """Over the right shoulder, as the deer. It is thicker and shorter, and its long head hangs before the breast."""
+    t = Thing("Load")
+    path = [(0.02, -0.38, -0.17), (0.01, -0.36, -0.05), (0.0, -0.27, 0.075), (0.0, -0.13, 0.150), (0.0, 0.02, 0.170), (0.0, 0.16, 0.140), (0.0, 0.28, 0.075), (0.0, 0.355, -0.02), (0.0, 0.375, -0.11)]
+    sizes = [0.105, 0.138, 0.156, 0.158, 0.150, 0.144, 0.140, 0.112, 0.060]
+    t.bar(path, sizes, lambda r, i: RIDGE if i in (11, 0, 1) else BRISTLE, 12, up=(1, 0, 0))
+    t.bar([(0.015, -0.375, -0.13), (0.02, -0.385, -0.27), (0.02, -0.395, -0.40), (0.02, -0.400, -0.50)], [0.104, 0.092, 0.058, 0.044], lambda r, i: RIDGE if r == 2 else BRISTLE, 9)
+    t.rod((0.02, -0.400, -0.485), (0.02, -0.402, -0.520), 0.050, SNOUT, 9)
+    for side in (-1, 1):
+        t.bar([(0.02 + side * 0.062, -0.400, -0.215), (0.02 + side * 0.110, -0.385, -0.215), (0.02 + side * 0.135, -0.375, -0.275)], [0.022, 0.034, 0.007], RIDGE, 5)
+        _leg(t, [(side * 0.085, -0.30, 0.0), (side * 0.100, -0.330, -0.17), (side * 0.105, -0.315, -0.36)], [0.046, 0.030, 0.019], RIDGE)
+        _leg(t, [(side * 0.075, 0.32, 0.02), (side * 0.085, 0.385, -0.17), (side * 0.070, 0.350, -0.38)], [0.056, 0.032, 0.019], RIDGE)
+        for y, z in ((-0.314, -0.365), (0.350, -0.385)):
+            t.rod((side * (0.105 if y < 0 else 0.070), y, z + 0.01), (side * (0.105 if y < 0 else 0.070), y, z - 0.040), 0.020, DARK, 5, 0.015)
+    t.bar([(0, 0.415, -0.03), (0.01, 0.440, -0.14), (0.01, 0.435, -0.25)], [0.013, 0.009, 0.015], RIDGE, 4)
     return t.skin
 
 

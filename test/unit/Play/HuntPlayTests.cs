@@ -46,6 +46,10 @@ public sealed class HuntPlayTests
         Herd(HerdType.Deer, 190, 190);
         Assert.Equal("Wild animals near: 12 deer and 8 rabbits", Say());
         Assert.True(LandWord.Of(World, English, Camp, new())!.IsGood);
+        var pigs = Herd(HerdType.WildPigs, 40, 60, 3, 1);
+        Assert.Equal("Wild animals near: 12 deer, 8 rabbits and 4 wild pigs", Say());
+        Assert.Equal("24 wild animals near", LandWord.Of(World, English, Camp, new())!.Brief);
+        World.Destroy(pigs);
         World.Destroy(rabbits);
         foreach (var (herd, _) in World.All<WildHerd>().ToArray())
         {

@@ -48,8 +48,11 @@ public static class HuntWords
     }
 
     /// <summary>Such as "8 deer and 12 rabbits".</summary>
-    public static string Counts(Texts texts, IEnumerable<HerdTrack> herds) => string.Join(texts["and"], herds.GroupBy(herd => herd.Type)
-        .OrderBy(group => group.Key).Select(group => texts[$"herd.count.{group.Key}", group.Sum(herd => herd.Count)]));
+    public static string Counts(Texts texts, IEnumerable<HerdTrack> herds)
+    {
+        string[] kinds = [.. herds.GroupBy(herd => herd.Type).OrderBy(group => group.Key).Select(group => texts[$"herd.count.{group.Key}", group.Sum(herd => herd.Count)])];
+        return kinds.Length < 2 ? string.Concat(kinds) : string.Join(", ", kinds[..^1]) + texts["and"] + kinds[^1];
+    }
 
     /// <summary>For a plan of a camp and for its panel.</summary>
     internal static LandWord Land(World world, Texts texts, Building camp)
@@ -58,7 +61,7 @@ public static class HuntWords
         var counts = Counts(texts, herds);
         return herds.Count == 0 && Around(world, door).Length > 0 ? new(texts["land.game-away"], false, texts["land.game-away.brief"])
             : herds.Count == 0 ? new(texts["land.game-none"], false, texts["land.game-none.brief"])
-            : herds.Any(herd => herd.Spare > 0) ? new(texts["land.game", counts], herds.Any(IsLarge), texts["land.game.brief", counts])
+            : herds.Any(herd => herd.Spare > 0) ? new(texts["land.game", counts], herds.Any(IsLarge), texts["land.game.brief", herds.DistinctBy(herd => herd.Type).Count() > 2 ? texts["herd.count.all", herds.Sum(herd => herd.Count)] : counts])
             : new(texts["land.game-few", counts], false, texts["land.game-few.brief"]);
     }
 

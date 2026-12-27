@@ -19,7 +19,7 @@ internal sealed partial class Robot
     // `game-carried`: who has meat in the hands.
     private IEnumerable<Entity> Loaded() => play.World.All<Hands>().Where(item => item.Component.Load == Good.Meat).Select(item => item.Entity);
 
-    // `deer` and `rabbits`: the nearest animal in the picture. When nobody sees one, it is the home of the nearest herd that the city knows.
+    // `deer`, `rabbits` and `wildpigs`: the nearest animal in the picture. When nobody sees one, it is the home of the nearest herd that the city knows.
     private Vector2 Herd(string kind)
     {
         if (kind is "hunter" or "game-carried")

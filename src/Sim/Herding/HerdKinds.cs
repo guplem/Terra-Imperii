@@ -8,6 +8,9 @@ public enum HerdType : byte
     Sheep,
     Deer,
     Rabbits,
+
+    /// <summary>Wild ones. The pigs that people keep are another kind.</summary>
+    WildPigs,
 }
 
 /// <summary>One row of the table of animals that live in groups. Lengths are millimetres, and speeds are millimetres in a tick.</summary>
@@ -71,6 +74,9 @@ public static class HerdKinds
 
         // Rabbits: they have young again and again.
         new(10, 80, 650, 1_300) { Wild = new(2, 4_500, 20_000, 12_000, 10_000, Season.Spring, Season.Summer, Season.Autumn) { IsSmall = true } },
+
+        // Wild pigs: they give the most, and only some places have them.
+        new(7, 85, 800, 1_800) { Wild = new(12, 8_000, 45_000, 30_000, 14_000, Season.Spring) { Share = 600 } },
     ];
 
     public static HerdKind Of(HerdType type) => Kinds[(int)type];
