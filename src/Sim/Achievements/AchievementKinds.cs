@@ -93,6 +93,17 @@ public static class AchievementKinds
 
     public static AchievementKind Of(Achievement achievement) => All[(int)achievement];
 
+    /// <summary>
+    /// What the city still needs for each craft, the first ones of its people first. It is the building that stands there with
+    /// no worker, or else the simplest one of its people.
+    /// </summary>
+    public static IReadOnlyList<BuildingType> IdleCrafts(World world)
+    {
+        var people = Culture.PeopleOf(world);
+        return [.. Crafts(people).Where(role => !IsWorking(world, role)).Select(role =>
+            Ours<Building>(world).FirstOrDefault(item => item.Component.Role == role).Component?.Type ?? people.First(role))];
+    }
+
     /// <summary>The people who died because the city did not care for them.</summary>
     internal static int Losses(World world) => CityLog.Of(world) is var log ? log.DiedOfHunger + log.DiedOfThirst + log.DiedOfCold : 0;
 

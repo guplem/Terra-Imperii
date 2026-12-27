@@ -23,6 +23,9 @@ public sealed record AchievementLine(Achievement Achievement, string Name, strin
 /// <summary>The achievements in words.</summary>
 public static class AchievementWords
 {
+    // More names do not fit below the line, and the player builds one after the other.
+    private const int MostIdle = 3;
+
     public static string Name(Texts texts, Achievement achievement) => texts[$"achievement.{achievement}"];
 
     public static string Name(Texts texts, Branch branch) => texts[$"branch.{branch}"];
@@ -41,6 +44,10 @@ public static class AchievementWords
 
             // The rules look only every 10 seconds, so the count can be full before the achievement comes.
             var (has, needs) = kind.Look(world);
+            if (kind.Achievement == Achievement.AllCrafts)
+            {
+                text += Idle(world, texts);
+            }
 
             // "0 of 1" says nothing.
             var state = needs == 1 ? "" : texts[$"achievement.{kind.Achievement}.progress", Math.Min(has, needs), needs];
@@ -59,6 +66,19 @@ public static class AchievementWords
                 first is null ? "" : texts["achievements.first", Day(first.At), first.City], first is null ? 0 : 1, first is not null);
         }),
     ];
+
+    // The number alone does not say where to look. A player with 11 of 12 workplaces wants the name of the last one.
+    private static string Idle(World world, Texts texts)
+    {
+        string[] names = [.. AchievementKinds.IdleCrafts(world).Select(type => texts[$"building.{type}"].ToLowerInvariant())];
+        return names switch
+        {
+            [] => "",
+            [var only] => texts["achievement.AllCrafts.idle", only],
+            { Length: <= MostIdle } => texts["achievement.AllCrafts.idle", $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
+            _ => texts["achievement.AllCrafts.idle", texts["achievement.AllCrafts.others", string.Join(", ", names[..MostIdle]), names.Length - MostIdle]],
+        };
+    }
 
     // The value {0} is the way from the field to the meal, because each people has its own.
     private static string Help(Texts texts, Achievement achievement, PeopleKind people) =>
