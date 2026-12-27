@@ -56,6 +56,17 @@ public sealed class RegionChangeTests
         Assert.Null(change.Clear);
     }
 
+    // The picture of another style comes some frames later. The old one stays so long, and does not blink.
+    [Fact]
+    public void The_old_one_stays_while_the_next_one_is_not_ready()
+    {
+        var change = new RegionChange<string>();
+        change.Follow("latium", Below, 0.5f);
+        Assert.True(change.Wait(0.5f));
+        Assert.False(change.Wait(0.5f));
+        Assert.Equal([new("latium", Below, 1)], change.Layers);
+    }
+
     // A quick player waits for the end of the last change, so nothing jumps.
     [Fact]
     public void A_change_goes_to_its_end_before_the_next_one()

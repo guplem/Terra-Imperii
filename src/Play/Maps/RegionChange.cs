@@ -55,6 +55,17 @@ public sealed class RegionChange<T>
             }
             (_old, _new, _share) = (_new, key is null ? null : (key, room), 0);
         }
+        return Wait(step);
+    }
+
+    /// <summary>Goes a step in the change that began, and begins no other one. The next small map is not ready.</summary>
+    /// <returns>False when nothing changed.</returns>
+    public bool Wait(float step)
+    {
+        if (_share >= 1)
+        {
+            return false;
+        }
         _share = MathF.Min(1, _share + step);
         return true;
     }

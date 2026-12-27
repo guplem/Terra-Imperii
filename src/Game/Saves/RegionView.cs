@@ -44,9 +44,17 @@ internal sealed partial class RegionView : Control
     public void Follow(string place, MapStyle style, float step)
     {
         var wanted = new Key(place, style);
-        if (!_isPainting && RealPlaces.Names.OrderByDescending(name => name == place).Select(name => new Key(name, style)).FirstOrDefault(key => !_pictures.ContainsKey(key)) is { } next)
+        if (!_isPainting && Next(wanted) is { } next)
         {
             _ = Paint(next);
+        }
+        if (Region.Of(place) is not null && !_pictures.ContainsKey(wanted))
+        {
+            if (_change.Wait(step))
+            {
+                QueueRedraw();
+            }
+            return;
         }
         var room = _pictures.GetValueOrDefault(wanted) is null ? null : RegionCorner.Known(place);
         if (_change.Follow(room is null ? null : wanted, room.GetValueOrDefault(), step))
@@ -64,6 +72,11 @@ internal sealed partial class RegionView : Control
             DrawTextureRect(_pictures[key], new((float)room.Left * side, (float)room.Top * side, (float)(room.Right - room.Left) * side, (float)(room.Bottom - room.Top) * side), false, new(1, 1, 1, clear));
         }
     }
+
+    // The one that the player waits for, then its style, and then all others.
+    private Key? Next(Key wanted) => RealPlaces.Styles.OrderByDescending(style => style == wanted.Style)
+        .SelectMany(style => RealPlaces.Names.OrderByDescending(name => name == wanted.Place).Select(name => new Key(name, style)))
+        .FirstOrDefault(key => !_pictures.ContainsKey(key));
 
     private async Task Paint(Key key)
     {
