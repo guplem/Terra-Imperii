@@ -139,7 +139,7 @@ public sealed class CityWordTests
         Household(town);
         goals.Update(town.World);
         Assert.Equal(wood, goals.Current);
-        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 free logs. Build a place for the woodcutters beside a forest (B, Materials, Village, then Q)", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
+        Assert.StartsWith("Before the winter, keep 5 logs: 5 for each home. You have 0 free logs. Build a place for the woodcutters beside a forest (B, Village, Materials, then Q)", Goals.Words(town.World, English, wood), StringComparison.Ordinal);
         var store = town.Building(BuildingType.Store, 50, 50, 0, (Good.Wood, 2));
         var camp = town.Site(BuildingType.WoodCamp, 30, 50);
         Assert.Contains("You have 0 free logs. Finish the place of the woodcutters", Goals.Words(town.World, English, wood), StringComparison.Ordinal);

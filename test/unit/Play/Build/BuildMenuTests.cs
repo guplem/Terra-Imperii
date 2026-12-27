@@ -1,5 +1,6 @@
 using Terra.Play.Build;
 using Terra.Play.Civilizations;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -196,6 +197,69 @@ public sealed class BuildMenuTests
         menu.TakeStage(City);
         menu.Hold(BuildingType.Mill);
         Assert.Equal((MenuType.Food, City), (menu.Type, menu.Stage));
+    }
+
+    // A wish can open another stage. A click on a building of that page must not turn the page.
+    [Fact]
+    public void A_click_on_the_open_page_does_not_turn_it()
+    {
+        var menu = new OpenMenu(Of());
+        menu.Hold(BuildingType.Farm);
+        menu.Hold(BuildingType.Mill);
+        Assert.Equal((MenuType.Food, Town), (menu.Type, menu.Stage));
+    }
+
+    // The player reads the way of a goal and does it. An empty type does not open, so the stage must come first.
+    [Theory]
+    [InlineData(Civilization.Rome, true)]
+    [InlineData(Civilization.Rome, false)]
+    [InlineData(Civilization.Egypt, true)]
+    public void The_way_in_a_text_leads_to_the_building_from_each_stage(Civilization people, bool hasClay)
+    {
+        var world = Of(people, hasClay);
+        foreach (var texts in Texts.Languages.Select(Texts.Load).Select(texts => texts.In(people)))
+        {
+            foreach (var type in BuildMenu.All(world).Where(design => design.People is null).Select(design => design.Type))
+            {
+                Assert.All(Enumerable.Range(0, Culture.PeopleOf(world).Stages.Count), start =>
+                {
+                    var menu = new OpenMenu(world) { Saved = start };
+                    menu.Open();
+                    foreach (var word in texts.PathTo(world, type).Split([", ", texts.Language == "es" ? " y luego " : "then "], StringSplitOptions.RemoveEmptyEntries)[1..^1])
+                    {
+                        var stage = menu.Stages.ToList().FindIndex(stage => texts[$"stage.{stage.Name}"] == word);
+                        if (stage >= 0)
+                        {
+                            menu.TakeStage(stage);
+                            continue;
+                        }
+                        var tab = Enum.GetValues<MenuType>().Single(tab => texts[$"menu.{tab}"] == word);
+                        menu.TakeType(tab);
+                        Assert.Equal(tab, menu.Type);
+                    }
+                    Assert.Contains((Design)type, menu.Shown.Select(entry => entry.Design));
+                });
+            }
+        }
+    }
+
+    // A site can wait for its material, so the player can build it now. Only a missing knowledge makes the button gray.
+    [Fact]
+    public void Only_a_building_that_the_city_cannot_build_is_gray()
+    {
+        var menu = new OpenMenu(Of());
+        Assert.Equal(new MenuMarks(false, Good.Clay, false), menu.MarksOf(BuildingType.Potter));
+        Assert.Equal(new MenuMarks(true, null, false), menu.MarksOf(BuildingType.Market));
+        Assert.Equal(new MenuMarks(false, null, false), menu.MarksOf(BuildingType.Hut));
+    }
+
+    [Fact]
+    public void The_better_building_has_its_sign_also_with_a_lock()
+    {
+        var menu = new OpenMenu(Of());
+        menu.Replace(BuildingType.Hut);
+        Assert.Equal(new MenuMarks(true, null, true), menu.MarksOf(BuildingType.BrickHouse));
+        Assert.False(menu.MarksOf(new Design(BuildingType.BrickHouse, Civilization.Egypt)).IsBetter);
     }
 
     [Fact]

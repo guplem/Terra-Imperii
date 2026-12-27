@@ -111,6 +111,15 @@ public sealed partial class SaveTests
         Assert.True(world.All<Building>().Count > 6);
     }
 
+    // The world does not change with them, so the end of a game looks here if it must save again.
+    [Fact]
+    public void Each_choice_that_the_rules_do_not_know_asks_for_a_new_save()
+    {
+        SaveHeader[] others = [Header with { Wins = "a" }, Header with { Wish = "a" }, Header with { Pins = "a" }, Header with { MenuStage = 1 }];
+        Assert.All(others, other => Assert.NotEqual(Header.Choices, other.Choices));
+        Assert.Equal(Header.Choices, (Header with { Played = 900 }).Choices);
+    }
+
     [Fact]
     public void A_new_game_with_its_real_land_comes_back()
     {

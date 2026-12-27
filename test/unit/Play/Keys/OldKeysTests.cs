@@ -38,6 +38,17 @@ public sealed class OldKeysTests
         Assert.Empty(choice.Lost);
     }
 
+    // The new key gives way, and no other key moves. T is free in the menu of before, so many players can have it.
+    [Fact]
+    public void The_new_key_of_the_stages_moves_no_key_that_the_player_left()
+    {
+        var choice = Read(("Hut", KeyActions.NextStage.Key));
+        Assert.Equal(KeyActions.NextStage.Key, choice[Of(BuildingType.Hut)]);
+        Assert.Empty(KeyActions.All.Where(action => action != Of(BuildingType.Hut) && action != KeyActions.NextStage && choice[action] != action.Key));
+        Assert.Empty(KeyActions.All.Where(action => action.Meets(KeyActions.NextStage) && choice[action] == choice[KeyActions.NextStage]));
+        Assert.Empty(choice.Lost);
+    }
+
     // The two stand in one cell now, so only one of the keys can stay.
     [Fact]
     public void A_key_that_cannot_stay_has_a_name_for_the_player()
