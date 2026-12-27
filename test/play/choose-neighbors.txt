@@ -6,8 +6,14 @@ expect option:neighbors=1
 click menu.neighbors.add
 click menu.neighbors.add
 expect option:neighbors=3
+# The list follows the last card, so the first one is above it.
+wait 0.3
+wheel 40
+wait 0.3
 click menu.setup.neighbor.Rome
 click menu.setup.neighbor2.Rome
+wheel -40
+wait 0.3
 click menu.setup.neighbor3.Egypt
 expect option:neighbor=Rome
 expect option:neighbor2=Rome

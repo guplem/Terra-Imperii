@@ -74,7 +74,8 @@ internal sealed partial class CityCard : VBoxContainer
             _more = SignButton.Of($"{key}.more", _arrow, () => IsOpen = !IsOpen, ButtonSide, ButtonKind.Quiet);
             ChoiceStrip.Explain(_more, () => new(_more!.AccessibilityName));
             Remover = SignButton.Of($"{key}.remove", new(Sign.Close, SignSide, Style.TerracottaDark), () => Removed?.Invoke(), ButtonSide, ButtonKind.Quiet);
-            ChoiceStrip.Explain(Remover, () => new(texts["setup.neighbor-remove"]));
+            Remover.AccessibilityName = texts["setup.neighbor-remove"];
+            ChoiceStrip.Explain(Remover, () => new(Remover.AccessibilityName));
             head.AddChild(Style.Row(0, _more, Remover));
         }
         AddChild(head);
