@@ -12,12 +12,17 @@ internal sealed partial class ScrollPart : MarginContainer
     private const int Beside = 14;
     private const int Bar = 6;
 
+    // The room below a part that the list moves to.
+    private const int BelowEnd = 8;
+
     public ScrollPart()
         : this(new Control())
     {
     }
 
     private readonly ScrollContainer _scroll;
+    private readonly Control _inside;
+    private readonly MarginContainer _room;
 
     public ScrollPart(Control inside)
     {
@@ -43,9 +48,11 @@ internal sealed partial class ScrollPart : MarginContainer
             (box.ContentMarginLeft, box.ContentMarginRight) = (Bar / 2f, Bar / 2f);
             bar.AddThemeStyleboxOverride(name, box);
         }
-        var room = Style.Quiet(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
+        var room = _room = Style.Quiet(new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         room.AddThemeConstantOverride("margin_left", Beside);
         room.AddThemeConstantOverride("margin_right", Beside - Bar);
+        _inside = inside;
+        inside.MinimumSizeChanged += () => LeaveAtEnd(0);
         room.AddChild(inside);
         scroll.AddChild(room);
         AddChild(scroll);
@@ -65,8 +72,10 @@ internal sealed partial class ScrollPart : MarginContainer
         }
     }
 
-    /// <summary>Moves the list only as far as this part needs, for example after a new row above it.</summary>
-    public async void Follow(Control part)
+    /// <summary>Moves the list down until this part is in sight, for example after a new row above it.</summary>
+    /// <param name="part">The part, with a little room below it.</param>
+    /// <param name="stops">The list stops where one of them begins, so nothing at its top is cut.</param>
+    public async void Follow(Control part, IEnumerable<Control> stops)
     {
         for (var frame = 0; frame < 2; frame++)
         {
@@ -74,9 +83,25 @@ internal sealed partial class ScrollPart : MarginContainer
         }
         if (IsInstanceValid(this) && IsInstanceValid(part) && IsInsideTree())
         {
-            _scroll.EnsureControlVisible(part);
+            // The places on the list, whatever it shows now.
+            float TopOf(Control control) => ((control.GlobalPosition.Y - _scroll.GlobalPosition.Y) / GetGlobalTransform().Scale.Y) + _scroll.ScrollVertical;
+            var least = TopOf(part) + part.Size.Y + BelowEnd - _scroll.Size.Y;
+            if (least > _scroll.ScrollVertical)
+            {
+                var stop = Mathf.CeilToInt(stops.Select(TopOf).Where(top => top >= least).DefaultIfEmpty(least).Min());
+                LeaveAtEnd(Mathf.Max(0, stop + Mathf.CeilToInt(_scroll.Size.Y - _inside.GetCombinedMinimumSize().Y)));
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                if (IsInstanceValid(this))
+                {
+                    _scroll.ScrollVertical = stop;
+                }
+            }
         }
     }
+
+    // Empty room at the end, so that the last stop of the list can stand at its top. It goes away with the next change.
+    private void LeaveAtEnd(int high) => _room.AddThemeConstantOverride("margin_bottom", high);
 
     // A list can have nothing that takes the keyboard, and its end must be possible to read without a mouse.
     public override void _UnhandledKeyInput(InputEvent @event)

@@ -32,11 +32,21 @@ expect option:neighbors=2
 expect option:neighbor-skill=Hard
 wait 0.3
 
+# The arrow beside the cross opens the character.
+key Left
+expect keyboard:menu.neighbor2.more
+key Enter
+key Down
+key Down
+expect keyboard:menu.setup.neighbor2-trait
+key Right
+expect option:neighbor2-trait=Patient
+
 # The way down ends at "Start".
 key Down
 key Down
 key Down
-key Down
+expect keyboard:menu.begin
 key Enter
 reload
 expect menu:0

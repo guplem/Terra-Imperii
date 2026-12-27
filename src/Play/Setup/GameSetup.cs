@@ -107,7 +107,7 @@ public sealed class GameSetup
     /// <summary>The number of the neighbors that the player wants. A small land can have room for fewer.</summary>
     public int NeighborCount => int.Parse(this[Neighbors], CultureInfo.InvariantCulture);
 
-    /// <summary>One more neighbor, with the usual choices. Nothing happens when nobody else can come.</summary>
+    /// <summary>One more neighbor, with the usual choices. It stops at the most that a game can have, and does not know the room of the land.</summary>
     public void Add() => this[Neighbors] = $"{Math.Min(NeighborCount + 1, GameChoices.MostNeighbors)}";
 
     /// <summary>A neighbor goes away. The ones after it move up and keep their choices.</summary>
@@ -127,6 +127,17 @@ public sealed class GameSetup
 
     /// <summary>The choices of one neighbor.</summary>
     public IEnumerable<SetupChoice> Of(int place) => Choices.Where(choice => choice.Neighbor == place);
+
+    /// <summary>A neighbor on its card. The only one needs no number.</summary>
+    public string TitleOf(int place, Texts texts) => NeighborCount == 1 ? texts["setup.neighbor"] : texts["setup.neighbor-number", place + 1];
+
+    /// <summary>What a button does with a neighbor, such as "Remove neighbor 2". Without its number, a screen reader would say the same for each card.</summary>
+    /// <param name="act">The key of the words.</param>
+    public string SayOf(int place, string act, Texts texts) =>
+        texts[act, NeighborCount == 1 ? texts["setup.neighbor-called-only"] : texts["setup.neighbor-called", place + 1]];
+
+    /// <summary>What the button for one more neighbor says. A player with none reads what it means to be alone.</summary>
+    public string HelpOfAdd(Texts texts) => texts[NeighborCount == 0 ? "setup.neighbors.alone" : "setup.neighbor.help"];
 
     /// <summary>Why nobody else can come, or nothing while there is room.</summary>
     /// <param name="room">How many neighbors fit on the land, or null while nobody knows it.</param>

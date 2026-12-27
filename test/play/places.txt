@@ -10,12 +10,14 @@ click menu.place.carthage
 key Up
 expect chosen:athens
 key Right
-expect option:neighbors=1
+expect option:neighbor-skill=Normal
 key Left
-expect option:neighbors=0
 key Enter
-expect option:neighbors=1
-key Left
+expect option:neighbor-skill=Easy
+key Right
+key Enter
+expect option:neighbor-skill=Normal
+click menu.neighbor.remove
 expect option:neighbors=0
 expect chosen:athens
 click menu.place.naples
@@ -43,3 +45,5 @@ expect menu:0
 expect place:naples
 expect others:none
 expect speed:1
+# A game that closes in the first moment of a city can crash.
+wait 5

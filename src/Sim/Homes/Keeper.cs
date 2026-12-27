@@ -34,12 +34,13 @@ public static class Keepers
 
     /// <summary>
     /// The keeper has time to bring this good, so nobody else comes for it. A home that is hungry or cold soon is a need
-    /// of the whole city, unless the keeper is on the way for food now.
+    /// of the whole city, unless the keeper is on the way for food now, or cuts wood for it before the winter.
     /// </summary>
     internal static bool Brings(World world, Entity home, Good good) =>
         world.TryGet<Keeper>(home, out var keeper) && keeper.Person != 0 && new Entity(keeper.Person) is var person && HasTime(world, person)
         && (Pantry.Hurry(world, home, good) < Pantry.Hungry
-            || (GoodKinds.Of(good).Home != HomeUse.Winter && world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Fetch));
+            || (world.TryGet<Errand>(person, out var errand) && (GoodKinds.Of(good).Home != HomeUse.Winter ? errand.Kind == ErrandKind.Fetch
+                : errand.ForHome == home.Id && errand.Good == good && !Clock.IsWinter(world.Now))));
 
     /// <summary>A free person or a carrier. All others go when their workplace has nothing to do.</summary>
     internal static bool HasTime(World world, Entity person) =>

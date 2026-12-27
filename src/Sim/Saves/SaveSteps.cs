@@ -233,7 +233,14 @@ internal static class SaveSteps
             Add(saved, "Terra.Sim.Orders.PlaceBridge", "Builders", null);
         },
 
-        // 37: each neighbor has its own skill and character. Before, one choice counted for all of them.
+        // 37: a family can cut, gather and hunt for its own home. Before, all of this work was for the city.
+        saved =>
+        {
+            Add(saved, "Terra.Sim.Work.Errand", "ForHome", 0L);
+            Add(saved, "Terra.Sim.Work.Errand", "Why", "None");
+        },
+
+        // 38: each neighbor has its own skill and character. Before, one choice counted for all of them.
         saved =>
         {
             const string Choices = "Terra.Sim.Terrain.GameChoices";

@@ -278,7 +278,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         var closest = new Closest(world, ways, here);
         foreach (var source in sources)
         {
-            if (source.Good == good && ledger.Available(source.From, good) > 0 && (home is not { } family || terms.MayTake(family, source.From, good)))
+            var left = home is { } owner && OwnLogs.IsOf(world, source.From, owner) ? ledger.Left(source.From, good) : ledger.Available(source.From, good);
+            if (source.Good == good && left > 0 && (home is not { } family || terms.MayTake(family, source.From, good)))
             {
                 closest.See(source.From, source.At);
             }

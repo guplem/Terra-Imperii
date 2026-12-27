@@ -130,6 +130,10 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         {
             return errand.From != 0 ? texts["then.bring", PersonWords.Where(world, texts, person.Id, errand.To)] : "";
         }
+        if (errand.ForHome != 0)
+        {
+            return texts[errand.Good == Good.Wood ? "then.own-wood" : "then.own-food"];
+        }
         if (errand.Kind == ErrandKind.Gather)
         {
             return world.TryGet<Wild>(new(errand.To), out var source) && WildWords.PlaceFor(world, source.Kind.Good, world.Get<Position>(new(errand.To))!) is { } place

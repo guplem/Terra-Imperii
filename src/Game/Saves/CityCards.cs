@@ -10,7 +10,7 @@ namespace Terra.Game.Saves;
 /// <summary>The cities on the page of a new game: the card of the player, one for each neighbor, and a button for one more.</summary>
 internal sealed partial class CityCards : VBoxContainer
 {
-    private const int Gap = 10;
+    private const int Gap = 18;
 
     private readonly GameSetup _setup = null!;
     private readonly Texts _texts = null!;
@@ -34,13 +34,14 @@ internal sealed partial class CityCards : VBoxContainer
         _mine = new(setup, null, texts, width);
         _neighbors = [.. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new CityCard(setup, place, texts, width))];
         _add = new("menu.neighbors.add", texts["setup.neighbors.add"], Add, Style.Name, ButtonKind.Quiet) { IsFlush = true, Sign = Sign.Plus, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        ChoiceStrip.Explain(_add, () => new(texts["setup.neighbors.add"], texts["setup.neighbors.help"]));
+        ChoiceStrip.Explain(_add, () => new(texts["setup.neighbors.add"], setup.HelpOfAdd(texts)));
         _full = Style.Paragraph("", width, Style.Body, Style.SoftInk);
         AddChild(_mine);
         foreach (var (place, card) in _neighbors.Index())
         {
             card.Changed += () => Changed?.Invoke();
             card.Removed += () => Remove(place);
+            card.Opened += () => Grew?.Invoke(card);
             AddChild(card);
         }
         _mine.Changed += () => Changed?.Invoke();
@@ -51,11 +52,17 @@ internal sealed partial class CityCards : VBoxContainer
     /// <summary>The player chose something, or a neighbor came or went.</summary>
     public event Action? Changed;
 
-    /// <summary>A card came at the end, and the player wants to see this part.</summary>
+    /// <summary>The list has something new, and the player wants to see this part.</summary>
     public event Action<Control>? Grew;
 
+    /// <summary>The places where the list can stop, so that it begins with a whole card.</summary>
+    public IEnumerable<Control> Stops => _neighbors.Prepend(_mine).Where(card => card.Visible);
+
+    /// <summary>The first part below the cards. The keyboard goes there when the cards have nothing for it.</summary>
+    public Control? Beyond { get; set; }
+
     /// <summary>The first part that the keyboard can reach.</summary>
-    public Control Holder => _mine.Holder ?? (_setup.NeighborCount > 0 ? _neighbors[0].Holder : null) ?? _add;
+    public Control? Holder => _mine.Holder ?? (_setup.NeighborCount > 0 ? _neighbors[0].Holder : null) ?? (_add.Visible ? _add : Beyond);
 
     /// <summary>For a robot: `neighbors=3`.</summary>
     public bool Shows(string option) => option == $"{GameSetup.Neighbors}={_neighbors.Count(card => card.Visible)}";
@@ -65,6 +72,7 @@ internal sealed partial class CityCards : VBoxContainer
     /// <param name="room">How many neighbors fit on the land, or null while nobody knows it.</param>
     public void Refresh(Color mine, int? room)
     {
+        var held = IsInsideTree() ? GetViewport().GuiGetFocusOwner() : null;
         _mine.Refresh(CityFlag.Ours(mine.ToHtml(false)), true);
         foreach (var (place, card) in _neighbors.Index())
         {
@@ -73,21 +81,24 @@ internal sealed partial class CityCards : VBoxContainer
         }
         _full.Text = _setup.WhyFull(room, _texts);
         (_add.Visible, _full.Visible) = (_full.Text.Length == 0, _full.Text.Length > 0);
+
+        // The land can become ready while the keyboard is on a part that goes away. The next part is never a cross while
+        // another one is there, because a player who still presses Enter would lose a neighbor.
+        if (held is not null && IsAncestorOf(held) && !held.IsVisibleInTree())
+        {
+            var last = _neighbors.TakeWhile(card => !card.IsAncestorOf(held)).LastOrDefault(card => card.Visible && card.HasRoom);
+            (last?.Holder ?? Holder)?.GrabFocus(!MenuLayer.IsByKey);
+        }
     }
 
     private void Add()
     {
-        var card = _neighbors[_setup.NeighborCount];
-        card.IsOpen = false;
+        _neighbors[_setup.NeighborCount].IsOpen = false;
         _setup.Add();
 
         // The tip of the button would cover the new card.
         TipLayer.Show(null, _add);
         Changed?.Invoke();
-        if (!_add.Visible)
-        {
-            card.Holder?.GrabFocus(!MenuLayer.IsByKey);
-        }
         Grew?.Invoke(_add.Visible ? _add : _full);
     }
 
@@ -102,7 +113,7 @@ internal sealed partial class CityCards : VBoxContainer
         Changed?.Invoke();
         if (place == _setup.NeighborCount)
         {
-            (place > 0 ? _neighbors[place - 1].Remover! : _add).GrabFocus(!MenuLayer.IsByKey);
+            (place > 0 ? _neighbors[place - 1].Remover : Holder)?.GrabFocus(!MenuLayer.IsByKey);
         }
     }
 }

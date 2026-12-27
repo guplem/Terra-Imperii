@@ -147,19 +147,22 @@ public sealed class NeighborSaveTests
         Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors.Select(neighbor => neighbor.People));
     }
 
-    // Format 36 is the last one with one skill and one character for all neighbors.
-    [Fact]
-    public void The_one_skill_and_character_of_an_older_game_go_to_each_neighbor()
+    // Format 37 is the last one with one skill and one character for all neighbors.
+    [Theory]
+    [InlineData()]
+    [InlineData("Egypt")]
+    [InlineData("Egypt", "Rome", "Rome", "Egypt", "Rome")]
+    public void The_one_skill_and_character_of_an_older_game_go_to_each_neighbor(params string[] peoples)
     {
-        const int WithOneSkill = 36;
+        const int WithOneSkill = 37;
         const string Choices = "Terra.Sim.Terrain.GameChoices";
         var saved = SavedWorld.Of(SaveFile.Payload(NewGame.Create(GameChoices.Land(12), [])));
         saved.DropField(Choices, "Neighbors");
-        saved.AddField(Choices, "Neighbors", _ => saved.MakeList("Terra.Sim.Civilizations.PeopleList", "_items", ["Egypt", "Rome"]));
+        saved.AddField(Choices, "Neighbors", _ => saved.MakeList("Terra.Sim.Civilizations.PeopleList", "_items", [.. peoples]));
         saved.AddField(Choices, "NeighborSkill", _ => "Hard");
         saved.AddField(Choices, "NeighborTrait", _ => "Proud");
         SaveSteps.All[WithOneSkill - 1](saved);
-        Assert.Equal([new(Civilization.Egypt, RivalSkill.Hard, Trait.Proud), new(Civilization.Rome, RivalSkill.Hard, Trait.Proud)], GameChoices.Of(saved.Build([]))!.Neighbors);
+        Assert.Equal(peoples.Select(people => new NeighborChoice(Enum.Parse<Civilization>(people), RivalSkill.Hard, Trait.Proud)), GameChoices.Of(saved.Build([]))!.Neighbors);
     }
 
     [Fact]

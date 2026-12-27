@@ -37,13 +37,13 @@ public static class GoodMeters
         })];
     }
 
-    /// <summary>The work of a site: what is done, and the time that is still to go for two people.</summary>
+    /// <summary>The work of a site: what is done, and the whole work that is still to go.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
     /// <param name="site">The site.</param>
     /// <param name="left">What it still needs, or null when nobody can reach it.</param>
     public static MeterState SiteWork(World world, Texts texts, Entity site, CostEstimate? left) =>
-        new(Construction.Progress(world, site), 1000, IsShort: left is null, Words: left is null ? texts["work.no-way.brief"] : WorkWords.Brief(texts, left.Total));
+        new(Construction.Progress(world, site), 1000, IsShort: left is null, Words: left is null ? texts["work.no-way.brief"] : WorkWords.Time(texts, left.Total));
 
     /// <summary>The food and the wood of a home. Out of the cold season, no limit counts for the wood.</summary>
     public static IReadOnlyList<GoodMeter> Home(World world, Texts texts, Entity home)

@@ -43,7 +43,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 ## What a building costs
 
-`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the time of two people. Coins (#353) are the same ticks in other words, so they need no second count.
+`Sim/Costs/CostEstimates` says the work of a building before anybody begins it: to carry, to build and to cut the trees. The pointer, the menu and the sites ask it, and a mind of a computer city can ask it too. It changes nothing in the world. Goods that somebody already brings are not missing. `SitePlanSystem` keeps the plan of each new site before the first carrier leaves. `SiteWorkSystem` counts the true work of each site in ticks of the people, and the ready building keeps it as `SiteWork`, beside the plan. A cell of a road or a canal has no plan and forgets its work. `Play/Words/WorkWords` says the ticks as the whole work of one person. Coins (#353) are the same ticks in other words, so they need no second count.
 
 `bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
 
@@ -90,6 +90,8 @@ A pick-up point is a place that makes goods, with its own shelf: the stack of a 
 ## The keeper of a home
 
 `Keepers` in `Homes/` chooses one adult for each home and writes the component `Keeper` on the building. `KeeperPlan` makes the walk: an errand `Fetch` with a `List` of goods. The goods lie in the component `Basket` of the person, and never in `Hands`. So each place that counts the goods in the hands must count the baskets too. `TaskBoard` leaves the wishes of a home to a keeper with time (`Keepers.Brings`), until `Pantry.Hurry` says that the home is hungry or cold soon. A new food needs nothing here: the walk reads `GoodKind.Home`.
+
+`OwnHands` is one more place for the keeper: the trees, the bushes and the small animals near the home. It compares two times, and `Money/Thrift` makes time of a price. Such an errand has `ForHome` and the reason `Why`, so nobody pays it (`WageSystem.Of`), its load goes home, and the panel says the true reason. `OwnLogs` on a pile keeps the rest of the tree for the family.
 
 ## Carts, animals and boats
 
@@ -287,7 +289,7 @@ A choice for one neighbor is a field of `NeighborChoice`, and a row in `GameSetu
 ## Add a map of a real place
 
 1. `art/maps/recipes/<name>.json`: the rectangle of the Earth, the city, the river and the hills. Read `art/maps/AGENTS.md`.
-2. `src/Play/Words/en.json` and `es.json`: `place.<name>` and `place.<name>.help`.
+2. `src/Play/Words/en.json` and `es.json`: `place.<name>`, `place.<name>.famous` (one line of 4 to 8 words, at most 45 characters and with no period, that says where it is and why it is famous) and `place.<name>.help`.
 3. `bun run maps <name>` writes `src/Sim/Terrain/Maps/<name>.map` and its pictures in each style of a people, `src/Play/Maps/Pictures/<name>-<style>.webp` and `<name>-<style>-small.webp`. The page of a new game finds them by the name, so the page needs no other code. The `region` of the recipe gives the place its small map in the corner (`src/Play/Maps/Drawing/RegionDrawing.cs`).
 4. `src/Play/Maps/LandCharacter.cs` and `src/Play/Maps/WaterLook.cs`: a row with the colors of the place. Without one, it looks like the middle of Italy.
 5. `src/Sim/Water/Climate.cs`: the rain of the place. Without a row, it has enough rain. Then play some years with no player, because a dry land can starve a village.
@@ -383,7 +385,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 
 1. `Sim/Buildings/BuildingKinds.cs`: the name and its row, with a `Role` and a `Stage`. A new role that gathers a good also needs its line in `Supply.Of` \*, so that people go there when the good is short. A new kind of work also needs a `Deed` in `Sim/Actions/Act.cs`, and a movement in `Game/Play/Motions.cs` \*. Then add it to the list of each people that builds it, in `Sim/Civilizations/Peoples`.
 2. `Play/Build/BuildMenu.cs`, and `Models` in `Play/Civilizations/Rome.cs`. Each other people with this building and no own model has a gap: add it to the list in `CivilizationKindTests`. A people that starts to work in an old building, such as cooks in a market, needs the texts of the work too: `goes.Craft.*` and `does.Craft.*`, and `job.*` and `state.*` with the end `@<Name>`. Without them, the cook is called "Free".
-3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
+3. `Play/Words/en.json` and `es.json`: the keys of `building.Bakery` and all others that end with `.Bakery`. `about.Bakery` says only the purpose: the card in the menu takes each number from the rules (`Play/Build/BuildingCards`). A new role needs `card.where.<Role>` when its place matters, and a building with a better one of the same role needs `than.<Building>`. A test names the missing ones, but not `goes.Craft.*`, `does.Craft.*` and `hand.*` \*.
 4. `art/buildings/<name>.py` and its model. When its door is not in the middle of the front, `DoorTests` says the row for `Sim/Buildings/Doors.cs`. The size must fit the cells of the row in `BuildingKinds`. It needs a marker for each good that it keeps, and a home also for its mats, seats and smoke (`art/buildings/AGENTS.md`). Add it to `STREET` in `preview.py` \*.
 5. Its sound \* (`art/music/recipes.py`, `Game/Audio/Sound.cs`). A new `Deed` needs its sound in `Game/Audio/WorkSounds.cs`, and a test names a missing one. A place that sounds all the time goes in `Play/Hearing/TownEar.cs`. Then add its place in the pictures \* (`Demo.cs`), and the web page when it is a large feature \*.
 

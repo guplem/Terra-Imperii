@@ -13,8 +13,14 @@ namespace Terra.Game.Saves;
 internal sealed partial class CityCard : VBoxContainer
 {
     private const float FlagSide = 24;
-    private const float BandHigh = 3;
     private const float ButtonSide = 28;
+
+    // The cross takes the neighbor away at once, so the arrow is not close to it.
+    private const int BetweenButtons = 12;
+
+    // The line stands beside the words, as the sign of the chosen land in its list.
+    private const float LineWide = 4;
+    private const float LineAt = -12;
     private const float SignSide = 12;
     private const float Pale = 0.45f;
 
@@ -22,7 +28,6 @@ internal sealed partial class CityCard : VBoxContainer
     private readonly Texts _texts = null!;
     private readonly int? _place;
     private readonly SetupChoice _people = null!;
-    private readonly ColorRect? _band;
     private readonly FlagSign _flag = null!;
     private readonly Label _name = null!;
     private readonly Label _kind = null!;
@@ -31,7 +36,6 @@ internal sealed partial class CityCard : VBoxContainer
     private readonly VBoxContainer _behind = null!;
     private readonly StoneButton? _more;
     private readonly Glyph _arrow = new(Sign.More, SignSide, Style.TerracottaDark);
-    private bool _hasRoom = true;
 
     public CityCard()
     {
@@ -68,15 +72,20 @@ internal sealed partial class CityCard : VBoxContainer
         // In the order of the head of each panel: the arrow for more, and then the button that ends it.
         if (place is { } neighbor)
         {
-            _band = Style.Quiet(new ColorRect { Color = new(CityFlag.Of(neighbor).Cloth), CustomMinimumSize = new(0, BandHigh) });
-            AddChild(_band);
             var key = $"menu.{GameSetup.NeighborAt(neighbor)}";
-            _more = SignButton.Of($"{key}.more", _arrow, () => IsOpen = !IsOpen, ButtonSide, ButtonKind.Quiet);
+            _more = SignButton.Of($"{key}.more", _arrow, Turn, ButtonSide, ButtonKind.Quiet);
             ChoiceStrip.Explain(_more, () => new(_more!.AccessibilityName));
             Remover = SignButton.Of($"{key}.remove", new(Sign.Close, SignSide, Style.TerracottaDark), () => Removed?.Invoke(), ButtonSide, ButtonKind.Quiet);
-            Remover.AccessibilityName = texts["setup.neighbor-remove"];
             ChoiceStrip.Explain(Remover, () => new(Remover.AccessibilityName));
-            head.AddChild(Style.Row(0, _more, Remover));
+            head.AddChild(Style.Row(BetweenButtons, _more, Remover));
+
+            // By itself, the engine goes from the cross to the strip below it.
+            Ready += () => (_more.FocusNeighborRight, Remover.FocusNeighborLeft) = (Remover.GetPath(), _more.GetPath());
+        }
+        else
+        {
+            // The names of all peoples stand in one column.
+            head.AddChild(Style.Quiet(new Control { CustomMinimumSize = new((2 * ButtonSide) + BetweenButtons, 0) }));
         }
         AddChild(head);
         AddChild(_inSight);
@@ -89,14 +98,20 @@ internal sealed partial class CityCard : VBoxContainer
     /// <summary>The player chose another option for this city.</summary>
     public event Action? Changed;
 
+    /// <summary>The player opened the arrow, and wants to see what it has.</summary>
+    public event Action? Opened;
+
     /// <summary>The player takes this neighbor away.</summary>
     public event Action? Removed;
 
     /// <summary>The button that takes this neighbor away, or null on the card of the player.</summary>
     public StoneButton? Remover { get; }
 
+    /// <summary>The land has a place for this city.</summary>
+    public bool HasRoom { get; private set; } = true;
+
     /// <summary>The first part that the keyboard can reach, or null when there is nothing to choose.</summary>
-    public Control? Holder => _hasRoom ? _rows.FirstOrDefault()?.Holder : Remover;
+    public Control? Holder => HasRoom ? _rows.FirstOrDefault()?.Holder : Remover;
 
     /// <summary>The arrow is open.</summary>
     public bool IsOpen
@@ -105,12 +120,12 @@ internal sealed partial class CityCard : VBoxContainer
         set
         {
             field = value;
-            _behind.Visible = value && _hasRoom;
+            _behind.Visible = value && HasRoom;
             if (_more is not null)
             {
                 _arrow.Sign = value ? Sign.Less : Sign.More;
-                _more.AccessibilityName = _texts[value ? "panel.less" : "panel.more"];
             }
+            Tell();
         }
     }
 
@@ -119,19 +134,46 @@ internal sealed partial class CityCard : VBoxContainer
     /// <param name="hasRoom">The land has a place for it. Without one, the card has only its head.</param>
     public void Refresh(CityFlag flag, bool hasRoom)
     {
-        _hasRoom = hasRoom;
+        HasRoom = hasRoom;
         _flag.Flag = flag;
-        _name.Text = _place is not { } place ? _texts["setup.people"] : _setup.NeighborCount == 1 ? _texts["setup.neighbor"] : _texts["setup.neighbor-number", place + 1];
+        _name.Text = _place is { } place ? _setup.TitleOf(place, _texts) : _texts["setup.people"];
         _kind.Text = !hasRoom ? _texts["setup.neighbor-no-room"] : _people.Options.Count == 1 ? _setup.NameOf(_people, _texts) : "";
-        _kind.AddThemeColorOverride("font_color", hasRoom ? Style.Ink : Style.Bad);
+        _kind.AddThemeColorOverride("font_color", hasRoom ? Style.Ink : Style.SoftInk);
         _flag.Modulate = _name.Modulate = new(1, 1, 1, hasRoom ? 1 : Pale);
-        _band?.Modulate = _flag.Modulate;
         _inSight.Visible = hasRoom;
         _more?.Visible = hasRoom;
         _behind.Visible = IsOpen && hasRoom;
+        Tell();
+        QueueRedraw();
         foreach (var row in _rows)
         {
             row.Refresh();
+        }
+    }
+
+    // The color of the city beside all its rows. So each row shows its owner, also when the head is out of sight.
+    public override void _Draw()
+    {
+        var color = new Color(new Color(_flag.Flag.Cloth), HasRoom ? 1 : Pale);
+        DrawStyleBox(Style.Box(color, color, LineWide / 2, 0), new Rect2(LineAt, 0, LineWide, Size.Y));
+    }
+
+    private void Turn()
+    {
+        IsOpen = !IsOpen;
+        if (IsOpen)
+        {
+            Opened?.Invoke();
+        }
+    }
+
+    // The number of the neighbor can change, and the arrow can turn.
+    private void Tell()
+    {
+        if (_place is { } place)
+        {
+            _more?.AccessibilityName = _setup.SayOf(place, IsOpen ? "setup.neighbor-less" : "setup.neighbor-more", _texts);
+            Remover?.AccessibilityName = _setup.SayOf(place, "setup.neighbor-remove", _texts);
         }
     }
 }

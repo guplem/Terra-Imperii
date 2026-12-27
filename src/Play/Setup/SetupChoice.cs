@@ -36,7 +36,7 @@ public enum SetupPart
 /// <param name="Options">What the player can choose.</param>
 /// <param name="Words">
 /// The topic of the names of its options, such as "civilization" for `civilization.Rome`. An option with its own text, such
-/// as `setup.neighbors.0`, wins.
+/// as `setup.neighbor.surprise`, wins.
 /// </param>
 /// <param name="Fill">Writes an option into the choices of the game. The number is the luck of this game.</param>
 public sealed record SetupChoice(string Key, SetupPart Part, IReadOnlyList<string> Options, string Words, Func<GameChoices, string, ulong, GameChoices> Fill)

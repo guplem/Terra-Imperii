@@ -117,9 +117,9 @@ public sealed class GameSetupTests
     [InlineData(1, 5, "")]
     [InlineData(5, null, "There can be 5 neighbors at most")]
     [InlineData(5, 5, "There can be 5 neighbors at most")]
-    [InlineData(3, 3, "Only 3 fit on this land")]
-    [InlineData(4, 1, "Only one fits on this land")]
-    [InlineData(0, 0, "Nobody else fits on this land")]
+    [InlineData(3, 3, "Only 3 neighbors fit here")]
+    [InlineData(4, 1, "Only one neighbor fits here")]
+    [InlineData(0, 0, "No neighbor fits here")]
     public void The_page_says_why_there_can_be_no_more_neighbors(int count, int? room, string words)
     {
         var setup = New(Rome);
@@ -127,6 +127,20 @@ public sealed class GameSetupTests
         Assert.Equal(words, setup.WhyFull(room, Texts.Load("en")));
         setup.Add();
         Assert.Equal(Math.Min(count + 1, GameChoices.MostNeighbors), setup.NeighborCount);
+    }
+
+    // A screen reader reads only one button at a time, so each one names its neighbor.
+    [Fact]
+    public void The_words_of_a_card_name_its_neighbor()
+    {
+        var (setup, english, spanish) = (New(Rome), Texts.Load("en"), Texts.Load("es"));
+        string[] Said(int place) => [setup.TitleOf(place, english), setup.SayOf(place, "setup.neighbor-remove", english), setup.SayOf(place, "setup.neighbor-remove", spanish), setup.SayOf(place, "setup.neighbor-more", english)];
+        Assert.Equal(["Neighbor", "Remove the neighbor", "Quitar el vecino", "More about the neighbor"], Said(0));
+        Assert.Equal("The computer leads this city. You can trade, help and argue.", setup.HelpOfAdd(english));
+        setup.Add();
+        Assert.Equal(["Neighbor 2", "Remove neighbor 2", "Quitar el vecino 2", "More about neighbor 2"], Said(1));
+        setup[GameSetup.Neighbors] = "0";
+        Assert.StartsWith("You are alone on this land.", setup.HelpOfAdd(english), StringComparison.Ordinal);
     }
 
     // Before, one skill and one character counted for all neighbors.
