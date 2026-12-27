@@ -144,7 +144,21 @@ public sealed class NeighborSaveTests
     public void The_one_neighbor_of_an_older_game_becomes_a_list()
     {
         var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "../../../Saves/format-25-kinds.terra")), []);
-        Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors);
+        Assert.Equal([Civilization.Egypt], GameChoices.Of(world)!.Neighbors.Select(neighbor => neighbor.People));
+    }
+
+    // Format 34 is the last one with one skill and one character for all neighbors.
+    [Fact]
+    public void The_one_skill_and_character_of_an_older_game_go_to_each_neighbor()
+    {
+        const string Choices = "Terra.Sim.Terrain.GameChoices";
+        var saved = SavedWorld.Of(SaveFile.Payload(NewGame.Create(GameChoices.Land(12), [])));
+        saved.DropField(Choices, "Neighbors");
+        saved.AddField(Choices, "Neighbors", _ => saved.MakeList("Terra.Sim.Civilizations.PeopleList", "_items", ["Egypt", "Rome"]));
+        saved.AddField(Choices, "NeighborSkill", _ => "Hard");
+        saved.AddField(Choices, "NeighborTrait", _ => "Proud");
+        SaveSteps.All[33](saved);
+        Assert.Equal([new(Civilization.Egypt, RivalSkill.Hard, Trait.Proud), new(Civilization.Rome, RivalSkill.Hard, Trait.Proud)], GameChoices.Of(saved.Build([]))!.Neighbors);
     }
 
     [Fact]

@@ -230,7 +230,7 @@ public sealed class CityPlannerTests
     [InlineData(RivalSkill.VeryHard, "very-hard")]
     public void The_choice_of_the_game_says_how_well_each_neighbor_plans(RivalSkill skill, string name)
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome, Civilization.Egypt], NeighborSkill = skill, NeighborTrait = Trait.Proud }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [new(Civilization.Rome, skill, Trait.Proud), new(Civilization.Egypt, skill, Trait.Proud)] }, GameRules.Systems());
         var cities = Ownership.Cities(world);
         Assert.Equal(3, cities.Count);
         Assert.All(cities.Skip(1), city => Assert.EndsWith(name, Mayors.Of(world, city)!.Name, StringComparison.Ordinal));

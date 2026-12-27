@@ -191,8 +191,8 @@ export const showcase: readonly Item[] = [
     steps: [
       "click menu.new",
       "wait 2",
-      "click menu.setup.neighbors.next",
-      "click menu.setup.neighbors.next",
+      "click menu.neighbors.add",
+      "click menu.neighbors.add",
       // In the fog, the map does not tell where the neighbors start.
       "wheel -8",
       "wait 0.3",

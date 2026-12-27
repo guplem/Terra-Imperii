@@ -1,0 +1,35 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# Each neighbor has a card. The player adds three, gives each one another skill and removes the middle one. The others keep theirs.
+click menu.new
+wait 1
+expect option:neighbors=1
+click menu.neighbors.add
+click menu.neighbors.add
+expect option:neighbors=3
+wait 0.5
+wheel 40
+wait 0.5
+click menu.setup.neighbor-skill.Easy
+click menu.setup.neighbor2-skill.Hard
+wheel -40
+wait 0.5
+click menu.setup.neighbor3-skill.VeryHard
+click menu.neighbor2.remove
+expect option:neighbors=2
+expect option:neighbor-skill=Easy
+expect option:neighbor2-skill=VeryHard
+click menu.begin
+reload
+expect menu:0
+expect others:Rome,Rome
+expect skills:Easy,VeryHard
+key Esc
+click menu.to-start
+reload
+click menu.new
+wait 1
+expect option:neighbors=2
+expect option:neighbor-skill=Easy
+expect option:neighbor2-skill=VeryHard
+# The map must be ready first. A game that ends while another thread draws the land can crash.
+wait 6

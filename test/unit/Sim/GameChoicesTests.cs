@@ -1,5 +1,6 @@
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Xunit;
@@ -18,6 +19,17 @@ public sealed class GameChoicesTests
         Assert.Equal(Civilization.Egypt, Culture.Of(world));
         Assert.Equal(Civilization.Rome, Culture.Of(world, world.All<City>().Single().Entity.Id));
         Assert.Empty(NewGame.Create(Latium with { Neighbors = [] }, []).All<City>());
+    }
+
+    [Fact]
+    public void Each_neighbor_has_its_own_skill_and_character()
+    {
+        NeighborChoice[] neighbors = [new(Civilization.Rome, RivalSkill.Easy, Trait.Patient), Civilization.Egypt, new(Civilization.Rome, RivalSkill.VeryHard, Trait.Proud)];
+        var world = NewGame.Create(Latium with { Neighbors = [.. neighbors] }, []);
+        var usual = NewGame.Create(Latium with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, []);
+        int[] cities = [.. world.All<City>().Select(item => item.Entity.Id)];
+        Assert.Equal([RivalSkill.Easy, RivalSkill.Normal, RivalSkill.VeryHard], cities.Select(city => world.Get<Leadership>(new(city)).Skill));
+        Assert.Equal(cities.Zip(neighbors, (city, neighbor) => Character.Of(usual, city).With(neighbor.Trait)), cities.Select(city => Character.Of(world, city)));
     }
 
     [Fact]
