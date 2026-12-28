@@ -32,7 +32,7 @@ public sealed class PlacePeopleTests
         World.Set(_town.Person(11, 14), new Job(mill.Id, true));
         Assert.Equal(["Working here 1 of 1"], Rows(mill));
         Assert.Equal(["Working here 0 of 1", "Use 0 of 8 (knowledge)"], Rows(_town.Building(BuildingType.School, 20, 10)));
-        Assert.Equal(["Use 0 of 9 (up to +15 mood for each visitor)"], Rows(_town.Building(BuildingType.Temple, 30, 10)));
+        Assert.Equal(["Use 0 of 16 (up to +25 mood for each visitor)"], Rows(_town.Building(BuildingType.Temple, 30, 10)));
         Assert.Equal(["Uso 0 de 9 (hasta +15 de ánimo a cada visitante)"], Rows(_town.Building(BuildingType.Shrine, 40, 10), Spanish));
         Assert.Equal(["Working here 0 of 1"], Rows(_town.Building(BuildingType.ToolBench, 50, 10)));
         Assert.Empty(Rows(_town.Building(BuildingType.Hut, 10, 40)));

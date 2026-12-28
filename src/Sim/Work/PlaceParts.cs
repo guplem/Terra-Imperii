@@ -82,7 +82,7 @@ public static class PlaceParts
         kind.Role == Role.School ? Schools.Seats
 
         // A seller stands behind one of the tables.
-        : PastimeKinds.In(Culture.Of(world, city), kind.Role) is { } pastime ? pastime.Places - Shops.Jobs(world, kind, city) : 0;
+        : PastimeKinds.In(Culture.Of(world, city), kind) is not null ? kind.Guests!.Places - Shops.Jobs(world, kind, city) : 0;
 
     /// <summary>Who has one of these places now, or is on the way to it. Who only fetches something takes no place, and a worker is never a visitor too.</summary>
     public static IReadOnlyList<Entity> Users(World world, Entity place) =>

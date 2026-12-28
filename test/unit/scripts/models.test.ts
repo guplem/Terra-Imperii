@@ -70,8 +70,8 @@ const people: Record<string, number> = {
   baths: 13,
   theater: 44,
   "training-ground": 14,
-  // Four sellers and eight guests, and nine people who pray. `PastimeKinds` in the rules has the same numbers.
-  ...{ "market-stalls": 12, "egypt/market": 12, temple: 9, "egypt/temple": 9, "humble/shrine": 9 },
+  // Four sellers and eight guests, and the people who pray: more in a temple than at a shrine. `BuildingKinds` in the rules has the same numbers.
+  ...{ "market-stalls": 12, "egypt/market": 12, temple: 16, "egypt/temple": 16, "humble/shrine": 9 },
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.

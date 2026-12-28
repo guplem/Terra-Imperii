@@ -10,7 +10,8 @@ namespace Terra.Sim.Pastimes;
 /// <param name="Cause">The kind of place.</param>
 /// <param name="At">The tick of the visit.</param>
 /// <param name="Metres">The walk from home to that place.</param>
-public sealed record Joy(MoodCause Cause, long At, int Metres);
+/// <param name="Most">What the visit gave at that place, before the way made it less. A temple gives more than a shrine.</param>
+public sealed record Joy(MoodCause Cause, long At, int Metres, int Most);
 
 /// <summary>A list with a text of its own, so that the state hash sees each part.</summary>
 public sealed class JoyList(IEnumerable<Joy> items)
@@ -20,7 +21,7 @@ public sealed class JoyList(IEnumerable<Joy> items)
 
     public IReadOnlyList<Joy> Items => _items;
 
-    public override string ToString() => string.Join(' ', _items.Select(item => $"{item.Cause}:{item.At}:{item.Metres}"));
+    public override string ToString() => string.Join(' ', _items.Select(item => $"{item.Cause}:{item.At}:{item.Metres}:{item.Most}"));
 }
 
 /// <summary>The last visit of a person to each kind of place. The mood comes from it, and not from the building alone.</summary>
@@ -60,14 +61,15 @@ public sealed record Joys(JoyList Visits)
     }
 
     /// <summary>What a visit adds to the mood now.</summary>
-    public static int Value(Joy joy, Pastime pastime, long now)
+    public static int Value(Joy joy, long now)
     {
         var age = now - joy.At;
         var fresh = age <= Lasts ? 100 : Math.Max(0, (Forgotten - age) * 100 / (Forgotten - Lasts));
-        var beyond = Math.Clamp(joy.Metres - Near, 0, Farthest - Near);
-        var share = 100 - (beyond * (100 - LeastShare) / (Farthest - Near));
-        return (int)(pastime.Joy * fresh * share / 10_000);
+        return (int)(joy.Most * fresh * Share(joy.Metres) / 10_000);
     }
+
+    /// <summary>What is left of a joy after a walk of so many metres from home, in percent.</summary>
+    internal static int Share(int metres) => 100 - (Math.Clamp(metres - Near, 0, Farthest - Near) * (100 - LeastShare) / (Farthest - Near));
 
     /// <summary>
     /// The person was there. A parent takes the children along, or brings them something. A child with no living parent
@@ -93,6 +95,11 @@ public sealed record Joys(JoyList Visits)
 
     private static void Add(World world, Entity person, Joy joy)
     {
+        // A prayer at the shrine takes nothing away from the evening in the temple.
+        if (Of(world, person, joy.Cause) is { } old && Value(old, world.Now) > Value(joy, world.Now))
+        {
+            return;
+        }
         IEnumerable<Joy> others = world.TryGet<Joys>(person, out var known)
             ? known.Visits.Items.Where(item => item.Cause != joy.Cause && world.Now - item.At < Forgotten)
             : [];

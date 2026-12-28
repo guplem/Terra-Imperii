@@ -22,6 +22,8 @@ public sealed class LaterBuildingTests
             ["plots"] = kind.Role == Role.Farm ? kind.MostPlots : 0,
             ["ticks of a log"] = kind.LogTicks,
             ["wheels"] = kind.Deck is { TakesWheels: true } ? 1 : 0,
+            ["guests"] = kind.Guests?.Places ?? 0,
+            ["joy of a guest"] = kind.Guests?.Joy ?? 0,
             ["length"] = kind.Deck?.Most ?? 0,
         };
         foreach (var recipe in kind.Recipes.Where(recipe => recipe.Work > 0))

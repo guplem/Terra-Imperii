@@ -25,7 +25,7 @@ public static class CityFeast
     private const int Evening = Calendar.TicksPerDay / 6;
 
     /// <summary>What a visit at the feast adds to the mood. It fades as the joy of a market does.</summary>
-    internal static Pastime Joy { get; } = new(Buildings.Role.Market, Actions.Deed.Browse, 0) { Joy = 8, Cause = MoodCause.Feast, FarCause = MoodCause.Feast };
+    internal const int Joy = 8;
 
     public static long Cost(World world, int city = Ownership.FirstCity) => (long)Families(world, city).Count * ForFamily * CoinRules.Hundred;
 

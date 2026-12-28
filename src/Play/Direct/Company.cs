@@ -19,7 +19,7 @@ public sealed class Company(World world, Texts texts, Entity me)
 
     /// <summary>The visit of this building, or null when there is nothing to see in it.</summary>
     public static Act? In(World world, Entity me, Entity building) =>
-        Visits.Open(world, me, building) is { Places: > 0 } pastime ? Act.Visit(pastime.Deed, building, Ticks) : null;
+        Visits.Open(world, me, building) is { } pastime ? Act.Visit(pastime.Deed, building, Ticks) : null;
 
     /// <summary>A talk with the nearest person in front.</summary>
     public Choice? Near(Position at, Vector2 front)

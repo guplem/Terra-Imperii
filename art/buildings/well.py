@@ -1,4 +1,4 @@
-"""The public well: a stone ring, a wheel for the rope and a small tiled roof."""
+"""The public well: a stone ring, a winch for a large bucket and a small tiled roof. One pull fills two jars."""
 
 import math
 
@@ -17,7 +17,7 @@ def build(m):
     m.marker("Door", 0, -2.6, 0, 180)
     m.work((0, -1.2, 0.35, 180), (2.35, -1.0, 0, 180))
     m.marker("Store", -2.35, -0.6, 0)
-    m.marker("StockWater_8x1x1_bend138", 0, 0, 0.17)
+    m.marker("StockWater_12x1x1_bend138", 0, 0, 0.17)
     m.marker("SiteWood", 2.865, -3.000, 0)  # the well fills its whole site
     m.marker("SiteStone", 1.465, -3.000, 0)
     _site(m.stages)
@@ -87,7 +87,9 @@ def _winch(b):
         x = -0.2 + i * 0.075
         b.rod((x, 0, 1.72), (x + 0.06, 0, 1.72), 0.155, c.LINEN, sides=8)
     b.beam((0.14, -0.14, 1.1), (0.14, -0.14, 1.75), 0.03, 0.03, c.LINEN, up=(0, 1, 0), ends=False)
-    _bucket(b, 0.14, -0.14, 0.86, full=False)
+    # Two jars go into this one, and one jar into the bag of the first well.
+    with b.placed(0.14, -0.14, 0.76, scale=1.45):
+        _bucket(b, 0, 0, 0, full=False)
     for i in range(4):
         a = i * math.pi / 2 + 0.4
         b.beam((1.42, 0, 1.72), (1.42, math.cos(a) * 0.42, 1.72 + math.sin(a) * 0.42), 0.05, 0.05, c.WOOD, up=(1, 0, 0))

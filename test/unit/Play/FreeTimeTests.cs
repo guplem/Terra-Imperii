@@ -30,11 +30,11 @@ public sealed class FreeTimeTests
 
     [Theory]
     [InlineData(BuildingType.Market, "order.out.Browse", 12)]
-    [InlineData(BuildingType.Temple, "order.out.Pray", 9)]
+    [InlineData(BuildingType.Temple, "order.out.Pray", 16)]
     public void A_right_click_sends_as_many_people_as_the_place_holds(BuildingType type, string text, int places)
     {
         var building = _town.Building(type, 30, 30);
-        var people = Enumerable.Range(0, 14).Select(i => _town.Settler(10 + i, 20, i == 0 ? 3 : 25).Id).ToArray();
+        var people = Enumerable.Range(0, 20).Select(i => _town.Settler(10 + i, 20, i == 0 ? 3 : 25).Id).ToArray();
         var click = new SmartClick(_town.World).At(people, building.Id, _town.World.Get<Position>(building))!;
         Assert.Equal((Answer.Go, text), (click.Answer, click.Text));
         Assert.Equal(places, click.Orders.Cast<GoOut>().Select(order => order.Person).Distinct().Count());
@@ -44,7 +44,7 @@ public sealed class FreeTimeTests
             _town.Order(order);
         }
         _town.Run(1);
-        Assert.Equal("order.out-full", new SmartClick(_town.World).At([people[13]], building.Id, _town.World.Get<Position>(building))!.Text);
+        Assert.Equal("order.out-full", new SmartClick(_town.World).At([people[19]], building.Id, _town.World.Get<Position>(building))!.Text);
         Assert.Equal("order.out-young", new SmartClick(_town.World).At([people[0]], building.Id, _town.World.Get<Position>(building))!.Text);
     }
 
