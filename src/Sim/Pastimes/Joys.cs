@@ -60,6 +60,9 @@ public sealed record Joys(JoyList Visits)
         return null;
     }
 
+    /// <summary>The visit to this kind of place that gives the most now, or null.</summary>
+    public static Joy? Best(World world, Entity person, MoodCause cause) => Of(world, person, cause);
+
     /// <summary>What a visit adds to the mood now.</summary>
     public static int Value(Joy joy, long now)
     {
