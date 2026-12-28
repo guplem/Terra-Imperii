@@ -2,6 +2,19 @@
 # The people of each building in the same two rows: who works there and who uses it. The people of a site bring
 # its goods and build, and each of them reads as a builder in the own panel.
 wait 1
+
+# The market comes first. Later, people walk over its middle, and a click there would choose one of them.
+look Market
+click Market
+expect part:PeopleUse
+expect part:PeopleWork:0
+speed 12
+until part:User3 300
+speed 1
+key Space
+shot people-market.png
+key Space
+
 look School
 click School
 expect part:PeopleWork
@@ -17,7 +30,7 @@ until part:Tip 3
 shot people-school-tip.png
 key Space
 
-# Visitors of the temple and of the market. Nobody works there before the city has coins.
+# Visitors of the temple. Nobody works there before the city has coins.
 look Temple
 click Temple
 expect part:PeopleUse
@@ -28,15 +41,6 @@ until part:User1 300
 speed 1
 key Space
 shot people-temple.png
-key Space
-look Market
-click Market
-expect part:PeopleWork:0
-speed 12
-until part:User3 300
-speed 1
-key Space
-shot people-market.png
 key Space
 
 # A workshop has only its workers.
