@@ -1,4 +1,4 @@
-# options: --citizens=18
+# options: --citizens=20
 # Demolish a hut, stop it, and change two huts to wells at once.
 wheel -4
 wait 1.5

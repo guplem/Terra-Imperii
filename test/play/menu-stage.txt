@@ -1,7 +1,7 @@
 # The stage of the menu is no part of the rules. The player changes it in a pause after a save, and it comes back.
 # A new city has only its first stage, so this one begins with the people of a town.
 # A city from options is saved at its end only with `--save-every`.
-# options: --citizens=18 --save-every=600 --quality=low
+# options: --citizens=20 --save-every=600 --quality=low
 wait 1
 key Space
 expect paused
