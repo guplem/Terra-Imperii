@@ -37,6 +37,7 @@ One group of 20 lands can mislead: a number changes from group to group, also wh
 1. Take the `main` that you joined into your branch, in a second clone. An older `main` mixes the changes of other people with yours.
 2. Run this in both clones. Together they take about eight minutes: `for l in 1 21 41 61 81 101; do bun run measure-rules --player=none --first=$l; done`. The same version on the same lands always gives the same numbers, so a second run proves nothing.
 3. Compare each group with the same group of the other version. **A difference is real when at least five of the six groups move the same way.** Else say that it is only luck.
-4. Run it again after a repair that changes the rules. The numbers in the PR belong to the version that merges.
+4. When something is really worse and the issue did not ask for it, look for the cause and repair it. When it is the price of what the person wants, say so at the top of the PR.
+5. Run it again after a repair that changes the rules. The numbers in the PR belong to the version that merges.
 
 While you work, use as many smaller runs as you need. Only the comparison at the end decides.
