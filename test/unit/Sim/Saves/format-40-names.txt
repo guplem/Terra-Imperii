@@ -1587,7 +1587,7 @@ record Terra.Sim.Work.StoreCall
   Since Number
   State Name Terra.Sim.Work.StoreState
 enum Terra.Sim.Work.StoreState
-  InPlace
+  Idle
   NoRoom
   Waits
 record Terra.Sim.Work.ToolWear

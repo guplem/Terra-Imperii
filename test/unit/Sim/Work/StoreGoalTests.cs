@@ -179,7 +179,7 @@ public sealed class StoreGoalTests
         var store = town.Building(BuildingType.Store, 8, 8);
         town.Building(BuildingType.Quarry, 44, 8, 0, (Good.Stone, 12));
         town.Run(200);
-        Assert.Equal((0, StoreState.InPlace), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
+        Assert.Equal((0, StoreState.Idle), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
         town.Building(BuildingType.Quarry, 16, 20, 0, (Good.Stone, 12));
         town.Run(200);
         Assert.Equal((1, StoreState.Waits), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
@@ -192,7 +192,7 @@ public sealed class StoreGoalTests
         town.Building(BuildingType.Store, 8, 8, 0, (Good.Stone, 80));
         var store = town.Building(BuildingType.Store, 40, 8);
         town.Run(20);
-        Assert.Equal(StoreState.InPlace, StoreWork.StateOf(town.World, store));
+        Assert.Equal(StoreState.Idle, StoreWork.StateOf(town.World, store));
         town.Order(new FixShelf(store.Id, Good.Stone, 30, 80));
         town.Run(200);
         Assert.Equal(StoreState.Waits, StoreWork.StateOf(town.World, store));

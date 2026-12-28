@@ -13,7 +13,7 @@ namespace Terra.Sim.Work;
 public enum StoreState : byte
 {
     /// <summary>Nothing outside waits for the way to this store.</summary>
-    InPlace,
+    Idle,
 
     /// <summary>Goods wait outside, and the store takes them.</summary>
     Waits,
@@ -64,6 +64,10 @@ public static class StoreWork
 
     /// <summary>What the store says about its goods. A new store says nothing before the first look.</summary>
     public static StoreState? StateOf(World world, Entity store) => CallOf(world, store)?.State;
+
+    /// <summary>Each good that the store takes is up to its goal.</summary>
+    public static bool IsMet(World world, Entity store) =>
+        Array.TrueForAll([.. GoodKinds.All], good => Storage.Held(world, store, good) >= Storage.Limit(world, store, good));
 
     private static StoreCall? CallOf(World world, Entity store) => world.TryGet<StoreCall>(store, out var call) ? call : null;
 

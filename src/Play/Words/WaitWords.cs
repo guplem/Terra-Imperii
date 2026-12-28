@@ -65,9 +65,9 @@ internal static class WaitWords
         {
             return OfField(world, texts, workplace, building.Kind.Gathers, field);
         }
-        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) == StoreState.InPlace)
+        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) == StoreState.Idle)
         {
-            return texts["why.wait.in-place"];
+            return texts[StoreWork.IsMet(world, workplace) ? "why.wait.in-place" : "why.wait.nothing"];
         }
         if (building.Kind.Recipe is not { } recipe)
         {

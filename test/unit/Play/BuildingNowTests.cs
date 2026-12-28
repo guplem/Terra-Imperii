@@ -66,11 +66,11 @@ public sealed class BuildingNowTests
     }
 
     [Fact]
-    public void A_store_says_that_all_is_in_its_place_when_nothing_waits_for_it()
+    public void A_store_says_when_nothing_waits_for_it_and_when_all_goals_are_met()
     {
         var store = _town.Building(BuildingType.Store, 20, 20);
         _town.Run(20);
-        Assert.Equal(("Everything in its place", Level.Good), (Now(store).Words, Now(store).Level));
+        Assert.Equal(("Nothing to bring now", Level.Good), (Now(store).Words, Now(store).Level));
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.Stone, 5));
         _town.Run(100);
         Assert.Equal("", Now(store).Words);
@@ -79,14 +79,19 @@ public sealed class BuildingNowTests
         // A goal of zero is met too, and a full shelf is a problem only when more of the good waits.
         _town.World.Set(store, Shelves.None.With(Good.Stone, 0, 0));
         _town.Run(100);
-        Assert.Equal("Everything in its place", Now(store).Words);
+        Assert.Equal("Nothing to bring now", Now(store).Words);
         _town.World.Remove<Shelves>(store);
         _town.World.Set(store, new Stock(Amounts.Of((Good.Stone, 80))));
         _town.Run(100);
         Assert.Equal(("One shelf is full", Level.Low), (Now(store).Words, Now(store).Level));
         _town.World.Set(quarry, new Stock(Amounts.Empty));
         _town.Run(100);
-        Assert.Equal("Everything in its place", Now(store).Words);
+        Assert.Equal("Nothing to bring now", Now(store).Words);
+
+        // The player wants stone and nothing else, and the shelf has it.
+        _town.World.Set(store, GoodKinds.All.Where(good => good != Good.Stone).Aggregate(Shelves.None, (all, good) => all.With(good, 0, 0)));
+        _town.Run(100);
+        Assert.Equal(("Everything in its place", Level.Good), (Now(store).Words, Now(store).Level));
     }
 
     // The words of the person: one look says what stops the work.
