@@ -44,7 +44,9 @@ public sealed class VisitTests
         var market = GrownCity.Add(world, Ownership.FirstCity, Cell.Of(Placement.TheLand(world).Start), BuildingType.Market);
         int Visitors() => world.All<Doing>().Count(item => item.Component.Act.Deed == Deed.Browse && item.Component.Act.Target == market.Id);
         var (noon, night, most) = (0, 0, 0);
-        for (var i = 0; i < 2 * Day; i++)
+
+        // On one day, everybody can have work at noon. So it looks at three days.
+        for (var i = 0; i < 4 * Day; i++)
         {
             world.Tick();
             var hour = Clock.TimeOfDay(world.Now);
@@ -52,7 +54,7 @@ public sealed class VisitTests
             night += hour > Clock.NightStart + 1_100 ? Visitors() : 0;
             most = Math.Max(most, Visitors());
         }
-        Assert.True(noon > 1_000, $"There was somebody for {noon} ticks of people around noon.");
+        Assert.True(noon > 3 * 1_000, $"There was somebody for {noon} ticks of people around noon.");
         Assert.Equal(0, night);
         Assert.InRange(most, 3, 12);
     }

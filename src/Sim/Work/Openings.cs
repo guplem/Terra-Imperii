@@ -158,8 +158,8 @@ internal sealed class Openings
     /// The workplace that needs the next person most, or null when all are full. Only the first carrier of a city may come
     /// from each other job. All others are helpers, so they come from a site.
     /// </summary>
-    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place) || Builders > 0) : withOthers))
+    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites, bool fromSites = false) => _all
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place) || (fromSites && Builders > 0)) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>Nobody can come to this place now.</summary>
