@@ -83,7 +83,8 @@ public static class EffortWords
             : WorkGoods.IsNearlyFull(world, workplace) ? new Saying("state.nearly-full", texts[$"good.{WorkGoods.Made(world, workplace)}"])
 
             // The state of a place with people says which good is missing, or what a school waits for.
-            : !WorkGoods.AreThere(world, workplace) || world.Has<Idled>(workplace) || BuildingKinds.RoleOf(type) == Role.School ? null
+            : !WorkGoods.AreThere(world, workplace) || BuildingKinds.RoleOf(type) == Role.School ? null
+            : world.Has<Idled>(workplace) ? new Saying("state.idled")
             : new Saying("state.not-needed");
     }
 

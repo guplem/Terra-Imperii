@@ -44,7 +44,7 @@ internal static class WaitWords
         if (world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var building) && Storage.IsReady(world, new(job.Workplace)))
         {
             // The place could go on, but this person does not: the walk can be too long, or no tree is free. We do not know it here.
-            return AtWork(world, texts, person, new(job.Workplace), building) ?? (Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"] : "");
+            return AtWork(world, texts, person, new(job.Workplace), building) ?? (Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"] : world.Has<Waits>(person) ? texts["why.wait.no-task"] : "");
         }
         return Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"]
             : Waiting(world, texts) ?? texts["why.no-work"];
@@ -66,7 +66,7 @@ internal static class WaitWords
         {
             return OfField(world, texts, workplace, building.Kind.Gathers, field);
         }
-        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) == StoreState.Idle)
+        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) is StoreState.Idle or StoreState.Serves)
         {
             return texts[StoreWork.IsMet(world, workplace) ? "why.wait.in-place" : "why.wait.nothing"];
         }

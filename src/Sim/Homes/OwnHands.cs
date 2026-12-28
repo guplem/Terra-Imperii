@@ -25,6 +25,9 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
     /// <summary>A family goes this far from its home, in the cost of a way.</summary>
     private const int Farthest = Woods.Farthest;
 
+    /// <summary>The same for wood when no store has any. A cold home is worse than a long way.</summary>
+    private const int LastWay = 2 * Farthest;
+
     // To cut is hard, and a walk to the store brings other goods too. So the land must need only two thirds of the time.
     private const int LandCounts = 3;
     private const int StoreCounts = 2;
@@ -99,7 +102,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         {
             return null;
         }
-        if ((isWood ? Tree(person, home, missing) : Bush(person, home) ?? (isPoor || store == null ? Animal(person, home) : null)) is not var (errand, trip)
+        if ((isWood ? Tree(person, home, missing, store == null ? LastWay : Farthest) : Bush(person, home) ?? (isPoor || store == null ? Animal(person, home) : null)) is not var (errand, trip)
             || !IsInTime(person, trip.First, store == null))
         {
             return null;
@@ -131,7 +134,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
     }
 
     // The nearest free tree of the own land. The trees in the yards stay, because none grows there again.
-    private (Errand, Trip)? Tree(Entity person, Entity home, int missing)
+    private (Errand, Trip)? Tree(Entity person, Entity home, int missing, int farthest)
     {
         var (here, door, city) = (Here(person), Reach.Goal(world, home), Ownership.Of(world, person));
         var isFree = Woods.FreeFor(world, city, door, borders);
@@ -139,7 +142,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         foreach (var (tree, cell) in trees.Read(world))
         {
             var apart = CostMap.Straight(cell, door);
-            if (apart > Farthest || apart >= second.Apart || ledger.Claims(tree.Id) > 0 || world.Has<Felling>(tree) || !isFree(cell)
+            if (apart > farthest || apart >= second.Apart || ledger.Claims(tree.Id) > 0 || world.Has<Felling>(tree) || !isFree(cell)
                 || IsInAYard(city, cell) || !ways.CanReach(world, here, cell))
             {
                 continue;
@@ -151,7 +154,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         {
             (best, way) = (second, other);
         }
-        if (way > Farthest)
+        if (way > farthest)
         {
             return null;
         }
