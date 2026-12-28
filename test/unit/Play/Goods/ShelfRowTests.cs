@@ -25,7 +25,7 @@ public sealed class ShelfRowTests
     {
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Stone, 12));
         Assert.Equal("12 of 80, 40 to 80", Read(Row(store, Good.Stone)));
-        Assert.Equal("The city wants about 40 here. Its people bring it up to the goal of 80.", Row(store, Good.Stone).Rule);
+        Assert.Equal("Its people bring it up to the goal of 80. Below 40, the city gets more of it.", Row(store, Good.Stone).Rule);
         Assert.Equal("0 of 80, 0 to 80", Read(Row(store, Good.Clothes)));
         Assert.False(Row(store, Good.Clothes).IsUsed);
         Assert.Equal(5, Row(store, Good.Stone).Step);
