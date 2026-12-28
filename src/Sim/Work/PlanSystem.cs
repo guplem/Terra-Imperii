@@ -1,4 +1,5 @@
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -201,6 +202,12 @@ internal sealed class Planner
                 }
                 _world.Set(person, errand = _walks.Before(person, chosen) is { } before ? FirstEmptyHands(person, before) : chosen);
             }
+            if (errand!.Kind == ErrandKind.Craft && !_world.Has<WorkDone>(new(errand.To)) && !_world.Has<Sent>(person) && _world.TryGet<Job>(person, out var job)
+                && job.Workplace == errand.To && ForTheWorkplace(person, job) is { } early)
+            {
+                // Between two batches. The shelf is not empty yet, but it has room for full hands.
+                _world.Set(person, errand = early);
+            }
             if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)
             {
                 _world.Set(person, errand = next);
@@ -312,6 +319,10 @@ internal sealed class Planner
             }
             return CrewPlan.Next(_world, _ways, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
         }
+        if (hasJob && !isAtSite && hands.Load == Goods.Good.None && ForTheWorkplace(person, job!) is { } goods)
+        {
+            return goods;
+        }
         var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
@@ -326,6 +337,21 @@ internal sealed class Planner
             return own;
         }
         return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
+    }
+
+    // Who works at a place brings what it needs: first the tool, then what stops the work, and full hands before the shelf is empty.
+    // The people of a store and a seller have an order of their own.
+    private Errand? ForTheWorkplace(Entity person, Job job)
+    {
+        var place = new Entity(job.Workplace);
+        if (!_world.TryGet<Building>(place, out var building) || !Storage.IsReady(_world, place) || Storage.IsStore(_world, place) || SellWork.IsSeller(_world, person, job)
+            || !Goods.GoodKinds.All.Any(good => (building.Kind.In[good] > 0 || good == Goods.Good.Wood || Goods.GoodKinds.IsTool(good)) && Storage.Wants(_world, place, good) && _ledger.Room(place, good) > 0)
+            || !_ways.CanReach(_world, Terrain.Cell.Of(_world.Get<Position>(person)), Reach.Goal(_world, place)))
+        {
+            return null;
+        }
+        var goesOn = AskRules.Now(_world, place) is not { } recipe || (Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
+        return (Board(person).ForOwn(person, place, withTools: true) ?? Board(person).ForOwn(person, place, isEarly: goesOn)) is { } walk && !_walks.IsForNothing(person, walk) ? walk : null;
     }
 
     // The tool goes home, and then the own home gets what it lacks.
