@@ -47,7 +47,11 @@ internal sealed partial class LandCard : PanelContainer
                 Strayed?.Invoke();
                 return;
             }
-            _wasPressed |= input is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left };
+            if (input is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left })
+            {
+                _wasPressed = true;
+                Pressed?.Invoke();
+            }
             if (input.IsActionPressed("ui_accept") || isTwice)
             {
                 _button.AcceptEvent();
@@ -88,6 +92,9 @@ internal sealed partial class LandCard : PanelContainer
 
     /// <summary>An arrow goes to the card before (-1) or after (1). It is false at the end of the list.</summary>
     public event Func<int, bool>? Moved;
+
+    /// <summary>The first press of the mouse here. The player means this card, also when a second one follows.</summary>
+    public event Action? Pressed;
 
     /// <summary>A click was meant for another page.</summary>
     public event Action? Strayed;
