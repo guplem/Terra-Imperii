@@ -1,9 +1,12 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Pastimes;
+using Terra.Sim.Work;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Xunit;
@@ -15,12 +18,15 @@ public sealed class StageFeastTests
 {
     private const int Day = Calendar.TicksPerDay;
 
+    // The sun is low then, and it is not night.
+    private static readonly int Start = (int)StageFeast.Date(0);
+
     // A town in the last minutes before the sunset, and its feast is this evening.
     private static (SmallTown Town, Entity[] People) Eve()
     {
         var town = new SmallTown();
-        town.WaitUntil(Clock.NightStart - 100);
-        town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(1, 0, Clock.NightStart));
+        town.WaitUntil(Start - 100);
+        town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(1, 0, Start));
         town.Building(BuildingType.Well, 34, 28);
         for (var i = 0; i < 4; i++)
         {
@@ -49,11 +55,22 @@ public sealed class StageFeastTests
     }
 
     [Fact]
+    public void A_worker_puts_down_the_tool_and_comes_too()
+    {
+        var (town, people) = Eve();
+        var bench = town.Building(BuildingType.ToolBench, 44, 40);
+        town.World.Set(people[0], new Job(bench.Id, false));
+        town.World.Set(people[0], Hands.Empty with { Tool = Good.StoneAxe, ToolHome = bench.Id });
+        town.Until(() => Cheering(town).Contains(people[0]), Day / 9);
+        Assert.Equal(Good.None, town.World.Get<Hands>(people[0]).Tool);
+    }
+
+    [Fact]
     public void It_is_on_the_first_evening_that_is_not_in_winter()
     {
-        Assert.Equal(Clock.NightStart, StageFeast.Date(0));
-        Assert.Equal(Day + Clock.NightStart, StageFeast.Date(Clock.NightStart - 10));
-        Assert.Equal((4 * Day) + Clock.NightStart, StageFeast.Date((3 * Day) + 50));
+        Assert.InRange(Start, Clock.NightStart - 1_000, Clock.NightStart - 300);
+        Assert.Equal(Day + Start, StageFeast.Date(Start - 10));
+        Assert.Equal((4 * Day) + Start, StageFeast.Date((3 * Day) + 50));
     }
 
     [Fact]

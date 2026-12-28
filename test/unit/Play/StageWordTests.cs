@@ -51,8 +51,7 @@ public sealed class StageWordTests
     {
         var world = Hamlet().World;
         Assert.Null(StageWords.Need(world, Village));
-        Assert.Equal((new StageNeed(14, ForTown), 14f / ForTown), (StageWords.Need(world, Town), StageWords.Need(world, Town)!.Share));
-        Assert.Equal(14, StageWords.Need(world, City)!.People);
+        Assert.Equal((new StageNeed(14, ForTown), new StageNeed(14, CityStage.Shared[City].People)), (StageWords.Need(world, Town), StageWords.Need(world, City)));
         Assert.Equal($"Comes with the stage Town: 14 of {ForTown} people", StageWords.Missing(world, English, BuildingType.Market));
         Assert.Null(StageWords.Missing(world, English, BuildingType.Hut));
     }
@@ -114,6 +113,17 @@ public sealed class StageWordTests
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
 
+    [Fact]
+    public void A_hamlet_that_can_lose_knowledge_reads_what_helps_before_the_school()
+    {
+        var town = Hamlet();
+        KnowledgeRules.Change(town.World, 0, known => known.With(new Learning(Piece.Sickle, Learning.Full, Way.Practice, 0, null, Holders.None)));
+        string Who() => KnowledgeWords.Page(town.World, English).Single(card => card.Piece == Piece.Sickle).Who!.Text;
+        Assert.Equal("Nobody alive knows this. The city remembers it for a year, and from the stage Town on a school saves it", Who());
+        StageRules.Open(town.World, Town);
+        Assert.Equal("Nobody alive knows this. There is still time: a school saves it", Who());
+    }
+
     [Theory]
     [InlineData(Civilization.Rome)]
     [InlineData(Civilization.Egypt)]
@@ -164,7 +174,7 @@ public sealed class StageWordTests
         Join(town, ForTown - 14);
         town.Run(100);
         string Words() => CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").Text;
-        Assert.Equal("The village is a town now. The menu has new buildings. This evening after work, people celebrate it", Words());
+        Assert.Equal("The village is a town now. The menu has new buildings. This evening, people celebrate it", Words());
         Assert.Equal(NewsGroup.City, Assert.Single(NoticeBoard.Of(CityWords.AllNotices(town.World, English)).News, sign => sign.Group == NewsGroup.City).Group);
         var home = Culture.Home(town.World, Ownership.FirstCity)!.Value;
         town.World.Set(home, StageRules.Reached(town.World)! with { FeastAt = town.World.Now + Calendar.TicksPerYear });
