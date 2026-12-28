@@ -110,10 +110,10 @@ public static class Visits
         return Next(taken, first, kind.Places) ?? Next(taken, 0, first);
     }
 
-    /// <summary>A guest goes to another free place. It is the same one when there is no other. A host stays.</summary>
+    /// <summary>A guest of a market goes to another free table. It is the same one when there is no other. A host stays, and so does who prays.</summary>
     internal static int Another(World world, Visit visit)
     {
-        if (GuestsOf(world, new(visit.At)) is not { } kind || visit.Number < kind.Hosts)
+        if (GuestsOf(world, new(visit.At)) is not { } kind || visit.Deed == Deed.Pray || visit.Number < kind.Hosts)
         {
             return visit.Number;
         }

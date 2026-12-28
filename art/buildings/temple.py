@@ -49,7 +49,7 @@ def build(m):
         (-1.0, 1.4, floor, 180), (1.0, 1.4, floor, 180), (0.95, -2.3, floor, 180), (-0.95, -2.3, floor, 180),
         (-1.4, 0.2, floor, 180), (1.4, 0.2, floor, 180),
         # The way to the god stays free, so the others stand at its sides.
-        (-2.2, -2.75, floor, 180), (2.2, -2.75, floor, 180), (-2.2, -0.45, floor, 180), (2.2, -0.45, floor, 180),
+        (-2.2, -2.75, floor, 180), (2.2, -2.75, floor, 180), (-1.95, 2.45, floor, 180), (1.95, 2.45, floor, 180),
         (1.5, FRONT - 1.6, 0, 180), (2.7, FRONT - 1.7, 0, 180), (2.1, FRONT - 2.6, 0, 180),
     )
     m.marker("Store", 2.3, 3.0, BASE + 0.02)

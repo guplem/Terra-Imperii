@@ -66,7 +66,7 @@ public sealed class BetterPlaceTests
     [Fact]
     public void Nobody_walks_around_a_river_to_a_temple_that_gives_less_after_that_walk()
     {
-        var town = new SmallTown(135, (c, r) => c is >= 44 and < 47 && r < 111 ? Ground.River : Ground.Grass);
+        var town = new SmallTown(135, (c, r) => c is >= 44 and < 47 && r < 105 ? Ground.River : Ground.Grass);
         var (shrine, temple) = (town.Building(BuildingType.Shrine, 30, 40), town.Building(BuildingType.Temple, 50, 50));
         town.Building(BuildingType.Hut, 34, 54, 2);
         for (var i = 0; i < 5; i++)
