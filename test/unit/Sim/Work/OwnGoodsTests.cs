@@ -1,7 +1,11 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -80,5 +84,70 @@ public sealed class OwnGoodsTests
         var cutter = Worker(town, camp, 38, 18);
         Assert.Equal((ErrandKind.Haul, Good.StoneAxe, store.Id, camp.Id), Next(town, cutter));
         town.Until(() => town.World.All<Tree>().Count == 0, 6_000);
+    }
+
+    [Fact]
+    public void A_full_load_from_the_store_is_better_than_one_sack_from_the_near_farm()
+    {
+        var town = new SmallTown();
+        var mill = town.Building(BuildingType.Mill, 8, 8);
+        town.Building(BuildingType.Farm, 16, 8, 0, (Good.Grain, 1));
+        var store = town.Building(BuildingType.Store, 26, 8, 0, (Good.Grain, 30));
+        var miller = Worker(town, mill, 12, 16);
+        Assert.Equal((ErrandKind.Haul, Good.Grain, store.Id, mill.Id), Next(town, miller));
+    }
+
+    [Fact]
+    public void Who_makes_arms_brings_the_wool_and_the_wood_for_them()
+    {
+        var town = new SmallTown();
+        var ground = town.Building(BuildingType.TrainingGround, 8, 8);
+        town.Building(BuildingType.Store, 30, 8, 0, (Good.Wool, 20), (Good.Wood, 20));
+        for (var i = 0; i < 2; i++)
+        {
+            Worker(town, ground, 12 + i, 18);
+        }
+        town.Until(() => new[] { Good.Spear, Good.Sling, Good.Shield }.All(arm => town.Stored(ground, arm) > 0), 12_000);
+    }
+
+    [Fact]
+    public void Two_people_of_one_place_never_bring_more_than_it_takes()
+    {
+        var town = new SmallTown();
+        var farm = town.Farm(8, 8, 12);
+        var store = town.Building(BuildingType.Store, 30, 8, 0, (Good.StoneFieldTools, 9));
+        Entity[] farmers = [Worker(town, farm, 20, 20), Worker(town, farm, 21, 20)];
+        town.Until(() => farmers.All(farmer => town.World.Get<Hands>(farmer).Tool == Good.StoneFieldTools), 3_000);
+        town.Run(1_000);
+        Assert.Equal(7, town.Stored(store, Good.StoneFieldTools));
+    }
+
+    [Fact]
+    public void The_player_asks_a_workplace_for_a_good_and_its_own_person_brings_it()
+    {
+        var town = new SmallTown();
+        var mill = town.Building(BuildingType.Mill, 8, 8);
+        var store = town.Building(BuildingType.Store, 24, 8, 0, (Good.Grain, 2));
+        town.Order(new FixShelf(mill.Id, Good.Grain, 0, 2));
+        var miller = Worker(town, mill, 12, 16);
+        Assert.Equal((ErrandKind.Haul, Good.Grain, store.Id, mill.Id), Next(town, miller));
+        Assert.Equal(2, town.World.Get<Errand>(miller).Amount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void A_baker_feeds_the_own_hungry_home_before_the_oven(int flour)
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Hut, 40, 20);
+        var baker = town.Settler(22, 24, 30);
+        var oven = town.Building(BuildingType.Oven, 20, 20, 0, (Good.Flour, flour), (Good.Water, 4), (Good.Wood, 3));
+        town.Building(BuildingType.Store, 30, 20, 0, (Good.Flour, 20), (Good.Berries, 30));
+        town.World.Set(baker, new Job(oven.Id, true));
+        town.Run(101);
+        var home = town.World.Get<Resident>(baker).Home;
+        town.Until(() => town.World.TryGet<Errand>(baker, out var errand) && errand is { Kind: ErrandKind.Fetch, Good: Good.Berries } && errand.To == home, 600);
+        town.Until(() => town.World.TryGet<Errand>(baker, out var errand) && errand.To == oven.Id, 2_000);
     }
 }

@@ -201,10 +201,10 @@ internal sealed partial class Planner
                 }
                 _world.Set(person, errand = _walks.Before(person, chosen) is { } before ? FirstEmptyHands(person, before) : chosen);
             }
-            if (errand!.Kind == ErrandKind.Craft && !_world.Has<WorkDone>(new(errand.To)) && !_world.Has<Sent>(person) && _world.TryGet<Job>(person, out var job)
-                && job.Workplace == errand.To && ForTheWorkplace(person, job) is { } early)
+            if (errand!.Kind is ErrandKind.Craft or ErrandKind.Sell && !_world.Has<WorkDone>(new(errand.To)) && !_world.Has<Sent>(person) && _world.TryGet<Job>(person, out var job)
+                && job.Workplace == errand.To && BeforeTheWork(person, job, _world.Get<Hands>(person), Terrain.Cell.Of(_world.Get<Position>(person))) is { } early)
             {
-                // Between two batches. The shelf is not empty yet, but it has room for full hands.
+                // Between two batches. The shelf is not empty yet, but it has room for a full load.
                 _world.Set(person, errand = early);
             }
             if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)

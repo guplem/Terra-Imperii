@@ -50,7 +50,7 @@ internal sealed partial class Planner
             }
             return CrewPlan.Next(_world, _ways, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
         }
-        if (hasJob && !isAtSite && hands.Load == Good.None && ForTheWorkplace(person, job!) is { } goods)
+        if (hasJob && !isAtSite && hands.Load == Good.None && BeforeTheWork(person, job!, hands, here) is { } goods)
         {
             return goods;
         }
@@ -70,23 +70,39 @@ internal sealed partial class Planner
         return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
     }
 
-    // Who works at a place brings what it needs: first the tool, then what stops the work, and full hands before the shelf is empty.
-    // The people of a store and a seller have an order of their own.
-    private Errand? ForTheWorkplace(Entity person, Job job)
+    // The own home comes first while somebody there has no meal, or no wood in the winter. Then who works at a place brings what
+    // it needs: the tool, what stops the work, and a full load before the shelf is empty.
+    private Errand? BeforeTheWork(Entity person, Job job, Hands hands, Cell here)
+    {
+        if (Keepers.HomeOf(_world, person) is { } home && Pantry.IsInNeed(_world, home) && ForTheHome(person) is { } first)
+        {
+            if (hands.Tool == Good.None)
+            {
+                return first;
+            }
+            return Bring(person, hands.Tool, hands, here, job);
+        }
+        return ForTheWorkplace(person, job, hands);
+    }
+
+    // The people of a store have an order of their own.
+    private Errand? ForTheWorkplace(Entity person, Job job, Hands hands)
     {
         var place = new Entity(job.Workplace);
-        if (!_world.TryGet<Building>(place, out var building) || !Storage.IsReady(_world, place) || Storage.IsStore(_world, place) || SellWork.IsSeller(_world, person, job)
-            || !GoodKinds.All.Any(good => (building.Kind.In[good] > 0 || good == Good.Wood || GoodKinds.IsTool(good) || AskRules.LeftToBring(_world, place, good) > 0)
-                && (Storage.Wants(_world, place, good) || AskRules.LeftToBring(_world, place, good) > 0) && _ledger.Room(place, good) > 0)
+        if (!_world.TryGet<Building>(place, out var building) || !Storage.IsReady(_world, place) || Storage.IsStore(_world, place)
+            || !GoodKinds.All.Any(good => TaskBoard.Lacks(_world, _ledger, place, good))
             || !_ways.CanReach(_world, Cell.Of(_world.Get<Position>(person)), Reach.Goal(_world, place)))
         {
             return null;
         }
-        var goesOn = AskRules.Now(_world, place) is not { } recipe || (Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
+        var goesOn = building.Kind.Recipes.Count == 0 || (AskRules.Now(_world, place) is { } recipe && Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
         var board = Board(person);
 
         // Whoever holds a tool has one. Else this person would fetch one for a colleague who goes too.
-        return ((_world.Get<Hands>(person).Tool == Good.None ? board.ForOwn(person, place, withTools: true) : null) ?? board.ForOwn(person, place, isEarly: goesOn)) is { } walk && !_walks.IsForNothing(person, walk) ? walk : null;
+        return (hands.Tool == Good.None ? board.ForOwn(person, place, isEarly: false, withTools: true, IsForNothing) : null)
+            ?? board.ForOwn(person, place, isEarly: goesOn, withTools: false, IsForNothing);
+
+        bool IsForNothing(Errand walk) => _walks.IsForNothing(person, walk);
     }
 
     // The tool goes home, and then the own home gets what it lacks.

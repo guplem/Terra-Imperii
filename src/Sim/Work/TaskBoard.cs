@@ -138,7 +138,8 @@ internal sealed partial class TaskBoard
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
+                // What the own workplace needs came first already (`ForOwn`), so the rest of it is no walk for now.
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own) || (offer.IsNeed && offer.To.Id == own && site == 0 && !isInStore))
                 {
                     continue;
                 }
