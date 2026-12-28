@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -68,6 +69,10 @@ internal static class WaitWords
         if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) == StoreState.Idle)
         {
             return texts[StoreWork.IsMet(world, workplace) ? "why.wait.in-place" : "why.wait.nothing"];
+        }
+        if (building.Role == Role.Tools && !AskRules.HasWork(world, workplace))
+        {
+            return BuildingWords.IdleBench(world, texts, workplace).In(texts);
         }
         if (building.Kind.Recipe is not { } recipe)
         {

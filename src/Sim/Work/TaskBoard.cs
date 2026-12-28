@@ -144,7 +144,7 @@ internal sealed partial class TaskBoard
                     continue;
                 }
                 Prepare(offer);
-                if (!offer.IsOpen || (offer.Kind is ErrandKind.Park or ErrandKind.Craft && !isAdult))
+                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult))
                 {
                     continue;
                 }
@@ -225,12 +225,6 @@ internal sealed partial class TaskBoard
             // Only the people of the site see it, so it needs no other limit.
             offer.IsOpen = offer.Kind == ErrandKind.Demolish || Construction.CanBuild(_world, offer.To);
             offer.Start = Reach(offer.To);
-            return;
-        }
-        if (offer.Kind == ErrandKind.Craft)
-        {
-            offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
-            (offer.Start, offer.Base) = (Reach(offer.To), -GatherFirst);
             return;
         }
         if (offer.Kind == ErrandKind.Gather)
@@ -359,11 +353,6 @@ internal sealed partial class TaskBoard
         }
         var kind = _world.Get<Building>(building).Kind;
         var held = _world.Get<Stock>(building).Held;
-        if (kind.Jobs == 0 && kind.Recipes.Count > 0 && Storage.CanCraft(_world, building))
-        {
-            // Nobody has a job at the bench, so the next free person makes the tool.
-            _offers.Add(new(ErrandKind.Craft, Good.None) { To = building });
-        }
         if (kind.NeedsTool && Storage.IsReady(_world, building) && _ledger.OldTools(building) is { Amount: > 0 } old)
         {
             _offers.Add(new(ErrandKind.Haul, old.Tool) { From = building, Keeps = _ledger.Available(building, old.Tool) - old.Amount });

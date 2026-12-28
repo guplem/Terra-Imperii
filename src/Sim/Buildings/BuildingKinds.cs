@@ -253,11 +253,12 @@ public static class BuildingKinds
         },
         // GatherersCamp: a roof of straw on posts, with baskets
         new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2 },
-        // ToolBench: a thick log to work on, below a roof of straw. It has no job: a free person comes when a tool is missing.
+        // ToolBench: a thick log to work on, below a roof of straw. Somebody works here only while a tool is missing.
         new(3, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 25_000, 2_500)
         {
             Role = Role.Tools,
             Stage = 1,
+            Jobs = 1,
             Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools), ToolAtBench(Good.WoodSpear), ToolAtBench(Good.StoneSpear)],
             OutputLimit = 4,
         },

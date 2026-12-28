@@ -97,7 +97,7 @@ internal sealed partial class SelectionPanel
         });
         return faces;
 
-        // Only who has the job here can be fixed in it. Who uses a bench has the own job somewhere else.
+        // Only who has the job here can be fixed in it. Who learns or visits has the own job somewhere else.
         JobHold HoldHere(Entity person) => World.TryGet<Job>(person, out var job) && job.Workplace == place.Id ? _play.HoldOf(person.Id) : JobHold.None;
 
         // A small picture says who of a store or a site fetches something. The others of a site build.

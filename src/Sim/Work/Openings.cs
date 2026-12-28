@@ -23,7 +23,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
-    public int Jobs => Math.Min(Effort == Effort.Less ? 1 : Places, Effort == Effort.More ? Places : Wanted);
+    public int Jobs => Math.Min(Effort == Effort.Less ? Math.Min(1, Places) : Places, Effort == Effort.More ? Places : Wanted);
 
     /// <summary>For a store that sells: its first worker does not carry.</summary>
     public int Sellers { get; init; }
@@ -52,6 +52,9 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public bool IsFirstSite { get; init; }
 
     public bool IsStore => Building.Role == Role.Store && !IsSite;
+
+    /// <summary>A tool bench. Its work ends with the tool, so a helper does it, as at a site.</summary>
+    public bool IsBench => Building.Role == Role.Tools && !IsSite;
 
     public bool IsShort => Supply == SupplyLevel.Low && Effort != Effort.Less;
 
@@ -117,7 +120,7 @@ internal sealed class Openings
             }
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
-                Places = jobs,
+                Places = building.Role != Role.Tools || AskRules.HasWork(world, entity) ? jobs : 0,
                 Effort = now.Effort,
                 Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : int.MaxValue,
                 IsLate = building.Role == Role.Store && StoreWork.IsLate(world, entity),
@@ -148,12 +151,12 @@ internal sealed class Openings
     /// <summary>The people who work in the stores.</summary>
     public int Carriers => _all.Sum(place => place.Carriers);
 
-    /// <summary>The people who work at the sites.</summary>
-    public int Builders => _all.Sum(place => place.IsSite ? place.Workers.Count : 0);
+    /// <summary>The people who work at the sites and at the tool benches.</summary>
+    public int Builders => _all.Sum(place => place.IsSite || place.IsBench ? place.Workers.Count : 0);
 
-    /// <summary>The people who are too many: the player chose less of this work, or another store needs the carriers now.</summary>
+    /// <summary>The people who are too many: the player chose less of this work, another store needs the carriers now, or no tool is missing any more.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
-        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
+        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || place.IsBench || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
             .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 
@@ -162,7 +165,7 @@ internal sealed class Openings
     /// from each other job, when goods wait for too long. All others are helpers, so they come from a site.
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites, bool fromSites = false) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsBench ? withSites : place.IsStore ? withStores && (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>Nobody can come to this place now.</summary>
@@ -178,8 +181,8 @@ internal sealed class Openings
     public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
-                && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsStore || IsUrgent(needy))))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
+                && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)

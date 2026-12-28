@@ -62,7 +62,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 - **A new order for goods has words** ("New order") at the end of the title. A plus beside the people would look like one more place.
 - **A site is a place of work** while people build it. The same people bring its goods, so they stand in one row. A small picture on the tile says who brings something now.
 - **Who works at a site reads so everywhere,** such as "Builder at the farm", also on the way with a log. The place has no lock, because the work has an end.
-- **Who works somewhere for some hours reads so too,** such as at the tool bench. The own job comes behind it, and as a small picture on the corner of the tile.
+- **Who works somewhere for some hours reads so too,** such as a person whom the player leads to a site. The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
 

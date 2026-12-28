@@ -1,5 +1,6 @@
 using Terra.Play.Words;
 using Terra.Sim.Actions;
+using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -72,6 +73,30 @@ public sealed class CityWordTests
     }
 
     private static int Step(SmallTown town, string name) => Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.Steps(town.World)[step].Name == name);
+
+    [Fact]
+    public void A_bench_with_nothing_to_make_lacks_nobody()
+    {
+        var town = new SmallTown();
+        var bench = town.Building(BuildingType.ToolBench, 20, 20);
+        town.Run(1);
+        Assert.Equal((false, "The city has all the tools that it needs"), (EffortWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
+        var maker = town.Settler(22, 25);
+        town.World.Set(maker, new Job(bench.Id, true));
+        Assert.Equal("The city has all the tools that it needs", PersonWhy.Of(town.World, English, maker.Id));
+
+        // The bench looks only at the list, so it knows nothing of the other tools.
+        town.World.Set(bench, new Stock(Amounts.Of((Good.StonePick, 1))));
+        town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 1));
+        town.Run(2);
+        Assert.Equal("Nothing of your list is missing", BuildingWords.State(town.World, English, bench.Id));
+        town.Order(new StopAsking(bench.Id, Good.StonePick, false));
+
+        // A tool is missing here, and the city has nothing to make it from.
+        town.World.Set(town.Settler(12, 15), new Job(town.Building(BuildingType.WoodCamp, 10, 10).Id, true));
+        town.Run(200);
+        Assert.StartsWith("Waits for", BuildingWords.State(town.World, English, bench.Id), StringComparison.Ordinal);
+    }
 
     // What Rome does before its first well, and the shrine after it.
     private static SmallTown AfterTheStart()
