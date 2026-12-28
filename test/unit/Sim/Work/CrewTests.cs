@@ -1,0 +1,180 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Work;
+
+// A site is a place of work: its people cut the trees, bring the goods and build, until it is ready.
+public sealed class CrewTests
+{
+    private readonly SmallTown _town = new();
+
+    private World World => _town.World;
+
+    private int PlaceOf(Entity person) => World.TryGet<Job>(person, out var job) ? job.Workplace : 0;
+
+    [Fact]
+    public void One_builder_fetches_and_builds_in_turns_until_the_building_is_ready()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
+        var site = _town.Site(BuildingType.Hut, 30, 10);
+        World.Set(_town.Tree(31, 11), new Felling(site.Id));
+        var person = _town.Person(12, 18);
+        _town.Order(new AssignJob(person.Id, site.Id));
+        List<ErrandKind> steps = [];
+        _town.Until(() =>
+        {
+            if (World.TryGet<Errand>(person, out var errand) && (steps.Count == 0 || steps[^1] != errand.Kind))
+            {
+                steps.Add(errand.Kind);
+            }
+            return !World.Has<Site>(site);
+        }, 20_000);
+        Assert.Equal([ErrandKind.Chop, ErrandKind.Haul, ErrandKind.Build, ErrandKind.Haul, ErrandKind.Build], steps.Take(5));
+        Assert.Equal(ErrandKind.Build, steps[^1]);
+
+        // The hut is a home now, and nobody works in it.
+        Assert.Equal(0, PlaceOf(person));
+    }
+
+    [Fact]
+    public void Only_the_people_of_a_site_bring_goods_there()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
+        var site = _town.Site(BuildingType.Hut, 30, 10);
+        Entity[] people = [.. Enumerable.Range(0, 7).Select(i => _town.Person(12 + i, 18))];
+        var most = 0;
+        _town.Until(() =>
+        {
+            foreach (var person in people)
+            {
+                if (World.TryGet<Errand>(person, out var errand) && errand.To == site.Id)
+                {
+                    Assert.Equal(site.Id, PlaceOf(person));
+                }
+            }
+            most = Math.Max(most, HireSystem.Workers(World, site).Count);
+            return !World.Has<Site>(site);
+        }, 20_000);
+        Assert.Equal(Construction.MostBuilders, most);
+    }
+
+    [Fact]
+    public void After_the_mill_is_ready_its_builders_are_free_again()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Stone, 40), (Good.Straw, 40), (Good.Clay, 40));
+        var site = _town.Site(BuildingType.Mill, 30, 10);
+        for (var i = 0; i < 6; i++)
+        {
+            _town.Order(new AssignJob(_town.Person(12 + i, 18).Id, site.Id));
+        }
+        _town.Until(() => !World.Has<Site>(site), 40_000);
+        Assert.Empty(HireSystem.Workers(World, site));
+        _town.Run(100);
+        Assert.InRange(HireSystem.Workers(World, site).Count, 0, 1);
+    }
+
+    [Fact]
+    public void Who_came_alone_leaves_a_site_that_lacks_a_material_and_who_the_player_sent_waits_there()
+    {
+        var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 2));
+        var site = _town.Site(BuildingType.Hut, 30, 10);
+        Entity[] people = [.. Enumerable.Range(0, 4).Select(i => _town.Person(12 + i, 18))];
+        _town.Order(new AssignJob(people[0].Id, site.Id));
+        _town.Until(() => HireSystem.Workers(World, site).Count > 1, 100);
+        _town.Until(() => HireSystem.Workers(World, site).Count == 1, 6_000);
+        _town.Run(2_000);
+        Assert.Equal([people[0]], HireSystem.Workers(World, site));
+        Assert.True(World.Get<Job>(people[0]).ByOrder);
+        Assert.True(Terra.Sim.Actions.Reach.Near(World.Get<Position>(people[0]), World.Get<Building>(site).Middle, 30_000));
+
+        // The free places fill again when the city has the goods.
+        World.Set(store, new Stock(Amounts.Of((Good.Wood, 40), (Good.Straw, 40))));
+        _town.Until(() => HireSystem.Workers(World, site).Count > 1, 100);
+        _town.Until(() => !World.Has<Site>(site), 20_000);
+    }
+
+    [Fact]
+    public void The_same_people_go_on_from_cell_to_cell_of_a_road()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Stone, 40));
+        Entity[] people = [.. Enumerable.Range(0, 8).Select(i => _town.Person(12 + i, 18))];
+        _town.Order(new PlaceRoad([.. Enumerable.Range(20, 12).Select(c => new Terra.Sim.Terrain.Cell(c, 24))]));
+        _town.Run(1);
+        _town.Order(new AssignJob(people[0].Id, World.All<Site>()[0].Entity.Id));
+        _town.Run(2);
+        var cells = 0;
+        var last = 0;
+        _town.Until(() =>
+        {
+            if (World.All<Site>().Count == 0)
+            {
+                return true;
+            }
+            var now = PlaceOf(people[0]);
+            Assert.True(World.Has<Site>(new(now)));
+            cells += now != last ? 1 : 0;
+            last = now;
+            return false;
+        }, 20_000);
+        Assert.True(cells > 1);
+        Assert.All(people, person => Assert.Equal(0, PlaceOf(person)));
+    }
+
+    [Fact]
+    public void The_people_who_take_a_building_down_build_the_next_one_in_its_place()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40), (Good.Stone, 40), (Good.Clay, 40));
+        var old = _town.Building(BuildingType.Mill, 30, 10);
+        var (miller, breaker) = (_town.Person(29, 18), _town.Person(12, 18));
+        World.Set(miller, new Job(old.Id, true));
+        var next = World.Get<Building>(old) with { Type = BuildingType.Hut };
+        World.Set(old, new Building(BuildingType.Mill, 30, 10, 0));
+        Assert.Equal(Refusal.None, Demolishing.Start(World, old, next));
+
+        // The work in the mill is over, and to take it down is another work.
+        Assert.Equal(0, PlaceOf(miller));
+        _town.Order(new AssignJob(breaker.Id, old.Id));
+        _town.Until(() => World.All<Site>().Count == 1, 20_000);
+        Assert.Equal(World.All<Site>()[0].Entity.Id, PlaceOf(breaker));
+
+        // A demolition that stops keeps nobody.
+        var mill = _town.Building(BuildingType.Mill, 50, 10);
+        Demolishing.Start(World, mill, null);
+        World.Set(miller, new Job(mill.Id, true));
+        Construction.Cancel(World, mill);
+        Assert.Equal(0, PlaceOf(miller));
+    }
+
+    [Fact]
+    public void The_first_site_calls_who_came_alone_to_another_one()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
+        var (old, wished) = (_town.Site(BuildingType.Hut, 20, 10), _town.Site(BuildingType.Hut, 40, 10));
+        Entity[] people = [.. Enumerable.Range(0, 4).Select(i => _town.Person(12 + i, 18))];
+        _town.Order(new AssignJob(people[0].Id, old.Id));
+        _town.Run(50);
+        Assert.True(HireSystem.Workers(World, old).Count > 1);
+        _town.Order(new GoFirst(wished.Id, true));
+        _town.Run(100);
+        Assert.Equal([people[0]], HireSystem.Workers(World, old));
+        Assert.True(HireSystem.Workers(World, wished).Count > 1);
+    }
+
+    [Fact]
+    public void Hunger_calls_who_came_alone_from_a_site_and_nobody_whom_the_player_sent()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
+        var site = _town.Site(BuildingType.Hut, 40, 10);
+        Entity[] people = [.. Enumerable.Range(0, 2).Select(i => Living.LivingTown.Settler(_town, 12 + i, 18))];
+        _town.Order(new AssignJob(people[0].Id, site.Id));
+        World.Set(people[1], new Job(site.Id, false));
+        var farm = _town.Farm(20, 30, 12);
+        _town.Run(100);
+        Assert.Equal((site.Id, farm.Id), (PlaceOf(people[0]), PlaceOf(people[1])));
+    }
+}
