@@ -73,6 +73,18 @@ public sealed class CityWordTests
 
     private static int Step(SmallTown town, string name) => Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.Steps(town.World)[step].Name == name);
 
+    [Fact]
+    public void A_bench_with_nothing_to_make_lacks_nobody()
+    {
+        var town = new SmallTown();
+        var bench = town.Building(BuildingType.ToolBench, 20, 20);
+        town.Run(1);
+        Assert.Equal((false, "The city has all the tools that it needs"), (EffortWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
+        var maker = town.Settler(22, 25);
+        town.World.Set(maker, new Job(bench.Id, true));
+        Assert.Equal("The city has all the tools that it needs", PersonWhy.Of(town.World, English, maker.Id));
+    }
+
     // What Rome does before its first well, and the shrine after it.
     private static SmallTown AfterTheStart()
     {

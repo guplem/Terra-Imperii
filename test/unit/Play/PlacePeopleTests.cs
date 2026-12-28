@@ -78,12 +78,12 @@ public sealed class PlacePeopleTests
     }
 
     [Fact]
-    public void A_free_person_at_the_tool_bench_and_a_child_in_the_school_read_as_what_they_do()
+    public void A_maker_at_the_tool_bench_and_a_child_in_the_school_read_as_what_they_do()
     {
         var (bench, school, old) = (_town.Building(BuildingType.ToolBench, 10, 10), _town.Building(BuildingType.School, 30, 10), _town.Building(BuildingType.Hut, 30, 40));
         var (maker, child, breaker) = (_town.Settler(12, 14), _town.Settler(31, 14, 8), _town.Settler(28, 38));
         World.Set(old, new Demolition(0, null));
-        World.Set(maker, new Errand(ErrandKind.Craft, bench.Id));
+        World.Set(maker, new Job(bench.Id, false));
         World.Set(child, new Errand(ErrandKind.Learn, school.Id));
         World.Set(breaker, new Job(old.Id, false));
         Assert.Equal(("Makes tools", "Girl: learns in the school", "Takes a building down"), (PersonWords.Job(World, English, maker.Id), PersonWords.Job(World, English, child.Id), PersonWords.Job(World, English, breaker.Id)));
@@ -102,7 +102,7 @@ public sealed class PlacePeopleTests
         Assert.Equal(("Girl: helps the city", "Niña: ayuda a la ciudad"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
     }
 
-    // The plus of a free place promises that a click sends somebody. Nobody sends a visitor or a maker of tools.
+    // The plus of a free place promises that a click sends somebody. Nobody sends a visitor.
     [Fact]
     public void Only_a_place_of_work_takes_a_person_with_a_click()
     {
@@ -112,7 +112,7 @@ public sealed class PlacePeopleTests
         Assert.Equal([true], CanSend(_town.Site(BuildingType.Hut, 30, 30)));
         Assert.Equal([true], CanSend(hut));
         Assert.Equal([true, false], CanSend(_town.Building(BuildingType.School, 20, 10)));
-        Assert.Equal([false], CanSend(_town.Building(BuildingType.ToolBench, 50, 10)));
+        Assert.Equal([true], CanSend(_town.Building(BuildingType.ToolBench, 50, 10)));
     }
 
     [Fact]
