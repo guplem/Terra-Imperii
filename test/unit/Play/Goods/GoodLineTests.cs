@@ -49,7 +49,7 @@ public sealed class GoodLineTests
     [InlineData(BuildingType.Bakery, "Makes: Flour 1, Water 1 > Bread 6")]
     [InlineData(BuildingType.Quarry, "Makes: Stone 1")]
     [InlineData(BuildingType.Farm, "Makes: Grain")]
-    [InlineData(BuildingType.School, "Makes: Wood 1, Bread 3 > | 1 lesson")]
+    [InlineData(BuildingType.School, "Makes: Wood 1, Bread 1 > | 1 lesson")]
     [InlineData(BuildingType.Hut, "")]
     public void A_recipe_shows_what_goes_in_and_what_comes_out(BuildingType type, string signs) =>
         Assert.Equal(signs, Read(GoodLines.Recipe(World, English, Kind(type))));
@@ -63,7 +63,7 @@ public sealed class GoodLineTests
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.StonePick, 1), (Good.Wood, 2));
         Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 3"], Inside(quarry));
         Assert.Equal(["Makes: Grain 0 of 40", "Keeps: WoodFieldTools 0 of 3"], Inside(_town.Farm(10, 40, 16)));
-        Assert.Equal(["Needs: !Wood 0 of 4, !Bread 0 of 12", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
+        Assert.Equal(["Needs: !Wood 0 of 12, !Bread 0 of 12", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
     }
 
     [Fact]

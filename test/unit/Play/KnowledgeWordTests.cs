@@ -40,7 +40,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
-        Assert.Equal("School: 18 lessons, with 18 logs and 54 loaves.", far.Ways[0]);
+        Assert.Equal("School: 18 lessons, with 18 logs and 18 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
         Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
@@ -53,7 +53,7 @@ public sealed class KnowledgeWordTests
         Know(new Learning(Piece.SeedRows, Learning.Full, Way.School, 0, null, Holders.None));
         Assert.Equal("In ten minutes of work, a person sows 250 plots, not 200", Card(Piece.SeedRows).Gives);
         Assert.Equal("In ten minutes of work, a person sows 300 plots, not 250", Card(Piece.Plough).Gives);
-        Assert.Equal("In ten minutes of work, a full school gives 25 lessons, not 20", Card(Piece.Writing).Gives);
+        Assert.Equal("In ten minutes of work, a full school gives 12 lessons, not 10", Card(Piece.Writing).Gives);
     }
 
     // The bucket of the later well fills two jars, so the number is only true with the name of the well.
@@ -81,7 +81,7 @@ public sealed class KnowledgeWordTests
         Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
         Assert.Equal(
-            ["School: 6 lessons, with 6 logs and 18 loaves.", "Practice: Building. It counts after the first step.", "Trade: 3 days with carriers from a neighbor who knows it. They teach one thing at a time."],
+            ["School: 6 lessons, with 6 logs and 6 loaves.", "Practice: Building. It counts after the first step.", "Trade: 3 days with carriers from a neighbor who knows it. They teach one thing at a time."],
             Card(Piece.Bricks).Ways);
         Assert.Null(KnowledgeWords.Missing(_town.World, English, BuildingType.Hut));
         Assert.Null(KnowledgeWords.Missing(new SmallTown().World, English, BuildingType.BrickHouse));
@@ -130,7 +130,7 @@ public sealed class KnowledgeWordTests
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
         }
-        Assert.Equal("1 log and 3 loaves → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingKinds.Of(BuildingType.School, Civilization.Rome)));
+        Assert.Equal("1 log and 1 loaf → 1 lesson", BuildingWords.Recipe(_town.World, English, BuildingKinds.Of(BuildingType.School, Civilization.Rome)));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((0, 20, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
         Assert.Equal("There is no school", Sheet().Now.Words);
         Assert.StartsWith("There is no school yet.", Sheet().Now.More);
-        Assert.Equal((10, 10, 30), Sheet().Cards.Single(card => card.Piece == Piece.Mortar).Price is var (lessons, goods) ? (lessons, goods[Good.Wood], goods[Good.Bread]) : default);
+        Assert.Equal((10, 10, 10), Sheet().Cards.Single(card => card.Piece == Piece.Mortar).Price is var (lessons, goods) ? (lessons, goods[Good.Wood], goods[Good.Bread]) : default);
 
         // In a pause the rules did not see the order yet, and the page shows the wish at once.
         Assert.Equal(Piece.Bricks, Sheet(new Study(Piece.Arch), new Study(Piece.Bricks)).Cards.Single(card => card.IsWish).Piece);
@@ -183,7 +183,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Level.Low, "Homes need bread first"), (Sheet().Now.Level, Sheet().Now.Words));
 
         // With the goods of a lesson, only the teacher is missing.
-        _town.World.Set(school, new Stock(Amounts.Of((Good.Bread, 3), (Good.Wood, 1))));
+        _town.World.Set(school, new Stock(Amounts.Of((Good.Bread, 1), (Good.Wood, 1))));
         Assert.Equal((Level.Low, "Nobody works here", "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         _town.World.Set(school, Stock.Empty);
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
