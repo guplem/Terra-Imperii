@@ -31,15 +31,39 @@ internal sealed partial class Petals(LandView land) : MultiMeshInstance3D
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
-            Mesh = new BoxMesh { Size = new(0.34f, 0.02f, 0.24f) },
+            Mesh = Shape(),
             InstanceCount = Most,
         };
-        MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1 };
+        MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -5000, Vector3.One * 10000);
         for (var i = 0; i < Most; i++)
         {
             Multimesh.SetInstanceTransform(i, new(Basis.FromScale(Vector3.Zero), Vector3.Zero));
+        }
+    }
+
+    // One petal: narrow where it grew, round at its end, and hollow like a small spoon.
+    private static ArrayMesh Shape()
+    {
+        const float Length = 0.26f;
+        const float Width = 0.17f;
+        const int Corners = 10;
+        var tool = new SurfaceTool();
+        tool.Begin(Mesh.PrimitiveType.Triangles);
+        for (var i = 0; i < Corners; i++)
+        {
+            tool.AddVertex(Vector3.Zero);
+            tool.AddVertex(Edge(i));
+            tool.AddVertex(Edge(i + 1));
+        }
+        tool.GenerateNormals();
+        return tool.Commit();
+
+        static Vector3 Edge(int corner)
+        {
+            var (sin, cos) = Mathf.SinCos(corner * Mathf.Tau / Corners);
+            return new(cos * Length / 2, 0.025f + (0.02f * cos * cos), sin * Width / 2 * (1 + (0.45f * cos)));
         }
     }
 
