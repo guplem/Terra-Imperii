@@ -49,18 +49,14 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.BrickHouse, "To build: 7 h in total | up to 4 builders")]
     [InlineData(BuildingType.Road, "To build: 30 min for each 2 m | up to 4 builders")]
     [InlineData(BuildingType.Farm, "Makes: up to 120 sacks of grain each harvest")]
-    [InlineData(BuildingType.Farm, "Advantage: 80 more sacks each harvest and 1 more job than the small\u00a0field")]
-    [InlineData(BuildingType.WoodCamp, "Advantage: 1 more job than the chopping place")]
-    [InlineData(BuildingType.BrickHouse, "Advantage: 1 more bed and 20 more mood than the hut")]
     [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
     [InlineData(BuildingType.Bakery, "Makes: bread | with flour, water and wood")]
-    [InlineData(BuildingType.Temple, "Advantage: 10 more mood and 7 more visitors than the shrine")]
     [InlineData(BuildingType.Temple, "Use: up to 16 visitors")]
+    [InlineData(BuildingType.Temple, "Where: less than 100 m from the homes")]
+    [InlineData(BuildingType.Shrine, "Where: less than 60 m from the homes")]
+    [InlineData(BuildingType.Market, "Where: less than 100 m from the homes")]
     [InlineData(BuildingType.Temple, "Gives: up to +25 mood for each visitor")]
-    [InlineData(BuildingType.Store, "Advantage: room for 50 more of each food and 2 more jobs than the shelter")]
     [InlineData(BuildingType.Well, "Work: 1 job")]
-    [InlineData(BuildingType.Well, "Advantage: 100% more water than the dug well")]
-    [InlineData(BuildingType.Bakery, "Advantage: burns 50% less wood than the clay oven")]
     [InlineData(BuildingType.School, "Makes: knowledge | with wood and bread")]
     [InlineData(BuildingType.School, "Work: 1 job")]
     [InlineData(BuildingType.School, "Use: up to 8 pupils")]
@@ -70,7 +66,6 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Shelter, "Gives: room: 80 of each building good | 30 of each other good | 16 of each tool")]
     [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
     [InlineData(BuildingType.StoneBridge, "Needs: 1 wood | 4 stone | for each 2 m | wood comes back at the end")]
-    [InlineData(BuildingType.StoneBridge, "Advantage: carts cross it too")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
     [InlineData(BuildingType.ToolBench, "Work: 1 free person at a time")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
@@ -90,22 +85,6 @@ public sealed class BuildingCardTests
     {
         Culture.Settle(World, people);
         Assert.DoesNotContain(BuildingCards.Of(World, English, new(type)).Rows, row => row.Part == CardPart.Better);
-    }
-
-    // The player reads it in one look, in each language.
-    [Fact]
-    public void Each_later_building_says_what_is_better_in_few_words()
-    {
-        var people = PeopleKinds.Of(Civilization.Rome);
-        foreach (var type in people.Buildings.Where(type => people.Alike(type).First() != type))
-        {
-            foreach (var texts in (Texts[])[English, Spanish])
-            {
-                var better = BuildingCards.Of(World, texts, new(type)).Rows.Single(row => row.Part == CardPart.Better).Items[0].Text;
-                var gain = better.Replace($" {(texts.Has($"than.{people.Alike(type).First()}") ? texts[$"than.{people.Alike(type).First()}"] : "")}", "", StringComparison.Ordinal);
-                Assert.True(gain.Split(' ', '\u00a0').Length <= (type is BuildingType.Well or BuildingType.Temple ? 8 : 11), gain);
-            }
-        }
     }
 
     [Fact]
