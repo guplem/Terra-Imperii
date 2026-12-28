@@ -232,7 +232,7 @@ public sealed class GameSetupTests
         }
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_preview_shows_where_both_cities_really_start()
     {
         var choices = GameChoices.Land(12) with { Neighbors = [Egypt] };

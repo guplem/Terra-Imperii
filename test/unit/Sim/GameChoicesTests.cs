@@ -11,7 +11,7 @@ public sealed class GameChoicesTests
 {
     private static readonly GameChoices Latium = GameChoices.At("latium") with { People = Civilization.Egypt, Neighbors = [Civilization.Rome] };
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_world_follows_each_choice()
     {
         var world = NewGame.Create(Latium, []);
@@ -21,7 +21,7 @@ public sealed class GameChoicesTests
         Assert.Empty(NewGame.Create(Latium with { Neighbors = [] }, []).All<City>());
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Each_neighbor_has_its_own_skill_and_character()
     {
         NeighborChoice[] neighbors = [new(Civilization.Rome, RivalSkill.Easy, Trait.Patient), Civilization.Egypt, new(Civilization.Rome, RivalSkill.VeryHard, Trait.Proud)];
@@ -32,7 +32,7 @@ public sealed class GameChoicesTests
         Assert.Equal(cities.Zip(neighbors, (city, neighbor) => Character.Of(usual, city).With(neighbor.Trait)), cities.Select(city => Character.Of(world, city)));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_same_choices_give_the_same_world_and_another_number_gives_another_one()
     {
         var world = NewGame.Create(Latium, []);

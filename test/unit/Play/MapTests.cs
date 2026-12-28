@@ -49,7 +49,7 @@ public sealed class MapTests
         }
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Each_real_place_has_its_own_ground_and_a_new_land_has_the_usual_one()
     {
         LandCharacter Of(string name) => LandCharacter.Of(NewGame.Create(GameChoices.At(name), []).All<Land>()[0].Component);
@@ -63,7 +63,7 @@ public sealed class MapTests
     }
 
     // Calm colors: the ground carries the picture, and does not shout. The old green had 72 percent.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void No_ground_has_a_loud_color()
     {
         foreach (var look in RealPlaces.Names.Select(name => LandCharacter.Of(NewGame.Create(GameChoices.At(name), []).All<Land>()[0].Component)))

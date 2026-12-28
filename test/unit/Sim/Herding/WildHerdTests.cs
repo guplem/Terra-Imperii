@@ -110,7 +110,7 @@ public class WildHerdTests
         });
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Ten_years_with_four_camps_leave_animals_in_the_land()
     {
         var town = new SmallTown(96);

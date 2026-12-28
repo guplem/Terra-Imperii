@@ -69,7 +69,7 @@ public sealed class BudgetTests
         Assert.Equal(new Budget(Pay: 0, Tax: 3, First: WorkPart.Carry), town.Chest.Budget);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_high_tax_fills_the_chest_and_lowers_the_mood()
     {
         var (free, taxed) = (Town(), Town((CoinLever.Tax, 3)));
@@ -138,7 +138,7 @@ public sealed class BudgetTests
         Assert.Equal(48, CoinRules.DayPay * CoinRules.PayPercent(high.World) / 100);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_look_into_the_future_changes_nothing()
     {
         var town = Town();
@@ -152,7 +152,7 @@ public sealed class BudgetTests
         Assert.Equal(before, town.World.StateHash());
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_forecast_says_what_then_happens()
     {
         var town = Town();
@@ -170,7 +170,7 @@ public sealed class BudgetTests
     }
 
     // Else the city would see a year with no work after each wedding.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_days_of_a_family_go_on_after_a_wedding()
     {
         var town = Town();

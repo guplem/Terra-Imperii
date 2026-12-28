@@ -39,7 +39,7 @@ public sealed partial class SlantTests
     }
 
     // Each person has an own place in a cell, and some of these places are too near to a wall that leans only a little.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Everybody_comes_around_a_slanted_building()
     {
         for (var lean = -9; lean < 81; lean += lean < 9 ? 1 : 6)

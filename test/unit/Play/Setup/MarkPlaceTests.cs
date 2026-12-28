@@ -48,7 +48,7 @@ public sealed class MarkPlaceTests
         Check((x, y, Widest), [(otherX, otherY)], new LandDrawing(TestLand.Coast()).Room);
 
     // On this land, the coast, a river, the stone and the cities are the nearest to each other.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_mark_is_clear_on_a_real_place_with_little_room()
     {
         var land = LandPreview.Of(GameChoices.At("naples"));

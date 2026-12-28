@@ -45,7 +45,7 @@ public sealed class ArchCrewTests
         Assert.All(work.Ends.Zip(work.Ends.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 1.9f, 6));
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(4, 10, false)]
     [InlineData(4, 5, true)]
     [InlineData(1, 5, false)]
@@ -221,7 +221,7 @@ public sealed class ArchCrewTests
         }
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(5)]
     [InlineData(10)]
     [InlineData(16)]

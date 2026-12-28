@@ -61,7 +61,7 @@ public sealed class CoinSheetTests
         Assert.Equal(2, Look(town, [new ChooseCoins(CoinLever.Tax, 1), new ChooseCoins(CoinLever.Tax, 2)]).Levers.Single(row => row.Lever == CoinLever.Tax).Chosen);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData("en")]
     [InlineData("es")]
     public void Each_step_says_its_result_before_the_click(string language)
@@ -127,7 +127,7 @@ public sealed class CoinSheetTests
         Assert.Contains(English["budget.far.seller"], far.More, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_job_says_the_pay_that_the_player_chose()
     {
         var town = Selling();

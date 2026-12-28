@@ -235,7 +235,7 @@ public sealed class GrowthWordTests
         Assert.Equal((text, build, couple.Woman.Id), (line.Text, line.Help!.Build, line.Help.Target));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void No_page_says_that_all_is_well_while_nobody_can_come()
     {
         var (town, store) = Hamlet(3, 2, (Good.Bread, 40), (Good.Grain, 20), (Good.Wood, 40));

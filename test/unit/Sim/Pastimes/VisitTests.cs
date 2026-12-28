@@ -37,7 +37,7 @@ public sealed class VisitTests
         return (town, place);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_market_in_a_town_of_80_has_visitors_at_noon_and_is_empty_at_night()
     {
         var world = GrownCity.Create(80);

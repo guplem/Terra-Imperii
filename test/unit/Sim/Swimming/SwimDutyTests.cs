@@ -209,7 +209,7 @@ public sealed class SwimDutyTests
     }
 
     // A worker, a carrier and a neighbor ask for a way on foot before each errand. Only the way home can be a swim.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(0, true, false)]
     [InlineData(0, true, true)]
     [InlineData(0, false, true)]

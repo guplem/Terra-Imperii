@@ -12,7 +12,7 @@ namespace Terra.Play.Tests.Living;
 // Rome begins with mud and straw, and Egypt in its own way. It is here for the same reason as `RealPlaceTests`.
 public sealed class ForeignNeighborTests
 {
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(Civilization.Egypt)]
     [InlineData(Civilization.Rome)]
     public void A_neighbor_lives_and_grows_for_five_years(Civilization people)

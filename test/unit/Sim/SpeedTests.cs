@@ -16,7 +16,7 @@ public sealed class SpeedTests
     /// <summary>A tick needed 120,000 when this test was new, and 290,000 before the work on the memory. Each new good makes each stock longer.</summary>
     private const int MostBytes = 215_000;
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_tick_of_a_grown_city_makes_little_new_memory()
     {
         var world = GrownCity.Create(300);

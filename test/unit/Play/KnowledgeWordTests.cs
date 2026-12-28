@@ -253,7 +253,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal(school, goals.Current);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_goal_of_the_school_comes_after_the_first_winter_also_without_wood()
     {
         var (goals, school) = InFirstWinter();

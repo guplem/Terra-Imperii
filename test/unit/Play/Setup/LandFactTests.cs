@@ -16,7 +16,7 @@ public sealed class LandFactTests
     }
 
     // Measured in the real lands, in a circle of 200 m around the first huts.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData("latium", "Wide fields · Some wood · River near · Stone near")]
     [InlineData("alexandria", "Good fields · Little wood · River near · Stone near")]
     [InlineData("athens", "Good fields · Much wood · River near · Stone near")]

@@ -26,7 +26,7 @@ public sealed class RealPlaceTests
         ("latium", Civilization.Egypt),
     ];
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [MemberData(nameof(Cities))]
     public void A_village_of_a_real_place_lives_for_two_years(string name, Civilization civilization)
     {
@@ -45,7 +45,7 @@ public sealed class RealPlaceTests
     }
 
     // The land has a place for each of them, on the coast and behind the mountains, and a player can choose any of these.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Around_barcelona_each_neighbor_lives_for_two_years()
     {
         var world = Play("barcelona", Civilization.Rome, 0, neighbors: GameChoices.MostNeighbors);
