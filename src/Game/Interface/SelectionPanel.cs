@@ -98,6 +98,7 @@ internal sealed partial class SelectionPanel : MarblePlate
             update();
         }
         ShowCommands();
+        ShowStep();
         ResetSize();
         Position = new(14, GetViewportRect().Size.Y - Size.Y - 14);
     }

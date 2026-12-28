@@ -17,9 +17,8 @@ expect part:Wish0:0
 click part:WishOpen
 expect part:Wish0
 
-# News is only a sign with a number. A click opens its list, and the next one closes it.
-until part:News 60
-click part:News
-until part:Notice0 2
-click part:News
+# Below the mouse, the list stands still, and its first row is always there.
+until part:Notice0 60
+move part:Notice0
 wait 1
+expect part:Notice0

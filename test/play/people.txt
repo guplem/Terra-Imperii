@@ -21,7 +21,8 @@ click part:Resident0
 expect part:Home
 key Space
 
-# People with no home are a warning. A click goes to one of them and holds a hut.
+# People with no home are a warning. A click selects one of them, and the camera stays with that person for 20 seconds.
+# The panel has the button for the next step, so a beginner holds a hut after two clicks.
 key Esc
 click Hut
 key X
@@ -29,11 +30,20 @@ speed 12
 until notice:NoHome 90
 speed 1
 hold W 1
-click part:Notice0
-expect mode:Placing
-expect part:Home:0
+click notice:NoHome
+expect mode:Normal
+expect is:Adult
+expect followed
 wait 1.5
-expect near:selected:6
+watch
+wait 20
+expect middle
+expect followed
+expect walked:3
+expect part:Home:0
+click part:NextStep
+expect mode:Placing
+expect followed:0
 key Esc
 key Esc
 

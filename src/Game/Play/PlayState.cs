@@ -215,54 +215,6 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
         }
     }
 
-    /// <summary>A click on a notice: it goes to the place, and starts the building that would help.</summary>
-    public async void Help(Notice notice)
-    {
-        if (KnowledgeSheet.Of(world, notice) is { } piece)
-        {
-            OpenKnowledge(piece);
-            return;
-        }
-        if (notice.Key is "notice.ChestFalls" or "notice.ChestFull" or "notice.LessPay")
-        {
-            OpenChest();
-            return;
-        }
-        if (RelationWords.IsOnThePage(notice))
-        {
-            OpenRelation(notice.Target);
-            if (RelationWords.IsAboutDeals(notice))
-            {
-                OpenDeals();
-            }
-            return;
-        }
-        // The grave of a dead person is nothing to see before the family laid the stone.
-        Selection.Set(world.Has<Position>(new(notice.Target)) && Kind.Of(world, notice.Target).Thing != Thing.None ? [notice.Target] : []);
-        if (Selection.Items.Count > 0)
-        {
-            GoTo(Selection.Items);
-        }
-        else if (notice.At is { } at)
-        {
-            camera.GoTo(new(at.X / 1000f, at.Z / 1000f));
-        }
-        if (notice.Build is not { } type)
-        {
-            return;
-        }
-        if (OpenIfUnknown(type))
-        {
-            return;
-        }
-        Hold(type);
-        if (Digs)
-        {
-            await Ground.Look();
-            GoToStone();
-        }
-    }
-
     /// <summary>Gives orders to the rules. The answer on the ground comes at once, before the rules do it.</summary>
     // After an error the rules take no orders, so an answer would be false.
     private void Tell(Answer answer, string text, Vector2 place)
