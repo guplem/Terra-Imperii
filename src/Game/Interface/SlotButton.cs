@@ -23,7 +23,7 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
 }
 
 /// <summary>How many people there are and how many something needs, with their bar.</summary>
-/// <param name="Number">Both numbers in words, such as "14 of 18".</param>
+/// <param name="Number">Both numbers in words, such as "14 of 20".</param>
 /// <param name="Unit">The word after them.</param>
 /// <param name="Bar">The same as a bar.</param>
 internal sealed record TipProgress(string Number, string Unit, MeterState Bar);

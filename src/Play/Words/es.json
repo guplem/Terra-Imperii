@@ -1178,7 +1178,7 @@
   "work.took": "Costó",
   "work.hours": "{0} h",
   "work.minutes": "{0} min",
-  "work.total": "{0} en total",
+  "work.total": "{0} de trabajo",
   "work.days": "{0} jornadas",
   "work.about": "cerca de {0}",
   "work.with": "{0} con {1} personas",

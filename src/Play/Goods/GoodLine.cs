@@ -30,7 +30,7 @@ public sealed record GoodLine(string Title, IReadOnlyList<GoodSign> Signs)
     /// <summary>What is no good, such as "1 lesson". It ends the line.</summary>
     public string Words { get; init; } = "";
 
-    /// <summary>The work of people, such as "about 3 h in total". It stands behind the goods, with a hammer.</summary>
+    /// <summary>The work of people, such as "about 3 h of work". It stands behind the goods, with a hammer.</summary>
     public string Work { get; init; } = "";
 
     /// <summary>What the work costs, such as "60". It stands behind the work, with a coin. It is empty in a city without coins.</summary>
