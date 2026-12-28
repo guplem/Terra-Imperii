@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Farming;
@@ -19,8 +20,11 @@ namespace Terra.Sim.Tests;
 // A small flat land that a test fills by hand. It is much faster than a real map.
 internal sealed class SmallTown
 {
+    /// <summary>A test of one building needs no fifty people first, so all stages are open. A test of the stages gives its own number.</summary>
+    internal const int LastStage = 2;
+
     public SmallTown(int size = 64, Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null,
-        Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null, Func<int, int, int>? water = null)
+        Func<int, int, (int Zone, int Rich)>? zones = null, Climate? climate = null, Func<int, int, int>? water = null, int stage = LastStage)
     {
         World = new World(1, GameRules.Systems());
         var count = (size + 1) * (size + 1);
@@ -54,6 +58,7 @@ internal sealed class SmallTown
         World.Set(land, new Land(
             size, size, new Position(size * 1000, size * 1000), heights, waters, grounds, fresh, places?.Select(place => place.Zone).ToArray(),
             places?.Select(place => place.Rich).ToArray()));
+        StageRules.Open(World, stage);
     }
 
     public World World { get; }
