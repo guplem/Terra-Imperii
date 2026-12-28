@@ -28,7 +28,9 @@ jobs:
         include:
           - { part: style, os: ubuntu-latest }
           - { part: rules, os: ubuntu-latest }
+          - { part: long, os: ubuntu-latest }
           - { part: play, os: ubuntu-latest }
+          - { part: cities, os: ubuntu-latest }
           - { part: scripts, os: ubuntu-latest }
           - { part: windows, os: windows-latest }
     runs-on: ${{ matrix.os }}

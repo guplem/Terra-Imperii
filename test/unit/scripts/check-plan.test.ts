@@ -52,7 +52,8 @@ test("a fast check leaves out the slow tests, and a wrong word is an error", () 
 });
 
 test("the check of my change runs only what the files can break, and measures no coverage", () => {
-  const plan = (...files: string[]): string[] => mine(checks, files, "dotnet").checks.map((check) => check.name);
+  const plan = (...files: string[]): string[] =>
+    mine(checks, files, "dotnet").checks.map((check) => check.name);
   const always = ["repository rules", "commit titles"];
   expect(plan("docs/look.md")).toEqual(["text format", ...always]);
   expect(plan("src/Sim/Homes/Hut.cs")).toEqual([...always, "C# format", "rule tests", "long rule tests"]);
@@ -62,9 +63,13 @@ test("the check of my change runs only what the files can break, and measures no
   expect(plan("test/unit/Net/WarTests.cs")).toEqual([...always, "C# format", "network tests"]);
   expect(plan("scripts/next-issue.ts")).toEqual(["types", "text format", ...always, "script tests"]);
   expect(plan("art/music/songs.py")).toEqual([...always, "music tests"]);
-  const commands = mine(checks, ["src/Sim/Homes/Hut.cs"], "dotnet").checks.map((check) => check.command.join(" "));
+  const commands = mine(checks, ["src/Sim/Homes/Hut.cs"], "dotnet").checks.map((check) =>
+    check.command.join(" "),
+  );
   expect(commands.join(" ")).not.toContain("Coverage");
-  expect(commands).toContain("dotnet format Terra.Game.sln --verify-no-changes --no-restore --include src/Sim/Homes/Hut.cs");
+  expect(commands).toContain(
+    "dotnet format Terra.Game.sln --verify-no-changes --no-restore --include src/Sim/Homes/Hut.cs",
+  );
 });
 
 test("the check of my change builds only what it needs", () => {
@@ -84,6 +89,11 @@ test("a long test runs one time, on Linux, and never on Windows", () => {
   const long = checks.filter((check) => check.command.includes("Time=Long")).map((check) => check.name);
   expect(long).toEqual(["long rule tests", "long play tests"]);
   expect(names("long")).toEqual(long);
-  for (const name of ["rule tests", "play tests"])
+  for (const name of ["rule tests", "play tests"]) {
     expect(checks.find((check) => check.name === name)?.command).toContain("Time!=Long");
+    // Both use the same program, so the list has the short ones first, and the long ones wait.
+    const after = checks.findIndex((check) => check.waitsFor === name);
+    expect(checks[after]?.name).toBe(`long ${name}`);
+    expect(names("all").indexOf(name)).toBeLessThan(after);
+  }
 });
