@@ -189,7 +189,7 @@ internal sealed class Planner
                 {
                     return Turn.Visits;
                 }
-                if (_pastimes.IsCalled(person) && FirstEmptyHands(person, new(ErrandKind.Sleep, 0)) is { Kind: not ErrandKind.Sleep } first)
+                if (_pastimes.IsCalled(person, citizen) && FirstEmptyHands(person, new(ErrandKind.Sleep, 0)) is { Kind: not ErrandKind.Sleep } first)
                 {
                     // Nobody cheers with an axe in the hand.
                     _world.Set(person, first);
