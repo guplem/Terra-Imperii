@@ -49,8 +49,9 @@ public static class AskRules
     internal static bool WaitsForCarriers(World world, Entity place) => world.TryGet<Making>(place, out var making) && making.Calls.Total > 0
         && GoodKinds.All.Any(good => making.Calls[good] > 0 && Storage.Held(world, place, good) == 0 && HasSource(world, place, good));
 
-    /// <summary>A workplace with several recipes has something to make, or its materials lie somewhere. A tool bench is open only then.</summary>
-    public static bool HasWork(World world, Entity place) => (world.TryGet<Making>(place, out var making) && making.Good != Good.None) || WaitsForCarriers(world, place);
+    /// <summary>A workplace with several recipes has something to make, or its materials lie somewhere or are on the way. A tool bench is open only then.</summary>
+    public static bool HasWork(World world, Entity place) => (world.TryGet<Making>(place, out var making) && making.Good != Good.None) || WaitsForCarriers(world, place)
+        || world.All<Errand>().Any(item => item.Component.To == place.Id && item.Component.Kind == ErrandKind.Haul);
 
     /// <summary>The units that the carriers still bring because the player asked for them.</summary>
     internal static int LeftToBring(World world, Entity place, Good good)

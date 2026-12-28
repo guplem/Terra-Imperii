@@ -2783,6 +2783,7 @@
   "state.enough.carry.own": "The stores have as much {0} as you want. The people help to carry",
   "state.enough-food": "The city has enough food",
   "state.not-needed": "Nobody needs more of this work now",
+  "state.no-ask-left": "Nothing of your list is missing",
   "state.no-tool-missing": "The city has all the tools that it needs",
   "state.farm-winter": "The field sleeps until spring",
   "effort.title": "How much of this work",

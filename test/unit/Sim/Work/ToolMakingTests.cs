@@ -126,8 +126,6 @@ public sealed class ToolMakingTests
         var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         var (camp, cutter) = Camp((Good.Wood, 0));
         var helper = _town.Person(34, 26);
-        _town.Person(4, 60); // One adult in four stays with no job, and this one is not needed at the camp.
-        _town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
         var atBench = false;
         _town.Until(
             () =>
@@ -151,14 +149,30 @@ public sealed class ToolMakingTests
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         _ = Camp();
         var maker = _town.Person(34, 26);
-        _town.Person(4, 60); // One adult in four stays with no job, and this one is not needed at the camp.
-        _town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
         _town.Until(() => _town.World.TryGet<Job>(maker, out var job) && job.Workplace == bench.Id, 600);
         _town.Until(() => _town.Total(Good.StoneAxe) == 2, 6_000);
         _town.Until(() => !_town.World.Has<Job>(maker), 600);
         for (var i = 0; i < 20; i++)
         {
             _town.Run(100);
+            Assert.Empty(HireSystem.Workers(_town.World, bench));
+        }
+    }
+
+    // Else the cutter goes to the bench, the camp lacks no axe any more, the bench closes, and the cutter comes back.
+    [Fact]
+    public void The_bench_takes_nobody_from_another_workplace()
+    {
+        var bench = _town.Building(BuildingType.ToolBench, 36, 20);
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
+        var (camp, _) = Camp((Good.StoneAxe, 1));
+        for (var i = 0; i < 2; i++)
+        {
+            _town.World.Set(_town.Person(23 + i, 25), new Job(camp.Id, false));
+        }
+        for (var i = 0; i < 60; i++)
+        {
+            _town.Run(10);
             Assert.Empty(HireSystem.Workers(_town.World, bench));
         }
     }
@@ -178,7 +192,6 @@ public sealed class ToolMakingTests
         var bench = _town.Building(BuildingType.ToolBench, 36, 20);
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         _town.Person(34, 26);
-        _town.Person(35, 26);
         _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Once, 2));
         _town.Until(() => _town.Total(Good.StonePick) == 2 && AskRules.Of(_town.World, bench).Count == 0, 6_000);
     }
@@ -189,7 +202,6 @@ public sealed class ToolMakingTests
         var bench = _town.Building(BuildingType.ToolBench, 36, 20);
         var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 60), (Good.Wood, 60));
         _town.Person(34, 26);
-        _town.Person(35, 26);
         _town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 2));
         _town.Until(() => _town.Stored(store, Good.StonePick) == 2, 6_000);
         _town.Run(3_000);

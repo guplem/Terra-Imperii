@@ -136,7 +136,7 @@ public sealed class HireSystem(Ways ways) : ISystem
             }
             free.Remove(person);
             Give(world, person, best);
-            builders += best.IsSite ? 1 : 0;
+            builders += best.IsSite || best.IsBench ? 1 : 0;
             hasHired = true;
         }
         if (!hasHired)
