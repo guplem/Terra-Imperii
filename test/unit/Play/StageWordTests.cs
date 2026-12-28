@@ -5,12 +5,14 @@ using Terra.Play.Knowledge;
 using Terra.Play.Tests.Wishes;
 using Terra.Play.Wishes;
 using Terra.Play.Words;
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
@@ -187,5 +189,19 @@ public sealed class StageWordTests
 
         // A click goes to the place of the feast.
         Assert.Equal(StageRules.Reached(town.World)!.Feast, CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").At);
+    }
+
+    [Fact]
+    public void Who_brings_the_wood_does_not_celebrate_yet()
+    {
+        var town = Hamlet();
+        var person = town.Person(20, 20);
+        var home = Culture.Home(town.World, Ownership.FirstCity)!.Value;
+        town.World.Set(home, new StageReached(Town, 0, town.World.Now + 500, SmallTown.At(30, 30)));
+        town.World.Set(person, new Visit(Deed.Celebrate, 0, 0, 9, SmallTown.At(30, 30)));
+        town.World.Set(person, new Doing(Act.WalkTo(SmallTown.At(30, 30)), 0, town.World.Now + 90));
+        Assert.Equal("Brings the wood for the fire of the feast", PersonWords.Doing(town.World, English, person.Id));
+        town.World.Set(home, new StageReached(Town, 0, town.World.Now, SmallTown.At(30, 30)));
+        Assert.Equal("Goes to celebrate with the others", PersonWords.Doing(town.World, English, person.Id));
     }
 }

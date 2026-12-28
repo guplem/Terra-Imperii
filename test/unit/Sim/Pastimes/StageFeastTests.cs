@@ -27,10 +27,10 @@ public sealed class StageFeastTests
     private static readonly int Start = (int)StageFeast.Date(0);
 
     // A town in the last minutes before the sunset, and its feast is this evening.
-    private static (SmallTown Town, Entity[] People) Eve()
+    private static (SmallTown Town, Entity[] People) Eve(int before = 100)
     {
         var town = new SmallTown();
-        town.WaitUntil(Start - 100);
+        town.WaitUntil(Start - before);
         town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(1, 0, Start, SmallTown.At(26, 32)));
         town.Building(BuildingType.Well, 34, 28);
         for (var i = 0; i < 4; i++)
@@ -148,6 +148,21 @@ public sealed class StageFeastTests
         Assert.Equal(1, town.Total(Good.Wood));
     }
 
+    // The forest is far from the houses, so the walk begins in the afternoon. The two logs lie there for all to see, and wait.
+    [Fact]
+    public void The_wood_lies_at_the_place_before_the_feast_begins()
+    {
+        var (town, _) = Eve(2_500);
+        var middle = StageRules.Reached(town.World)!.Feast!;
+        town.Building(BuildingType.ChoppingPlace, 2, 56, 0, (Good.Wood, 5));
+        town.Building(BuildingType.Store, 36, 30);
+        int There() => town.World.All<Pile>().Where(item => town.World.Get<Position>(item.Entity) == middle).Sum(item => item.Component.Amount);
+        town.Until(() => There() == StageFeast.Logs, 1_700);
+        town.WaitUntil(Start);
+        Assert.Equal((StageFeast.Logs, middle, -1), (There(), StageRules.Reached(town.World)!.Feast, StageRules.Reached(town.World)!.LitAt));
+        town.Until(() => StageFeast.Burns(town.World, Ownership.FirstCity), 400);
+    }
+
     // What lies in a home is private.
     [Fact]
     public void With_wood_only_in_the_homes_there_is_no_fire_and_no_family_loses_a_log()
@@ -182,11 +197,16 @@ public sealed class StageFeastTests
     public void Only_free_wood_of_the_city_burns(BuildingType type, int logs, bool isSite, bool burns)
     {
         var (town, people) = Eve();
-        town.Building(BuildingType.Store, 24, 28, 0, (Good.Wood, 1));
+        town.Building(BuildingType.Store, 24, 22, 0, (Good.Wood, 1));
         var place = isSite ? town.Site(type, 34, 34) : town.Building(type, 34, 34);
         town.World.Set(place, new Stock(Amounts.Of((Good.Wood, logs))));
         town.WaitUntil(Start);
         town.World.Set(place, new Stock(Amounts.Of((Good.Wood, logs))));
+        foreach (var person in people)
+        {
+            // Nobody else fetches it.
+            town.World.Remove<Errand>(person);
+        }
         Assert.Equal(burns, First(town, people[0], place) == Act.Take(place, Good.Wood, StageFeast.Logs));
     }
 
@@ -217,11 +237,11 @@ public sealed class StageFeastTests
     public void Nobody_builds_on_the_place_of_the_feast_until_the_fire_is_out()
     {
         var (town, _) = Eve();
+        town.Building(BuildingType.Store, 24, 22, 0, (Good.Wood, 20));
         var hut = new Building(BuildingType.Hut, 25, 31, 0);
         var beside = new Building(BuildingType.Hut, 30, 31, 0);
         Refusal At(Building place) => Placement.Check(town.World, place, Ownership.FirstCity);
         Assert.Equal(Refusal.None, At(hut));
-        town.Building(BuildingType.Store, 24, 24, 0, (Good.Wood, 20));
         town.Until(() => Cheering(town).Length > 0, Day / 12);
         Assert.Equal(Refusal.FeastInTheWay, At(hut));
         town.Until(() => StageFeast.Burns(town.World, Ownership.FirstCity), Day / 12);
