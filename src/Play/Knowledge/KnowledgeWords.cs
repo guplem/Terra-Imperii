@@ -72,10 +72,6 @@ public static class KnowledgeWords
     internal static bool IsShown(World world, CityKnowledge known, Piece piece) =>
         (known.Find(piece) != null || Culture.PeopleOf(world).Row(piece) is not null) && !Sleepers.IsHidden(world, Ownership.FirstCity, piece);
 
-    /// <summary>The piece that the city learned last, or null. One that still sleeps is no news.</summary>
-    internal static Learning? Newest(World world) => KnowledgeRules.Of(world)?.Pieces.Items
-        .Where(item => item.IsKnown && !Sleepers.IsHidden(world, Ownership.FirstCity, item.Piece)).MaxBy(item => item.At);
-
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
     /// <summary>What comes before the piece, in one sentence, or null when nothing is missing.</summary>
@@ -124,23 +120,21 @@ public static class KnowledgeWords
     {
         switch (notice.Kind)
         {
-            case NoticeKind.Learned when Newest(world) is { } last:
+            case NoticeKind.Learned when KnowledgeRules.Of(world)?.Find(notice.Piece) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
                 var gives = Opens(world, kind) is { Count: > 0 } designs ? texts["knowledge.now", Names(texts, designs)] : Gives(world, texts, kind);
-                return notice.Count == 1
-                    ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
-                    : texts[notice.Key, notice.Count, Name(texts, last.Piece)];
-            case NoticeKind.NewIdea:
-                return texts[notice.Count == 1 ? "notice.NewIdea.one" : notice.Key, Name(texts, (Piece)notice.Place), notice.Count];
-            case NoticeKind.Forgotten when notice.Count == 1:
-                return texts[Culture.PeopleOf(world).Row((Piece)notice.Place) is null ? "notice.Forgotten.others" : "notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
-            case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:
+                return texts[notice.Key, Name(texts, last.Piece), Story(world, texts, last), gives];
+            case NoticeKind.NewIdea when world.Has<Citizen>(new(notice.Place)):
+                return texts[notice.Key, Name(texts, notice.Piece), PersonWords.Name(world, texts, notice.Place)];
+            case NoticeKind.Forgotten:
+                return texts[Culture.PeopleOf(world).Row(notice.Piece) is null ? "notice.Forgotten.others" : notice.Key, Name(texts, notice.Piece)];
+            case NoticeKind.KnowledgeFades:
                 // The most urgent one has its name, so that the player knows what to do.
-                var urgent = person == 0 ? AskForSchool(world, texts, "notice.KnowledgeFades.nobody", Name(texts, piece.Piece))
-                    : AskForSchool(world, texts, "notice.KnowledgeFades.last", PersonWords.Name(world, texts, person), Name(texts, piece.Piece));
+                var urgent = !world.Has<Citizen>(new(notice.Place)) ? AskForSchool(world, texts, "notice.KnowledgeFades.nobody", Name(texts, notice.Piece))
+                    : AskForSchool(world, texts, "notice.KnowledgeFades.last", PersonWords.Name(world, texts, notice.Place), Name(texts, notice.Piece));
                 return notice.Count > 1 ? $"{urgent}. {texts[notice.Key, notice.Count - 1]}" : urgent;
             default:
-                return texts[notice.Key, notice.Count, ""];
+                return texts[$"short.{notice.Kind}", Name(texts, notice.Piece)];
         }
     }
 

@@ -28,7 +28,7 @@ public static class StageWords
     /// <summary>The words of the day of a new stage. They say when the feast is, while it is still to come.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
-        var news = texts[$"notice.NewStage.{Culture.PeopleOf(world).Stages[notice.Place].Name}"];
+        var news = texts[$"notice.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"];
         if (StageRules.Reached(world) is not { Feast: not null, FeastAt: var feast } || feast < world.Now)
         {
             return news;

@@ -80,9 +80,9 @@ public sealed class KnowledgeWordTests
         Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker, () => [baker.Id]);
         _town.World.Destroy(baker);
         Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 7 loaves, not 6"], News(NoticeKind.Learned));
-        Assert.Equal(0, CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").Target);
+        Assert.False(CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").HasPlace);
         Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other, () => [other.Id]);
-        Assert.StartsWith("The city learned 2 new things. The last one: ", News(NoticeKind.Learned)[0]);
+        Assert.Equal(2, News(NoticeKind.Learned).Length);
         _town.Run(100);
         Assert.Contains("Nobody alive knows this: The dome oven", News(NoticeKind.KnowledgeFades)[0]);
         Assert.EndsWith("Also in danger: 1 more", News(NoticeKind.KnowledgeFades)[0]);
@@ -108,7 +108,7 @@ public sealed class KnowledgeWordTests
             {
                 foreach (var count in (int[])[1, 3])
                 {
-                    all.Add(KnowledgeWords.Say(_town.World, texts, new(kind, Severity.Info, new(0, 0), 1, count, 0, 1)));
+                    all.Add(KnowledgeWords.Say(_town.World, texts, new(kind, Severity.Info, new(0, 0), person.Id, count, 0, 1, Piece: Piece.DomeOven)));
                 }
             }
             Assert.All(all, text => Assert.DoesNotMatch(@"[a-z]\.[A-Z]|\{|^$", text));
@@ -177,17 +177,16 @@ public sealed class KnowledgeWordTests
     {
         var person = _town.Settler(30, 30);
         _town.Run(1);
-        Piece? Of(NoticeKind kind) => KnowledgeSheet.Of(_town.World, CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}"));
+        Piece Of(NoticeKind kind) => CityWords.AllNotices(_town.World, English).Single(notice => notice.Key == $"notice.{kind}").Piece;
         Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Practice, person, () => [person.Id]);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.Learned));
         _town.Run(100);
         Assert.Equal(Piece.Wedges, Of(NoticeKind.KnowledgeFades));
-        Sim.Notices.News.Report(_town.World, NoticeKind.Forgotten, Sim.Notices.Severity.Warning, new(0, 0), (int)Piece.Herbs);
+        Sim.Notices.News.Report(_town.World, NoticeKind.Forgotten, Sim.Notices.Severity.Warning, new(0, 0), piece: Piece.Herbs);
         Assert.Equal(Piece.Herbs, Of(NoticeKind.Forgotten));
-        Sim.Notices.News.Report(_town.World, NoticeKind.NewIdea, Sim.Notices.Severity.Info, new(0, 0), (int)Piece.DomeOven);
+        Sim.Notices.News.Report(_town.World, NoticeKind.NewIdea, Sim.Notices.Severity.Info, new(0, 0), person.Id, piece: Piece.DomeOven);
         Assert.Equal(Piece.DomeOven, Of(NoticeKind.NewIdea));
-        Assert.Contains("A good idea at work. Closer now: The dome oven", CityWords.AllNotices(_town.World, English).Select(notice => notice.Text));
-        Assert.Null(KnowledgeSheet.Of(_town.World, new("x", 0, null, Sim.Notices.Severity.Info, null, "notice.NoHome")));
+        Assert.Contains($"{PersonWords.Name(_town.World, English, person.Id)} had a good idea at work. Closer now: The dome oven", CityWords.AllNotices(_town.World, English).Select(notice => notice.Text));
     }
 
     [Fact]

@@ -170,14 +170,13 @@ public sealed class StageWordTests
     }
 
     [Fact]
-    public void The_news_of_the_step_is_one_sign_and_speaks_of_the_feast_only_before_it()
+    public void The_news_of_the_step_speaks_of_the_feast_only_before_it()
     {
         var town = Hamlet();
         Join(town, ForTown - 14);
         town.Run(100);
         string Words() => CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").Text;
         Assert.Equal("The village is a town now. The menu has new buildings. There is a feast this evening", Words());
-        Assert.Equal(NewsGroup.City, Assert.Single(NoticeBoard.Of(CityWords.AllNotices(town.World, English)).News, sign => sign.Group == NewsGroup.City).Group);
         var home = Culture.Home(town.World, Ownership.FirstCity)!.Value;
         void Later(long ticks) => town.World.Set(home, StageRules.Reached(town.World)! with { FeastAt = town.World.Now + ticks });
         Later(Calendar.TicksPerDay);

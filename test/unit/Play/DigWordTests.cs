@@ -70,15 +70,14 @@ public sealed class DigWordTests
         Assert.StartsWith("The ground is empty. Take this down", BuildingWords.State(town.World, English, quarry.Id), StringComparison.Ordinal);
     }
 
-    // The end of a zone is years away, so its message comes once in a year. An empty quarry is a word of each day.
+    // The end of a zone is years away, so each place says it once. An empty quarry says it until somebody takes it down.
     [Theory]
-    [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerYear, true)]
-    [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerDay, false)]
-    [InlineData(NoticeKind.FewTrees, Calendar.TicksPerYear, true)]
-    [InlineData(NoticeKind.FewTrees, Calendar.TicksPerDay, false)]
-    [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay, true)]
-    [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerDay / 2, false)]
-    public void A_notice_about_the_ground_comes_back_only_from_time_to_time(NoticeKind kind, int age, bool isShown)
+    [InlineData(NoticeKind.LittleLeftToDig, 2_900, true)]
+    [InlineData(NoticeKind.LittleLeftToDig, Calendar.TicksPerYear, false)]
+    [InlineData(NoticeKind.FewTrees, 2_900, true)]
+    [InlineData(NoticeKind.FewTrees, Calendar.TicksPerYear, false)]
+    [InlineData(NoticeKind.NothingLeftToDig, Calendar.TicksPerYear / 2, true)]
+    public void A_notice_about_the_ground_comes_once_and_an_empty_place_stays(NoticeKind kind, int age, bool isShown)
     {
         var (town, _) = Land(120);
         var quarry = town.Building(BuildingType.Quarry, 6, 28);

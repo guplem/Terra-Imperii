@@ -39,16 +39,6 @@ public sealed record KnowledgeSheet(PageNow Now, bool NeedsSchool, IReadOnlyList
         : Schools.Subject(world, Ownership.FirstCity)?.Piece
             ?? PieceKinds.All.First(kind => Culture.PeopleOf(world).Row(kind.Piece) is not null && !Sleepers.IsHidden(world, Ownership.FirstCity, kind.Piece)).Piece;
 
-    /// <summary>The piece of a message, or null when the message is about something else.</summary>
-    public static Piece? Of(World world, Notice notice) => notice.Key switch
-    {
-        "notice.Learned" => KnowledgeWords.Newest(world)?.Piece,
-        "notice.Forgotten" => (Piece?)RuleNotices.Find(world, NoticeKind.Forgotten)?.Place,
-        "notice.NewIdea" => (Piece?)RuleNotices.Find(world, NoticeKind.NewIdea)?.Place,
-        "notice.KnowledgeFades" => Memory.AtRisk(world) is [var (piece, _), ..] ? piece.Piece : null,
-        _ => null,
-    };
-
     private static (PageNow Now, bool IsMissing) TheSchool(World world, Texts texts)
     {
         var schools = world.Ours<Building>().Where(item => item.Component.Role == Role.School).Select(item => item.Entity).ToArray();

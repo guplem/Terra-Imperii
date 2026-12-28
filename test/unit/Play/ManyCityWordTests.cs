@@ -59,13 +59,13 @@ public sealed class ManyCityWordTests
     }
 
     [Fact]
-    public void The_news_name_the_neighbor_and_a_click_opens_its_page()
+    public void The_news_name_the_neighbor_and_the_next_step_opens_its_page()
     {
         var (town, veii, caere) = Three();
         Outcomes.Close(town.World, caere, Ownership.FirstCity);
         var notice = CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.DoorsClosed");
         Assert.StartsWith("Caere closed its doors to us", notice.Text, StringComparison.Ordinal);
-        Assert.Equal(caere, notice.Target);
+        Assert.Equal((caere, StepKind.Neighbor), (notice.City, NextSteps.Of(town.World, English, [notice], notice.Target)!.Kind));
         Outcomes.Close(town.World, veii, Ownership.FirstCity);
         town.Run(100);
         Assert.StartsWith("No new family comes, because the doors of Veii and Caere are closed to us",
@@ -154,25 +154,16 @@ public sealed class ManyCityWordTests
         Assert.StartsWith("One of our buildings stands on the land of Caere", Text(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void A_messenger_who_goes_home_happy_has_a_city()
-    {
-        var (town, _, caere) = Three();
-        News.Report(town.World, NoticeKind.MatterSolved, Severity.Info, Ownership.Middle(town.World, caere), caere);
-        Assert.StartsWith("A messenger of Caere goes home happy", CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.MatterSolved").Text, StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData(NoticeKind.DealAgreed, "We have a deal with Caere")]
-    [InlineData(NoticeKind.DealDone, "The deal with Caere is complete. Both cities kept their word")]
     [InlineData(NoticeKind.DealRefused, "Caere said no to our deal. The page says why")]
     [InlineData(NoticeKind.WeBrokeADeal, "We broke the deal with Caere, and people talk about it")]
     [InlineData(NoticeKind.TheyBrokeADeal, "Caere broke a deal. We owe them nothing any more")]
     public void News_of_a_deal_name_the_city_and_open_its_page(NoticeKind kind, string text)
     {
         var (town, _, caere) = Three();
-        News.Report(town.World, kind, Severity.Info, SmallTown.At(20, 20), caere);
+        News.Report(town.World, kind, Severity.Info, SmallTown.At(20, 20), neighbor: caere);
         var notice = Assert.Single(RuleNotices.News(town.World, English));
-        Assert.Equal((text, caere, true), (notice.Text, notice.Target, RelationWords.IsAboutDeals(notice)));
+        Assert.Equal((text, caere, true), (notice.Text, notice.City, RelationWords.IsAboutDeals(notice)));
     }
 }

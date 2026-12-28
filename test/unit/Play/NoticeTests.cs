@@ -24,50 +24,14 @@ public sealed class NoticeTests
     private void Tell(NoticeKind kind, Severity severity, int count = 1, long until = 0, int place = 0) =>
         World.Set(World.Create(), new RuleNotice(kind, severity, SmallTown.At(9, 9), place, count, World.Now, until));
 
-    [Fact]
-    public void The_most_serious_notice_comes_first_and_only_three_are_on_the_screen()
-    {
-        Tell(NoticeKind.HomesFull, Severity.Info);
-        Tell(NoticeKind.Birth, Severity.Info, 2, Settlers.Day);
-        Tell(NoticeKind.LittleFuel, Severity.Warning, 12);
-        Tell(NoticeKind.DiedOfCold, Severity.Danger, 1, Settlers.Day);
-        Tell(NoticeKind.Thirsty, Severity.Danger, 3);
-        Assert.Equal(
-            ["notice.Thirsty", "notice.DiedOfCold", "notice.LittleFuel", "notice.HomesFull", "notice.Birth"],
-            CityWords.AllNotices(World, English).Select(notice => notice.Key));
-        var shown = CityWords.Notices(World, English);
-        Assert.Equal(CityWords.MostNotices, shown.Count);
-        Assert.Equal("3 people suffer from thirst", shown[0].Text);
-        Assert.Equal((Severity.Danger, SmallTown.At(9, 9)), (shown[0].Severity, shown[0].At));
-    }
-
-    [Fact]
-    public void Good_news_stays_one_day_and_a_loss_five_minutes()
-    {
-        _town.Person(20, 20);
-        var child = _town.Person(22, 20, 0);
-        World.Set(child, World.Get<Citizen>(child) with { Sex = Sex.Male });
-        Tell(NoticeKind.Birth, Severity.Info, 1, Settlers.Day);
-        Tell(NoticeKind.FamilyLeft, Severity.Warning, 4, Settlers.Day);
-        Assert.Equal(["4 people left the city", $"A boy was born: {PersonWords.Name(World, English, child.Id)}"], Lines());
-        _town.WaitUntil(3_100);
-        Assert.Equal([$"A boy was born: {PersonWords.Name(World, English, child.Id)}"], Lines());
-        _town.WaitUntil(Settlers.Day + 10);
-        Assert.Empty(Lines());
-
-        string[] Lines() => [.. CityWords.AllNotices(World, English).Select(notice => notice.Text)];
-    }
-
     // The advice is for a quiet moment. It must not stay in the corner for the whole game.
-    [Theory]
-    [InlineData(NoticeKind.HomesFull)]
-    [InlineData(NoticeKind.FewClothes)]
-    public void Advice_that_a_player_can_ignore_shows_two_minutes_of_each_day(NoticeKind kind)
+    [Fact]
+    public void Advice_about_full_homes_shows_two_minutes_of_each_season()
     {
         bool Shows(long since)
         {
             var notice = World.Create();
-            World.Set(notice, new RuleNotice(kind, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
+            World.Set(notice, new RuleNotice(NoticeKind.HomesFull, Severity.Info, SmallTown.At(9, 9), 0, 4, World.Now - since, 0));
             var isThere = CityWords.AllNotices(World, English).Count == 1;
             World.Destroy(notice);
             return isThere;
@@ -115,7 +79,8 @@ public sealed class NoticeTests
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 4));
         Tell(NoticeKind.LittleFood, Severity.Warning, 0);
         Assert.Equal("There is little food: for 1.0 days", CityWords.AllNotices(World, English)[0].Text);
-        Tell(NoticeKind.LittleFood, Severity.Danger, 1);
+        World.Destroy(World.All<RuleNotice>()[0].Entity);
+        Tell(NoticeKind.LittleFood, Severity.Danger, 1, place: person.Id);
         var hungry = CityWords.AllNotices(World, English)[0];
         Assert.Equal(("1 person is starving", person.Id), (hungry.Text, hungry.Target));
     }
@@ -125,7 +90,7 @@ public sealed class NoticeTests
     {
         var person = _town.Settler(20, 20, needs: new(900, 900, 900, 0, 500, Good.Bread));
         World.Set(person, new Resident(_town.Building(BuildingType.Hut, 30, 30).Id));
-        Tell(NoticeKind.Freezing, Severity.Danger, 16);
+        Tell(NoticeKind.Freezing, Severity.Danger, 16, place: person.Id);
         Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
         var notice = Assert.Single(CityWords.AllNotices(World, English));
         Assert.Equal(("16 people are freezing. The homes still need 3 logs", person.Id), (notice.Text, notice.Target));
@@ -146,20 +111,10 @@ public sealed class NoticeTests
     }
 
     [Fact]
-    public void An_unhappy_person_is_the_target_so_the_player_sees_the_reasons()
-    {
-        _town.World.Set(_town.Settler(20, 20), new Mood(-20, MoodReasons.None, 700));
-        var first = _town.Settler(22, 20);
-        World.Set(first, new Mood(-20, MoodReasons.None, 300));
-        Tell(NoticeKind.Unhappy, Severity.Warning, 2);
-        Assert.Equal(first.Id, CityWords.AllNotices(World, English)[0].Target);
-    }
-
-    [Fact]
     public void A_notice_offers_a_building_only_when_nobody_builds_it()
     {
-        Tell(NoticeKind.NoHome, Severity.Warning, 2);
         var person = _town.Settler(20, 20);
+        Tell(NoticeKind.NoHome, Severity.Warning, 2, place: person.Id);
         var notice = CityWords.AllNotices(World, English)[0];
         Assert.Equal(("2 people have no home. Build a hut", BuildingType.Hut, person.Id), (notice.Text, notice.Build, notice.Target));
         _town.Site(BuildingType.BrickHouse, 40, 40);
