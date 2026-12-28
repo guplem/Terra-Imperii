@@ -71,7 +71,7 @@ A coin must come from somewhere and go somewhere. `CoinTests` counts all of them
 
 `Sim/Buildings/Shelves.cs` has one rule for all places. `ShelfRules.Of` gives the least and the most of a good in a store, a workshop, a site or a home. `Storage.Limit` is the most, and `Storage.Wants` compares with the least. The component `Shelves` exists only when a player fixed a number. Without it, a store has its part of the goal of the city (`Supply.Part`), and a workshop asks until it is full.
 
-`Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
+`Supply.Goal` is the sum of the least numbers of the stores. `TaskBoard` makes four kinds of offers from the numbers. A place below its least calls for a good. A store wants each good up to its most, which is its goal: only its own people see this offer (`TaskBoardGoals`). Goods that lie outside go to a store, and one that is far from its goal seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
 
 A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/ShelfList` draws them: bars in a store and for an open good, and counts in a workshop.
 
@@ -85,11 +85,11 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 `Play/Asks/AskRows` makes the lines of the panel, and `Game/Interface/AskTable` draws them. A new workshop with several goods is only a row with several recipes.
 
-## Pick-up points and carriers
+## Pick-up points and the people of a store
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
 
-`StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and none of them works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
+`StoreWork` looks at what waits for each store and keeps the answer in the component `StoreCall`: how many people the store calls, and if goods wait for too long. `Openings` reads it. The size of the city counts only for `LeastFree`: how many people stay free. The same `TaskBoard` serves the people of the stores and the free helpers. Who works in a store brings goods to the own store first, then does the other walks, and never works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: works in the store, helper (a free person), keeper of the home (#336). A new kind of store gets its goals and its people with no new code.
 
 ## The keeper of a home
 

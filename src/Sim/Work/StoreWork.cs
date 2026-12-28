@@ -104,7 +104,7 @@ public static class StoreWork
     /// <param name="first">The work that pays more. When it is to carry, half as many again do it.</param>
     internal static int People(StoreWait waiting, int jobs, Money.WorkPart first = Money.WorkPart.None)
     {
-        if (!waiting.IsFar && !waiting.IsLate)
+        if (jobs == 0 || (!waiting.IsFar && !waiting.IsLate))
         {
             return 0;
         }
