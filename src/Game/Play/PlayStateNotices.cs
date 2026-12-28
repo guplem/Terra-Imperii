@@ -8,7 +8,8 @@ namespace Terra.Game.Play;
 /// <summary>What a click on a notice does, and the button that comes after it.</summary>
 internal sealed partial class PlayState
 {
-    private string? _lastNotice;
+    // The row counts until the player selects something else.
+    private (string? Row, int Selection) _last;
 
     /// <summary>The list on the right side, in its order. The panel of a thing reads its next step from it.</summary>
     public IReadOnlyList<Notice> Notices { get; set; } = [];
@@ -19,8 +20,6 @@ internal sealed partial class PlayState
     /// </summary>
     public void Help(Notice notice)
     {
-        _lastNotice = notice.Id;
-
         // The grave of a dead person is nothing to see before the family laid the stone.
         var thing = notice.Target != 0 && world.Has<Position>(new(notice.Target)) && Kind.Of(world, notice.Target).Thing != Thing.None ? notice.Target : 0;
         if (thing == 0 && notice.At is null)
@@ -29,6 +28,7 @@ internal sealed partial class PlayState
         }
         ClosePages();
         Selection.Set(thing == 0 ? [] : [thing]);
+        _last = (notice.Id, Selection.Version);
 
         // Who leads a person sees the city through that person.
         if (Mode == Mode.Leading)
@@ -51,7 +51,7 @@ internal sealed partial class PlayState
     }
 
     /// <summary>What the player can do now about the notice of this thing, or null.</summary>
-    public NextStep? StepOf(int thing) => NextSteps.Of(world, texts, Notices, thing, _lastNotice);
+    public NextStep? StepOf(int thing) => NextSteps.Of(world, texts, Notices, thing, _last.Selection == Selection.Version ? _last.Row : null);
 
     /// <summary>The button of the next step.</summary>
     public async void Take(NextStep step)
@@ -78,8 +78,6 @@ internal sealed partial class PlayState
             return;
         }
 
-        // The player looks for a place now, so the camera must not walk away with somebody.
-        StopFollowing();
         Hold(type);
         if (Digs)
         {

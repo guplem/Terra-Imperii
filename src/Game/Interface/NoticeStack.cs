@@ -85,7 +85,7 @@ internal sealed partial class NoticeStack : Control
         {
             Set(all, width, room.Y);
         }
-        Warn([.. all.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Id)]);
+        Warn(NoticeList.Dangers(all));
     }
 
     // The rows keep their places. One that is no longer true is pale, and a click on it does nothing. Only a new danger comes
@@ -95,7 +95,7 @@ internal sealed partial class NoticeStack : Control
         foreach (var plate in _plates)
         {
             // The worst person can be another one now. The row still says the truth, and a click finds that person.
-            var now = all.FirstOrDefault(notice => plate.Notice is { } shown && (shown.Id, shown.Severity) == (notice.Id, notice.Severity));
+            var now = all.FirstOrDefault(plate.IsStill);
             plate.IsOver = now is null;
             if (now is not null)
             {
@@ -103,7 +103,7 @@ internal sealed partial class NoticeStack : Control
             }
         }
         var y = Size.Y;
-        foreach (var notice in all.Where(notice => notice.Severity == Severity.Danger && !_plates.Exists(plate => (plate.Notice?.Id, plate.Notice?.Severity) == (notice.Id, notice.Severity))))
+        foreach (var notice in all.Where(notice => notice.Severity == Severity.Danger && !_plates.Exists(plate => plate.IsStill(notice))))
         {
             var plate = Put(notice, width, y);
             _plates.Add(plate);
@@ -262,7 +262,10 @@ internal sealed partial class NoticePlate : PanelContainer
 
     /// <summary>It speaks of the same thing, maybe with another number.</summary>
     public bool IsFor(Notice notice) =>
-        Notice is not null && (Notice.Id, Notice.Target, Notice.Severity) == (notice.Id, notice.Target, notice.Severity);
+        Notice is not null && (Notice.Id, Notice.Target, Notice.City, Notice.Severity) == (notice.Id, notice.Target, notice.City, notice.Severity);
+
+    /// <summary>The same row with the same flag. Only the person can be another one, such as the hungriest.</summary>
+    public bool IsStill(Notice notice) => Notice is not null && (Notice.Id, Notice.City, Notice.Severity) == (notice.Id, notice.City, notice.Severity);
 
     public void Show(Notice notice, float width)
     {

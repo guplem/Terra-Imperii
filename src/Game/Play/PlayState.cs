@@ -206,6 +206,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void Hold(Design design)
     {
+        // The player looks for a place now, so the camera must not walk away with somebody.
+        StopFollowing();
         (Held, Suggested) = (design, null);
         Menu.Hold(design);
         SetMode(Mode.Placing);

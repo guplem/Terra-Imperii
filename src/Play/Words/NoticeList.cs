@@ -30,6 +30,10 @@ public sealed class NoticeList
     public static IReadOnlyList<Notice> Order(IEnumerable<Notice> notices) =>
         [.. notices.OrderByDescending(notice => notice.Severity == Severity.Danger).ThenByDescending(notice => notice.Since ?? 0)];
 
+    /// <summary>What the horn sounds for when it is new. Soldiers who gathered and now march are the same row and a new danger.</summary>
+    public static HashSet<string> Dangers(IEnumerable<Notice> all) =>
+        [.. all.Where(notice => notice.Severity == Severity.Danger).Select(notice => $"{notice.Id} {notice.Key}")];
+
     /// <summary>
     /// The rows that the player sees at once, in the same order. The others wait behind one line. What is no warning goes there
     /// first, and of that what matters for a shorter time. A danger, a messenger or somebody whom the player remembers never does.

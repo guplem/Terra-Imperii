@@ -293,8 +293,7 @@ internal static class SaveSteps
         // counts its weddings now, and only the lives know if there was one before.
         saved =>
         {
-            var married = saved.Things.Where(item => item.Key.Name == "Terra.Sim.Lives.LifeLine").SelectMany(item => item.Value).Count(line => $"{line["Event"]}" == "Married");
-            Add(saved, "Terra.Sim.Families.CityLog", "Married", (married + 1L) / 2);
+            OldWeddings.Count(saved);
             foreach (var old in (string[])["Terra.Sim.Notices.Notice", "Terra.Sim.Notices.NoticeKind"])
             {
                 if (saved.Kinds.Any(kind => kind.Name == old))

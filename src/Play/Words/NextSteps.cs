@@ -46,10 +46,16 @@ public static class NextSteps
     /// <param name="texts">The words of the player.</param>
     /// <param name="notices">The list.</param>
     /// <param name="thing">The selected person or building.</param>
-    /// <param name="last">The row that the player clicked last, or null. It wins when two rows are about the same thing.</param>
-    public static NextStep? Of(World world, Texts texts, IReadOnlyList<Notice> notices, int thing, string? last = null) =>
-        notices.Where(notice => notice.Target == thing || (notice.Key == NoHome && HasNoHome(world, thing)))
-            .OrderByDescending(notice => notice.Id == last).Select(notice => StepOf(texts, notice)).FirstOrDefault(step => step is not null);
+    /// <param name="last">
+    /// The row that the player clicked last, or null. When it is about this thing, only its own step counts: the way out of
+    /// another problem would be a false answer.
+    /// </param>
+    public static NextStep? Of(World world, Texts texts, IReadOnlyList<Notice> notices, int thing, string? last = null)
+    {
+        var rows = notices.Where(notice => notice.Target == thing || (notice.Key == NoHome && HasNoHome(world, thing))).ToArray();
+        return rows.FirstOrDefault(notice => notice.Id == last) is { } clicked ? StepOf(texts, clicked)
+            : rows.Select(notice => StepOf(texts, notice)).FirstOrDefault(step => step is not null);
+    }
 
     // The notice shows one of them, and each of the others needs the same.
     private static bool HasNoHome(World world, int thing) =>
