@@ -199,15 +199,12 @@ export function mine(
         ...check,
         command: [...check.command, "--include", ...here.filter((file) => kinds.sharp.test(file))],
       };
-    // Only GitHub counts the lines that the tests reach. Without the count, the long tests can run together with the others.
-    const command = check.command.filter((word) => !word.startsWith("/p:"));
-    return {
-      ...check,
-      command: command.slice(0, command.includes("--filter") ? command.indexOf("--filter") : undefined),
-    };
+    // Only GitHub counts the lines that the tests reach.
+    return { ...check, command: check.command.filter((word) => !word.startsWith("/p:")) };
   };
   const formats = (check: Check): boolean => check.name.endsWith("format");
   const found = checks
+    // The long tests take twice the time of all others together. Only GitHub runs them.
     .filter((check) => check.waitsFor === undefined)
     .filter((check) => (formats(check) ? here : files).some((file) => check.watches.test(file)))
     .map(only);

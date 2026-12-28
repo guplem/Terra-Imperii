@@ -50,7 +50,7 @@ Each change has its own branch, a failing test first when code changes, a PR and
 - **Open a draft PR with the first push.** It says what is done and what comes next, so that another agent can go on with no question. `main` is never red; your branch may be.
 - **Repair small things that you meet,** in the same PR: a small bug, a wrong text, a test that fails by chance. For the rest, `create-issue` says what earns an issue.
 - **Push a built file** (a model, a sound, a picture) only when it is good, because each version stays in the repository for ever. Never push a secret.
-- Run the tests of your part after each step, and `bun run check mine` before the review. It runs the checks that your change breaks most easily. GitHub runs every check before the merge, so do not run all of them here too. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
+- Run the tests of your part after each step, and `bun run check mine` before the review. It runs the checks that your change breaks most easily, without the tests that simulate years. GitHub runs every check before the merge, so do not run all of them here too. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
 
 **Commits.** One concern each, and the history reads as a story. The title has at most 72 characters and a prefix: `feat:` raises the middle number of the release, `fix:`, `perf:`, `refactor:` and `build:` the last one, and `docs:`, `test:`, `chore:`, `ci:` and `style:` release nothing. The body says why. A `!` marks a change after which an installed game cannot open its saves or cannot update. Never use `--amend`, `--no-verify`, a rebase or a force-push.
 

@@ -69,8 +69,8 @@ test("the check of my change runs only what the files can break, and measures no
     check.command.join(" "),
   );
   expect(commands.join(" ")).not.toContain("Coverage");
-  // One run has the short and the long tests.
-  expect(commands).toContain("dotnet test test/unit/Sim --no-build");
+  // The long tests wait for GitHub.
+  expect(commands).toContain("dotnet test test/unit/Sim --no-build --filter Time!=Long");
   expect(commands).toContain(
     "dotnet format Terra.Game.sln --verify-no-changes --no-restore --include src/Sim/Homes/Hut.cs",
   );
