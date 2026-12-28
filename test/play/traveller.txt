@@ -1,5 +1,5 @@
-# options: --size=1280x720 --quality=low --scene=village --citizens=22 --play-for=900
-# A village with free beds and too little food. After a season, a traveller stops at the store and says why. The sign of
+# options: --size=1280x720 --quality=low --scene=first --citizens=24 --also=Hut,Hut,Hut --play-for=900
+# A young town with free beds and too little food. After a season, a traveller stops at the store and says why. The sign of
 # the people opens the page with the conditions, and a missing one starts its repair.
 wait 1
 speed 4
