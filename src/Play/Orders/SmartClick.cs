@@ -176,7 +176,10 @@ public sealed partial class SmartClick(World world)
         {
             return Employ(people, site) is { Orders.Count: > 0 } work ? work with { Answer = Answer.Build, Text = text } : Response.No(Refusal.NoJobs);
         }
-        Entity[] cells = [.. HireSystem.Workers(world, site).Any(worker => HireSystem.Stays(world, worker) && !people.Contains(worker.Id)) ? [] : (Entity[])[site], .. Crews.NextCells(world, site)];
+        // Where somebody works already, the cell beside it is as good. So nobody loses the place while there is another one.
+        Entity[] others = [.. HireSystem.Workers(world, site).Where(worker => !people.Contains(worker.Id))];
+        var next = Crews.NextCells(world, site);
+        Entity[] cells = others.Length == 0 ? [site, .. next] : next.Count > 0 || others.Any(worker => HireSystem.Stays(world, worker)) ? [.. next] : [site];
         return cells.Length == 0 ? Response.No(Refusal.NoJobs) : new(Answer.Build, text, [.. people.Zip(cells, (id, cell) => new AssignJob(id, cell.Id))]);
     }
 

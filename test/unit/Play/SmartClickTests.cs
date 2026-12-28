@@ -93,6 +93,10 @@ public sealed class SmartClickTests
         var orders = Click(People(3), cells[1])!.Orders.Cast<AssignJob>().ToArray();
         Assert.Equal(cells[1].Id, orders[0].Workplace);
         Assert.Equal(3, orders.Select(order => order.Workplace).Distinct().Count());
+
+        // Where somebody works already, the next cell is as good.
+        _town.World.Set(_town.Person(40, 40), new Job(cells[1].Id, false));
+        Assert.DoesNotContain(cells[1].Id, Click(People(1), cells[1])!.Orders.Cast<AssignJob>().Select(order => order.Workplace));
     }
 
     [Fact]

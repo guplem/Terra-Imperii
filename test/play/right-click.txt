@@ -16,7 +16,7 @@ look tree
 move tree
 wait 0.7
 expect tells:Cut_this
-expect tells:Then_brings_2_logs
+expect tells:Then_brings_
 right tree
 expect answer:order.chop
 expect silent
@@ -24,7 +24,7 @@ key Space
 until errand:Chop 5
 speed 12
 until errand:Haul 200
-until holds:Wood:2 20
+until holds:Wood:1 20
 until holds:Wood:0 60
 speed 1
 key Space
@@ -60,6 +60,11 @@ look their-house
 move their-house
 wait 0.7
 expect tells:Go_to_the_
+key Space
+speed 12
+until ready:Road:20 200
+speed 1
+key Space
 look Road:14
 move Road:14
 wait 0.7

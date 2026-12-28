@@ -120,9 +120,9 @@ public sealed class OrderSystem(Ways ways) : ISystem
         GoFirst first => SiteOrder.Choose(world, new(first.Site), first.IsOn),
         Demolish demolish => Demolishing.Start(world, new(demolish.Building), null),
         Replace replace => Exchange(world, new(replace.Building), new(replace.Type, replace.Builders)),
-        AssignJob assign => Assign(world, new(assign.Person), new(assign.Workplace), assign.IsFixed),
-        FixJob fix => Fix(world, new(fix.Person), fix.IsFixed),
-        LeaveJob leave => Leave(world, new(leave.Person)),
+        AssignJob assign => JobOrders.Assign(world, new(assign.Person), new(assign.Workplace), assign.IsFixed),
+        FixJob fix => JobOrders.Fix(world, new(fix.Person), fix.IsFixed),
+        LeaveJob leave => JobOrders.Leave(world, new(leave.Person)),
         ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
         Send send => SendTo(world, new(send.Person), send.Errand),
         GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
@@ -234,77 +234,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
         return refusal == Refusal.None
             ? Demolishing.Start(world, old, Demolishing.Successor(world, world.Get<Building>(old), design, Ownership.Of(world, old)))
             : refusal;
-    }
-
-    private static Refusal Assign(World world, Entity person, Entity workplace, bool isFixed)
-    {
-        if (!world.TryGet<Citizen>(person, out var citizen) || !world.TryGet<Building>(workplace, out var building))
-        {
-            return Refusal.Gone;
-        }
-        if (!Body.IsAdult(citizen, world.Now))
-        {
-            return Refusal.TooYoung;
-        }
-        if (world.Has<Controlled>(person))
-        {
-            return Refusal.UnderControl;
-        }
-        if (Money.Shops.Jobs(world, workplace) == 0)
-        {
-            return Refusal.NoJobs;
-        }
-        var others = HireSystem.Workers(world, workplace).Where(worker => worker != person).ToArray();
-        if (others.Length >= Money.Shops.Jobs(world, workplace))
-        {
-            if (HireSystem.Leavers(world, workplace, [person.Id]) is not [var leaver, ..])
-            {
-                return Refusal.NoJobs;
-            }
-            world.Remove<Job>(leaver);
-            Stop(world, leaver);
-        }
-        // The lock stays after another click on the same place.
-        // The work at a site has an end, so nobody is locked in it.
-        isFixed = !Crews.IsSite(world, workplace) && (isFixed || (world.TryGet<Job>(person, out var old) && old.Workplace == workplace.Id && old.IsFixed));
-        // Who the player sends to a site stays there until it is ready, so nothing urgent takes the person away.
-        var isUrgent = !isFixed && !Crews.IsSite(world, workplace) && HireSystem.Urgent(world, Ownership.Of(world, workplace)) != Urgency.None;
-        world.Set(person, new Job(workplace.Id, true, isFixed, isUrgent ? world.Now + Calendar.TicksPerDay : 0));
-        Stop(world, person);
-        return Refusal.None;
-    }
-
-    private static Refusal Fix(World world, Entity person, bool isFixed)
-    {
-        if (!world.TryGet<Job>(person, out var job))
-        {
-            return Refusal.NoJobs;
-        }
-        if (world.Has<Controlled>(person))
-        {
-            return Refusal.UnderControl;
-        }
-        if (isFixed && Crews.SiteOf(world, person) is not null)
-        {
-            return Refusal.WrongPlace;
-        }
-        world.Set(person, job with { IsFixed = isFixed });
-        return Refusal.None;
-    }
-
-    private static Refusal Leave(World world, Entity person)
-    {
-        if (!world.Has<Job>(person))
-        {
-            return Refusal.NoJobs;
-        }
-        if (world.Has<Controlled>(person))
-        {
-            return Refusal.UnderControl;
-        }
-        world.Remove<Job>(person);
-        Stop(world, person);
-        return Refusal.None;
     }
 
     private static Refusal SendTo(World world, Entity person, Errand errand)
