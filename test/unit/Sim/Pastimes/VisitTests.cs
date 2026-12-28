@@ -61,6 +61,25 @@ public sealed class VisitTests
         Assert.InRange(most, 3, 12);
     }
 
+    [Fact]
+    public void Who_prays_keeps_the_place_and_nobody_walks_about_in_the_temple()
+    {
+        var (town, temple) = Around(BuildingType.Temple, 1);
+        var person = town.World.All<Needs>()[0].Entity;
+        town.Order(new GoOut(person.Id, temple.Id));
+        List<int> numbers = [];
+        for (var i = 0; i < 1_500; i++)
+        {
+            town.Run(1);
+            if (town.World.TryGet<Visit>(person, out var visit) && visit is { ByOrder: true })
+            {
+                numbers.Add(visit.Number);
+            }
+        }
+        Assert.True(numbers.Count > 500, $"The visit lasted {numbers.Count} ticks.");
+        Assert.Single(numbers.Distinct());
+    }
+
     [Theory]
     [InlineData(BuildingType.Shrine, 15)]
     [InlineData(BuildingType.Temple, 25)]
