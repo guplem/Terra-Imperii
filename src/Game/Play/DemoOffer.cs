@@ -27,7 +27,7 @@ internal static partial class Demo
         {
             var person = Ownership.All<Citizen>(world, city).First(item => Body.IsAdult(item.Component, world.Now)).Entity;
             world.Set(person, door with { X = door.X + (number * Beside) });
-            world.Set(person, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, world.Now, Load.None, Load.None));
+            world.Set(person, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, world.Now, Load.None, Load.None, Tone: Journey.TonesOf(Purpose.Greet)[0]));
         }
     }
 

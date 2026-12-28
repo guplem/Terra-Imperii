@@ -22,18 +22,17 @@ public static class NoticeThings
         : IsHere(world, notice.Then) ? notice.Then
         : notice.Kind switch
         {
-            NoticeKind.KnowledgeFades => First(world, Role.School),
-            NoticeKind.Learned or NoticeKind.Forgotten => First(world, Role.School) is not 0 and var school ? school : Heart(world),
+            NoticeKind.KnowledgeFades or NoticeKind.Learned or NoticeKind.Forgotten => First(world, building => building.Role == Role.School) is not 0 and var school ? school : Heart(world),
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome or NoticeKind.SoldiersLeft => Heart(world),
             _ when notice.City != 0 => Envoy(world, notice.City) is not 0 and var envoy ? envoy : Heart(world),
             _ => 0,
         };
 
-    /// <summary>The store where visitors go. All talks with a neighbor happen there.</summary>
-    private static int Heart(World world) => JourneySteps.Store(world, Us, _ => true)?.Id ?? 0;
+    /// <summary>The store, where visitors go. Before the city has one, they go to its other buildings.</summary>
+    private static int Heart(World world) => JourneySteps.Store(world, Us, _ => true)?.Id ?? First(world, _ => true);
 
-    private static int First(World world, Role role) =>
-        Ownership.All<Building>(world, Us).Where(item => item.Component.Role == role).Select(item => item.Entity.Id).FirstOrDefault();
+    private static int First(World world, Func<Building, bool> isWanted) =>
+        Ownership.All<Building>(world, Us).Where(item => isWanted(item.Component)).Select(item => item.Entity.Id).FirstOrDefault();
 
     /// <summary>Somebody of this city who stands here with words or a present, or 0.</summary>
     private static int Envoy(World world, int city) => world.All<Journey>()

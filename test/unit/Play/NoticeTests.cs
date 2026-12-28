@@ -120,6 +120,10 @@ public sealed class NoticeTests
         _town.Site(BuildingType.BrickHouse, 40, 40);
         notice = CityWords.AllNotices(World, English)[0];
         Assert.Equal(("2 people have no home", null), (notice.Text, notice.Build));
+
+        // That house is not enough for so many.
+        Tell(NoticeKind.NoHome, Severity.Danger, 40, place: person.Id);
+        Assert.Equal(BuildingType.Hut, CityWords.AllNotices(World, English)[0].Build);
     }
 
     [Fact]

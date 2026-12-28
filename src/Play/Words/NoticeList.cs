@@ -31,14 +31,14 @@ public sealed class NoticeList
         [.. notices.OrderByDescending(notice => notice.Severity == Severity.Danger).ThenByDescending(notice => notice.Since ?? 0)];
 
     /// <summary>
-    /// The rows that the player sees at once, in the same order. The others wait behind one line. What matters for a shorter
-    /// time goes there first, and a danger, a messenger or somebody whom the player remembers never does.
+    /// The rows that the player sees at once, in the same order. The others wait behind one line. What is no warning goes there
+    /// first, and of that what matters for a shorter time. A danger, a messenger or somebody whom the player remembers never does.
     /// </summary>
     /// <param name="all">The whole list in its order.</param>
     public static IReadOnlyList<Notice> Shown(IReadOnlyList<Notice> all)
     {
         var free = Most - all.Count(notice => notice.IsAlwaysShown);
-        var others = all.Where(notice => !notice.IsAlwaysShown).OrderByDescending(notice => notice.Length).Take(Math.Max(0, free)).ToHashSet();
+        var others = all.Where(notice => !notice.IsAlwaysShown).OrderByDescending(notice => notice.Severity).ThenByDescending(notice => notice.Length).Take(Math.Max(0, free)).ToHashSet();
         return [.. all.Where(notice => notice.IsAlwaysShown || others.Contains(notice))];
     }
 }

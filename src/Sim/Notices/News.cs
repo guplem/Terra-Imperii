@@ -7,7 +7,7 @@ namespace Terra.Sim.Notices;
 /// <summary>Which notices are one, and which ones stand alone.</summary>
 public static class NoticeRules
 {
-    /// <summary>People who come in the same minute are one family, or came together.</summary>
+    /// <summary>What happens in the same minute has one reason: a family that comes, or a deal that ends.</summary>
     private const int Together = 60 * World.TicksPerSecond;
 
     /// <summary>Each place or person with this problem has a notice of its own.</summary>
@@ -24,7 +24,8 @@ public static class NoticeRules
     internal static int Joins(NoticeKind kind) => kind switch
     {
         >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.TradeMissed or NoticeKind.TradeWaits => Calendar.TicksPerDay,
-        NoticeKind.FamilyCame => Together,
+        // Closed doors end all trades with a neighbor at once, and several parts of a deal can end together.
+        NoticeKind.FamilyCame or NoticeKind.TradeStopped or NoticeKind.PartLapsed => Together,
         _ => 0,
     };
 }

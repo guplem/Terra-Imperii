@@ -132,6 +132,29 @@ public sealed class NoticeThingTests
         Assert.Equal(ours.Id, NoticeThings.Of(town.World, news with { Place = person.Id }));
     }
 
+    // A city closes its doors, and that ends all trades at once.
+    [Fact]
+    public void Three_trades_that_end_together_are_one_notice_for_each_neighbor()
+    {
+        var town = new SmallTown();
+        foreach (var neighbor in (int[])[5, 5, 5, 6])
+        {
+            News.Report(town.World, NoticeKind.TradeStopped, Severity.Info, new(0, 0), neighbor: neighbor);
+        }
+        Assert.Equal([5, 6], All(town.World, NoticeKind.TradeStopped).Select(news => news.City));
+    }
+
+    [Theory]
+    [InlineData(NoticeKind.DoorsClosed, 7)]
+    [InlineData(NoticeKind.SoldiersCome, 7)]
+    [InlineData(NoticeKind.KnowledgeFades, 0)]
+    public void With_no_store_a_click_still_finds_the_place_where_visitors_go(NoticeKind kind, int city)
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 20, 30);
+        Assert.Equal(home.Id, NoticeThings.Of(town.World, new(kind, Severity.Warning, new(0, 0), 0, 1, 0, 0, city)));
+    }
+
     [Fact]
     public void The_same_news_twice_is_two_notices()
     {

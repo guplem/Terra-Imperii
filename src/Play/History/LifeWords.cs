@@ -48,7 +48,8 @@ public static class LifeWords
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
     public static IReadOnlyList<LifeRow> Problems(World world, Texts texts, LifePage page)
     {
-        var rows = NoticeList.Order(CityWords.Each(world, texts)).Where(notice => Pages(world, notice).Contains(page)).Take(MostProblems)
+        var rows = NoticeList.Order(CityWords.Each(world, texts)).OrderByDescending(notice => notice.Severity)
+            .Where(notice => Pages(world, notice).Contains(page)).DistinctBy(notice => notice.Text).Take(MostProblems)
             .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, []) { Brief = notice.Line }).ToArray();
         var idle = page == LifePage.Work ? CityWords.Idle(world) : [];
         if (rows.Length + idle.Count == 0 && page != LifePage.People && GrowthWords.StandsStill(world))

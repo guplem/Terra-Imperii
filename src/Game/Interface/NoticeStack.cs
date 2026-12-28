@@ -94,10 +94,16 @@ internal sealed partial class NoticeStack : Control
     {
         foreach (var plate in _plates)
         {
-            plate.IsOver = !all.Any(plate.IsFor);
+            // The worst person can be another one now. The row still says the truth, and a click finds that person.
+            var now = all.FirstOrDefault(notice => plate.Notice is { } shown && (shown.Id, shown.Severity) == (notice.Id, notice.Severity));
+            plate.IsOver = now is null;
+            if (now is not null)
+            {
+                plate.Show(now, width);
+            }
         }
         var y = Size.Y;
-        foreach (var notice in all.Where(notice => notice.Severity == Severity.Danger && !_dangers.Contains(notice.Id) && !_plates.Exists(plate => plate.IsFor(notice))))
+        foreach (var notice in all.Where(notice => notice.Severity == Severity.Danger && !_plates.Exists(plate => (plate.Notice?.Id, plate.Notice?.Severity) == (notice.Id, notice.Severity))))
         {
             var plate = Put(notice, width, y);
             _plates.Add(plate);
@@ -115,18 +121,20 @@ internal sealed partial class NoticeStack : Control
         _hasAll &= hasMore;
         List<NoticePlate> now = [];
         var y = 0f;
+        List<string> untold = [];
         foreach (var notice in _hasAll ? all : first)
         {
-            // The first rows always have room. The rest never comes over the corner.
-            if (now.Count >= first.Count && y > high)
+            // What the short list shows always has room. The rest never comes over the corner.
+            if (y > high && !first.Contains(notice))
             {
-                break;
+                untold.Add(notice.Text);
+                continue;
             }
             var plate = Put(notice, width, y, now);
             now.Add(plate);
             y += plate.Size.Y + Gap;
         }
-        _untold = _hasAll ? [.. all.Skip(now.Count).Select(notice => notice.Text)] : [];
+        _untold = [.. untold];
         _rest.Text = _untold.Length > 0 ? _texts["notice.more", _untold.Length] : "";
         _rest.GoTo(new(width - _rest.Size.X, y));
         y += _untold.Length > 0 ? _rest.Size.Y + Gap : 0;

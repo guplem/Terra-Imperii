@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.History;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -60,6 +61,25 @@ public sealed class NoticeListTests
             Row("favorite", length: Length.Moment) with { IsFavorite = true }, Row("lasts"),
         ];
         Assert.Equal(all[..^1], NoticeList.Shown(all));
+    }
+
+    [Fact]
+    public void A_warning_is_not_behind_harmless_rows_that_are_newer()
+    {
+        Notice[] all = [.. Enumerable.Range(0, 8).Select(i => Row($"site{i}", since: 10)), Row("no home", Severity.Warning)];
+        Assert.Contains("no home", NoticeList.Shown(all).Select(notice => notice.Id));
+    }
+
+    [Fact]
+    public void The_page_of_the_city_says_the_worst_first_and_each_sentence_once()
+    {
+        _town.Building(BuildingType.Mill, 10, 10);
+        _town.Building(BuildingType.Mill, 10, 40);
+        World.Set(World.Create(), new RuleNotice(NoticeKind.LittleFood, Severity.Warning, SmallTown.At(9, 9), 0, 0, World.Now - 200, 0));
+        Tell(NoticeKind.FewTrees, Severity.Info);
+        var rows = LifeWords.Problems(World, English, LifePage.Food);
+        Assert.StartsWith("There is little food", rows[0].Text, StringComparison.Ordinal);
+        Assert.Equal(3, rows.Select(row => row.Text).Distinct().Count());
     }
 
     [Fact]

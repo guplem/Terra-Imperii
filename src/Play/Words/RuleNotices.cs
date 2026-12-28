@@ -103,7 +103,7 @@ internal static class RuleNotices
     {
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
-        var help = Help(world, notice.Kind, next is not null, dug?.Kind.Digs ?? Good.Stone);
+        var help = Help(world, notice, next is not null, dug?.Kind.Digs ?? Good.Stone);
         int? neighbor = notice.City == 0 ? null : notice.City;
         var name = neighbor is { } known ? NeighborNews.InWords(world, texts, known) : "";
         var target = NoticeThings.Of(world, notice);
@@ -202,12 +202,14 @@ internal static class RuleNotices
         notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
     // The building that ends the problem, if nobody builds it already and the people know it.
-    private static BuildingType? Help(World world, NoticeKind kind, bool hasNext, Good dug)
+    private static BuildingType? Help(World world, RuleNotice notice, bool hasNext, Good dug)
     {
         var people = Culture.PeopleOf(world);
-        BuildingType? help = kind switch
+        BuildingType? help = notice.Kind switch
         {
-            NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
+            // One hut that is being built does not end the problem of forty people.
+            NoticeKind.NoHome => world.Ours<Site>().Sum(item => world.Get<Building>(item.Entity).Kind.Home?.Beds ?? 0) >= notice.Count ? null : people.First(Role.Home),
+            NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
             NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
