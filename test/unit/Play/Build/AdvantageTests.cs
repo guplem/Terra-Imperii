@@ -26,6 +26,8 @@ public sealed class AdvantageTests
         (Civilization.Rome, BuildingType.Temple, "up to +10 mood and 7 more visitors | than the shrine", "hasta +10 de ánimo y 7 visitantes más | que el santuario"),
         (Civilization.Rome, BuildingType.Bakery, "burns half as much wood | as the clay oven", "gasta la mitad de leña | que el horno de barro"),
         (Civilization.Rome, BuildingType.StoneBridge, "carts can cross it, unlike | the wooden bridge", "pasan carros, y por | el puente de madera | no"),
+        (Civilization.Rome, BuildingType.TrainingGround, "better weapons and room for 6 more | than the training\u00a0clearing", "mejores armas y sitio para 6 más | que el claro de\u00a0entrenamiento"),
+        (Civilization.Egypt, BuildingType.TrainingGround, "better weapons and room for 6 more | than the training\u00a0clearing", "mejores armas y sitio para 6 más | que el claro de\u00a0entrenamiento"),
         (Civilization.Egypt, BuildingType.BrickHouse, "+20 mood and 1 more bed | than the house", "+20 de ánimo y 1 cama más | que la casa"),
     ];
 

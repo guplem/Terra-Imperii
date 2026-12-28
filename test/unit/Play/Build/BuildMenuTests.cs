@@ -44,7 +44,7 @@ public sealed class BuildMenuTests
     [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
     [InlineData(MenuType.Community, "Q:Shrine", "Q:Shrine W:School E:Market", "Q:Temple W:School E:Market")]
-    [InlineData(MenuType.Military, "", "Q:TrainingGround", "Q:TrainingGround")]
+    [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround", "Q:TrainingGround")]
     public void The_type_and_the_stage_are_two_filters(MenuType type, string village, string town, string city)
     {
         var world = Of();
