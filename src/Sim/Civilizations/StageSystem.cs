@@ -29,6 +29,10 @@ public sealed class StageSystem(Ways ways) : ISystem
         foreach (var city in Ownership.Cities(world))
         {
             var reached = StageRules.Reached(world, city)!;
+            if (StageFeast.IsBurnt(world, reached))
+            {
+                world.Set(Culture.Home(world, city)!.Value, reached = reached with { Feast = null, LitAt = -1 });
+            }
             var stages = Culture.PeopleOf(world, city).Stages;
             if (reached.Stage + 1 < stages.Count && StageRules.People(world, city) >= stages[reached.Stage + 1].People)
             {

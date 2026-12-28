@@ -90,8 +90,14 @@ public sealed class StageFeast(World world, Ways ways)
         StageRules.Reached(world, city) is { FeastAt: >= 0 and var at } && world.Now >= at && world.Now < at + Evening;
 
     /// <summary>The fire burns now, and a while after the feast.</summary>
-    public static bool Burns(World world, int city) =>
-        StageRules.Reached(world, city) is { LitAt: >= 0 and var lit, FeastAt: var at } && world.Now >= lit && world.Now < at + Evening + Embers;
+    public static bool Burns(World world, int city) => StageRules.Reached(world, city) is { LitAt: >= 0 };
+
+    /// <summary>The places of all fires that burn now.</summary>
+    public static IEnumerable<Position> Fires(World world) =>
+        world.All<StageReached>().Where(item => item.Component.LitAt >= 0).Select(item => item.Component.Feast).OfType<Position>();
+
+    /// <summary>All wood is burnt, so the place is free again.</summary>
+    internal static bool IsBurnt(World world, StageReached reached) => reached.LitAt >= 0 && world.Now >= reached.FeastAt + Evening + Embers;
 
     /// <summary>How much of the wood is burnt, from 0 to 1000.</summary>
     public static int Burnt(World world, int city) => StageRules.Reached(world, city) is { LitAt: >= 0 and var lit, FeastAt: var at }
@@ -202,6 +208,11 @@ public sealed class StageFeast(World world, Ways ways)
         var heap = world.All<Pile>().FirstOrDefault(item => item.Component.Good == Good.Wood && Reach.Near(world.Get<Position>(item.Entity), middle, 300)).Entity;
         if (heap != default)
         {
+            // Nobody stands in the flames.
+            if (Reach.Near(at, middle, 1_800))
+            {
+                return null;
+            }
             world.Destroy(heap);
             world.Set(Culture.Home(world, Ownership.Of(world, person))!.Value, reached with { LitAt = world.Now });
             return null;

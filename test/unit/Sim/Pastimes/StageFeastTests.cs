@@ -124,6 +124,22 @@ public sealed class StageFeastTests
         Assert.Equal(20 - StageFeast.Logs, town.Total(Good.Wood));
     }
 
+    // Somebody comes late, and all go home later. No one takes the short way through the flames.
+    [Fact]
+    public void Nobody_walks_through_the_fire()
+    {
+        var (town, _) = Eve();
+        town.Building(BuildingType.Store, 24, 28, 0, (Good.Wood, 20));
+        town.Until(() => StageFeast.Burns(town.World, Ownership.FirstCity), Day / 12);
+        var middle = StageRules.Reached(town.World)!.Feast!;
+        town.Settler(26, 50);
+        while (StageFeast.Burns(town.World, Ownership.FirstCity))
+        {
+            town.Run(1);
+            Assert.All(town.World.All<Citizen>(), item => Assert.True(Reach(town.World.Get<Position>(item.Entity), middle) > 900));
+        }
+    }
+
     [Fact]
     public void Without_wood_they_celebrate_with_no_fire()
     {
