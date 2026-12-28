@@ -36,17 +36,17 @@ public sealed class BuildingCardTests
     {
         Fill();
         Assert.Equal(
-            ["Needs: 2 wood | 4 stone", "To build: 2 h in total | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
+            ["Needs: 2 wood | 4 stone", "To build: 2 h of work | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
             Rows(English, BuildingType.DugWell));
         Assert.Equal(
-            ["Necesita: 2 madera | 4 piedra", "Obra: 2 h en total | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
+            ["Necesita: 2 madera | 4 piedra", "Obra: 2 h de trabajo | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
             Rows(Spanish, BuildingType.DugWell));
     }
 
     [Theory]
-    [InlineData(BuildingType.Farm, "To build: 2 h in total | up to 4 builders")]
-    [InlineData(BuildingType.School, "To build: 6 h in total | up to 4 builders")]
-    [InlineData(BuildingType.BrickHouse, "To build: 7 h in total | up to 4 builders")]
+    [InlineData(BuildingType.Farm, "To build: 2 h of work | up to 4 builders")]
+    [InlineData(BuildingType.School, "To build: 6 h of work | up to 4 builders")]
+    [InlineData(BuildingType.BrickHouse, "To build: 7 h of work | up to 4 builders")]
     [InlineData(BuildingType.Road, "To build: 30 min for each 2 m | up to 4 builders")]
     [InlineData(BuildingType.Farm, "Makes: up to 120 sacks of grain each harvest")]
     [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
@@ -116,7 +116,7 @@ public sealed class BuildingCardTests
         Assert.DoesNotContain(Rows(English, BuildingType.Market), row => row.StartsWith("Work", StringComparison.Ordinal));
         World.Set(World.Create(), new Chest(Ownership.FirstCity, 50_000, 0));
         Assert.Contains("Work: 1 job", Rows(English, BuildingType.Market));
-        Assert.Matches(@"^To build: 2 h in total \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
+        Assert.Matches(@"^To build: 2 h of work \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
     }
 
     [Fact]

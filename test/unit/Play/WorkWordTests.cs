@@ -48,18 +48,27 @@ public sealed class WorkWordTests
         Assert.Equal(order.Length, Enumerable.Range(0, 2_000).Select(i => WorkWords.Time(English, i * 20)).Aggregate((Count: 0, Last: ""), (all, now) => now == all.Last ? all : (all.Count + 1, now)).Count);
     }
 
+    [Theory]
+    [InlineData(2, "2 h of work", "2 h de trabajo")]
+    [InlineData(42, "3 days of work", "3 jornadas")]
+    public void The_whole_work_says_work_one_time(int hours, string english, string spanish)
+    {
+        var ticks = hours * Calendar.TicksPerDay / 24;
+        Assert.Equal((english, spanish), (WorkWords.Whole(English, ticks), WorkWords.Whole(Spanish, ticks)));
+    }
+
     [Fact]
     public void A_price_ends_with_the_work_and_its_tip_has_the_parts()
     {
         var work = Cost(1_500, 750, 1_500, 750);
         Assert.Equal("6 h to carry, 4 h to build, 2 h to cut the trees", WorkWords.Parts(English, work));
         var line = GoodLines.Costs(English, Amounts.Of((Good.Wood, 8)), Amounts.Empty, work: WorkWords.About(English, work), parts: "x");
-        Assert.Equal(("about 12 h in total", "x", ""), (line.Work, line.WorkMore, line.Words));
-        Assert.Equal("Costs 8 logs. Work: about 12 h in total", line.Name);
+        Assert.Equal(("about 12 h of work", "x", ""), (line.Work, line.WorkMore, line.Words));
+        Assert.Equal("Costs 8 logs. Work: about 12 h of work", line.Name);
     }
 
     [Theory]
-    [InlineData(1_000, 1_000, 1_000, "8 h in total")]
+    [InlineData(1_000, 1_000, 1_000, "8 h of work")]
     [InlineData(200, 500, 500, "less than we thought")]
     [InlineData(1_000, 4_000, 1_000, "it took longer to bring stone")]
     [InlineData(4_000, 1_000, 1_000, "it took longer to bring wood")]
@@ -113,7 +122,7 @@ public sealed class WorkWordTests
         Assert.StartsWith("Done: 4 h to carry\nTo go: ", Line()!.WorkMore, StringComparison.Ordinal);
         World.Set(site, new SiteWork(Cost(1_500, 0, 0), Cost(1_500, 0, 300)));
         World.Remove<Site>(site);
-        Assert.Equal("Took: 4 h in total", Line()!.Name);
+        Assert.Equal("Took: 4 h of work", Line()!.Name);
     }
 
     [Fact]
