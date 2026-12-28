@@ -14,7 +14,7 @@ namespace Terra.Sim.Forests;
 
 /// <summary>
 /// A tree by order must serve for something, so the same person carries the first load of it: home when it lacks wood, else
-/// to the nearest site or store. The screen asks the same rule before the click.
+/// to the site where the person works, or to the nearest store. The screen asks the same rule before the click.
 /// </summary>
 /// <param name="world">The world.</param>
 /// <param name="ways">The ways.</param>
@@ -112,8 +112,12 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
         {
             return home;
         }
+        if (Crews.SiteOf(world, person) is { } site && HasRoom(site) && ways.CanReach(world, at, Reach.Goal(world, site)))
+        {
+            return site;
+        }
         return Ownership.All<Stock>(world, Ownership.Of(world, person)).Select(item => item.Entity)
-            .Where(place => (Storage.IsStore(world, place) || world.Has<Site>(place)) && HasRoom(place) && ways.CanReach(world, at, Reach.Goal(world, place)))
+            .Where(place => Storage.IsStore(world, place) && HasRoom(place) && ways.CanReach(world, at, Reach.Goal(world, place)))
             .OrderBy(place => Apart(Reach.Goal(world, place), at)).ThenBy(place => place.Id)
             .Select(place => (Entity?)place).FirstOrDefault();
     }

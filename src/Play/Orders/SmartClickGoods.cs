@@ -12,32 +12,9 @@ using Terra.Sim.Work;
 
 namespace Terra.Play.Orders;
 
-/// <summary>The loads: what people bring to a site, take from a pile or a store, and pull on a cart.</summary>
+/// <summary>The loads: what people take from a pile or a store, and pull on a cart.</summary>
 public sealed partial class SmartClick
 {
-    private Errand? Fetch(int person, Entity site, Coming coming)
-    {
-        foreach (var good in GoodKinds.All.Where(good => coming.Missing(good) > 0).Order())
-        {
-            if (Source(good, site, coming) is { } source)
-            {
-                return Carry(person, site, source, good, Math.Min(coming.Missing(good), coming.Left(source, good)));
-            }
-        }
-        return null;
-    }
-
-    // The nearest place that lets carriers take the good, and has more of it than others already bring from there.
-    private Entity? Source(Good good, Entity to, Coming coming)
-    {
-        var piles = world.Ours<Pile>().Where(item => item.Component.Good == good).Select(item => item.Entity);
-        var stocks = world.Ours<Stock>().Where(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good))
-            .Select(item => item.Entity);
-        var carts = world.Ours<Carrier>().Where(item => item.Component.Leader == 0 && item.Component.Holds(good) > 0 && IsFree(item.Entity) && !_taken.Contains(item.Entity.Id))
-            .Select(item => item.Entity);
-        return Nearest(piles.Concat(stocks).Concat(carts).Where(place => coming.Left(place, good) > 0), to);
-    }
-
     // The one who already leads the cart keeps it. A full cart goes to a store, and an empty one goes home.
     private Response Pull(List<int> people, Entity cart)
     {

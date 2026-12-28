@@ -4,6 +4,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Tests;
@@ -39,34 +40,41 @@ public sealed class PlacePeopleTests
     }
 
     [Fact]
-    public void A_site_shows_its_builders_and_apart_from_them_who_brings_goods()
+    public void A_site_shows_its_people_in_one_row_also_while_they_bring_goods()
     {
         var site = _town.Site(BuildingType.Hut, 30, 30);
+        World.Set(_town.Tree(31, 31), new Felling(site.Id));
         Assert.Equal(["Working here 0 of 4"], Rows(site));
-        World.Set(_town.Person(29, 28), new Errand(ErrandKind.Build, site.Id));
-        World.Set(_town.Person(12, 12), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
-        Assert.Equal(["Working here 1 of 4", "Bring goods 1"], Rows(site));
-        Assert.Equal(["Trabajan aquí 1 de 4", "Traen material 1"], Rows(site, Spanish));
-        Assert.Equal(3, PlacePeople.Of(World, English, site)[0].Free);
+        var (one, two) = (_town.Person(29, 28), _town.Person(12, 12));
+        World.Set(one, new Job(site.Id, false));
+        World.Set(two, new Job(site.Id, true));
+        World.Set(two, new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
+        World.Set(_town.Person(13, 12), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
+        Assert.Equal(["Working here 2 of 4"], Rows(site));
+        Assert.Equal(["Trabajan aquí 2 de 4"], Rows(site, Spanish));
+        var row = PlacePeople.Of(World, English, site)[0];
+        Assert.Equal((2, true), (row.Free, row.CanSend));
     }
 
     [Fact]
-    public void Who_builds_reads_as_a_builder_and_keeps_the_own_job()
+    public void Who_works_at_a_site_reads_as_a_builder_whatever_the_step_is()
     {
         var (site, mill) = (_town.Site(BuildingType.Farm, 30, 30), _town.Building(BuildingType.Mill, 10, 10));
         var (free, miller) = (_town.Settler(29, 28), _town.Settler(31, 28));
         World.Set(miller, new Job(mill.Id, true));
-        Assert.Equal(("Helper: carries and builds", "Works in the mill"), (PersonWords.Job(World, English, free.Id), PersonWords.Job(World, English, miller.Id)));
-        World.Set(free, new Errand(ErrandKind.Build, site.Id));
-        World.Set(miller, new Errand(ErrandKind.Build, site.Id));
-        Assert.Equal("Builder at the farm", PersonWords.Job(World, English, free.Id));
-        Assert.Equal("Builder at the farm. Usually: works in the mill", PersonWords.Job(World, English, miller.Id));
-        Assert.Equal("Constructora en la granja", PersonWords.Job(World, Spanish, free.Id));
-        Assert.Equal("Constructora en la granja. Normalmente: trabaja en el molino", PersonWords.Job(World, Spanish, miller.Id));
-
-        // Only to bring something is the work of a helper.
-        World.Set(free, new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
-        Assert.Equal("Helper: carries and builds", PersonWords.Job(World, English, free.Id));
+        Assert.Equal(("Helper: carries things", "Works in the mill"), (PersonWords.Job(World, English, free.Id), PersonWords.Job(World, English, miller.Id)));
+        World.Set(free, new Job(site.Id, false));
+        foreach (var errand in new Errand?[] { null, new(ErrandKind.Haul, site.Id, 0, Good.Wood, 2), new(ErrandKind.Build, site.Id) })
+        {
+            if (errand is not null)
+            {
+                World.Set(free, errand);
+            }
+            Assert.Equal(("Builder at the farm", "Constructora en la granja"), (PersonWords.Job(World, English, free.Id), PersonWords.Job(World, Spanish, free.Id)));
+        }
+        World.Set(new Entity(site.Id), new Demolition(0, null));
+        World.Remove<Site>(site);
+        Assert.Equal("Takes a building down", PersonWords.Job(World, English, free.Id));
     }
 
     [Fact]
@@ -77,34 +85,21 @@ public sealed class PlacePeopleTests
         World.Set(old, new Demolition(0, null));
         World.Set(maker, new Errand(ErrandKind.Craft, bench.Id));
         World.Set(child, new Errand(ErrandKind.Learn, school.Id));
-        World.Set(breaker, new Errand(ErrandKind.Demolish, old.Id));
+        World.Set(breaker, new Job(old.Id, false));
         Assert.Equal(("Makes tools", "Girl: learns in the school", "Takes a building down"), (PersonWords.Job(World, English, maker.Id), PersonWords.Job(World, English, child.Id), PersonWords.Job(World, English, breaker.Id)));
         Assert.Equal(["Working here 1 of 4"], Rows(old));
         Assert.Equal(["Working here 1 of 1"], Rows(bench));
     }
 
-    // A child of eight years helps to carry and to build. Then "plays near home" would be false.
+    // A child of eight years helps to carry. Then "plays near home" would be false.
     [Fact]
     public void A_child_who_helps_does_not_read_as_a_child_who_plays()
     {
-        var (site, store) = (_town.Site(BuildingType.Hut, 30, 30), _town.Building(BuildingType.Store, 10, 10));
+        var store = _town.Building(BuildingType.Store, 10, 10);
         var child = _town.Settler(29, 28, 9);
         Assert.Equal("Girl: plays near home", PersonWords.Job(World, English, child.Id));
-        World.Set(child, new Errand(ErrandKind.Build, site.Id));
-        Assert.Equal(("Builder at the hut", "Constructora en la cabaña"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
         World.Set(child, new Errand(ErrandKind.Haul, store.Id, 0, Good.Wood, 1));
         Assert.Equal(("Girl: helps the city", "Niña: ayuda a la ciudad"), (PersonWords.Job(World, English, child.Id), PersonWords.Job(World, Spanish, child.Id)));
-    }
-
-    [Fact]
-    public void Only_places_with_a_limit_have_free_places()
-    {
-        var site = _town.Site(BuildingType.Hut, 30, 30);
-        World.Set(_town.Person(12, 12), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
-        Assert.Equal([true, false], PlacePeople.Of(World, English, site).Select(row => row.HasLimit));
-        World.Set(_town.Tree(31, 31), new Felling(site.Id));
-        var work = PlacePeople.Of(World, English, site)[0];
-        Assert.Equal(("0", 1, false, true), (work.Count, work.Free, work.HasLimit, work.CanSend));
     }
 
     // The plus of a free place promises that a click sends somebody. Nobody sends a visitor or a maker of tools.

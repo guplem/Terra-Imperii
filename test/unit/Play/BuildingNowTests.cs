@@ -77,18 +77,25 @@ public sealed class BuildingNowTests
         Assert.Equal(["Needs materials and workers", "Necesita material y mano de obra"], Words());
         Assert.Equal(Level.Low, Now(site).Level);
 
-        // Somebody brings the last logs, so only the goods stop the work.
+        // With somebody there, only a good that the city lacks stops the work.
         Holds(0, 6);
-        var carrier = _town.Person(10, 10);
-        _town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 2));
+        var builder = _town.Person(10, 10);
+        _town.World.Set(builder, new Job(site.Id, false));
         _town.World.Set(site, new WorkDone(Construction.Allowed(_town.World, site)));
         Assert.Equal(["Needs wood", "Necesita madera"], Words());
         Holds(0, 0);
         Assert.Equal(["Needs wood and straw", "Necesita madera y paja"], Words());
 
+        Holds(0, 6);
+        var store = _town.Building(BuildingType.Store, 10, 20, 0, (Good.Wood, 20));
+        Assert.Equal(["Its people bring wood", "Su gente trae madera"], Words());
+        Assert.Equal(Level.Good, Now(site).Level);
+        _town.World.Remove<Job>(builder);
+        Assert.Equal(["Needs workers", "Necesita mano de obra"], Words());
+        _town.World.Destroy(store);
         Holds(6, 6);
         Assert.Equal(["Needs workers", "Necesita mano de obra"], Words());
-        _town.World.Set(carrier, new Errand(ErrandKind.Build, site.Id));
+        _town.World.Set(builder, new Job(site.Id, false));
         Assert.Equal(["", ""], Words());
         Assert.Equal("Nobody can walk there", BuildingNow.Of(_town.World, English, site.Id, true).Words);
     }
@@ -109,7 +116,7 @@ public sealed class BuildingNowTests
         var hut = _town.Building(BuildingType.Hut, 60, 60);
         _town.World.Set(hut, new Demolition(0, null));
         Assert.Equal(("Needs workers", Level.Low), (Now(hut).Words, Now(hut).Level));
-        _town.World.Set(_town.Person(10, 10), new Errand(ErrandKind.Demolish, hut.Id));
+        _town.World.Set(_town.Person(10, 10), new Job(hut.Id, false));
         Assert.Equal("", Now(hut).Words);
         _town.World.Set(hut, new Demolition(0, new(BuildingType.BrickHouse, 60, 60, 0)));
         Assert.Equal("Next here: Brick house", Now(hut).Words);

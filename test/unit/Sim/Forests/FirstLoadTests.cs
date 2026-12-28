@@ -76,6 +76,11 @@ public sealed class FirstLoadTests
         var cost = _town.World.Get<Building>(site).Kind.Cost[Good.Wood];
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, cost - 1))));
         var (one, two) = (_town.Person(20, 20), _town.Person(21, 20));
+
+        // Nobody brings a log to the site of others.
+        Assert.Null(new FirstLoad(_town.World, new()).Of(one, new(7), new(24, 20), 4));
+        _town.World.Set(one, new Job(site.Id, true));
+        _town.World.Set(two, new Job(site.Id, true));
         var rule = new FirstLoad(_town.World, new());
         Assert.Equal(1, rule.Of(one, new(7), new(24, 20), 4)!.Amount);
         Assert.Null(rule.Of(two, new(7), new(24, 20), 4));

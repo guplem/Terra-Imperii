@@ -1,6 +1,6 @@
 # options: --scene=town --citizens=60 --play-for=30 --size=1280x720 --quality=low --letters=VeryLarge --language=es
-# The people of each building in the same two rows: who works there and who uses it. A site has places for its builders,
-# and who builds reads as a builder in the own panel.
+# The people of each building in the same two rows: who works there and who uses it. The people of a site bring
+# its goods and build, and each of them reads as a builder in the own panel.
 wait 1
 look School
 click School
@@ -57,10 +57,7 @@ key Esc
 until site:Hut 3
 view newest-site 30 0 50
 click newest-site
-expect part:FreeJob0
 speed 12
-until part:Carrier0 200
-shot people-site-carry.png
 until part:Worker1 300
 speed 1
 key Space

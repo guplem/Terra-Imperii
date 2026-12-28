@@ -88,37 +88,26 @@ public sealed class PlacePartTests
     }
 
     [Fact]
-    public void A_site_has_four_places_for_builders_and_who_carries_there_stands_apart()
+    public void A_site_has_four_places_for_its_people_and_a_load_by_order_takes_none()
     {
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        World.Set(site, new Stock(Amounts.Of((Good.Wood, 4))));
         var (store, mill) = (_town.Building(BuildingType.Store, 10, 10), _town.Building(BuildingType.Mill, 10, 20));
         var (builder, miller, carrier) = (_town.Person(29, 28), _town.Person(31, 28), _town.Person(12, 12));
         World.Set(miller, new Job(mill.Id, true));
-        World.Set(builder, new Errand(ErrandKind.Build, site.Id));
-        World.Set(miller, new Errand(ErrandKind.Build, site.Id));
+        World.Set(builder, new Job(site.Id, false));
+        World.Set(builder, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Wood, 2));
         World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Wood, 2));
-
         Assert.Equal(Construction.MostBuilders, PlaceParts.WorkPlaces(World, site));
-        Assert.Equal([builder, miller], PlaceParts.Workers(World, site));
-        Assert.Equal([carrier], PlaceParts.Carriers(World, site));
-
-        // The job of the mill stays, and the work of these hours is at the site.
+        Assert.Equal([builder], PlaceParts.Workers(World, site));
         Assert.Equal([miller], PlaceParts.Workers(World, mill));
-        Assert.Equal((site.Id, site.Id, 0), (PlaceParts.ForNow(World, builder), PlaceParts.ForNow(World, miller), PlaceParts.ForNow(World, carrier)));
-    }
 
-    [Fact]
-    public void Who_cuts_the_trees_of_a_site_works_there_and_has_no_limit()
-    {
-        var site = _town.Site(BuildingType.Hut, 30, 30);
-        var tree = _town.Tree(31, 31);
-        World.Set(tree, new Felling(site.Id));
-        var person = _town.Person(29, 28);
-        World.Set(person, new Errand(ErrandKind.Chop, tree.Id));
-        Assert.Equal(0, PlaceParts.WorkPlaces(World, site));
-        Assert.Equal([person], PlaceParts.Workers(World, site));
-        Assert.Equal(site.Id, PlaceParts.ForNow(World, person));
+        // A builder has the place as each other worker, so it is no work of some hours.
+        Assert.Equal((0, 0), (PlaceParts.ForNow(World, builder), PlaceParts.ForNow(World, carrier)));
+
+        // Only a body that the player leads builds with no place there.
+        World.Set(miller, new Controlled());
+        World.Set(miller, new Doing(new(Deed.Build, site.Id), 0, 0));
+        Assert.Equal(site.Id, PlaceParts.ForNow(World, miller));
     }
 
     [Fact]

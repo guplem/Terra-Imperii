@@ -42,7 +42,7 @@ internal static class GatherClick
             return Response.No($"order.gather.{wild.Type}.empty");
         }
         var at = world.Get<Position>(source);
-        if (WildWords.PlaceFor(world, wild.Kind.Good, at) is not { } into)
+        if (WildWords.PlaceFor(world, wild.Kind.Good, at, people.Count > 0 ? Crews.SiteOf(world, new(people[0])) : null) is not { } into)
         {
             return Response.No(world.Ours<Stock>().Any(item => Storage.IsStore(world, item.Entity)) ? "order.gather.full" : "order.no-store");
         }

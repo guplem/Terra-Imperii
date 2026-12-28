@@ -15,10 +15,6 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class SelectionPanel
 {
-    // Without a limit, more people than these become a number, so each half of a site keeps its room. The number needs the
-    // room of one face.
-    private const int MostCarriers = 3;
-    private const int MostCutters = 4;
     private const int ManyTiles = 9;
 
     private (long Tick, int Place, IReadOnlyList<PeopleRow> Rows) _people = (-1, 0, []);
@@ -83,22 +79,16 @@ internal sealed partial class SelectionPanel
             }
             before = now;
             Style.Clear(faces);
-            var room = part == PeoplePart.Carry ? MostCarriers : MostCutters;
-            var most = !row.HasLimit && shown.Count > room ? room - 1 : shown.Count;
-            var tiles = most + row.Free;
+            var tiles = shown.Count + row.Free;
             var gap = tiles > ManyTiles ? 4 : 5;
             faces.AddThemeConstantOverride("separation", gap);
             var side = Mathf.Clamp(Mathf.Floor((wide - (gap * Math.Max(0, tiles - 1))) / Math.Max(1, tiles)), LeastTile, Tile.Side);
-            foreach (var (person, number) in shown.Take(most).Select((person, number) => (person, number)))
+            foreach (var (person, number) in shown.Select((person, number) => (person, number)))
             {
                 var face = Face(person.Id, side);
                 (face.Name, face.Flag) = ($"{NameOf(part)}{number}", FlagOf(HoldHere(person)));
                 face.Corner = Brings(person) is not Good.None and var good ? _studio.Of(good) : null;
                 faces.AddChild(face);
-            }
-            if (shown.Count > most)
-            {
-                faces.AddChild(TipLayer.For(Style.Text($"+{shown.Count - most}", Style.Body, Style.SoftInk), () => new($"{row.Title}: {row.Count}", row.Help)));
             }
             for (var i = 0; i < row.Free; i++)
             {
@@ -107,10 +97,11 @@ internal sealed partial class SelectionPanel
         });
         return faces;
 
-        // Only who has the job here can be fixed in it. A builder has the own job somewhere else.
+        // Only who has the job here can be fixed in it. Who uses a bench has the own job somewhere else.
         JobHold HoldHere(Entity person) => World.TryGet<Job>(person, out var job) && job.Workplace == place.Id ? _play.HoldOf(person.Id) : JobHold.None;
 
-        Good Brings(Entity person) => part == PeoplePart.Carry || (part == PeoplePart.Work && Storage.IsStore(World, place)) ? CarrierWords.Brings(World, person) : Good.None;
+        // A small picture says who of a store or a site fetches something. The others of a site build.
+        Good Brings(Entity person) => part == PeoplePart.Work && (Storage.IsStore(World, place) || World.Has<Site>(place)) ? CarrierWords.Brings(World, person) : Good.None;
     }
 
     private static HBoxContainer Named(HBoxContainer row, string name)
@@ -119,5 +110,5 @@ internal sealed partial class SelectionPanel
         return row;
     }
 
-    private static string NameOf(PeoplePart part) => part switch { PeoplePart.Work => "Worker", PeoplePart.Use => "User", _ => "Carrier" };
+    private static string NameOf(PeoplePart part) => part == PeoplePart.Work ? "Worker" : "User";
 }

@@ -175,19 +175,17 @@ public sealed class CostTests
         Assert.True(Road().Total < far / 2);
     }
 
+    // Each site has its own people, so another one makes it later and not dearer.
     [Fact]
-    public void Each_other_open_site_makes_a_building_a_little_dearer()
+    public void An_open_site_beside_it_does_not_make_a_building_dearer()
     {
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 400));
-        List<int> costs = [Of(BuildingType.Hut, 12, 20).Total];
+        var alone = Of(BuildingType.Hut, 12, 20).Total;
         for (var i = 0; i < 12; i++)
         {
             _town.Site(BuildingType.Well, 4 + (i * 4), 40);
-            costs.Add(Of(BuildingType.Hut, 12, 20).Total);
         }
-        Assert.InRange(costs[3], costs[0] * 106 / 100, costs[0] * 112 / 100);
-        Assert.InRange(costs[12], costs[3], costs[0] * 13 / 10);
-        Assert.Equal(costs[12], costs[11]);
+        Assert.Equal(alone, Of(BuildingType.Hut, 12, 20).Total);
     }
 
     [Fact]

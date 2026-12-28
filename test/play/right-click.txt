@@ -16,7 +16,7 @@ look tree
 move tree
 wait 0.7
 expect tells:Cut_this
-expect tells:Then_brings_2_logs
+expect tells:Then_brings_
 right tree
 expect answer:order.chop
 expect silent
@@ -24,7 +24,7 @@ key Space
 until errand:Chop 5
 speed 12
 until errand:Haul 200
-until holds:Wood:2 20
+until holds:Wood:1 20
 until holds:Wood:0 60
 speed 1
 key Space
@@ -60,10 +60,6 @@ look their-house
 move their-house
 wait 0.7
 expect tells:Go_to_the_
-look Road:14
-move Road:14
-wait 0.7
-expect tells:Go_to_the_road
 look Store
 move Store
 wait 0.7
@@ -89,7 +85,7 @@ click 1035,352
 expect deeds:0
 expect selected:1
 
-# Take two logs and bring them to a site. The end of the press chooses the first row.
+# Take a log and bring it to a site. The end of the press chooses the first row.
 key Space
 key B
 key Q
@@ -104,28 +100,29 @@ expect selected:1
 press Store
 let-go part:Deedtake
 click part:DeedWood
-click part:Deed2
+wait 0.5
+click part:Deed1
 expect deeds:2
 click part:Deedplace
 expect mode:Bringing
 move 1035,352
 wait 0.7
-expect tells:Bring_2_logs_to...
+expect tells:Bring_1_log_to...
 look newest-site
 move newest-site
 wait 0.7
-expect tells:Bring_2_logs_to_this_site
+expect tells:Bring_1_log_to_this_site
 # Both buttons do what the words say.
 right newest-site
 expect mode:Normal
 expect answer:order.carry
 key Space
 until errand:Haul 5
-until holds:Wood:2 90
+until holds:Wood:1 90
 until holds:Wood:0 90
 key Space
 
-# A site: who builds and who carries.
+# A site is a place of work.
 move 1035,352
 move newest-site
 wait 0.7
@@ -153,3 +150,16 @@ expect mode:GivingWork
 right tree:4
 expect answer:order.chop
 expect mode:Normal
+
+# A ready road is only ground to walk on. People need some time to build it.
+key Space
+speed 12
+until ready:Road:20 200
+speed 1
+key Space
+key Esc
+click free-hands
+look Road:3
+move Road:3
+wait 0.7
+expect tells:Go_to_the_road

@@ -104,7 +104,7 @@ internal sealed class Planner
         }
         switch (Plan(person, citizen))
         {
-            case Turn.Free when !_pastimes.Day(person, citizen):
+            case Turn.Free when _world.Has<Waits>(person) || !_pastimes.Day(person, citizen):
                 Leisure.Start(_world, _ways, person);
                 break;
             case Turn.Busy when !(_world.TryGet<Errand>(person, out var now) && Visits.IsAtTable(_world, person, now)):
@@ -232,7 +232,8 @@ internal sealed class Planner
             // The next errand can go to the same place, and nobody ordered that one.
             _world.Remove<Sent>(person);
         }
-        if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
+        // Who waits for the goods of a site stays there, so the player finds this person.
+        if (!_world.Has<Waits>(person) && Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
             && ActionRules.Start(_world, person, go) == Refusal.None)
         {
             _world.Set(person, seat);
@@ -301,7 +302,17 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, hands.Tool, hands, here, job);
         }
-        var own = hasJob && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
+        var isAtSite = Crews.SiteOf(_world, person) is not null;
+        if (isAtSite && hands.Load == Goods.Good.None)
+        {
+            if (hands.Tool == Goods.Good.None && Keepers.HomeOf(_world, person) is { } home && Pantry.IsInNeed(_world, home) && ForTheHome(person) is { } first)
+            {
+                _world.Remove<Waits>(person);
+                return first;
+            }
+            return CrewPlan.Next(_world, _ways, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
+        }
+        var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
@@ -314,12 +325,12 @@ internal sealed class Planner
         {
             return own;
         }
-        if (HasSpade(hands) && Board(person).NextDitch(person, at) is { } ditch)
-        {
-            return ditch;
-        }
-        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person) ?? Board(person).Best(person, at, job);
+        return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
     }
+
+    // The tool goes home, and then the own home gets what it lacks.
+    private Errand? HomeWith(Entity person, Hands hands, Terrain.Cell here, Job? job) =>
+        hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person);
 
     // A drink can end the walk with the berries for the own table. The keeper of a hungry home still brings them there.
     private bool IsForTheTable(Entity person, Goods.Good load, Job? job) =>
@@ -356,7 +367,7 @@ internal sealed class Planner
                 into = home;
                 break;
             }
-            into = into == default ? Board(person).PlaceFor(good, here) ?? default : into;
+            into = into == default ? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default : into;
         }
         var walk = new Errand(ErrandKind.Fetch, into.Id) { List = basket.Held };
         _ledger.Add(walk, Hands.Empty, basket.Held);
@@ -374,7 +385,7 @@ internal sealed class Planner
             && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(place)
-                : home ?? Board(person).PlaceFor(good, here) ?? default;
+                : home ?? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default;
         var errand = new Errand(ErrandKind.Haul, into.Id, 0, good, hands.Holds(good));
         _ledger.Add(errand, hands);
         return errand;

@@ -23,12 +23,6 @@ internal static class ChildWork
         {
             return true;
         }
-
-        // The logs of a bridge are as long as three children. A child can bring a board, but not build there.
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && world.TryGet<Building>(new(errand.To), out var building) && building.Kind.Deck is not null)
-        {
-            return false;
-        }
         var at = world.Get<Position>(world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
         return Reach.Near(at, world.Get<Position>(new(errand.To)), ChildRange)
             && (errand.From == 0 || Reach.Near(at, world.Get<Position>(new(errand.From)), ChildRange));

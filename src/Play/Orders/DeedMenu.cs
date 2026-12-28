@@ -205,7 +205,6 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
     private static string DeedOf(Response response) => response.Text switch
     {
         "order.work-some" => "order.work",
-        "order.enough-builders" or "order.on-the-way" => "order.build",
         _ => response.Text,
     };
 

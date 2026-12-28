@@ -12,23 +12,17 @@ public enum PeoplePart : byte
 {
     Work,
     Use,
-
-    /// <summary>Who brings goods to a site. It is work too, but it has no limit, so it stands apart.</summary>
-    Carry,
 }
 
 /// <summary>Some people of a building: how many, how many more fit in, and who they are.</summary>
 /// <param name="Part">What they do there.</param>
 /// <param name="Title">The same word in each panel.</param>
-/// <param name="Count">Such as "2 of 4", or only a number when there is no limit.</param>
+/// <param name="Count">Such as "2 of 4".</param>
 /// <param name="Help">What it means here.</param>
 /// <param name="People">One face for each.</param>
 /// <param name="Free">The places with nobody.</param>
 public sealed record PeopleRow(PeoplePart Part, string Title, string Count, string Help, IReadOnlyList<Entity> People, int Free)
 {
-    /// <summary>Without a limit, there can be more people than the panel has room for.</summary>
-    public bool HasLimit { get; init; }
-
     /// <summary>A click on a free place sends the nearest free person, so that place shows a plus.</summary>
     public bool CanSend { get; init; }
 
@@ -50,19 +44,16 @@ public static class PlacePeople
         }
         List<PeopleRow> rows = [];
         var isSite = world.Has<Site>(place);
-        if (PlaceParts.HasWork(world, place))
+        if (PlaceParts.WorkPlaces(world, place) is var places and > 0)
         {
-            var (people, places) = (PlaceParts.Workers(world, place), PlaceParts.WorkPlaces(world, place));
+            var people = PlaceParts.Workers(world, place);
             var canSend = isSite || world.Has<Demolition>(place) || !PlaceParts.IsBench(building.Kind);
-            var (kind, free) = isSite ? (places == 0 ? "trees" : "site", "send")
-                : world.Has<Demolition>(place) ? ("down", "send")
+            var (kind, free) = isSite ? ("site", "site")
+                : world.Has<Demolition>(place) ? ("down", "site")
                 : PlaceParts.IsBench(building.Kind) ? ("bench", "bench") : ("help", "");
-            rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}", Construction.MostBuilders], people, places) with
+            rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}"], people, places) with
             {
                 CanSend = canSend,
-
-                // Any number of people can cut the trees of a site, so there is always one more place.
-                Free = places == 0 ? 1 : Math.Max(0, places - people.Count),
                 FreeTip = free.Length > 0 ? (texts["people.free"], texts[$"people.free.{free}"])
                     : (texts["workers.free"], $"{texts["people.free.send"]}\n{CarrierWords.Count(world, texts, place, people.Count, places)}"),
             });
@@ -76,15 +67,11 @@ public static class PlacePeople
                 FreeTip = (texts["people.free"], texts[$"people.free.{use}"]),
             });
         }
-        if (isSite && PlaceParts.Carriers(world, place) is { Count: > 0 } carriers)
-        {
-            rows.Add(Row(PeoplePart.Carry, texts["people.Carry"], texts["people.Carry.help"], carriers, 0));
-        }
         return rows;
 
         // An order of the player can send one more than there are places.
         PeopleRow Row(PeoplePart part, string title, string help, IReadOnlyList<Entity> people, int places) =>
-            new(part, title, places == 0 ? $"{people.Count}" : texts["people.count", people.Count, Math.Max(people.Count, places)], help, people, Math.Max(0, places - people.Count)) { HasLimit = places > 0 };
+            new(part, title, texts["people.count", people.Count, Math.Max(people.Count, places)], help, people, Math.Max(0, places - people.Count));
     }
 
     /// <summary>Who was there keeps the order of before, and the new ones come behind. So no face moves away from the mouse without need.</summary>

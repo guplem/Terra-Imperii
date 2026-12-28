@@ -77,8 +77,9 @@ internal static class OrderCheck
         {
             ErrandKind.Haul => world.Has<Stock>(to) && errand.From != errand.To,
             ErrandKind.Park => errand.By != 0,
-            ErrandKind.Build => world.Has<Site>(to),
-            ErrandKind.Demolish => world.Has<Demolition>(to),
+
+            // To build and to take down are work at a place: AssignJob sends people there.
+            ErrandKind.Build or ErrandKind.Demolish => false,
             ErrandKind.Chop => world.Has<Tree>(to),
             ErrandKind.Gather => world.TryGet<Wilds.Wild>(to, out var wild) && Wilds.WildRules.Left(wild, world.Now) > 0,
             ErrandKind.Hunt => Hunting.HuntRules.CanSend(world, person, errand),

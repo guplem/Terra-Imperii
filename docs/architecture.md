@@ -47,7 +47,11 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 `bun run measure-rules --costs=20` plays 20 cities and compares the plan with the truth. Do it after a change of the walks, of the carriers or of the builders, and correct the constants of `CostEstimates`.
 
-`FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. The task board, the estimate and the words of a site ask it.
+`FirstSite` marks the one site that the player wants before all others. `SiteOrder.IsBefore` says which site gets its goods first. `SiteCalls`, the estimate and the words of a site ask it.
+
+## Who builds
+
+`Crews` in `Sim/Work` has the people of a site. A site and a demolition are places of work, so their people have a `Job` there, as in a mill. `SiteCalls` says how many people have something to do at each site, also when the goods still lie in a store. `HireSystem` gives them a place through `Openings`, as for each other workplace. The `TaskBoard` offers the work of a site only to its people: the trees, then to build with the goods that are there, then the next load. When a site is ready, `Crews.Finish` frees them. In a road or a canal they go on with the next cell. `Waits` marks a person who found nothing to do there. Who came alone leaves after half a minute.
 
 ## The money
 
@@ -85,7 +89,7 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
 
-`StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and builds last. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
+`StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and none of them works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
 
 ## The keeper of a home
 

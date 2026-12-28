@@ -149,15 +149,17 @@ public sealed class StoreWorkTests
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 8, 8);
         var camp = town.Building(BuildingType.WoodCamp, 50, 50, 0, (Good.Wood, 10));
-        town.World.Set(town.Site(BuildingType.Hut, 20, 8), new Stock(Amounts.Of((Good.Wood, 8))));
+        var site = town.Site(BuildingType.Hut, 20, 8);
+        town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8))));
         var carrier = town.Person(16, 16);
         town.World.Set(carrier, new Job(store.Id, true));
         town.Until(() => town.World.Has<Errand>(carrier), 20);
         var errand = town.World.Get<Errand>(carrier);
         Assert.Equal((ErrandKind.Haul, camp.Id, store.Id), (errand.Kind, errand.From, errand.To));
 
-        // Another person there builds.
+        // Who works at the site builds.
         var helper = town.Person(16, 17);
+        town.World.Set(helper, new Job(site.Id, false));
         town.Until(() => town.World.Has<Errand>(helper), 20);
         Assert.Equal(ErrandKind.Build, town.World.Get<Errand>(helper).Kind);
     }

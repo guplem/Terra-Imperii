@@ -65,9 +65,10 @@ public sealed class WordsComeTrueTests
         var cost = _town.World.Get<Building>(site).Kind.Cost[Good.Wood];
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, cost - 2))));
         var people = People(1);
+        _town.World.Set(new Entity(people[0]), new Job(site.Id, true));
         Click(people, _town.Tree(24, 26));
         Assert.Equal(site.Id, HaulOf(people[0]).To);
-        Assert.Contains("to the nearest site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
+        Assert.Contains("to their site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
         Assert.Equal(site.Id, HaulOf(people[0]).To);
     }
 
@@ -150,17 +151,6 @@ public sealed class WordsComeTrueTests
         _town.World.Set(store, new Owner(veii.Id));
         Assert.Contains("the land of Veii", Ask(People(1), _town.Tree(36, 36)).Result, StringComparison.Ordinal);
         Assert.DoesNotContain("the land of", Ask(People(1, 10, 10), _town.Tree(5, 5)).Result, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_carrier_for_a_site_says_that_a_cart_comes_too()
-    {
-        _town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 60), (Good.Stone, 60));
-        _town.Run(1);
-        var site = _town.Site(BuildingType.Store, 50, 28);
-        var deed = Ask(People(1, 10, 28), site);
-        Assert.Contains(deed.Orders, order => order is Send { Errand.By: not 0 });
-        Assert.Contains("With a cart", deed.Result, StringComparison.Ordinal);
     }
 
     [Fact]
