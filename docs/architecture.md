@@ -402,7 +402,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 
 People visit it when nothing needs them, and the visit makes them happier.
 
-1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it. The card and the row "Use" of the panel come from it.
+1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says what they do and how often they choose it. `Guests` in the row of the building says how many fit in and how much joy they get, so a temple can give more than a shrine. The card and the row "Use" of the panel come from it.
 2. The reason of the mood: `Sim/Moods/Mood.cs`, one for near and one for far. Add them at the end.
 3. A new movement needs a `Deed` in `Sim/Actions/Act.cs`, a clip in `art/people/moves/` and a line in `Game/Play/Motions.cs` \*.
 4. The model needs the marker `Work1`, `Work2` and so on, one for each visitor. `IndoorsTests` proves that a body can walk to each one and that nobody stands in another one. A place where people also work needs own places for the workers.

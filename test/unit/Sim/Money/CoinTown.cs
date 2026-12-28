@@ -26,7 +26,7 @@ internal sealed class CoinTown
         {
             CoinRules.Allow(Town.World);
         }
-        Town.Building(BuildingType.Well, 40, 30, goods: [(Good.Water, 8)]);
+        Town.Building(BuildingType.Well, 40, 30, goods: [(Good.Water, 12)]);
         Store = Town.Building(BuildingType.Store, 30, 44, goods: [(Good.Bread, 80), (Good.Wood, 80), (Good.Stone, 40), (Good.Straw, 12)]);
         Market = hasMarket ? Town.Building(BuildingType.Market, 44, 44, goods: [(Good.Bread, 60)]) : default;
         for (var i = 0; i < families; i++)

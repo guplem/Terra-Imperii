@@ -45,13 +45,15 @@ public sealed class VisitTests
         int Visitors() => world.All<Doing>().Count(item => item.Component.Act.Deed == Deed.Browse && item.Component.Act.Target == market.Id);
         var (noon, night, most) = (0, 0, 0);
 
+        const int Noon = Clock.NightStart / 2;
+
         // On one day, everybody can have work at noon. So it looks at three days.
         for (var i = 0; i < 4 * Day; i++)
         {
             world.Tick();
             var hour = Clock.TimeOfDay(world.Now);
-            noon += i > Day && hour is > 1_500 and < 2_500 ? Visitors() : 0;
-            night += hour > Clock.NightStart + 1_100 ? Visitors() : 0;
+            noon += i > Day && hour is > Noon - 500 and < Noon + 500 ? Visitors() : 0;
+            night += hour > Clock.NightStart + (Day * 11 / 60) ? Visitors() : 0;
             most = Math.Max(most, Visitors());
         }
         Assert.True(noon > 3 * 1_000, $"There was somebody for {noon} ticks of people around noon.");
@@ -60,9 +62,30 @@ public sealed class VisitTests
     }
 
     [Fact]
-    public void The_mood_comes_from_the_visit_and_not_from_the_temple_alone()
+    public void Who_prays_keeps_the_place_and_nobody_walks_about_in_the_temple()
     {
         var (town, temple) = Around(BuildingType.Temple, 1);
+        var person = town.World.All<Needs>()[0].Entity;
+        town.Order(new GoOut(person.Id, temple.Id));
+        List<int> numbers = [];
+        for (var i = 0; i < 1_500; i++)
+        {
+            town.Run(1);
+            if (town.World.TryGet<Visit>(person, out var visit) && visit is { ByOrder: true })
+            {
+                numbers.Add(visit.Number);
+            }
+        }
+        Assert.True(numbers.Count > 500, $"The visit lasted {numbers.Count} ticks.");
+        Assert.Single(numbers.Distinct());
+    }
+
+    [Theory]
+    [InlineData(BuildingType.Shrine, 15)]
+    [InlineData(BuildingType.Temple, 25)]
+    public void The_mood_comes_from_the_visit_and_not_from_the_temple_alone(BuildingType type, int joy)
+    {
+        var (town, temple) = Around(type, 1);
         var person = town.World.All<Needs>()[0].Entity;
         town.World.Set(person, new Controlled());
         town.Run(400);
@@ -70,22 +93,20 @@ public sealed class VisitTests
         town.Do(person, Act.WalkTo(temple));
         town.Do(person, Act.Visit(Deed.Pray, temple, 50));
         town.Run(101);
-        Assert.Equal(15, Worth(town, person, MoodCause.Temple));
+        Assert.Equal(joy, Worth(town, person, MoodCause.Temple));
     }
 
     [Fact]
     public void A_visit_lasts_over_the_winter_and_then_it_fades()
     {
-        var temple = PastimeKinds.In(default, Role.Temple)!;
-        int After(int days) => Joys.Value(new(MoodCause.Temple, 0, 10), temple, (long)days * Day / 2);
+        int After(int days) => Joys.Value(new(MoodCause.Temple, 0, 10, 15), (long)days * Day / 2);
         Assert.Equal([15, 15, 9, 4, 0, 0], ((int[])[0, 7, 8, 9, 10, 40]).Select(After));
     }
 
     [Fact]
     public void A_far_market_helps_less_and_the_reason_says_so()
     {
-        var market = PastimeKinds.In(default, Role.Market)!;
-        int From(int metres) => Joys.Value(new(MoodCause.Market, 0, metres), market, 0);
+        int From(int metres) => Joys.Value(new(MoodCause.Market, 0, metres, 10), 0);
         Assert.Equal([10, 10, 7, 4], ((int[])[20, 130, 195, 260]).Select(From));
 
         var town = new SmallTown();
@@ -182,7 +203,7 @@ public sealed class VisitTests
     public void Each_visitor_has_an_own_place_and_a_full_market_takes_nobody_more()
     {
         var (town, market) = Around(BuildingType.Market, 40);
-        var kind = PastimeKinds.In(default, Role.Market)!;
+        var kind = Visits.GuestsOf(town.World, market)!;
         var most = 0;
         for (var i = 0; i < 3_000; i++)
         {

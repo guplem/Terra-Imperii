@@ -132,10 +132,10 @@ internal sealed class VisitorView(GameClock clock, CityView city)
         {
             return new(visitor.At, Move.Walk, way, FloorAt(view, visitor.At), InsideSpeed);
         }
-        var pastime = Visits.Open(clock.Shown, person, new(visit.At));
+        var guests = Visits.GuestsOf(clock.Shown, new(visit.At));
         var motion = visit.Deed == Deed.Pray ? Move.Pray
-            : visit.Number >= pastime?.Hosts ? Move.Browse
-            : HasGuest(visit, pastime) ? Move.Talk : Move.Idle;
+            : visit.Number >= guests?.Hosts ? Move.Browse
+            : HasGuest(visit, guests) ? Move.Talk : Move.Idle;
         return new(visitor.At, motion, new(spot.Basis.Z.X, spot.Basis.Z.Z), spot.Origin.Y, 0);
     }
 
@@ -165,9 +165,9 @@ internal sealed class VisitorView(GameClock clock, CityView city)
     }
 
     // The seller talks when somebody stands at the table. The guests of each table come after all sellers.
-    private bool HasGuest(Visit visit, Pastime? pastime)
+    private bool HasGuest(Visit visit, GuestKind? guests)
     {
-        for (var number = visit.Number + (pastime?.Hosts ?? 0); pastime is { Hosts: > 0 } && number < pastime.Places; number += pastime.Hosts)
+        for (var number = visit.Number + (guests?.Hosts ?? 0); guests is { Hosts: > 0 } && number < guests.Places; number += guests.Hosts)
         {
             if (_taken.Contains((visit.At, number)))
             {

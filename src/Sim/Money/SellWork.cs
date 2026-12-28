@@ -46,11 +46,11 @@ internal static class SellWork
         {
             return walk;
         }
-        if (Visits.Open(world, person, place) is not { Deed: Deed.Browse } market)
+        if (Visits.Open(world, person, place) is not { Deed: Deed.Browse })
         {
             return Act.Wait(Turn);
         }
-        if (!world.Has<Visit>(person) && Visits.Place(world, person, place, market, isHost: true) is { } number)
+        if (!world.Has<Visit>(person) && Visits.Place(world, person, place, isHost: true) is { } number)
         {
             world.Set(person, new Visit(Deed.Browse, place.Id, number, WholeDay));
         }

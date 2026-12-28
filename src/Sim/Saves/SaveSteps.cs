@@ -273,6 +273,21 @@ internal static class SaveSteps
 
         // 40: a day takes 15 minutes. Before, it took 10.
         LongerDays.Stretch,
+
+        // 41: a visit remembers what it gave, because a temple gives more than a shrine. Before, each place of a kind gave the same.
+        // The row of a pastime is no record any more, and no other record has a role. Only the saves of the tests have them.
+        saved =>
+        {
+            const string Joy = "Terra.Sim.Pastimes.Joy";
+            if (saved.Kinds.Any(kind => kind.Name == Joy))
+            {
+                saved.AddField(Joy, "Most", joy => joy["Cause"]?.ToString() switch { "Market" => 10L, "Feast" => 8L, _ => 15L });
+            }
+            foreach (var name in new[] { "Terra.Sim.Pastimes.Pastime", "Terra.Sim.Buildings.Role" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
     ];
 
     // Not each old save has the kind.

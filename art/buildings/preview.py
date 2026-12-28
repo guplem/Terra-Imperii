@@ -212,7 +212,7 @@ def bounds(objects):
 
 def one(name, view):
     scene()
-    hide = {"open": ("Stage", "Roof"), "inside": ("Stage", "Roof"), "stages": ("Body", "Roof", "Interior", "Flame")}.get(view, ("Stage",))
+    hide = {"open": ("Stage", "Roof"), "inside": ("Stage", "Roof"), "stages": ("Body", "Roof", "Interior", "Flame", "Yard")}.get(view, ("Stage",))
     objects = load(name, hide=hide)
     low, high = bounds(objects)
     size = (high - low).length

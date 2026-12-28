@@ -135,6 +135,10 @@ public static class Reach
     internal static Position Spot(Building building, Entity person)
     {
         const int wall = 700;
+        if (building.Role == Role.Water)
+        {
+            return Doorway.Hall(building);
+        }
         if (building.Slant != null)
         {
             var (wide, deep) = (building.Kind.Width * Land.CellSize, building.Kind.Depth * Land.CellSize);

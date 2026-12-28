@@ -101,7 +101,18 @@ public static class KnowledgeWords
         }
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
-        return texts[$"gain.{kind.Gain}", Gains.Shown(kind.Gain, before, Culture.Of(world)), Gains.Shown(kind.Gain, before + kind.Percent, Culture.Of(world))];
+        BuildingType? place = kind.Gain == Gain.Water ? BestWell(world) : null;
+        return texts[$"gain.{kind.Gain}", Shown(before), Shown(before + kind.Percent), place is { } well ? texts[$"at.{well}"] : ""];
+
+        int Shown(int percent) => Gains.Shown(kind.Gain, percent, Culture.Of(world), place);
+    }
+
+    // A later well has a larger bucket. So the text names the best one of the city, or the first one that these people can build.
+    private static BuildingType BestWell(World world)
+    {
+        var people = Culture.PeopleOf(world);
+        var wells = Ownership.All<Building>(world, Ownership.FirstCity).Where(item => item.Component.Role == Role.Water && Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).ToHashSet();
+        return people.All(Role.Water).LastOrDefault(wells.Contains, people.First(Role.Water));
     }
 
     // What the city could build with it. The buildings of a closed stage come only after those of an open one, so they are not named.

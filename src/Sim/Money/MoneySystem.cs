@@ -156,7 +156,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
         var market = Shops.All(world, city).Where(place => Shops.IsCounter(world, place)).Select(place => (Entity?)place).FirstOrDefault();
         foreach (var (person, _) in market is null ? [] : Ownership.All<Needs>(world, city))
         {
-            Joys.Remember(world, person, new(MoodCause.Market, world.Now, 0));
+            Joys.Remember(world, person, new(MoodCause.Market, world.Now, 0, Visits.GuestsOf(world, market!.Value)?.Joy ?? 0));
         }
         if (market is { } place)
         {

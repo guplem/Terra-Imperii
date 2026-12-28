@@ -116,14 +116,14 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
         List<(Pastime? Pastime, Entity Place, int Weight)> choices = [(null, default, FriendWeight)];
         foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
         {
-            if (Nearest(person, pastime, from) is { } place && WinterWalk.HasTime(world, ways, person, world.Get<Building>(place).Entrance))
+            if (Best(person, pastime, from, place => WinterWalk.HasTime(world, ways, person, world.Get<Building>(place).Entrance)) is { } place)
             {
                 choices.Add((pastime, place, pastime.Weight + (Misses(person, pastime) ? Wish : 0)));
             }
         }
         var pick = world.Random.Next(choices.Sum(choice => choice.Weight));
         var chosen = choices.First(choice => (pick -= choice.Weight) < 0);
-        return chosen.Pastime is { Places: > 0 } inside
+        return chosen.Pastime is { } inside && Visits.GuestsOf(world, chosen.Place) is not null
             ? Enter(person, inside, chosen.Place, 2 + world.Random.Next(3))
             : Meet(person, chosen.Pastime == null ? Friend(person) ?? from : world.Get<Building>(chosen.Place).Entrance);
     }
@@ -143,10 +143,14 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
             var oldest = long.MaxValue;
             foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
             {
-                var last = IsFeast(person, pastime) ? -2 : Joys.Of(world, person, pastime.Cause)?.At ?? -1;
-                if (pastime.Joy > 0 && last < oldest && (last == -2 || Misses(person, pastime))
-                    && Nearest(person, pastime, home?.Entrance ?? Cell.Of(world.Get<Position>(person))) is { } place
-                    && hour + Walk(person, citizen, place) < LastArrival && Enter(person, pastime, place, 1) is { } visit)
+                if (pastime.Cause is not { } cause)
+                {
+                    continue;
+                }
+                var last = IsFeast(person, pastime) ? -2 : Joys.Of(world, person, cause)?.At ?? -1;
+                if (last < oldest && (last == -2 || Misses(person, pastime))
+                    && Best(person, pastime, home?.Entrance ?? Cell.Of(world.Get<Position>(person)), place => hour + Walk(person, citizen, place) < LastArrival) is { } place
+                    && Enter(person, pastime, place, 1) is { } visit)
                 {
                     (best, oldest) = (visit, last);
                 }
@@ -192,7 +196,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     }
 
     private Visit? Enter(Entity person, Pastime pastime, Entity place, int rounds) =>
-        Visits.Place(world, person, place, pastime) is { } number ? new(pastime.Deed, place.Id, number, rounds) : null;
+        Visits.Place(world, person, place) is { } number ? new(pastime.Deed, place.Id, number, rounds) : null;
 
     private Visit? Meet(Entity person, Cell door) =>
         _meetings.Join(person, Deed.Talk, door.Center, Neighborhood, door, 2 + world.Random.Next(3));
@@ -206,25 +210,35 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private bool IsFeast(Entity person, Pastime pastime) => pastime.Cause == Moods.MoodCause.Market && Money.CityFeast.Calls(world, person);
 
     private bool Misses(Entity person, Pastime pastime) =>
-        pastime.Joy > 0 && !(Joys.Of(world, person, pastime.Cause) is { } joy && world.Now - joy.At < Again);
+        pastime.Cause is { } cause && !(Joys.Of(world, person, cause) is { } joy && world.Now - joy.At < Again);
 
-    // The nearest open one by the straight line, if its walk is not too long. Each kind of place has only few buildings.
-    private Entity? Nearest(Entity person, Pastime pastime, Cell from)
+    // The open one that gives the most joy after its real walk, and of two equal ones the nearer one. So a new temple fills up
+    // also when the old shrine is nearer, but nobody walks around a river for less. Each kind of place has only few buildings.
+    // The straight line only leaves out what is much too far.
+    private Entity? Best(Entity person, Pastime pastime, Cell from, Func<Entity, bool> isInTime)
     {
         Entity? best = null;
-        var nearest = (long)Joys.Farthest * 1_000;
+        var (most, nearest) = (-1, (long.MaxValue, long.MaxValue));
         foreach (var (entity, building) in Places(Ownership.Of(world, person), pastime.At))
         {
             long dx = building.Middle.X - from.Center.X;
             long dz = building.Middle.Z - from.Center.Z;
             var apart = WholeMath.Root((dx * dx) + (dz * dz));
-            if (apart < nearest && ways.CanReach(world, from, building.Entrance)
-                && (pastime.Places == 0 || Visits.Free(world, entity, pastime) > 0))
+            if (apart >= (long)Joys.Farthest * 1_000 || !ways.CanReach(world, from, building.Entrance))
             {
-                (best, nearest) = (entity, apart);
+                continue;
+            }
+            // Without a home, the walk is 0, and only the straight line says which one is nearer.
+            var walk = PastimeRules.Metres(world, ways, person, entity);
+            var joy = building.Kind.Guests is { } guests ? guests.Joy * Joys.Share(walk) : 0;
+            var near = ((long)walk, apart);
+            if (walk <= Joys.Farthest && (joy > most || (joy == most && near.CompareTo(nearest) < 0))
+                && (building.Kind.Guests is null || Visits.Free(world, entity) > 0) && isInTime(entity))
+            {
+                (best, most, nearest) = (entity, joy, near);
             }
         }
-        return best is { } place && PastimeRules.Metres(world, ways, person, place) <= Joys.Farthest ? place : null;
+        return best;
     }
 
     private List<(Entity Entity, Building Building)> Places(int city, Role role)
