@@ -276,8 +276,8 @@ public sealed class CrewTests
         {
             World.Set(person, new Job(sites[i % 3].Id, false));
         }
-        World.Set(stores[0], new StoreCall(1, false, 0));
-        World.Set(stores[1], new StoreCall(1, true, 0));
+        World.Set(stores[0], new StoreCall(1, false, StoreState.Waits, 0));
+        World.Set(stores[1], new StoreCall(1, true, StoreState.Waits, 0));
         new HireSystem(new()).Tick(World);
         Assert.Single(HireSystem.Workers(World, stores[1]));
         Assert.Equal(11, sites.Sum(site => HireSystem.Workers(World, site).Count));

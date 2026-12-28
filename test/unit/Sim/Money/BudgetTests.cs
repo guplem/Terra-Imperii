@@ -238,7 +238,7 @@ public sealed class BudgetTests
         Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Gather) < usual);
         Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Build) > usual);
         Assert.Equal(usual, StoreWork.LeastFree(people, adults, 0, WorkPart.Carry));
-        var waiting = new StoreWait(people * 100, true, false);
+        var waiting = new StoreWait { Ticks = people * 100, IsFar = true };
         Assert.True(StoreWork.People(waiting, 8, WorkPart.Carry) > StoreWork.People(waiting, 8));
     }
 

@@ -91,7 +91,7 @@ public sealed class StoreWorkTests
                 town.Building(BuildingType.TrainingGround, 2 + (i * 12), 28);
             }
             // Far more goods wait than the store can bring.
-            town.World.Set(store, new StoreCall(4, true, town.World.Now + Calendar.TicksPerDay));
+            town.World.Set(store, new StoreCall(4, true, StoreState.Waits, town.World.Now + Calendar.TicksPerDay));
             town.Run(400);
             return (people - town.World.All<Job>().Count, InStore(town, store));
         }

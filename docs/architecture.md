@@ -77,7 +77,7 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 ## What the player asks a place for
 
-`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls carriers. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that carriers bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
+`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls people who bring a good. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that people bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
 
 - **Keep** has no number of its own: it is the most of the shelf.
 - **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.
@@ -89,7 +89,7 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
 
-`StoreWork` looks at what waits for each store and keeps the answer in the component `StoreCall`: how many people the store calls, and if goods wait for too long. `Openings` reads it. The size of the city counts only for `LeastFree`: how many people stay free. The same `TaskBoard` serves the people of the stores and the free helpers. Who works in a store brings goods to the own store first, then does the other walks, and never works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: works in the store, helper (a free person), keeper of the home (#336). A new kind of store gets its goals and its people with no new code.
+`StoreLook` looks at what waits for each store every ten seconds. `StoreWork` keeps the answer in the component `StoreCall`: how many people the store calls, if goods wait for too long, and what the panel says. `Openings` reads it. The size of the city counts only for `LeastFree`: how many people stay free. The same `TaskBoard` serves the people of the stores and the free helpers. Who works in a store brings goods to the own store first, then does the other walks, and never works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: works in the store, helper (a free person), keeper of the home (#336). A new kind of store gets its goals and its people with no new code.
 
 ## The keeper of a home
 

@@ -42,14 +42,15 @@ internal sealed partial class TaskBoard
         }
     }
 
-    // The stores with people of their own.
-    private SortedSet<int> Served => _served ??= [.. _world.All<Job>().Select(item => item.Component.Workplace)];
+    // The stores with people of their own who carry. A seller stays at the table.
+    private SortedSet<int> Served => _served ??= [.. _world.All<Job>().GroupBy(item => item.Component.Workplace)
+        .Where(group => group.Count() > (_world.Has<Money.Selling>(new(group.Key)) ? 1 : 0)).Select(group => group.Key)];
 
     private bool IsHungry => _isHungry ??= Pantry.FoodDays(_world, 0, _city) < Supply.LittleFood;
 
     private int Turn(Offer offer, int own) =>
         offer is { IsNeed: true, IsForStore: false } && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry ? 2 * OneTurn
-        : offer.To.Id == own ? OneTurn
+        : offer.Kind == ErrandKind.Haul && offer.To.Id == own ? OneTurn
         : 0;
 
     private bool FindLoose(Offer offer)

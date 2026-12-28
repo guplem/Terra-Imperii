@@ -69,17 +69,24 @@ public sealed class BuildingNowTests
     public void A_store_says_that_all_is_in_its_place_when_nothing_waits_for_it()
     {
         var store = _town.Building(BuildingType.Store, 20, 20);
+        _town.Run(20);
         Assert.Equal(("Everything in its place", Level.Good), (Now(store).Words, Now(store).Level));
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.Stone, 5));
+        _town.Run(100);
         Assert.Equal("", Now(store).Words);
         Assert.Equal("Free people bring the goods up to its goals", BuildingWords.State(_town.World, English, store.Id));
 
-        // A goal of zero is met too.
+        // A goal of zero is met too, and a full shelf is a problem only when more of the good waits.
         _town.World.Set(store, Shelves.None.With(Good.Stone, 0, 0));
+        _town.Run(100);
         Assert.Equal("Everything in its place", Now(store).Words);
-        Assert.True(_town.World.Has<Building>(quarry));
-        var market = _town.Building(BuildingType.Market, 40, 20);
-        Assert.Equal(("", "People meet here"), (Now(market).Words, BuildingNow.Rest(_town.World, English, market.Id)));
+        _town.World.Remove<Shelves>(store);
+        _town.World.Set(store, new Stock(Amounts.Of((Good.Stone, 80))));
+        _town.Run(100);
+        Assert.Equal(("One shelf is full", Level.Low), (Now(store).Words, Now(store).Level));
+        _town.World.Set(quarry, new Stock(Amounts.Empty));
+        _town.Run(100);
+        Assert.Equal("Everything in its place", Now(store).Words);
     }
 
     // The words of the person: one look says what stops the work.

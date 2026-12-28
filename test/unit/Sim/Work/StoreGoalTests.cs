@@ -149,6 +149,57 @@ public sealed class StoreGoalTests
     }
 
     [Fact]
+    public void A_far_goal_calls_somebody_until_it_is_met_also_when_no_place_is_full()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 8, 8, 0, (Good.Bread, 10));
+        var bakery = town.Building(BuildingType.Bakery, 40, 8, 0, (Good.Bread, 14));
+        town.Order(new FixShelf(store.Id, Good.Bread, 0, 60));
+        town.Run(20);
+        Assert.Equal(1, StoreWork.Wanted(town.World, store));
+
+        // Over the half, somebody who works there goes on. But nobody comes for so little.
+        void Look()
+        {
+            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 40))));
+            town.World.Set(bakery, new Stock(Amounts.Of((Good.Bread, 14))));
+            town.Run(Day);
+        }
+        Look();
+        Assert.Equal(1, StoreWork.Wanted(town.World, store));
+        town.World.Remove<StoreCall>(store);
+        Look();
+        Assert.Equal(0, StoreWork.Wanted(town.World, store));
+    }
+
+    [Fact]
+    public void Goods_that_nobody_can_reach_call_nobody()
+    {
+        var town = new SmallTown(ground: (c, _) => c is > 28 and < 34 ? Ground.River : Ground.Grass);
+        var store = town.Building(BuildingType.Store, 8, 8);
+        town.Building(BuildingType.Quarry, 44, 8, 0, (Good.Stone, 12));
+        town.Run(200);
+        Assert.Equal((0, StoreState.InPlace), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
+        town.Building(BuildingType.Quarry, 16, 20, 0, (Good.Stone, 12));
+        town.Run(200);
+        Assert.Equal((1, StoreState.Waits), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
+    }
+
+    [Fact]
+    public void A_least_of_the_player_calls_goods_from_another_store()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 8, 8, 0, (Good.Stone, 80));
+        var store = town.Building(BuildingType.Store, 40, 8);
+        town.Run(20);
+        Assert.Equal(StoreState.InPlace, StoreWork.StateOf(town.World, store));
+        town.Order(new FixShelf(store.Id, Good.Stone, 30, 80));
+        town.Run(200);
+        Assert.Equal(StoreState.Waits, StoreWork.StateOf(town.World, store));
+        Assert.True(StoreWork.Wanted(town.World, store) > 0);
+    }
+
+    [Fact]
     public void The_number_of_people_alone_calls_nobody()
     {
         var town = new SmallTown();
@@ -176,7 +227,7 @@ public sealed class StoreGoalTests
             town.Run(200);
             return StoreWork.Wanted(town.World, store);
         }
-        var (one, near, far) = (Wanted(1, 14), Wanted(4, 14), Wanted(4, 54));
+        var (one, near, far) = (Wanted(1, 14), Wanted(3, 14), Wanted(3, 54));
         Assert.True(one == 1 && one < near && near < far && far <= 4, $"{one}, {near} and {far}");
     }
 }

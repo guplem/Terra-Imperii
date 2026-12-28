@@ -72,9 +72,13 @@ public static class BuildingWords
         }
         if (Storage.IsStore(world, entity))
         {
-            return IsFull(world, entity) ? new("state.store-full")
-                : !StoreWork.HasWork(world, entity) ? new("state.store-done")
-                : new(HireSystem.Workers(world, entity).Count == 0 ? "state.store-small" : "state.store-brings");
+            return StoreWork.StateOf(world, entity) switch
+            {
+                StoreState.NoRoom => new("state.store-full"),
+                StoreState.InPlace => new("state.store-done"),
+                StoreState.Waits => new(HireSystem.Workers(world, entity).Count == 0 ? "state.store-small" : "state.store-brings"),
+                _ => new("state.Store"),
+            };
         }
         if (world.TryGet<Channel>(entity, out var channel) && !channel.HasWater)
         {
@@ -263,7 +267,4 @@ public static class BuildingWords
             : Share(PlotStage.Bare) > 20 ? new("state.farm-sows")
             : new("state.farm-grows");
     }
-
-    private static bool IsFull(World world, Entity store) =>
-        GoodKinds.All.Any(good => Storage.Capacity(world, store, good) is > 0 and var room && Storage.Held(world, store, good) >= room);
 }

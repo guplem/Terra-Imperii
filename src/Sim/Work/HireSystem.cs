@@ -116,7 +116,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
-        StoreWork.Watch(world, city);
+        StoreWork.Watch(world, ways, city);
         var first = Money.CoinRules.BudgetOf(world, city).First;
         var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
