@@ -1,6 +1,5 @@
 using Godot;
 using Terra.Play.Time;
-using Terra.Sim.Actions;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
@@ -10,13 +9,13 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Moments;
 
 /// <summary>
-/// The evening of a new stage: petals fall one time, when most of the people stand around the place. The camera does not move, so only
+/// The evening of a new stage: petals fall one time, when most of those who come stand around the fire. The camera does not move, so only
 /// a player who looks there sees it.
 /// </summary>
 internal sealed partial class StageEvening(GameClock clock, Petals petals) : Node
 {
-    // The others are still on their way, or they sleep.
-    private const int LeastShare = 2;
+    // The feast of a reward has no rings, so its petals go a little further.
+    private const float Around = 5;
     private long _done = -1;
     private long _looked = -1;
 
@@ -33,11 +32,10 @@ internal sealed partial class StageEvening(GameClock clock, Petals petals) : Nod
             return;
         }
         _looked = world.Now / SimWorld.TicksPerSecond;
-        var there = Ownership.All<Doing>(world, Ownership.FirstCity).Count(item => item.Component.Act.Deed == Deed.Celebrate);
-        if (StageFeast.IsNow(world, Ownership.FirstCity) && there * LeastShare >= StageRules.People(world))
+        if (StageFeast.IsFull(world, Ownership.FirstCity))
         {
             _done = reached.FeastAt;
-            petals.Fall(new(place.X / 1000f, place.Z / 1000f));
+            petals.Fall(new(place.X / 1000f, place.Z / 1000f), Around);
         }
     }
 }

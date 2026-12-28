@@ -70,6 +70,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private Pointer _pointer = null!;
     private CityLamps _lamps = null!;
     private HearthSmoke _smoke = null!;
+    private StageFires _fires = null!;
     private FinishedRoads _finished = null!;
     private Vector3 _firstPose;
     private Vector2 _firstTarget;
@@ -110,6 +111,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return part;
         var goods = Beside.Run(() => new GoodsView(world, land, _city, paints));
         AddChild(_smoke = new HearthSmoke(world, _city));
+        AddChild(_fires = new StageFires(world, land, paints));
         yield return new(part, goods);
         AddChild(_goods = goods.Result);
         yield return part;
@@ -160,7 +162,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         yield return new(part, falls);
         AddChild(falls.Result);
         yield return part;
-        (_lamps, _finished) = (new(world, _city, light), new(world, land));
+        (_lamps, _finished) = (new(world, _city, land, light), new(world, land));
         AddChild(new RoomLights(_city, light, day));
         foreach (var step in AddCity(crowd))
         {
@@ -374,5 +376,5 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     }
 
     // Each one reads the world again after a change.
-    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _coins.Follow, _lamps.Follow, _smoke.Follow, _finished.Follow];
+    private Action[] Followers => field ??= [_city.Follow, _farms.Follow, _roads.Follow, _graves.Follow, _canals.Follow, _goods.Follow, _coins.Follow, _lamps.Follow, _smoke.Follow, _fires.Follow, _finished.Follow];
 }

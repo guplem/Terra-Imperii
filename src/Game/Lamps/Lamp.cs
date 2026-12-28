@@ -35,6 +35,9 @@ public readonly record struct Lamp(LampKind Kind, Transform3D Place, Vector2 Siz
     private static readonly Color OfOil = new("ffa544");
     private static readonly Color OfFire = new("ff8f38");
 
+    /// <summary>The fire in the middle of a feast. It is larger than the one of a yard, so its light reaches all rings of people.</summary>
+    public static Lamp OfFeast(Vector3 place, float power) => new(LampKind.Fire, new(Basis.Identity, place + (Vector3.Up * 0.4f)), Vector2.One * 0.5f, OfFire, power, 10, 0.4f);
+
     /// <summary>
     /// The lights of a building. The markers of its model say where they are: a building with no lamp has no light, so no
     /// flame hangs in the air.
