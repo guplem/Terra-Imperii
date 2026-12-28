@@ -157,8 +157,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         if (!hasHired)
         {
             var hasMany = CanLose();
-            _ = Move(world, openings, openings.Best(true, true, false, true), hasMany) || Move(world, openings, openings.Best(true, true, false), hasMany)
-                || Move(world, openings, openings.Best(true, false, true), hasMany);
+            _ = Move(world, openings, () => openings.Best(true, true, false, true), hasMany) || Move(world, openings, () => openings.Best(true, true, false), hasMany)
+                || Move(world, openings, () => openings.Best(true, false, true), hasMany);
         }
 
         // The sites need some people who have no other job.
@@ -167,12 +167,27 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
     // nobody whom the player locked, leads now or sent to a site. It is true when somebody goes.
-    private bool Move(World world, Openings openings, Workplace? needy, bool hasManyBuilders)
+    private bool Move(World world, Openings openings, Func<Workplace?> next, bool hasManyBuilders)
     {
-        if (needy is not { } best)
+        while (next() is { } best)
         {
-            return false;
+            if (Move(world, openings, best, hasManyBuilders, out var hasNoWay))
+            {
+                return true;
+            }
+            if (!hasNoWay)
+            {
+                return false;
+            }
+            // Else a place across a river keeps the turn of all others for ever.
+            openings.Drop(best);
         }
+        return false;
+    }
+
+    private bool Move(World world, Openings openings, Workplace best, bool hasManyBuilders, out bool hasNoWay)
+    {
+        hasNoWay = false;
         foreach (var from in openings.LeastUseful(best, hasManyBuilders))
         {
             Entity[] movers = [.. from.Workers.Where(person => !Stays(world, person))];
@@ -181,6 +196,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 Give(world, mover, best);
                 return true;
             }
+            hasNoWay |= movers.Length > 0;
         }
         if (!openings.IsUrgent(best))
         {
@@ -195,6 +211,7 @@ public sealed class HireSystem(Ways ways) : ISystem
                 LifeBook.Called(world, person, best.Building.Type);
                 return true;
             }
+            hasNoWay |= movers.Length > 0;
         }
         return false;
     }

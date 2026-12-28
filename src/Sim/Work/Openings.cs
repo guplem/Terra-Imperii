@@ -168,8 +168,11 @@ internal sealed class Openings
     /// from each other job, when goods wait for too long. All others come from a site.
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withOthers, bool withSites, bool fromSites = false) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || AskRules.IsAskedToBring(_world, place.Entity) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || IsAsked(place) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers || (!isFromJob && IsAsked(place))))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+
+    // The player asked for goods there. Also in a busy city, a free person goes.
+    private bool IsAsked(Workplace place) => !_world.Has<Idled>(place.Entity) && AskRules.IsAskedToBring(_world, place.Entity);
 
     /// <summary>Nobody can come to this place now.</summary>
     public void Drop(Workplace place) => _all.Remove(place);
