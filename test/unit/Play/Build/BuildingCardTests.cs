@@ -67,7 +67,7 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
     [InlineData(BuildingType.StoneBridge, "Needs: 1 wood | 4 stone | for each 2 m | wood comes back at the end")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
-    [InlineData(BuildingType.ToolBench, "Work: 1 free person at a time")]
+    [InlineData(BuildingType.ToolBench, "Work: 1 job")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
     {
         Fill();

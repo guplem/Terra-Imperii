@@ -46,7 +46,7 @@ internal sealed partial class SelectionPanel
             var order = Asks(parts, entity, PlaceParts.WorkPlaces(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Coins(entity));
-            if (building.Kind.Jobs > 0)
+            if (building.Kind.Jobs > 0 && building.Role != Role.Tools)
             {
                 var effort = new EffortPicker(_play, kind.Type);
                 _live.Add(effort.Refresh);
@@ -55,7 +55,7 @@ internal sealed partial class SelectionPanel
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
-                // A market needs only its seller, and a bench the next free person. So there is no choice of more or less work.
+                // A market needs only its seller, and a bench opens only for a missing tool. So there is no choice of more or less work.
                 parts.Add(People(entity, PeoplePart.Work, Wide, order));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)

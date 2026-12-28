@@ -63,8 +63,7 @@ public static class BuildingCards
 
     /// <summary>The jobs of a building, such as "3 jobs", or null when nobody works there.</summary>
     public static CardItem? Work(World world, Texts texts, BuildingKind kind) =>
-        PlaceParts.IsBench(kind) ? new(texts["card.bench", 1]) { Sign = CardSign.Person }
-        : Shops.Jobs(world, kind, Ownership.FirstCity) is var jobs and > 0 ? new(texts["card.jobs", jobs]) { Sign = CardSign.Person } : null;
+        Shops.Jobs(world, kind, Ownership.FirstCity) is var jobs and > 0 ? new(texts["card.jobs", jobs]) { Sign = CardSign.Person } : null;
 
     /// <summary>
     /// How many people use the building at one time and do not work there, or null. Drinking has no limit, and a home says its

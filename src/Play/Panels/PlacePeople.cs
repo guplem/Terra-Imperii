@@ -47,13 +47,12 @@ public static class PlacePeople
         if (PlaceParts.WorkPlaces(world, place) is var places and > 0)
         {
             var people = PlaceParts.Workers(world, place);
-            var canSend = isSite || world.Has<Demolition>(place) || !PlaceParts.IsBench(building.Kind);
             var (kind, free) = isSite ? ("site", "site")
                 : world.Has<Demolition>(place) ? ("down", "site")
-                : PlaceParts.IsBench(building.Kind) ? ("bench", "bench") : ("help", "");
+                : building.Role == Role.Tools ? ("bench", "") : ("help", "");
             rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}"], people, places) with
             {
-                CanSend = canSend,
+                CanSend = true,
                 FreeTip = free.Length > 0 ? (texts["people.free"], texts[$"people.free.{free}"])
                     : (texts["workers.free"], $"{texts["people.free.send"]}\n{CarrierWords.Count(world, texts, place, people.Count, places)}"),
             });
