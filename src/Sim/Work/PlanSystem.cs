@@ -60,7 +60,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
 }
 
 /// <summary>The plan of one tick.</summary>
-internal sealed class Planner
+internal sealed partial class Planner
 {
     private const int JourneyPause = 20;
 
@@ -201,6 +201,12 @@ internal sealed class Planner
                 }
                 _world.Set(person, errand = _walks.Before(person, chosen) is { } before ? FirstEmptyHands(person, before) : chosen);
             }
+            if (errand!.Kind is ErrandKind.Craft or ErrandKind.Sell && !_world.Has<WorkDone>(new(errand.To)) && !_world.Has<Sent>(person) && _world.TryGet<Job>(person, out var job)
+                && job.Workplace == errand.To && BeforeTheWork(person, job, _world.Get<Hands>(person), Terrain.Cell.Of(_world.Get<Position>(person))) is { } early)
+            {
+                // Between two batches. The shelf is not empty yet, but it has room for a full load.
+                _world.Set(person, errand = _walks.Before(person, early) is { } meal ? FirstEmptyHands(person, meal) : early);
+            }
             if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)
             {
                 _world.Set(person, errand = next);
@@ -289,62 +295,6 @@ internal sealed class Planner
         return isInTheWay ? Bring(person, hands.Load, hands, here, job)
             : hands.Tool != Goods.Good.None && (need.Kind is ErrandKind.Sleep or ErrandKind.Haul or ErrandKind.Warm || _walks.LeavesTool(person, need)) ? Bring(person, hands.Tool, hands, here, job)
             : need;
-    }
-
-    private Errand? Choose(Entity person)
-    {
-        var at = _world.Get<Position>(person);
-        var here = Terrain.Cell.Of(at);
-        var hands = _world.Get<Hands>(person);
-        var hasJob = _world.TryGet<Job>(person, out var job);
-        if (hands.Load == Goods.Good.None && hands.ToolHome != 0 && hands.ToolHome != job?.Workplace && !HasSpade(hands))
-        {
-            // Each tool goes back to its own workplace before the next job.
-            return Bring(person, hands.Tool, hands, here, job);
-        }
-        var isAtSite = Crews.SiteOf(_world, person) is not null;
-        if (isAtSite && hands.Load == Goods.Good.None)
-        {
-            if (hands.Tool == Goods.Good.None && Keepers.HomeOf(_world, person) is { } home && Pantry.IsInNeed(_world, home) && ForTheHome(person) is { } first)
-            {
-                _world.Remove<Waits>(person);
-                return first;
-            }
-            return CrewPlan.Next(_world, _ways, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
-        }
-        var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
-        if (hands.Load != Goods.Good.None)
-        {
-            // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
-            var home = Goods.GoodKinds.Of(hands.Load).IsFresh && !IsForTheTable(person, hands.Load, job) ? null : Pantry.OwnHome(_world, person, hands.Load);
-            // The family would pay for it, so it goes to the store where they buy.
-            home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
-            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt ? own : Bring(person, hands.Load, hands, here, job, home);
-        }
-        if (own != null)
-        {
-            return own;
-        }
-        return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
-    }
-
-    // The tool goes home, and then the own home gets what it lacks.
-    private Errand? HomeWith(Entity person, Hands hands, Terrain.Cell here, Job? job) =>
-        hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person);
-
-    // A drink can end the walk with the berries for the own table. The keeper of a hungry home still brings them there.
-    private bool IsForTheTable(Entity person, Goods.Good load, Job? job) =>
-        Keepers.HomeOf(_world, person) is { } home && Pantry.Hurry(_world, home, load) >= Pantry.Hungry
-        && !(job is not null && _world.TryGet<Building>(new(job.Workplace), out var work) && work.Kind.Gathers == load);
-
-    private Errand? ForTheHome(Entity person)
-    {
-        if (_homes.Find(person) is not { } walk || _walks.IsForNothing(person, walk))
-        {
-            return null;
-        }
-        _ledger.Add(walk, Hands.Empty);
-        return walk;
     }
 
     // A drink or an order can end the walk with a full basket. It goes home, then to a place with room, or to the ground.

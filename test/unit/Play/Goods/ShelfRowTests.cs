@@ -92,6 +92,18 @@ public sealed class ShelfRowTests
     }
 
     [Fact]
+    public void Who_brings_goods_to_the_own_place_reads_that_the_own_work_needs_them()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Grain, 30));
+        var mill = _town.Building(BuildingType.Mill, 40, 40);
+        var person = _town.Person(24, 24);
+        _town.World.Set(person, new Errand(ErrandKind.Haul, mill.Id, store.Id, Good.Grain, 3));
+        Assert.Equal("The work there needs grain", PersonWhy.Of(_town.World, English, person.Id));
+        _town.World.Set(person, new Job(mill.Id, true));
+        Assert.Equal("Needs grain for the own work", PersonWhy.Of(_town.World, English, person.Id));
+    }
+
+    [Fact]
     public void The_panel_says_that_the_homes_still_get_their_wood()
     {
         var store = _town.Building(BuildingType.Store, 20, 20);

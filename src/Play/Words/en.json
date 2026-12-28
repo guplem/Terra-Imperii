@@ -727,6 +727,7 @@
   "why.harvest-home": "The farm keeps its harvest there",
   "why.stack": "The logs wait there for who needs them",
   "why.needs": "The work there needs {0}",
+  "why.needs.own": "Needs {0} for the own work",
   "why.Build": "You want it here. {0} % is ready",
   "why.fell": "The tree stands where you want to build",
   "why.stock": "The city wants {0} in reserve and has {1}",

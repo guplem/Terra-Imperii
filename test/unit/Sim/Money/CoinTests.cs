@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
@@ -38,6 +39,22 @@ public sealed class CoinTests
         Assert.Equal(0, CoinRules.All(town.World));
         Assert.False(CoinRules.Pays(town.World));
         Assert.Empty(town.World.All<Purse>());
+    }
+
+    [Fact]
+    public void The_seller_brings_the_food_for_empty_tables()
+    {
+        var town = new CoinTown();
+        town.Town.Until(() => CoinRules.Pays(town.World), 1_000);
+        var seller = Shops.SellerOf(town.World, town.Market)!.Value;
+        foreach (var (person, _) in town.World.All<Citizen>().Where(item => item.Entity != seller).ToArray())
+        {
+            // Nobody helps.
+            town.World.Set(person, new Controlled());
+            town.World.Remove<Errand>(person);
+        }
+        town.World.Set(town.Market, Stock.Empty);
+        town.Town.Until(() => town.World.TryGet<Errand>(seller, out var errand) && errand is { Kind: ErrandKind.Haul, Good: Good.Bread } && errand.To == town.Market.Id, 1_000);
     }
 
     [Fact]
