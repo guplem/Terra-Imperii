@@ -27,11 +27,8 @@ internal sealed partial class TaskBoard
     /// <summary>At a site, more than each way: first the trees, then the work with the goods that are there, and then the next load.</summary>
     private const int NextStep = 1_000_000;
 
-    /// <summary>The first work of a carrier is to fill the own store. Only a hungry or a cold home is louder.</summary>
-    private const int OwnFetch = 900;
-
-    /// <summary>A carrier also serves the mill and the homes. So the way from the store counts much less than for a miller.</summary>
-    private const int CarriersRange = 4;
+    /// <summary>Who works in a store helps the mill and the homes too. So the way from the store counts much less than for a miller.</summary>
+    private const int StoreRange = 4;
     private const int OldestPile = 400;
 
     /// <summary>After this time in the open, a pile soon calls louder than each other chore, so that nothing lies there for two days.</summary>
@@ -47,8 +44,8 @@ internal sealed partial class TaskBoard
     /// <summary>The player asked for these goods. It is louder than a workshop, and not as loud as a hungry or a cold home.</summary>
     private const int Asked = 500;
 
-    /// <summary>Goods from the ground go to a store with little of them, when it is not much farther than the nearest one.</summary>
-    private const int LowShelf = 300;
+    /// <summary>Goods go to the store that is farthest from its goal, when it is not much farther than the nearest one.</summary>
+    internal const int LowShelf = 300;
 
     /// <summary>The player asked for the good in this store, so it can be far.</summary>
     private const int OwnShelfFar = 2_000;
@@ -58,10 +55,10 @@ internal sealed partial class TaskBoard
     private readonly Ledger _ledger;
     private readonly Foraging _foraging;
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
+    private readonly List<Entity>?[] _loose = new List<Entity>?[GoodKinds.Count];
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
     private readonly int _city;
-    private readonly Dictionary<Good, int> _shares = [];
     private List<(Position Middle, int Room)>? _camps;
     private int _version = 1;
 
@@ -113,8 +110,14 @@ internal sealed partial class TaskBoard
         FromTheLand(needs);
         foreach (var (from, good) in extras)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { From = from, Keeps = Storage.IsStore(world, from) ? Storage.Limit(world, from, good) : 0 });
+            var isStore = Storage.IsStore(world, from);
+            _offers.Add(new(ErrandKind.Haul, good) { From = from, Keeps = isStore ? Storage.Limit(world, from, good) : 0 });
+            if (!isStore)
+            {
+                (_loose[(int)good] ??= []).Add(from);
+            }
         }
+        AddGoals();
     }
 
     /// <summary>
@@ -128,14 +131,14 @@ internal sealed partial class TaskBoard
         var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
         var site = Crews.IsSite(_world, new(own)) ? own : 0;
         var home = site == 0 && _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
-        var isCarrier = home != null && Storage.IsStore(_world, new(own));
+        var isInStore = home != null && Storage.IsStore(_world, new(own));
         while (true)
         {
             Offer? best = null;
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                if (offer.Site != site)
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
                 {
                     continue;
                 }
@@ -151,8 +154,8 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
-                    score += isCarrier && offer.To.Id == own ? -OwnFetch
-                        : offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isCarrier ? CarriersRange : 1);
+                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isInStore ? StoreRange : 1);
+                    score -= isInStore ? Turn(offer, own) : 0;
                 }
                 if (score < bestScore && _ways.CanReach(_world, here, offer.Start))
                 {
@@ -257,7 +260,7 @@ internal sealed partial class TaskBoard
         {
             return;
         }
-        if (offer.IsNeed ? FindSource(offer) : FindStore(offer))
+        if (offer.ForStore != 0 ? FindLoose(offer) : offer.IsNeed ? FindSource(offer) : FindStore(offer))
         {
             offer.IsOpen = true;
             return;

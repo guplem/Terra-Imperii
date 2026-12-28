@@ -260,9 +260,9 @@ public sealed class CrewTests
         Assert.Equal(0, PlaceOf(person));
     }
 
-    // A builder is a helper as a carrier is, so a store does not wait for the end of the site.
+    // A builder is a helper as who works in a store is, so a store does not wait for the end of the site.
     [Fact]
-    public void A_store_with_no_carrier_calls_a_builder_who_came_alone()
+    public void A_store_with_nobody_calls_a_builder_who_came_alone()
     {
         Entity[] stores = [_town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 60), (Good.Straw, 60)), _town.Building(BuildingType.Store, 10, 20)];
         Entity[] sites = [_town.Site(BuildingType.Hut, 30, 10), _town.Site(BuildingType.Hut, 40, 10), _town.Site(BuildingType.Hut, 30, 20)];
@@ -276,6 +276,8 @@ public sealed class CrewTests
         {
             World.Set(person, new Job(sites[i % 3].Id, false));
         }
+        World.Set(stores[0], new StoreCall(1, false, StoreState.Waits, 0));
+        World.Set(stores[1], new StoreCall(1, true, StoreState.Waits, 0));
         new HireSystem(new()).Tick(World);
         Assert.Single(HireSystem.Workers(World, stores[1]));
         Assert.Equal(11, sites.Sum(site => HireSystem.Workers(World, site).Count));

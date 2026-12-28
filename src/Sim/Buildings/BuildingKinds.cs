@@ -175,23 +175,24 @@ public static class BuildingKinds
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
             OutputLimit = 36,
         },
-        // Well
+        // Well: the winch lifts a large bucket, which fills two jars. A second job would only take a pair of hands away, because a
+        // city is seldom short of water.
         new(2, 2, Amounts.Of((Good.Stone, 6)), 40_000, 1_000)
         {
             Role = Role.Water,
             Stage = 2,
             Jobs = 1,
-            Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000)],
-            OutputLimit = 8,
+            Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 2, 8_000)],
+            OutputLimit = 12,
         },
         // Road: one cell
         new(1, 1, Amounts.Of((Good.Stone, 1)), 3_000, 2_000) { Role = Role.Road, Stage = 2, Open = true },
         // BrickHouse
         new(5, 4, Amounts.Of((Good.Wood, 8), (Good.Stone, 12)), 120_000, 2_000) { Role = Role.Home, Stage = 3, Home = new(6, 20) },
-        // Temple
-        new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500) { Role = Role.Temple, Stage = 4, Reach = 100 },
+        // Temple: a room for the god and its people. The price is large, so the joy is too.
+        new(5, 6, Amounts.Of((Good.Wood, 8), (Good.Stone, 30)), 240_000, 2_500) { Role = Role.Temple, Stage = 4, Reach = 100, Guests = new(16, 25) },
         // Market
-        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100, Counter = 80 },
+        new(5, 4, Amounts.Of((Good.Wood, 14), (Good.Stone, 6)), 80_000, 2_500) { Role = Role.Market, Stage = 3, Reach = 100, Counter = 80, Guests = new(12, 10) { Hosts = 4 } },
         // School: one lesson makes no good. It teaches the city.
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Stone, 6)), 100_000, 2_000)
         {
@@ -309,7 +310,7 @@ public static class BuildingKinds
             OutputLimit = 8,
         },
         // Shrine: a figure of oak below a roof of straw, and a stone for the gifts
-        new(4, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4), (Good.Stone, 4)), 60_000, 2_000) { Role = Role.Temple, Stage = 1, Reach = 60 },
+        new(4, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4), (Good.Stone, 4)), 60_000, 2_000) { Role = Role.Temple, Stage = 1, Reach = 60, Guests = new(9, 15) },
         // ClayPit: a shallow hole in the red ground, with a roof of straw for the wet clay
         new(5, 4, Amounts.Of((Good.Wood, 3), (Good.Straw, 2)), 20_000, 2_500)
         {

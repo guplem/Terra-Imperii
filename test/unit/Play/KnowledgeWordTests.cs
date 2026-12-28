@@ -1,6 +1,7 @@
 using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -53,6 +54,22 @@ public sealed class KnowledgeWordTests
         Assert.Equal("In ten minutes of work, a person sows 250 plots, not 200", Card(Piece.SeedRows).Gives);
         Assert.Equal("In ten minutes of work, a person sows 300 plots, not 250", Card(Piece.Plough).Gives);
         Assert.Equal("In ten minutes of work, a full school gives 25 lessons, not 20", Card(Piece.Writing).Gives);
+    }
+
+    // The bucket of the later well fills two jars, so the number is only true with the name of the well.
+    [Theory]
+    [InlineData(Civilization.Rome, Piece.WellPulley, new BuildingType[0], "at the dug well, a person draws 97 jars, not 75")]
+    [InlineData(Civilization.Rome, Piece.WellPulley, new[] { BuildingType.DugWell }, "at the dug well, a person draws 97 jars, not 75")]
+    [InlineData(Civilization.Rome, Piece.WellPulley, new[] { BuildingType.DugWell, BuildingType.Well }, "at the well, a person draws 195 jars, not 150")]
+    [InlineData(Civilization.Egypt, Piece.Shaduf, new BuildingType[0], "at the well, a person draws 195 jars, not 150")]
+    public void The_gain_of_water_counts_at_the_best_well_of_the_city(Civilization people, Piece piece, BuildingType[] wells, string text)
+    {
+        Culture.Settle(_town.World, people);
+        foreach (var (at, type) in wells.Index())
+        {
+            _town.Building(type, 30 + (at * 8), 30);
+        }
+        Assert.Equal($"In ten minutes of work {text}", KnowledgeWords.Gives(_town.World, English, PieceKinds.Of(piece)));
     }
 
     [Fact]

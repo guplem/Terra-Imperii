@@ -16,6 +16,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
 using SimLand = Terra.Sim.Terrain.Land;
 using SimWorld = Terra.Sim.Core.World;
@@ -36,7 +37,7 @@ namespace Terra.Game.Play;
 /// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
 /// rules open them, with the feast.
-/// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
+/// `--bring=Quarry` puts three people there, and `--bring=Temple` fills it with visitors. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
 {
@@ -216,7 +217,26 @@ internal static partial class Demo
     // Nobody works at a place when the city has enough of its good, and a robot has no time for a long walk.
     private static void Bring(SimWorld world, BuildingType type)
     {
-        var middle = world.All<Building>().First(item => item.Component.Type == type).Component.Middle;
+        var (place, building) = world.All<Building>().First(item => item.Component.Type == type);
+        if (PastimeKinds.In(building.Builders, building.Kind) is { } pastime && building.Kind.Guests is { } guests)
+        {
+            // One on each place, so a picture shows if all of them have room. A cloud machine draws slowly, so they stay for ten minutes.
+            foreach (var other in world.All<Visit>().Where(item => item.Component.At == place.Id).Select(item => item.Entity).ToArray())
+            {
+                world.Remove<Visit>(other);
+                world.Remove<Doing>(other);
+            }
+            const int stay = 20 * SecondsToStay * SimWorld.TicksPerSecond;
+            var number = 0;
+            foreach (var person in world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Take(guests.Places).Select(item => item.Entity).ToArray())
+            {
+                world.Set(person, building.Entrance.Center);
+                world.Set(person, new Visit(pastime.Deed, place.Id, number++, 1));
+                world.Set(person, new Doing(Act.Visit(pastime.Deed, place, stay), world.Now, world.Now + stay));
+            }
+            return;
+        }
+        var middle = building.Middle;
         foreach (var person in world.All<Citizen>().Where(item => Body.IsAdult(item.Component, world.Now)).Take(3).Select(item => item.Entity).ToArray())
         {
             world.Set(person, middle);

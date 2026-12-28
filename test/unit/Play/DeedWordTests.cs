@@ -51,9 +51,9 @@ public sealed class DeedWordTests
         Assert.Equal(("Cut this tree", "The logs stay there, because no store has room"), Read(People(1), tree));
         _town.Building(BuildingType.Store, 10, 10);
         var (one, three) = (People(1), People(3));
-        Assert.Equal(("Cut this tree", "Then brings 2 logs to the store. Carriers fetch the rest"), Read(one, tree));
+        Assert.Equal(("Cut this tree", "Then brings 2 logs to the store. Others fetch the rest"), Read(one, tree));
         _town.Tree(31, 30);
-        Assert.Equal(("Cut 2 trees", "Then 3 people bring 6 logs to the store. Carriers fetch the rest"), Read(three, tree));
+        Assert.Equal(("Cut 2 trees", "Then 3 people bring 6 logs to the store. Others fetch the rest"), Read(three, tree));
         _town.World.Set(new(one[0]), new Hands(Good.Stone, 2, Good.None));
         Assert.StartsWith("Puts 2 stones on the ground first. Then brings", Ask(one, tree).Result, StringComparison.Ordinal);
     }

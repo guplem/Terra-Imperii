@@ -11,6 +11,22 @@ namespace Terra.Sim.Buildings;
 /// <param name="Comfort">What it adds to the mood. A family moves to a better home when it is free.</param>
 public sealed record HomeKind(int Beds, int Comfort);
 
+/// <summary>
+/// What a building gives to the people who visit it. What they do there is a <see cref="Pastimes.Pastime"/>. A later building has
+/// more places or gives more joy than a simple one of the same role.
+/// </summary>
+/// <param name="places">The most visitors at one time. The model has the same number of places.</param>
+/// <param name="joy">What a visit adds to the mood, at most.</param>
+public sealed class GuestKind(int places, int joy)
+{
+    public int Places => places;
+
+    public int Joy => joy;
+
+    /// <summary>The first places are for people who show something to the others, such as the sellers behind the stalls.</summary>
+    public int Hosts { get; init; }
+}
+
 /// <summary>What the workers of a building make in it.</summary>
 /// <param name="Deed">The work that a person does with the body.</param>
 /// <param name="In">The goods for one batch. They go away when the batch is ready.</param>
@@ -62,6 +78,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     /// <summary>What it gives to its people, or null when nobody sleeps in it.</summary>
     public HomeKind? Home { get; init; }
+
+    /// <summary>What it gives to its visitors, or null when nobody visits it.</summary>
+    public GuestKind? Guests { get; init; }
 
     /// <summary>The homes within so many metres have it near, such as a temple. With 0, the distance does not count.</summary>
     public int Reach { get; init; }

@@ -274,7 +274,22 @@ internal static class SaveSteps
         // 40: a day takes 15 minutes. Before, it took 10.
         LongerDays.Stretch,
 
-        // 41: each notice has its own person or place. The rules write the ones that still count again after some seconds. The city also
+        // 41: a visit remembers what it gave, because a temple gives more than a shrine. Before, each place of a kind gave the same.
+        // The row of a pastime is no record any more, and no other record has a role. Only the saves of the tests have them.
+        saved =>
+        {
+            const string Joy = "Terra.Sim.Pastimes.Joy";
+            if (saved.Kinds.Any(kind => kind.Name == Joy))
+            {
+                saved.AddField(Joy, "Most", joy => joy["Cause"]?.ToString() switch { "Market" => 10L, "Feast" => 8L, _ => 15L });
+            }
+            foreach (var name in new[] { "Terra.Sim.Pastimes.Pastime", "Terra.Sim.Buildings.Role" }.Where(name => saved.Kinds.Any(kind => kind.Name == name)))
+            {
+                saved.Drop(name);
+            }
+        },
+
+        // 42: each notice has its own person or place. The rules write the ones that still count again after some seconds. The city also
         // counts its weddings now, and only the lives know if there was one before.
         saved =>
         {

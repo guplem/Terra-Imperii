@@ -12,7 +12,7 @@ namespace Terra.Sim.Work;
 /// <summary>
 /// Free adults take the open jobs near them, first where the city needs them most (<see cref="Openings"/>). When nobody
 /// is free, somebody leaves the least useful job for a more useful one. One adult in four helps: these people carry, or
-/// they build at a site (<see cref="Crews"/>). In a city, up to half of them are the carriers of the stores (<see cref="StoreWork"/>).
+/// they build at a site (<see cref="Crews"/>). In a city, up to half of them work in the stores (<see cref="StoreWork"/>).
 /// </summary>
 public sealed class HireSystem(Ways ways) : ISystem
 {
@@ -116,9 +116,10 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
+        StoreWork.Watch(world, ways, city);
         var first = Money.CoinRules.BudgetOf(world, city).First;
         var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
-        var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults, sites);
+        var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
         var builders = openings.Builders;
         foreach (var (person, place) in openings.TooMany())
         {

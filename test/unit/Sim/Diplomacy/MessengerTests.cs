@@ -167,10 +167,14 @@ public sealed class MessengerTests
     [Fact]
     public void After_a_refusal_comes_a_warning_and_then_the_doors_close_and_no_trade_is_left()
     {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var (town, city, _, _) = Neighbors.Two(Full, [(Good.Bread, 60), (Good.Wood, 30)]);
         town.Meet(city);
 
-        // They have no wood, and a question about it in autumn would come before the warning.
+        // The talks last for days. With no home, a cold night can leave nobody who is well enough to bring the warning.
+        town.Building(BuildingType.Hut, 14, 64, 2);
+        town.Building(BuildingType.Hut, 88, 64, 2).For(town, city);
+
+        // A question for wood in autumn would come before the warning.
         Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
         town.Building(BuildingType.Quarry, 78, 60);
         var agreement = town.World.Create();

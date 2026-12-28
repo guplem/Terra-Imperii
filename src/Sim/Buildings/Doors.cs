@@ -17,7 +17,7 @@ internal static class Doors
         [(BuildingType.Farm, Civilization.Rome)] = -190,
         [(BuildingType.Mill, Civilization.Rome)] = -1_580,
         [(BuildingType.Bakery, Civilization.Rome)] = -1_590,
-        [(BuildingType.Well, Civilization.Rome)] = -160,
+        [(BuildingType.Well, Civilization.Rome)] = 570,
         [(BuildingType.BrickHouse, Civilization.Rome)] = -2_080,
         [(BuildingType.Sheepfold, Civilization.Rome)] = 90,
         [(BuildingType.Weaver, Civilization.Rome)] = -2_250,

@@ -252,6 +252,6 @@ internal sealed partial class ShelfList : VBoxContainer
     private void Say(ShelfRow row)
     {
         _least?.SetText(Texts["shelf.least", row.Least]);
-        _most?.SetText(Texts["shelf.most", row.Most]);
+        _most?.SetText(Texts[IsStore ? "shelf.goal" : "shelf.most", row.Most]);
     }
 }

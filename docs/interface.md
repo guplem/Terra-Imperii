@@ -10,7 +10,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 1. **Head.** _Who is it._ It stands at the top left: the picture, the name, and the age as a number. A click on the picture goes there. A thing of another city has a thin band in the color of that city over its head, and its flag in the head.
 2. **Now line** (`StateLine`). _What happens, and is something wrong._ It stands below the name, on one line, with at most five words. Only a site has six, which are the words of the person. After it comes a link to the place that can help. Dark is normal. Amber with "!" waits. Red with a triangle is a danger. When there is nothing to say, there is no line.
-3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
+3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most. In a store, the upper mark is the goal.
 4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
 6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A pin means that a person always works here. An anchor means that the people always make this good. A lock means "not possible yet". No sign means that the city decides.
@@ -43,9 +43,10 @@ It is a table, so it has two rows of steps: the types at its side and the stages
 Before the click, the card says what a building is for, what it needs, how long it takes and what it gives. The person asked for a simple word before each part, because a sign alone was not clear. `BuildingCards` in `src/Play/Build` makes it from the rules, and `CardRows` draws it.
 
 - **The order is fixed:** name and key, the reason that blocks it (amber with "!"), what it is for, the rows, and what happens after the click.
-- **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Better. A row with nothing to say is not there.
+- **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Advantage. A row with nothing to say is not there.
 - **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two rows, see below.
-- **Better compares with the simpler building of the same role,** and only when the rules give more. A second price for the same thing is not better.
+- **Advantage (Ventaja) compares with the simpler building of the same role.** It has at most eight words and the name of that building, in each language: "twice as much water as the dug well". `Advantage` makes it. Who lives there or comes there can read two gains. For all others it says the one that matters most, because the card has a row for the jobs. A number that is a maximum says "up to". The word "Mejora" was not clear: it can mean that a building that stands gets better. `AdvantageTests` holds each sentence, and a test finds a later building with no gain.
+- **Where says how near the homes must be:** a temple counts for homes that are less than 100 m away, and a shrine for less than 60 m.
 - **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
 
 Take the same words and the same order in the panels.

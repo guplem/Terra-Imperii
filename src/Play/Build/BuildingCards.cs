@@ -11,6 +11,7 @@ using Terra.Sim.Costs;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Money;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -46,8 +47,8 @@ public static class BuildingCards
             Gives(world, texts, kind),
             Row(texts, CardPart.Work, Work(world, texts, kind)),
             Row(texts, CardPart.Use, Use(world, texts, kind)),
-            texts.Has($"card.where.{kind.Role}") ? Row(texts, CardPart.Where, new CardItem(texts[$"card.where.{kind.Role}"])) : null,
-            Better(world, texts, design, kind),
+            texts.Has($"card.where.{kind.Role}") ? Row(texts, CardPart.Where, new CardItem(texts[$"card.where.{kind.Role}", kind.Reach])) : null,
+            Advantage.Of(world, texts, design, kind) is { } more ? Row(texts, CardPart.Better, new CardItem(more)) : null,
         ];
         return new(
             BuildingWords.Name(texts, design),
@@ -70,12 +71,14 @@ public static class BuildingCards
     /// beds.
     /// </summary>
     public static CardItem? Use(World world, Texts texts, BuildingKind kind) =>
-        PlaceParts.UsePlaces(world, kind, Ownership.FirstCity) is var places and > 0 ? new(texts[kind.Role == Role.School ? "card.pupils" : "card.visitors", places]) { Sign = CardSign.People } : null;
+        Users(world, kind) is var places and > 0 ? new(texts[kind.Role == Role.School ? "card.pupils" : "card.visitors", places]) { Sign = CardSign.People } : null;
+
+    internal static int Users(World world, BuildingKind kind) => PlaceParts.UsePlaces(world, kind, Ownership.FirstCity);
 
     /// <summary>What the use gives: knowledge to the city, or joy to the visitor. Null for a building with no such places.</summary>
     public static CardItem? UseGives(World world, Texts texts, BuildingKind kind) =>
         kind.Role == Role.School ? new(texts["card.knowledge"]) { Sign = CardSign.Knowledge }
-        : Pastime(world, kind) is { Joy: > 0 and var joy } ? new(texts["card.joy", joy]) { Sign = CardSign.Mood }
+        : PastimeKinds.In(Culture.Of(world), kind) is not null && kind.Guests!.Joy is > 0 and var joy ? new(texts["card.joy", joy]) { Sign = CardSign.Mood }
         : null;
 
     private static (string Block, string Note) Reasons(World world, Texts texts, Design design, Replacing? change, Amounts missing, CostEstimate cost)
@@ -184,48 +187,7 @@ public static class BuildingCards
         return Row(texts, CardPart.Gives, gives);
     }
 
-    /// <summary>
-    /// What it gives more than the simpler building of the same role in this city. Where both give the same, there is no row: a
-    /// player must never pay for a promise.
-    /// </summary>
-    private static CardRow? Better(World world, Texts texts, Design design, BuildingKind kind)
-    {
-        var people = Culture.PeopleOf(world);
-        if (people.All(kind.Role).Where(type => type != design.Type && people.Of(type).Stage < kind.Stage).Select(type => (BuildingType?)type).LastOrDefault() is not { } simple)
-        {
-            return null;
-        }
-        var before = people.Of(simple);
-        var (beds, mood) = ((kind.Home?.Beds ?? 0) - (before.Home?.Beds ?? 0), (kind.Home?.Comfort ?? 0) - (before.Home?.Comfort ?? 0));
-        var isLarger = kind.Role == Role.Farm && kind.MostPlots > before.MostPlots;
-        var jobs = Shops.Jobs(world, kind, Ownership.FirstCity) - Shops.Jobs(world, before, Ownership.FirstCity);
-        var room = Room(world, kind.ShelfLimit) - Room(world, before.ShelfLimit);
-        var isThrifty = WorkFire.IsNeeded(kind) && kind.LogTicks > before.LogTicks && before.LogTicks > 0;
-        string?[] more =
-        [
-            beds > 0 ? texts["better.beds", beds] : null,
-            mood > 0 ? texts["better.mood"] : null,
-            isLarger ? texts["better.field", Times(texts, kind.MostPlots, before.MostPlots)] : null,
-            room > 0 ? texts["better.room", room] : null,
-            jobs > 0 ? texts["better.jobs", jobs] : null,
-            before.Reach > 0 && kind.Reach > before.Reach ? texts["better.reach", kind.Reach - before.Reach] : null,
-            isThrifty ? texts["better.fire", 100 - (before.LogTicks * 100 / kind.LogTicks)] : null,
-        ];
-        string[] all = [.. more.OfType<string>()];
-        return Row(
-            texts,
-            CardPart.Better,
-            all.Length == 0 ? null : new($"{texts.List(all)} {texts[$"than.{simple}"]}"),
-            kind.Deck is { TakesWheels: true } && before.Deck is { TakesWheels: false } ? new(texts["better.wheels"]) : null);
-    }
-
-    // Such as "3" or "2.5".
-    private static string Times(Texts texts, int more, int less) =>
-        ((more * 10) + (less / 2)) / less is var tenths && tenths % 10 == 0 ? $"{tenths / 10}" : $"{tenths / 10}{texts["decimal"]}{tenths % 10}";
-
-    private static int Room(World world, int shelf) => shelf * Gains.Percent(world, Ownership.FirstCity, Gain.Shelves) / 100;
-
-    private static Sim.Pastimes.Pastime? Pastime(World world, BuildingKind kind) => Culture.PeopleOf(world).Pastimes.FirstOrDefault(pastime => pastime.At == kind.Role);
+    internal static int Room(World world, int shelf) => shelf * Gains.Percent(world, Ownership.FirstCity, Gain.Shelves) / 100;
 
     private static CardRow? Row(Texts texts, CardPart part, params IEnumerable<CardItem?> items) =>
         items.OfType<CardItem>().ToArray() is { Length: > 0 } all ? new(part, texts[$"card.{part}"], all) : null;

@@ -202,13 +202,13 @@ public sealed partial class SmartClick(World world)
     // As many as the place holds go in. It is null for a building where nobody has anything to do.
     private Response? Amuse(int[] people, Entity building)
     {
-        if (Visits.Open(world, new(people[0]), building) is not { Places: > 0 } pastime)
+        if (Visits.Open(world, new(people[0]), building) is not { } pastime)
         {
             return null;
         }
         var walkers = people.Where(id => Body.Age(world.Get<Citizen>(new(id)), world.Now) >= NeedSystem.InfantAge).ToArray();
         var warm = walkers.Where(id => !Visits.IsTooCold(world, _ways, new(id), building)).ToArray();
-        var visitors = warm.Take(Visits.Free(world, building, pastime)).ToArray();
+        var visitors = warm.Take(Visits.Free(world, building)).ToArray();
         return walkers.Length == 0
             ? Response.No("order.out-young")
             : warm.Length == 0

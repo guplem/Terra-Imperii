@@ -75,13 +75,13 @@ A coin must come from somewhere and go somewhere. `CoinTests` counts all of them
 
 `Sim/Buildings/Shelves.cs` has one rule for all places. `ShelfRules.Of` gives the least and the most of a good in a store, a workshop, a site or a home. `Storage.Limit` is the most, and `Storage.Wants` compares with the least. The component `Shelves` exists only when a player fixed a number. Without it, a store has its part of the goal of the city (`Supply.Part`), and a workshop asks until it is full.
 
-`Supply.Goal` is the sum of the stores. `TaskBoard` makes three kinds of offers from the numbers. A place below its least calls for a good. Goods that lie outside go to a store, and one with too little seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
+`Supply.Goal` is the sum of the least numbers of the stores. `TaskBoard` makes four kinds of offers from the numbers. A place below its least calls for a good. A store wants each good up to its most, which is its goal: only its own people see this offer (`TaskBoardGoals`). Goods that lie outside go to a store, and one that is far from its goal seems nearer. A store over its most gives the rest away. Goods go from store to store only for a number of the player, and never below the number of the other store. So two stores cannot push the same goods back and forth.
 
 A new wish for goods is one of these two numbers, and never a second system. `Play/Goods/ShelfRows` makes the numbers of a panel, and `Game/Interface/ShelfList` draws them: bars in a store and for an open good, and counts in a workshop.
 
 ## What the player asks a place for
 
-`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls carriers. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that carriers bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
+`Sim/Asks` holds the list of a place: `AskList`, with at most six lines. A line makes a number once, keeps a number, never stops, or calls people who bring a good. `BuildingKind.Recipes` says what people can make. A building with one recipe has no line to make goods, because its shelf already says when it stops. With several, `Making` holds the good of now and the materials that people bring. Ask `AskRules.Now` for the recipe of a place, and never the row. With no line, `AskRules` takes what the city lacks most.
 
 - **Keep** has no number of its own: it is the most of the shelf.
 - **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.
@@ -89,11 +89,11 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 `Play/Asks/AskRows` makes the lines of the panel, and `Game/Interface/AskTable` draws them. A new workshop with several goods is only a row with several recipes.
 
-## Pick-up points and carriers
+## Pick-up points and the people of a store
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
 
-`StoreWork` says how many carriers each store gets, and how many people stay free. A carrier is a person with a `Job` in a store. The same `TaskBoard` serves carriers and free helpers: a carrier only prefers the walks from and to the own store, and none of them works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: carrier of the store, helper (a free person), keeper of the home (#336).
+`StoreLook` looks at what waits for each store every ten seconds. `StoreWork` keeps the answer in the component `StoreCall`: how many people the store calls, if goods wait for too long, and what the panel says. `Openings` reads it. The size of the city counts only for `LeastFree`: how many people stay free. The same `TaskBoard` serves the people of the stores and the free helpers. Who works in a store brings goods to the own store first, then does the other walks, and never works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: works in the store, helper (a free person), keeper of the home (#336). A new kind of store gets its goals and its people with no new code.
 
 ## The keeper of a home
 
@@ -406,7 +406,7 @@ To see all places, search for `BuildingType.Bakery`, and for a new role also for
 
 People visit it when nothing needs them, and the visit makes them happier.
 
-1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says how many visitors fit in, how much joy they get and how often they choose it. The card and the row "Use" of the panel come from it.
+1. `Sim/Pastimes/Pastime.cs`: one row in `Shared` for all peoples. For one people, such as the baths of Rome, set `Pastimes` in its file of `Sim/Civilizations/Peoples`. The row says what they do and how often they choose it. `Guests` in the row of the building says how many fit in and how much joy they get, so a temple can give more than a shrine. The card and the row "Use" of the panel come from it.
 2. The reason of the mood: `Sim/Moods/Mood.cs`, one for near and one for far. Add them at the end.
 3. A new movement needs a `Deed` in `Sim/Actions/Act.cs`, a clip in `art/people/moves/` and a line in `Game/Play/Motions.cs` \*.
 4. The model needs the marker `Work1`, `Work2` and so on, one for each visitor. `IndoorsTests` proves that a body can walk to each one and that nobody stands in another one. A place where people also work needs own places for the workers.

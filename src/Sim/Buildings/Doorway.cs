@@ -19,6 +19,9 @@ internal static class Doorway
     private const int Straight = 120;
     private const int Porch = 3_500;
 
+    // From the front of a well to the person who draws the water.
+    private const int BeforeRing = 400;
+
     /// <summary>The place just before the door.</summary>
     public static Position Step(Building building) => building.Walls.Out(building.DoorAside, building.Walls.HalfDeep + Before);
 
@@ -40,11 +43,11 @@ internal static class Doorway
     }
 
     // The ground of a small house has a yard in front of the true wall. So everybody keeps to the line of the door until the
-    // middle of the house, and turns only there.
-    private static Position Hall(Building building) => building.Walls.Out(building.DoorAside, 0);
+    // middle of the house, and turns only there. In the middle of a well is a ring of stones, so there they stay before it.
+    internal static Position Hall(Building building) => building.Walls.Out(building.DoorAside, building.Role == Role.Water ? building.Walls.HalfDeep - BeforeRing : 0);
 
     /// <summary>The next place inside of a person who goes to an own place, or null when the way to it is free.</summary>
-    public static Position? Within(Building building, Position at) => building.Slant != null && building.Walls.Into(at) is var (aside, ahead)
+    public static Position? Within(Building building, Position at) => building.Slant != null && building.Role != Role.Water && building.Walls.Into(at) is var (aside, ahead)
         && ahead > Straight && Math.Abs(aside - building.DoorAside) <= Straight ? Hall(building) : null;
 
     /// <summary>The next place of a person who goes in and is still outside.</summary>

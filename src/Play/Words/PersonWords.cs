@@ -237,7 +237,7 @@ public static class PersonWords
         {
             return "goes.Celebrate.wood";
         }
-        var isHost = visit.At != 0 && Visits.Open(world, person, new(visit.At)) is { } pastime && visit.Number < pastime.Hosts;
+        var isHost = visit.At != 0 && visit.Number < Visits.GuestsOf(world, new(visit.At))?.Hosts;
         return isOnTheWay ? $"goes.{visit.Deed}" : isHost ? $"does.{visit.Deed}.host" : $"does.{visit.Deed}";
     }
 

@@ -1,5 +1,5 @@
-# The logs of a camp: a cutter brings them to the stack with the axe in the belt, and a carrier of the store fetches them.
-# The panel of the store says what each carrier brings. A right click makes one more.
+# The logs of a camp: a cutter brings them to the stack with the axe in the belt, and somebody of the store fetches them.
+# The panel of the store says what each of its people brings. A right click sends one more.
 # options: --scene=village --citizens=26 --play-for=60 --size=1280x720 --quality=low
 wait 1
 view Store 45 20 50
