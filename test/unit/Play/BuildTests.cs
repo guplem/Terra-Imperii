@@ -18,19 +18,6 @@ public sealed class BuildTests
 {
     private readonly SmallTown _town = new(ground: (c, _) => c >= 55 ? Ground.Sea : Ground.Grass);
 
-    [Fact]
-    public void Each_building_is_in_the_menu_with_its_own_key_of_the_grid()
-    {
-        Assert.Equal(Enum.GetValues<BuildingType>().Except(BuildMenu.NotYet).Order(), BuildMenu.Pages.SelectMany(page => page.Entries).Where(entry => entry.Design.People is null).Select(entry => entry.Design.Type).Order());
-        Assert.All(BuildMenu.Pages, page =>
-        {
-            Assert.Equal(page.Entries.Count, page.Entries.Select(entry => entry.Key).Distinct().Count());
-            Assert.All(page.Entries, entry => Assert.Contains(entry.Key, BuildMenu.Keys));
-        });
-        Assert.Equal((BuildingType.Hut, BuildingType.BrickHouse), (BuildMenu.Pages[0].Of('Q')?.Type, BuildMenu.Pages[1].Of('Q')?.Type));
-        Assert.Null(BuildMenu.Pages[0].Of('G'));
-    }
-
     [Theory]
     [InlineData(0, 29, 28)]
     [InlineData(1, 29, 28)]

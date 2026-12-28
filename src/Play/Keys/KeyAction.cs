@@ -32,20 +32,23 @@ public enum KeyTime
     /// <summary>The pointer holds a building.</summary>
     Placing = 16,
 
-    /// <summary>The first page of the menu of buildings is open. Each next page is the next bit.</summary>
-    FirstPage = 32,
-    SecondPage = 64,
-    ThirdPage = 128,
-    FourthPage = 256,
+    // One moment for each tab of the menu of buildings, in the order of `MenuType`.
+    Essentials = 32,
+    Food = 64,
+    Materials = 128,
+    Workshops = 256,
+    Ways = 512,
+    Community = 1024,
+    Military = 2048,
 
     /// <summary>The player is one of the people.</summary>
-    Body = 512,
+    Body = 4096,
 
     City = People | Site | Demolition | House,
-    Pages = FirstPage | SecondPage | ThirdPage | FourthPage,
+    Menu = Essentials | Food | Materials | Workshops | Ways | Community | Military,
 
     /// <summary>All moments with the camera of the city.</summary>
-    Above = City | Placing | Pages,
+    Above = City | Placing | Menu,
     Always = Above | Body,
 }
 

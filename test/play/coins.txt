@@ -19,6 +19,10 @@ until ready:School 200
 until knows:Weights 280
 speed 1
 key B
+key T
+key Tab
+key Tab
+key Tab
 key Tab
 key Tab
 key E
@@ -34,6 +38,9 @@ until ready:Market 280
 until pays:1 200
 until part:Chest 3
 until earned:1 120
+
+# The market can be ready at night. All sleep then, so the coins show only after the morning.
+until day 60
 look Market
 speed 1
 until coin:pay 120

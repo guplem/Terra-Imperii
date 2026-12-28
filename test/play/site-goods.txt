@@ -4,9 +4,14 @@ wait 1
 key Space
 look place:Temple:0,16
 key B
+key T
+key T
 key Tab
 key Tab
-key F
+key Tab
+key Tab
+key Tab
+key Q
 click place:Temple:0,16
 key Space
 until site:Temple 20

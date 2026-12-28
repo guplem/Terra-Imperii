@@ -8,7 +8,7 @@ expect wish:1
 click part:WishShow
 wait 1.5
 expect mode:Placing
-expect page:1
+expect stage:1
 key Esc
 click part:WishOthers
 expect wish:0

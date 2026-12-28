@@ -7,7 +7,8 @@ wheel -3
 wait 1.5
 click button:B
 expect mode:Menu
-click button:A
+click part:TypeMaterials
+click button:Q
 expect mode:Placing
 click place:ChoppingPlace:-14,10
 until site:ChoppingPlace 3
@@ -44,15 +45,18 @@ expect mode:Normal
 key Esc
 expect selected:0
 click button:B
-click button:D
+click part:TypeFood
+click button:Q
 drag place:FieldChest:16,12 ground:46,32
 until site:FieldChest 3
 click button:B
-click part:Page1
-click button:R
+click part:Stage1
+click part:TypeWays
+click button:Q
 drag ground:-4,4 ground:12,4
 until site:Road:6 3
 click button:B
+click part:Stage0
 click button:Q
 click place:Hut:2,14
 until site:Hut 3

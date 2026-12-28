@@ -202,7 +202,7 @@ public static class Goals
             var camps = world.Ours<Building>().Where(item => item.Component.Role == Role.Wood).ToArray();
             var hasTrees = RuleNotices.Find(world, NoticeKind.NoTrees) is not { Severity: Severity.Warning };
             var key = hasTrees && camps.Any(item => !world.Has<Site>(item.Entity)) ? "goal.Winter" : camps.Any(item => world.Has<Site>(item.Entity)) ? "goal.Winter.site" : "goal.Winter.camp";
-            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world), texts.PathTo(Culture.PeopleOf(world).First(Role.Wood))];
+            return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world), texts.PathTo(world, Culture.PeopleOf(world).First(Role.Wood))];
         }
         var sites = Sites(world, goal);
         if (sites.Length == 0)
@@ -212,9 +212,9 @@ public static class Goals
             BuildingType First(Role role) => goal.Types.FirstOrDefault(type => BuildingKinds.RoleOf(type) == role, people.First(role));
             BuildingType[] open = [.. goal.Names.Select(First).Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
             return goal.Makes != Good.None ? FirstOf(world, texts, goal)
-                : goal.IsGeneral ? General(texts, [.. goal.Roles.Select(First)])
-                : open.Length > 0 && open.Length < goal.Names.Count ? General(texts, open)
-                : texts[$"goal.{goal.Name}", [goal.Count, Ready(world, goal), .. goal.Roles.Select(role => texts.PathTo(First(role)))]];
+                : goal.IsGeneral ? General(world, texts, [.. goal.Roles.Select(First)])
+                : open.Length > 0 && open.Length < goal.Names.Count ? General(world, texts, open)
+                : texts[$"goal.{goal.Name}", [goal.Count, Ready(world, goal), .. goal.Roles.Select(role => texts.PathTo(world, First(role)))]];
         }
         var (site, building) = sites[0];
         var needs = sites.Any(item => Construction.CanBuild(world, item.Entity)) ? "" : BuildingWords.StillNeeds(world, texts, site);
@@ -252,9 +252,9 @@ public static class Goals
         : texts[$"building.{goal.Types[0]}"];
 
     // Any of these buildings, with the page of the menu and the key of the first one.
-    private static string General(Texts texts, BuildingType[] types)
+    private static string General(World world, Texts texts, BuildingType[] types)
     {
-        return texts["goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.PathTo(types[0])];
+        return texts["goal.general", string.Join(", ", types.Select(type => texts[$"building.{type}"])), texts.PathTo(world, types[0])];
     }
 
     /// <summary>How much of the goal is done, from 0 to 1.</summary>

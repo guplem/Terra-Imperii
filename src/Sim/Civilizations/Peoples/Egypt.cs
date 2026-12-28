@@ -40,5 +40,35 @@ internal static class Egypt
         // The Egyptian names, such as Waset for Thebes.
         ["Waset", "Iunu", "Khemenu", "Nekheb", "Iunet", "Nekhen", "Tjenu"],
         EgyptianBook.Rows,
-        CarrierType.Donkey);
+        CarrierType.Donkey)
+    {
+        // Mud brick is the first material here, so the village already has what Rome builds later. The city grows with its gods.
+        Stages =
+        [
+            new(
+                "Village",
+                BuildingType.Hut,
+                BuildingType.Store,
+                BuildingType.Well,
+                BuildingType.Farm,
+                BuildingType.Mill,
+                BuildingType.Bakery,
+                BuildingType.WoodCamp,
+                BuildingType.Quarry,
+                BuildingType.ToolBench,
+                BuildingType.Canal,
+                BuildingType.Footbridge),
+            new(
+                "Town",
+                BuildingType.BrickHouse,
+                BuildingType.Sheepfold,
+                BuildingType.Weaver,
+                BuildingType.Road,
+                BuildingType.Stable,
+                BuildingType.School,
+                BuildingType.Market,
+                BuildingType.TrainingGround),
+            new("City", BuildingType.Temple),
+        ],
+    };
 }

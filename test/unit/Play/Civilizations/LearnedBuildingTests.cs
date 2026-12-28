@@ -26,6 +26,7 @@ public sealed class LearnedBuildingTests
 {
     private static readonly Texts English = Texts.Load("en");
     private static readonly Design Villa = new(BuildingType.BrickHouse, Civilization.Egypt);
+    private static readonly Design[] Learnable = [.. BuildMenu.Cells.SelectMany(cell => cell.Designs).Where(design => design.People is not null)];
     private readonly SmallTown _town = new();
 
     public LearnedBuildingTests() => _town.Run(1);
@@ -36,26 +37,6 @@ public sealed class LearnedBuildingTests
         all.With(new(piece, Learning.Full, Way.Trade, 0, null, Holders.None))));
 
     private PieceCard Card(Piece piece) => KnowledgeWords.Page(World, English).Single(card => card.Piece == piece);
-
-    [Fact]
-    public void The_menu_gets_one_more_page_after_the_first_building_of_others()
-    {
-        Assert.Empty(BuildMenu.PageOf(World, 3).Entries);
-        Assert.Equal("menu.page.help", BuildMenu.PagesHelp(World));
-        Assert.Equal(0, BuildMenu.Next(World, 3));
-        Teach(Piece.WalledGarden, Piece.Bricks);
-
-        Assert.True(English.Has(BuildMenu.PagesHelp(World)) && BuildMenu.PagesHelp(World) != "menu.page.help");
-
-        // The bricks are Roman, so they stay on the page of the city.
-        Assert.Equal([Villa], BuildMenu.PageOf(World, 3).Entries.Select(entry => entry.Design));
-        Assert.Equal(3, BuildMenu.Next(World, 3));
-        Assert.Equal(KeyTime.FourthPage, KeyActions.Of(Villa)!.At);
-
-        // One page has 11 places. With more buildings, the menu needs another page.
-        Assert.Equal(PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null), BuildMenu.Pages[3].Entries.Select(entry => entry.Design));
-        Assert.DoesNotContain(BuildMenu.Pages[3].Entries, entry => entry.Key == BuildMenu.Keys[^1]);
-    }
 
     [Fact]
     public void An_open_menu_sees_that_the_city_learned_or_forgot_a_building_of_others()
@@ -83,12 +64,17 @@ public sealed class LearnedBuildingTests
     }
 
     [Fact]
-    public void The_page_of_the_keys_leaves_out_what_the_own_people_never_learns_from_others()
+    public void The_page_of_the_keys_names_only_what_the_own_people_can_build()
     {
         KeyAction villa = KeyActions.Of(Villa)!, house = KeyActions.Of(new Design(BuildingType.BrickHouse, Civilization.Rome))!;
+        // The two houses share a cell, and each city sees only the one of the others.
+        Assert.Same(villa, house);
         Assert.True(KeyActions.IsFor(villa, Civilization.Rome) && KeyActions.IsFor(house, Civilization.Egypt));
-        Assert.False(KeyActions.IsFor(villa, Civilization.Egypt) || KeyActions.IsFor(house, Civilization.Rome));
-        Assert.All(KeyActions.All.Where(action => action.At != KeyTime.FourthPage), action => Assert.True(KeyActions.IsFor(action, Civilization.Rome)));
+        Assert.Equal(("Egyptian villa", "Roman brick house"), (KeyActions.WordsOf(English, villa), KeyActions.WordsOf(English.In(Civilization.Egypt), villa)));
+        KeyAction bridge = KeyActions.Of(new Design(BuildingType.StoneBridge, Civilization.Rome))!;
+        Assert.Equal((false, true), (KeyActions.IsFor(bridge, Civilization.Rome), KeyActions.IsFor(bridge, Civilization.Egypt)));
+        Assert.False(KeyActions.IsFor(KeyActions.Of(BuildingType.Potter)!, Civilization.Egypt));
+        Assert.Equal("Hut, brick house", KeyActions.WordsOf(English, KeyActions.Of(BuildingType.Hut)!));
     }
 
     [Fact]
@@ -121,9 +107,9 @@ public sealed class LearnedBuildingTests
         Assert.Equal("House", BuildingWords.Name(World, English, Culture.Plan(World, new(BuildingType.Hut, Civilization.Egypt), 30, 30, 0)));
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            Assert.All(BuildMenu.Pages[3].Entries, entry => Assert.True(texts.Has(BuildingWords.KeyOf(entry.Design)), BuildingWords.KeyOf(entry.Design)));
-            Assert.All(BuildMenu.Pages[3].Entries, entry => Assert.Equal(
-                texts[BuildingWords.KeyOf(entry.Design)], texts[$"{BuildingWords.KeyOf(entry.Design)}.inside"], ignoreCase: true));
+            Assert.All(Learnable, design => Assert.True(texts.Has(BuildingWords.KeyOf(design)), BuildingWords.KeyOf(design)));
+            Assert.All(Learnable, design => Assert.Equal(
+                texts[BuildingWords.KeyOf(design)], texts[$"{BuildingWords.KeyOf(design)}.inside"], ignoreCase: true));
         }
     }
 

@@ -154,7 +154,7 @@ public sealed class GoalTests
     {
         var people = Culture.PeopleOf(World);
         var first = Goals.Steps(World).TakeWhile(goal => goal.Name != "ClayPit").Select(goal => goal.Types[0]).ToArray();
-        Assert.All(first, type => Assert.Equal((1, 0), (people.Of(type).Stage, BuildMenu.PageWith(type))));
+        Assert.All(first, type => Assert.Equal((1, 0), (people.Of(type).Stage, StageRules.Of(World, type))));
         Assert.InRange(first.Append(people.First(Role.Farm)).Append(people.First(Role.Wood)).Sum(type => people.Of(type).Jobs), 1, 7);
     }
 

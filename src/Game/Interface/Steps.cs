@@ -8,11 +8,17 @@ namespace Terra.Game.Interface;
 /// <param name="Name">The name for a robot game.</param>
 /// <param name="Tip">What the choice does.</param>
 /// <param name="Picture">A small picture before the word, such as a flag.</param>
-internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? Tip = null, Control? Picture = null);
+internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? Tip = null, Control? Picture = null)
+{
+    /// <summary>It is not possible yet: it has a lock and takes no click. Its <see cref="Tip"/> must say what is missing.</summary>
+    public bool IsLocked { get; init; }
+}
 
 /// <summary>One of a few, on one strip. The chosen one is gold. A choice with more than five steps is a list instead.</summary>
 internal sealed partial class Steps : PanelContainer
 {
+    private const float LockSide = 13;
+    private readonly int _letters = Style.Small;
     private readonly HBoxContainer _row = Style.Row(0);
 
     public Steps()
@@ -23,8 +29,13 @@ internal sealed partial class Steps : PanelContainer
         AddChild(_row);
     }
 
-    public Steps(IReadOnlyList<Step> steps, int chosen)
-        : this() => Set(steps, chosen);
+    /// <param name="letters">The size of the words. A strip that leads a whole panel has larger ones.</param>
+    public Steps(IReadOnlyList<Step> steps, int chosen, int letters = Style.Small)
+        : this()
+    {
+        _letters = letters;
+        Set(steps, chosen);
+    }
 
     /// <summary>Call it only after a change, because it makes the buttons again.</summary>
     /// <param name="steps">All choices, from the least to the most.</param>
@@ -35,7 +46,9 @@ internal sealed partial class Steps : PanelContainer
         for (var i = 0; i < steps.Count; i++)
         {
             var step = steps[i];
-            var tab = new PageTab(step.Text, i == chosen, step.Press, picture: step.Picture) { Name = step.Name };
+            var tab = step.IsLocked
+                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk), isLocked: true) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f) }
+                : new PageTab(step.Text, i == chosen, step.Press, _letters, step.Picture) { Name = step.Name };
             _row.AddChild(step.Tip is { } tip ? TipLayer.For(tab, tip) : tab);
         }
     }

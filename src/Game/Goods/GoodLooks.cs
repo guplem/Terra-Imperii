@@ -89,7 +89,7 @@ internal static class GoodLooks
         // In the world both are a sack. On a small button, the two sacks would look the same.
         [Good.Grain] = Sack(Linen, new("e8b64c"), GoodMeshes.Ears),
         [Good.Flour] = Sack(White, new("fffdf4"), GoodSigns.FlourSack, 0.2f),
-        [Good.Bread] = Basket(GoodMeshes.RomanBread),
+        [Good.Bread] = Basket(GoodMeshes.RomanBread, GoodSigns.Loaf, 0.25f),
         [Good.Water] = new(GoodMeshes.Jar, new(0.47f, 0.62f, 0.44f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = GoodMeshes.Drop, Tilt = 0.2f },
 
         [Good.Pot] = new(PotMeshes.Pot, new(0.42f, 0.44f, 0.42f), new(3, 3, 1), Load.Amphora, Sound.JarDown) { Photo = PotMeshes.Sign, Tilt = 0.25f },
@@ -145,6 +145,6 @@ internal static class GoodLooks
         new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), load, down) { Units = units, Photo = photo, Tilt = 0.3f };
 
     /// <summary>A basket with six units of a food.</summary>
-    private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt>? photo = null) =>
-        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), Load.BreadBasket, Sound.BasketDown) { Units = 6, Photo = photo };
+    private static GoodLook Basket(Action<Sculpt> content, Action<Sculpt> photo, float tilt = 0.55f) =>
+        new(sculpt => GoodMeshes.Basket(sculpt, content), new(0.68f, 0.43f, 0.68f), new(3, 2, 2), Load.BreadBasket, Sound.BasketDown) { Units = 6, Photo = photo, Tilt = tilt };
 }

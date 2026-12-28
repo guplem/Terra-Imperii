@@ -3,21 +3,32 @@ using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Tests;
 using Xunit;
 
 namespace Terra.Play.Tests.Keys;
 
 public sealed class KeyTextTests
 {
+    private static World Land(Civilization people = Civilization.Rome)
+    {
+        var town = new SmallTown();
+        town.Deposit(1, 100, Good.Clay);
+        Culture.Settle(town.World, people);
+        return town.World;
+    }
+
     [Fact]
     public void A_text_shows_the_key_that_the_player_chose()
     {
         var texts = Texts.Load("en");
-        Assert.Contains("(B, Tab, then E)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
+        Assert.Contains("(B, Town, then E)", texts["goal.Well", 1, 0, texts.PathTo(Land(), BuildingType.Well)], StringComparison.Ordinal);
         Assert.Contains("Press Space", texts["saves.paused"], StringComparison.Ordinal);
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J").With(KeyActions.Of(BuildingType.Well)!, "Kp7").With(KeyActions.Pause, "Semicolon");
         texts.Printed = key => key == "Semicolon" ? "ñ" : key;
-        Assert.Contains("(J, Tab, then Pad 7)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
+        Assert.Contains("(J, Town, then Pad 7)", texts["goal.Well", 1, 0, texts.PathTo(Land(), BuildingType.Well)], StringComparison.Ordinal);
         Assert.Contains("Press ñ", texts["saves.paused"], StringComparison.Ordinal);
     }
 
@@ -28,9 +39,9 @@ public sealed class KeyTextTests
         texts.Printed = key => key == "K" ? "k!" : key;
         var egypt = texts.In(Civilization.Egypt);
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "J");
-        Assert.Contains("(J, Tab, then E)", egypt["goal.Well", 1, 0, egypt.PathTo(BuildingType.Well)], StringComparison.Ordinal);
+        Assert.Contains("(J, Village, then E)", egypt["goal.Well", 1, 0, egypt.PathTo(Land(Civilization.Egypt), BuildingType.Well)], StringComparison.Ordinal);
         egypt.Chosen = KeyChoice.Default.With(KeyActions.Build, "K");
-        Assert.Contains("(k!, Tab, then E)", texts["goal.Well", 1, 0, texts.PathTo(BuildingType.Well)], StringComparison.Ordinal);
+        Assert.Contains("(k!, Town, then E)", texts["goal.Well", 1, 0, texts.PathTo(Land(), BuildingType.Well)], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -39,7 +50,7 @@ public sealed class KeyTextTests
         var texts = Texts.Load("es");
         texts.Chosen = KeyChoice.Default.With(KeyActions.Build, "Apostrophe");
         texts.Printed = key => key == "Apostrophe" ? "{" : key;
-        Assert.Contains("ten 5 casas ({ y luego Q). Ahora hay 2.", texts["goal.Homes", 5, 2, texts.PathTo(BuildingType.Hut)], StringComparison.Ordinal);
+        Assert.Contains("ten 5 casas ({, Aldea y luego Q). Ahora hay 2.", texts["goal.Homes", 5, 2, texts.PathTo(Land(), BuildingType.Hut)], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +77,7 @@ public sealed class KeyTextTests
     {
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            texts.Chosen = KeyChoice.Default.With(KeyActions.Pause, "Kp0").With(KeyActions.NextType, "Kp1").With(KeyActions.NextPage, "Kp2").With(KeyActions.Save, "Kp3");
+            texts.Chosen = KeyChoice.Default.With(KeyActions.Pause, "Kp0").With(KeyActions.NextType, "Kp1").With(KeyActions.NextMenuType, "Kp2").With(KeyActions.Save, "Kp3");
             texts.Printed = _ => "?";
             var words = texts.Keys.Where(key => !key.StartsWith("key", StringComparison.Ordinal) && !key.StartsWith("trip.", StringComparison.Ordinal));
             Assert.Equal([], words.Where(key => Regex.IsMatch(texts[key], @"(^|[ (+])([B-HJ-NP-XZ]|F5|Tab|Space|Espacio)([ ),.:]|$)")));

@@ -37,6 +37,31 @@ internal static partial class GoodSigns
         Seed(sculpt, new(0, 0.47f, 0.33f), new(0, 0.6f, 0.31f), gold);
     }
 
+    /// <summary>One large loaf with three pale cuts. The small loaves of the world were only an orange spot.</summary>
+    public static void Loaf(Sculpt sculpt)
+    {
+        var (dark, light, cut) = (new Color("8a4a17"), new Color("e8a24c"), new Color("fff0c8"));
+        var (middle, half) = (new Vector3(0, 0.33f, 0), new Vector3(0.5f, 0.33f, 0.34f));
+        sculpt.Lump(middle, half, 2, 0, 5, (_, normal) =>
+            (dark.Lerp(light, Mathf.Clamp(0.3f + (normal.Dot(new Vector3(0.2f, 0.7f, 0.65f)) * 0.85f), 0, 1)), normal, 0));
+        const int steps = 8;
+        for (var line = -1; line <= 1; line++)
+        {
+            // Each cut follows the round crust from the front to the back.
+            Vector3 At(int step)
+            {
+                var angle = Mathf.Lerp(0.35f, 1.95f, (float)step / steps);
+                var x = (line * 0.5f) + (0.22f * (((float)step / steps) - 0.5f));
+                var round = Mathf.Sqrt(1 - (x * x));
+                return middle + (new Vector3(x, Mathf.Sin(angle) * round, Mathf.Cos(angle) * round) * half * 0.99f);
+            }
+            for (var i = 0; i < steps; i++)
+            {
+                sculpt.Tube(At(i), At(i + 1), 0.045f, 0.045f, 8, cut, cut);
+            }
+        }
+    }
+
     /// <summary>A ball of spun wool with its loose end. A white bundle looked like a cheese.</summary>
     public static void WoolBall(Sculpt sculpt)
     {

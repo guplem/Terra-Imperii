@@ -8,25 +8,39 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The bottom right corner. It has only "Build", which never moves, and the menu of buildings opens there.</summary>
+/// <summary>
+/// The bottom right corner. It has only "Build", which never moves, and the menu of buildings opens there: the types as paper
+/// tabs at its left side, and the stages of the city at the top.
+/// </summary>
 internal sealed partial class CommandCard : MarblePlate
 {
-    private const float Slot = 66;
+    private const float LeastSlot = 66;
+    private const float MostSlot = 96;
+
+    // A small screen must have room for the card of a building above the menu.
+    private const float SlotOfScreen = 0.11f;
+
+    // The cross has air around it, but its arms must end where the grid ends.
+    private const int CloseAir = 7;
+    private const int Between = 6;
+    private const float TabsTop = 10;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly Dictionary<KeyAction, SlotButton> _buttons = [];
-    private readonly Dictionary<Design, SlotButton> _designs = [];
+    private readonly Dictionary<Design, BuildingSlot> _designs = [];
+    private TypeTabs? _tabs;
     private string _shape = "";
     private string? _learned;
     private KeyChoice? _shownKeys;
 
     public CommandCard(PlayState play, IconStudio studio)
-        : base(11)
+        : base(TipLayer.Around)
     {
         (_play, _studio) = (play, studio);
         play.KeyUsed += action =>
@@ -60,39 +74,44 @@ internal sealed partial class CommandCard : MarblePlate
 
     private Texts Texts => _play.Texts;
 
+    /// <summary>The tabs stand out at the left side of the plate.</summary>
+    public override Rect2 Whole => _tabs is null ? GetRect() : GetRect().GrowSide(Side.Left, TypeTabs.Out);
+
     public void Refresh()
     {
         IsOpen = _play.Mode != Mode.Leading;
         var isMenu = _play.HasMenu;
         HasWideTips = isMenu;
-        if (isMenu)
-        {
-            // The city can forget the last building of the open page.
-            _play.Turn(_play.Page);
-        }
         var learned = BuildMenu.Learned(_play.World);
         if (learned != _learned && Arguments.Value("capture") is null)
         {
             _learned = learned;
-            _studio.Prepare(Enumerable.Range(0, BuildMenu.Pages.Count).SelectMany(page => BuildMenu.PageOf(_play.World, page).Entries).Select(entry => entry.Design));
+            _studio.Prepare(BuildMenu.All(_play.World));
+            _studio.Prepare(BuildMenu.All(_play.World).Select(design => MenuSigns.Of(_play.World, design).Good).Where(good => good != Good.None).Distinct());
         }
-        var shape = $"{isMenu}|{(isMenu ? _play.Page : 0)}|{_play.Mode == Mode.Replacing}|{(isMenu ? learned : "")}";
-        if (shape != _shape || _shownKeys != Texts.Chosen)
+        var shape = isMenu ? $"{_play.Menu.Type}|{_play.Menu.Stage}|{_play.Menu.Better}|{_play.Mode == Mode.Replacing}|{learned}|{GetViewportRect().Size}" : "";
+        if (shape != _shape || _shownKeys != Texts.Chosen || GetChildCount() == 0)
         {
-            (_shape, _shownKeys) = (shape, Texts.Chosen);
+            (_shape, _shownKeys, _tabs) = (shape, Texts.Chosen, null);
             _buttons.Clear();
             _designs.Clear();
             Style.Clear(this);
             AddChild(isMenu ? Menu() : new BuildButton(Texts, _play.ToggleMenu, _studio.Of(new Design(Culture.PeopleOf(_play.World).First(Role.Home)))));
+            if (isMenu)
+            {
+                _tabs = new TypeTabs(_play, GetCombinedMinimumSize().Y - TabsTop);
+
+                // The plate gives each control of its own the whole room, so the tabs hang on a point.
+                var side = new Node2D { Position = new(-TypeTabs.Out, TabsTop) };
+                side.AddChild(_tabs);
+                AddChild(side);
+            }
         }
-        foreach (var (action, button) in _buttons)
+        foreach (var (design, slot) in _designs)
         {
-            button.IsActive = _play.Mode == Mode.Placing && action == KeyActions.Of(_play.Held);
-        }
-        foreach (var (design, button) in _designs)
-        {
-            button.IsUnknown = KnowledgeRules.Check(_play.World, design, Ownership.FirstCity) == Refusal.NotKnown;
-            button.Lacks = BuildMenu.LacksMaterial(_play.World, design) is { } material ? _studio.Of(material) : null;
+            slot.Button.IsActive = _play.Mode == Mode.Placing && design == _play.Held;
+            var marks = _play.Menu.MarksOf(design);
+            slot.Show(marks, marks.Lacks is { } material ? _studio.Of(material) : null);
         }
         ResetSize();
         var screen = GetViewportRect().Size;
@@ -102,42 +121,54 @@ internal sealed partial class CommandCard : MarblePlate
     private VBoxContainer Menu()
     {
         var isChange = _play.Mode == Mode.Replacing;
-        var page = BuildMenu.PageOf(_play.World, _play.Page);
-        var grid = Style.Quiet(new GridContainer { Columns = BuildMenu.Columns });
-        grid.AddThemeConstantOverride("h_separation", 6);
-        grid.AddThemeConstantOverride("v_separation", 6);
+        var menu = _play.Menu;
+        var page = menu.Shown;
+        var stages = menu.Stages.Select((stage, number) => new Step(
+            Texts[$"stage.{stage.Name}"], () => menu.TakeStage(number), $"Stage{number}",
+            () => new(Texts[$"stage.{stage.Name}"], Texts[$"stage.{stage.Name}.help"], Key: Texts.KeyOf(KeyActions.NextStage)))
+        {
+            IsLocked = !StageRules.IsOpen(_play.World, number),
+        });
+        var title = Style.Text(Texts[isChange ? "command.replace" : $"menu.{menu.Type}"], Style.Part, Style.TerracottaDark, true);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+        // The longest name has room, so the menu and its tabs stay in their place.
+        title.CustomMinimumSize = new(Enum.GetNames<MenuType>().Select(type => $"menu.{type}").Append("command.replace").Max(key => Style.Title.GetStringSize(Texts[key], fontSize: Style.Part).X), 0);
+        var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
+
+        // The same cap as the key of the tabs. It is small and close to the stages, because they come first.
+        var letter = Style.KeyChip(Texts.KeyOf(KeyActions.NextStage), least: 0);
+        var end = new MarginContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        end.AddThemeConstantOverride("margin_right", -CloseAir);
+        end.AddChild(close);
+        var top = Style.Row(8, title, Style.Row(4, new Steps([.. stages], menu.Stage, Style.Body), letter), end);
+
+        // The grid is as wide as the card above the menu, so both have the same edges.
+        var slot = new Vector2((TipLayer.CardWidth - (Between * (BuildMenu.Columns - 1))) / BuildMenu.Columns, Mathf.Round(Mathf.Clamp(GetViewportRect().Size.Y * SlotOfScreen, LeastSlot, MostSlot)));
+        var grid = Style.Column(Between);
+        HBoxContainer line = null!;
 
         // Each page has the same size, so the buttons stay in their place.
         foreach (var key in BuildMenu.Keys)
         {
-            if (page.Of(key) is not { } design || KeyActions.Of(design) is not { } action || (isChange && !Replacing.CanBecome(design.Type)))
+            if (BuildMenu.Keys.IndexOf(key, StringComparison.Ordinal) % BuildMenu.Columns == 0)
             {
-                grid.AddChild(new EmptySlot(Slot));
+                grid.AddChild(line = Style.Row(Between));
+            }
+            var entry = page.FirstOrDefault(entry => entry.Key == key);
+            if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
+            {
+                line.AddChild(new EmptySlot(slot));
                 continue;
             }
-            var button = new SlotButton(Slot, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Tip = () => TipOf(design, action) };
+            var design = entry.Design;
+            var action = KeyActions.Of(design)!;
+            var button = new SlotButton(slot.Y, Texts.KeyOf(action), () => _play.Choose(design), _studio.Of(design)) { Name = $"Build{design.People}{design.Type}", Tip = () => TipOf(design, action), CustomMinimumSize = slot };
             _buttons[action] = button;
-            _designs[design] = button;
-            grid.AddChild(button);
+            _designs[design] = new(button, _play.World, _studio, design);
+            line.AddChild(button);
         }
-        List<Step> tabs = [];
-        var open = -1;
-        for (var i = 0; i < BuildMenu.Pages.Count; i++)
-        {
-            var number = i;
-            if (BuildMenu.PageOf(_play.World, number).Entries.Count == 0)
-            {
-                continue;
-            }
-            open = i == _play.Page ? tabs.Count : open;
-            tabs.Add(new(
-                Texts[$"menu.{BuildMenu.Pages[i].Name}"], () => _play.Turn(number), $"Page{i}",
-                () => new(Texts["menu.page"], Texts[BuildMenu.PagesHelp(_play.World)], Key: Texts.KeyOf(KeyActions.NextPage))));
-        }
-        var title = Style.Text(Texts[isChange ? "command.replace" : "command.build"], Style.Name, Style.TerracottaDark, true);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var close = new SlotButton(24, "", () => _play.SetMode(Mode.Normal), sign: Sign.Close) { IsBare = true, Name = "MenuClose", Tip = () => new(Texts["command.close"], Key: "Esc") };
-        return Style.Column(6, Style.Row(8, title, Style.KeyChip(Texts.KeyOf(KeyActions.NextPage)), new Steps(tabs, open), close), grid);
+        return Style.Column(10, top, grid);
     }
 
     private Tip TipOf(Design design, KeyAction action)
@@ -225,58 +256,16 @@ internal sealed partial class BuildButton : Control, IKeyButton
 internal sealed partial class EmptySlot : Control
 {
     public EmptySlot()
-        : this(48)
+        : this(new(48, 48))
     {
     }
 
-    public EmptySlot(float size)
+    public EmptySlot(Vector2 size)
     {
-        CustomMinimumSize = new(size, size);
+        CustomMinimumSize = size;
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
     public override void _Draw() =>
         DrawStyleBox(Style.Box(new Color(Style.MarbleShade, 0.45f), Colors.Transparent, Style.Round, 0), new Rect2(Vector2.One, Size - (Vector2.One * 2)));
-}
-
-/// <summary>The name of a page of the menu. The open page has the color of a chosen button.</summary>
-internal sealed partial class PageTab : PanelContainer
-{
-    private readonly Action _press;
-
-    public PageTab()
-        : this("", false, () => { })
-    {
-    }
-
-    public PageTab(string text, bool isOpen, Action press, int size = Style.Small, Control? picture = null)
-    {
-        _press = press;
-        void Paint(bool isLight)
-        {
-            var box = Style.Box(isOpen ? Style.StoneActive : isLight ? Style.StoneLight : Colors.Transparent, isOpen || isLight ? Style.Terracotta : Colors.Transparent);
-            box.SetContentMarginAll(2);
-            box.ContentMarginLeft = box.ContentMarginRight = 9;
-            AddThemeStyleboxOverride("panel", box);
-        }
-
-        Paint(false);
-        MouseEntered += () => Paint(true);
-        MouseExited += () => Paint(false);
-        MouseDefaultCursorShape = CursorShape.PointingHand;
-        var words = Style.Text(text, size, isOpen ? Style.Ink : Style.SoftInk);
-        AddChild(picture is null ? words : text.Length == 0 ? picture : Style.Row(5, picture, words));
-    }
-
-    public override void _GuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
-        {
-            _press();
-        }
-        if (@event is InputEventMouseButton)
-        {
-            AcceptEvent();
-        }
-    }
 }

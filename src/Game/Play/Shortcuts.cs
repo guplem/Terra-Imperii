@@ -49,18 +49,23 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
             Back();
             return true;
         }
-        return play.Mode is Mode.Menu or Mode.Replacing ? UseMenu(name) : UseCity(name, key.ShiftPressed);
+        return play.Mode is Mode.Menu or Mode.Replacing ? UseMenu(name, key.ShiftPressed) : UseCity(name, key.ShiftPressed);
     }
 
-    private bool UseMenu(string name)
+    private bool UseMenu(string name, bool isBack)
     {
-        var action = Keyboard.Choice.At(name, KeyActions.OfPage(play.Page));
-        if (action == KeyActions.NextPage)
+        var action = Keyboard.Choice.At(name, KeyActions.OfType(play.Menu.Type));
+        if (action == KeyActions.NextMenuType)
         {
-            play.Turn(play.Page + 1);
+            play.Menu.NextType(isBack ? -1 : 1);
             return true;
         }
-        foreach (var (_, design) in BuildMenu.PageOf(play.World, play.Page).Entries)
+        if (action == KeyActions.NextStage)
+        {
+            play.Menu.NextStage(isBack ? -1 : 1);
+            return true;
+        }
+        foreach (var (_, design) in play.Menu.Shown)
         {
             if (action is not null && KeyActions.Of(design) == action)
             {

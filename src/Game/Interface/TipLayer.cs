@@ -6,11 +6,14 @@ namespace Terra.Game.Interface;
 internal sealed partial class TipLayer : Control
 {
     private const float Wait = 0.22f;
-    private const int Around = 12;
+    /// <summary>The room at the edge. The menu of buildings has the same, so its card has the same edges.</summary>
+    public const int Around = 14;
     private const float UsualWidth = 290;
 
-    /// <summary>The card of a building is wider than its menu, so that most of its rows stay on one line.</summary>
-    private const float CardWidth = 386;
+    /// <summary>The card of a building and its menu have this room, so that most rows stay on one line.</summary>
+    public const float CardWidth = 410;
+
+    private const float CardGap = 11;
 
     /// <summary>The top bar, which the card leaves free.</summary>
     private const float TopBarHeight = 60;
@@ -93,7 +96,7 @@ internal sealed partial class TipLayer : Control
             _width = width;
             _shown = now;
             Fill(now);
-            if (now.Card is not null && _plate.GetCombinedMinimumSize().Y > menu.Position.Y - 8 - TopBarHeight)
+            if (now.Card is not null && _plate.GetCombinedMinimumSize().Y > menu.Position.Y - CardGap - TopBarHeight)
             {
                 Fill(now, true);
             }
@@ -109,7 +112,7 @@ internal sealed partial class TipLayer : Control
         if (menu.HasArea())
         {
             // The words stand right above the menu, with the same right edge.
-            _plate.Position = Style.Inside(new(menu.End.X - size.X, menu.Position.Y - size.Y - 8), size, Size);
+            _plate.Position = Style.Inside(new(menu.End.X - size.X, menu.Position.Y - size.Y - CardGap), size, Size);
             _plate.IsOpen = true;
             return;
         }
@@ -152,7 +155,7 @@ internal sealed partial class TipLayer : Control
 
         // One sentence alone is no title.
         var isAlone = tip == new Tip(tip.Title);
-        var head = Style.Row(10, isAlone ? Style.Text(tip.Title, Style.Body, Style.Ink) : Style.Text(tip.Title, Style.Name, Style.TerracottaDark, true));
+        var head = Style.Row(10, isAlone ? Style.Text(tip.Title, Style.Body, Style.Ink) : Style.Text(tip.Title, tip.Card is null ? Style.Name : Style.Part, Style.TerracottaDark, true));
         if (tip.Key.Length > 0)
         {
             head.AddChild(Style.KeyChip(tip.Key));
@@ -169,10 +172,15 @@ internal sealed partial class TipLayer : Control
         {
             if (card.Block.Length > 0)
             {
-                lines.AddChild(Style.Row(6, new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(card.Block, _width - 22, Style.Body, Style.Care)));
+                lines.AddChild(Style.Row(6, card.IsLocked ? new Glyph(Sign.Lock, 17) : new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(card.Block, _width - 22, Style.Body, Style.Care)));
             }
             Add(card.About, Style.Ink);
-            lines.AddChild(new CardRows(Studio, card.Rows, _width, isTight));
+            var rows = new CardRows(Studio, card.Rows, _width, isTight);
+            if (!isTight)
+            {
+                lines.AddChild(Style.Quiet(new Control { CustomMinimumSize = new(0, 1) }));
+            }
+            lines.AddChild(rows);
             Add(card.Note, Style.SoftInk);
         }
         Add(tip.Body, Style.Ink);

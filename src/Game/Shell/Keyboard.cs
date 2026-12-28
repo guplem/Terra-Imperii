@@ -16,6 +16,21 @@ internal static class Keyboard
         (Input.IsPhysicalKeyPressed(Key.Right) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Left) ? 1 : 0),
         (Input.IsPhysicalKeyPressed(Key.Down) ? 1 : 0) - (Input.IsPhysicalKeyPressed(Key.Up) ? 1 : 0));
 
+    /// <summary>
+    /// Says which keys of the player could not stay in this version, or nothing. It says it once: then the file has only the keys of now.
+    /// </summary>
+    public static string TakeLost()
+    {
+        if (Choice.Lost.Count == 0)
+        {
+            return "";
+        }
+        var words = Language.Texts["keys.lost", string.Join(", ", Choice.Lost.Select(key => Language.Texts[key]))];
+        Settings.Set(Section, Choice.Write);
+        Choice = KeyChoice.Read(name => Settings.Text(Section, name));
+        return words;
+    }
+
     /// <summary>The new keys work at once, and stay for the next start.</summary>
     public static void Change(KeyChoice choice)
     {

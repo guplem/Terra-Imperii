@@ -13,6 +13,7 @@ const outside = [
   "Saves/behind_page",
   "Saves/unknown_land",
   "Curtains/cloth",
+  "Interface/gray",
 ];
 // Small things that show only from very near, where the mist is too thin to see.
 const near = ["Life/snowflake", "Life/splash"];

@@ -1,23 +1,31 @@
 # The player draws a canal from the river to dry ground, and then a road over a canal. People dig it, and it gets water.
 # options: --map=alexandria
-view ground:80,15 120 0 60
+view ground:95,15 120 0 60
 wait 1
 key B
-key R
+key Tab
+key Tab
+key Tab
+key Tab
+key W
 expect mode:Placing
 drag bank:114,30 ground:62,24
 expect mode:Normal
 until site:Canal:5 5
 key B
+key T
 key Tab
-key R
+key Tab
+key Tab
+key Tab
+key Q
 drag ground:75,-14 ground:75,12
 until site:Road:5 5
 view ground:80,24 40 0 50
 speed 40
 until doing:Build 90
 until ready:Canal:60 200
-view ground:80,15 120 0 60
+view ground:95,15 120 0 60
 wait 1
 expect some:0
 click bank:114,30

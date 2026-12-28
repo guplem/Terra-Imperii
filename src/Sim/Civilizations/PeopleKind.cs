@@ -88,6 +88,12 @@ public sealed class PeopleKind
     public IReadOnlyList<BookRow> Book { get; }
 
     /// <summary>
+    /// The steps from the first huts to a city. Each of their buildings comes with one of them. The number of a step is its place
+    /// in this list.
+    /// </summary>
+    public IReadOnlyList<CityStage> Stages { get; init; } = CityStage.Shared;
+
+    /// <summary>
     /// The goods of the first day. Without a row of its own, a people has stone for a well and for the way from the grain to the
     /// bread, also on a land where nobody finds a place for a quarry. The tools are the least that starts the work: people make
     /// all others. A good that they cannot use stays away.
@@ -136,6 +142,12 @@ public sealed class PeopleKind
     /// says no to it.
     /// </summary>
     public BuildingType First(Role role) => All(role) is [var first, ..] ? first : BuildingKinds.Simplest(role);
+
+    /// <summary>The number of the stage that brings this building. See <see cref="StageRules"/> for a city on its land.</summary>
+    internal int StageOf(BuildingType type) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Contains(type)).Index;
+
+    /// <summary>The first stage with a building of this role.</summary>
+    internal int StageOf(Role role) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Any(type => BuildingKinds.RoleOf(type) == role)).Index;
 
     /// <summary>The buildings that do the same work as this one, the simplest first: the same role and the same good.</summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))

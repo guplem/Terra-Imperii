@@ -1,7 +1,6 @@
 using Terra.Play.Keys;
 using Terra.Play.Selections;
 using Terra.Sim.Buildings;
-using Terra.Sim.Civilizations;
 using Terra.Sim.Money;
 using Xunit;
 
@@ -53,10 +52,10 @@ public sealed class KeyChoiceTests
         Assert.Equal([KeyActions.Rotate], swap.Come);
         Assert.Equal([KeyActions.GoToStone], swap.Go);
 
-        // To go home works also while the pointer holds a building, so the keys F of that moment and of the menu must leave too.
+        // To go home works also while the pointer holds a building, so the keys F of that moment must leave too.
         swap = KeyChoice.Default.Swap(KeyActions.Home, "F");
         Assert.Equal([KeyActions.Home], swap.Come);
-        Assert.Equal([Center, KeyActions.GoToStone, .. KeyActions.All.Where(action => action.Name is "Shrine" or "Sheepfold" or "Temple")], swap.Go);
+        Assert.Equal([Center, KeyActions.GoToStone], swap.Go);
         var choice = KeyChoice.Default.With(KeyActions.Home, "F");
         Assert.Equal(("F", "H", "H"), (choice[KeyActions.Home], choice[Center], choice[KeyActions.GoToStone]));
     }
@@ -67,7 +66,7 @@ public sealed class KeyChoiceTests
         // The pause works always. When it gets R, all that had R must leave R.
         var swap = KeyChoice.Default.Swap(GiveWork, "Space");
         Assert.Equal([KeyActions.Pause], swap.Go);
-        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Of(Command.First), KeyActions.Rotate, KeyActions.Of(BuildingType.Canal)!, KeyActions.Of(BuildingType.Road)!, KeyActions.Of(new Design(BuildingType.BrickHouse, Civilization.Egypt))!], swap.Come);
+        Assert.Equal([GiveWork, ShowWorkers, KeyActions.Of(Command.First), KeyActions.Rotate, KeyActions.Of(BuildingType.Sheepfold)!, KeyActions.Of(BuildingType.Stable)!], swap.Come);
         AssertNoneCollide(KeyChoice.Default.With(GiveWork, "Space"));
     }
 
@@ -112,13 +111,13 @@ public sealed class KeyChoiceTests
         Assert.True(KeyChoice.Read(_ => value).IsDefault);
 
     [Fact]
-    public void A_file_with_a_collision_loses_only_the_keys_that_collide()
+    public void The_key_of_the_player_wins_over_the_first_key_of_another_action()
     {
         Dictionary<string, string> file = new() { ["Center"] = "H", ["Pause"] = "J", ["Unknown"] = "U" };
         var choice = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
-        Assert.Equal(("F", "H", "J"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
+        Assert.Equal(("H", "F", "J"), (choice[Center], choice[KeyActions.Home], choice[KeyActions.Pause]));
 
-        // All keys are the same key: nothing stays, and nothing waits for ever.
+        // All keys are the same key: one of them gets it, and nothing waits for ever.
         AssertNoneCollide(KeyChoice.Read(_ => "G"));
     }
 

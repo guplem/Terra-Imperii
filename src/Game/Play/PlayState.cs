@@ -57,8 +57,8 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public BuildingType Type => Held.Type;
 
-    /// <summary>The open page of the menu of buildings.</summary>
-    public int Page { get; private set; }
+    /// <summary>The open type and stage of the menu of buildings.</summary>
+    public OpenMenu Menu { get; } = new(world);
 
     /// <summary>A short answer at a place of the world.</summary>
     public event Action<Answer, string, Vector2>? Answered;
@@ -200,17 +200,14 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public void ToggleMenu()
     {
-        Page = 0;
+        Menu.Open();
         SetMode(Mode is Mode.Menu or Mode.Replacing ? Mode.Normal : Mode.Menu);
     }
-
-    /// <summary>Opens a page of the menu. The page after the last one is the first one.</summary>
-    public void Turn(int page) => Page = BuildMenu.Next(world, page);
 
     public void Hold(Design design)
     {
         (Held, Suggested) = (design, null);
-        Page = Math.Max(0, BuildMenu.Pages.ToList().FindIndex(page => page.Entries.Any(entry => entry.Design == design)));
+        Menu.Hold(design);
         SetMode(Mode.Placing);
         if (Digs)
         {
@@ -351,7 +348,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 SetMode(Mode.Attacking);
                 break;
             case Command.Replace:
-                Page = 0;
+                Menu.Replace(world.Get<Building>(new(selected[0])).Type);
                 SetMode(Mode.Replacing);
                 break;
             case Command.Center:

@@ -63,7 +63,7 @@ internal sealed partial class Tile : Control
     public Func<Tip>? Tip { get; init; }
 
     /// <summary>
-    /// A small sign on the corner: a <see cref="Sign.Pennant"/> for a choice of the player, a <see cref="Sign.Lock"/> for
+    /// A small sign on the corner: a <see cref="Sign.Pennant"/> for a choice of the player, a <see cref="Sign.Pin"/> for
     /// "always", and <see cref="Sign.None"/> when the city decides.
     /// </summary>
     public Sign Flag

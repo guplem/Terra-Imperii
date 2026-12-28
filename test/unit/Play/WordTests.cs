@@ -1,3 +1,4 @@
+using Terra.Sim.Civilizations;
 using System.Text.RegularExpressions;
 using Terra.Play.Build;
 using Terra.Play.Selections;
@@ -55,7 +56,8 @@ public sealed partial class WordTests
             .Concat(Enum.GetValues<MoodCause>().Select(cause => new MoodReason(cause, 0).Key))
             .Concat(Bars.SelectMany(need => Enum.GetValues<Level>().Select(level => $"need.{need}.{level}").Append($"need.{need}")))
             .Concat(Kin.Select(kin => $"kin.{kin}"))
-            .Concat(BuildMenu.Pages.Select(page => $"menu.{page.Name}"))
+            .Concat(Enum.GetNames<MenuType>().Select(type => $"menu.{type}"))
+            .Concat(CityStage.Shared.SelectMany(stage => (string[])[$"stage.{stage.Name}", $"stage.{stage.Name}.help"]))
             .Append("mood.leaving")
             .Concat(Enum.GetValues<Piece>().Where(piece => piece != Piece.None).Select(piece => $"piece.{piece}"))
             .Concat(Enum.GetValues<Gain>().Where(gain => gain != Gain.None).Select(gain => $"gain.{gain}"))
@@ -85,7 +87,7 @@ public sealed partial class WordTests
     {
         foreach (var texts in Texts.Languages.Select(Texts.Load))
         {
-            var names = BuildMenu.Pages.Select(page => texts[$"menu.{page.Name}"]).ToList();
+            var names = Enum.GetNames<MenuType>().Select(type => texts[$"menu.{type}"]).Concat(CityStage.Shared.Select(stage => texts[$"stage.{stage.Name}"])).ToList();
             Assert.Equal(names.Distinct(), names);
         }
     }

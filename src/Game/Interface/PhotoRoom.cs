@@ -6,7 +6,7 @@ namespace Terra.Game.Interface;
 /// <summary>A small room with a camera and a soft sun. One thing after another sits in it for a photo.</summary>
 internal abstract partial class PhotoRoom : SubViewport
 {
-    public const int Pixels = 192;
+    public const int Pixels = 288;
     private bool _isGone;
 
     protected PhotoRoom()
@@ -73,9 +73,13 @@ internal abstract partial class PhotoRoom : SubViewport
         AmbientLightEnergy = 0.62f,
     };
 
-    private static void Finish(ImageTexture photo, Image image)
+    /// <summary>What a button shows of the picture.</summary>
+    protected virtual Image Cut(Image image) => image;
+
+    private void Finish(ImageTexture photo, Image image)
     {
         image.Convert(Image.Format.Rgba8);
+        image = Cut(image);
         image.GenerateMipmaps();
         photo.SetImage(image);
     }
@@ -100,6 +104,31 @@ internal sealed partial class ThingRoom : PhotoRoom
         _lens.Size = length * 1.05f;
         _lens.Transform = new(turn, (turn * new Vector3(middle.X, middle.Y, 0)) + (turn.Z * 60));
         RenderTargetUpdateMode = UpdateMode.Once;
+    }
+
+    // The box of a thing is larger than what the camera sees of it, and each thing must fill its button.
+    protected override Image Cut(Image image)
+    {
+        const int air = 2;
+        const byte clear = 40;
+        var (bytes, low, high) = (image.GetData(), new Vector2I(Pixels, Pixels), new Vector2I(-1, -1));
+        for (var i = 0; i < Pixels * Pixels; i++)
+        {
+            if (bytes[(i * 4) + 3] > clear)
+            {
+                var at = new Vector2I(i % Pixels, i / Pixels);
+                (low, high) = (low.Min(at), high.Max(at));
+            }
+        }
+        if (high.X < 0)
+        {
+            return image;
+        }
+        var size = high - low + Vector2I.One;
+        var side = Mathf.Max(size.X, size.Y) + (2 * air);
+        var cut = Image.CreateEmpty(side, side, false, Image.Format.Rgba8);
+        cut.BlitRect(image, new(low, size), ((Vector2I.One * side) - size) / 2);
+        return cut;
     }
 
     public override void Rest()

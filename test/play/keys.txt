@@ -9,7 +9,9 @@ key H
 wait 1.5
 expect hint:1
 key B
-key A
+key Tab
+key Tab
+key Q
 click place:ChoppingPlace:-14,10
 until site:ChoppingPlace 3
 until idle:1 60
@@ -51,8 +53,8 @@ expect paused
 key B
 key Q
 key R
-# The panel of a person covers the place beside the start, so the hut goes to the right and farther away.
-click place:Hut:24,-6
+# The panel of a person and the menu cover the two lower corners, so the hut goes farther away.
+click place:Hut:16,-18
 key Space
 until site:Hut 3
 key KpAdd

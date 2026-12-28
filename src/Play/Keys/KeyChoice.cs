@@ -12,6 +12,12 @@ public sealed class KeyChoice
 
     private KeyChoice(IReadOnlyDictionary<KeyAction, string> changed) => _changed = changed;
 
+    /// <summary>
+    /// The keys of the text of each action that has another key now, because a new version put two of them in one place: what
+    /// could not keep the key of the player, and what had to move for it. The game must say it.
+    /// </summary>
+    public IReadOnlyList<string> Lost { get; private init; } = [];
+
     public static KeyChoice Default { get; } = new(new Dictionary<KeyAction, string>());
 
     public bool IsDefault => _changed.Count == 0;
@@ -63,19 +69,45 @@ public sealed class KeyChoice
     }
 
     /// <summary>
-    /// A key that is missing, broken or not free gives the default. When two keys collide, because somebody changed the file
-    /// or a new version has a new action, the changed one goes back.
+    /// A key that is missing or broken gives the default. When a new version has another action on a key of the player, both swap,
+    /// so the player keeps the choice. A cell of the menu takes the key that one of its buildings had before.
     /// </summary>
     public static KeyChoice Read(Func<string, string> value)
     {
-        var all = KeyActions.All.ToDictionary(action => action, action => value(action.Name) is var key && KeyNames.IsFree(key) ? key : action.Key);
+        string Free(string name) => value(name) is var key && KeyNames.IsFree(key) ? key : "";
+        var wanted = KeyActions.All
+            .Select(action => (Action: action, Key: KeyActions.Before(action).Select(old => Free(old.Name)).Prepend(Free(action.Name)).FirstOrDefault(key => key.Length > 0, "")))
+            .Where(item => item.Key.Length > 0).ToArray();
+        var all = KeyActions.All.ToDictionary(action => action, action => wanted.FirstOrDefault(item => item.Action == action).Key ?? action.Key);
 
-        // The defaults never collide, so in each round a changed key goes back, and this ends.
-        while (KeyActions.All.FirstOrDefault(action => all[action] != action.Key && KeyActions.All.Any(other => action.Meets(other) && all[action] == all[other])) is { } bad)
+        // The key of the stages is newer than the keys of the player, so it waits outside until all others have theirs. A swap
+        // with it would move whole types.
+        var stages = KeyActions.NextStage;
+        var waits = wanted.All(item => item.Action != stages);
+        if (waits)
         {
-            all[bad] = bad.Key;
+            all[stages] = "";
         }
-        return Of(all);
+        var choice = Of(all);
+        if (KeyActions.All.Any(action => KeyActions.All.Any(other => action.Meets(other) && all[action] == all[other])))
+        {
+            // The cells come last, so an action of the whole game moves all of them, as it did before.
+            choice = wanted.OrderBy(item => item.Action.Group == KeyGroup.Menu).Aggregate(waits ? Of(new() { [stages] = "" }) : Default, (now, item) => now.With(item.Action, item.Key));
+        }
+        if (waits)
+        {
+            bool IsAlone(string key) => KeyActions.All.All(other => !stages.Meets(other) || choice[other] != key);
+            var free = wanted.Select(item => item.Action.Key).Prepend(stages.Key).Concat(KeyNames.All).FirstOrDefault(IsAlone, stages.Key);
+            choice = Of(KeyActions.All.ToDictionary(action => action, action => action == stages ? free : choice[action]));
+        }
+        var moved = KeyActions.All.Where(action => action != stages && choice[action] != action.Key && wanted.All(item => item.Action != action));
+        string[] lost =
+        [
+            .. wanted.Where(item => choice[item.Action] != item.Key).Select(item => item.Action.Words),
+            .. KeyActions.All.SelectMany(action => KeyActions.Before(action).Where(old => Free(old.Name) is { Length: > 0 } key && key != choice[action]).Select(old => old.Words)),
+            .. moved.SelectMany(action => KeyActions.Before(action).Select(old => old.Words).DefaultIfEmpty(action.Words)),
+        ];
+        return lost.Length == 0 ? choice : new(choice._changed) { Lost = [.. lost.Distinct()] };
     }
 
     /// <summary>An action with its first key has an empty value. So a better default of a new version reaches the player.</summary>
@@ -84,6 +116,10 @@ public sealed class KeyChoice
         foreach (var action in KeyActions.All)
         {
             set(action.Name, _changed.GetValueOrDefault(action, ""));
+            foreach (var (old, _) in KeyActions.Before(action))
+            {
+                set(old, "");
+            }
         }
     }
 

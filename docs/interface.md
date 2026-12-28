@@ -13,13 +13,27 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most.
 4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
-6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A lock means "always". No sign means that the city decides.
-7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A longer choice is a list.
+6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A pin means that a person always works here. An anchor means that the people always make this good. A lock means "not possible yet". No sign means that the city decides.
+7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A step that is not possible yet has a lock and takes no click. Its tip must say what is missing (#505). A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
+
+## The menu of buildings
+
+It is a table, so it has two rows of steps: the types at its side and the stages at its top. `BuildMenu` and `OpenMenu` in `src/Play/Build` have its rules, and `CommandCard` draws it.
+
+- **Only this menu has tabs at its side** (`TypeTabs`). They are the paper tabs of a book: a drawn sign, the open one gold and a little farther out. The name of the open type is the title.
+- **One grid of edges.** The title and the first button have one left edge, and the cross and the last button have one right edge. The card above has the same edges. All gaps between the buttons are equal.
+- **The building fills its button,** and the signs lie over it. `PhotoRoom` cuts each photo to what the camera sees, for all panels. Below each building lies a piece of pale earth, so that a camp of a few posts is clear too.
+- **What the city cannot build yet has no color at all** (`gray.gdshader`). A pale red roof looks like another building.
+- **No tab and no button ever moves.** A type with nothing in the open stage is pale, and an empty cell stays empty.
+- **Each corner of a button has one meaning** (`BuildingSlot`): what the building gives at the top left, what is missing at the top right, whose it is or that it is the better one at the bottom left, and its key at the bottom right.
+- **At the top right** stands a lock for a missing knowledge, or a wide amber plate with "!" and the picture of a material. It is not the plate of what the building gives, so nobody reads it as a second gift. It comes only for a material that a place must dig first, such as clay, while the city has none and no such place. All other missing goods are in the card. Only the lock makes the button gray, because a site can wait for its material.
+- **At the bottom left** stands the flag of a people whose building it is, or the green triangle of the better building in the replace tool. No building ever has both.
+- **The sign of what it gives** comes from the rules (`MenuSigns`): the good that its people make, or the sign of its role.
 
 ## The card of a building
 

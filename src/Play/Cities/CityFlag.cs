@@ -56,7 +56,10 @@ public sealed record CityFlag(
     /// <summary>The flag of a city. Our own one has the color of the panels of its people, as on the map of a new game.</summary>
     public static CityFlag Of(World world, int city) => PlaceOf(world, city) is >= 0 and var place
         ? Of(place)
-        : Ours(CivilizationKinds.Filled(Culture.Of(world, city)).Palette!.Band);
+        : Of(Culture.Of(world, city));
+
+    /// <summary>The flag of a people, in the color of its panels. It says whose way a building has.</summary>
+    public static CityFlag Of(Civilization people) => Ours(CivilizationKinds.Filled(people).Palette!.Band);
 
     private static double Tails(double row) => 1 - (0.28 * (1 - Math.Abs((row * 2) - 1)));
 
