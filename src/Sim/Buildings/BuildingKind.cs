@@ -135,6 +135,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The most units of each finished good. The work stops at this number.</summary>
     public int OutputLimit { get; init; }
 
+    /// <summary>A workshop keeps the goods for this many batches. More of them make fewer walks when a batch takes little of a good.</summary>
+    public int Batches { get; init; } = 4;
+
     /// <summary>For a farm: the most plots of its field.</summary>
     public int MostPlots { get; init; } = Farming.Farms.MostCells;
 
