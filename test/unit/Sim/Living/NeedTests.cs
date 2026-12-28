@@ -96,8 +96,9 @@ public sealed class NeedTests
             Assert.Equal(Deed.Sleep, town.World.Get<Doing>(person).Act.Deed);
             Assert.True(town.IsIn(person, town.HomeOf(person)));
         }
-        var jars = town.Stored(well, Good.Water);
-        town.Until(() => town.Stored(well, Good.Water) > jars || jars == town.World.Get<Building>(well).Kind.OutputLimit, Day / 4);
+        // A full well needs nobody.
+        town.World.Set(well, new Stock(Amounts.Empty));
+        town.Until(() => town.Stored(well, Good.Water) > 0, Day / 4);
     }
 
     [Fact]

@@ -45,12 +45,14 @@ public sealed class VisitTests
         int Visitors() => world.All<Doing>().Count(item => item.Component.Act.Deed == Deed.Browse && item.Component.Act.Target == market.Id);
         var (noon, night, most) = (0, 0, 0);
 
+        const int Noon = Clock.NightStart / 2;
+
         // On one day, everybody can have work at noon. So it looks at three days.
         for (var i = 0; i < 4 * Day; i++)
         {
             world.Tick();
             var hour = Clock.TimeOfDay(world.Now);
-            noon += i > Day && hour is > Day / 4 and < Day * 5 / 12 ? Visitors() : 0;
+            noon += i > Day && hour is > Noon - 500 and < Noon + 500 ? Visitors() : 0;
             night += hour > Clock.NightStart + (Day * 11 / 60) ? Visitors() : 0;
             most = Math.Max(most, Visitors());
         }

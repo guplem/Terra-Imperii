@@ -8,6 +8,9 @@ namespace Terra.Sim.Tests.Buildings;
 // A player who pays for a later building always gets more. The reach is no gain here, because it only helps a wish.
 public sealed class LaterBuildingTests
 {
+    // More of these alone is no gain: nobody feels that more flour waits in the mill. But less is worse.
+    private static readonly string[] Unfelt = ["room for its own goods"];
+
     // Each number that a player can feel. More is always better.
     private static Dictionary<string, long> Gifts(BuildingKind kind)
     {
@@ -20,7 +23,6 @@ public sealed class LaterBuildingTests
             ["room for builders"] = kind.ShelfLimitOf(Good.Wood),
             ["room for its own goods"] = kind.OutputLimit,
             ["plots"] = kind.Role == Role.Farm ? kind.MostPlots : 0,
-            ["ticks of a log"] = kind.LogTicks,
             ["wheels"] = kind.Deck is { TakesWheels: true } ? 1 : 0,
             ["guests"] = kind.Guests?.Places ?? 0,
             ["joy of a guest"] = kind.Guests?.Joy ?? 0,
@@ -59,7 +61,34 @@ public sealed class LaterBuildingTests
     {
         var people = PeopleKinds.Of(civilization);
         var (before, after) = (Gifts(people.Of(simple)), Gifts(people.Of(later)));
-        Assert.Contains(after, gift => gift.Value > before[gift.Key]);
+        // A log that burns longer is only a gain when the simple building has a fire too. A new need for wood is none.
+        if (people.Of(simple).LogTicks > 0)
+        {
+            (before["ticks of a log"], after["ticks of a log"]) = (people.Of(simple).LogTicks, people.Of(later).LogTicks);
+        }
+        Assert.Contains(after, gift => gift.Value > before[gift.Key] && !Unfelt.Contains(gift.Key));
         Assert.DoesNotContain(after, gift => gift.Value < before[gift.Key]);
+    }
+
+    // Two buildings with one role that no pair compares: they do other work, or both come at the same stage. A new one stops
+    // here, so that somebody looks at it.
+    [Fact]
+    public void The_test_names_each_two_buildings_of_a_role_that_it_does_not_compare()
+    {
+        var compared = Pairs().Select(row => row.Data).ToHashSet();
+        List<string> skipped = [];
+        foreach (var civilization in Enum.GetValues<Civilization>())
+        {
+            var people = PeopleKinds.Of(civilization);
+            foreach (var all in Enum.GetValues<Role>().Select(people.All))
+            {
+                skipped.AddRange(
+                    from later in all.Index()
+                    from simple in all.Take(later.Index)
+                    where !compared.Contains((civilization, simple, later.Item)) && !compared.Contains((civilization, later.Item, simple))
+                    select $"{civilization}: {simple} and {later.Item}, {(people.Alike(later.Item).Contains(simple) ? "same stage" : "other work")}");
+            }
+        }
+        Assert.Equal([], skipped);
     }
 }

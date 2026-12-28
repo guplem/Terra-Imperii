@@ -48,8 +48,9 @@ public sealed class BirthTests
             var child = town.World.All<Needs>()[^1].Entity;
             Assert.Equal((mother.Id, father.Id), (Family.Of(town.World, child).Mother, Family.Of(town.World, child).Father));
             Assert.Equal(town.HomeOf(mother), town.HomeOf(child));
-            // The day of the birth is luck, so the age is not exact.
-            Assert.False(Body.IsAdult(town.World.Get<Citizen>(child), town.World.Now));
+            // The day of the birth is luck. A child of the first tick would be 13 after 12 days, and it is as old as the memory of its mother.
+            Assert.InRange(Body.Age(town.World.Get<Citizen>(child), town.World.Now), 0, 13);
+            Assert.Equal(Family.Of(town.World, mother).LastBirth, town.World.Get<Citizen>(child).Born);
         }
     }
 }
