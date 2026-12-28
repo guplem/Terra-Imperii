@@ -35,11 +35,13 @@ expect mode:Normal
 expect is:Adult
 expect followed
 wait 1.5
+# The person could stand and talk all the time, so an order makes sure of a walk.
+right ground:0,24
 watch
 wait 20
 expect middle
 expect followed
-expect walked:3
+expect walked:10
 expect part:Home:0
 click part:NextStep
 expect mode:Placing
