@@ -78,7 +78,7 @@ internal sealed class Player(bool isGood)
             // Else most cities see their first coin only in the fourth year, and the table says nothing.
             KnowledgeRules.Teach(world, [weights.Piece]);
         }
-        if (people > 0 && (isGood ? Good(world, buildings, people) : Careless(buildings, people)) is { } type && !Build(world, type))
+        if (people > 0 && (isGood ? Good(world, buildings, people) : Careless(buildings, people)) is { } type && KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.None && !Build(world, type))
         {
             _impossible.Add(type);
         }
@@ -124,7 +124,7 @@ internal sealed class Player(bool isGood)
         bool HasAllBut(Amounts cost) => GoodKinds.All.All(good => good == Sim.Goods.Good.Wood || cost[good] == 0 || Pantry.Count(world, Ownership.FirstCity, good) >= cost[good]);
         Amounts Cost(BuildingType type) => Culture.PeopleOf(world).Of(type).Cost;
         var next = wishes.FirstOrDefault(item => item.IsMissing && !_impossible.Contains(item.Type) && HasAllBut(Cost(item.Type))
-            && KnowledgeRules.Lacks(world, item.Type) is null);
+            && KnowledgeRules.Check(world, item.Type, Ownership.FirstCity) == Refusal.None);
         return next.IsMissing && Pantry.Wood(world) >= Cost(next.Type)[Sim.Goods.Good.Wood] + Reserve ? next.Type : null;
     }
 

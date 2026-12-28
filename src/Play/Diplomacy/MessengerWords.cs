@@ -1,5 +1,6 @@
 using Terra.Play.Cities;
 using Terra.Play.Goods;
+using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -8,6 +9,7 @@ using Terra.Sim.Deposits;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 
 namespace Terra.Play.Diplomacy;
@@ -126,7 +128,7 @@ public static class MessengerWords
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
-                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)],
+                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)] + (choice == Choice.Accept ? Later(world, texts, journey) : ""),
                 Effects(texts, Forecast.Of(world, new(person), choice)),
                 Obstacle(world, texts, journey, choice))
             {
@@ -134,6 +136,11 @@ public static class MessengerWords
             }),
         ];
     }
+
+    // A lesson can sleep until a later stage. The player reads it before the yes.
+    private static string Later(World world, Texts texts, Journey journey) => !world.TryGet<Deal>(new(journey.Subject), out var deal) ? ""
+        : string.Concat(deal.Gives.Items.Where(part => part.Kind == DealKind.Knowledge && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece))
+            .Select(part => $" {texts["deal.sleeps", KnowledgeWords.Name(texts, part.Piece), StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]}"));
 
     /// <summary>The order for an answer.</summary>
     public static Order Answer(int person, Choice choice) => new AnswerMessenger(person, choice);

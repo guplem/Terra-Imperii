@@ -52,7 +52,7 @@ public sealed class StageWordTests
         var world = Hamlet().World;
         Assert.Null(StageWords.Need(world, Village));
         Assert.Equal((new StageNeed(14, ForTown), new StageNeed(14, CityStage.Shared[City].People)), (StageWords.Need(world, Town), StageWords.Need(world, City)));
-        Assert.Equal($"Comes with the stage Town: 14 of {ForTown} people", StageWords.Missing(world, English, BuildingType.Market));
+        Assert.Equal($"Opens with the stage Town (14 of {ForTown} people)", StageWords.Missing(world, English, BuildingType.Market));
         Assert.Null(StageWords.Missing(world, English, BuildingType.Hut));
     }
 
@@ -61,7 +61,7 @@ public sealed class StageWordTests
     public void The_card_of_a_later_building_gives_the_stage_as_the_reason()
     {
         var card = BuildingCards.Of(Hamlet().World, English, BuildingType.BrickHouse);
-        Assert.Equal(($"Comes with the stage Town: 14 of {ForTown} people", "", true), (card.Block, card.Note, card.IsLocked));
+        Assert.Equal(($"Opens with the stage Town (14 of {ForTown} people)", "", true), (card.Block, card.Note, card.IsLocked));
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class StageWordTests
     {
         var town = Hamlet();
         var sheet = KnowledgeSheet.Of(town.World, English);
-        Assert.Equal((false, "A school comes with the stage Town. Until then, people learn from their work and from trade."), (sheet.NeedsSchool, sheet.Now.More));
+        Assert.Equal((false, "You can build a school in the stage Town. Until then, people learn from their work and from trade."), (sheet.NeedsSchool, sheet.Now.More));
         StageRules.Open(town.World, Town);
         Assert.True(KnowledgeSheet.Of(town.World, English).NeedsSchool);
     }
@@ -119,7 +119,7 @@ public sealed class StageWordTests
         var town = Hamlet();
         KnowledgeRules.Change(town.World, 0, known => known.With(new Learning(Piece.Sickle, Learning.Full, Way.Practice, 0, null, Holders.None)));
         string Who() => KnowledgeWords.Page(town.World, English).Single(card => card.Piece == Piece.Sickle).Who!.Text;
-        Assert.Equal("Nobody alive knows this. The city remembers it for a year, and from the stage Town on a school saves it", Who());
+        Assert.Equal("Nobody alive knows this. The city remembers it for a year. You can build a school in the stage Town", Who());
         StageRules.Open(town.World, Town);
         Assert.Equal("Nobody alive knows this. There is still time: a school saves it", Who());
     }
@@ -174,10 +174,18 @@ public sealed class StageWordTests
         Join(town, ForTown - 14);
         town.Run(100);
         string Words() => CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").Text;
-        Assert.Equal("The village is a town now. The menu has new buildings. This evening, people celebrate it", Words());
+        Assert.Equal("The village is a town now. The menu has new buildings. There is a feast this evening", Words());
         Assert.Equal(NewsGroup.City, Assert.Single(NoticeBoard.Of(CityWords.AllNotices(town.World, English)).News, sign => sign.Group == NewsGroup.City).Group);
         var home = Culture.Home(town.World, Ownership.FirstCity)!.Value;
-        town.World.Set(home, StageRules.Reached(town.World)! with { FeastAt = town.World.Now + Calendar.TicksPerYear });
+        void Later(long ticks) => town.World.Set(home, StageRules.Reached(town.World)! with { FeastAt = town.World.Now + ticks });
+        Later(Calendar.TicksPerDay);
+        Assert.EndsWith(". There is a feast tomorrow evening", Words(), StringComparison.Ordinal);
+        Later(3 * Calendar.TicksPerDay);
+        Assert.EndsWith(". The feast is in spring", Words(), StringComparison.Ordinal);
+        Later(-1);
         Assert.Equal("The village is a town now. The menu has new buildings", Words());
+
+        // A click goes to the place of the feast.
+        Assert.Equal(StageRules.Reached(town.World)!.Feast, CityWords.AllNotices(town.World, English).Single(notice => notice.Key == "notice.NewStage").At);
     }
 }

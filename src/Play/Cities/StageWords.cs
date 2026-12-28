@@ -25,11 +25,15 @@ public static class StageWords
     public static string? Missing(World world, Texts texts, Design design) =>
         StageRules.Of(world, design) is var stage && Need(world, stage) is { } need ? texts["stage.missing", Name(world, texts, stage), need.People, need.Wanted] : null;
 
-    /// <summary>The words of the day of a new stage. They name the feast only while it is still to come today.</summary>
+    /// <summary>The words of the day of a new stage. They say when the feast is, while it is still to come.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
         var news = texts[$"notice.NewStage.{Culture.PeopleOf(world).Stages[notice.Place].Name}"];
-        var feast = StageRules.Reached(world)?.FeastAt ?? -1;
-        return feast >= world.Now && feast / Calendar.TicksPerDay == world.Now / Calendar.TicksPerDay ? $"{news}. {texts["notice.NewStage.tonight"]}" : news;
+        if (StageRules.Reached(world) is not { Feast: not null, FeastAt: var feast } || feast < world.Now)
+        {
+            return news;
+        }
+        var days = (feast / Calendar.TicksPerDay) - (world.Now / Calendar.TicksPerDay);
+        return $"{news}. {texts[days == 0 ? "notice.NewStage.tonight" : days == 1 && !Clock.IsWinter(world.Now) ? "notice.NewStage.tomorrow" : "notice.NewStage.spring"]}";
     }
 }
