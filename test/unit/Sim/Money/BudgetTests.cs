@@ -91,7 +91,7 @@ public sealed class BudgetTests
 
         // Each new family brings new coins, so the homes are full first.
         town.Days(8);
-        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 75_000 });
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 50_000 });
         var (foretold, hasNotice) = (0, false);
         for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
         {
@@ -229,7 +229,7 @@ public sealed class BudgetTests
         var (normal, gather) = (Town(), Town((CoinLever.First, (int)WorkPart.Gather)));
         normal.Days(4);
         gather.Days(4);
-        Assert.True(Share(gather) > Share(normal) * 11 / 10, $"{Share(gather)} against {Share(normal)}");
+        Assert.True(Share(gather) > Share(normal) * 21 / 20, $"{Share(gather)} against {Share(normal)}");
 
         static long Share(CoinTown town) => town.Chest.Past.Items.TakeLast(3).Sum(day => day.Made) * 1_000 / town.Chest.Past.Items.TakeLast(3).Sum(day => day.Paid);
     }

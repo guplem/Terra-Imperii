@@ -221,4 +221,15 @@ public sealed class BuildingNowTests
             Assert.True(text.Split(' ').Length <= MostWords && text.Length <= MostLetters, $"{language}: \"{text}\" is long");
         }
     }
+
+    // A neighbor sends carriers for a trade, so the English word stays there.
+    [Theory]
+    [InlineData("en", "helper")]
+    [InlineData("es", "ayudante")]
+    [InlineData("es", "transportista")]
+    public void No_text_speaks_of_helpers(string language, string word)
+    {
+        var texts = Texts.Load(language);
+        Assert.Empty(texts.Keys.Where(key => texts[key].Contains(word, StringComparison.OrdinalIgnoreCase)));
+    }
 }

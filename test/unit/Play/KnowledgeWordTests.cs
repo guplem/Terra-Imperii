@@ -182,9 +182,11 @@ public sealed class KnowledgeWordTests
         var school = _town.Building(BuildingType.School, 20, 20);
         Assert.Equal((Level.Low, "Homes need bread first"), (Sheet().Now.Level, Sheet().Now.Words));
 
-        // With the goods of a lesson, only the teacher is missing.
+        // With bread for all and the goods of a lesson, only the teacher is missing.
+        var store = _town.Building(BuildingType.Store, 40, 20, 0, (Good.Bread, 80), (Good.Wood, 40));
         _town.World.Set(school, new Stock(Amounts.Of((Good.Bread, 1), (Good.Wood, 1))));
         Assert.Equal((Level.Low, "Nobody works here", "The school teaches: Lime mortar. 10 lessons are left. Nobody works here yet."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
+        _town.World.Destroy(store);
         _town.World.Set(school, Stock.Empty);
         _town.World.Set(_town.Settler(31, 30), new Sim.Work.Job(school.Id, true));
         Know(new Learning(Piece.Mortar, Learning.Full - 1, Way.School, -1, null, Holders.None));

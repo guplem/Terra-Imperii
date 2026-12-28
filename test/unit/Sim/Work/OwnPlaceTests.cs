@@ -122,4 +122,108 @@ public sealed class OwnPlaceTests
         _town.Until(() => _town.Stored(stable, Good.Straw) > 0, 3_000);
         Assert.NotEmpty(HireSystem.Workers(_town.World, store));
     }
+
+    // The city has food, but not so much that a school may take it. Else one teacher stands there for ever.
+    [Fact]
+    public void A_school_that_may_not_take_the_bread_calls_no_teacher()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Bread, 40), (Good.Wood, 60));
+        var school = _town.Building(BuildingType.School, 40, 20);
+        for (var i = 0; i < 6; i++)
+        {
+            _town.World.Set(_town.Person(20 + i, 30), Needs.Fresh);
+        }
+        for (var i = 0; i < 20; i++)
+        {
+            _town.Run(100);
+            Assert.False(Terra.Sim.Knowledge.Schools.HasLessons(_town.World, school));
+            Assert.Empty(HireSystem.Workers(_town.World, school));
+        }
+    }
+
+    // The flour of another oven is not free, so a second baker would have nothing to do.
+    [Fact]
+    public void A_good_that_another_workshop_keeps_for_itself_calls_nobody()
+    {
+        _town.Building(BuildingType.Bakery, 10, 10, 0, (Good.Flour, 2), (Good.Wood, 4));
+        var oven = _town.Building(BuildingType.Bakery, 40, 20, 0, (Good.Wood, 4), (Good.Water, 4));
+        var mill = _town.Building(BuildingType.Mill, 30, 40, 0, (Good.Grain, 4));
+        Assert.True(WorkGoods.AreThere(_town.World, mill));
+        Assert.False(WorkGoods.AreThere(_town.World, oven));
+
+        // The player wants no flour there at all.
+        _town.Order(new FixShelf(mill.Id, Good.Flour, 0, 0));
+        _town.Run(1);
+        Assert.False(WorkGoods.AreThere(_town.World, mill));
+    }
+
+    // The way of the grain has a fault that the city does not see. Somebody else must not come at once.
+    [Fact]
+    public void Nobody_waits_at_a_place_for_ever()
+    {
+        var mill = _town.Building(BuildingType.Mill, 30, 30);
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Grain, 10));
+        var person = _town.Person(28, 28);
+        _town.World.Set(person, new Job(mill.Id, false));
+        for (var i = 0; i < 3; i++)
+        {
+            _town.Person(20 + i, 40);
+        }
+        _town.World.Set(person, new Waits(mill.Id, _town.World.Now - HireSystem.LongPatience));
+        new HireSystem(new()).Tick(_town.World);
+        Assert.Empty(HireSystem.Workers(_town.World, mill));
+        Assert.True(_town.World.Has<Idled>(mill));
+        _town.Run(HireSystem.LongPatience / 2);
+        Assert.Empty(HireSystem.Workers(_town.World, mill));
+        _town.Until(() => HireSystem.Workers(_town.World, mill).Count > 0, HireSystem.LongPatience);
+        Assert.False(_town.World.Has<Idled>(mill));
+    }
+
+    // The potter has nothing to do, but the player asked for clay there.
+    [Fact]
+    public void An_order_to_bring_goods_calls_somebody_also_to_a_place_with_nothing_to_do()
+    {
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Pot, 80), (Good.Clay, 20));
+        var potter = _town.Building(BuildingType.Potter, 40, 20);
+        for (var i = 0; i < 4; i++)
+        {
+            _town.Person(20 + i, 30);
+        }
+        _town.Order(new AskFor(potter.Id, Good.Clay, Terra.Sim.Asks.AskForm.Bring, 2));
+        _town.Until(() => _town.Stored(potter, Good.Clay) >= 2, Day);
+    }
+
+    [Fact]
+    public void The_straw_in_the_stable_itself_calls_nobody()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20);
+        _town.Building(BuildingType.Stable, 40, 20, 0, (Good.Straw, 2));
+        _town.Person(20, 30);
+        _town.Run(300);
+        Assert.Equal(0, StoreWork.Wanted(_town.World, store));
+    }
+
+    // The whole village, with no order of a player: each load goes to the own place, to the own home or into a store.
+    [Fact]
+    public void In_a_village_everybody_carries_for_the_own_place_or_the_own_home()
+    {
+        var world = Terra.Measure.StartCheck.Village(2);
+        var hauls = 0;
+        for (var i = 0; i < Day; i++)
+        {
+            world.Tick();
+            foreach (var (person, errand) in world.All<Errand>())
+            {
+                if (errand.Kind != ErrandKind.Haul || Storage.IsStore(world, new(errand.To)))
+                {
+                    continue;
+                }
+                hauls++;
+                var isOwn = (world.TryGet<Job>(person, out var job) && (job.Workplace == errand.To || Storage.IsStore(world, new(job.Workplace))))
+                    || (world.TryGet<Resident>(person, out var home) && home.Home == errand.To);
+                Assert.True(isOwn, $"{errand} at {world.Now}, job {job}.");
+            }
+        }
+        Assert.True(hauls > 0);
+    }
 }
