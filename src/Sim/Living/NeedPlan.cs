@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
@@ -6,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Money;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Paths;
 using Terra.Sim.Swimming;
 using Terra.Sim.Terrain;
@@ -103,7 +105,9 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
 
     // With warm clothes, the walk home in the dark is no danger, so the winter day is longer.
     internal static int Bedtime(World world, Entity person) =>
-        Clock.NightStart + (person.Id % 7 * BedStep) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0);
+        Clock.NightStart + (person.Id % 7 * BedStep) + (Clock.IsWinter(world.Now) && Garment.IsWarm(world, person) ? Garment.LongerDay : 0)
+        // The best of a feast is its fire in the first dark, so the meal and the bed wait for it.
+        + (world.TryGet<Visit>(person, out var visit) && visit.Deed == Deed.Celebrate ? StageFeast.Late : 0);
 
     /// <summary>A person sleeps until the morning, and longer after a bad night.</summary>
     public static bool StaysInBed(World world, Entity person, Needs needs) =>

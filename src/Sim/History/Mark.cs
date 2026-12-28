@@ -15,13 +15,16 @@ public enum MarkKind : byte
 
     /// <summary>People froze in a home with no wood.</summary>
     HardWinter,
+
+    /// <summary>The city reached its next stage. The count is the number of the stage.</summary>
+    Stage,
 }
 
 /// <param name="Kind">What happened.</param>
 /// <param name="At">The tick of the start.</param>
 /// <param name="Until">The tick of the end. For a building, it is the start.</param>
 /// <param name="Type">The type of the building. The other kinds do not use it.</param>
-/// <param name="Count">How many buildings, or the most people who suffered at one time.</param>
+/// <param name="Count">How many buildings, the most people who suffered at one time, or the number of the stage.</param>
 /// <param name="Builders">The people who taught the city this building, or null for the own way.</param>
 public sealed record Mark(MarkKind Kind, long At, long Until, BuildingType Type, int Count, Civilization? Builders = null);
 
@@ -76,5 +79,6 @@ public sealed class Marks(IEnumerable<Mark> items)
 
     public override string ToString() => string.Join(' ', Items);
 
-    private static bool IsSame(Mark one, Mark other) => one.Kind == other.Kind && (one.Kind != MarkKind.Built || (one.Type == other.Type && one.Builders == other.Builders));
+    private static bool IsSame(Mark one, Mark other) => one.Kind == other.Kind && (one.Kind != MarkKind.Built || (one.Type == other.Type && one.Builders == other.Builders))
+        && (one.Kind != MarkKind.Stage || one.Count == other.Count);
 }

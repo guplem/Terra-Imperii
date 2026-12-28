@@ -2,6 +2,7 @@ using Godot;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Goods;
+using Terra.Play.Panels;
 
 namespace Terra.Game.Interface;
 
@@ -11,12 +12,21 @@ internal sealed record Tip(string Title, string Body = "", string Price = "", st
     /// <summary>Conditions with their signs, below the body.</summary>
     public TipList Conditions { get; init; } = new([]);
 
+    /// <summary>How far something is on its way, below the title, or null.</summary>
+    public TipProgress? Progress { get; init; }
+
     /// <summary>What it makes and costs, as signs.</summary>
     public TipGoods Goods { get; init; } = new([]);
 
     /// <summary>The whole card of a building of the menu, in place of the other words.</summary>
     public BuildingCard? Card { get; init; }
 }
+
+/// <summary>How many people there are and how many something needs, with their bar.</summary>
+/// <param name="Number">Both numbers in words, such as "14 of 18".</param>
+/// <param name="Unit">The word after them.</param>
+/// <param name="Bar">The same as a bar.</param>
+internal sealed record TipProgress(string Number, string Unit, MeterState Bar);
 
 /// <summary>One line of a list in a tooltip: a title, a condition with its sign, or a remark.</summary>
 internal sealed record TipLine(string Text, bool? IsMet = null, bool IsTitle = false);

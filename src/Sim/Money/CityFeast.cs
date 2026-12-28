@@ -70,21 +70,10 @@ public static class CityFeast
         CoinRules.Change(world, city, chest => chest with
         {
             Coins = chest.Coins - paid,
-            FeastAt = Date(world.Now),
+            FeastAt = Clock.NextEvening(world.Now + Cooking),
             Today = chest.Today with { Feast = chest.Today.Feast + paid },
         });
         return Refusal.None;
-    }
-
-    // In winter, nobody goes out in the evening.
-    private static long Date(long now)
-    {
-        var at = (now / Calendar.TicksPerDay * Calendar.TicksPerDay) + Clock.NightStart;
-        while (at < now + Cooking || Clock.IsWinter(at))
-        {
-            at += Calendar.TicksPerDay;
-        }
-        return at;
     }
 
     private static List<Entity> Families(World world, int city) =>

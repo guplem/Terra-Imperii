@@ -1,0 +1,37 @@
+# options: --scene=first --also=Hut,Hut,Hut --citizens=17 --size=1280x720 --quality=low
+# A hamlet becomes a town. The closed stage takes no click and no key. A new family comes, the stage opens below the open menu, the
+# people celebrate in the evening, and the player builds the first building of the town.
+wait 1
+expect reached:0
+key B
+expect stage:0
+move part:Stage1
+wait 0.6
+click part:Stage1
+expect stage:0
+key T
+expect stage:0
+speed 30
+until reached:1 400
+speed 1
+
+# The menu stays at its page, and the player goes to the new one.
+expect mode:Menu
+expect stage:0
+click part:Stage1
+expect stage:1
+key Esc
+speed 10
+until cheering:9 200
+speed 1
+look feast
+wait 1
+key B
+expect stage:1
+key W
+expect mode:Placing
+look place:Store:10,20
+click place:Store:10,20
+until site:Store 3
+speed 30
+until ready:Store 280

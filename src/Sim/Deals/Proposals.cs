@@ -48,11 +48,15 @@ internal static class Proposals
         {
             return null;
         }
-        var theirs = DealRules.Lessons(world, other, city).Order().Cast<Piece?>().FirstOrDefault();
-        if (DealRules.Lessons(world, city, other).Order().Cast<Piece?>().FirstOrDefault() is { } ours)
+        // What would only sleep here is worth no lesson of ours.
+        var theirs = DealRules.Lessons(world, other, city).Where(piece => !Sleepers.IsHidden(world, city, piece)).Order().Cast<Piece?>().FirstOrDefault();
+        // What helps today comes first. A player can want a lesson that sleeps, but a city of the computer has no use for it.
+        var ours = DealRules.Lessons(world, city, other).Where(piece => other == Ownership.FirstCity || !Sleepers.IsHidden(world, other, piece))
+            .OrderBy(piece => Sleepers.IsHidden(world, other, piece)).ThenBy(piece => piece).Cast<Piece?>().FirstOrDefault();
+        if (ours is { } first)
         {
             // Two peoples learn from each other. Who has nothing to teach pays with goods.
-            return Priced(world, city, other, DealPart.Teach(ours), theirs is { } lesson ? new([DealPart.Teach(lesson)]) : DealParts.None);
+            return Priced(world, city, other, DealPart.Teach(first), theirs is { } lesson ? new([DealPart.Teach(lesson)]) : DealParts.None);
         }
         // Many people and no bed: a family looks for a home beside a friend.
         return new HomeList(world, city).FreeBeds == 0 && DealRules.CanGive(world, city, other, DealPart.Family)

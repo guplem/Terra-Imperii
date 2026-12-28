@@ -47,6 +47,7 @@ internal static class Egypt
         [
             new(
                 "Village",
+                0,
                 BuildingType.Hut,
                 BuildingType.Store,
                 BuildingType.Well,
@@ -60,6 +61,7 @@ internal static class Egypt
                 BuildingType.Footbridge),
             new(
                 "Town",
+                CityStage.TownPeople,
                 BuildingType.BrickHouse,
                 BuildingType.Sheepfold,
                 BuildingType.Weaver,
@@ -68,7 +70,7 @@ internal static class Egypt
                 BuildingType.School,
                 BuildingType.Market,
                 BuildingType.TrainingGround),
-            new("City", BuildingType.Temple),
+            new("City", CityStage.CityPeople, BuildingType.Temple),
         ],
     };
 }

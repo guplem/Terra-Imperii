@@ -63,9 +63,9 @@ public sealed class RewardTests
         }
         Earn(Achievement.Village);
         var lines = AchievementWords.City(_world, English, Branch.Families);
-        Assert.Equal(("38 of 50 people", 0.76f, false), lines.Where(line => line.Name == "A town").Select(line => (line.State, line.Share, line.IsDone)).Single());
+        Assert.Equal(("38 of 50 people", 0.76f, false), lines.Where(line => line.Name == "A real city").Select(line => (line.State, line.Share, line.IsDone)).Single());
         Assert.Empty(lines.Single(line => line.Name == "The first child").State);
-        Assert.Equal(("Spring, year 1", 1f, true), lines.Where(line => line.Name == "A real village").Select(line => (line.State, line.Share, line.IsDone)).Single());
+        Assert.Equal(("Spring, year 1", 1f, true), lines.Where(line => line.Name == "A real town").Select(line => (line.State, line.Share, line.IsDone)).Single());
     }
 
     [Fact]
@@ -143,8 +143,8 @@ public sealed class RewardTests
     [Fact]
     public void One_message_can_have_one_or_many_achievements()
     {
-        Assert.Equal(("A town", "Fifty people live here now."), AchievementWords.Message(English, [Achievement.Town]));
-        Assert.Equal(("2 achievements", "The first axes · A town"), AchievementWords.Message(English, [Achievement.FirstCamp, Achievement.Town]));
+        Assert.Equal(("A real city", "Fifty people live here now."), AchievementWords.Message(English, [Achievement.Town]));
+        Assert.Equal(("2 achievements", "The first axes · A real city"), AchievementWords.Message(English, [Achievement.FirstCamp, Achievement.Town]));
     }
 
     [Fact]

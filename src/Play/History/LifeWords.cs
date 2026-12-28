@@ -129,7 +129,7 @@ public static class LifeWords
     [
         .. (CityHistory.Of(world)?.Marks.Items ?? []).Where(mark => mark.Until >= past.First.At).Select(mark => new EventMark(
             mark.Kind, Math.Max(mark.At, past.First.At), mark.Until,
-            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(world, texts, mark) : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
+            $"{CityWords.Date(texts, mark.At)}: {(mark.Kind == MarkKind.Built ? Building(world, texts, mark) : mark.Kind == MarkKind.Stage ? texts[$"life.mark.Stage.{Culture.PeopleOf(world).Stages[mark.Count].Name}"] : texts[$"life.mark.{mark.Kind}", mark.Count])}")),
     ];
 
     private static string Building(World world, Texts texts, Mark mark) =>

@@ -312,7 +312,7 @@ public sealed partial class Ways(Travel travel = Travel.Feet)
     {
         // Only wheels care for a tree and its stump.
         var trees = travel == Travel.Feet ? world.Revision<Felling>() : world.Revision<Felling>() + world.Revision<Tree>() + world.Revision<Stump>() + world.Revision<Rotten>();
-        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>());
+        var now = (world.Revision<Building>(), world.Revision<Site>(), world.Revision<Field>(), trees, world.Revision<Demolition>() + world.Revision<Barred>(), world.Revision<Lives.Grave>() + world.Revision<Civilizations.StageReached>());
         if (_world == world && _seen == now)
         {
             return;

@@ -21,8 +21,10 @@ key K
 expect piece:Bricks
 click part:GroupFar
 wait 0.5
-click part:PieceArch
-expect piece:Arch
+# The arch belongs to the city, so the page of a town does not name it.
+expect part:PieceArch:0
+click part:PiecePlough
+expect piece:Plough
 expect study:Bricks
 
 # The panel of a house has the same place as the page, so a click on a house closes the page.

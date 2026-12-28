@@ -23,7 +23,7 @@ public static class Memory
 
     /// <summary>
     /// The pieces that one more death can take away, each with the last person who knows it, or 0. A school keeps
-    /// everything, and so does a building that stands: people can look at it.
+    /// everything, and so does a building that stands: people can look at it. A piece that sleeps is safe too.
     /// </summary>
     public static IReadOnlyList<(Learning Piece, int Last)> AtRisk(World world, int city = Ownership.FirstCity)
     {
@@ -35,7 +35,7 @@ public static class Memory
         // First the ones that nobody knows any more: their time runs.
         return
         [
-            .. known.Pieces.Items.Where(item => item.IsKnown && !Stands(world, city, item.Piece))
+            .. known.Pieces.Items.Where(item => item.IsKnown && !Stands(world, city, item.Piece) && !Sleepers.IsHidden(world, city, item.Piece))
                 .Select(item => (item, Living: Living(world, city, item)))
                 .Where(item => item.Living.Count <= 1).Select(item => (item.item, item.Living is [var last] ? last : 0))
                 .OrderBy(item => item.Item2 == 0 ? 0 : 1),

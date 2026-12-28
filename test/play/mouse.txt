@@ -1,4 +1,6 @@
 # A complete start of a city with the mouse. The keys only hold the time and close a panel.
+# A town has roads, so the city has the people of one.
+# options: --citizens=18
 wheel -4
 wait 1.5
 

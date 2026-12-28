@@ -157,7 +157,7 @@ public static class GrowthWords
     private static BuildingType? Larger(World world, Building home)
     {
         var people = Culture.PeopleOf(world);
-        return people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > home.Kind.Home!.Beds)
+        return people.All(Role.Home).Where(type => people.Of(type).Home!.Beds > home.Kind.Home!.Beds && StageRules.IsOpen(world, type))
             .OrderBy(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown).Select(type => (BuildingType?)type).FirstOrDefault();
     }
 

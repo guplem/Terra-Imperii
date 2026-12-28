@@ -1,4 +1,6 @@
 # The panel of a person, of the family and of the home, then a notice, and the types and stages of the menu.
+# A town has two stages in the menu, so the city has the people of one.
+# options: --citizens=18
 wheel -4
 wait 1.5
 until home:1 20
@@ -73,15 +75,8 @@ click button:Q
 expect mode:Placing
 key Esc
 
-# Nobody knows how to build a temple yet, so its key opens the page of the knowledge at the arch.
+# Nobody knows how to build a brick house yet, so its key opens the page of the knowledge at the bricks.
 key B
-key T
-key Tab
-key Tab
-key Tab
-key Tab
-key Tab
+expect stage:1
 key Q
-expect piece:Arch
-key K
-expect knowledge:0
+expect piece:Bricks

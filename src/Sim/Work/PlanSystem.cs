@@ -62,9 +62,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
 /// <summary>The plan of one tick.</summary>
 internal sealed class Planner
 {
-    private const int HelperAge = 8;
     private const int JourneyPause = 20;
-    private const int ChildRange = 80_000;
 
     private readonly World _world;
     private readonly Ways _ways;
@@ -187,11 +185,21 @@ internal sealed class Planner
                     ActionRules.Start(_world, person, duty);
                     return Turn.Busy;
                 }
-                if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
+                if (_pastimes.Feast(person, citizen))
+                {
+                    return Turn.Visits;
+                }
+                if (_pastimes.IsCalled(person, citizen) && FirstEmptyHands(person, new(ErrandKind.Sleep, 0)) is { Kind: not ErrandKind.Sleep } first)
+                {
+                    // Nobody cheers with an axe in the hand.
+                    _world.Set(person, first);
+                    continue;
+                }
+                if (!ChildWork.Helps(_world, citizen) || Choose(person) is not { } chosen || !ChildWork.IsAllowed(_world, person, citizen, chosen))
                 {
                     break;
                 }
-                _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
+                _world.Set(person, errand = _walks.Before(person, chosen) is { } before ? FirstEmptyHands(person, before) : chosen);
             }
             if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)
             {
@@ -267,28 +275,6 @@ internal sealed class Planner
         return errand.Kind >= ErrandKind.Eat
             ? NeedSteps.Next(_world, _ways, _springs, person, errand)
             : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
-    }
-
-    // A child of this age helps now and then. The others play.
-    private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)
-        || (Body.Age(citizen, _world.Now) >= HelperAge && _world.Random.Next(3) == 0);
-
-    // A child walks slowly, so it helps only near home.
-    private bool IsAllowed(Entity person, Citizen citizen, Errand errand)
-    {
-        if (Body.IsAdult(citizen, _world.Now) || errand.To == 0)
-        {
-            return true;
-        }
-
-        // The logs of a bridge are as long as three children. A child can bring a board, but not build there.
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && _world.TryGet<Building>(new(errand.To), out var building) && building.Kind.Deck is not null)
-        {
-            return false;
-        }
-        var at = _world.Get<Position>(_world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
-        return Reach.Near(at, _world.Get<Position>(new(errand.To)), ChildRange)
-            && (errand.From == 0 || Reach.Near(at, _world.Get<Position>(new(errand.From)), ChildRange));
     }
 
     // Nobody goes to bed with an axe. A basket and a cup need a free hand too.

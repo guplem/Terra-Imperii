@@ -1,5 +1,6 @@
 using Godot;
 using Terra.Game.Buildings;
+using Terra.Game.Land;
 using Terra.Play.Time;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -9,7 +10,7 @@ namespace Terra.Game.Lamps;
 /// Gives the lamps of the real city to the light: the windows and the lamps of each building whose people are awake, and
 /// the fires that burn under the open sky. A window goes dark slowly, as an oil lamp does.
 /// </summary>
-internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
+internal sealed class CityLamps(SimWorld world, CityView city, LandView land, LampLight light)
 {
     // A new list of lamps paints a new picture of the land, so a change goes in some steps and not in each tick.
     private const int TicksOfStep = 6;
@@ -17,6 +18,7 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
 
     private readonly Dictionary<int, float> _shown = [];
     private readonly Dictionary<int, float> _burning = [];
+    private Lamp[] _feasts = [];
     private long _lookedAt = -TicksOfStep;
     private bool _isFirst = true;
     private bool _isNew;
@@ -31,11 +33,16 @@ internal sealed class CityLamps(SimWorld world, CityView city, LampLight light)
         _lookedAt = world.Now;
         _isNew |= Follow(_shown, HouseLights.Lit(world)) | Follow(_burning, city.Burning);
 
+        // The light goes down in the same steps as the lamps of a house.
+        Lamp[] feasts = [.. Moments.StageFires.Seen(world).Select(fire => Lamp.OfFeast(new(fire.Place.X, land.SurfaceAt(fire.Place.X, fire.Place.Y), fire.Place.Y), Mathf.Snapped(fire.Power, Step))).Where(lamp => lamp.Strength > 0)];
+        _isNew |= !feasts.SequenceEqual(_feasts);
+        _feasts = feasts;
+
         // By day no lamp shows, and people come and go all the time. So the list waits for the evening.
         if (_isNew && (_isFirst || light.On > 0))
         {
             _isNew = false;
-            light.Show(_shown.Keys.Union(_burning.Keys).Order().SelectMany(Of), _shown);
+            light.Show(_shown.Keys.Union(_burning.Keys).Order().SelectMany(Of).Concat(_feasts), _shown);
         }
         _isFirst = false;
     }

@@ -161,6 +161,9 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: the chest can pay a feast for the city.</summary>
     ChestFull,
+
+    /// <summary>The hamlet became a town, or the town a city. The place is the number of the stage.</summary>
+    NewStage,
 }
 
 public enum Severity : byte
@@ -201,6 +204,19 @@ public static class News
         or NoticeKind.MatterSolved
         or NoticeKind.DealAgreed or NoticeKind.DealDone or NoticeKind.DealRefused or NoticeKind.DealLapsed or NoticeKind.PartLapsed
         or NoticeKind.WeBrokeADeal or NoticeKind.TheyBrokeADeal;
+
+    /// <summary>What the news tells of is at another place now, so the camera must go there.</summary>
+    internal static void Move(World world, NoticeKind kind, Position at, int city = Ownership.FirstCity)
+    {
+        foreach (var (entity, notice) in world.All<Notice>())
+        {
+            if (city == Ownership.FirstCity && notice.Kind == kind)
+            {
+                world.Set(entity, notice with { At = at });
+                return;
+            }
+        }
+    }
 
     /// <summary>Tells it. The same news again makes the count of the day higher. Only the first city has news.</summary>
     internal static void Report(World world, NoticeKind kind, Severity severity, Position at, int place = 0, int count = 1, int city = Ownership.FirstCity)

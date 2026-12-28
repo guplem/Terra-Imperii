@@ -34,6 +34,10 @@ internal sealed class Ledger
                 Add(errand, world.Get<Hands>(person), Basket.Of(world, person));
             }
         }
+        foreach (var (person, visit) in world.All<Pastimes.Visit>())
+        {
+            Leave(Pastimes.StageFeast.Source(world, person, visit), Good.Wood, Pastimes.StageFeast.Logs);
+        }
         foreach (var (person, hands) in world.All<Hands>())
         {
             // A person who brings the tool back is already in the list of coming goods.
@@ -160,7 +164,7 @@ internal sealed class Ledger
         {
             return 0;
         }
-        return Shots.IsKept(_world, from) || OwnLogs.IsKept(_world, from) ? 0 : Left(from, good);
+        return Shots.IsKept(_world, from) || OwnLogs.IsKept(_world, from) || Pastimes.StageFeast.IsKept(_world, from) ? 0 : Left(from, good);
     }
 
     /// <summary>The same for the family that these logs wait for.</summary>

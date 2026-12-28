@@ -3,6 +3,7 @@ using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -31,6 +32,8 @@ internal static partial class Demo
         var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, neighbor)));
         foreach (var (city, east, south) in ((int, int, int)[])[(Ownership.FirstCity, -12, 8), (neighbor, middle.C - start.C + 8, middle.R - start.R + 6)])
         {
+            // A hamlet cannot build it yet.
+            StageRules.Open(rules, StageRules.Of(rules, new(BuildingType.TrainingGround)), city);
             if (Near(rules, BuildingType.TrainingGround, east, south, 0) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);

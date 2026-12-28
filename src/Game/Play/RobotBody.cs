@@ -376,6 +376,11 @@ internal sealed partial class Robot
             // It is the place of the building in the menu, so also the one of a clay pit.
             return play.Ground.Nearest is { } stone ? new(stone.Middle.X / 1000f, stone.Middle.Z / 1000f) : throw new InvalidOperationException("No place to dig.");
         }
+        if (parts[0] == "feast")
+        {
+            var feast = Terra.Sim.Civilizations.StageRules.Reached(play.World)?.Feast ?? throw new InvalidOperationException("The city has no feast now.");
+            return new(feast.X / 1000f, feast.Z / 1000f);
+        }
         var ground = play.World.All<SimLand>()[0].Component;
         var wish = middle + Pair(parts[1]);
         var banks = from r in Enumerable.Range(0, ground.Rows)

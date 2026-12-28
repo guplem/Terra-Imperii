@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -317,5 +318,19 @@ public sealed class NoticeTests
         town.Building(BuildingType.Sheepfold, 50, 20);
         town.Run(100);
         Assert.Equal(Severity.Warning, Find(town, NoticeKind.FewClothes)?.Severity);
+    }
+
+    // Nobody weaves in a hamlet, so the notice would ask for the impossible.
+    [Fact]
+    public void A_hamlet_with_no_wool_reads_nothing_about_warm_clothes()
+    {
+        var town = new SmallTown(stage: 0);
+        town.WaitUntil(6 * Day);
+        town.World.Set(town.Settler(20, 26), new Controlled());
+        town.Run(100);
+        Assert.Null(Find(town, NoticeKind.FewClothes));
+        StageRules.Open(town.World, 1);
+        town.Run(100);
+        Assert.NotNull(Find(town, NoticeKind.FewClothes));
     }
 }

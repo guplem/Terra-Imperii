@@ -60,6 +60,7 @@ public static class NewGame
         }
         WildStage.Grow(world, seed);
         HerdStage.Settle(world, seed);
+        StageSystem.Begin(world);
         Sights.Begin(world, choices.Vision);
         return world;
     }

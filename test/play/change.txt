@@ -1,3 +1,4 @@
+# options: --citizens=18
 # Demolish a hut, stop it, and change two huts to wells at once.
 wheel -4
 wait 1.5
@@ -10,7 +11,7 @@ shift-click Hut:1
 expect selected:2
 key C
 expect mode:Replacing
-# The tool shows the better home first, and that is in the town. A dug well is in the village.
+# The city has the people of a town, so the tool shows the better home first. A dug well is in the village.
 expect stage:1
 click part:Stage0
 key E

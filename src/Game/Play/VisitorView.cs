@@ -30,6 +30,12 @@ internal sealed class VisitorView(GameClock clock, CityView city)
     private const float Near = 0.03f;
     private const int SpeechTicks = 46;
 
+    // At a feast, the cheers go along each ring, and between them the people talk or look at the fire.
+    private const int CheerTicks = 36;
+    private const int TicksOfSteps = 40;
+    private const int TicksApart = 3;
+    private const int Wave = 12;
+
     private readonly Dictionary<int, Visitor> _visitors = [];
     private readonly Dictionary<string, Task<Indoors>> _indoors = [];
     private readonly Dictionary<Position, List<int>> _talks = [];
@@ -90,6 +96,15 @@ internal sealed class VisitorView(GameClock clock, CityView city)
         if (act is { Deed: Deed.Play, Place: { } game })
         {
             return new(place, Move.Cheer, Metres(game) - place, null, 0);
+        }
+        if (act is { Deed: Deed.Celebrate, Place: { } feast })
+        {
+            _visitors.Remove(person.Id);
+            // The outer rings cheer while the inner one walks, and the other way around. The joy goes along each ring.
+            var number = clock.Shown.TryGet<Visit>(person, out var guest) ? guest.Number : person.Id;
+            var beat = (clock.Shown.Now + StageFeast.Beat - ((number % Wave * TicksApart) + (number < Wave ? TicksOfSteps : 0))) % StageFeast.Beat;
+            var motion = beat < CheerTicks ? Move.Cheer : (number + (clock.Shown.Now / StageFeast.Beat)) % 3 == 0 ? Move.Talk : Move.Idle;
+            return new(place, motion, Metres(feast) - place, null, 0);
         }
         _visitors.TryGetValue(person.Id, out var visitor);
         if (clock.Shown.TryGet<Visit>(person, out var visit) && visit.At != 0 && visit.Deed is Deed.Browse or Deed.Pray

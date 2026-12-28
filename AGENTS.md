@@ -30,7 +30,7 @@ One person makes the game of their dreams, with agents that do the work. No game
 **Should. Do it unless you have a good reason, and name the reason in the PR:**
 
 - **Easy to understand.** Little text, the most important thing first, and the same sign for the same thing in each place. A player who understands one panel understands the next one. Before each click, the player can know what will happen.
-- **Start humble, grow slowly.** A town begins with mud, straw and hands. Better tools and houses are earned by work, not by a gate.
+- **Start humble, grow slowly.** A town begins with mud, straw and hands. Better tools and houses are earned by work, not by a gate. The one exception is the stages of the city: the number of people opens them. Knowledge still opens single buildings.
 - **Everything is possible by hand** that the game does by itself. A player who changes no number still has a good city.
 - **Shapes look made by hand:** soft curves, no round thing from a few straight pieces, no village in a perfect grid.
 - **Leave the place a little more beautiful** than you found it, at the same speed.

@@ -136,7 +136,7 @@ public static class Goals
     internal static bool IsSchool(World world, int step) => Steps(world)[step].Name == School;
 
     /// <summary>
-    /// The goal waits, so the wishes of the people have their time. The city must learn something first, and that can take
+    /// The goal waits, so the wishes of the people have their time. The city must learn something or grow first, and that can take
     /// an hour. Or it is a school in the first spring: nobody speaks of the winter then, and a school takes wood.
     /// </summary>
     internal static bool IsLater(World world, int step) => Steps(world)[step] is { Makes: not Good.None } first
@@ -144,7 +144,10 @@ public static class Goals
         : Steps(world)[step] is { Types.Count: > 0 } goal
         && ((goal.Name == School && world.Now < Calendar.TicksPerDay)
             || (IsLateAutumn(world) && Sites(world, goal).Length == 0)
-            || goal.Types.All(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.NotKnown));
+            || goal.Types.All(type => !IsPossible(world, type)));
+
+    // The city knows how, and its stage has it. No goal asks for something else.
+    private static bool IsPossible(World world, BuildingType type) => KnowledgeRules.Check(world, type, Ownership.FirstCity) is not (Refusal.NotKnown or Refusal.LaterStage);
 
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
@@ -210,7 +213,7 @@ public static class Goals
             // With only the market learned, the text must not send the player to a temple that is closed.
             var people = Culture.PeopleOf(world);
             BuildingType First(Role role) => goal.Types.FirstOrDefault(type => BuildingKinds.RoleOf(type) == role, people.First(role));
-            BuildingType[] open = [.. goal.Names.Select(First).Where(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) != Refusal.NotKnown)];
+            BuildingType[] open = [.. goal.Names.Select(First).Where(type => IsPossible(world, type))];
             return goal.Makes != Good.None ? FirstOf(world, texts, goal)
                 : goal.IsGeneral ? General(world, texts, [.. goal.Roles.Select(First)])
                 : open.Length > 0 && open.Length < goal.Names.Count ? General(world, texts, open)
