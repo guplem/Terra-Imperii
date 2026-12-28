@@ -38,7 +38,17 @@ internal sealed partial class Petals(LandView land) : MultiMeshInstance3D
             Mesh = Shape(),
             InstanceCount = Most,
         };
-        MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        // The blue light of the dusk makes a warm petal violet, so each one has a little light of its own.
+        MaterialOverride = new StandardMaterial3D
+        {
+            VertexColorUseAsAlbedo = true,
+            VertexColorIsSrgb = true,
+            Roughness = 1,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            EmissionEnabled = true,
+            Emission = new("c8682e"),
+            EmissionEnergyMultiplier = 0.3f,
+        };
         CastShadow = ShadowCastingSetting.Off;
         CustomAabb = new Aabb(Vector3.One * -5000, Vector3.One * 10000);
         for (var i = 0; i < Most; i++)

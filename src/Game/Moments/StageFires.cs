@@ -67,10 +67,11 @@ internal sealed partial class StageFires(SimWorld world, LandView land, Paints p
                 fire.Fire.Position = new(place.X, land.SurfaceAt(place.X, place.Y), place.Y);
             }
 
-            // The wood gets lower as it burns, and the ash is flat.
+            // The wood gets lower as it burns, and its last pieces go away slowly.
             var burnt = StageFeast.Burnt(world, city) / 1000f;
-            fire.Fire.Scale = new(1, 1 - (0.75f * burnt), 1);
-            fire.Flames.Scale = new Vector3(0.7f + (0.3f * power), power / fire.Fire.Scale.Y, 0.7f + (0.3f * power)).Max(Vector3.One * 0.01f);
+            var rest = Mathf.Max(1 - Mathf.SmoothStep(Sinks, 1, burnt), 0.01f);
+            fire.Fire.Scale = new(rest, rest * (1 - (0.5f * burnt)), rest);
+            fire.Flames.Scale = new Vector3(0.7f + (0.3f * power), 1.3f * power, 0.7f + (0.3f * power)).Max(Vector3.One * 0.01f);
         }
     }
 
@@ -92,22 +93,32 @@ internal sealed partial class StageFires(SimWorld world, LandView land, Paints p
     // Tongues of fire: round at the foot, thin at the end, and each one bends in its own way.
     private static ArrayMesh Flames()
     {
-        const int Steps = 7;
+        const int Steps = 9;
+        const int Sides = 10;
         var sculpt = new Sculpt();
         var (hot, warm, end) = (new Color("ffd777"), new Color("ff9a35"), new Color("e8561f"));
         (float Way, float Far, float High, float Wide)[] tongues =
             [(0, 0.04f, 1.6f, 0.19f), (0.4f, 0.24f, 1.15f, 0.14f), (1.5f, 0.27f, 0.8f, 0.12f), (2.6f, 0.23f, 1.3f, 0.14f), (3.8f, 0.28f, 0.7f, 0.12f), (4.7f, 0.25f, 1.0f, 0.13f), (5.6f, 0.3f, 0.55f, 0.11f)];
-        foreach (var (way, far, high, wide) in tongues)
+        foreach (var (turn, far, high, wide) in tongues)
         {
             Vector3 At(float t) => new(
-                (Mathf.Cos(way) * far * (1 - (0.35f * t))) + (Mathf.Sin((t * 3.4f) + way) * 0.1f * t), 0.08f + (high * t),
-                (Mathf.Sin(way) * far * (1 - (0.35f * t))) + (Mathf.Cos((t * 2.9f) + (way * 2)) * 0.1f * t));
+                (Mathf.Cos(turn) * far * (1 - (0.35f * t))) + (Mathf.Sin((t * 3.4f) + turn) * 0.1f * t), 0.08f + (high * t),
+                (Mathf.Sin(turn) * far * (1 - (0.35f * t))) + (Mathf.Cos((t * 2.9f) + (turn * 2)) * 0.1f * t));
             float Radius(float t) => wide * Mathf.Pow(1 - t, 0.8f) * (0.55f + (1.35f * Mathf.Sqrt(t) * (1 - (0.5f * t)))) + 0.002f;
             Color Tone(float t) => t < 0.45f ? hot.Lerp(warm, t / 0.45f) : warm.Lerp(end, (t - 0.45f) / 0.55f);
-            for (var i = 0; i < Steps; i++)
+            // All rings lie flat and share their points, so no dark line shows between two of them.
+            for (var i = 0; i < (Steps + 1) * (Sides + 1); i++)
             {
-                var (from, to) = (i / (float)Steps, (i + 1) / (float)Steps);
-                sculpt.Tube(At(from), At(to), Radius(from), Radius(to), 9, Tone(from), Tone(to));
+                var (step, side) = (i / (Sides + 1), i % (Sides + 1));
+                var (t, (sin, cos)) = (step / (float)Steps, Mathf.SinCos(Mathf.Tau * side / Sides));
+                var way = new Vector3(cos, 0, sin);
+                var point = sculpt.Add(At(t) + (way * Radius(t)), way, Tone(t));
+                if (step > 0 && side > 0)
+                {
+                    var below = point - Sides - 1;
+                    sculpt.Face(below - 1, below, point);
+                    sculpt.Face(below - 1, point, point - 1);
+                }
             }
         }
         return sculpt.Build();
