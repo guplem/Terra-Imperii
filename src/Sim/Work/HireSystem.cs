@@ -11,12 +11,15 @@ namespace Terra.Sim.Work;
 
 /// <summary>
 /// Free adults take the open jobs near them, first where the city needs them most (<see cref="Openings"/>). When nobody
-/// is free, somebody leaves the least useful job for a more useful one. One adult in four helps: these people carry and
-/// build. In a city, up to half of them are the carriers of the stores (<see cref="StoreWork"/>).
+/// is free, somebody leaves the least useful job for a more useful one. One adult in four helps: these people carry, or
+/// they build at a site (<see cref="Crews"/>). In a city, up to half of them are the carriers of the stores (<see cref="StoreWork"/>).
 /// </summary>
 public sealed class HireSystem(Ways ways) : ISystem
 {
     private const int Interval = 10;
+
+    /// <summary>Who came alone to a site leaves it after a minute with nothing to do.</summary>
+    private const int Patience = 60 * World.TicksPerSecond;
 
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
@@ -30,8 +33,21 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
         foreach (var (person, job) in world.All<Job>())
         {
-            if (!world.Has<Building>(new(job.Workplace)) || world.Has<Demolition>(new(job.Workplace)))
+            if (!world.Has<Building>(new(job.Workplace)))
             {
+                world.Remove<Job>(person);
+            }
+        }
+        foreach (var (person, waits) in world.All<Waits>())
+        {
+            // The night is no time of work, so it does not count.
+            if (Clock.IsNight(world.Now) || Crews.SiteOf(world, person)?.Id != waits.Site)
+            {
+                world.Remove<Waits>(person);
+            }
+            else if (world.Now - waits.Since >= Patience && !Stays(world, person))
+            {
+                world.Remove<Waits>(person);
                 world.Remove<Job>(person);
             }
         }
@@ -90,57 +106,59 @@ public sealed class HireSystem(Ways ways) : ISystem
             }
         }
         var first = Money.CoinRules.BudgetOf(world, city).First;
-        var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults);
+        var from = free.Count > 0 ? free[0] : Ownership.All<Job>(world, city).Select(item => (Entity?)item.Entity).FirstOrDefault();
+        var sites = from is { } somebody ? SiteCalls.Of(world, ways, _foraging, city, Cell.Of(world.Get<Position>(somebody))) : [];
+        var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults, sites);
+        var builders = openings.Builders;
         foreach (var (person, place) in openings.TooMany())
         {
             world.Remove<Job>(person);
             place.Workers.Remove(person);
         }
         var hasHired = false;
-        while (openings.Best(false, CanLose(1), CanLose(0)) is { } best)
+        while (openings.Best(false, CanLose(1), CanLose(0), free.Count > StoreWork.LeastHelpers(openings.Carriers)) is { } best)
         {
             var person = Nearest(world, free, best);
             free.Remove(person);
             Give(world, person, best);
+            builders += best.IsSite ? 1 : 0;
             hasHired = true;
         }
         if (!hasHired)
         {
-            Move(world, openings);
+            var hasMany = free.Count + builders > LeastFree(0);
+            _ = Move(world, openings, openings.Best(true, true, true, false), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
+                || Move(world, openings, openings.Best(true, false, false, true), hasMany);
         }
 
-        // A carrier is still a helper.
-        bool CanLose(int carriers) => free.Count > StoreWork.LeastFree(people, adults, openings.Carriers + carriers, first);
+        int LeastFree(int carriers) => StoreWork.LeastFree(people, adults, openings.Carriers + carriers, first);
+
+        // A carrier and a builder are still helpers. But some hands stay free to carry for the homes and the workshops.
+        bool CanLose(int carriers) => free.Count + builders > LeastFree(carriers) && free.Count > (builders == 0 ? 0 : StoreWork.LeastHelpers(openings.Carriers));
     }
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
-    // nobody whom the player locked or leads now.
-    private static void Move(World world, Openings openings, bool withStores = true)
+    // nobody whom the player locked, leads now or sent to a site. It is true when somebody goes.
+    private static bool Move(World world, Openings openings, Workplace? needy, bool hasManyBuilders)
     {
-        if (openings.Best(true, withStores, true) is not { } best)
+        if (needy is not { } best)
         {
-            return;
+            return false;
         }
-        foreach (var from in openings.LeastUseful(best))
+        foreach (var from in openings.LeastUseful(best, hasManyBuilders))
         {
             Entity[] movers = [.. from.Workers.Where(person => !Stays(world, person))];
             if (movers.Length > 0)
             {
                 Give(world, Nearest(world, movers, best), best);
-                return;
+                return true;
             }
-        }
-        if (best.IsStore)
-        {
-            // Nobody can leave for the store, and another place still can get somebody.
-            Move(world, openings, false);
-            return;
         }
         if (!openings.IsUrgent(best))
         {
-            return;
+            return false;
         }
-        foreach (var from in openings.LeastUseful(best, isStrict: true))
+        foreach (var from in openings.LeastUseful(best, hasManyBuilders, isStrict: true).Where(place => !place.IsSite))
         {
             Entity[] movers = [.. from.Workers.Where(person => world.Get<Job>(person) is { IsFixed: false } job && job.Until <= world.Now && !world.Has<Controlled>(person))];
             if (movers.Length > 0)
@@ -148,9 +166,10 @@ public sealed class HireSystem(Ways ways) : ISystem
                 var person = Nearest(world, movers, best);
                 Give(world, person, best);
                 LifeBook.Called(world, person, best.Building.Type);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     private static void Give(World world, Entity person, Workplace place)
@@ -162,7 +181,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     private static Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
-        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.Building.Role));
+        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role));
     }
 
     private static int Apart(Position a, Position b) =>

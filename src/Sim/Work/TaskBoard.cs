@@ -13,17 +13,19 @@ using Terra.Sim.Wilds;
 namespace Terra.Sim.Work;
 
 /// <summary>
-/// The work that is for everybody in one city: carry goods and build. Each tick with a free person makes a new board.
-/// A thing that needs goods asks for them first. Only the goods that nobody needs go to a store.
+/// The work of one city. To carry goods is for everybody. The work of a site is only for its own people (<see cref="Crews"/>).
+/// Each tick with a free person makes a new board. A thing that needs goods asks for them first. Only the goods that nobody
+/// needs go to a store.
 /// </summary>
 internal sealed partial class TaskBoard
 {
     // All in the cost of a way: 10 for each cell of flat grass.
-    // A need is worth a walk across the village: else short chores near the store always win, and a site waits for days.
+    // A need is worth a walk across the village: else short chores near the store always win, and a home waits for days.
     private const int NeedFirst = 1_000;
-    private const int BuildFirst = 900;
     private const int OwnPlace = 400;
-    private const int CarriersBuild = 700;
+
+    /// <summary>At a site, more than each way: first the trees, then the work with the goods that are there, and then the next load.</summary>
+    private const int NextStep = 1_000_000;
 
     /// <summary>The first work of a carrier is to fill the own store. Only a hungry or a cold home is louder.</summary>
     private const int OwnFetch = 900;
@@ -31,10 +33,6 @@ internal sealed partial class TaskBoard
     /// <summary>A carrier also serves the mill and the homes. So the way from the store counts much less than for a miller.</summary>
     private const int CarriersRange = 4;
     private const int OldestPile = 400;
-    private const int OldestSite = 2_000;
-
-    /// <summary>Louder than any age and any way. The player chose this site.</summary>
-    private const int FirstOfAll = 20_000;
 
     /// <summary>After this time in the open, a pile soon calls louder than each other chore, so that nothing lies there for two days.</summary>
     private const int OldPile = Calendar.TicksPerDay * 3 / 4;
@@ -43,10 +41,10 @@ internal sealed partial class TaskBoard
     private const int EmptyStore = 300;
     private const int HalfShelf = 40;
 
-    /// <summary>A store below a number of the player calls for goods, but after the sites and the homes.</summary>
+    /// <summary>A store below a number of the player calls for goods, but after the homes.</summary>
     private const int OwnShelf = 400;
 
-    /// <summary>The player asked for these goods. It is louder than a site, and not as loud as a hungry or a cold home.</summary>
+    /// <summary>The player asked for these goods. It is louder than a workshop, and not as loud as a hungry or a cold home.</summary>
     private const int Asked = 500;
 
     /// <summary>Goods from the ground go to a store with little of them, when it is not much farther than the nearest one.</summary>
@@ -62,9 +60,6 @@ internal sealed partial class TaskBoard
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
-    private readonly bool _hasFirst;
-    private readonly bool _hasAskedSite;
-    private readonly bool _isShort;
     private readonly int _city;
     private readonly Dictionary<Good, int> _shares = [];
     private List<(Position Middle, int Room)>? _camps;
@@ -73,8 +68,6 @@ internal sealed partial class TaskBoard
     public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging)
     {
         (_world, _city, _ways, _ledger, _foraging) = (world, city, ways, ledger, foraging);
-        _hasFirst = Ownership.All<FirstSite>(world, city).Count > 0;
-        _isShort = Money.CoinRules.Of(world, city) is { Percent: < 100 };
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
@@ -103,21 +96,20 @@ internal sealed partial class TaskBoard
         }
         foreach (var (site, _) in Ownership.All<Site>(world, city))
         {
-            _offers.Add(new(ErrandKind.Build, Good.None) { To = site });
+            _offers.Add(new(ErrandKind.Build, Good.None) { To = site, Site = site.Id });
         }
         foreach (var (old, _) in Ownership.All<Demolition>(world, city))
         {
-            _offers.Add(new(ErrandKind.Demolish, Good.None) { To = old });
+            _offers.Add(new(ErrandKind.Demolish, Good.None) { To = old, Site = old.Id });
         }
-        foreach (var (tree, _) in world.All<Felling>().Where(item => Ownership.Of(world, new(item.Component.Site)) == city))
+        foreach (var (tree, felling) in world.All<Felling>().Where(item => Ownership.Of(world, new(item.Component.Site)) == city))
         {
-            _offers.Add(new(ErrandKind.Chop, Good.None) { To = tree });
+            _offers.Add(new(ErrandKind.Chop, Good.None) { To = tree, Site = felling.Site });
         }
         foreach (var (into, good) in needs)
         {
-            _offers.Add(new(ErrandKind.Haul, good) { To = into, IsNeed = true, IsForStore = Storage.IsStore(world, into), Asked = AskRules.LeftToBring(world, into, good) });
+            _offers.Add(new(ErrandKind.Haul, good) { To = into, Site = world.Has<Site>(into) ? into.Id : 0, IsNeed = true, IsForStore = Storage.IsStore(world, into), Asked = AskRules.LeftToBring(world, into, good) });
         }
-        _hasAskedSite = _offers.Any(offer => offer.Asked > 0 && world.Has<Site>(offer.To));
         FromTheLand(needs);
         foreach (var (from, good) in extras)
         {
@@ -127,14 +119,15 @@ internal sealed partial class TaskBoard
 
     /// <summary>
     /// The best errand for a person with empty hands, or null. A person with a job who waits for work prefers what
-    /// helps the own workplace, and then what is near it.
+    /// helps the own workplace, and then what is near it. The people of a site do only the work of this site.
     /// </summary>
     public Errand? Best(Entity person, Position at, Job? job)
     {
         var here = Cell.Of(at);
         var own = job?.Workplace ?? 0;
         var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
-        var home = _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
+        var site = Crews.IsSite(_world, new(own)) ? own : 0;
+        var home = site == 0 && _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
         var isCarrier = home != null && Storage.IsStore(_world, new(own));
         while (true)
         {
@@ -142,16 +135,19 @@ internal sealed partial class TaskBoard
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
+                if (offer.Site != site)
+                {
+                    continue;
+                }
                 Prepare(offer);
                 if (!offer.IsOpen || (offer.Kind is ErrandKind.Park or ErrandKind.Craft && !isAdult))
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base + Waits(offer) - PaysMore(offer);
-                if (isCarrier && offer.Kind != ErrandKind.Haul)
+                var score = Apart(here, offer.Start) + offer.Base - PaysMore(offer);
+                if (site != 0)
                 {
-                    // The others build. A carrier helps them when nothing waits.
-                    score += CarriersBuild;
+                    score -= offer.Kind == ErrandKind.Chop ? 2 * NextStep : offer.Kind is ErrandKind.Build or ErrandKind.Demolish ? NextStep : 0;
                 }
                 if (home != null)
                 {
@@ -165,7 +161,7 @@ internal sealed partial class TaskBoard
             }
             if (best == null)
             {
-                return isAdult ? FirstPick(person) : null;
+                return isAdult && site == 0 ? FirstPick(person) : null;
             }
             if (Accept(best, person) is { } errand)
             {
@@ -174,9 +170,16 @@ internal sealed partial class TaskBoard
         }
     }
 
-    /// <summary>The place for goods that are already in the hands: someone who needs them, then a store.</summary>
-    public Entity? PlaceFor(Good good, Cell here)
+    /// <summary>The place for goods that are already in the hands: the own site, someone who needs them, then a store.</summary>
+    /// <param name="good">The good.</param>
+    /// <param name="here">Where the person stands.</param>
+    /// <param name="site">The site where the person works, or 0. Nobody brings goods to another one.</param>
+    public Entity? PlaceFor(Good good, Cell here, int site = 0)
     {
+        if (site != 0 && _ledger.Room(new(site), good) > 0 && _ways.CanReach(_world, here, Reach(new(site))))
+        {
+            return new(site);
+        }
         Entity? best = null;
         var bestScore = int.MaxValue;
         void See(Entity into, int bonus)
@@ -190,7 +193,7 @@ internal sealed partial class TaskBoard
         }
         foreach (var store in _stores)
         {
-            // Less than for a home or a site, because these come first.
+            // Less than for a home, because it comes first.
             See(store, Math.Min(OwnShelf, Call(store, good)));
         }
         if (best != null && GoodKinds.Of(good).IsFresh)
@@ -198,9 +201,9 @@ internal sealed partial class TaskBoard
             // The player reads that the berries go to the store. From there, all homes get some.
             return best;
         }
-        foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false } && offer.Good == good))
+        foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false, Site: 0 } && offer.Good == good))
         {
-            See(offer.To, NeedFirst + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _hasFirst ? Hurry(offer) : 0));
+            See(offer.To, NeedFirst + Pantry.Hurry(_world, offer.To, good));
         }
         return best;
     }
@@ -213,16 +216,11 @@ internal sealed partial class TaskBoard
             return;
         }
         offer.Version = _version;
-        if (offer.Kind == ErrandKind.Build)
+        if (offer.Kind is ErrandKind.Build or ErrandKind.Demolish)
         {
-            offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders && Construction.CanBuild(_world, offer.To);
-            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
-            return;
-        }
-        if (offer.Kind == ErrandKind.Demolish)
-        {
-            offer.IsOpen = _ledger.Claims(offer.To.Id) < Construction.MostBuilders;
-            (offer.Start, offer.Base) = (Reach(offer.To), -BuildFirst - Patience(offer.To));
+            // Only the people of the site see it, so it needs no other limit.
+            offer.IsOpen = offer.Kind == ErrandKind.Demolish || Construction.CanBuild(_world, offer.To);
+            offer.Start = Reach(offer.To);
             return;
         }
         if (offer.Kind == ErrandKind.Craft)
@@ -240,7 +238,6 @@ internal sealed partial class TaskBoard
         {
             offer.IsOpen = _ledger.Claims(offer.To.Id) == 0;
             offer.Start = Reach(offer.To);
-            offer.Base = -BuildFirst - Patience(new(_world.Get<Felling>(offer.To).Site));
             return;
         }
         if (offer.Kind == ErrandKind.Park)
@@ -286,10 +283,10 @@ internal sealed partial class TaskBoard
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
-        // The length of the delivery hardly counts: else a far site loses against each small chore, for ever.
-        offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked + (_world.Has<FirstSite>(offer.To) ? FirstOfAll : _world.Has<Site>(offer.To) ? OldestSite : 0)
+        // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
+        offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked
             : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, ShelfRules.OwnLeast(_world, offer.To, offer.Good)))
-            : NeedFirst + Patience(offer.To) + Hurry(offer));
+            : NeedFirst + Pantry.Hurry(_world, offer.To, offer.Good));
         return best != int.MaxValue;
     }
 

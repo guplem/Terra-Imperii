@@ -1,0 +1,83 @@
+using Terra.Sim.Actions;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
+using Terra.Sim.Wilds;
+
+namespace Terra.Sim.Work;
+
+/// <summary>
+/// How many people have something to do at each site of a city now. The goods count when the city has them somewhere, and
+/// never only when they lie on the site: else nobody would ever bring them. The first site takes its part before the older ones.
+/// </summary>
+internal static class SiteCalls
+{
+    /// <summary>One person does so much of a work, some half a minute, before a second one is a help.</summary>
+    private const int Share = 3_000;
+
+    /// <param name="world">The world.</param>
+    /// <param name="ways">The ways.</param>
+    /// <param name="foraging">What the land gives, when no place of the city has it.</param>
+    /// <param name="city">The city.</param>
+    /// <param name="from">The place of somebody who can work. A site with no way from there calls nobody.</param>
+    public static IReadOnlyList<(Entity Site, int People)> Of(World world, Ways ways, Foraging foraging, int city, Cell from)
+    {
+        List<(Entity, int)> calls = [];
+        foreach (var (old, _) in Ownership.All<Demolition>(world, city))
+        {
+            if (ways.CanReach(world, from, Reach.Goal(world, old)))
+            {
+                calls.Add((old, People(world, old, Up(Demolishing.Left(world, old), Share))));
+            }
+        }
+        var sites = Ownership.All<Site>(world, city);
+        if (sites.Count == 0)
+        {
+            return calls;
+        }
+        var trees = world.All<Felling>().GroupBy(item => item.Component.Site).ToDictionary(group => group.Key, group => group.Count());
+        var ledger = new Ledger(world);
+        var free = new int[GoodKinds.Count];
+        var known = new bool[GoodKinds.Count];
+        foreach (var (site, _) in sites.OrderByDescending(item => world.Has<FirstSite>(item.Entity)).ThenBy(item => item.Entity.Id))
+        {
+            if (!ways.CanReach(world, from, Reach.Goal(world, site)))
+            {
+                continue;
+            }
+            var work = trees.GetValueOrDefault(site.Id) + (Construction.CanBuild(world, site) ? Up(Construction.WorkNow(world, site), Share) : 0);
+            foreach (var good in GoodKinds.All)
+            {
+                if (Storage.Room(world, site, good) is not (> 0 and var room))
+                {
+                    continue;
+                }
+                if (!known[(int)good])
+                {
+                    (known[(int)good], free[(int)good]) = (true, Free(world, ledger, city, good));
+                }
+                var coming = Math.Min(room, ledger.Coming(site, good));
+                var here = Math.Min(room - coming, free[(int)good]);
+                free[(int)good] -= here;
+                work += Up(coming + here, GoodKinds.Of(good).MostInLoad);
+                if (coming + here == 0 && WildKinds.Goods.Contains(good) && foraging.Nearest(world, city, Reach.Goal(world, site), good, TaskBoard.FarFrom(world, site), _ => false) is not null)
+                {
+                    work++;
+                }
+            }
+            calls.Add((site, People(world, site, work)));
+        }
+        return calls;
+    }
+
+    private static int People(World world, Entity site, int work) => Math.Min(Crews.Places(world, site), work);
+
+    private static int Free(World world, Ledger ledger, int city, Good good) =>
+        Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? Math.Max(0, ledger.Available(item.Entity, good)) : 0)
+        + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
+
+    private static int Up(int number, int share) => (number + share - 1) / Math.Max(1, share);
+}

@@ -31,9 +31,9 @@ public static class Shops
     /// <summary>It sells, and it has a seller.</summary>
     public static bool IsOpen(World world, Entity place) => Sells(world, place) && SellerOf(world, place) is not null;
 
-    /// <summary>The jobs of a place. A market needs its seller only in a city that knows coins.</summary>
+    /// <summary>The jobs of a place. At a site, they are the places of its builders. A market needs its seller only in a city that knows coins.</summary>
     public static int Jobs(World world, Entity place) =>
-        world.TryGet<Building>(place, out var building) ? Jobs(world, building.Kind, Ownership.Of(world, place)) : 0;
+        Crews.IsSite(world, place) ? Crews.Places(world, place) : world.TryGet<Building>(place, out var building) ? Jobs(world, building.Kind, Ownership.Of(world, place)) : 0;
 
     /// <summary>The jobs that such a building has in this city, before a place exists.</summary>
     public static int Jobs(World world, BuildingKind kind, int city) => kind.Jobs == 0 && IsCounter(world, kind, city) ? 1 : kind.Jobs;

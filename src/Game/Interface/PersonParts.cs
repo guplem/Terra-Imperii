@@ -74,7 +74,7 @@ internal sealed partial class SelectionPanel
         var before = (-1, JobHold.None);
         _live.Add(() =>
         {
-            // Who builds for some hours works at the site now. The own job waits, and the tip names it.
+            // Who makes a tool, or is led by the player to a site, works there now. The own job waits, and the tip names it.
             var site = PlaceParts.ForNow(World, entity);
             var workplace = site != 0 ? site : World.TryGet<Job>(entity, out var job) && World.Has<Building>(new(job.Workplace)) ? job.Workplace : 0;
             var now = (workplace, site != 0 ? JobHold.None : _play.HoldOf(id));
@@ -123,6 +123,9 @@ internal sealed partial class SelectionPanel
         {
             var hold = _play.HoldOf(id);
             row.Visible = hold != JobHold.None;
+
+            // The work at a site has an end, so nobody can stay there always.
+            lockButton.Visible = Crews.SiteOf(World, new(id)) is null;
             words.Text = hold == JobHold.None ? "" : Texts[$"work.{hold}"];
             sign.Color = hold == JobHold.Fixed ? Style.TerracottaDark : new Color(Style.SoftInk, 0.45f);
         });

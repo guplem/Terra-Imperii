@@ -106,7 +106,7 @@ internal sealed class Planner
         }
         switch (Plan(person, citizen))
         {
-            case Turn.Free when !_pastimes.Day(person, citizen):
+            case Turn.Free when _world.Has<Waits>(person) || !_pastimes.Day(person, citizen):
                 Leisure.Start(_world, _ways, person);
                 break;
             case Turn.Busy when !(_world.TryGet<Errand>(person, out var now) && Visits.IsAtTable(_world, person, now)):
@@ -280,12 +280,6 @@ internal sealed class Planner
         {
             return true;
         }
-
-        // The logs of a bridge are as long as three children. A child can bring a board, but not build there.
-        if (errand.Kind is ErrandKind.Build or ErrandKind.Demolish && _world.TryGet<Building>(new(errand.To), out var building) && building.Kind.Deck is not null)
-        {
-            return false;
-        }
         var at = _world.Get<Position>(_world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
         return Reach.Near(at, _world.Get<Position>(new(errand.To)), ChildRange)
             && (errand.From == 0 || Reach.Near(at, _world.Get<Position>(new(errand.From)), ChildRange));
@@ -315,7 +309,21 @@ internal sealed class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, hands.Tool, hands, here, job);
         }
-        var own = hasJob && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
+        var isAtSite = Crews.SiteOf(_world, person) is not null;
+        if (isAtSite && hands.Load == Goods.Good.None)
+        {
+            if (ForSite(person, at, job!) is { } next)
+            {
+                _world.Remove<Waits>(person);
+                return _walks.IsForNothing(person, next) ? HomeWith(person, hands, here, job) : next;
+            }
+            if (!_world.TryGet<Waits>(person, out var waits) || waits.Site != job!.Workplace)
+            {
+                _world.Set(person, new Waits(job!.Workplace, _world.Now));
+            }
+            return HomeWith(person, hands, here, job);
+        }
+        var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
         {
             // A farmer or a gatherer fills the hands before the way back. Fresh food goes to the store, so that all homes get some.
@@ -328,11 +336,30 @@ internal sealed class Planner
         {
             return own;
         }
-        if (HasSpade(hands) && Board(person).NextDitch(person, at) is { } ditch)
+        return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
+    }
+
+    // The tool goes home, and then the own home gets what it lacks.
+    private Errand? HomeWith(Entity person, Hands hands, Terrain.Cell here, Job? job) =>
+        hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person);
+
+    // The next step at the own site. In a road or a canal, somebody else can do this cell already: then the next one is free.
+    private Errand? ForSite(Entity person, Position at, Job job)
+    {
+        if (Board(person).Best(person, at, job) is { } step)
         {
-            return ditch;
+            return step;
         }
-        return hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person) ?? Board(person).Best(person, at, job);
+        foreach (var cell in Crews.NextCells(_world, new(job.Workplace)))
+        {
+            var next = job with { Workplace = cell.Id };
+            if (Board(person).Best(person, at, next) is { } more)
+            {
+                _world.Set(person, next);
+                return more;
+            }
+        }
+        return null;
     }
 
     // A drink can end the walk with the berries for the own table. The keeper of a hungry home still brings them there.
@@ -370,7 +397,7 @@ internal sealed class Planner
                 into = home;
                 break;
             }
-            into = into == default ? Board(person).PlaceFor(good, here) ?? default : into;
+            into = into == default ? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default : into;
         }
         var walk = new Errand(ErrandKind.Fetch, into.Id) { List = basket.Held };
         _ledger.Add(walk, Hands.Empty, basket.Held);
@@ -388,7 +415,7 @@ internal sealed class Planner
             && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(place)
-                : home ?? Board(person).PlaceFor(good, here) ?? default;
+                : home ?? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default;
         var errand = new Errand(ErrandKind.Haul, into.Id, 0, good, hands.Holds(good));
         _ledger.Add(errand, hands);
         return errand;

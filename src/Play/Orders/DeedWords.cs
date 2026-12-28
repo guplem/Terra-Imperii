@@ -79,11 +79,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Wait(response))),
         ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
-        ["order.clear"] = (Lasts.Once, (words, response, target) => words.Clear(response, target)),
-        ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response))),
-        ["order.enough-builders"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("order.enough-builders"))),
-        ["order.on-the-way"] = (Lasts.Once, (words, _, target) => (words.Named("deed.build.come", target), words.Say("deed.build.wait"))),
-        ["order.demolish"] = (Lasts.Once, (words, _, target) => (words.Named("deed.demolish", target), words.Say("deed.demolish.then"))),
+        ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response, target))),
+        ["order.demolish"] = (Lasts.Once, (words, response, target) => (words.Named("deed.demolish", target), words.TakeDown(response, target))),
         ["order.work"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
@@ -104,7 +101,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     /// <summary>The answers that send nobody. Their words are the reason itself, before the click and after it.</summary>
     public static readonly IReadOnlyList<string> Refusals =
     [
-        "order.no-way", "order.no-store", "order.site-waits", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
+        "order.no-way", "order.no-store", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
         "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need",
         .. GatherClick.Refusals, .. HuntClick.Refusals,
     ];
@@ -170,14 +167,6 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job.Workplace : 0).Where(place => place != next && world.Has<Building>(new(place))).Select(place => world.Get<Building>(new(place)))];
 
     private string Leaves(Building[] left) => texts["deed.work.leaves", left.Length, BuildingWords.Name(world, texts, left[0])];
-
-    // Each of them cuts one tree. The others stand until somebody has time.
-    private (string Title, string Result) Clear(Response response, int site)
-    {
-        var cut = response.Orders.OfType<Send>().Select(send => send.Errand.To).Distinct().Count();
-        var left = world.All<Felling>().Count(item => item.Component.Site == site) - cut;
-        return (texts["deed.clear", cut], left > 0 ? texts["deed.clear.left", left] : texts["deed.clear.then"]);
-    }
 
     private static IEnumerable<Order> Doers(Response response) => response.Orders.DistinctBy(PersonOf);
 
@@ -279,13 +268,28 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         : world.Has<Site>(new(place)) ? texts[site]
         : To(world.Get<Building>(new(place)));
 
-    private string Build(Response response)
+    // The people of a site do all of its work, one step after another, until it is ready.
+    private string Build(Response response, int target)
     {
-        Errand[] errands = [.. response.Orders.Cast<Send>().Select(send => send.Errand)];
-        Errand[] hauls = [.. errands.Where(errand => errand.Kind == ErrandKind.Haul)];
-        var builders = errands.Length - hauls.Length;
-        return hauls.Length == 0 ? texts["deed.build.build", builders]
-            : Sentences(builders == 0 ? texts["deed.build.carry", hauls.Length, Units(response)] : texts["deed.build.both", builders, hauls.Length], ByCart(response), TooMuch(response));
+        var site = new Entity(target);
+        var lacks = SiteWords.Lacks(world, site, SiteWords.There(world));
+        return Sentences(
+            texts[Construction.IsClear(world, site) ? "deed.build.then" : "deed.build.trees", response.Orders.Count],
+            lacks.Total == 0 ? "" : texts["deed.build.waits", BuildingWords.Price(texts, lacks), response.Orders.Count],
+            Changes(response, target));
+    }
+
+    private string TakeDown(Response response, int target) => Sentences(texts["deed.demolish.then"], Changes(response, target));
+
+    // Who leaves another work for this one, and who loses the place here.
+    private string Changes(Response response, int workplace)
+    {
+        int[] people = [.. response.Orders.OfType<AssignJob>().Select(order => order.Person)];
+        var left = Left(people, workplace);
+        var leavers = HireSystem.Leavers(world, new(workplace), people);
+        return Sentences(
+            left is [var old] && old.Type == world.Get<Building>(new(workplace)).Type ? texts["deed.work.leaves.same"] : left.Length > 0 ? Leaves(left) : "",
+            leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : "");
     }
 
     private string ByCart(Response response) => response.Orders.Any(order => order is Send { Errand.By: not 0 }) ? texts["deed.carry.cart"] : "";
@@ -327,13 +331,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
                 : jobs.All(job => job!.IsFixed) ? texts["deed.work.already.fixed", people.Length]
                 : Sentences(texts["deed.work.already", people.Length], stays));
         }
-        var left = Left(people, workplace);
-        var leavers = HireSystem.Leavers(world, new(workplace), people);
-        return (title, Sentences(
-            stays,
-            left is [var old] && old.Type == world.Get<Building>(new(workplace)).Type ? texts["deed.work.leaves.same"]
-            : left.Length > 0 ? Leaves(left) : "",
-            leavers.Count > 0 ? texts["deed.work.goes", leavers.Count, PersonWords.Name(world, texts, leavers[0].Id)] : ""));
+        return (title, Sentences(stays, Changes(response, workplace)));
     }
 
     private (string Title, string Result) Carry(Response response)

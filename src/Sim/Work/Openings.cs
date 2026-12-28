@@ -8,7 +8,7 @@ using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
-/// <summary>A ready workplace with its people.</summary>
+/// <summary>A workplace with its people: a ready building, or a site.</summary>
 internal sealed class Workplace(Entity entity, Building building, List<Entity> workers, Lazy<SupplyLevel> supply)
 {
     public Entity Entity => entity;
@@ -37,11 +37,22 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>For a store: the carriers that the city wants there.</summary>
     public int Wanted { get; init; } = int.MaxValue;
 
-    public bool IsStore => Building.Role == Role.Store;
+    /// <summary>People build here or take the building down. It is not a workplace of its role yet.</summary>
+    public bool IsSite { get; init; }
+
+    /// <summary>The city cannot pay all, so only the wanted people stay at a site.</summary>
+    public bool IsShortOfPay { get; init; }
+
+    /// <summary>The place in the line of the sites. The one that the player chose comes first, and then the oldest one.</summary>
+    public int Turn { get; init; }
+
+    public bool IsFirstSite { get; init; }
+
+    public bool IsStore => Building.Role == Role.Store && !IsSite;
 
     public bool IsShort => Supply == SupplyLevel.Low && Effort != Effort.Less;
 
-    public bool IsUrgent => IsShort && Work.Supply.UrgencyOf(Building.Role) != Urgency.None;
+    public bool IsUrgent => !IsSite && IsShort && Work.Supply.UrgencyOf(Building.Role) != Urgency.None;
 }
 
 /// <summary>The jobs of one city, and which of them helps most now.</summary>
@@ -61,6 +72,9 @@ internal sealed class Openings
         FirstHand,
         Wanted,
         Usual,
+
+        /// <summary>To build. Its people are the helpers, who have no other work.</summary>
+        Site,
         Last,
     }
 
@@ -73,7 +87,7 @@ internal sealed class Openings
     private readonly Dictionary<int, bool> _hasWork = [];
     private readonly Lazy<bool> _lacksFuel;
 
-    public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, int people, int adults)
+    public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, int people, int adults, IReadOnlyList<(Entity Site, int People)> sites)
     {
         (_world, _city, _woods, _foraging, _hunting) = (world, city, woods, foraging, hunting);
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
@@ -107,6 +121,22 @@ internal sealed class Openings
                 Sellers = world.Has<Money.Selling>(entity) ? 1 : 0,
             });
         }
+
+        // With a nearly empty chest, the daily work comes first. Each site keeps one person, so none of them stops.
+        var most = Money.CoinRules.Of(world, city) is { Percent: < 100 } ? 1 : Construction.MostBuilders;
+        foreach (var ((site, wanted), turn) in sites.Select((item, turn) => (item, turn)))
+        {
+            _all.Add(new(site, world.Get<Building>(site), workers.GetValueOrDefault(site.Id) ?? [], new(SupplyLevel.Fine))
+            {
+                Places = Crews.Places(world, site),
+                Effort = Effort.Normal,
+                Wanted = Math.Min(most, wanted),
+                IsSite = true,
+                IsShortOfPay = most == 1,
+                Turn = turn,
+                IsFirstSite = world.Has<FirstSite>(site),
+            });
+        }
     }
 
     /// <summary>The next person there helps with something urgent.</summary>
@@ -115,9 +145,12 @@ internal sealed class Openings
     /// <summary>The people who work in the stores.</summary>
     public int Carriers => _all.Sum(place => place.Carriers);
 
+    /// <summary>The people who work at the sites.</summary>
+    public int Builders => _all.Sum(place => place.IsSite ? place.Workers.Count : 0);
+
     /// <summary>The people who are too many: the player chose less of this work, or another store needs the carriers now.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
-        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore) && place.Workers.Count > place.Jobs)
+        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
             .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 
@@ -125,22 +158,24 @@ internal sealed class Openings
     /// The workplace that needs the next person most, or null when all are full. Only the first carrier of a city may come
     /// from another job, because all others are helpers already.
     /// </summary>
-    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place)) : withOthers))
-        .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites) => _all
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place)) : withOthers))
+        .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>
     /// The workplaces that can give a person to that one, the least useful first. Between two equal ones, nobody walks
     /// for a difference of one person.
     /// </summary>
     /// <param name="needy">The workplace that needs somebody.</param>
+    /// <param name="withBuilders">Many people build, so a site can give one to each other work.</param>
     /// <param name="isStrict">Leave out the places whose work is as useful as there.</param>
-    public IEnumerable<Workplace> LeastUseful(Workplace needy, bool isStrict = false)
+    public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || place.Workers.Count > 1))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || place.Workers.Count > 1)
+                && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            .Where(item => item.Rank > rank || (!isStrict && item.Rank == rank && item.Place.Workers.Count - count >= 2))
+            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }
@@ -148,6 +183,10 @@ internal sealed class Openings
     /// <summary>How useful the job is that comes after this number of people.</summary>
     private Rank RankOf(Workplace place, int before)
     {
+        if (place.IsSite)
+        {
+            return Rank.Site;
+        }
         if (place.IsStore)
         {
             return IsFirstCarrier(place) && before <= place.Sellers ? Rank.FirstCarrier : Rank.Usual;
@@ -162,7 +201,7 @@ internal sealed class Openings
             return Rank.Last;
         }
         var isFirst = before == 0;
-        if (place.IsShort && isFirst && _all.All(other => other == place || other.Building.Role != place.Building.Role || other.Workers.Count == 0 || !HasWork(other)))
+        if (place.IsShort && isFirst && _all.All(other => other == place || other.IsSite || other.Building.Role != place.Building.Role || other.Workers.Count == 0 || !HasWork(other)))
         {
             return Rank.FirstOfShort;
         }

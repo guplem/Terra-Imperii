@@ -30,10 +30,7 @@ internal sealed partial class SelectionPanel
             var isSite = kind.Thing == Thing.Site;
             parts.Add(Progress(entity));
             parts.Add(isSite ? Counts(() => OfSite(entity)) : Returns(entity));
-            var builders = People(entity, PeoplePart.Work, isSite ? Wide / 2 : Wide);
-
-            // Who builds has a place, and any number of people can carry.
-            parts.Add(isSite ? Style.Row(0, builders, Push(), People(entity, PeoplePart.Carry, Wide / 2)) : builders);
+            parts.Add(People(entity, PeoplePart.Work, Wide));
         }
         else if (HomeWords.IsHome(World, id))
         {
@@ -46,7 +43,7 @@ internal sealed partial class SelectionPanel
             {
                 parts.Add(Shelves(entity, false));
             }
-            var order = Asks(parts, entity, PlaceParts.HasWork(World, entity));
+            var order = Asks(parts, entity, PlaceParts.WorkPlaces(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Coins(entity));
             if (building.Kind.Jobs > 0)
@@ -56,7 +53,7 @@ internal sealed partial class SelectionPanel
                 var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
                 parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), hammer, effort));
             }
-            else if (PlaceParts.HasWork(World, entity))
+            else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
                 // A market needs only its seller, and a bench the next free person. So there is no choice of more or less work.
                 parts.Add(People(entity, PeoplePart.Work, Wide, order));

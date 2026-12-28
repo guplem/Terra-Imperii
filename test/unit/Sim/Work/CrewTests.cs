@@ -3,6 +3,8 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -50,6 +52,10 @@ public sealed class CrewTests
         var most = 0;
         _town.Until(() =>
         {
+            if (!World.Has<Site>(site))
+            {
+                return true;
+            }
             foreach (var person in people)
             {
                 if (World.TryGet<Errand>(person, out var errand) && errand.To == site.Id)
@@ -58,7 +64,7 @@ public sealed class CrewTests
                 }
             }
             most = Math.Max(most, HireSystem.Workers(World, site).Count);
-            return !World.Has<Site>(site);
+            return false;
         }, 20_000);
         Assert.Equal(Construction.MostBuilders, most);
     }
@@ -81,7 +87,7 @@ public sealed class CrewTests
     [Fact]
     public void Who_came_alone_leaves_a_site_that_lacks_a_material_and_who_the_player_sent_waits_there()
     {
-        var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 2));
+        var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 6));
         var site = _town.Site(BuildingType.Hut, 30, 10);
         Entity[] people = [.. Enumerable.Range(0, 4).Select(i => _town.Person(12 + i, 18))];
         _town.Order(new AssignJob(people[0].Id, site.Id));
@@ -102,8 +108,8 @@ public sealed class CrewTests
     public void The_same_people_go_on_from_cell_to_cell_of_a_road()
     {
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Stone, 40));
-        Entity[] people = [.. Enumerable.Range(0, 8).Select(i => _town.Person(12 + i, 18))];
-        _town.Order(new PlaceRoad([.. Enumerable.Range(20, 12).Select(c => new Terra.Sim.Terrain.Cell(c, 24))]));
+        Entity[] people = [.. Enumerable.Range(0, 3).Select(i => _town.Person(12 + i, 18))];
+        _town.Order(new PlaceRoad(new([.. Enumerable.Range(20, 12).Select(c => new Cell(c, 24))])));
         _town.Run(1);
         _town.Order(new AssignJob(people[0].Id, World.All<Site>()[0].Entity.Id));
         _town.Run(2);
@@ -116,12 +122,15 @@ public sealed class CrewTests
                 return true;
             }
             var now = PlaceOf(people[0]);
-            Assert.True(World.Has<Site>(new(now)));
+
+            // At the end, others can have the last cells.
+            var isOpen = World.All<Site>().Any(item => HireSystem.Workers(World, item.Entity).Count == 0);
+            Assert.True(World.Has<Site>(new(now)) || !isOpen);
             cells += now != last ? 1 : 0;
             last = now;
             return false;
         }, 20_000);
-        Assert.True(cells > 1);
+        Assert.True(cells > 3);
         Assert.All(people, person => Assert.Equal(0, PlaceOf(person)));
     }
 
@@ -170,7 +179,7 @@ public sealed class CrewTests
     {
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
         var site = _town.Site(BuildingType.Hut, 40, 10);
-        Entity[] people = [.. Enumerable.Range(0, 2).Select(i => Living.LivingTown.Settler(_town, 12 + i, 18))];
+        Entity[] people = [.. Enumerable.Range(0, 2).Select(i => _town.Settler(12 + i, 18))];
         _town.Order(new AssignJob(people[0].Id, site.Id));
         World.Set(people[1], new Job(site.Id, false));
         var farm = _town.Farm(20, 30, 12);

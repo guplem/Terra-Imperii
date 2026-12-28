@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Buildings;
 
@@ -96,6 +97,9 @@ public static class Demolishing
             return Refusal.OnlyWayOver;
         }
         world.Remove<WorkDone>(entity);
+
+        // The work in the building is over. To take it down is another work.
+        Crews.Release(world, entity);
         world.Set(entity, new Demolition(world.Now, next));
         return Refusal.None;
     }
@@ -120,6 +124,7 @@ public static class Demolishing
     /// <summary>The building opens again.</summary>
     internal static void Stop(World world, Entity entity)
     {
+        Crews.Release(world, entity);
         world.Remove<Demolition>(entity);
         world.Remove<WorkDone>(entity);
         world.Remove<Barred>(entity);
@@ -153,6 +158,8 @@ public static class Demolishing
             field.Clear(world);
         }
         var age = Borders.Territory.Age(world, entity);
+        var people = world.All<Job>().Where(item => item.Component.Workplace == entity.Id).ToArray();
+        Crews.Finish(world, entity);
         world.Destroy(entity);
         foreach (var good in GoodKinds.All)
         {
@@ -171,13 +178,18 @@ public static class Demolishing
         var refusal = Placement.Check(world, next, city);
         if (refusal == Refusal.None)
         {
-            world.Set(Construction.Found(world, next, false, city), new Borders.Heir(age));
+            var site = Construction.Found(world, next, false, city);
+            world.Set(site, new Borders.Heir(age));
+            Crews.Hand(world, people, site);
         }
         else if (city == Ownership.FirstCity)
         {
             world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type, next.Builders), refusal));
         }
     }
+
+    /// <summary>The work until the building is gone.</summary>
+    internal static int Left(World world, Entity entity) => Math.Max(0, Work(world, entity) - Done(world, entity));
 
     private static int Work(World world, Entity entity)
     {

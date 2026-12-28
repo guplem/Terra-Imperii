@@ -8,10 +8,16 @@ using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
-/// <summary>A person with nothing to do stands, or walks a little near the own home or the closest one. Children do this too.</summary>
+/// <summary>
+/// A person with nothing to do stands, or walks a little near the own home or the closest one. Children do this too. Who
+/// waits for the goods of a site does it beside the site.
+/// </summary>
 internal static class Leisure
 {
     private const int Around = 12_000;
+
+    /// <summary>A corner of the square around a site is so far from it. From farther away, the person walks there first.</summary>
+    private const int Far = 2 * Around;
 
     // Cells. Who stands nearer to an entrance is in the way of all who go in and out.
     private const int FromDoor = 2;
@@ -23,9 +29,10 @@ internal static class Leisure
     public static void Start(World world, Ways ways, Entity person)
     {
         var at = world.Get<Position>(person);
-        if (world.Random.Next(3) == 0)
+        var site = Crews.SiteOf(world, person) is { } own ? world.Get<Building>(own).Entrance.Center : null;
+        if (world.Random.Next(3) == 0 || (site is not null && !Reach.Near(at, site, Far)))
         {
-            var center = OwnHome(world, person) ?? Home(world, Ownership.Of(world, person), at) ?? at;
+            var center = site ?? OwnHome(world, person) ?? Home(world, Ownership.Of(world, person), at) ?? at;
             if (Walk(world, ways, person, center, Around) is { } walk)
             {
                 ActionRules.Start(world, person, walk);

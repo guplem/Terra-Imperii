@@ -250,7 +250,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         {
             return Refusal.UnderControl;
         }
-        if (Money.Shops.Jobs(world, workplace) == 0 || world.Has<Demolition>(workplace))
+        if (Money.Shops.Jobs(world, workplace) == 0)
         {
             return Refusal.NoJobs;
         }
@@ -265,8 +265,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
             Stop(world, leaver);
         }
         // The lock stays after another click on the same place.
-        isFixed |= world.TryGet<Job>(person, out var old) && old.Workplace == workplace.Id && old.IsFixed;
-        var isUrgent = !isFixed && HireSystem.Urgent(world, Ownership.Of(world, workplace)) != Urgency.None;
+        // The work at a site has an end, so nobody is locked in it.
+        isFixed = !Crews.IsSite(world, workplace) && (isFixed || (world.TryGet<Job>(person, out var old) && old.Workplace == workplace.Id && old.IsFixed));
+        // Who the player sends to a site stays there until it is ready, so nothing urgent takes the person away.
+        var isUrgent = !isFixed && !Crews.IsSite(world, workplace) && HireSystem.Urgent(world, Ownership.Of(world, workplace)) != Urgency.None;
         world.Set(person, new Job(workplace.Id, true, isFixed, isUrgent ? world.Now + Calendar.TicksPerDay : 0));
         Stop(world, person);
         return Refusal.None;
@@ -281,6 +283,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
         if (world.Has<Controlled>(person))
         {
             return Refusal.UnderControl;
+        }
+        if (isFixed && Crews.SiteOf(world, person) is not null)
+        {
+            return Refusal.WrongPlace;
         }
         world.Set(person, job with { IsFixed = isFixed });
         return Refusal.None;

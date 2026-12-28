@@ -41,9 +41,6 @@ public sealed partial class SmartClick(World world)
     // The carts of this answer.
     private readonly HashSet<int> _taken = [];
 
-    // Errands of the last clicks that the rules did not start yet. Only a call for a volunteer knows them.
-    private IReadOnlyList<Send> _promised = [];
-
     /// <summary>The words for the answers of this click.</summary>
     public DeedWords Words(Texts texts) => new(world, texts, _ways, _borders);
 
@@ -102,7 +99,6 @@ public sealed partial class SmartClick(World world)
             return fight;
         }
         _taken.Clear();
-        _taken.UnionWith(_promised.Select(send => send.Errand.By));
         if (IsWork(kind) && kind.IsForeign)
         {
             return Response.No(Refusal.NotOurs);
@@ -116,8 +112,8 @@ public sealed partial class SmartClick(World world)
             Thing.Tree => Chop(adults, target),
             Thing.Wild => GatherClick.At(world, adults, new(target), _ways, _borders),
             Thing.Herd => HuntClick.At(world, adults, new(target), _borders),
-            Thing.Site => Raise(adults, new(target)),
-            Thing.Demolition => TakeDown(adults, target),
+            Thing.Site => Raise(adults, new(target), "order.build"),
+            Thing.Demolition => Raise(adults, new(target), "order.demolish"),
             Thing.Pile => Tidy(adults, new(target)),
             Thing.Grave => new(Answer.Go, "order.mourn", [.. adults.Take(Graves.Places).Select(id => new Send(id, new(ErrandKind.Mourn, target)))]),
             Thing.Cart => Pull(adults, new(target)),
@@ -160,20 +156,6 @@ public sealed partial class SmartClick(World world)
         return selected.Count == 0 ? null : FightClick.Chosen(world, _ways, adults, target, place);
     }
 
-    // A site on trees needs an empty ground first, so all its people cut.
-    private Response? Clear(List<int> people, Entity site)
-    {
-        // A tree that nobody cuts yet comes first.
-        var cut = world.All<Errand>().Select(item => item.Component).Concat(_promised.Select(send => send.Errand)).Where(errand => errand.Kind == ErrandKind.Chop).Select(errand => errand.To).ToHashSet();
-        var trees = world.All<Felling>().Where(item => item.Component.Site == site.Id).Select(item => item.Entity.Id).OrderBy(cut.Contains).ToArray();
-        return trees.Length == 0
-            ? null
-            : new(Answer.Chop, "order.clear", [.. people.Select((id, i) => new Send(id, new(ErrandKind.Chop, trees[i % trees.Length])))]);
-    }
-
-    private static Response TakeDown(List<int> people, int building) =>
-        new(Answer.Build, "order.demolish", [.. people.Take(Construction.MostBuilders).Select(id => new Send(id, new(ErrandKind.Demolish, building)))]);
-
     // The nearest person takes this tree. The others take the trees around it, one each. The fog and the water hide some.
     private Response Chop(List<int> people, int tree)
     {
@@ -186,61 +168,16 @@ public sealed partial class SmartClick(World world)
         return new(Answer.Chop, "order.chop", [.. people.Select((id, i) => new Send(id, FirstLoad.Cut(trees[i % trees.Length])))]);
     }
 
-    // Some bring what the site still needs, and the others build with what is there.
-    private Response Raise(List<int> people, Entity site)
+    // A site is a place of work, so all of its people get the same answer: work here until it is ready. In a road or a canal,
+    // each one gets a cell of the own.
+    private Response Raise(List<int> people, Entity site, string text)
     {
-        if (Clear(people, site) is { } first)
+        if (!Crews.IsCell(world, site))
         {
-            return first;
+            return Employ(people, site) is { Orders.Count: > 0 } work ? work with { Answer = Answer.Build, Text = text } : Response.No(Refusal.NoJobs);
         }
-        List<Order> orders = [];
-        var coming = new Coming(world, site);
-        foreach (var send in _promised.Where(send => send.Errand.Kind == ErrandKind.Haul && send.Errand.To == site.Id))
-        {
-            coming.Set(send.Person, send.Errand);
-        }
-        var builders = 0;
-        foreach (var id in people)
-        {
-            var own = coming.Take(id);
-            var canBuild = Construction.CanBuild(world, site) && builders < Construction.MostBuilders;
-            var load = world.Get<Hands>(new(id));
-            Errand? errand = null;
-            if (load.Load != Good.None && coming.Missing(load.Load) > 0)
-            {
-                errand = new(ErrandKind.Haul, site.Id, 0, load.Load, load.Amount);
-            }
-            else if (!canBuild || (builders > 0 && GoodKinds.All.Any(good => coming.Missing(good) > 0)))
-            {
-                // Without a better way to bring something, the old promise goes on. A cart never stays on the road.
-                errand = own is { By: not 0 } ? own : (load.Load == Good.None ? Fetch(id, site, coming) : null) ?? own;
-            }
-            if (errand is not null)
-            {
-                coming.Set(id, errand);
-                orders.Add(new Send(id, errand));
-            }
-            else if (canBuild)
-            {
-                builders++;
-                orders.Add(new Send(id, new(ErrandKind.Build, site.Id)));
-            }
-        }
-        if (orders.Count > 0)
-        {
-            return new(Answer.Build, "order.build", orders);
-        }
-        if (!Construction.CanBuild(world, site) && GoodKinds.All.Any(good => coming.Missing(good) > 0))
-        {
-            return Response.No("order.site-waits");
-        }
-
-        // The site goes on without them. They come anyway, because a right click on a site is never wrong.
-        // They go to the site and not to a place, so they do not stay there with empty hands.
-        return new(
-            Answer.Build,
-            Construction.CanBuild(world, site) ? "order.enough-builders" : "order.on-the-way",
-            [.. people.Select(id => new Perform(id, Act.WalkTo(site)))]);
+        Entity[] cells = [.. HireSystem.Workers(world, site).Any(worker => HireSystem.Stays(world, worker) && !people.Contains(worker.Id)) ? [] : (Entity[])[site], .. Crews.NextCells(world, site)];
+        return cells.Length == 0 ? Response.No(Refusal.NoJobs) : new(Answer.Build, text, [.. people.Zip(cells, (id, cell) => new AssignJob(id, cell.Id))]);
     }
 
     private Response Employ(List<int> people, Entity workplace)

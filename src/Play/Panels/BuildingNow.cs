@@ -88,10 +88,16 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
             return new(texts["brief.site-trees"], Level.Good);
         }
         var missing = Missing(world, site);
-        var (canBuild, lacksPeople) = (missing.Length == 0 || Construction.CanBuild(world, site), LacksPeople(world, site));
-        return missing.Length > 0 && lacksPeople && PlaceParts.Carriers(world, site).Count == 0 ? new(texts["brief.site-both"], Level.Low)
-            : !canBuild ? new(texts["brief.site-goods", missing.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], missing.Select(good => texts[$"good.{good}"]))], Level.Low)
-            : OfPeople(world, texts, site);
+        var goods = missing.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], missing.Select(good => texts[$"good.{good}"]));
+        if (missing.Length == 0 || Construction.CanBuild(world, site))
+        {
+            return OfPeople(world, texts, site);
+        }
+
+        // Its people bring what the city has. Only a good that the city lacks stops the work.
+        var hasAll = SiteWords.Lacks(world, site, SiteWords.There(world)).Total == 0;
+        return LacksPeople(world, site) ? new(texts[hasAll ? "brief.site-people" : "brief.site-both"], Level.Low)
+            : hasAll ? new(texts["brief.site-brings", goods], Level.Good) : new(texts["brief.site-goods", goods], Level.Low);
     }
 
     private static BuildingNow OfPeople(World world, Texts texts, Entity place) =>

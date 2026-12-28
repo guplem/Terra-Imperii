@@ -9,7 +9,7 @@ using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
-/// <summary>What free hands gather with no camp: only what a site waits for, and food for a city with almost none.</summary>
+/// <summary>What people gather with no camp: what their own site waits for, and food for a city with almost none.</summary>
 internal sealed partial class TaskBoard
 {
     /// <summary>In hundredths of a day. Below it, everybody who is free looks for food.</summary>
@@ -36,10 +36,10 @@ internal sealed partial class TaskBoard
     {
         foreach (var (site, good) in needs)
         {
-            if (_world.TryGet<Site>(site, out var waiting) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0
+            if (_world.Has<Site>(site) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0
                 && !_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0))
             {
-                Gather(good, Reach(site), _world.Now - waiting.Since < Calendar.TicksPerDay ? NearSite : FarFromSite, Patience(site));
+                Gather(good, Reach(site), FarFrom(_world, site), site.Id);
             }
         }
         var store = _stores.Count > 0 ? Reach(_stores[0]) : (Cell?)null;
@@ -53,9 +53,12 @@ internal sealed partial class TaskBoard
         }
     }
 
+    /// <summary>How far people go from a site to gather for it, in the cost of the way.</summary>
+    internal static int FarFrom(World world, Entity site) => world.Now - world.Get<Site>(site).Since < Calendar.TicksPerDay ? NearSite : FarFromSite;
+
     private bool NeedsFuel() => Clock.SeasonOf(_world.Now) >= Season.Autumn && Pantry.MissingFuel(_world, _city) > 0;
 
-    private void Gather(Good good, Cell place, int farthest, int patience)
+    private void Gather(Good good, Cell place, int farthest, int site)
     {
         // The ones who gather already count, so that not the whole village goes for two bundles of straw.
         var busy = Ownership.All<Errand>(_world, _city).Count(item => item.Component is { Kind: ErrandKind.Gather, ForHome: 0 }
@@ -71,7 +74,7 @@ internal sealed partial class TaskBoard
             seen.Add(source.Id);
             if (_ways.Distance(_world, Cell.Of(_world.Get<Position>(source)), place) <= farthest)
             {
-                _offers.Add(new(ErrandKind.Gather, good) { To = source, Start = Reach(source), Base = -GatherFirst - patience });
+                _offers.Add(new(ErrandKind.Gather, good) { To = source, Site = site, Start = Reach(source), Base = -GatherFirst });
                 busy++;
             }
         }
