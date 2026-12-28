@@ -91,6 +91,15 @@ public sealed class StageFeastTests
         Assert.Equal(0, changes);
     }
 
+    // The fire is most beautiful in the first dark, so the bed waits a little.
+    [Fact]
+    public void They_stay_around_the_fire_in_the_first_dark()
+    {
+        var (town, people) = Eve();
+        town.WaitUntil(Clock.NightStart + (StageFeast.Late / 2));
+        Assert.True(Cheering(town).Length >= people.Length - 2);
+    }
+
     // Two logs from the store. They burn, so nobody finds them there tomorrow.
     [Fact]
     public void Somebody_brings_wood_and_lights_a_fire_in_the_middle()
@@ -103,6 +112,16 @@ public sealed class StageFeastTests
         Assert.True(StageFeast.Burns(town.World, Ownership.FirstCity));
         town.WaitUntil(Clock.NightStart + 700);
         Assert.False(StageFeast.Burns(town.World, Ownership.FirstCity));
+    }
+
+    // The wood arrives after half of the evening. It burns all the same, and no heap stays there.
+    [Fact]
+    public void A_store_that_is_far_away_only_makes_the_fire_later()
+    {
+        var (town, _) = Eve();
+        town.Building(BuildingType.Store, 8, 40, 0, (Good.Wood, 20));
+        town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 9);
+        Assert.Equal(20 - StageFeast.Logs, town.Total(Good.Wood));
     }
 
     [Fact]

@@ -23,8 +23,9 @@ public sealed class StageFeast(World world, Ways ways)
     /// <summary>It begins so long before the night, while the sun is still over the hills.</summary>
     private const int Early = 950;
 
-    /// <summary>It ends in the first dark, when the fire is the only light.</summary>
-    private const int Evening = Early + 250;
+    /// <summary>It goes on so long after the sunset, when the fire is the light.</summary>
+    internal const int Late = 250;
+    private const int Evening = Early + Late;
 
     /// <summary>The wood of the fire: as much as one adult carries.</summary>
     public const int Logs = 2;
@@ -38,7 +39,7 @@ public sealed class StageFeast(World world, Ways ways)
     /// <summary>The time to bring a tool or a load away first.</summary>
     internal const int EmptyingHands = 200;
 
-    // The one who comes first looks after the fire.
+    // The first adult who comes looks after the fire.
     private const int Lighter = 0;
 
     // The places of the inner ring, and how many of them it moves in one round.
@@ -184,7 +185,7 @@ public sealed class StageFeast(World world, Ways ways)
     {
         var city = Ownership.Of(world, person);
         var (at, middle, reached) = (world.Get<Position>(person), visit.Spot!, StageRules.Reached(world, city)!);
-        if (visit.Number == Lighter && reached.LitAt < 0 && (world.Now < reached.FeastAt + (Evening / 2) || world.Get<Hands>(person).Load == Good.Wood) && Light(person, at, middle, reached) is { } first)
+        if (visit.Number == Lighter && reached.LitAt < 0 && Light(person, at, middle, reached) is { } first)
         {
             return first;
         }
@@ -212,7 +213,9 @@ public sealed class StageFeast(World world, Ways ways)
         var here = Cell.Of(at);
         var store = Ownership.All<Stock>(world, Ownership.Of(world, person)).Where(item => Storage.IsStore(world, item.Entity) && item.Component.Held[Good.Wood] >= Logs)
             .OrderBy(item => ways.Distance(world, here, Reach.Goal(world, item.Entity))).ThenBy(item => item.Entity.Id).Select(item => item.Entity).FirstOrDefault();
-        return store == default ? null : ErrandSteps.GoTo(world, ways, person, store) ?? Act.Take(store, Good.Wood, Logs);
+        // A fire that burns only when all go home is not worth the way.
+        return store == default || !(world.Now + (2 * WayTime.Ticks(world, ways, person, here, Reach.Goal(world, store))) < reached.FeastAt + Early) ? null
+            : ErrandSteps.GoTo(world, ways, person, store) ?? Act.Take(store, Good.Wood, Logs);
     }
 
     // Goods on the ground and trees are no wall, but nobody stands in them.
