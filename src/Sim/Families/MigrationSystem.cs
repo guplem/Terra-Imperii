@@ -61,6 +61,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             {
                 continue;
             }
+            var home = world.TryGet<Resident>(unit[0], out var resident) ? resident.Home : 0;
             foreach (var person in unit)
             {
                 world.Remove<Job>(person);
@@ -70,7 +71,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
                 world.Set(person, new Leaving(gate.Center, world.Now));
             }
             CityLog.Change(world, city, log => log with { Left = log.Left + unit.Count });
-            News.Report(world, NoticeKind.FamilyLeft, Severity.Warning, world.Get<Position>(unit[0]), 0, unit.Count, city);
+            News.Report(world, NoticeKind.FamilyLeft, Severity.Warning, world.Get<Position>(unit[0]), unit[0].Id, unit.Count, city, then: home);
             return;
         }
     }
@@ -106,7 +107,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             world.Set(child, new Family(0, mother.Id, father.Id));
         }
         CityLog.Change(world, city, log => log with { Arrived = log.Arrived + 2 + children });
-        News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, home.Home.Id, 2 + children, city);
+        News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, mother.Id, 2 + children, city, then: father.Id);
     }
 
     /// <summary>How often a family comes when a home is free, in percent of the moments when one can come. A good mood brings more.</summary>

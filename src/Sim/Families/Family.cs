@@ -39,7 +39,7 @@ public sealed record Leaving(Position Exit, long Since);
 /// What happened to the people of a city since the start. It is a component of the city. The first city has no entity,
 /// so its log has one of its own.
 /// </summary>
-public sealed record CityLog(int Born, int Arrived, int Left, int DiedOfAge, int DiedOfHunger, int DiedOfThirst, int DiedOfCold, int DiedInCombat = 0)
+public sealed record CityLog(int Born, int Arrived, int Left, int DiedOfAge, int DiedOfHunger, int DiedOfThirst, int DiedOfCold, int DiedInCombat = 0, int Married = 0)
 {
     public static CityLog Of(World world, int city = Ownership.FirstCity) =>
         Find(world, city) is { } entity && world.TryGet<CityLog>(entity, out var log) ? log : new(0, 0, 0, 0, 0, 0, 0);

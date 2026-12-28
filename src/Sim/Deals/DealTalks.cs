@@ -93,7 +93,7 @@ public static class DealTalks
     }
 
     /// <summary>The messenger is home. Now both cities know the answer.</summary>
-    internal static void Home(World world, Journey journey)
+    internal static void Home(World world, Entity messenger, Journey journey)
     {
         var entity = new Entity(journey.Subject);
         if (!world.TryGet<Deal>(entity, out var deal) || deal.State != DealState.Offered)
@@ -108,18 +108,18 @@ public static class DealTalks
         var isPossible = DealRules.IsPossible(world, deal);
         if (journey.Answer == Choice.Accept && isPossible)
         {
-            DealRules.Agree(world, entity, deal);
+            DealRules.Agree(world, entity, deal, messenger);
             return;
         }
         if (journey.Answer == Choice.Accept)
         {
-            DealRules.Lapse(world, entity, deal);
+            DealRules.Lapse(world, entity, deal, messenger);
             return;
         }
         world.Destroy(entity);
         if (deal.From == Ownership.FirstCity)
         {
-            News.Report(world, NoticeKind.DealRefused, Severity.Info, DealRules.MiddleOfNeighbor(world, deal), DealRules.Neighbor(deal));
+            DealRules.Tell(world, NoticeKind.DealRefused, Severity.Info, deal, messenger.Id);
         }
     }
 

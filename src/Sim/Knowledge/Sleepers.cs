@@ -1,4 +1,5 @@
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Notices;
@@ -40,8 +41,11 @@ public static class Sleepers
         foreach (var piece in slept.Where(piece => !IsHidden(world, city, piece)))
         {
             var holders = new Holders(Discovery.Youngest(world, city).Order());
+            // The sentence names who heard it, so a click must find that person.
+            var finder = KnowledgeRules.Of(world, city)?.Find(piece)?.Finder?.Person ?? 0;
+            var who = world.Has<Citizen>(new(finder)) ? finder : holders.People is [var first, ..] ? first : 0;
             KnowledgeRules.Change(world, city, known => known.With(known.Find(piece)! with { At = world.Now, Holders = holders, LostAt = -1 }));
-            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), 0, city: city);
+            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), who, city: city, piece: piece);
         }
     }
 }

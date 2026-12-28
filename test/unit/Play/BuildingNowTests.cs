@@ -230,6 +230,6 @@ public sealed class BuildingNowTests
     public void No_text_speaks_of_helpers(string language, string word)
     {
         var texts = Texts.Load(language);
-        Assert.Empty(texts.Keys.Where(key => texts[key].Contains(word, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(texts.Keys, key => texts[key].Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 }

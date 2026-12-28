@@ -219,7 +219,7 @@ public sealed class StageTests
         town.World.Set(Culture.Home(town.World, Us)!.Value, new StageReached(0, 0));
         town.Run(Look);
         Assert.Equal((Town, Town), (StageRules.Last(town.World), StageRules.Last(town.World, city)));
-        Assert.Equal(Town, Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NewStage).Component.Place);
+        Assert.Equal(Town, Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NewStage).Component.Count);
         Assert.Equal(Town, Assert.Single(CityHistory.Of(town.World)!.Marks.Items, mark => mark.Kind == MarkKind.Stage).Count);
     }
 

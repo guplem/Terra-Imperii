@@ -48,7 +48,8 @@ public static class LifeWords
     /// <summary>The problems that belong to the page, the most serious first. They are the same as at the side of the screen.</summary>
     public static IReadOnlyList<LifeRow> Problems(World world, Texts texts, LifePage page)
     {
-        var rows = CityWords.AllNotices(world, texts).Where(notice => Pages(world, notice).Contains(page)).Take(MostProblems)
+        var rows = NoticeList.Order(CityWords.Each(world, texts)).OrderByDescending(notice => notice.Severity)
+            .Where(notice => Pages(world, notice).Contains(page)).DistinctBy(notice => notice.Text).Take(MostProblems)
             .Select(notice => new LifeRow(notice.Text, "", LevelOf(notice.Severity), notice, []) { Brief = notice.Line }).ToArray();
         var idle = page == LifePage.Work ? CityWords.Idle(world) : [];
         if (rows.Length + idle.Count == 0 && page != LifePage.People && GrowthWords.StandsStill(world))
@@ -70,8 +71,8 @@ public static class LifeWords
             new(line.Text, "", line.IsMet || line.Help is null ? Level.Good : Level.Low, line.People.Count > 0 ? null : line.Help, line.People, IsDone: line.IsMet) { Part = line.Part, Meter = line.Meter };
     }
 
-    // A remark about a building has no key. It is about its work, and the work of some of them is the food or the wood.
-    private static LifePage[] Pages(World world, Notice notice) => notice.Key.Length == 0
+    // A remark about a building is about its work, and the work of some of them is the food or the wood.
+    private static LifePage[] Pages(World world, Notice notice) => notice.IsRemark
         ? world.TryGet<Building>(new(notice.Target), out var building) && !world.Has<Site>(new(notice.Target))
             && (building.Role is Role.Wood or Role.Store || Culture.PeopleOf(world).FoodChain.Contains(building.Role))
                 ? [LifePage.Work, LifePage.Food] : [LifePage.Work]

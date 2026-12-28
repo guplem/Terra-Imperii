@@ -45,6 +45,15 @@ public sealed class GlideTests
         Assert.InRange(Walk(Vector2.Zero, 1), 0, 0.01f);
     }
 
+    // The rules move people ten times in a second, so at the highest speed somebody turns in one step.
+    [Fact]
+    public void Who_runs_and_turns_around_at_the_highest_speed_stays_in_the_middle()
+    {
+        _glide.Begin(_target, _target);
+        Walk(new(8.8f, 0), 2);
+        Assert.InRange(Walk(new(-8.8f, 0), 2), 0.05f, 0.5f);
+    }
+
     [Fact]
     public void A_far_start_comes_near_without_a_step_over_it()
     {

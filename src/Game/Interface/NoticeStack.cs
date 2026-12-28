@@ -8,8 +8,8 @@ using Notice = Terra.Play.Words.Notice;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The right side of the screen. First one line for each thing that needs the player, then one small plate with the signs
-/// of the news. Each notice keeps its own plate. A plate that is no longer true fades, and the ones below it slide up.
+/// The right side of the screen: one row for each notice. Each notice keeps its own plate. A plate that is no longer true
+/// fades, and the ones below it slide up. Below the mouse, all rows stand still.
 /// </summary>
 internal sealed partial class NoticeStack : Control
 {
@@ -23,12 +23,12 @@ internal sealed partial class NoticeStack : Control
     private readonly Texts _texts;
     private readonly WordStrip _more = new(Style.Mark);
     private readonly WordStrip _rest = new(Style.Mark);
-    private readonly NewsPlate _news;
     private List<NoticePlate> _plates = [];
     private HashSet<string> _dangers = [];
     private string[] _hidden = [];
     private string[] _untold = [];
     private bool _hasAll;
+    private bool _isAsked;
 
     public NoticeStack()
         : this(null!, _ => { }, _ => null)
@@ -36,15 +36,15 @@ internal sealed partial class NoticeStack : Control
     }
 
     /// <param name="texts">The words of the player.</param>
-    /// <param name="press">Goes to the place of a notice.</param>
+    /// <param name="press">Selects the thing of a notice.</param>
     /// <param name="pictureOf">The flag or the face of a notice, or null for the sign of its weight.</param>
     public NoticeStack(Texts texts, Action<Notice> press, Func<Notice, Control?> pictureOf)
     {
         (_texts, _press, _pictureOf) = (texts, press, pictureOf);
         _fade = new(this);
-        _news = new NewsPlate(texts, pictureOf);
         Style.Quiet(this);
         Visible = false;
+        _more.Name = "NoticeMore";
         AddChild(TipLayer.For(_more, () => new(_more.Text, string.Join('\n', _hidden))));
         AddChild(TipLayer.For(_rest, () => new(_rest.Text, string.Join('\n', _untold))));
         _more.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -52,11 +52,10 @@ internal sealed partial class NoticeStack : Control
         {
             if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
             {
-                _hasAll = !_hasAll;
+                (_hasAll, _isAsked) = (!_hasAll, true);
                 _more.AcceptEvent();
             }
         };
-        AddChild(_news);
     }
 
     public bool IsOpen
@@ -65,57 +64,84 @@ internal sealed partial class NoticeStack : Control
         set => _fade.IsOpen = value;
     }
 
-    /// <summary>Shows what needs the player, then the signs of the news. A click on the signs opens the list of the news.</summary>
-    /// <param name="board">All notices.</param>
-    /// <param name="most">So many problems have a line. A click on the words for the rest shows them all.</param>
+    // The player wants to click on a row, so no other row may come below the mouse.
+    private bool IsUnderMouse => IsOpen && _plates.Count > 0 && GetGlobalRect().HasPoint(GetGlobalMousePosition());
+
+    /// <summary>The rows of this kind, such as <c>NoHome</c>. The robot clicks them.</summary>
+    /// <param name="key">The end of the key of the notice.</param>
+    public IReadOnlyList<NoticePlate> PlatesOf(string key) => _plates.FindAll(plate => plate.Notice?.Key == $"notice.{key}");
+
+    /// <summary>Shows the rows.</summary>
+    /// <param name="all">All notices in their order.</param>
     /// <param name="room">The width beside an open page, and the height over the corner of "Build".</param>
-    public void Show(NoticeBoard board, int most, Vector2 room)
+    public void Show(IReadOnlyList<Notice> all, Vector2 room)
     {
         var width = Mathf.Min(Wide, room.X);
-        var hasMore = board.Needs.Count > most;
-        _hasAll &= hasMore;
-        most = _hasAll ? int.MaxValue : most;
-        List<NoticePlate> now = [];
-        var y = 0f;
-        void Put(Notice notice, bool isLine)
+        if (IsUnderMouse && !_isAsked)
         {
-            var plate = _plates.Find(old => old.IsFor(notice) && !now.Contains(old));
-            if (plate is null)
+            Hold(all, width);
+        }
+        else
+        {
+            Set(all, width, room.Y);
+        }
+        Warn(NoticeList.Dangers(all));
+    }
+
+    // The rows keep their places. One that is no longer true is pale, and a click on it does nothing. Only a new danger comes
+    // at once, below the others.
+    private void Hold(IReadOnlyList<Notice> all, float width)
+    {
+        foreach (var plate in _plates)
+        {
+            // The worst person can be another one now. The row still says the truth, and a click finds that person.
+            var now = all.FirstOrDefault(plate.IsStill);
+            plate.IsOver = now is null;
+            if (now is not null)
             {
-                plate = new NoticePlate(_press, _pictureOf(notice) ?? (isLine ? null : NewsPlate.Picture(NoticeBoard.GroupOf(notice))), notice.Severity, isLine) { Position = new(0, y) };
-                AddChild(plate);
+                plate.Show(now, width);
             }
-            plate.Show(notice, width);
-            plate.ResetSize();
-            now.Add(plate);
-            plate.Place = y;
+        }
+        var y = Size.Y;
+        foreach (var notice in all.Where(notice => notice.Severity == Severity.Danger && !_plates.Exists(plate => plate.IsStill(notice))))
+        {
+            var plate = Put(notice, width, y);
+            _plates.Add(plate);
+            plate.Name = $"Notice{_plates.Count - 1}";
             y += plate.Size.Y + Gap;
         }
-        foreach (var notice in board.Needs.Take(most))
+        Size = new(width, y);
+    }
+
+    private void Set(IReadOnlyList<Notice> all, float width, float high)
+    {
+        _isAsked = false;
+        var first = NoticeList.Shown(all);
+        var hasMore = first.Count < all.Count;
+        _hasAll &= hasMore;
+        List<NoticePlate> now = [];
+        var y = 0f;
+        List<string> untold = [];
+        foreach (var notice in _hasAll ? all : first)
         {
-            Put(notice, true);
+            // What the short list shows always has room. The rest never comes over the corner.
+            if (y > high && !first.Contains(notice))
+            {
+                untold.Add(notice.Text);
+                continue;
+            }
+            var plate = Put(notice, width, y, now);
+            now.Add(plate);
+            y += plate.Size.Y + Gap;
         }
-        _hidden = [.. board.Needs.Skip(most).Select(notice => notice.Text)];
+        _untold = [.. untold];
+        _rest.Text = _untold.Length > 0 ? _texts["notice.more", _untold.Length] : "";
+        _rest.GoTo(new(width - _rest.Size.X, y));
+        y += _untold.Length > 0 ? _rest.Size.Y + Gap : 0;
+        _hidden = _hasAll ? [] : [.. all.Except(first).Select(notice => notice.Text)];
         _more.Text = _hasAll ? _texts["notice.fewer"] : hasMore ? _texts["notice.more", _hidden.Length] : "";
         _more.GoTo(new(width - _more.Size.X, y));
         y += hasMore ? _more.Size.Y + Gap : 0;
-        _news.Show(board.News);
-        _news.Place = new(width - _news.Size.X, y);
-        y += board.News.Count > 0 ? _news.Size.Y + Gap : 0;
-        var told = 0;
-        foreach (var notice in _news.HasList ? board.Told : [])
-        {
-            // The first one always has room. The rest never comes over the corner.
-            if (told > 0 && y > room.Y)
-            {
-                break;
-            }
-            Put(notice, false);
-            told++;
-        }
-        _untold = _news.HasList ? [.. board.Told.Skip(told).Select(notice => notice.Text)] : [];
-        _rest.Text = _untold.Length > 0 ? _texts["notice.more", _untold.Length] : "";
-        _rest.GoTo(new(width - _rest.Size.X, y));
         if (!now.SequenceEqual(_plates))
         {
             foreach (var old in _plates.Except(now))
@@ -130,8 +156,22 @@ internal sealed partial class NoticeStack : Control
             }
             _plates = now;
         }
-        Warn(board.Needs.Where(notice => notice.Severity == Severity.Danger).Select(notice => notice.Key).ToHashSet());
         Size = new(width, y);
+    }
+
+    private NoticePlate Put(Notice notice, float width, float y, List<NoticePlate>? taken = null)
+    {
+        var plate = _plates.Find(old => old.IsFor(notice) && taken?.Contains(old) != true);
+        if (plate is null)
+        {
+            plate = new NoticePlate(_press, _pictureOf(notice), notice.Severity) { Position = new(0, y) };
+            AddChild(plate);
+        }
+        plate.IsOver = false;
+        plate.Show(notice, width);
+        plate.ResetSize();
+        plate.Place = y;
+        return plate;
     }
 
     public override void _Process(double delta)
@@ -140,7 +180,6 @@ internal sealed partial class NoticeStack : Control
         {
             plate.Position = new(0, Mathf.Lerp(plate.Position.Y, plate.Place, 1 - Mathf.Exp(-Swiftness * (float)delta)));
         }
-        _news.Position = _news.IsNew ? _news.Place : new(_news.Place.X, Mathf.Lerp(_news.Position.Y, _news.Place.Y, 1 - Mathf.Exp(-Swiftness * (float)delta)));
     }
 
     // One horn for each new danger, and not again while it goes on.
@@ -155,8 +194,8 @@ internal sealed partial class NoticeStack : Control
 }
 
 /// <summary>
-/// One notice. What needs the player is one line: a picture, a few words, and an arrow, because a click goes there. The
-/// whole sentence is in its tip. A danger is a red plate with a triangle, and it says all.
+/// One notice in one line: a picture, a few words, and an arrow, because a click goes there. The whole sentence is in its tip.
+/// A danger is a red plate with a triangle.
 /// </summary>
 internal sealed partial class NoticePlate : PanelContainer
 {
@@ -167,57 +206,82 @@ internal sealed partial class NoticePlate : PanelContainer
     private const float Side = 9;
     private const float Gap = 8;
     private readonly Action<Notice> _press;
-    private readonly bool _isLine;
     private readonly float _around;
     private readonly Glyph? _sign;
     private readonly Glyph _arrow = new(Sign.Right, ArrowSize, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
     private readonly Label _text;
-    private Notice? _notice;
     private Tween? _fade;
 
     public NoticePlate()
-        : this(_ => { }, null, Severity.Info, true)
+        : this(_ => { }, null, Severity.Info)
     {
     }
 
-    /// <param name="press">Goes to its place.</param>
+    /// <param name="press">Selects its thing.</param>
     /// <param name="picture">A flag or a face. It takes the place of the sign when nothing is wrong.</param>
     /// <param name="severity">A warning and a danger always have their sign.</param>
-    /// <param name="isLine">It has only a few words. The list of the news shows whole sentences.</param>
-    public NoticePlate(Action<Notice> press, Control? picture, Severity severity, bool isLine)
+    public NoticePlate(Action<Notice> press, Control? picture, Severity severity)
     {
-        (_press, _isLine) = (press, isLine);
+        _press = press;
         _text = Style.Paragraph("", 0, Style.Body);
         (_text.SizeFlagsHorizontal, _text.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
-        MouseDefaultCursorShape = CursorShape.PointingHand;
         _sign = picture is null || severity != Severity.Info ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
         Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _text, _arrow];
         AddChild(Style.Row((int)Gap, parts));
         _around = (2 * Side) + (Gap * (parts.Length - 1)) + ArrowSize + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
 
         // A plate that says all has no tip.
-        MouseEntered += () => TipLayer.Show(_text.Text == _notice?.Text ? null : () => new(_text.Text, _notice?.Text ?? ""), this);
+        MouseEntered += () => TipLayer.Show(_text.Text == Notice?.Text ? null : () => new(_text.Text, Notice?.Text ?? ""), this);
         MouseExited += () => TipLayer.Show(null, this);
     }
 
     /// <summary>Where it goes in the stack.</summary>
     public float Place { get; set; }
 
+    /// <summary>What it says now.</summary>
+    public Notice? Notice { get; private set; }
+
+    /// <summary>It is no longer true, but it keeps its place while the mouse is on the list.</summary>
+    public bool IsOver
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+            field = value;
+            _fade?.Kill();
+            Modulate = value ? new Color(1, 1, 1, 0.45f) : Colors.White;
+            MouseDefaultCursorShape = CanPress ? CursorShape.PointingHand : CursorShape.Arrow;
+        }
+    }
+
+    private bool CanPress => !IsOver && Notice?.HasPlace == true;
+
     /// <summary>It speaks of the same thing, maybe with another number.</summary>
     public bool IsFor(Notice notice) =>
-        _notice is not null && (_notice.Key, _notice.Target, _notice.Severity) == (notice.Key, notice.Target, notice.Severity);
+        Notice is not null && (Notice.Id, Notice.Target, Notice.City, Notice.Severity) == (notice.Id, notice.Target, notice.City, notice.Severity);
+
+    /// <summary>The same row with the same flag. Only the person can be another one, such as the hungriest.</summary>
+    public bool IsStill(Notice notice) => Notice is not null && (Notice.Id, Notice.City, Notice.Severity) == (notice.Id, notice.City, notice.Severity);
 
     public void Show(Notice notice, float width)
     {
         _text.CustomMinimumSize = new(width - _around, 0);
-        if (notice == _notice)
+        if (notice == Notice)
         {
             return;
         }
-        var isNew = _notice is null;
-        _notice = notice;
+        var isNew = Notice is null;
+        Notice = notice;
         var isDanger = notice.Severity == Severity.Danger;
-        _text.Text = _isLine && !isDanger && notice.Line.Length > 0 ? notice.Line : notice.Text;
+        _text.Text = notice.Line.Length > 0 ? notice.Line : notice.Text;
+
+        // The arrow is a promise. With nothing true to show, the row has none.
+        _arrow.Visible = notice.HasPlace;
+        MouseDefaultCursorShape = CanPress ? CursorShape.PointingHand : CursorShape.Arrow;
         AccessibilityName = notice.Text;
         if (!isNew)
         {
@@ -258,9 +322,9 @@ internal sealed partial class NoticePlate : PanelContainer
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && _notice is not null)
+        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && CanPress && Notice is not null)
         {
-            _press(_notice);
+            _press(Notice);
         }
         if (@event is InputEventMouseButton)
         {

@@ -6,6 +6,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Living;
 using Xunit;
@@ -73,6 +74,10 @@ public sealed class SleepingLessonTests
         }
         town.Run(200);
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.BrickHouse, Us));
+
+        // The sentence names who heard it first, so a click finds that person.
+        var news = town.World.All<Notice>().Select(item => item.Component).Last(notice => notice is { Kind: NoticeKind.Learned, Piece: Piece.Bricks });
+        Assert.Equal(KnowledgeRules.Of(town.World, Us)!.Find(Piece.Bricks)!.Finder!.Person, news.Place);
     }
 
     private static Entity? MessengerThatWaits(DealTown town) =>

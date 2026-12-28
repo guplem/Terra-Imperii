@@ -112,8 +112,9 @@ public sealed class StoryTests
         Deaths.Die(World, baker, DeathCause.OldAge);
         Assert.Equal($"{name} died of old age after 30 years of life. Baked bread for 6 years", Assert.Single(Notices("notice.DiedOfAge")));
         Assert.Equal(name, StoryWords.NameOn(World, English, World.All<Grave>()[0].Entity.Id));
-        Deaths.Die(World, Person(), DeathCause.OldAge);
-        Assert.EndsWith("died of old age after 30 years of life. In the last day, 1 more died of the same", Assert.Single(Notices("notice.DiedOfAge")), StringComparison.Ordinal);
+        Deaths.Die(World, Person(), DeathCause.Cold);
+        Deaths.Die(World, Person(), DeathCause.Cold);
+        Assert.EndsWith("died of cold after 30 years of life. In the last day, 1 more died of the same", Assert.Single(Notices("notice.DiedOfCold")), StringComparison.Ordinal);
     }
 
     private string[] Notices(string key) => [.. CityWords.AllNotices(World, English).Where(notice => notice.Key == key).Select(notice => notice.Text)];
@@ -195,7 +196,7 @@ public sealed class StoryTests
     {
         var (bride, groom) = _town.Couple(c, 20, 20);
         LifeBook.Married(World, bride, groom);
-        News.Report(World, NoticeKind.Wedding, Severity.Info, World.Get<Position>(bride), bride.Id);
+        News.Report(World, NoticeKind.Wedding, Severity.Info, World.Get<Position>(bride), bride.Id, then: groom.Id);
         return (bride, groom);
     }
 
@@ -209,12 +210,12 @@ public sealed class StoryTests
         World.Set(first.Bride, new Remembered());
         Assert.Empty(Notices(StoryNews.Key));
         var second = Wedding(30);
-        Assert.Equal($"{Names(second)}. In the last day, 1 more couple got married", Assert.Single(Notices("notice.Wedding")));
-        Assert.Single(Notices(StoryNews.Key));
+        Assert.Contains(Names(second), Notices("notice.Wedding"));
+        Assert.Empty(Notices(StoryNews.Key));
     }
 
     [Fact]
-    public void Two_births_in_one_notice_do_not_hide_the_child_of_a_marked_person()
+    public void The_children_of_a_marked_person_are_news_once_each()
     {
         var (mother, father) = _town.Couple(20, 20, 30);
         World.Set(mother, new Remembered());
@@ -222,7 +223,6 @@ public sealed class StoryTests
         {
             var child = _town.Child(20, 22, 0, (mother, father));
             LifeBook.Born(World, child, mother, father.Id);
-            News.Report(World, NoticeKind.Birth, Severity.Info, World.Get<Position>(child), child.Id);
         }
         Assert.Equal(2, Notices(StoryNews.Key).Length);
     }

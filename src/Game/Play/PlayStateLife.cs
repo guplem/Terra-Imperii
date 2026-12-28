@@ -110,6 +110,12 @@ internal sealed partial class PlayState
         {
             ClosePages();
             Help(notice);
+
+            // The page also has advice that is not on the list, so the panel has another button, or none.
+            if (notice.Build is { } type && (notice.Target == 0 || StepOf(notice.Target)?.Build != type))
+            {
+                Take(new(StepKind.Build, "", "", type));
+            }
         }
         else if (row.Things.Count > 0)
         {

@@ -5,7 +5,6 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
-using Terra.Sim.Notices;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
@@ -94,7 +93,6 @@ internal static class JourneySteps
     private static void GiveUp(World world, Entity person, Journey journey)
     {
         var back = journey.Answer == Choice.Pay ? world.Get<Hands>(person).Holds(journey.Gets.Good) : 0;
-        News.Report(world, NoticeKind.MatterSolved, Severity.Info, world.Get<Position>(person), Ownership.Of(world, person), 1, journey.Host);
         Turn(world, person, journey with
         {
             Stage = back > 0 ? Stage.Deliver : Stage.Return,

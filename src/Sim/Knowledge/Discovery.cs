@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
+using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 
@@ -78,9 +79,11 @@ internal static class Discovery
         }
         var (idea, (person, _)) = ideas[world.Random.Next(ideas.Length)];
         Add(world, known.City, idea.Piece, Idea, Way.Idea, person, () => Best(world, known.City, idea.Skill));
-        if (!KnowledgeRules.Knows(world, idea.Piece, known.City))
+
+        // The page of the knowledge shows each step. Only an idea of somebody whom the player remembers is news.
+        if (!KnowledgeRules.Knows(world, idea.Piece, known.City) && world.Has<Remembered>(person))
         {
-            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), (int)idea.Piece, city: known.City);
+            News.Report(world, NoticeKind.NewIdea, Severity.Info, world.Get<Position>(person), person.Id, city: known.City, piece: idea.Piece);
         }
     }
 
@@ -101,7 +104,7 @@ internal static class Discovery
             var at = world.TryGet<Position>(finder, out var place) ? place : Ownership.Middle(world, city);
             if (!Sleepers.IsHidden(world, city, piece))
             {
-                News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city);
+                News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city, piece: piece);
             }
             var study = known.Study == piece ? Piece.None : known.Study;
             return known.With(next with { At = world.Now, Finder = who, Holders = new(holders().Append(who?.Person ?? 0).Where(id => id != 0).Distinct().Order()), LostAt = -1 }) with { Study = study };

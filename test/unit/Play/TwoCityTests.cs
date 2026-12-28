@@ -85,7 +85,7 @@ public sealed class TwoCityTests
         town.Site(BuildingType.Hut, 80, 60).For(town, city);
         foreach (var (kind, count) in (ReadOnlySpan<(NoticeKind, int)>)[(NoticeKind.LittleFood, 1), (NoticeKind.NoHome, 1)])
         {
-            town.World.Set(town.World.Create(), new Terra.Sim.Notices.Notice(kind, Severity.Danger, SmallTown.At(9, 9), 0, count, 0, 0));
+            town.World.Set(town.World.Create(), new Terra.Sim.Notices.Notice(kind, Severity.Danger, SmallTown.At(9, 9), own.Id, count, 0, 0));
         }
         var notices = CityWords.AllNotices(town.World, English).ToDictionary(notice => notice.Key);
         Assert.Equal((own.Id, own.Id), (notices["notice.LittleFood"].Target, notices["notice.NoHome"].Target));

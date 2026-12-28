@@ -158,10 +158,6 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             Joys.Remember(world, person, new(MoodCause.Market, world.Now, 0, Visits.GuestsOf(world, market!.Value)?.Joy ?? 0));
         }
-        if (market is { } place)
-        {
-            News.Report(world, NoticeKind.SaleBegins, Severity.Info, world.Get<Building>(place).Entrance.Center, place.Id, city: city);
-        }
     }
 
     // The city has 400 coins for each family. It counts all of them again only when there are more families than before, so
@@ -213,7 +209,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
         CoinRules.Change(world, city, now => now with { Percent = percent, Today = now.Today with { Percent = Math.Min(now.Today.Percent, percent) } });
         if (percent < 100 && chest.Percent == 100)
         {
-            News.Report(world, NoticeKind.LessPay, Severity.Warning, Ownership.Middle(world, city), city: city);
+            News.Report(world, NoticeKind.LessPay, Severity.Warning, Ownership.Middle(world, city), CoinNotices.Markets(world).FirstOrDefault(), city: city);
         }
     }
 

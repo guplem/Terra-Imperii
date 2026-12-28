@@ -7,7 +7,7 @@ namespace Terra.Sim.Notices;
 /// <summary>The two notices about the chest: it falls, or it can pay a feast. Nobody suffers from either.</summary>
 internal static class CoinNotices
 {
-    public static void Look(World world, Action<NoticeKind, Severity, Position, int, int> add)
+    public static void Look(World world, Findings findings)
     {
         if (CoinRules.Of(world) is not { SaleSince: >= 0 } chest)
         {
@@ -15,12 +15,16 @@ internal static class CoinNotices
         }
         if (chest is { Percent: 100, ShortIn: > 0 })
         {
-            add(NoticeKind.ChestFalls, Severity.Warning, Ownership.Middle(world, Ownership.FirstCity), chest.ShortIn, 0);
+            findings.Add(NoticeKind.ChestFalls, Severity.Warning, chest.ShortIn, Markets(world));
         }
         // In its first year, each chest is full.
         else if (world.Now >= chest.SaleSince + Calendar.TicksPerYear && CityFeast.Check(world) == Refusal.None)
         {
-            add(NoticeKind.ChestFull, Severity.Info, Ownership.Middle(world, Ownership.FirstCity), 1, 0);
+            findings.Add(NoticeKind.ChestFull, Severity.Info, 1, Markets(world));
         }
     }
+
+    /// <summary>The markets of the first city. All words about the coins point there.</summary>
+    internal static int[] Markets(World world) =>
+        [.. Shops.All(world, Ownership.FirstCity).Where(place => Shops.IsCounter(world, place)).Select(place => place.Id)];
 }

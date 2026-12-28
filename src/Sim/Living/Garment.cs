@@ -18,11 +18,14 @@ public sealed record Garment(long Until)
     internal const int LongerDay = Calendar.TicksPerDay / 10;
 
     /// <summary>The people of the city who will have no warm clothes at the end of this year. The mother keeps a baby warm.</summary>
-    public static int Missing(World world, int city)
+    public static int Missing(World world, int city) =>
+        Ownership.All<Needs>(world, city).Count(item => IsMissing(world, item.Entity));
+
+    /// <summary>This person will have none at the end of the year.</summary>
+    internal static bool IsMissing(World world, Entity person)
     {
         var end = ((world.Now / Calendar.TicksPerYear) + 1) * Calendar.TicksPerYear;
-        return Ownership.All<Needs>(world, city).Count(item => Wears(world, item.Entity) && !world.Has<Leaving>(item.Entity)
-            && !(world.TryGet<Garment>(item.Entity, out var garment) && garment.Until >= end));
+        return Wears(world, person) && !world.Has<Leaving>(person) && !(world.TryGet<Garment>(person, out var garment) && garment.Until >= end);
     }
 
     public static bool Wears(World world, Entity person) => Body.Age(world.Get<Citizen>(person), world.Now) >= NeedSystem.InfantAge;

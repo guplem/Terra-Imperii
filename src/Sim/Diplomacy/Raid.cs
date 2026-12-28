@@ -160,7 +160,7 @@ public static class Raids
             }
         }
         Relations.Change(world, raid.City, raid.Victim, relation => relation with { LastMessage = world.Now });
-        News.Report(world, NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City), raid.City, 1, raid.Victim);
+        News.Report(world, NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City), city: raid.Victim, neighbor: raid.City);
     }
 
     /// <summary>Nobody of the two cities goes on with an attack, also when no raid is there.</summary>

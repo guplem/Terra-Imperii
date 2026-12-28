@@ -1,5 +1,8 @@
 using Terra.Game.Shell;
+using Terra.Play.Cities;
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
@@ -12,6 +15,21 @@ namespace Terra.Game.Play;
 internal static partial class Demo
 {
     private const int Asked = 1;
+
+    // Two metres, so nobody stands in another one.
+    private const int Beside = 2_000;
+
+    // In a normal game, the cities take turns, so two messengers rarely wait at the same time.
+    private static void Greet(SimWorld world, int cities)
+    {
+        var door = world.Ours<Building>().First(item => item.Component.Role == Role.Store).Component.Entrance.Center;
+        foreach (var (number, city) in Ownership.Cities(world).Skip(1).Take(cities).Index())
+        {
+            var person = Ownership.All<Citizen>(world, city).First(item => Body.IsAdult(item.Component, world.Now)).Entity;
+            world.Set(person, door with { X = door.X + (number * Beside) });
+            world.Set(person, new Journey(Ownership.FirstCity, Purpose.Greet, 0, Stage.Wait, world.Now, Load.None, Load.None, Tone: Journey.TonesOf(Purpose.Greet)[0]));
+        }
+    }
 
     // The messenger who waits here now brings a lesson, and asks a little stone for it.
     private static void Offer(SimWorld rules)

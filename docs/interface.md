@@ -21,6 +21,8 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
 
+**The next step** stands above the commands when the selected thing has a notice with a way out. It is one button with a picture and two or three words, such as "Build a hut" or "See the deal". So a click on a notice always does the same, and the player finds the way out in the panel. `NextSteps` in `src/Play/Words` chooses it.
+
 ## The menu of buildings
 
 It is a table, so it has two rows of steps: the types at its side and the stages at its top. `BuildMenu` and `OpenMenu` in `src/Play/Build` have its rules, and `CommandCard` draws it.
@@ -88,7 +90,7 @@ A demolition has the same panel. Its counts are what comes back.
 - **A menu has the same strips** (`ChoiceStrip.cs`): the topic at the left, the choices at the right, one line for each. A sentence about a choice is in its tip.
 - **A page that sets up several cities has a card for each one** (`CityCard.cs`): the head, then its strips. A line in the color of the city stands along the whole left side of its card, also of the own one, so each row shows its owner when the head is out of sight. The card has no box and no band. The arrow in the head opens the rest, and the cross at the right end takes the city away. The room between two cards is larger than the room inside one. The button with "+" for one more stands below the last card, and one sentence with the reason takes its place when nobody else fits.
 - **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
-- **What needs the player comes before the news.** It gets a line, and the line stays until the problem is solved. News, such as a wedding, is a small sign with a number. A danger is a red plate.
+- **All notices stand in one list, with no groups** (`NoticeList`, `NoticeStack`). The dangers come first and are red, and then the newest. At most six rows are in sight, and the others wait behind "and 4 more". What is no warning goes there first, and of that what matters for a shorter time. A danger, a messenger and somebody whom the player remembers never go there. Each row is about one thing. A click selects it, the camera goes there, and it follows a person. A row with no true thing has no arrow. Below the mouse, the list stands still.
 
 ## The words
 

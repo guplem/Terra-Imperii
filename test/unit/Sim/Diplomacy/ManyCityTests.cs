@@ -126,13 +126,13 @@ public sealed partial class ManyCityTests
     public void The_news_of_two_neighbors_are_two_notices_and_say_who_it_was()
     {
         var (town, veii, caere) = Three(Fed, Fed);
-        foreach (var city in (int[])[veii, caere, veii])
+        foreach (var city in (int[])[veii, caere])
         {
             Outcomes.Close(town.World, city, Ownership.FirstCity);
         }
         Assert.Equal(
-            [(veii, 2), (caere, 1)],
-            town.World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DoorsClosed).Select(item => (item.Component.Place, item.Component.Count)));
+            [(veii, 1), (caere, 1)],
+            town.World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DoorsClosed).Select(item => (item.Component.City, item.Component.Count)));
     }
 
     [Fact, Trait("Time", "Long")]

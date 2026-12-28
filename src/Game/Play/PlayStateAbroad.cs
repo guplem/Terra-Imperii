@@ -111,6 +111,9 @@ internal sealed partial class PlayState
     {
         Give([MessengerWords.Answer(person, choice)]);
         Say(texts["said.answer"]);
+
+        // The messenger goes home now, and the camera stays here.
+        StopFollowing();
         Selection.Click(0, false);
     }
 
