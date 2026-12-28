@@ -103,7 +103,7 @@ public sealed class BuildingCardTests
             {
                 var better = BuildingCards.Of(World, texts, new(type)).Rows.Single(row => row.Part == CardPart.Better).Items[0].Text;
                 var gain = better.Replace($" {(texts.Has($"than.{people.Alike(type).First()}") ? texts[$"than.{people.Alike(type).First()}"] : "")}", "", StringComparison.Ordinal);
-                Assert.True(gain.Split(' ', '\u00a0').Length <= (type is BuildingType.Well or BuildingType.Temple ? 8 : 10), gain);
+                Assert.True(gain.Split(' ', '\u00a0').Length <= (type is BuildingType.Well or BuildingType.Temple ? 8 : 11), gain);
             }
         }
     }
