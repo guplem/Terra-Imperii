@@ -53,16 +53,6 @@ public sealed partial class ManyCityTests
     }
 
     [Fact]
-    public void Two_neighbors_trade_and_both_are_glad_about_it()
-    {
-        var (town, veii, caere) = Three([(Good.Bread, 300), (Good.Stone, 0)], [(Good.Bread, 80), (Good.Stone, 200)]);
-        town.World.Set(town.World.Create(), new Agreement(veii, caere, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
-        town.Until(() => Feels(town, veii, caere).Trade > 0 && Feels(town, caere, veii).Points(RelationCause.KeptAgreement) > 0, 2 * Day);
-        Assert.True(Feels(town, caere, veii).Points(RelationCause.Agreements) > 0);
-        Assert.Equal(0, Feels(town, caere, Ownership.FirstCity).Trade);
-    }
-
-    [Fact]
     public void A_neighbor_answers_a_complaint_of_another_one_and_gives_the_land_back()
     {
         var (town, veii, caere) = Three(Fed, Fed);
@@ -83,8 +73,6 @@ public sealed partial class ManyCityTests
     [InlineData(Purpose.Visit, -60, Choice.SendAway)]
     [InlineData(Purpose.AskForFood, 0, Choice.GiveGift)]
     [InlineData(Purpose.AskForFood, -60, Choice.Refuse)]
-    [InlineData(Purpose.OfferTrade, 0, Choice.Accept)]
-    [InlineData(Purpose.OfferTrade, -60, Choice.Refuse)]
     [InlineData(Purpose.OfferView, 60, Choice.Pay)]
     [InlineData(Purpose.OfferView, 0, Choice.Refuse)]
     [InlineData(Purpose.OfferPeace, -60, Choice.Accept)]
@@ -183,22 +171,6 @@ public sealed partial class ManyCityTests
     }
 
     [Fact]
-    public void Two_neighbors_have_one_trade_and_a_city_has_time_for_only_two_of_them()
-    {
-        var (town, veii, caere) = Three(Fed, Fed);
-        var (gabii, ardea) = (town.City(20, 90, "Gabii"), town.City(90, 90, "Ardea"));
-        void Trade(int carrier, int partner) =>
-            town.World.Set(town.World.Create(), new Agreement(carrier, partner, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
-        Trade(caere, veii);
-        Assert.False(Market.HasRoom(town.World, veii, caere));
-        Trade(veii, Ownership.FirstCity);
-        Assert.True(Market.HasRoom(town.World, veii, gabii));
-        Trade(gabii, veii);
-        Assert.False(Market.HasRoom(town.World, veii, ardea));
-        Assert.True(Market.HasRoom(town.World, veii, Ownership.FirstCity));
-    }
-
-    [Fact]
     public void Only_two_carriers_walk_to_another_neighbor_and_more_to_us()
     {
         var (town, veii, caere) = Three(Fed, [(Good.Bread, 100), (Good.Stone, 200)]);
@@ -207,7 +179,7 @@ public sealed partial class ManyCityTests
             town.Settler(80 + (i % 20), 62 + (i / 20)).For(town, veii);
         }
         int Carriers(int partner, Good good) =>
-            Market.Party(town.World, new(veii, partner, Load.None, new(good, 2), 1, true, 0, 0, 0, Owed: 9)).Carriers;
+            Market.Party(town.World, new(veii, partner, Load.None, new(good, 2), 9, 0, 90 * Day)).Carriers;
         Assert.Equal(2, Carriers(caere, Good.Stone));
         Assert.Equal(4, Carriers(Ownership.FirstCity, Good.Wood));
     }
@@ -225,7 +197,6 @@ public sealed partial class ManyCityTests
     private static Journey Asks(Purpose purpose, Load goods, int subject = 0) => new(0, purpose, subject, Stage.Wait, 0, Load.None, goods);
 
     [Theory]
-    [InlineData(Purpose.OfferTrade, Choice.Refuse)]
     [InlineData(Purpose.Visit, Choice.SendAway)]
     [InlineData(Purpose.AskForFood, Choice.Refuse)]
     [InlineData(Purpose.OfferView, Choice.Refuse)]
@@ -234,9 +205,7 @@ public sealed partial class ManyCityTests
         var (town, veii, caere) = Three(Fed, Fed);
         Relations.Remember(town.World, veii, caere, RelationPart.Trust, RelationCause.Insult, -60, 100);
         town.Until(() => (town.World.Now + (veii * 7) + 5) % Mayors.Now.Interval == 0, Mayors.Now.Interval);
-        var offer = town.World.Create();
-        town.World.Set(offer, new Agreement(caere, veii, new(Good.Bread, 12), new(Good.Bread, 3), 1, false, town.World.Now, 0, 0));
-        Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(purpose, new(Good.Bread, 3), offer.Id)));
+        Assert.Equal(answer, AnswerOf(town, veii, caere, Asks(purpose, new(Good.Bread, 3))));
     }
 
     [Theory]
@@ -291,7 +260,7 @@ public sealed partial class ManyCityTests
     }
 
     [Fact]
-    public void Closed_doors_end_the_trade_of_both_cities_but_not_the_debt_of_the_one_that_closes()
+    public void A_city_that_closes_its_doors_fetches_nothing_more_but_pays_its_debt()
     {
         var (town, veii, caere) = Three(Fed, Fed);
         Entity Add(Agreement deal)
@@ -300,24 +269,20 @@ public sealed partial class ManyCityTests
             town.World.Set(entity, deal);
             return entity;
         }
-        var trade = Add(new(veii, caere, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
-        var debt = Add(new(veii, caere, Load.None, new(Good.Stone, 2), 1, true, 0, 0, 0, Owed: 3));
+        var help = Add(new(caere, veii, Load.None, new(Good.Bread, 12), 3, 0, 90 * Day));
+        var debt = Add(new(veii, caere, Load.None, new(Good.Stone, 2), 3, 0, 90 * Day));
         Outcomes.Close(town.World, caere, veii);
-        Assert.False(town.World.Has<Agreement>(trade));
+        Assert.False(town.World.Has<Agreement>(help));
         Assert.True(town.World.Has<Agreement>(debt));
     }
 
     [Fact]
-    public void The_trade_with_a_city_that_nobody_lives_in_ends_and_makes_room_for_another_one()
+    public void Nobody_owes_goods_to_a_city_where_nobody_lives()
     {
-        var (town, veii, caere) = Three(Fed, Fed);
-        foreach (var empty in (int[])[town.City(20, 90, "Gabii"), town.City(90, 90, "Ardea")])
-        {
-            town.World.Set(town.World.Create(), new Agreement(veii, empty, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
-        }
-        Assert.False(Market.HasRoom(town.World, veii, caere));
+        var (town, veii, _) = Three(Fed, Fed);
+        town.World.Set(town.World.Create(), new Agreement(veii, town.City(20, 90, "Gabii"), Load.None, new(Good.Stone, 2), 3, 0, 90 * Day));
         town.Run(200);
-        Assert.True(Market.HasRoom(town.World, veii, caere));
+        Assert.Empty(town.World.All<Agreement>());
     }
 
     [Theory]

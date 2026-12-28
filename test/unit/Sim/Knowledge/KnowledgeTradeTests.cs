@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -15,13 +16,15 @@ public sealed class KnowledgeTradeTests
 {
     private const int Day = Calendar.TicksPerDay;
 
-    // Two cities with stores that a test can fill again, and an agreement between them.
+    // Two cities with stores that a test can fill again, and a deal between them.
     private static (SmallTown Town, int City) Partners()
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 80)], [(Good.Wood, 80), (Good.Bread, 80)]);
         town.Meet(city);
         town.KnowsAll(city);
-        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Wood, 1), new(Good.Stone, 1), 1, true, 0, 0, 0));
+        var deal = town.World.Create();
+        town.World.Set(deal, new Deal(city, 0, new([DealPart.Goods(Good.Wood, 2)]), new([DealPart.Goods(Good.Stone, 2)]), DealState.Offered, 0));
+        DealRules.Agree(town.World, deal, town.World.Get<Deal>(deal));
         return (town, city);
     }
 

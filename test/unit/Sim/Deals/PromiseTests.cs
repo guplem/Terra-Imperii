@@ -74,41 +74,6 @@ public sealed class PromiseTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_tribute_comes_in_three_seasons_and_never_in_winter(bool isOurs)
-    {
-        var town = new DealTown();
-        town.Agree(town.Side(isOurs), [DealPart.Tribute(Good.Stone, 2)]);
-        var paid = new List<Season>();
-        for (var left = 6; town.World.All<Promise>().Count > 0 && town.World.Now < 6 * Day;)
-        {
-            town.Run(10);
-            var now = town.World.All<Promise>().Select(item => item.Component.Left).FirstOrDefault();
-            if (now != left && now % 2 == 0)
-            {
-                paid.Add(Clock.SeasonOf(town.World.Now));
-            }
-            left = now;
-        }
-        AssertKept(town);
-        Assert.Equal([Season.Spring, Season.Summer, Season.Autumn], paid);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_tribute_that_stops_breaks_the_deal(bool isOurs)
-    {
-        var town = new DealTown();
-        town.Agree(town.Side(isOurs), [DealPart.Tribute(Good.Stone, 2)]);
-        town.Until(() => town.World.All<Promise>().Single().Component.Left == 4, 2 * Day);
-        town.World.Set(town.Store(isOurs), new Stock(Amounts.Of((Good.Bread, 90))));
-        town.Until(() => town.World.All<Deal>().Count == 0, 7 * Day);
-        AssertBroken(town, isOurs);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
     public void Peace_ends_a_war_opens_the_doors_and_is_over_after_a_year(bool isOurs)
     {
         var town = new DealTown();
@@ -133,7 +98,7 @@ public sealed class PromiseTests
     public void An_attack_breaks_the_peace_whoever_gave_it(bool isOurs, bool weGaveIt)
     {
         var town = new DealTown();
-        town.Agree(town.Side(weGaveIt), [DealPart.Peace], DealPart.Tribute(Good.Stone, 1));
+        town.Agree(town.Side(weGaveIt), [DealPart.Peace], DealPart.Goods(Good.Stone, 1));
         Incidents.Report(town.World, town.Side(!isOurs), town.Side(isOurs), SmallTown.At(20, 58), false);
         AssertBroken(town, isOurs);
         // Our people have no doors that close by themselves: the player decides.
@@ -313,24 +278,6 @@ public sealed class PromiseTests
         OrderSystem.Give(town.World, new EndDeal(other.Id), city: town.City);
         town.Run(2);
         Assert.True(town.IsNews(NoticeKind.TheyBrokeADeal));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_trade_in_a_deal_begins_as_a_normal_trade(bool isOurs)
-    {
-        var town = new DealTown([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 120)]);
-        var (stone, bread) = (DealPart.Trade(new(Good.Stone, 1)), DealPart.Trade(new(Good.Bread, 6)));
-        town.Agree(town.Side(isOurs), [isOurs ? stone : bread], isOurs ? bread : stone);
-        Assert.Empty(town.World.All<Deal>());
-        var trade = Assert.Single(town.World.All<Agreement>()).Component;
-        Assert.Equal((town.City, 0, new Load(Good.Bread, 6), new Load(Good.Stone, 1), true), (trade.Carrier, trade.Partner, trade.Brings, trade.Takes, trade.IsAgreed));
-        town.Until(() => town.World.All<Agreement>().Any(item => item.Component.Done > 0), Day);
-        Assert.True(town.Feels.Trust > 0);
-        // An empty store ends it, as each trade.
-        town.World.Set(town.Ours, Stock.Empty);
-        town.Until(() => town.World.All<Agreement>().Count == 0, 9 * Day);
     }
 
     [Fact]

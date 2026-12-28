@@ -80,17 +80,4 @@ public sealed class ManyDealTests
         Replies.Give(World, Veii);
         Assert.Equal(Choice.Pay, World.Get<Journey>(messenger).Answer);
     }
-
-    [Fact]
-    public void A_city_that_trades_with_two_others_promises_no_third_trade()
-    {
-        var gabii = _deals.Town.City(20, 15, "Gabii");
-        var ardea = _deals.Town.City(30, 15, "Ardea");
-        foreach (var other in (int[])[gabii, ardea])
-        {
-            World.Set(World.Create(), new Agreement(other, Veii, new(Good.Bread, 6), new(Good.Wood, 2), 1, true, 0, 0, 0));
-        }
-        Assert.False(DealRules.CanGive(World, Veii, _caere, DealPart.Trade(new(Good.Wood, 4))));
-        Assert.True(DealRules.CanGive(World, Veii, 0, DealPart.Trade(new(Good.Wood, 4))));
-    }
 }

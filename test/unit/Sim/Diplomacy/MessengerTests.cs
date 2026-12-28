@@ -165,7 +165,7 @@ public sealed class MessengerTests
     }
 
     [Fact]
-    public void After_a_refusal_comes_a_warning_and_then_the_doors_close_and_no_trade_is_left()
+    public void After_a_refusal_comes_a_warning_and_then_the_doors_close_and_nobody_fetches_goods()
     {
         var (town, city, _, _) = Neighbors.Two(Full, [(Good.Bread, 60), (Good.Wood, 30)]);
         town.Meet(city);
@@ -178,30 +178,26 @@ public sealed class MessengerTests
         Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
         town.Building(BuildingType.Quarry, 78, 60);
         var agreement = town.World.Create();
-        town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 1), new(Good.Wood, 1), 1, true, 90 * Day, 0, 0));
+        town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 1), new(Good.Wood, 1), 3, 90 * Day, 90 * Day));
         town.Answer(Purpose.Complain, Choice.Refuse);
         Assert.Equal(Stance.Open, town.Feels(city).Stance);
         town.Answer(Purpose.Warn, Choice.Refuse, 5 * Day);
         Assert.Equal(Stance.Closed, town.Feels(city).Stance);
         Assert.False(town.World.Has<Agreement>(agreement));
         town.Run(160);
-        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped);
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NoFamilies);
     }
 
     [Fact]
-    public void Doors_that_close_with_no_trade_end_no_trade_and_a_later_warning_does_not_close_them_again()
+    public void A_later_warning_does_not_close_the_doors_again()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var quarry = town.Building(BuildingType.Quarry, 78, 60);
         town.World.Set(town.World.Create(), new Grievance(
             city, 0, GrievanceCause.Building, Zone.West, quarry.Id, SmallTown.At(78, 60), 30, Talks.Refused, -2 * Day, 1, true));
-        // A debt is no trade.
-        town.World.Set(town.World.Create(), new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 2));
         town.Answer(Purpose.Warn, Choice.Refuse);
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.DoorsClosed);
-        Assert.DoesNotContain(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped);
         var (talk, wrong) = Grievances.Of(town.World, city, 0)[0];
         town.World.Set(talk, wrong with { Since = -20 * Day });
         Relations.Change(town.World, city, 0, relation => relation with { LastMessage = -20 * Day });

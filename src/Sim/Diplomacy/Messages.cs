@@ -125,19 +125,24 @@ internal static class Messages
         {
             return Say(Purpose.BringGift, gives: present);
         }
+        // Nobody walks each day to people who do not answer.
+        var canTalk = relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
+            && Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
+        // It comes one time in a year, and the peace of a frightened city must not wait for a load of stone.
+        if (canTalk && Proposals.Choose(world, city, other, relation) is { } proposal)
+        {
+            return proposal;
+        }
         if (Offer(false) is { } offer)
         {
             return offer;
         }
-        // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
-        var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
         if (relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
         {
             return Say(Purpose.OfferView);
         }
-        return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
-            ? Proposals.Choose(world, city, other, relation) ?? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
-            : null;
+        // Something small, so that the neighbor is alive.
+        return canTalk ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None } : null;
 
         Journey? Offer(bool isUrgent) => NeedOffers.Choose(world, city, other, relation, isUrgent);
     }

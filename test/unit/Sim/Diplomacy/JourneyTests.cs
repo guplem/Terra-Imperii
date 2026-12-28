@@ -92,7 +92,7 @@ public sealed class JourneyTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 12), new(Good.Stone, 2), 3, 0, 90 * Day));
         town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Deliver), Day);
         var carrier = town.World.All<Journey>().First(item => item.Component.Stage == Stage.Deliver).Entity;
         town.World.Set(carrier, Needs.Fresh with { Water = 400 });
@@ -125,7 +125,7 @@ public sealed class JourneyTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 12), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 12), new(Good.Stone, 2), 3, 0, 90 * Day));
         town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Go), Day);
         town.Run(300);
         var carrier = town.World.All<Journey>().First(item => item.Component.Stage == Stage.Go).Entity;
@@ -136,18 +136,14 @@ public sealed class JourneyTests
     }
 
     [Fact]
-    public void A_city_ends_only_its_own_agreements_and_never_a_payment()
+    public void Nobody_ends_a_payment()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        var third = town.City(50, 90, "Gabii");
-        var deal = town.World.Create();
-        town.World.Set(deal, new Agreement(city, third, new(Good.Bread, 6), new(Good.Wood, 2), 1, true, 90 * Day, 0, 0));
         var debt = town.World.Create();
-        town.World.Set(debt, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3));
-        town.Order(new EndAgreement(deal.Id));
+        town.World.Set(debt, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 3, 90 * Day, 90 * Day));
         town.Order(new EndAgreement(debt.Id));
         town.Run(1);
-        Assert.Equal([Refusal.Gone, Refusal.WrongPlace], town.World.All<RefusedOrder>().Select(item => item.Component.Reason).Order());
-        Assert.Equal(2, town.World.All<Agreement>().Count);
+        Assert.Equal(Refusal.Gone, Assert.Single(town.World.All<RefusedOrder>()).Component.Reason);
+        Assert.True(town.World.Has<Agreement>(debt));
     }
 }

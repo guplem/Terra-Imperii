@@ -107,6 +107,11 @@ internal static class OneTimeDeals
     private static void Set(SavedThing thing, string field, string value)
     {
         var kind = ((SavedName)thing[field]!).Kind;
+        // An older game did not know this name.
+        if (!kind.Fields.Contains(value))
+        {
+            kind.Fields.Add(value);
+        }
         thing[field] = new SavedName(kind, SavedWorld.Find(kind, value));
     }
 

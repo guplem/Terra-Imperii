@@ -47,8 +47,8 @@ public sealed class ManyCityWordTests
         Assert.Equal("Caere: friends", Tie(Met(40)));
         Assert.Equal("Caere: no trust", Tie(Met(-40)));
         Assert.Equal("Caere: the doors are closed", Tie(Met(40, Stance.Closed)));
-        town.World.Set(town.World.Create(), new Agreement(caere, veii, new(Good.Bread, 5), new(Good.Wood, 2), 1, true, 0, 0, 0));
-        Assert.Equal("Caere: they trade", Tie(Met(0)));
+        town.World.Set(town.World.Create(), new Agreement(caere, veii, new(Good.Bread, 5), new(Good.Wood, 2), 3, 0, 90 * Calendar.TicksPerDay));
+        Assert.Equal("Caere: they exchange goods", Tie(Met(0)));
 
         // A messenger of one city is no messenger of the other one.
         var guest = town.Settler(20, 60).For(town, caere);

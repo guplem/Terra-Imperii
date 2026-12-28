@@ -132,7 +132,7 @@
   "short.DiedOfCold": "Muertes por frío: {0}",
   "short.DiedInCombat": "Muertes en combate: {0}",
   "short.TradeMissed": "{0}: faltaban los bienes",
-  "short.TradeStopped": "{0}: nadie viene a por el resto",
+  "short.TradeStopped": "{0}: nadie recoge el resto",
   "short.DoorsClosed": "{0} cerró sus puertas",
   "short.Forgotten": "Se olvidó: {0}",
   "short.WeBrokeADeal": "{0}: rompimos el trato",

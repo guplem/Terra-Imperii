@@ -24,9 +24,9 @@ public sealed class DealWordTests
 {
     private static readonly Texts English = Texts.Load("en");
 
-    private static readonly DealKind[] Named = [DealKind.Trade, DealKind.Peace, DealKind.Knowledge, DealKind.People, DealKind.View];
+    private static readonly DealKind[] Named = [DealKind.Peace, DealKind.Knowledge, DealKind.People, DealKind.View];
 
-    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.stop-sure", "deal.once", "deal.season", "deal.send", "deal.take-price", "page.make-deal"];
+    private static readonly string[] Buttons = ["deal.back", "deal.stop", "deal.stop-sure", "deal.send", "deal.take-price", "page.make-deal"];
 
     private static readonly DealPart Wood = DealPart.Goods(Good.Wood, 1);
 
@@ -78,12 +78,6 @@ public sealed class DealWordTests
         draft.Toggle(true, DealPart.View);
         Assert.Equal("They", DealWords.Hint(town.World, English, draft)[..4]);
 
-        // Goods of each season must fit in it.
-        draft.Clear();
-        draft.Change(true, Wood, 9);
-        draft.ChangeRhythm();
-        Assert.Equal(DealPart.MostEachSeason, draft.Chosen(true, Wood)!.Loads);
-        Assert.Equal("No more than 4 trips in one season.", DealWords.Hint(town.World, English, draft));
         draft.Clear();
         draft.Change(true, Wood, 13);
         Assert.Equal("No more than 12 trips for one good.", DealWords.Hint(town.World, English, draft));
@@ -93,7 +87,7 @@ public sealed class DealWordTests
     public void The_page_says_what_a_broken_word_costs()
     {
         var town = new DealTown();
-        var paid = town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Tribute(Good.Stone, 1));
+        var paid = town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 6));
         DealLine Row() => DealWords.Rows(town.World, English, town.City).Single(row => row.Id == paid.Id);
         Assert.True(Row().IsBreach);
         town.Until(() => town.World.All<Promise>().All(item => item.Component.Giver != 0), 2 * DealTown.Day);
@@ -161,44 +155,11 @@ public sealed class DealWordTests
         var draft = new DealDraft(town.City);
         draft.Change(true, Wood, 4);
         draft.Toggle(false, DealPart.Peace);
-        draft.Change(false, DealPart.Goods(Good.Stone, 1), 1);
+        draft.Change(false, DealPart.Goods(Good.Stone, 6), 1);
         Assert.Equal("They need this for themselves: 2 stones.", DealWords.Hint(town.World, English, draft));
         town.Town.Order(draft.Order);
         town.Until(() => DealTalks.LastReply(town.World, town.City, 0) != null, 3 * DealTown.Day);
         Assert.Equal($"{RelationWords.Name(town.World, town.City)} said no. They need this for themselves: 2 stones.", DealWords.Reply(town.World, English, town.City));
-    }
-
-    [Fact]
-    public void Goods_come_once_or_in_each_season()
-    {
-        var draft = new DealDraft(7);
-        draft.Change(true, Wood, 2);
-        draft.Toggle(false, DealPart.View);
-        draft.ChangeRhythm();
-        Assert.Equal(DealPart.Tribute(Good.Wood, 2), Assert.Single(draft.Gives.Items));
-        Assert.Equal(DealPart.View, Assert.Single(draft.Gets.Items));
-        draft.Change(true, Wood, 1);
-        Assert.Equal(DealPart.Tribute(Good.Wood, 3), Assert.Single(draft.Gives.Items));
-        draft.ChangeRhythm();
-        Assert.Equal(DealPart.Goods(Good.Wood, 3), Assert.Single(draft.Gives.Items));
-        draft.Take(new([DealPart.Tribute(Good.Stone, 1)]), DealParts.None);
-        Assert.True(draft.IsEachSeason);
-        draft.Clear();
-        Assert.True(draft is { IsEmpty: true, IsEachSeason: false });
-    }
-
-    [Fact]
-    public void A_trade_has_both_sides_and_the_neighbor_agrees_to_its_own_offer()
-    {
-        var town = new DealTown([(Good.Wood, 90), (Good.Bread, 90)], [(Good.Stone, 90), (Good.Bread, 90)]);
-        var trade = Option(town, false, "GetTrade");
-        Assert.Equal((Good.Stone, Good.Wood), (trade.Trade!.Brings.Good, trade.Trade.Takes.Good));
-        Assert.Contains("stones for", trade.Name, StringComparison.Ordinal);
-        var draft = new DealDraft(town.City);
-        draft.Toggle(trade.Trade);
-        Assert.Equal((1, 1, Objection.None), (draft.Gives.Items.Count, draft.Gets.Items.Count, draft.Opinion(town.World).Why));
-        draft.Toggle(trade.Trade);
-        Assert.True(draft.IsEmpty);
     }
 
     [Fact]
@@ -231,7 +192,6 @@ public sealed class DealWordTests
         var draft = new DealDraft(town.City);
         draft.Toggle(true, DealPart.Land(house.Id));
         draft.Change(true, Wood, 1);
-        draft.ChangeRhythm();
         town.World.Destroy(house);
         town.World.Set(town.Ours, Stock.Empty);
         var options = DealWords.Options(town.World, English, town.City, true, draft);
@@ -253,7 +213,7 @@ public sealed class DealWordTests
         Assert.Equal("4 logs. Trips to go: 2. Until: Summer, year 2", Assert.Single(row.Gives));
         Assert.Equal("Peace. Until: Spring, year 2", Assert.Single(row.Gets));
 
-        // The page of the neighbor lists only the trade of each day.
+        // The page of the neighbor lists only payments.
         Assert.Empty(RelationWords.Deals(town.World, English, town.City));
     }
 
@@ -265,7 +225,7 @@ public sealed class DealWordTests
         Assert.Equal("Choose what you give and what you want.", DealWords.Hint(town.World, English, draft));
         Assert.Equal("Choose what you give and what you want.", DealWords.Obstacle(town.World, English, draft));
         Assert.Equal(("What do you want?", Level.Good), Now());
-        draft.Change(false, DealPart.Goods(Good.Stone, 1), 1);
+        draft.Change(false, DealPart.Goods(Good.Stone, 6), 1);
         Assert.Equal("They will probably want more for it.", DealWords.Hint(town.World, English, draft));
         Assert.Null(DealWords.Obstacle(town.World, English, draft));
         Assert.Equal(("They want more", Level.Low), Now());
@@ -365,7 +325,7 @@ public sealed class DealWordTests
     {
         var town = new DealTown();
         var deal = town.World.Create();
-        town.World.Set(deal, Offer(town.City, 0, [DealPart.Teach(Piece.Bricks)], [DealPart.Goods(Good.Stone, 1)]));
+        town.World.Set(deal, Offer(town.City, 0, [DealPart.Teach(Piece.Bricks)], [DealPart.Goods(Good.Stone, 6)]));
         var person = Ownership.All<Citizen>(town.World, town.City)[0].Entity;
         town.World.Set(person, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
         string Yes() => MessengerWords.Answers(town.World, English, person.Id).Single(answer => answer.Choice == Choice.Accept).Result;
