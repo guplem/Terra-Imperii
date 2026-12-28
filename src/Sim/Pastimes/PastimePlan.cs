@@ -212,23 +212,30 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private bool Misses(Entity person, Pastime pastime) =>
         pastime.Cause is { } cause && !(Joys.Of(world, person, cause) is { } joy && world.Now - joy.At < Again);
 
-    // The open one that gives the most joy after its walk, and of two equal ones the nearer one by the straight line. So a new
-    // temple fills up also when the old shrine is nearer. Each kind of place has only few buildings.
+    // The open one that gives the most joy after its real walk, and of two equal ones the nearer one. So a new temple fills up
+    // also when the old shrine is nearer, but nobody walks around a river for less. Each kind of place has only few buildings.
+    // The straight line only leaves out what is much too far.
     private Entity? Best(Entity person, Pastime pastime, Cell from, Func<Entity, bool> isInTime)
     {
         Entity? best = null;
-        var (most, nearest) = (-1, (long)Joys.Farthest * 1_000);
+        var (most, nearest) = (-1, (long.MaxValue, long.MaxValue));
         foreach (var (entity, building) in Places(Ownership.Of(world, person), pastime.At))
         {
             long dx = building.Middle.X - from.Center.X;
             long dz = building.Middle.Z - from.Center.Z;
             var apart = WholeMath.Root((dx * dx) + (dz * dz));
-            var joy = building.Kind.Guests is { } guests ? guests.Joy * Joys.Share((int)(apart / 1_000)) : 0;
-            if (apart < (long)Joys.Farthest * 1_000 && (joy > most || (joy == most && apart < nearest)) && ways.CanReach(world, from, building.Entrance)
-                && (building.Kind.Guests is null || Visits.Free(world, entity) > 0)
-                && PastimeRules.Metres(world, ways, person, entity) <= Joys.Farthest && isInTime(entity))
+            if (apart >= (long)Joys.Farthest * 1_000 || !ways.CanReach(world, from, building.Entrance))
             {
-                (best, most, nearest) = (entity, joy, apart);
+                continue;
+            }
+            // Without a home, the walk is 0, and only the straight line says which one is nearer.
+            var walk = PastimeRules.Metres(world, ways, person, entity);
+            var joy = building.Kind.Guests is { } guests ? guests.Joy * Joys.Share(walk) : 0;
+            var near = ((long)walk, apart);
+            if (walk <= Joys.Farthest && (joy > most || (joy == most && near.CompareTo(nearest) < 0))
+                && (building.Kind.Guests is null || Visits.Free(world, entity) > 0) && isInTime(entity))
+            {
+                (best, most, nearest) = (entity, joy, near);
             }
         }
         return best;

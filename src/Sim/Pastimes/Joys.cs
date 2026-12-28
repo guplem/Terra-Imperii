@@ -24,7 +24,11 @@ public sealed class JoyList(IEnumerable<Joy> items)
     public override string ToString() => string.Join(' ', _items.Select(item => $"{item.Cause}:{item.At}:{item.Metres}:{item.Most}"));
 }
 
-/// <summary>The last visit of a person to each kind of place. The mood comes from it, and not from the building alone.</summary>
+/// <summary>
+/// The visits that a person still likes to remember. The mood comes from them, and not from the building alone. Of each kind
+/// of place, it holds the last visit, and an older one only while it still gives more: an evening in the temple before a
+/// prayer at the shrine.
+/// </summary>
 public sealed record Joys(JoyList Visits)
 {
     /// <summary>
@@ -45,23 +49,27 @@ public sealed record Joys(JoyList Visits)
     // In percent: what a visit at the farthest place gives.
     private const int LeastShare = 40;
 
-    public static Joy? Of(World world, Entity person, MoodCause cause)
+    /// <summary>The last visit to this kind of place, or null. It says when the person was there.</summary>
+    public static Joy? Of(World world, Entity person, MoodCause cause) => First(world, person, cause, false);
+
+    /// <summary>The visit to this kind of place that gives the most now, or null. The mood comes from it.</summary>
+    public static Joy? Best(World world, Entity person, MoodCause cause) => First(world, person, cause, true);
+
+    private static Joy? First(World world, Entity person, MoodCause cause, bool isByValue)
     {
+        var (first, most) = ((Joy?)null, long.MinValue);
         if (world.TryGet<Joys>(person, out var joys))
         {
             foreach (var joy in joys.Visits.Items)
             {
-                if (joy.Cause == cause)
+                if (joy.Cause == cause && (isByValue ? Value(joy, world.Now) : joy.At) is var rank && rank > most)
                 {
-                    return joy;
+                    (first, most) = (joy, rank);
                 }
             }
         }
-        return null;
+        return first;
     }
-
-    /// <summary>The visit to this kind of place that gives the most now, or null.</summary>
-    public static Joy? Best(World world, Entity person, MoodCause cause) => Of(world, person, cause);
 
     /// <summary>What a visit adds to the mood now.</summary>
     public static int Value(Joy joy, long now)
@@ -98,14 +106,10 @@ public sealed record Joys(JoyList Visits)
 
     private static void Add(World world, Entity person, Joy joy)
     {
-        // A prayer at the shrine takes nothing away from the evening in the temple.
-        if (Of(world, person, joy.Cause) is { } old && Value(old, world.Now) > Value(joy, world.Now))
-        {
-            return;
-        }
+        // Each joy fades in the same way. So an older one that gives no more than the new one now never gives more again.
         IEnumerable<Joy> others = world.TryGet<Joys>(person, out var known)
-            ? known.Visits.Items.Where(item => item.Cause != joy.Cause && world.Now - item.At < Forgotten)
+            ? known.Visits.Items.Where(item => world.Now - item.At < Forgotten && (item.Cause != joy.Cause || Value(item, world.Now) > Value(joy, world.Now)))
             : [];
-        world.Set(person, new Joys(new JoyList(others.Append(joy).OrderBy(item => item.Cause))));
+        world.Set(person, new Joys(new JoyList(others.Append(joy).OrderBy(item => item.Cause).ThenBy(item => item.At))));
     }
 }

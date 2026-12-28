@@ -152,7 +152,7 @@ public sealed class MoodSystem : ISystem
         {
             add(reason.Cause, reason.Value);
         }
-        if (Joys.Of(world, person, MoodCause.Feast) is { } feast && Joys.Value(feast, world.Now) is var joy and > 0)
+        if (Joys.Best(world, person, MoodCause.Feast) is { } feast && Joys.Value(feast, world.Now) is var joy and > 0)
         {
             add(MoodCause.Feast, joy);
         }
@@ -163,7 +163,7 @@ public sealed class MoodSystem : ISystem
     {
         foreach (var pastime in PastimeKinds.Of(Culture.OfThing(world, person)))
         {
-            if (pastime.Cause is { } cause && Joys.Of(world, person, cause) is { } joy && Joys.Value(joy, world.Now) is var value and > 0)
+            if (pastime.Cause is { } cause && Joys.Best(world, person, cause) is { } joy && Joys.Value(joy, world.Now) is var value and > 0)
             {
                 add(joy.Metres > Joys.Near ? pastime.FarCause ?? cause : cause, value);
             }
