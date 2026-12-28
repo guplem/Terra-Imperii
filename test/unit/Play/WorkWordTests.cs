@@ -64,7 +64,7 @@ public sealed class WorkWordTests
         Assert.Equal("6 h to carry, 4 h to build, 2 h to cut the trees", WorkWords.Parts(English, work));
         var line = GoodLines.Costs(English, Amounts.Of((Good.Wood, 8)), Amounts.Empty, work: WorkWords.About(English, work), parts: "x");
         Assert.Equal(("about 12 h of work", "x", ""), (line.Work, line.WorkMore, line.Words));
-        Assert.Equal("Costs 8 logs. Work: about 12 h of work", line.Name);
+        Assert.Equal("Costs 8 logs. To build: about 12 h of work", line.Name);
     }
 
     [Theory]
