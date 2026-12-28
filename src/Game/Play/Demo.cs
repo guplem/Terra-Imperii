@@ -188,6 +188,7 @@ internal static partial class Demo
         {
             rules.Tick();
         }
+        Offer(rules);
         Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {

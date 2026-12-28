@@ -84,7 +84,8 @@ public static class MessengerWords
         return journey.Purpose switch
         {
             Purpose.Propose when world.TryGet<Deal>(new(journey.Subject), out var deal) =>
-                texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To)],
+                texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To)]
+                    + (Later(world, texts, journey) is { Length: > 0 } later ? $".{later.TrimEnd('.')}" : ""),
             _ when Grievances.IsSolved(world, journey) => texts["message.solved"],
             Purpose.Complain or Purpose.Warn or Purpose.Threaten when Building(world, journey) is { } building =>
                 texts[journey.Key, name, BuildingWords.NameInside(world, texts, building), Units(texts, journey.Price)],

@@ -369,9 +369,12 @@ public sealed class DealWordTests
         var person = Ownership.All<Citizen>(town.World, town.City)[0].Entity;
         town.World.Set(person, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
         string Yes() => MessengerWords.Answers(town.World, English, person.Id).Single(answer => answer.Choice == Choice.Accept).Result;
-        Assert.DoesNotContain("stage", Yes(), StringComparison.Ordinal);
+        Assert.DoesNotContain("stage", Yes() + MessengerWords.Says(town.World, English, person.Id), StringComparison.Ordinal);
         town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(0, 0));
         Assert.EndsWith("Fired bricks: useful only from the stage Town on.", Yes(), StringComparison.Ordinal);
+
+        // It stands in the message too, so nobody must find the tip of the button.
+        Assert.EndsWith(". Fired bricks: useful only from the stage Town on", MessengerWords.Says(town.World, English, person.Id), StringComparison.Ordinal);
     }
 
     [Fact]
