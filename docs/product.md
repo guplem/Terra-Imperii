@@ -192,6 +192,8 @@ A job has a target. The target is a place or another entity. [P]
 - Only the first birth, the first wedding and the first death of old age of a city are notices. The lives and the page of the people have the others, and the player still reads all of a remembered person. [A] (#543)
 - A problem that ended, a deal that both sides kept and a matter that solved itself are no notices. [A] (#543)
 - The deaths of one cause in one day are one notice with their number. It finds the newest grave. [A] (#543)
+- The families that leave in one day, and the carriers of one present, are one notice too. The end of a wood or of a quarry is news once for each place. [A] (#543)
+- What is no warning goes behind the line first. [A] (#543)
 
 ## Goods and tools
 
