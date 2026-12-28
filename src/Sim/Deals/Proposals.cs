@@ -48,7 +48,8 @@ internal static class Proposals
         {
             return null;
         }
-        var theirs = DealRules.Lessons(world, other, city).Order().Cast<Piece?>().FirstOrDefault();
+        // What would only sleep here is worth no lesson of ours.
+        var theirs = DealRules.Lessons(world, other, city).Where(piece => !Sleepers.IsHidden(world, city, piece)).Order().Cast<Piece?>().FirstOrDefault();
         if (DealRules.Lessons(world, city, other).Order().Cast<Piece?>().FirstOrDefault() is { } ours)
         {
             // Two peoples learn from each other. Who has nothing to teach pays with goods.

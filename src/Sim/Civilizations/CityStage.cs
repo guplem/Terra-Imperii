@@ -4,10 +4,18 @@ namespace Terra.Sim.Civilizations;
 
 /// <summary>One step in the growth of a city, such as a village. Each people has its own list of them, in their order.</summary>
 /// <param name="name">The key of its name is <c>stage.</c> and this name.</param>
+/// <param name="people">The city takes this step when so many people live there. See <see cref="StageRules"/>.</param>
 /// <param name="buildings">What comes with this step. A building that is not here yet comes with a later one.</param>
-public sealed class CityStage(string name, params IReadOnlyList<BuildingType> buildings)
+public sealed class CityStage(string name, int people, params IReadOnlyList<BuildingType> buildings)
 {
+    // They come from `bun run measure-rules --growing=60`, so look at it again after a change of the growth. A home, food, wood and a
+    // good mood bring each person, so the number of the people proves all of them.
+    internal const int TownPeople = 20;
+    internal const int CityPeople = 50;
+
     public string Name => name;
+
+    public int People => people;
 
     public IReadOnlyList<BuildingType> Buildings => buildings;
 
@@ -19,6 +27,7 @@ public sealed class CityStage(string name, params IReadOnlyList<BuildingType> bu
     [
         new(
             "Village",
+            0,
             BuildingType.Hut,
             BuildingType.Shelter,
             BuildingType.DugWell,
@@ -37,6 +46,7 @@ public sealed class CityStage(string name, params IReadOnlyList<BuildingType> bu
             BuildingType.Shrine),
         new(
             "Town",
+            TownPeople,
             BuildingType.BrickHouse,
             BuildingType.Store,
             BuildingType.Well,
@@ -52,6 +62,7 @@ public sealed class CityStage(string name, params IReadOnlyList<BuildingType> bu
             BuildingType.TrainingGround),
         new(
             "City",
+            CityPeople,
             BuildingType.Temple,
             BuildingType.StoneBridge),
     ];

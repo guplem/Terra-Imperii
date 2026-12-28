@@ -151,7 +151,7 @@ internal static class OrderCheck
         Deed.Dodge => act.Place != null && act.Target == 0,
         Deed.Stride => act.Place != null && act.Target == 0,
         Deed.Take or Deed.Put or Deed.Eat => IsGood(act.Good) && IsAmount(act.Amount),
-        Deed.Talk or Deed.Play => act.Place != null && act.Target == 0 && act.Amount is > 0 and <= Calendar.TicksPerDay,
+        Deed.Talk or Deed.Play or Deed.Celebrate => act.Place != null && act.Target == 0 && act.Amount is > 0 and <= Calendar.TicksPerDay,
         Deed.Browse or Deed.Pray or Deed.Rest => act.Amount is > 0 and <= Calendar.TicksPerDay,
         _ => true,
     };

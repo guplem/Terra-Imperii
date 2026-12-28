@@ -161,6 +161,9 @@ public enum NoticeKind : byte
 
     /// <summary>It lasts like a problem: the chest can pay a feast for the city.</summary>
     ChestFull,
+
+    /// <summary>The hamlet became a town, or the town a city. The place is the number of the stage.</summary>
+    NewStage,
 }
 
 public enum Severity : byte

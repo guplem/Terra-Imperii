@@ -37,6 +37,7 @@ public sealed record Culture(Civilization Civilization)
     internal static void Settle(World world, Civilization civilization, int city = Ownership.FirstCity) =>
         world.Set(Home(world, city)!.Value, new Culture(civilization));
 
-    private static Entity? Home(World world, int city) =>
+    /// <summary>The entity that keeps what is true for the whole city.</summary>
+    internal static Entity? Home(World world, int city) =>
         city != Ownership.FirstCity ? new Entity(city) : world.All<Land>() is [var (land, _), ..] ? land : null;
 }

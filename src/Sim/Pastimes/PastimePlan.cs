@@ -48,6 +48,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private const int SitTicks = 80;
 
     private readonly Meetings _meetings = new(world, ways, trees);
+    private readonly StageFeast _feast = new(world, ways);
     private readonly Dictionary<(int City, Role Role), List<(Entity Entity, Building Building)>> _places = [];
 
     /// <summary>Goes on with the visit of this person. It is false when there is none, or when it is over.</summary>
@@ -120,6 +121,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     private Visit? AfterWork(Entity person, Citizen citizen)
     {
+        // The whole city comes, also the children. It happens once in a game or twice, so the market can wait.
+        if (_feast.Join(person, citizen) is { } joined)
+        {
+            return joined;
+        }
         var (hour, isWinter) = (Clock.TimeOfDay(world.Now), Clock.IsWinter(world.Now));
         var home = HomeOf(person);
         if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now))
@@ -149,6 +155,10 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     private Act? Step(Entity person, Visit visit)
     {
+        if (visit.Deed == Deed.Celebrate)
+        {
+            return _feast.Step(person, visit);
+        }
         var at = world.Get<Position>(person);
         if (visit.Spot is { } middle)
         {
