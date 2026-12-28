@@ -5,6 +5,8 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
+using Terra.Sim.Homes;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 using Terra.Sim.Terrain;
@@ -110,6 +112,9 @@ public sealed class StageFeastTests
         town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 12);
         Assert.Equal((StageFeast.Logs, 0), (20 - town.Stored(store, Good.Wood), 20 - StageFeast.Logs - town.Total(Good.Wood)));
         Assert.True(StageFeast.Burns(town.World, Ownership.FirstCity));
+
+        // The page of the city says where the wood went.
+        Assert.Equal(StageFeast.Logs, GoodsLog.Of(town.World).Used[Good.Wood]);
         town.WaitUntil(Clock.NightStart + 700);
         Assert.False(StageFeast.Burns(town.World, Ownership.FirstCity));
     }
@@ -122,6 +127,108 @@ public sealed class StageFeastTests
         town.Building(BuildingType.Store, 8, 40, 0, (Good.Wood, 20));
         town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 9);
         Assert.Equal(20 - StageFeast.Logs, town.Total(Good.Wood));
+    }
+
+    // A young village has no store yet. Its logs lie where the cutters bring them.
+    [Fact]
+    public void Without_a_store_the_wood_comes_from_the_place_of_the_cutters()
+    {
+        var (town, _) = Eve();
+        var camp = town.Building(BuildingType.ChoppingPlace, 36, 30, 0, (Good.Wood, 5));
+        town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 9);
+        Assert.Equal((3, 3), (town.Stored(camp, Good.Wood), town.Total(Good.Wood)));
+    }
+
+    [Fact]
+    public void Logs_on_the_ground_are_wood_for_the_fire_too()
+    {
+        var (town, _) = Eve();
+        Piles.Drop(town.World, SmallTown.At(38, 32), Good.Wood, 3);
+        town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 9);
+        Assert.Equal(1, town.Total(Good.Wood));
+    }
+
+    // What lies in a home is private.
+    [Fact]
+    public void With_wood_only_in_the_homes_there_is_no_fire_and_no_family_loses_a_log()
+    {
+        var (town, people) = Eve();
+        Entity[] homes = [.. town.World.All<Building>().Where(item => item.Component.Type == BuildingType.Hut).Select(item => item.Entity)];
+        for (var i = 0; i < people.Length; i++)
+        {
+            town.World.Set(people[i], new Resident(homes[i % homes.Length].Id));
+        }
+        foreach (var home in homes)
+        {
+            town.World.Set(home, new Stock(Amounts.Of((Good.Wood, 6))));
+        }
+        town.Until(() => Cheering(town).Length >= people.Length - 2, Day / 9);
+        for (var i = 0; i < 900; i++)
+        {
+            town.Run(1);
+            Assert.All(homes, home => Assert.Equal(6, town.Stored(home, Good.Wood)));
+        }
+        Assert.Equal(-1, StageRules.Reached(town.World)!.LitAt);
+    }
+
+    // The logs of an oven bake the bread, the logs of a site are its walls, and an empty home waits for a family.
+    [Theory]
+    [InlineData(BuildingType.ChoppingPlace, 2, false, true)]
+    [InlineData(BuildingType.ChoppingPlace, 1, false, false)]
+    [InlineData(BuildingType.WoodCamp, 5, true, false)]
+    [InlineData(BuildingType.Oven, 3, false, false)]
+    [InlineData(BuildingType.ToolBench, 3, false, false)]
+    [InlineData(BuildingType.Hut, 6, false, false)]
+    public void Only_free_wood_of_the_city_burns(BuildingType type, int logs, bool isSite, bool burns)
+    {
+        var (town, people) = Eve();
+        town.Building(BuildingType.Store, 24, 28, 0, (Good.Wood, 1));
+        var place = isSite ? town.Site(type, 34, 34) : town.Building(type, 34, 34);
+        town.World.Set(place, new Stock(Amounts.Of((Good.Wood, logs))));
+        town.WaitUntil(Start);
+        town.World.Set(place, new Stock(Amounts.Of((Good.Wood, logs))));
+        Assert.Equal(burns, First(town, people[0], place) == Act.Take(place, Good.Wood, StageFeast.Logs));
+    }
+
+    // Somebody is on the way for two of the three logs, so only one of them is free.
+    [Fact]
+    public void Wood_that_somebody_fetches_already_stays_there()
+    {
+        var (town, people) = Eve();
+        var store = town.Building(BuildingType.Store, 44, 40);
+        var camp = town.Building(BuildingType.ChoppingPlace, 30, 36);
+        town.WaitUntil(Start);
+        town.World.Set(camp, new Stock(Amounts.Of((Good.Wood, 3))));
+        Assert.Equal(Deed.Take, First(town, people[0], camp)?.Deed);
+        town.World.Set(people[1], new Errand(ErrandKind.Haul, store.Id, camp.Id, Good.Wood, 2));
+        Assert.NotEqual(Deed.Take, First(town, people[0], camp)?.Deed);
+    }
+
+    // What the first guest does with empty hands at the door of this place.
+    private static Act? First(SmallTown town, Entity person, Entity place)
+    {
+        town.World.Set(person, Hands.Empty);
+        town.World.Set(person, Sim.Actions.Reach.Goal(town.World, place).Center);
+        return new StageFeast(town.World, new Ways()).Step(person, new Visit(Deed.Celebrate, 0, 0, 9, SmallTown.At(26, 32)));
+    }
+
+    // Else a house stands in the flames.
+    [Fact]
+    public void Nobody_builds_on_the_place_of_the_feast_until_the_fire_is_out()
+    {
+        var (town, _) = Eve();
+        var hut = new Building(BuildingType.Hut, 25, 31, 0);
+        var beside = new Building(BuildingType.Hut, 30, 31, 0);
+        Refusal At(Building place) => Placement.Check(town.World, place, Ownership.FirstCity);
+        Assert.Equal(Refusal.None, At(hut));
+        town.Building(BuildingType.Store, 24, 24, 0, (Good.Wood, 20));
+        town.Until(() => Cheering(town).Length > 0, Day / 12);
+        Assert.Equal(Refusal.FeastInTheWay, At(hut));
+        town.Until(() => StageFeast.Burns(town.World, Ownership.FirstCity), Day / 12);
+        town.WaitUntil(Clock.NightStart + StageFeast.Late + 100);
+        Assert.Equal((Refusal.FeastInTheWay, Refusal.None), (At(hut), At(beside)));
+        town.WaitUntil(Clock.NightStart + 700);
+        Assert.Equal(Refusal.None, At(hut));
     }
 
     // Somebody comes late, and all go home later. No one takes the short way through the flames.

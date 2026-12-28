@@ -222,4 +222,19 @@ public sealed class StageTests
         Assert.Equal(Town, Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NewStage).Component.Place);
         Assert.Equal(Town, Assert.Single(CityHistory.Of(town.World)!.Marks.Items, mark => mark.Kind == MarkKind.Stage).Count);
     }
+
+    // Somebody builds there between the step and the evening. A click on the news still goes to the feast.
+    [Fact]
+    public void The_news_follows_the_feast_to_another_place()
+    {
+        var town = Hamlet(PeopleFor(Town));
+        town.Run(Look);
+        var before = StageRules.Reached(town.World)!;
+        var at = Sim.Terrain.Cell.Of(before.Feast!);
+        town.Building(BuildingType.Hut, at.C, at.R);
+        town.WaitUntil(before.FeastAt);
+        var after = StageRules.Reached(town.World)!.Feast;
+        Assert.NotEqual(before.Feast, after);
+        Assert.Equal(after, Assert.Single(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NewStage).Component.At);
+    }
 }
