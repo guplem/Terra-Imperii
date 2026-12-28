@@ -140,7 +140,7 @@ public sealed class HireSystem(Ways ways) : ISystem
         if (!hasHired)
         {
             var hasMany = free.Count + builders > LeastFree(0);
-            _ = Move(world, openings, openings.Best(true, true, true, false), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
+            _ = Move(world, openings, openings.Best(true, CanLose(1), true, false), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
                 || Move(world, openings, openings.Best(true, false, false, true), hasMany);
         }
 

@@ -156,10 +156,10 @@ internal sealed class Openings
 
     /// <summary>
     /// The workplace that needs the next person most, or null when all are full. Only the first carrier of a city may come
-    /// from another job, because all others are helpers already.
+    /// from each other job. All others are helpers, so they come from a site.
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place)) : withOthers))
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place) || Builders > 0) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>
@@ -172,8 +172,8 @@ internal sealed class Openings
     public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || place.Workers.Count > 1)
-                && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || IsUrgent(needy))))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || IsFirstCarrier(needy))))
+                && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
