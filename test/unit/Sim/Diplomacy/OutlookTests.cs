@@ -82,7 +82,7 @@ public sealed class OutlookTests
     }
 
     // The two games are the same, but one of them has a building of ours that the neighbor cannot see.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(true)]
     [InlineData(false)]
     public void A_building_that_the_neighbor_cannot_see_changes_nothing_in_its_mind(bool hasFog)

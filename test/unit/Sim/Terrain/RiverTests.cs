@@ -58,7 +58,7 @@ public sealed class RiverTests
         Assert.Empty(low);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [MemberData(nameof(Seeds))]
     public void The_water_has_no_step_from_one_corner_to_the_next(ulong seed) =>
         WaterHasNoStep(Lands.Of(seed));

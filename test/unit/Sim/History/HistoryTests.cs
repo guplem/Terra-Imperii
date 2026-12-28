@@ -32,7 +32,7 @@ public sealed class HistoryTests
     private static int Held(SmallTown town, Good good) =>
         town.Total(good) - town.World.All<Site>().Sum(site => town.Stored(site.Entity, good));
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Two_years_of_a_city_are_exactly_what_somebody_counted_each_tick()
     {
         var (town, _) = Hamlet(6, 5, (Good.Bread, 60), (Good.Grain, 40), (Good.Wood, 60), (Good.Straw, 12), (Good.Stone, 20), (Good.StoneAxe, 14), (Good.StonePick, 14), (Good.StoneFieldTools, 14));

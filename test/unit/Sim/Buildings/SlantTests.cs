@@ -153,7 +153,7 @@ public sealed partial class SlantTests
     }
 
     // The village and the computer city lean too, and each family gets a home at another angle.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Two_worlds_stay_equal_for_a_year_and_a_save_opens_again()
     {
         World[] worlds = [NewCity(), NewCity()];

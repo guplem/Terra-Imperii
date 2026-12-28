@@ -64,7 +64,7 @@ public sealed class DiplomacyWordTests
         Assert.Equal("Goes home with the answer", PersonWords.Doing(town.World, English, person));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void An_answer_that_needs_goods_says_when_they_are_missing()
     {
         var (town, city, ours, _) = Neighbors.Two(Full, Fed);

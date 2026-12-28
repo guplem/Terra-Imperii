@@ -24,7 +24,7 @@ public sealed class MapMarksTests
 
     private static MapMarks Of(GameChoices choices, LandPreview? land = null, double side = Side) => MapMarks.Of(land ?? Land.Value, choices, side, 60);
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void With_each_map_and_view_a_secret_neighbor_leaves_no_trace()
     {
         foreach (var vision in (Vision[])[new(true, true), new(true, false), new(false, true), new(false, false)])
@@ -99,7 +99,7 @@ public sealed class MapMarksTests
     }
 
     // From the least size of the map on the page to the largest one, because a number can fit in one size and not in the next.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(false)]
     [InlineData(true)]
     public void No_number_covers_a_true_place_the_player_a_sign_or_another_number(bool isToExplore) => Assert.All(NewGame.Maps.AsParallel().Select(name => (Name: name, Land: LandPreview.Of(GameChoices.At(name)))).ToArray(), item =>

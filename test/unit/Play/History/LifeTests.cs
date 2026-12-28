@@ -137,7 +137,7 @@ public sealed class LifeTests
         Assert.EndsWith("The city makes more than it eats.", Sentence(town, LifePage.Food));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_bars_of_a_long_time_lose_no_event()
     {
         var (town, _) = Hamlet(6, 4, (Good.Bread, 80), (Good.Grain, 80), (Good.Wood, 60));
@@ -236,7 +236,7 @@ public sealed class LifeTests
     }
 
     // Both languages, each page and each time, through a year with a new building, a hunger and a winter with no wood.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void No_sentence_shows_a_key()
     {
         var (town, store) = Hamlet(3, 5, (Good.Bread, 20), (Good.StoneAxe, 3), (Good.StonePick, 3), (Good.StoneFieldTools, 3));

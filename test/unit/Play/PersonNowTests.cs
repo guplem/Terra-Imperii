@@ -258,7 +258,7 @@ public sealed partial class PersonNowTests
     }
 
     // One day of spring and one of winter, in a town with work for everybody.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(0)]
     [InlineData(3)]
     public void Nobody_has_an_empty_reason_on_any_day(int season)

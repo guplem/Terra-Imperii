@@ -41,7 +41,7 @@ public sealed class DeckCrewTests
         // In a load, the piles lie on the floor.
         .Where(pile => pile.Value.Tail.Y > 0.5f);
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(1, 12)]
     [InlineData(2, 12)]
     [InlineData(3, 5)]

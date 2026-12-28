@@ -147,7 +147,7 @@ public sealed class HerdTests
     }
 
     /// <summary>Between trees and with the acts of the picture, at slow and fast pictures.</summary>
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(0.1f)]
     [InlineData(1 / 60f)]
     [InlineData(1 / 144f)]

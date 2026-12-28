@@ -214,7 +214,7 @@ public sealed class CoinTests
         Assert.InRange(paid, worked * 8 / 10, worked * 12 / 10);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_new_building_costs_the_chest_at_least_half_of_the_shown_coins()
     {
         var (quiet, builds) = (new CoinTown(), new CoinTown());

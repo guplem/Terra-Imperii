@@ -82,7 +82,7 @@ public sealed class RivalTests
         town.Until(() => !town.World.Has<Building>(old), 3 * Day);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(Choice.Accept)]
     [InlineData(Choice.GiveGift)]
     [InlineData(Choice.Refuse)]
@@ -264,7 +264,7 @@ public sealed class RivalTests
     }
 
     // A whole game: the player digs in each zone from the first day, and a mayor leads the other city.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void In_a_real_game_with_scarce_stone_the_neighbor_asks_before_anything_worse()
     {
         var world = NewGame.Create(GameChoices.Land(3) with { Neighbors = [Civilization.Rome], Materials = Materials.Scarce }, GameRules.Systems());

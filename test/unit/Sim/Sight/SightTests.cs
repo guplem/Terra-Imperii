@@ -204,7 +204,7 @@ public sealed class SightTests
         Assert.True(Sights.Knows(town.World, Ours, city));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Absolute_vision_changes_nothing_in_the_state_of_a_game()
     {
         var without = GameRules.Systems().Where(system => system is not SightSystem).ToArray();

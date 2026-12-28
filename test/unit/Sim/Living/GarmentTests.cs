@@ -72,7 +72,7 @@ public sealed class GarmentTests
     }
 
     // The main promise of the feature: clothes give hours of work outside.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void In_a_winter_people_with_clothes_work_more_hours_outside()
     {
         // One village has a lot of luck in it: the ways of its workers change the result by 3 percent, and eight villages can

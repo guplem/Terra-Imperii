@@ -21,7 +21,7 @@ namespace Terra.Sim.Tests.Cities;
 
 public sealed class NeighborTests
 {
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_neighbor_starts_far_away_with_the_same_village_and_a_way_between()
     {
         for (ulong seed = 1; seed <= 6; seed++)
@@ -30,12 +30,12 @@ public sealed class NeighborTests
         }
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_map_of_a_real_place_has_a_neighbor_too() =>
         Assert.All(NewGame.Maps, name => HasAFairNeighbor(NewGame.Create(GameChoices.At(name) with { Neighbors = [Civilization.Rome] }, [])));
 
     // On each of these lands, all six cities lived for three years: see the pull request of #167.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Five_neighbors_have_a_good_place_each_and_no_two_share_one()
     {
         for (ulong seed = 1; seed <= 4; seed++)
@@ -347,7 +347,7 @@ public sealed class NeighborTests
 
     // With the fog, the neighbor must first find us. In land 8 that takes longer than in most lands. The year stays as calm
     // and as clear as without the fog. One land is enough here, because a year of a whole city is slow.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
     {
         var world = NewGame.Create(GameChoices.Land(8) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());

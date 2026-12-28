@@ -138,7 +138,7 @@ public sealed class PeopleTests
     }
 
     // The player builds what the first goals ask for. The mayor of the neighbor does all alone.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_people_with_another_way_to_make_food_lives_for_three_years_in_both_cities()
     {
         var world = NewGame.Create(GameChoices.Land(12) with { People = MaizePeople.Civilization, Neighbors = [MaizePeople.Civilization] }, GameRules.Systems());

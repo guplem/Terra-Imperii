@@ -20,7 +20,7 @@ public sealed class ZoneTests
         Enumerable.Range(1, 20).Select(seed => ($"land {seed}", Lands.World((ulong)seed)))
             .Concat(NewGame.Maps.Select(name => (name, NewGame.Create(GameChoices.At(name), []))));
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Each_land_has_three_zones_of_stone_and_the_first_one_is_a_short_walk_away()
     {
         var bad = AllLands().AsParallel().AsOrdered().Select(item =>
@@ -49,7 +49,7 @@ public sealed class ZoneTests
         }
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_zone_gets_poor_to_its_border_and_is_no_circle()
     {
         var isLong = 0;
@@ -73,7 +73,7 @@ public sealed class ZoneTests
         Assert.True(isLong > 25, $"{isLong} of 80 zones are longer than a circle");
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData("")]
     [InlineData("athens")]
     public void The_choice_of_the_materials_changes_the_amounts_and_not_the_land(string place)

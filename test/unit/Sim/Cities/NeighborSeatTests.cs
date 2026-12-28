@@ -82,7 +82,7 @@ public sealed class NeighborSeatTests
         Assert.Empty(NeighborSeats.Of([Lucky(1)], Home, []));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void In_ten_games_on_a_real_place_the_neighbor_does_not_always_live_in_the_same_place()
     {
         var latium = GameChoices.At("latium");

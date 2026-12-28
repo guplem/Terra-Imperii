@@ -48,7 +48,7 @@ public sealed class GroundWaterTests
         Assert.Equal(Refusal.NoGroundWater, town.World.All<RefusedOrder>().Single().Component.Reason);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_deep_well_costs_more_work_and_gives_its_water_slower()
     {
         var town = Plain();
@@ -72,7 +72,7 @@ public sealed class GroundWaterTests
         Assert.True(deep.Buckets > 0 && near.Buckets > deep.Buckets, $"{near} {deep}");
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Each_start_has_places_for_a_well_in_a_short_walk()
     {
         var worlds = NewGame.Maps.Select(map => (Name: map, World: NewGame.Create(GameChoices.Land(0) with { Place = map }, [])))

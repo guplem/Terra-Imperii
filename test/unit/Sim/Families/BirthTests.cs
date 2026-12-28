@@ -18,7 +18,7 @@ namespace Terra.Sim.Tests.Families;
 // In its own class: these tests last for days of the game, and classes run at the same time.
 public sealed class BirthTests
 {
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(2, 80, 5, 1)]
     [InlineData(3, 80, 5, 0)] // The home is full
     [InlineData(2, 12, 5, 0)] // There is little food

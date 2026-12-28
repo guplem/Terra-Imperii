@@ -15,7 +15,7 @@ public sealed class CalmTests
 {
     private const int Year = Calendar.TicksPerYear;
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(70, 0, Choice.Accept)]
     [InlineData(70, 0, Choice.Refuse)]
     [InlineData(-5, 60, Choice.Accept)]
