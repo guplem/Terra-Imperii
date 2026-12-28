@@ -6,6 +6,7 @@ using Terra.Sim.Moods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -201,5 +202,41 @@ public sealed class CrewTests
             town.Run(200);
             Assert.DoesNotContain(Mood.Of(town.World, person).Reasons.Items, reason => reason.Cause is MoodCause.LongWalk or MoodCause.WorkNear);
         }
+    }
+
+    // The people of each site gather for it, so one site never stops the other one.
+    [Fact]
+    public void Two_sites_that_need_straw_both_get_it_from_the_land()
+    {
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40));
+        var (one, two) = (_town.Site(BuildingType.Hut, 20, 10), _town.Site(BuildingType.Hut, 20, 30));
+        for (var i = 0; i < 8; i++)
+        {
+            _town.Wild(WildType.HighGrass, 28 + i, 20);
+        }
+        _town.Order(new AssignJob(_town.Person(12, 18).Id, two.Id));
+        _town.Until(() => _town.Stored(two, Good.Straw) > 0, 6_000);
+        Assert.Equal(0, _town.Stored(one, Good.Straw));
+    }
+
+    // A road beyond another one is another work. Maybe nobody can walk there.
+    [Fact]
+    public void The_people_of_a_road_do_not_go_on_with_another_road()
+    {
+        var (cell, ready, end, other) = (_town.Site(BuildingType.Road, 20, 20), _town.Building(BuildingType.Road, 21, 20), _town.Site(BuildingType.Road, 22, 20), _town.Site(BuildingType.Road, 26, 20));
+        Assert.True(World.Has<Building>(ready));
+        Assert.Equal([end], Crews.NextCells(World, cell));
+        Assert.Empty(Crews.NextCells(World, other));
+    }
+
+    [Fact]
+    public void Who_goes_on_a_long_trip_leaves_the_place_at_the_site()
+    {
+        var site = _town.Site(BuildingType.Hut, 30, 10);
+        var person = _town.Person(12, 18);
+        World.Set(person, new Job(site.Id, true));
+        World.Set(person, new Terra.Sim.Diplomacy.Journey(99, Terra.Sim.Diplomacy.Purpose.Visit, 0, Terra.Sim.Diplomacy.Stage.Go, 0, Terra.Sim.Diplomacy.Load.None, Terra.Sim.Diplomacy.Load.None));
+        new HireSystem(new()).Tick(World);
+        Assert.Equal(0, PlaceOf(person));
     }
 }

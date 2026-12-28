@@ -68,7 +68,7 @@ public sealed class WordsComeTrueTests
         _town.World.Set(new Entity(people[0]), new Job(site.Id, true));
         Click(people, _town.Tree(24, 26));
         Assert.Equal(site.Id, HaulOf(people[0]).To);
-        Assert.Contains("to the own site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
+        Assert.Contains("to their site", Click(people, _town.Tree(20, 26)).Result, StringComparison.Ordinal);
         Assert.Equal(site.Id, HaulOf(people[0]).To);
     }
 

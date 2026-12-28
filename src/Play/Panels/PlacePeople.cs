@@ -48,8 +48,8 @@ public static class PlacePeople
         {
             var people = PlaceParts.Workers(world, place);
             var canSend = isSite || world.Has<Demolition>(place) || !PlaceParts.IsBench(building.Kind);
-            var (kind, free) = isSite ? ("site", "send")
-                : world.Has<Demolition>(place) ? ("down", "send")
+            var (kind, free) = isSite ? ("site", "site")
+                : world.Has<Demolition>(place) ? ("down", "site")
                 : PlaceParts.IsBench(building.Kind) ? ("bench", "bench") : ("help", "");
             rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}"], people, places) with
             {

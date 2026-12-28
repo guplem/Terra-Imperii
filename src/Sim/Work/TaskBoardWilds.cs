@@ -60,10 +60,10 @@ internal sealed partial class TaskBoard
 
     private void Gather(Good good, Cell place, int farthest, int site)
     {
-        // The ones who gather already count, so that not the whole village goes for two bundles of straw.
+        // The ones who gather already count, so that not the whole village goes for two bundles of straw. Each site has its own people.
         var busy = Ownership.All<Errand>(_world, _city).Count(item => item.Component is { Kind: ErrandKind.Gather, ForHome: 0 }
-            && _world.TryGet<Wild>(new(item.Component.To), out var wild) && wild.Kind.Good == good)
-            + _offers.Count(offer => offer.Kind == ErrandKind.Gather && offer.Good == good);
+            && (Crews.SiteOf(_world, item.Entity)?.Id ?? 0) == site && _world.TryGet<Wild>(new(item.Component.To), out var wild) && wild.Kind.Good == good)
+            + _offers.Count(offer => offer.Kind == ErrandKind.Gather && offer.Good == good && offer.Site == site);
         List<int> seen = [];
         for (var tries = 0; busy < MostGatherers && tries < MostTries; tries++)
         {

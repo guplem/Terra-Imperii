@@ -157,6 +157,7 @@ public static class PersonWords
             }
             return texts[act.Deed switch
             {
+                _ when world.Has<Waits>(entity) => "doing.waits-site",
                 Deed.Walk => "doing.walk",
                 Deed.Put => "doing.put",
                 _ => "doing.idle",

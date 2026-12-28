@@ -22,13 +22,15 @@ internal static class SiteCalls
     /// <param name="ways">The ways.</param>
     /// <param name="foraging">What the land gives, when no place of the city has it.</param>
     /// <param name="city">The city.</param>
-    /// <param name="from">The place of somebody who can work. A site with no way from there calls nobody.</param>
-    public static IReadOnlyList<(Entity Site, int People)> Of(World world, Ways ways, Foraging foraging, int city, Cell from)
+    /// <param name="people">Who can work. A site that none of them can walk to calls nobody, and goods that lie there do not count.</param>
+    public static IReadOnlyList<(Entity Site, int People)> Of(World world, Ways ways, Foraging foraging, int city, IReadOnlyList<Entity> people)
     {
+        Cell[] from = [.. people.Select(person => Cell.Of(world.Get<Position>(person)))];
+        bool CanGo(Entity place) => Reach.Goal(world, place) is var goal && from.Any(cell => ways.CanReach(world, cell, goal));
         List<(Entity, int)> calls = [];
         foreach (var (old, _) in Ownership.All<Demolition>(world, city))
         {
-            if (ways.CanReach(world, from, Reach.Goal(world, old)))
+            if (CanGo(old))
             {
                 calls.Add((old, People(world, old, Up(Demolishing.Left(world, old), Share))));
             }
@@ -44,7 +46,7 @@ internal static class SiteCalls
         var known = new bool[GoodKinds.Count];
         foreach (var (site, _) in sites.OrderByDescending(item => world.Has<FirstSite>(item.Entity)).ThenBy(item => item.Entity.Id))
         {
-            if (!ways.CanReach(world, from, Reach.Goal(world, site)))
+            if (!CanGo(site))
             {
                 continue;
             }
@@ -57,7 +59,7 @@ internal static class SiteCalls
                 }
                 if (!known[(int)good])
                 {
-                    (known[(int)good], free[(int)good]) = (true, Free(world, ledger, city, good));
+                    (known[(int)good], free[(int)good]) = (true, Free(world, ledger, city, good, CanGo));
                 }
                 var coming = Math.Min(room, ledger.Coming(site, good));
                 var here = Math.Min(room - coming, free[(int)good]);
@@ -75,9 +77,9 @@ internal static class SiteCalls
 
     private static int People(World world, Entity site, int work) => Math.Min(Crews.Places(world, site), work);
 
-    private static int Free(World world, Ledger ledger, int city, Good good) =>
-        Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? Math.Max(0, ledger.Available(item.Entity, good)) : 0)
-        + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
+    private static int Free(World world, Ledger ledger, int city, Good good, Func<Entity, bool> canGo) =>
+        Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good && canGo(item.Entity) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0)
+        + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) && canGo(item.Entity) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
 
     private static int Up(int number, int share) => (number + share - 1) / Math.Max(1, share);
 }

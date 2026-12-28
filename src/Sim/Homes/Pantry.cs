@@ -68,6 +68,10 @@ public static class Pantry
         return meals < household.People ? Hungry : 0;
     }
 
+    /// <summary>The home has no meal for all, or no wood in the winter. This comes before each site.</summary>
+    internal static bool IsInNeed(World world, Entity home) =>
+        Hurry(world, home, Good.Bread) >= Hungry || (Clock.IsWinter(world.Now) && Hurry(world, home, Good.Wood) >= ColdHome);
+
     /// <summary>The own home, if it has room for these goods.</summary>
     internal static Entity? OwnHome(World world, Entity person, Good good) =>
         world.TryGet<Resident>(person, out var resident) && world.Has<Household>(new(resident.Home))

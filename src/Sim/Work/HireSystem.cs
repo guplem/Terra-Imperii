@@ -24,6 +24,9 @@ public sealed class HireSystem(Ways ways) : ISystem
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
 
+    /// <summary>Who has no way there comes last.</summary>
+    private const int Beyond = 100_000;
+
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
     private readonly Hunting.HuntPlan _hunting = new(ways);
@@ -51,6 +54,14 @@ public sealed class HireSystem(Ways ways) : ISystem
             else if (world.Now - waits.Since >= Patience && !Stays(world, person))
             {
                 world.Remove<Waits>(person);
+                world.Remove<Job>(person);
+            }
+        }
+        foreach (var (person, _) in world.All<Diplomacy.Journey>())
+        {
+            // A trip takes a day or more, and the place at a site is for who is there.
+            if (Crews.SiteOf(world, person) is not null)
+            {
                 world.Remove<Job>(person);
             }
         }
@@ -103,14 +114,13 @@ public sealed class HireSystem(Ways ways) : ISystem
                 continue;
             }
             adults++;
-            if (!world.Has<Job>(person) && !world.Has<Controlled>(person) && !world.Has<Duty>(person))
+            if (!world.Has<Job>(person) && !world.Has<Controlled>(person) && !world.Has<Duty>(person) && !world.Has<Diplomacy.Journey>(person))
             {
                 free.Add(person);
             }
         }
         var first = Money.CoinRules.BudgetOf(world, city).First;
-        var from = free.Count > 0 ? free[0] : Ownership.All<Job>(world, city).Select(item => (Entity?)item.Entity).FirstOrDefault();
-        var sites = from is { } somebody ? SiteCalls.Of(world, ways, _foraging, city, Cell.Of(world.Get<Position>(somebody))) : [];
+        var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, people, adults, sites);
         var builders = openings.Builders;
         foreach (var (person, place) in openings.TooMany())
@@ -142,7 +152,7 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
     // nobody whom the player locked, leads now or sent to a site. It is true when somebody goes.
-    private static bool Move(World world, Openings openings, Workplace? needy, bool hasManyBuilders)
+    private bool Move(World world, Openings openings, Workplace? needy, bool hasManyBuilders)
     {
         if (needy is not { } best)
         {
@@ -188,11 +198,11 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
     }
 
-    private static Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
+    private Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
         return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
-            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0));
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + (place.IsSite && !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Actions.Reach.Goal(world, place.Entity)) ? Beyond : 0));
     }
 
     private static int Apart(Position a, Position b) =>

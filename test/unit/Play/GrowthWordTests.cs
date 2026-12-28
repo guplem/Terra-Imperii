@@ -345,7 +345,7 @@ public sealed class GrowthWordTests
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
         var site = town.Site(BuildingType.Well, 40, 28);
         var need = BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost[Good.Stone];
-        Assert.Equal($"The city has all of it: {need} stones. The people of this site bring it", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal($"The city has all of it: {need} stones. The people of the site will bring it", BuildingWords.State(town.World, English, site.Id));
         Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));

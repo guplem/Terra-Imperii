@@ -45,9 +45,9 @@ public sealed class BuildingCardTests
 
     [Theory]
     [InlineData(BuildingType.Farm, "To build: 2 h in total | up to 4 builders")]
-    [InlineData(BuildingType.School, "To build: 7 h in total | up to 4 builders")]
-    [InlineData(BuildingType.BrickHouse, "To build: 8 h in total | up to 4 builders")]
-    [InlineData(BuildingType.Road, "To build: 40 min for each 2 m | up to 4 builders")]
+    [InlineData(BuildingType.School, "To build: 6 h in total | up to 4 builders")]
+    [InlineData(BuildingType.BrickHouse, "To build: 7 h in total | up to 4 builders")]
+    [InlineData(BuildingType.Road, "To build: 30 min for each 2 m | up to 4 builders")]
     [InlineData(BuildingType.Farm, "Makes: up to 120 sacks of grain each harvest")]
     [InlineData(BuildingType.Farm, "Better: field 3 times as large and 1 more job than the small\u00a0field")]
     [InlineData(BuildingType.WoodCamp, "Better: 1 more job than the chopping place")]
