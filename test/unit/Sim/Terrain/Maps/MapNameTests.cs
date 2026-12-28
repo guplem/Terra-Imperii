@@ -6,7 +6,7 @@ namespace Terra.Sim.Tests.Terrain.Maps;
 
 public sealed class MapNameTests
 {
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_land_still_knows_which_real_place_it_is()
     {
         Assert.All(NewGame.Maps, name => Assert.Equal(name, NewGame.MapOf(NewGame.Create(GameChoices.At(name), []).All<Land>().Single().Component)));

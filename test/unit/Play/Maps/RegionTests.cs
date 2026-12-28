@@ -124,7 +124,7 @@ public sealed class RegionTests
     }
 
     // It comes with the sheet of the land, and not a second later, when the game knows the land itself.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [MemberData(nameof(Places))]
     public void The_corner_is_known_before_the_land(string place) =>
         Assert.Equal(LandPreview.Of(GameChoices.At(place)).Drawing.FindRegionPlace(), RegionCorner.Known(place));

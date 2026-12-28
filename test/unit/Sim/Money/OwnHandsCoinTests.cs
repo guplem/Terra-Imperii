@@ -47,7 +47,7 @@ public sealed class OwnHandsCoinTests
         return cut;
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_poor_family_cuts_more_and_a_rich_one_buys_more()
     {
         var poor = Trees(Autumn(0), 0);

@@ -50,7 +50,7 @@ public sealed class RaidTests : RaidTown
     }
 
     // A new game begins with fog. The soldiers know the way from the messengers.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void With_fog_the_soldiers_also_find_the_store()
     {
         Sights.Begin(World, new(IsMapKnown: true, HasFog: true));
@@ -91,7 +91,7 @@ public sealed class RaidTests : RaidTown
         Assert.Equal(_wrong.Id, Raid!.Subject);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void People_who_defend_their_home_are_not_sent_away_with_a_raid()
     {
         Refuse();
@@ -145,7 +145,7 @@ public sealed class RaidTests : RaidTown
         Assert.True(Wars.IsOn(World, 0, _city));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Soldiers_eat_and_drink_before_they_leave_and_go_home_before_the_night()
     {
         Refuse();
@@ -164,7 +164,7 @@ public sealed class RaidTests : RaidTown
         Assert.InRange(Clock.TimeOfDay(World.Now), 3_500, Clock.NightStart);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(false, 0, false)] // No training ground
     [InlineData(true, 60, false)] // They are afraid of us
     [InlineData(true, 0, true)]
@@ -245,7 +245,7 @@ public sealed class RaidTests : RaidTown
     }
 
     // The player makes a mistake each year: a new hut on the land of a hot neighbor with weapons.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Who_answers_the_complaints_lives_ten_years_with_no_war()
     {
         World.Destroy(_wrong);

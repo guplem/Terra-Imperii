@@ -240,7 +240,7 @@ public sealed class SupplyTests
     }
 
     // The town of the report had 80 to 97 people, 815 spare logs in the open field and almost empty stores.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_town_of_ninety_people_carries_its_mountain_of_logs_home_and_cuts_no_more()
     {
         var world = GrownCity.Create(90);
@@ -271,7 +271,7 @@ public sealed class SupplyTests
         Assert.All(stores, store => Assert.InRange(Storage.Room(world, store.Entity, Good.Wood), 0, 10));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_town_of_ninety_people_without_wood_cuts_what_it_needs_and_leaves_no_pile_for_two_days()
     {
         var world = GrownCity.Create(90);

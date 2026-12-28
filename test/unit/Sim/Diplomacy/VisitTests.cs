@@ -16,7 +16,7 @@ public sealed class VisitTests
     private const int Seeds = 10;
     private const int Look = 100;
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Two_visits_in_a_row_never_say_the_same_words()
     {
         var years = Enumerable.Range(1, Seeds).AsParallel().AsOrdered().Select(Year).ToArray();

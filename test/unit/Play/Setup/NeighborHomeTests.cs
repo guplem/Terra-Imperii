@@ -233,7 +233,7 @@ public sealed class NeighborHomeTests
     }
 
     // The tip names only the one that moves, so a neighbor whose first wish becomes free must stay.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_known_neighbor_stays_when_another_one_leaves_a_better_place()
     {
         var land = LandPreview.Of(GameChoices.At("latium"));

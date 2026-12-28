@@ -77,7 +77,7 @@ Each folder with its own rules has an `AGENTS.md`, and a `CLAUDE.md` with only t
 ## Commands
 
 - `bun run setup`: installs the exact versions of .NET, Godot and Blender. Add names to install only some.
-- `bun run check`: every check and test. `bun run check fast` leaves out the tests. `bun run check rules` runs one part: `style`, `rules`, `play` or `scripts`. GitHub gives each part its own machine.
+- `bun run check mine`: the checks that your change breaks most easily. Use this one. `bun run check` runs every check and test in seven minutes or more, and GitHub does it before each merge. `bun run check fast` leaves out the tests. `bun run check rules` runs one part. `scripts/lib/check-plan.ts` lists the parts and what each check watches.
 - `bun run play`: opens the game. `bun run capture <file.png> [options]`: saves a picture of it. `docs/pictures.md` lists the options and the trips of `motion`.
 - `bun run showcase [name]`: makes the pictures and videos of the web page and the README again, from `scripts/lib/showcase-list.ts`. Open `captures/showcase/sheet.jpg` and look at each one. Then `bun run showcase --publish` uploads the videos and opens a pull request.
 - `bun run site-media`: downloads the videos of the page. They are in the release `web-media`, not in git. `--upload` adds the new ones.
@@ -99,7 +99,7 @@ Use `bun run dotnet`, `bun run godot` and `bun run blender`.
 ## Rules
 
 - **Push each step.** Commit and push the failing test, then the code that passes it, on your own branch. Somebody must be able to delete your copy at any moment and lose almost nothing.
-- **Test first.** Write a test that fails, then the code that passes it. Test behavior, and keep each test fast. Do not test the same thing twice. `check` needs 85% of the lines in tests.
+- **Test first.** Write a test that fails, then the code that passes it. Test behavior, and keep each test fast. Do not test the same thing twice. When a test of `Sim` or `Play` takes more than ten seconds, write `[Fact, Trait("Time", "Long")]`: it then runs on another machine and counts no lines. `check` needs 85% of the lines in tests.
 - **Keep files small.** `check` refuses a code file with more than 400 lines. Split it by concern.
 - **Put a rule of play in `src/Sim`,** never in `src/Game`. Then a test can prove it with no screen.
 - **Everything that we make has its source here:** the scripts of the models, the scores of the music and the synthesizer. Commit the source and the result together.

@@ -18,7 +18,7 @@ public sealed class ClayTests
         Enumerable.Range(1, 100).Select(seed => ($"land {seed}", Lands.World((ulong)seed)))
             .Concat(NewGame.Maps.Select(name => (name, NewGame.Create(GameChoices.At(name), []))));
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Each_land_has_clay_a_short_walk_away_and_more_of_it_farther_out()
     {
         var bad = AllLands().AsParallel().AsOrdered().Select(item =>

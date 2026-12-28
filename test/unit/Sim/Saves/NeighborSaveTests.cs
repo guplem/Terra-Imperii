@@ -98,7 +98,7 @@ public sealed class NeighborSaveTests
     }
 
     // A real land, with all rules and all bad luck. The player builds on their land, answers and trades.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Two_years_after_a_load_are_the_same_as_without_a_load()
     {
         var world = NewGame.Create(GameChoices.Land(12) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());

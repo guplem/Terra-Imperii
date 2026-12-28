@@ -169,7 +169,7 @@ public sealed class EffortWordTests
     }
 
     // A city with 20 homes and one full store. The trees that somebody cuts now count for the camp, so they count here too.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_camp_never_says_enough_wood_while_a_notice_asks_for_more_logs()
     {
         _town.WaitUntil(Calendar.TicksPerDay);

@@ -132,7 +132,7 @@ public sealed class FormatTests
         }
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_town_of_each_format_still_opens_and_lives_on()
     {
         for (var format = 1; format <= SaveSteps.Newest; format++)

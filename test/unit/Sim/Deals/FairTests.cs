@@ -89,7 +89,7 @@ public sealed class FairTests
         Assert.Contains(gets.Items[0], wants.Items);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(true)]
     [InlineData(false)]
     public void A_small_neighbor_keeps_the_largest_deal(bool isOurs)
@@ -153,7 +153,7 @@ public sealed class FairTests
         Assert.Equal(Objection.TooLittle, DealJudge.Of(town.World, town.City, 0, gives, Parts(DealPart.Goods(Good.Wood, 2), DealPart.Trade(new(Good.Wood, 1)))).Why);
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void One_who_is_lost_on_the_way_brings_no_second_family()
     {
         var town = new DealTown();
@@ -171,7 +171,7 @@ public sealed class FairTests
         Assert.False(IsBlamed(town));
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(true)]
     [InlineData(false)]
     public void A_family_with_no_home_there_is_nobody_s_fault(bool isOurs)

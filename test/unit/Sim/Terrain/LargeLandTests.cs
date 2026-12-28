@@ -22,7 +22,7 @@ public sealed class LargeLandTests
 
     private static Land LandOf(World world) => world.All<Land>().Single().Component;
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(LandScale.Small, 768)]
     [InlineData(LandScale.Large, 1_536)]
     [InlineData(LandScale.VeryLarge, 3_072)]
@@ -49,7 +49,7 @@ public sealed class LargeLandTests
     }
 
     // Two or three rivers cut the land in parts, and each part must be open to the player.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(LandScale.Large)]
     [InlineData(LandScale.VeryLarge)]
     public void A_walker_comes_nearly_everywhere(LandScale scale)

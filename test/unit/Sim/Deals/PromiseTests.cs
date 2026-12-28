@@ -154,7 +154,7 @@ public sealed class PromiseTests
         AssertKept(town);
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(true)]
     [InlineData(false)]
     public void A_house_that_stays_breaks_the_deal(bool isOurs)
@@ -250,7 +250,7 @@ public sealed class PromiseTests
         Assert.Single(family.Select(person => town.World.Get<Resident>(person).Home).Distinct());
     }
 
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(true)]
     [InlineData(false)]
     public void A_family_that_never_comes_breaks_the_deal(bool isOurs)

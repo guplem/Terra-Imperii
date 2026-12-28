@@ -180,7 +180,7 @@ public sealed class RaidPeaceTests : RaidTown
     }
 
     // An army comes only behind closed doors. An old and small wrong has no price, so the present settles nothing.
-    [Theory]
+    [Theory, Trait("Time", "Long")]
     [InlineData(RaidStage.Plan)]
     [InlineData(RaidStage.Gather)]
     [InlineData(RaidStage.March)]

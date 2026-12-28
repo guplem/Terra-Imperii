@@ -37,7 +37,7 @@ public sealed class NapTests
         Assert.Null(nap.Follow(null, 202, false));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void In_a_real_village_nobody_gets_up_between_two_sleeps()
     {
         var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());

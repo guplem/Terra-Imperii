@@ -135,7 +135,7 @@ public sealed partial class ManyCityTests
             town.World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DoorsClosed).Select(item => (item.Component.Place, item.Component.Count)));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
     {
         var world = NewGame.Create(GameChoices.Land(4) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
@@ -328,7 +328,7 @@ public sealed partial class ManyCityTests
     public void The_check_finds_code_that_takes_the_first_neighbor(string line) => Assert.Matches(OnlyOne(), line);
 
     // One neighbor is only a small list. Code that takes the first city would forget the others.
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void No_code_asks_for_the_only_neighbor()
     {
         var source = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here())!, "../../../../src"));

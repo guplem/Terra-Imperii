@@ -40,7 +40,7 @@ public sealed class StartCheckTests
         static string Fault(StartLife bad) => Assert.Single(StartCheck.Faults([Life(1), bad]));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void A_start_with_no_farm_and_no_food_fails()
     {
         var world = StartCheck.Village(12);
@@ -55,7 +55,7 @@ public sealed class StartCheckTests
         Assert.Contains(StartCheck.Faults([StartCheck.Live(world, 12, years: 2)]), fault => fault.Contains("the food fell to", StringComparison.Ordinal));
     }
 
-    [Fact]
+    [Fact, Trait("Time", "Long")]
     public void The_village_of_the_game_lives_a_year_with_no_orders()
     {
         var world = StartCheck.Village(1);
