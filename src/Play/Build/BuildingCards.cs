@@ -27,8 +27,6 @@ public static class BuildingCards
     /// <summary>A longer list of goods is hard to read, so one word stands for all of them.</summary>
     private const int MostGoods = 4;
 
-    private const int MostGains = 2;
-
     /// <param name="world">The world.</param>
     /// <param name="texts">The words of the people of the city.</param>
     /// <param name="design">The building.</param>
@@ -49,8 +47,8 @@ public static class BuildingCards
             Gives(world, texts, kind),
             Row(texts, CardPart.Work, Work(world, texts, kind)),
             Row(texts, CardPart.Use, Use(world, texts, kind)),
-            texts.Has($"card.where.{kind.Role}") ? Row(texts, CardPart.Where, new CardItem(texts[$"card.where.{kind.Role}"])) : null,
-            Better(world, texts, design, kind),
+            texts.Has($"card.where.{kind.Role}") ? Row(texts, CardPart.Where, new CardItem(texts[$"card.where.{kind.Role}", kind.Reach])) : null,
+            Advantage.Of(world, texts, design, kind) is { } more ? Row(texts, CardPart.Better, new CardItem(more)) : null,
         ];
         return new(
             BuildingWords.Name(texts, design),
@@ -75,7 +73,7 @@ public static class BuildingCards
     public static CardItem? Use(World world, Texts texts, BuildingKind kind) =>
         Users(world, kind) is var places and > 0 ? new(texts[kind.Role == Role.School ? "card.pupils" : "card.visitors", places]) { Sign = CardSign.People } : null;
 
-    private static int Users(World world, BuildingKind kind) => PlaceParts.UsePlaces(world, kind, Ownership.FirstCity);
+    internal static int Users(World world, BuildingKind kind) => PlaceParts.UsePlaces(world, kind, Ownership.FirstCity);
 
     /// <summary>What the use gives: knowledge to the city, or joy to the visitor. Null for a building with no such places.</summary>
     public static CardItem? UseGives(World world, Texts texts, BuildingKind kind) =>
@@ -189,52 +187,7 @@ public static class BuildingCards
         return Row(texts, CardPart.Gives, gives);
     }
 
-    /// <summary>
-    /// What it gives more than the simpler building of the same role in this city: the two largest gains, because a list of all is
-    /// hard to read. Where both give the same, there is no row: a player must never pay for a promise.
-    /// </summary>
-    private static CardRow? Better(World world, Texts texts, Design design, BuildingKind kind)
-    {
-        var people = Culture.PeopleOf(world);
-        if (people.All(kind.Role).Where(type => type != design.Type && people.Of(type).Stage < kind.Stage).Select(type => (BuildingType?)type).LastOrDefault() is not { } simple)
-        {
-            return null;
-        }
-        var before = people.Of(simple);
-        var (beds, mood) = ((kind.Home?.Beds ?? 0) - (before.Home?.Beds ?? 0), (kind.Home?.Comfort ?? 0) - (before.Home?.Comfort ?? 0));
-        var sacks = kind.Role == Role.Farm ? kind.MostPlots - before.MostPlots : 0;
-        var visitors = Users(world, kind) - Users(world, before);
-        mood += (kind.Guests?.Joy ?? 0) - (before.Guests?.Joy ?? 0);
-        var jobs = Shops.Jobs(world, kind, Ownership.FirstCity) - Shops.Jobs(world, before, Ownership.FirstCity);
-        var room = Room(world, kind.ShelfLimit) - Room(world, before.ShelfLimit);
-        var isThrifty = WorkFire.IsNeeded(kind) && kind.LogTicks > before.LogTicks && before.LogTicks > 0;
-        string?[] more =
-        [
-            beds > 0 ? texts["better.beds", beds] : null,
-            mood > 0 ? texts["better.mood", mood] : null,
-            sacks > 0 ? texts["better.harvest", sacks] : null,
-            More(world, kind, before) is (var good, var percent and > 0) ? texts["better.output", percent, texts[$"good.{good}"]] : null,
-            visitors > 0 ? texts["better.visitors", visitors] : null,
-            room > 0 ? texts["better.room", room] : null,
-            jobs > 0 ? texts["better.jobs", jobs] : null,
-            isThrifty ? texts["better.fire", 100 - (before.LogTicks * 100 / kind.LogTicks)] : null,
-        ];
-        string[] all = [.. more.OfType<string>().Take(MostGains)];
-        return Row(
-            texts,
-            CardPart.Better,
-            all.Length == 0 ? null : new($"{texts.List(all)} {texts[$"than.{simple}"]}"),
-            kind.Deck is { TakesWheels: true } && before.Deck is { TakesWheels: false } ? new(texts["better.wheels"]) : null);
-    }
-
-    // The good of which all its workers together make more than those of the other one, and how many percent more.
-    private static (Good Good, long Percent)? More(World world, BuildingKind kind, BuildingKind before)
-    {
-        long Pace(BuildingKind place, Recipe recipe) => 1_000_000L * recipe.Amount * Math.Max(1, Shops.Jobs(world, place, Ownership.FirstCity)) / recipe.Work;
-        return kind.Recipe is { Out: not Good.None } now && before.RecipeFor(now.Out) is { } old ? (now.Out, (Pace(kind, now) * 100 / Pace(before, old)) - 100) : null;
-    }
-
-    private static int Room(World world, int shelf) => shelf * Gains.Percent(world, Ownership.FirstCity, Gain.Shelves) / 100;
+    internal static int Room(World world, int shelf) => shelf * Gains.Percent(world, Ownership.FirstCity, Gain.Shelves) / 100;
 
     private static CardRow? Row(Texts texts, CardPart part, params IEnumerable<CardItem?> items) =>
         items.OfType<CardItem>().ToArray() is { Length: > 0 } all ? new(part, texts[$"card.{part}"], all) : null;

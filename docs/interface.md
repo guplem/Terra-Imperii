@@ -43,7 +43,8 @@ Before the click, the card says what a building is for, what it needs, how long 
 - **The order is fixed:** name and key, the reason that blocks it (amber with "!"), what it is for, the rows, and what happens after the click.
 - **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Advantage. A row with nothing to say is not there.
 - **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two rows, see below.
-- **Advantage (Ventaja) compares with the simpler building of the same role.** It says the two largest gains in few words, each with its number, and what it compares with. The word "Mejora" was not clear: it can mean that a building that stands gets better. A test finds a later building with no gain.
+- **Advantage (Ventaja) compares with the simpler building of the same role.** It has at most eight words and the name of that building, in each language: "twice as much water as the dug well". `Advantage` makes it. Who lives there or comes there can read two gains. For all others it says the one that matters most, because the card has a row for the jobs. A number that is a maximum says "up to". The word "Mejora" was not clear: it can mean that a building that stands gets better. `AdvantageTests` holds each sentence, and a test finds a later building with no gain.
+- **Where says how near the homes must be:** a temple counts for homes that are less than 100 m away, and a shrine for less than 60 m.
 - **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
 
 Take the same words and the same order in the panels.
