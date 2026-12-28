@@ -19,11 +19,11 @@ public static class NoticeRules
 
     /// <summary>
     /// For so many ticks, the same news again makes a higher number and no second notice. A loss needs one row for each cause, and
-    /// the carriers of a trade come together.
+    /// several carriers bring one present or one load of a trade.
     /// </summary>
     internal static int Joins(NoticeKind kind) => kind switch
     {
-        >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.TradeMissed or NoticeKind.TradeWaits => Calendar.TicksPerDay,
+        >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.TradeMissed or NoticeKind.TradeWaits or NoticeKind.GiftCame => Calendar.TicksPerDay,
         // Closed doors end all trades with a neighbor at once, and several parts of a deal can end together.
         NoticeKind.FamilyCame or NoticeKind.TradeStopped or NoticeKind.PartLapsed => Together,
         _ => 0,
@@ -69,7 +69,7 @@ public static class News
             return;
         }
         var until = world.Now + Lasts;
-        foreach (var (entity, old) in world.All<Notice>())
+        foreach (var (entity, old) in world.All<Notice>().ToArray())
         {
             // The number counts from the first one. Else a city with a loss each day would count for ever.
             if (old.Kind == kind && old.City == neighbor && world.Now - old.Since < NoticeRules.Joins(kind))
@@ -85,6 +85,12 @@ public static class News
                     Until = until,
                 });
                 return;
+            }
+
+            // The count begins again. Two rows about the same hunger would be one too many.
+            if (old.Kind == kind && old.City == neighbor && NoticeRules.Joins(kind) == Calendar.TicksPerDay)
+            {
+                world.Destroy(entity);
             }
         }
         world.Set(world.Create(), new Notice(kind, severity, at, place, count, world.Now, until, neighbor, piece, then));

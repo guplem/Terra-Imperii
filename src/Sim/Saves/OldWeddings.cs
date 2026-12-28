@@ -23,7 +23,12 @@ internal static class OldWeddings
         // The log of a neighbor is on its city. The first city has no entity, so its log has one of its own.
         var cities = All(saved, "Terra.Sim.Cities.City").Select(item => item.Id).ToHashSet();
         var logs = All(saved, Log).ToDictionary(item => item.Thing, item => cities.Contains(item.Id) ? item.Id : 0);
-        saved.AddField(Log, "Married", log => weddings.GetValueOrDefault(logs.GetValueOrDefault(log)));
+        saved.AddField(Log, "Married", log =>
+        {
+            // Who left took the wedding along, and an old life forgets lines. Then nobody can say that the next one is the first.
+            var isUnsure = saved.Now >= Core.Calendar.TicksPerYear || (long)log["Left"]! > 0;
+            return Math.Max(weddings.GetValueOrDefault(logs.GetValueOrDefault(log)), isUnsure ? 1 : 0);
+        });
     }
 
     private static IEnumerable<(int Id, SavedThing Thing)> All(SavedWorld saved, string kind) =>

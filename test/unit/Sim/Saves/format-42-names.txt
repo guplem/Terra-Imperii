@@ -1134,6 +1134,8 @@ record Terra.Sim.Moods.MoodReason
   Value Number
 record Terra.Sim.Moods.MoodReasons
   _items List Thing Terra.Sim.Moods.MoodReason
+record Terra.Sim.Notices.HeardOf
+  Since Number
 record Terra.Sim.Notices.Notice
   At Thing Terra.Sim.Core.Position
   City Number

@@ -5,6 +5,10 @@ using Terra.Sim.Knowledge;
 
 namespace Terra.Sim.Notices;
 
+/// <summary>The player heard that the wood or the ground of this building comes to its end.</summary>
+/// <param name="Since">The tick of that notice.</param>
+public sealed record HeardOf(long Since);
+
 /// <summary>The problems of one look at the city, and what the last look said.</summary>
 internal sealed class Findings(World world, IReadOnlyDictionary<(NoticeKind, int), (Entity Entity, Notice Notice)> known)
 {
@@ -32,7 +36,17 @@ internal sealed class Findings(World world, IReadOnlyDictionary<(NoticeKind, int
         {
             place = last.Place;
         }
-        _all.Add(new(kind, severity, at ?? PlaceOf(world, place), place, count, last?.Since ?? world.Now, 0, city, piece));
+        _all.Add(new(kind, severity, at ?? PlaceOf(world, place), place, count, NoticeRules.IsForEach(kind) ? HeardAt(place) : last?.Since ?? world.Now, 0, city, piece));
+    }
+
+    // One young tree more or less ends the problem and begins it again, but the player hears of each place once.
+    private long HeardAt(int place)
+    {
+        if (!world.TryGet<HeardOf>(new(place), out var heard))
+        {
+            world.Set(new Entity(place), heard = new(world.Now));
+        }
+        return heard.Since;
     }
 
     private static Position PlaceOf(World world, int thing) =>
