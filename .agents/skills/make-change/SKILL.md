@@ -50,7 +50,7 @@ Each change has its own branch, a failing test first when code changes, a PR and
 - **Open a draft PR with the first push.** It says what is done and what comes next, so that another agent can go on with no question. `main` is never red; your branch may be.
 - **Repair small things that you meet,** in the same PR: a small bug, a wrong text, a test that fails by chance. For the rest, `create-issue` says what earns an issue.
 - **Push a built file** (a model, a sound, a picture) only when it is good, because each version stays in the repository for ever. Never push a secret.
-- Run the tests of your part after each step, and `bun run check` before the review. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
+- Run the tests of your part after each step, and `bun run check mine` before the review. It runs only what your change can break. GitHub runs every check before the merge, so do not run all of them here too. Run `bun run build` and `bun run smoke-install` when the export, the install or the updates changed.
 
 **Commits.** One concern each, and the history reads as a story. The title has at most 72 characters and a prefix: `feat:` raises the middle number of the release, `fix:`, `perf:`, `refactor:` and `build:` the last one, and `docs:`, `test:`, `chore:`, `ci:` and `style:` release nothing. The body says why. A `!` marks a change after which an installed game cannot open its saves or cannot update. Never use `--amend`, `--no-verify`, a rebase or a force-push.
 
@@ -75,9 +75,9 @@ For each change that a player can see, before the review:
 ## 8. Merge
 
 1. Delete the plan. Write what changed, why, what a player gets, and `Closes #N`. Name each decision of an agent.
-2. Join `origin/main`. When it brings other rules of play, run `bun run measure-rules --player=none` again, and repair a fail now. Run the whole `bun run check`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
-3. **Stay until it is merged.** A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran. When the repair needs more than a few hours, make it the first issue, `priority: high`, repair it in its own PR, and then come back to yours.
-4. Take the label `auto-developing` off the issue and the PR, and delete your clone. When the web page changed, open the live page once. Tell the person what a player gets, and in which version. When a PR waits with the label `needs-recording` and this computer has a graphics card, say that too.
+2. Join `origin/main`. When it brings other rules of play, run `bun run measure-rules --player=none` again, and repair a fail now. Run `bun run check mine`, mark the PR as ready, and run `gh pr merge <n> --auto --merge`. A cloud session uses the command in `docs/setup.md`. Never bypass the rules of the repository.
+3. **Stay until it is merged.** Begin no other issue before that, because the person wants no line of open PRs. The release after the merge is automatic: do not wait for it. A red check is yours, also when the test fails by chance or was broken before: find the cause, and repair it in this PR. Run a job again only when it stopped before its steps ran. When the repair needs more than a few hours, make it the first issue, `priority: high`, repair it in its own PR, and then come back to yours.
+4. Take the label `auto-developing` off the issue and the PR, and delete your clone. When the web page changed, open the live page once. Tell the person what a player gets, and the version when it is out already. When a PR waits with the label `needs-recording` and this computer has a graphics card, say that too.
 
 **Join the work of others.** Many agents work at the same time.
 
@@ -91,7 +91,7 @@ For each change that a player can see, before the review:
 
 When you do one issue after another:
 
-- **You coordinate, and one new sub-agent does each issue.** Tell it the number, that the issue is taken, and to follow this skill until the merge. Then nothing of one issue fills your memory for the next. On a cloud machine, start it in the foreground and wait: the machine sleeps when its session is idle.
+- **You coordinate, and one new sub-agent does each issue.** Tell it the number, that the issue is taken, and to follow this skill until the merge. Before you begin the next issue, look one time if the last release passed (`gh run list --workflow release.yml --limit 3`). A failed one is your next work, unless it only got no machine. Then nothing of one issue fills your memory for the next. On a cloud machine, start it in the foreground and wait: the machine sleeps when its session is idle.
 - **After every fifth issue, look at the whole.** Play or look at one part that nobody looked at for long. Is it calm, clear, beautiful and true to the product brief? Repair the worst thing, or give it to an open issue. Then make the list of issues shorter and true: correct old texts, join, close, set priorities and blocks. When a PR has the label `needs-recording` and this computer has a graphics card, record as `site/AGENTS.md` says. Do this also before you stop.
 - **Never wait for somebody who is not there.** When a tool is refused, do not look for a way around it. Leave that step out, and write it in the PR.
 
@@ -104,5 +104,6 @@ Stop when the limit of the person is reached, when no issue is free, or when two
 The person wants very good results more than a small bill, but no waste.
 
 - **A strong model decides, a mid-size model writes.** Rules of play, architecture, saves, everything that needs eyes, and the last review need the strong one. Code after a clear plan and a failing test, texts, data, renames and docs go to the mid-size one. After two wrong results, take the strong one.
+- **Never only wait.** Start slow commands together in the background, when they do not touch the same files. Meanwhile, write the text of the PR or start the reviewers. A pause of more than five minutes costs twice: the time, and the price to read your whole memory again.
 - **Parallel work only on different files,** each in its own fresh clone in a temporary folder.
 - **Watch the usage, where you can see it.** At 90% of the short window or 85% of the week, begin nothing new. Finish, push, and go on after the reset. Never use paid extra usage.

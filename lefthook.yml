@@ -1,7 +1,7 @@
 pre-push:
   commands:
-    # A push saves the work of each step, also a test that fails. So it must take a second. The full check comes before
-    # the pull request is ready, and GitHub runs it again. Only a title cannot be repaired later.
+    # A push saves the work of each step, also a test that fails. So it must take a second. `bun run check mine` comes
+    # before the pull request is ready, and GitHub runs every check. Only a title cannot be repaired later.
     titles:
       run: bun scripts/check-commits.ts
 post-checkout:
