@@ -87,17 +87,23 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         {
             return new(texts["brief.site-trees"], Level.Good);
         }
-        var missing = Missing(world, site);
-        var goods = missing.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], missing.Select(good => texts[$"good.{good}"]));
-        if (missing.Length == 0 || Construction.CanBuild(world, site))
+        if (Missing(world, site).Length == 0 || Construction.CanBuild(world, site))
         {
             return OfPeople(world, texts, site);
         }
 
         // Its people bring what the city has. Only a good that the city lacks stops the work.
-        var hasAll = SiteWords.Lacks(world, site, SiteWords.There(world)).Total == 0;
-        return LacksPeople(world, site) ? new(texts[hasAll ? "brief.site-people" : "brief.site-both"], Level.Low)
-            : hasAll ? new(texts["brief.site-brings", goods], Level.Good) : new(texts["brief.site-goods", goods], Level.Low);
+        var (lacks, comes) = (SiteWords.Lacks(world, site, SiteWords.There(world)), SiteWords.Comes(world, site));
+        return LacksPeople(world, site) ? new(texts[lacks.Total == 0 ? "brief.site-people" : "brief.site-both"], Level.Low)
+            : comes.Total > 0 ? Named("brief.site-brings", good => comes[good] > 0, Level.Good)
+            : lacks.Total > 0 ? Named("brief.site-goods", good => lacks[good] > 0, Level.Low)
+            : Named("brief.site-brings", good => Storage.Room(world, site, good) > 0, Level.Good);
+
+        BuildingNow Named(string key, Func<Good, bool> isNamed, Level level)
+        {
+            Good[] goods = [.. GoodKinds.All.Where(isNamed)];
+            return new(texts[key, goods.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], goods.Select(good => texts[$"good.{good}"]))], level);
+        }
     }
 
     private static BuildingNow OfPeople(World world, Texts texts, Entity place) =>

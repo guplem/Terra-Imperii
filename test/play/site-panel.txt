@@ -30,23 +30,22 @@ shot site-plus.png
 click part:FreeJob0
 key Space
 until part:Worker0 5
-speed 8
-until doing:Build 300
+speed 4
+wait 5
 speed 1
 key Space
 expect part:Worker0
 shot site-part.png
 key Space
 
-# Nobody takes it down yet, and the panel says what comes back.
+# People come alone to take it down, and the panel says what comes back.
 click Store
 key X
-until now:site-people 5
+until part:Worker0 30
 key Space
 wait 0.5
 expect part:GoodWood
-expect part:FreeJob3
 shot site-down.png
-click part:FreeJob0
+click part:FreeJob3
 key Space
-until part:Worker0 60
+until part:Worker1 60

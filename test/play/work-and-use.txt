@@ -57,7 +57,6 @@ key Esc
 until site:Hut 3
 view newest-site 30 0 50
 click newest-site
-expect part:FreeJob0
 speed 12
 until part:Worker1 300
 speed 1

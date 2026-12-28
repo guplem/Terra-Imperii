@@ -70,7 +70,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 One look must be enough. The person decided its parts (#520):
 
 - **The name says that it is not ready:** "Hut (being built)".
-- **The now line says what stops the work:** materials and workers, only workers, the good that the city lacks, the goods that its people bring, or nothing when all goes well and at night (`BuildingNow`).
+- **The now line says what stops the work:** materials and workers, only workers, the goods that its people bring now, the good that the city lacks, or nothing when all goes well and at night (`BuildingNow`).
 - **One bar:** the hammer and a percent. It has no hours and no tip. The hours stand on the card, before the click, and behind the arrow.
 - **The goods are counts.** The coins of a city that pays are one more count, and never a sign alone.
 - **Below them stand the people, and then the commands.** A site takes no orders for goods.
