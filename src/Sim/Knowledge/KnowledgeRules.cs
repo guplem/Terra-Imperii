@@ -16,7 +16,7 @@ public static class KnowledgeRules
 
     public static bool Knows(World world, Piece piece, int city = Ownership.FirstCity) => Of(world, city)?.Knows(piece) == true;
 
-    /// <summary>The city can learn it now: it is new, and all that it needs is known.</summary>
+    /// <summary>A teacher can explain it now: it is new, and all that it needs is known. See <see cref="CanLearn"/> for a city alone.</summary>
     public static bool IsNear(CityKnowledge known, BookRow row) => !known.Knows(row.Piece) && row.Needs.All(known.Knows);
 
     /// <summary>The first thing that is missing on the way to the wish of the player, or null.</summary>
@@ -27,6 +27,10 @@ public static class KnowledgeRules
         for (var wish = known.Study; wish != Piece.None && !known.Knows(wish);)
         {
             if (people.Row(wish) is not { } row)
+            {
+                return null;
+            }
+            if (Sleepers.IsHidden(world, known.City, wish))
             {
                 return null;
             }
@@ -41,9 +45,12 @@ public static class KnowledgeRules
 
     /// <summary>The pieces that the city can find alone and learn now.</summary>
     public static IEnumerable<BookRow> Near(World world, CityKnowledge known) =>
-        Culture.PeopleOf(world, known.City).Book.Where(row => IsNear(known, row));
+        Culture.PeopleOf(world, known.City).Book.Where(row => CanLearn(world, known, row));
 
-    /// <summary>Says if the people of the city make this building, and if they know how. A building of others needs its piece.</summary>
+    /// <summary>The same for a city with no teacher from outside: the stage of the piece must be open too.</summary>
+    public static bool CanLearn(World world, CityKnowledge known, BookRow row) => IsNear(known, row) && !Sleepers.IsHidden(world, known.City, row.Piece);
+
+    /// <summary>Says if the people of the city make this building, if its stage is open, and if they know how. A building of others needs its piece.</summary>
     public static Refusal Check(World world, Design design, int city)
     {
         var (type, people) = (design.Type, Culture.Of(world, city));
@@ -51,6 +58,10 @@ public static class KnowledgeRules
         if (isOwn && !PeopleKinds.Of(people).Builds(type))
         {
             return Refusal.NotOfThisPeople;
+        }
+        if (isOwn && !StageRules.IsOpen(world, design, city))
+        {
+            return Refusal.LaterStage;
         }
 
         if (Of(world, city) is not { } known)
@@ -69,7 +80,7 @@ public static class KnowledgeRules
         {
             if (known.Knows(openers[i].Piece))
             {
-                return Refusal.None;
+                return isOwn || StageRules.IsOpen(world, design, city) ? Refusal.None : Refusal.LaterStage;
             }
         }
         return Refusal.NotKnown;
@@ -112,7 +123,7 @@ public static class KnowledgeRules
     internal static Refusal Choose(World world, int city, Piece piece)
     {
         if (Of(world, city) is not { } known || known.Knows(piece)
-            || Culture.PeopleOf(world, city).Row(piece) is null)
+            || Culture.PeopleOf(world, city).Row(piece) is null || Sleepers.IsHidden(world, city, piece))
         {
             return Refusal.WrongPlace;
         }

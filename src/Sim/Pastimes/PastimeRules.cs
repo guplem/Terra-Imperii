@@ -17,7 +17,7 @@ internal static class PastimeRules
         var target = new Entity(act.Target);
         switch (act.Deed)
         {
-            case Deed.Talk:
+            case Deed.Talk or Deed.Celebrate:
                 return Refusal.None;
             case Deed.Play:
                 return Body.IsAdult(world.Get<Citizen>(person), world.Now) || act.Place is not { } middle ? Refusal.WrongPlace

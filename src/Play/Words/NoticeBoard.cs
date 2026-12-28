@@ -14,6 +14,9 @@ public enum NewsGroup
 
     /// <summary>The life of a person whom the player marked, and of the family.</summary>
     Favorite,
+
+    /// <summary>The city became larger: a town, or a city.</summary>
+    City,
 }
 
 /// <summary>One sign of the news.</summary>
@@ -41,7 +44,7 @@ public sealed record NoticeBoard(IReadOnlyList<Notice> Needs, IReadOnlyList<News
     }
 
     // The number of a present or of a piece of knowledge is not a number of people, so each one counts once.
-    private static int CountOf(Notice notice) => GroupOf(notice) is NewsGroup.Neighbor or NewsGroup.Knowledge or NewsGroup.Favorite ? 1 : Math.Max(1, notice.Count);
+    private static int CountOf(Notice notice) => GroupOf(notice) is NewsGroup.Neighbor or NewsGroup.Knowledge or NewsGroup.Favorite or NewsGroup.City ? 1 : Math.Max(1, notice.Count);
 
     /// <summary>What a piece of news is about.</summary>
     public static NewsGroup GroupOf(Notice notice) => notice.Key switch
@@ -51,6 +54,7 @@ public sealed record NoticeBoard(IReadOnlyList<Notice> Needs, IReadOnlyList<News
         "notice.FamilyCame" => NewsGroup.Arrival,
         "notice.DiedOfAge" => NewsGroup.Death,
         "notice.Learned" or "notice.NewIdea" => NewsGroup.Knowledge,
+        "notice.NewStage" => NewsGroup.City,
         Stories.StoryNews.Key => NewsGroup.Favorite,
         _ => NewsGroup.Neighbor,
     };

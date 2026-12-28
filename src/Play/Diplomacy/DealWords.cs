@@ -101,7 +101,7 @@ public static class DealWords
         // First our own houses on their land, because they are the reason of most quarrels.
         var guests = DealRules.Guests(world, Ownership.FirstCity, city).Concat(DealRules.Guests(world, city, Ownership.FirstCity).Where(house => Sights.Of(world, Ownership.FirstCity, house) != Sim.Sight.View.Unknown)).Take(MostPlaces);
         all.AddRange(guests.Select((guest, i) => Option(DealPart.Land(guest.Id), $"Land{i}")));
-        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)).Count == 0).ThenBy(piece => piece).Take(MostLessons).Select(piece => Option(DealPart.Teach(piece), $"Teach{piece}")));
+        all.AddRange(DealRules.Lessons(world, giver, taker).OrderBy(piece => Sleepers.IsHidden(world, taker, piece)).ThenBy(piece => Books.Opens(Culture.Of(world, taker), PieceKinds.Of(piece)).Count == 0).ThenBy(piece => piece).Take(MostLessons).Select(piece => Option(DealPart.Teach(piece), $"Teach{piece}")));
         all.AddRange(((DealPart[])[DealPart.Family, DealPart.View]).Where(part => DealRules.CanGive(world, giver, taker, part)).Select(part => Option(part, $"{part.Kind}")));
         var others = draft?.Side(isGift).Items.Where(part => part.Kind != DealKind.Trade && !all.Any(option => draft.Chosen(isGift, option.Part) == part)) ?? [];
         all.AddRange(others.Select((part, i) => Option(part.Kind == DealKind.Tribute ? DealPart.Goods(part.Load.Good, 1) : part, $"Other{i}")));
@@ -192,6 +192,9 @@ public static class DealWords
     {
         DealKind.Goods => texts[giver == Ownership.FirstCity ? "deal.help.Goods.ours" : "deal.help.Goods.theirs"],
         DealKind.Land => texts[Ownership.Of(world, new(part.Place)) == giver ? "deal.help.Land.leaves" : "deal.help.Land.stays"],
+        // The lesson counts only from the day of its stage, and the player must know it before the deal.
+        DealKind.Knowledge when giver != Ownership.FirstCity && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece) =>
+            $"{texts["deal.help.Knowledge.later", StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]} {KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
         DealKind.Knowledge when giver != Ownership.FirstCity => $"{KnowledgeWords.Gives(world, texts, PieceKinds.Of(part.Piece))}. {texts["deal.help.Knowledge"]}",
         DealKind.View => texts[giver == Ownership.FirstCity ? "deal.help.View.ours" : "deal.help.View.theirs"],
         _ => texts[$"deal.help.{part.Kind}"],

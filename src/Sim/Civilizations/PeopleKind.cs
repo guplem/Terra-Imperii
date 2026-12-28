@@ -143,11 +143,17 @@ public sealed class PeopleKind
     /// </summary>
     public BuildingType First(Role role) => All(role) is [var first, ..] ? first : BuildingKinds.Simplest(role);
 
+    // A search for a place asks this thousands of times, so each answer is made once.
+    private int[]? _stageOfType;
+    private int[]? _stageOfRole;
+
     /// <summary>The number of the stage that brings this building. See <see cref="StageRules"/> for a city on its land.</summary>
-    internal int StageOf(BuildingType type) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Contains(type)).Index;
+    internal int StageOf(BuildingType type) => (_stageOfType ??= [.. Enum.GetValues<BuildingType>().Select(each => FirstStage(type => type == each))])[(int)type];
 
     /// <summary>The first stage with a building of this role.</summary>
-    internal int StageOf(Role role) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Any(type => BuildingKinds.RoleOf(type) == role)).Index;
+    internal int StageOf(Role role) => (_stageOfRole ??= [.. Enum.GetValues<Role>().Select(each => FirstStage(type => BuildingKinds.RoleOf(type) == each))])[(int)role];
+
+    private int FirstStage(Func<BuildingType, bool> isWanted) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Any(isWanted)).Index;
 
     /// <summary>The buildings that do the same work as this one, the simplest first: the same role and the same good.</summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))

@@ -128,4 +128,10 @@ public enum Refusal : byte
 
     /// <summary>The chest must still pay the work after it.</summary>
     NotEnoughCoins,
+
+    /// <summary>The building belongs to a stage that the city did not reach yet. See <c>Sim.Civilizations.StageRules</c>.</summary>
+    LaterStage,
+
+    /// <summary>The feast of a new stage is on this ground, or its fire still burns. See <c>Sim.Pastimes.StageFeast</c>.</summary>
+    FeastInTheWay,
 }

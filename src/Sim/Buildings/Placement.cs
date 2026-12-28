@@ -110,7 +110,7 @@ public static class Placement
         return land.StepCost(cell.C, cell.R) == 0 ? Refusal.TooSteep : Refusal.None;
     }
 
-    /// <summary>Goods on the ground and graves stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
+    /// <summary>Goods on the ground, graves and the fire of a feast stop a building. Trees do not: people cut them. Rocks do not: the building hides them.</summary>
     internal static Refusal Things(World world, Func<Cell, bool> covers, int? planner = null)
     {
         foreach (var (entity, _) in world.All<Pile>())
@@ -120,7 +120,9 @@ public static class Placement
                 return Refusal.GoodsInTheWay;
             }
         }
-        return KnownGraves(world, planner).Any(covers) ? Refusal.GraveInTheWay : Refusal.None;
+        return KnownGraves(world, planner).Any(covers) ? Refusal.GraveInTheWay
+            : Pastimes.StageFeast.Grounds(world).Any(cell => covers(cell) && !(planner is { } city && Sights.IsUnknown(world, city, cell))) ? Refusal.FeastInTheWay
+            : Refusal.None;
     }
 
     // The things under the building, and a grave where people go in.

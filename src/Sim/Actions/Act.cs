@@ -92,6 +92,9 @@ public enum Deed : byte
     /// <summary>A child runs and jumps around a place.</summary>
     Play,
 
+    /// <summary>Cheers with the others around a place, on the evening of a new stage.</summary>
+    Celebrate,
+
     /// <summary>Sits at the fire at home.</summary>
     Rest,
 }
@@ -150,7 +153,7 @@ public sealed record Act(Deed Deed, int Target = 0, Good Good = Good.None, int A
     /// <summary>Some time at a market, in a temple or at the own fire.</summary>
     public static Act Visit(Deed deed, Entity building, int ticks) => new(deed, building.Id, Amount: ticks);
 
-    /// <summary>Talks with the people around a place, or plays there.</summary>
+    /// <summary>Talks with the people around a place, plays there, or celebrates.</summary>
     public static Act Meet(Deed deed, Position middle, int ticks) => new(deed, Amount: ticks, Place: middle);
 
     /// <summary>Work on a tree, a site, a plot or in a workshop.</summary>

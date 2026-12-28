@@ -1,4 +1,4 @@
-# options: --scene=village --knows=Arch --citizens=40 --size=1280x720 --quality=low
+# options: --scene=village --knows=Arch --citizens=50 --size=1280x720 --quality=low
 # A tip over a good of a site stays open while the goods come and the line below the name changes.
 wait 1
 key Space

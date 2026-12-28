@@ -256,6 +256,11 @@ internal sealed partial class CostMap
                 next[Index(Cell.Of(at))] = 0;
             }
         }
+        foreach (var fire in Pastimes.StageFeast.Fires(world))
+        {
+            // People and carts go around the flames.
+            next[Index(Cell.Of(fire))] = 0;
+        }
         CloseSlants(next);
         if (_travel == Travel.Wheels)
         {

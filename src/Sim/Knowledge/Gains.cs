@@ -29,7 +29,7 @@ public static class Gains
         var all = 100;
         foreach (var item in known.Pieces.Items)
         {
-            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain)
+            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && !Sleepers.IsHidden(world, city, item.Piece))
             {
                 all += kind.Percent;
             }

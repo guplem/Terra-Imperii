@@ -38,7 +38,7 @@ internal static class Motions
         Deed.Browse => Move.Browse,
         Deed.Pray => Move.Pray,
         Deed.Talk => Move.Talk,
-        Deed.Play => Move.Cheer,
+        Deed.Play or Deed.Celebrate => Move.Cheer,
         _ => Move.Idle,
     };
 

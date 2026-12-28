@@ -51,7 +51,7 @@ internal static class Discovery
         var wish = KnowledgeRules.NextToWish(world, known);
         var people = Culture.Of(world, city);
         var next = theirs.Pieces.Items.Where(item => item.IsKnown).Select(item => Books.Row(people, item.Piece))
-            .Where(row => row.TradeDays > 0 && KnowledgeRules.IsNear(known, row) && Books.Helps(people, row.Piece))
+            .Where(row => row.TradeDays > 0 && KnowledgeRules.CanLearn(world, known, row) && Books.Helps(people, row.Piece))
             .OrderByDescending(row => row == wish).ThenByDescending(row => known.Find(row.Piece)?.Progress ?? 0).ThenBy(row => row.TradeDays).ThenBy(row => row.Piece).FirstOrDefault();
         if (next == null)
         {
@@ -99,7 +99,10 @@ internal static class Discovery
             }
             var who = world.TryGet<Citizen>(finder, out var citizen) ? new Finder(finder.Id, citizen.Sex, Family.Of(world, finder).Father) : null;
             var at = world.TryGet<Position>(finder, out var place) ? place : Ownership.Middle(world, city);
-            News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city);
+            if (!Sleepers.IsHidden(world, city, piece))
+            {
+                News.Report(world, NoticeKind.Learned, Severity.Info, at, who?.Person ?? 0, city: city);
+            }
             var study = known.Study == piece ? Piece.None : known.Study;
             return known.With(next with { At = world.Now, Finder = who, Holders = new(holders().Append(who?.Person ?? 0).Where(id => id != 0).Distinct().Order()), LostAt = -1 }) with { Study = study };
         });

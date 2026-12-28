@@ -113,7 +113,7 @@ public static class DealJudge
     private static Objection Problem(World world, int judge, int other, DealPart part, DealParts gets) => part.Kind switch
     {
         DealKind.People when new HomeList(world, judge).LargestRoom < 2 || Pantry.FoodDays(world, 4, judge) < BadWinter => Objection.NoHome,
-        DealKind.Knowledge when KnowledgeRules.Of(world, judge) is not { } known || known.Knows(part.Piece) || !Books.Helps(Culture.Of(world, judge), part.Piece) => Objection.Useless,
+        DealKind.Knowledge when KnowledgeRules.Of(world, judge) is not { } known || known.Knows(part.Piece) || !Books.Helps(Culture.Of(world, judge), part.Piece) || Sleepers.IsHidden(world, judge, part.Piece) => Objection.Useless,
         _ => DealRules.CanGive(world, other, judge, part, gets) ? Objection.None : Objection.YouCannot,
     };
 

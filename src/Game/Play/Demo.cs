@@ -9,6 +9,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -32,6 +33,8 @@ namespace Terra.Game.Play;
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
 /// `--coins=yes` gives the city its chest, so its first market begins the pay.
 /// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
+/// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
+/// rules open them, with the feast.
 /// `--bring=Quarry` puts three people there. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -54,6 +57,8 @@ internal static partial class Demo
     // The scenes show a village that worked for some time. With the goods of a new game, its sites would wait for stone.
     private static readonly Amounts Saved = Amounts.Of(
         (Good.Wood, 40), (Good.Straw, 30), (Good.Stone, 60), (Good.Grain, 24), (Good.Flour, 6), (Good.Bread, 30), (Good.StoneAxe, 5), (Good.StonePick, 3), (Good.WoodSpade, 2), (Good.WoodFieldTools, 2), (Good.StoneFieldTools, 6));
+
+    private const int TownStage = 1;
 
     // Time for the robot to click a person whom it brought.
     private const int SecondsToStay = 30;
@@ -83,6 +88,7 @@ internal static partial class Demo
         foreach (var city in people > 0 ? Ownership.Cities(world).Skip(1) : [])
         {
             AddPeople(world, people, city);
+            OpenStages(world, city, TownStage);
             AddTown(world, city);
         }
     }
@@ -95,6 +101,7 @@ internal static partial class Demo
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "village" or "hamlet" or "carts" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
         if (scene == "first")
         {
@@ -170,10 +177,18 @@ internal static partial class Demo
             // The tables of the scene are full, so the pay begins with the first seller.
             rules.Set(market, new Stock(Amounts.Of((Good.Bread, building.Kind.Counter))));
         }
+        if (Arguments.Value("neighbors-know") is { } theirs)
+        {
+            foreach (var city in Ownership.Cities(rules).Where(city => city != Ownership.FirstCity))
+            {
+                KnowledgeRules.Teach(rules, theirs.Split(',').Select(Enum.Parse<Piece>), city);
+            }
+        }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();
         }
+        Offer(rules);
         Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
@@ -268,6 +283,14 @@ internal static partial class Demo
         var start = Cell.Of(world.All<SimLand>()[0].Component.Start);
         OrderSystem.Give(world, Draft.Road(world, new(start.C - length, start.R + 3), new(start.C + (length / 2), start.R + 2)).Order);
         OrderSystem.Give(world, Draft.Road(world, new(start.C, start.R - 1), new(start.C, start.R + 12)).Order);
+    }
+
+    // A scene shows a city that worked for some time, so nobody celebrates its step now.
+    private static void OpenStages(SimWorld world, int city, int least)
+    {
+        var most = Arguments.Value("stage") is { } wanted ? int.Parse(wanted, CultureInfo.InvariantCulture) : int.MaxValue;
+        var earned = Culture.PeopleOf(world, city).Stages.Index().Last(stage => stage.Item.People <= StageRules.People(world, city)).Index;
+        StageRules.Open(world, Math.Min(most, Math.Max(least, earned)), city);
     }
 
     private static void AddPeople(SimWorld world, int count, int city)

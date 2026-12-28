@@ -77,6 +77,8 @@ internal static class GrownCity
 
     private static void Grow(World world, SimRandom random, int city, Cell middle, int people)
     {
+        // So many people opened each stage long ago.
+        StageRules.Open(world, Culture.PeopleOf(world, city).Stages.Count - 1, city);
         AddHomes(world, random, city, middle, people);
         foreach (var (type, share) in Shares)
         {

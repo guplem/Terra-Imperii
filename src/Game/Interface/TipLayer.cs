@@ -10,6 +10,11 @@ internal sealed partial class TipLayer : Control
     public const int Around = 14;
     private const float UsualWidth = 290;
 
+    // A stage has only a few words, so its card is small and stands right above its name, with a point to it.
+    private const float SmallWidth = 210;
+    private const float PointWide = 9;
+    private const float PointHigh = 8;
+
     /// <summary>The card of a building and its menu have this room, so that most rows stay on one line.</summary>
     public const float CardWidth = 410;
 
@@ -22,6 +27,7 @@ internal sealed partial class TipLayer : Control
     private static readonly List<TipLayer> Layers = [];
 
     private readonly MarblePlate _plate = Style.Quiet(new MarblePlate(Around) { Name = "Tip" });
+    private readonly Polygon2D _point = new() { Polygon = [new(-PointWide, -1), new(PointWide, -1), new(0, PointHigh)], Visible = false };
     private Func<Tip>? _tip;
     private Control? _over;
     private bool _isNear;
@@ -42,6 +48,7 @@ internal sealed partial class TipLayer : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_plate);
         _plate.Visible = false;
+        AddChild(_point);
     }
 
     public override void _ExitTree() => Layers.Remove(this);
@@ -71,6 +78,7 @@ internal sealed partial class TipLayer : Control
 
     public override void _Process(double delta)
     {
+        _point.Visible = false;
         if (_tip is null || _over is null || !IsInstanceValid(_over) || !_over.IsVisibleInTree())
         {
             (_tip, _plate.IsOpen) = (null, false);
@@ -90,7 +98,7 @@ internal sealed partial class TipLayer : Control
         }
         var menu = plate is MarblePlate { HasWideTips: true } wide ? wide.GetGlobalRect() : new Rect2();
         var now = _tip();
-        var width = now.Card is not null ? CardWidth : menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
+        var width = now.Card is not null ? CardWidth : now.Progress is not null ? SmallWidth : menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
         if (now != _shown || width != _width)
         {
             _width = width;
@@ -111,7 +119,14 @@ internal sealed partial class TipLayer : Control
 
         if (menu.HasArea())
         {
-            // The words stand right above the menu, with the same right edge.
+            // The words stand right above the menu, with the same right edge. A small one points to its own button.
+            if (now.Progress is not null)
+            {
+                _plate.Position = Style.Inside(new(over.GetCenter().X - (size.X / 2), over.Position.Y - PointHigh - size.Y), size, Size);
+                (_point.Position, _point.Color, _point.Visible) = (new(over.GetCenter().X, _plate.Position.Y + size.Y), Style.Marble.Lerp(Style.MarbleShade, 0.55f), true);
+                _plate.IsOpen = true;
+                return;
+            }
             _plate.Position = Style.Inside(new(menu.End.X - size.X, menu.Position.Y - size.Y - CardGap), size, Size);
             _plate.IsOpen = true;
             return;
@@ -148,6 +163,18 @@ internal sealed partial class TipLayer : Control
         _plate.IsOpen = true;
     }
 
+    // A small card is as wide as its words.
+    private Label Narrow(string text, Color color)
+    {
+        var line = Style.Text(text, Style.Body, color);
+        if (line.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, line.GetThemeFontSize("font_size")).X <= _width)
+        {
+            return line;
+        }
+        line.Free();
+        return Style.Sentence(text, _width, Style.Body, color);
+    }
+
     private void Fill(Tip tip, bool isTight = false)
     {
         Style.Clear(_plate);
@@ -165,7 +192,7 @@ internal sealed partial class TipLayer : Control
         {
             if (text.Length > 0)
             {
-                lines.AddChild(Style.Paragraph(text, _width, Style.Body, color));
+                lines.AddChild(tip.Progress is null ? Style.Paragraph(text, _width, Style.Body, color) : Narrow(text, color));
             }
         }
         if (tip.Card is { } card)
@@ -183,7 +210,18 @@ internal sealed partial class TipLayer : Control
             lines.AddChild(rows);
             Add(card.Note, Style.SoftInk);
         }
-        Add(tip.Body, Style.Ink);
+        if (tip.Progress is { } progress)
+        {
+            var number = Style.Text(progress.Number);
+            number.AddThemeFontOverride("font", Style.Strong);
+            var bar = new MeterBar();
+            bar.Set(progress.Bar);
+            lines.AddChild(Style.Row(5, new Glyph(Sign.Person, 18), number, Style.Text(progress.Unit)));
+            lines.AddChild(bar);
+        }
+
+        // What is missing comes first. What the stage will bring is the smaller news.
+        Add(tip.Body, tip.Progress is null ? Style.Ink : Style.SoftInk);
         foreach (var line in tip.Conditions.Lines)
         {
             lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, _width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)

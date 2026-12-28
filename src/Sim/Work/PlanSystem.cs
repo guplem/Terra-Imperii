@@ -62,9 +62,7 @@ public sealed class PlanSystem(Ways ways) : ISystem
 /// <summary>The plan of one tick.</summary>
 internal sealed class Planner
 {
-    private const int HelperAge = 8;
     private const int JourneyPause = 20;
-    private const int ChildRange = 80_000;
 
     private readonly World _world;
     private readonly Ways _ways;
@@ -187,11 +185,21 @@ internal sealed class Planner
                     ActionRules.Start(_world, person, duty);
                     return Turn.Busy;
                 }
-                if (!Helps(citizen) || Choose(person) is not { } chosen || !IsAllowed(person, citizen, chosen))
+                if (_pastimes.Feast(person, citizen))
+                {
+                    return Turn.Visits;
+                }
+                if (_pastimes.IsCalled(person, citizen) && FirstEmptyHands(person, new(ErrandKind.Sleep, 0)) is { Kind: not ErrandKind.Sleep } first)
+                {
+                    // Nobody cheers with an axe in the hand.
+                    _world.Set(person, first);
+                    continue;
+                }
+                if (!ChildWork.Helps(_world, citizen) || Choose(person) is not { } chosen || !ChildWork.IsAllowed(_world, person, citizen, chosen))
                 {
                     break;
                 }
-                _world.Set(person, errand = _walks.Before(person, chosen) is { } first ? FirstEmptyHands(person, first) : chosen);
+                _world.Set(person, errand = _walks.Before(person, chosen) is { } before ? FirstEmptyHands(person, before) : chosen);
             }
             if (ErrandSteps.IsPacked(_world, person, errand) && _homes.More(person, errand) is { } next)
             {
@@ -270,22 +278,6 @@ internal sealed class Planner
             : ErrandSteps.Next(_world, _ways, _pastures, person, errand);
     }
 
-    // A child of this age helps now and then. The others play.
-    private bool Helps(Citizen citizen) => Body.IsAdult(citizen, _world.Now)
-        || (Body.Age(citizen, _world.Now) >= HelperAge && _world.Random.Next(3) == 0);
-
-    // A child walks slowly, so it helps only near home.
-    private bool IsAllowed(Entity person, Citizen citizen, Errand errand)
-    {
-        if (Body.IsAdult(citizen, _world.Now) || errand.To == 0)
-        {
-            return true;
-        }
-        var at = _world.Get<Position>(_world.TryGet<Resident>(person, out var home) ? new(home.Home) : person);
-        return Reach.Near(at, _world.Get<Position>(new(errand.To)), ChildRange)
-            && (errand.From == 0 || Reach.Near(at, _world.Get<Position>(new(errand.From)), ChildRange));
-    }
-
     // Nobody goes to bed with an axe. A basket and a cup need a free hand too.
     private Errand FirstEmptyHands(Entity person, Errand need)
     {
@@ -313,16 +305,7 @@ internal sealed class Planner
         var isAtSite = Crews.SiteOf(_world, person) is not null;
         if (isAtSite && hands.Load == Goods.Good.None)
         {
-            if (ForSite(person, at, job!) is { } next)
-            {
-                _world.Remove<Waits>(person);
-                return _walks.IsForNothing(person, next) ? HomeWith(person, hands, here, job) : next;
-            }
-            if (!_world.TryGet<Waits>(person, out var waits) || waits.Site != job!.Workplace)
-            {
-                _world.Set(person, new Waits(job!.Workplace, _world.Now));
-            }
-            return HomeWith(person, hands, here, job);
+            return CrewPlan.Next(_world, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
         }
         var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)
@@ -343,25 +326,6 @@ internal sealed class Planner
     // The tool goes home, and then the own home gets what it lacks.
     private Errand? HomeWith(Entity person, Hands hands, Terrain.Cell here, Job? job) =>
         hands.Tool != Goods.Good.None ? Bring(person, hands.Tool, hands, here, job) : ForTheHome(person);
-
-    // The next step at the own site. In a road or a canal, somebody else can do this cell already: then the next one is free.
-    private Errand? ForSite(Entity person, Position at, Job job)
-    {
-        if (Board(person).Best(person, at, job) is { } step)
-        {
-            return step;
-        }
-        foreach (var cell in Crews.NextCells(_world, new(job.Workplace)))
-        {
-            var next = job with { Workplace = cell.Id };
-            if (Board(person).Best(person, at, next) is { } more)
-            {
-                _world.Set(person, next);
-                return more;
-            }
-        }
-        return null;
-    }
 
     // A drink can end the walk with the berries for the own table. The keeper of a hungry home still brings them there.
     private bool IsForTheTable(Entity person, Goods.Good load, Job? job) =>

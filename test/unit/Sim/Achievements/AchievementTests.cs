@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -11,6 +12,7 @@ using Terra.Sim.Moods;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -277,9 +279,9 @@ public sealed class AchievementTests
     {
         var world = NewGame.Create(GameChoices.Land(12), GameRules.Systems());
         var start = Cell.Of(world.All<Land>()[0].Component.Start);
-        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Mill, BuildingType.Bakery])
+        foreach (var type in (BuildingType[])[BuildingType.ChoppingPlace, BuildingType.DugWell, BuildingType.Hut, BuildingType.Mill, BuildingType.ClayPit, BuildingType.Oven])
         {
-            OrderSystem.Give(world, Near(world, start, type));
+            OrderSystem.Give(world, type == BuildingType.ClayPit ? OnClay(world) : Near(world, start, type));
             world.Tick();
         }
         Achievement[] first = [Achievement.FirstCamp, Achievement.FreshWater, Achievement.OwnBread];
@@ -296,6 +298,15 @@ public sealed class AchievementTests
                 .SelectMany(along => (Cell[])[new(start.C + along, start.R + ring), new(start.C + ring, start.R + along), new(start.C - ring, start.R + along)]))
             .Where(cell => Placement.Check(world, new(type, cell.C, cell.R, 0), Ownership.FirstCity) == Refusal.None)
             .Select(cell => new PlaceBuilding(type, cell.C, cell.R, 0)).First();
+
+    // The place on red ground with the shortest walk.
+    private static PlaceBuilding OnClay(World world)
+    {
+        var steps = Lands.Steps(world.All<Land>()[0].Component);
+        var pit = world.All<Deposit>().Where(zone => zone.Component.Good == Good.Clay)
+            .SelectMany(zone => Lands.Fits(world, BuildingType.ClayPit, zone.Component.Zone, steps)).MinBy(place => steps[place.Entrance.C, place.Entrance.R])!;
+        return new(BuildingType.ClayPit, pit.Column, pit.Row, pit.Turn);
+    }
 
     private static string Here([CallerFilePath] string here = "") => here;
 }

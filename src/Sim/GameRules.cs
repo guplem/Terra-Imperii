@@ -2,6 +2,7 @@ using Terra.Sim.Achievements;
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
@@ -38,7 +39,7 @@ public static class GameRules
         var ways = new Ways();
         return
         [
-            new MapSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
+            new MapSystem(ways), new StageSystem(ways), new KnowledgeSystem(), new HardTimesSystem(), new MayorSystem(ways, leaders), new DiplomacySystem(ways), new RaidSystem(), new DealSystem(), new RelationDiary(),
             new OrderSystem(ways), new SitePlanSystem(ways), new WaterSystem(), new AskSystem(), new HireSystem(ways),
             new NeedSystem(), new LifeSystem(), new MigrationSystem(ways), new TravellerSystem(ways), new HomeSystem(ways), new MoneySystem(ways), new MoodSystem(), new NoticeSystem(ways), new GraveSystem(ways),
             new FightSystem(ways), new PlanSystem(ways), new ActionSystem(ways), new CombatSystem(ways), new SiteWorkSystem(), new WageSystem(), new TransportSystem(ways), new WetSystem(ways), new FlockSystem(ways), new WildHerdSystem(), new ForestSystem(ways),

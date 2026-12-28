@@ -70,7 +70,10 @@ public static class DealRules
 
     private static bool IsGoods(DealPart part) => part.Kind is DealKind.Goods or DealKind.Tribute;
 
-    /// <summary>The pieces that one city can teach the other one today, and that nobody promised yet.</summary>
+    /// <summary>
+    /// The pieces that one city can teach the other one today, and that nobody promised yet. One of a closed stage of the pupil is here
+    /// too: it sleeps there until its stage opens. A piece that sleeps in the own city is no lesson for others.
+    /// </summary>
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
         : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
 
@@ -332,7 +335,7 @@ public static class DealRules
 
     private static bool CanTeach(World world, int giver, int taker, Piece piece)
     {
-        if (piece == Piece.None || !KnowledgeRules.Knows(world, piece, giver) || KnowledgeRules.Of(world, taker) is not { } known
+        if (piece == Piece.None || !KnowledgeRules.Knows(world, piece, giver) || Sleepers.IsHidden(world, giver, piece) || KnowledgeRules.Of(world, taker) is not { } known
             || world.All<Promise>().Any(item => item.Component.Taker == taker && item.Component.Part.Piece == piece))
         {
             return false;

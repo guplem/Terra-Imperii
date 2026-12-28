@@ -1,7 +1,9 @@
 using System.Numerics;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
+using Terra.Sim.Pastimes;
 using Terra.Sim.Terrain;
 
 namespace Terra.Play.Pets;
@@ -20,7 +22,7 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
     private readonly HashSet<Cell> _fields = [];
     private readonly HashSet<Cell> _decks = [];
     private readonly Dictionary<Cell, Vector2> _trees = [];
-    private (long, long, long) _seen = (-1, -1, -1);
+    private (long, long, long, long) _seen = (-1, -1, -1, -1);
     private Land? _land;
 
     /// <summary>It changes when something is new on the land.</summary>
@@ -28,7 +30,7 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
 
     public void Follow(World world)
     {
-        var now = (world.Revision<Building>(), world.Revision<Field>(), world.Revision<Tree>());
+        var now = (world.Revision<Building>(), world.Revision<Field>(), world.Revision<Tree>(), world.Revision<StageReached>());
         if (now == _seen)
         {
             return;
@@ -51,6 +53,9 @@ public sealed class PetGround(Func<int, Vector2, bool> isWall)
         {
             _fields.UnionWith(field.Cells);
         }
+
+        // An animal keeps away from the flames of a feast too.
+        _fields.UnionWith(StageFeast.Fires(world).Select(Cell.Of));
         _trees.Clear();
         foreach (var (tree, _) in world.All<Tree>())
         {

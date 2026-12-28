@@ -158,7 +158,7 @@ A job has a target. The target is a place or another entity. [P]
 - The goals do not stop at a site that only waits. The clay pit, the mill, the oven and the first bread come directly after the first small buildings, and then the quarry. A people or a land with no clay begins with the quarry, or on a land to explore with the bread. While people build the quarry, the goals go on. While a site waits for stone, the next goal comes. [A] (#305)
 - The tools of the start are minimal, and none is good. From the first moment, people can easily make simple tools of wood. All work is possible with them, and who wants more output makes better tools. [P] Bare hands always work too, only slowly. A city and its neighbors begin with one stone axe and two wooden field tools. [A] (#338)
 - The first buildings of almost all peoples are of mud, wood and straw. Then come brick and stone. [P] (#340)
-- The materials have more than two steps. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A step is a name and never a gate. [A] (#340, #346, #352, #356)
+- The materials have more than two steps. [P] Rome has five: straw and mud, timber and clay, brick, cut stone and iron, the rich city. A step of a material is a name and never a gate. [A] (#340, #346, #352, #356) The stages of the city are something else: the number of people opens them. [P] Inside an open stage, knowledge still opens single buildings. [A] (#505)
 - The way is slow: the first brick house comes after about two hours, and iron after about three to four. [A] (#352, #356)
 - The first farm is a ploughed field with a chest or a small roof. Later farms are larger and have more land. [P] (#340)
 - A first temple can be of wood. A temple of stone takes time to earn. [P] (#346)
@@ -169,10 +169,10 @@ A job has a target. The target is a place or another entity. [P]
 - The types are tabs with signs at the left side, like the paper tabs of a book. The stages of the city are at the top: village, town and city. Together they work like a table. [P] (#326)
 - Both are filters. The menu shows only the buildings of the open type and of the open stage. A building of another stage is not there, not even in gray. [P]
 - The types are essentials, food, materials, workshops, ways, community and military. [P]
-- The first type has what a city builds most. The menu opens there each time, and the stage stays as the player left it. Tab goes through the types and not through the stages. [P] A save keeps the stage. The key T changes it, and Shift with Tab or T goes back. [A]
+- The first type has what a city builds most. The menu opens there each time, and the stage stays as the player left it. Tab goes through the types and not through the stages. [P] A save keeps the stage. The key T changes it, and Shift with Tab or T goes back. [A] After a new stage opens, the menu stays at its page. [A] (#505)
 - Nearly each kind of building has something in each stage, but not always the same building. One simple building can become several special ones. [P] A building with no better version stays in the later stages. [A]
 - Each button has the sign of what the building gives in a corner. A building that is not possible yet looks locked, and the mouse over it says why. [P] The lock is only for this. A person who always works in one place has a pin. [P] (#523)
-- Only one thing is gray: a building of this type and this stage that the city cannot build yet. A closed stage does not open with a click, and the mouse over it says what is missing. [P] Today all stages are open, so no player sees this yet. [A] (#505) A missing material makes nothing gray, because the site waits for it. Only a material that a place must dig first, such as clay, has its picture with "!" on the button. The card says the other ones, such as the straw of the shrine. [A]
+- Only one thing is gray: a building of this type and this stage that the city cannot build yet. A closed stage does not open with a click, and the mouse over it says what is missing. [P] It says "14 of 18 people", with a bar. [A] (#505) A missing material makes nothing gray, because the site waits for it. Only a material that a place must dig first, such as clay, has its picture with "!" on the button. The card says the other ones, such as the straw of the shrine. [A]
 - The stages are for Rome. Other peoples can divide them in another way. [P] The village has what mud, straw and wood can make, and the simplest building of each work that the first year needs, such as the mill. In Egypt the village already has its store, well, farm and bakery. Its first temple is a large work of stone that people must learn, so it belongs to the city. [A]
 - One job has one key in each stage, so the brick house has the key of the hut. A key that a player changed moves with its building. When it cannot stay, the start menu says it one time. [A]
 - A type with nothing in the open stage keeps its tab, but pale. So no tab ever moves. [A]
@@ -275,13 +275,26 @@ A job has a target. The target is a place or another entity. [P]
 - Each kind of work has one simple choice: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with. [A]
 - The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
 
+## The stages of the city
+
+- A hamlet becomes a town and then a city, as the ages open in Age of Empires. The village has mud, wood and straw, the town has brick, and the city has good stone and large works. [P] (#505)
+- Only the number of the people opens a stage. Knowledge never does. [P] Inside an open stage, knowledge and materials open single buildings as before. [A] A home, food, wood and a good mood bring each person, so the number proves all of them. [A]
+- The town comes after about 40 minutes of play. It needs 18 people, and the city needs 50. [A] `bun run measure-rules --growing=60` measured it on 60 lands: 18 people come after 40 minutes in the mean, and 20 only after 52, because the first winter is between them. A good player has 50 people after about 135 minutes. No city with a player stayed closed. The numbers are in `CityStage`.
+- A stage never closes again, also when people die. [A]
+- Nobody meets a thing of a closed stage. A piece of knowledge that opens only such buildings is on no page, and no school, work or wish brings it. [P] It has no hidden progress. No goal, wish or notice asks for such a building. The help of an achievement can name one, because an achievement is for the whole game. [A]
+- An ally can teach such a piece before its time, and it has no effect until its stage opens. [P] The offer says from which stage it is useful, also when the neighbor begins the deal. The lesson sleeps and is never lost. On the day of its stage the city knows it. A city of the computer does not ask for a lesson that would only sleep, and nobody offers it one. [A]
+- A piece that only makes the work better belongs to no stage. [A]
+- In the hours before the feast, one person brings two logs to open ground near the middle of the city, where all can see them. They are free wood of the city: from a store, or from where the cutters pile it up. No home, workshop or site gives a log for it. With no free wood, there is a feast with no fire. In the evening, people put down their tools a little earlier, and the first guest lights the fire. The others stand around it and cheer, and the inner ring walks slowly around the fire. They stay until the first dark. The news of the step says when it is, and a click goes to the place, also when somebody builds there and the feast moves. Nobody can build on the feast before the fire is out. Who is ill, cold, tired or too far away goes on with the work. In winter they wait for the first evening of spring. The step enters the story of the city. The camera does not move. [A]
+- The cities of the computer have the same rule and the same numbers. [A]
+- A city from an old save has each stage that its people or its best building earned, with no feast. [A]
+
 ## Knowledge
 
-- There are no ages. Technology drives the progress. [P]
+- Knowledge has no ages of its own: the stages of the city are for the buildings (#505). Technology drives the progress. [P]
 - Knowledge comes from schools and research that use goods, from practice (sea work improves ships), from trade, and from captured libraries. [P]
 - A civilization can learn a building of another one. An Asian city can build a Roman domus after a trade. [P]
 - Each civilization has knowledge that others lack. [P]
-- The player can see the whole way of the knowledge. [P] (#327)
+- The player can see the whole way of the knowledge [P] (#327) of the open stages. What belongs to a later stage is not there yet. [P] (#505)
 - Each people has its own book: what it can find alone, and for which price. All else comes only from a trade with others. [A]
 - A learned building looks, costs and works as at home. It comes beside the own one and does not replace it. [A]
 - Egypt has the shaduf, the walled garden, great stone temples and papyrus sheets. It learns writing, herbs and stone cutting for less than Rome. It has no iron plough, fired bricks, arch, crane, turning millstones or water wheel. [A]
@@ -292,7 +305,7 @@ A job has a target. The target is a place or another entity. [P]
 - **Replace tool:** select one or many buildings, then choose the new type. Workers demolish and build again on the same site. A building that does not fit is skipped, and the game says why. [P]
 - The key K opens the page of the knowledge. It shows the four families, and for one piece what it gives, how to learn it and who knows it. The city knows from the first minute what it can learn. [A]
 - A click on a building that waits for knowledge opens this page at its piece. A click on a message about knowledge does the same. [A]
-- The first steps ask for a school when the city has five homes, two stores and enough wood for the first winter. They do not ask for it in the first spring. A step that only waits for stone does not hold the school back, and after the first winter the wood does not either. The school is a help and never a duty. [A]
+- The first steps ask for a school when the city is a town and has five homes, two stores and enough wood for the first winter. They do not ask for it in the first spring. A step that only waits for stone does not hold the school back, and after the first winter the wood does not either. The school is a help and never a duty. [A]
 - The first houses, the farm, the well, the mill, the oven, the bakery, the clay pit, the potter, the store and the school need no knowledge. The brick house, the temple of stone and the market need it. [A] From the timber house on, knowledge opens each better building. People learn the first pieces from their work, with no school. [A] (#346)
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]

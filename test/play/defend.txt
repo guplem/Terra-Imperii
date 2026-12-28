@@ -4,7 +4,8 @@ wait 1.5
 speed 20
 until raid:Gather 60
 speed 1
-expect notice:SoldiersGather
+# The city looks at its notices from time to time, so the warning needs a moment.
+until notice:SoldiersGather 10
 recruit 5
 expect selected:5
 key Z

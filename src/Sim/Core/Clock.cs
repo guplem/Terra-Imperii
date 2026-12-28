@@ -25,6 +25,17 @@ public static class Clock
 
     public static bool IsNight(long now) => TimeOfDay(now) >= NightStart;
 
+    /// <summary>The sunset of the first evening that is not before this tick and not in winter, because then nobody goes out.</summary>
+    public static long NextEvening(long from)
+    {
+        var at = (from / Calendar.TicksPerDay * Calendar.TicksPerDay) + NightStart;
+        while (at < from || IsWinter(at))
+        {
+            at += Calendar.TicksPerDay;
+        }
+        return at;
+    }
+
     /// <summary>The ticks from the start of the game with no winter in them. Plants grow only in these.</summary>
     public static long WarmTicks(long now) =>
         (now / Calendar.TicksPerYear * WarmPart) + Math.Min(now % Calendar.TicksPerYear, WarmPart);

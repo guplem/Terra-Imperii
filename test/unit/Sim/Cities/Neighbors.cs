@@ -19,6 +19,7 @@ internal static class Neighbors
     {
         var city = town.World.Create();
         town.World.Set(city, new City(name, SmallTown.At(c, r)));
+        StageRules.Open(town.World, SmallTown.LastStage, city.Id);
         return city.Id;
     }
 

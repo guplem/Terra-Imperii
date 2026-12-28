@@ -28,7 +28,7 @@ internal sealed partial class CityPlanner
     private Amounts? _later;
 
     // One road at a time, and only of stones that no house needs.
-    private PlaceRoad? Road() => _plans.RoadFrom == 0 || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
+    private PlaceRoad? Road() => _plans.RoadFrom == 0 || !Knows(_people.First(Role.Road)) || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
         || _prospect.Buildings.Any(item => item.Building.Role == Role.Road && !Storage.IsReady(_world, item.Entity))
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);

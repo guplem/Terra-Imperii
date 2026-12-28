@@ -359,7 +359,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 // `bridge:-4,2` is a place beside its middle.
                 var bridge = world.Ours<Building>().First(item => item.Component.Kind.Deck != null).Component.Middle;
                 return new Vector2(bridge.X / 1000f, bridge.Z / 1000f) + (parts.Length > 1 ? Pair(parts[1]) : Vector2.Zero);
-            case "quarry" or "bank":
+            case "quarry" or "bank" or "feast":
                 return Nature(parts, middle);
             case "swim":
                 return Swim(world, number);

@@ -48,6 +48,7 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     private const int SitTicks = 80;
 
     private readonly Meetings _meetings = new(world, ways, trees);
+    private readonly StageFeast _feast = new(world, ways);
     private readonly Dictionary<(int City, Role Role), List<(Entity Entity, Building Building)>> _places = [];
 
     /// <summary>Goes on with the visit of this person. It is false when there is none, or when it is over.</summary>
@@ -78,11 +79,20 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     /// <summary>The same between the work and the bed. It is false when it is time for bed.</summary>
     public bool Evening(Entity person, Citizen citizen) => GoOn(person) || Begin(person, () => AfterWork(person, citizen));
 
+    /// <summary>Goes to the feast of the new stage, also in the time of work. It is false when there is none for this person.</summary>
+    public bool Feast(Entity person, Citizen citizen) =>
+        _feast.Calls(person) && ((world.TryGet<Visit>(person, out var visit) && visit.Deed == Deed.Celebrate && GoOn(person)) || Begin(person, () => _feast.Join(person, citizen)));
+
+    /// <summary>This person puts down the tool and the load, because there is a place at the feast. Who cannot come goes on with the work.</summary>
+    public bool IsCalled(Entity person, Citizen citizen) => _feast.Calls(person) && IsWell(person) && _feast.Join(person, citizen, StageFeast.EmptyingHands) is not null;
+
+    private bool IsWell(Entity person) =>
+        world.TryGet<Needs>(person, out var needs) && needs is { Health: >= Healthy, Sleep: >= Awake, Warmth: >= Warm };
+
     private bool Begin(Entity person, Func<Visit?> choose)
     {
         // A person with something in the hands has no hand free for a friend.
-        if (!world.TryGet<Needs>(person, out var needs) || needs.Health < Healthy || needs.Sleep < Awake || needs.Warmth < Warm
-            || world.Get<Hands>(person) is not { Load: Good.None, Tool: Good.None } || choose() is not { } visit)
+        if (!IsWell(person) || world.Get<Hands>(person) is not { Load: Good.None, Tool: Good.None } || choose() is not { } visit)
         {
             return false;
         }
@@ -120,6 +130,11 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     private Visit? AfterWork(Entity person, Citizen citizen)
     {
+        // The whole city comes, also the children. It happens once in a game or twice, so the market can wait.
+        if (_feast.Join(person, citizen) is { } joined)
+        {
+            return joined;
+        }
         var (hour, isWinter) = (Clock.TimeOfDay(world.Now), Clock.IsWinter(world.Now));
         var home = HomeOf(person);
         if (hour < LastOuting && !isWinter && Body.IsAdult(citizen, world.Now))
@@ -149,6 +164,10 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
 
     private Act? Step(Entity person, Visit visit)
     {
+        if (visit.Deed == Deed.Celebrate)
+        {
+            return _feast.Step(person, visit);
+        }
         var at = world.Get<Position>(person);
         if (visit.Spot is { } middle)
         {

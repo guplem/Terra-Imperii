@@ -232,6 +232,10 @@ public static class PersonWords
         {
             return act.Deed >= Deed.Browse ? $"does.{act.Deed}" : null;
         }
+        if (act.Deed != Deed.Celebrate && StageFeast.BringsWood(world, person))
+        {
+            return "goes.Celebrate.wood";
+        }
         var isHost = visit.At != 0 && Visits.Open(world, person, new(visit.At)) is { } pastime && visit.Number < pastime.Hosts;
         return isOnTheWay ? $"goes.{visit.Deed}" : isHost ? $"does.{visit.Deed}.host" : $"does.{visit.Deed}";
     }

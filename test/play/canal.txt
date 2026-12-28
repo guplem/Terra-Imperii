@@ -1,5 +1,5 @@
 # The player draws a canal from the river to dry ground, and then a road over a canal. People dig it, and it gets water.
-# options: --map=alexandria
+# options: --map=alexandria --citizens=18
 view ground:95,15 120 0 60
 wait 1
 key B

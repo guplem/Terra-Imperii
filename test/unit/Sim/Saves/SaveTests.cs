@@ -23,7 +23,7 @@ public sealed partial class SaveTests
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways", "ForestSystem.ways",
         "GraveSystem._territory", "GraveSystem.ways", "HireSystem._foraging", "HireSystem._hunting", "HireSystem._woods", "HireSystem.ways", "HomeSystem._springs", "HuntPlan._borders", "HuntPlan.ways", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._woods", "MayorSystem.leaders", "MayorSystem.ways", "MigrationSystem.ways",
         "MoneySystem.ways", "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OpenLand.*", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._hunting", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
-        "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways",
+        "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways", "StageSystem.ways",
         "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
         "TrailSystem.ways", "TransportSystem.ways", "TravellerSystem.ways", "TreeMap._seen", "TreeMap._trees", "TreeMap._world", "WaterSystem._canals", "WaterSystem._seen", "WaterSystem._world", "WaySystem.ways", "WetSystem.ways",
