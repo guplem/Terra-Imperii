@@ -196,7 +196,7 @@ public static class BuildingWords
         var missing = GoodKinds.All.Where(good => calls[good] > 0 && Storage.Held(world, bench, good) == 0).Select(good => texts[$"good.{good}"]).ToArray();
         var lines = AskRules.Of(world, bench).Where(line => !line.IsBring).ToArray();
         return missing.Length > 0 ? new("state.waits-for", string.Join(texts["and"], missing))
-            : lines.FirstOrDefault(line => AskRules.WaitOf(world, bench, line) == AskWait.Full) is { } full ? new("state.output-full", texts[$"good.{full.Good}"])
+            : lines.FirstOrDefault(line => line.Form != AskForm.Keep && AskRules.WaitOf(world, bench, line) == AskWait.Full) is { } full ? new("state.output-full", texts[$"good.{full.Good}"])
             : new(lines.Length > 0 ? "state.no-ask-left" : "state.no-tool-missing");
     }
 

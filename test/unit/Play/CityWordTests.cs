@@ -88,6 +88,7 @@ public sealed class CityWordTests
         // The bench looks only at the list, so it knows nothing of the other tools.
         town.World.Set(bench, new Stock(Amounts.Of((Good.StonePick, 1))));
         town.Order(new AskFor(bench.Id, Good.StonePick, AskForm.Keep, 1));
+        town.Run(2);
         Assert.Equal("Nothing of your list is missing", BuildingWords.State(town.World, English, bench.Id));
         town.Order(new StopAsking(bench.Id, Good.StonePick, false));
 
