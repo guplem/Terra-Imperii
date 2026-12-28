@@ -1,3 +1,4 @@
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Lives;
 using Terra.Sim.Terrain;
@@ -20,6 +21,7 @@ public sealed class LandTests
     {
         var world = Lands.World(1).Copy([]);
         world.Remove<GameChoices>(world.All<Land>()[0].Entity);
+        world.Remove<StageReached>(world.All<Land>()[0].Entity);
         foreach (var (person, _) in world.All<Life>())
         {
             world.Remove<Life>(person);

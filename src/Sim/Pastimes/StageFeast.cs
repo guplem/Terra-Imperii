@@ -122,8 +122,15 @@ internal sealed class StageFeast(World world, Ways ways)
     }
 
     // Goods on the ground and trees are no wall, but nobody stands in them.
-    private HashSet<Cell> Things() =>
-        [.. world.All<Pile>().Select(item => item.Entity).Concat(world.All<Tree>().Select(item => item.Entity)).Select(thing => Cell.Of(world.Get<Position>(thing)))];
+    private Dictionary<Cell, bool> Things()
+    {
+        Dictionary<Cell, bool> things = [];
+        foreach (var thing in world.All<Pile>().Select(item => item.Entity).Concat(world.All<Tree>().Select(item => item.Entity)))
+        {
+            things[Cell.Of(world.Get<Position>(thing))] = true;
+        }
+        return things;
+    }
 
-    private bool IsOpen(HashSet<Cell> closed, Position at) => Cell.Of(at) is var cell && !closed.Contains(cell) && ways.Cost(world, cell) is CostMap.Flat or CostMap.Road;
+    private bool IsOpen(Dictionary<Cell, bool> closed, Position at) => Cell.Of(at) is var cell && !closed.ContainsKey(cell) && ways.Cost(world, cell) is CostMap.Flat or CostMap.Road;
 }

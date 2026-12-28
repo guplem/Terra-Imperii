@@ -44,6 +44,7 @@ enum Terra.Sim.Actions.Deed
   Browse
   Build
   Carve
+  Celebrate
   Chop
   Demolish
   Dig
@@ -257,6 +258,11 @@ enum Terra.Sim.Civilizations.Civilization
   Rome
 record Terra.Sim.Civilizations.Culture
   Civilization Name Terra.Sim.Civilizations.Civilization
+record Terra.Sim.Civilizations.StageReached
+  At Number
+  Feast Thing Terra.Sim.Core.Position
+  FeastAt Number
+  Stage Number
 record Terra.Sim.Combat.Aggressor
   Last Number
   Victim Number
@@ -317,6 +323,7 @@ enum Terra.Sim.Core.Refusal
   HandsEmpty
   HandsFull
   InDeepWater
+  LaterStage
   LeavesTheCity
   ListFull
   Malformed
@@ -831,6 +838,7 @@ enum Terra.Sim.History.MarkKind
   Built
   HardWinter
   Hunger
+  Stage
 record Terra.Sim.History.Marks
   _items List Thing Terra.Sim.History.Mark
 record Terra.Sim.History.Sample
@@ -1191,6 +1199,7 @@ enum Terra.Sim.Notices.NoticeKind
   MatterSolved
   MessengerWaits
   NewIdea
+  NewStage
   NoFamilies
   NoHome
   NoTrees

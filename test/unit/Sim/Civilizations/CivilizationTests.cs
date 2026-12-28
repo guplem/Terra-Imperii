@@ -47,6 +47,7 @@ public sealed class CivilizationTests
             }
             foreach (var (land, _) in copy.All<Land>())
             {
+                copy.Remove<StageReached>(land);
                 copy.Remove<CityHistory>(land);
                 copy.Remove<GameChoices>(land);
                 copy.Remove<GoodsLog>(land);

@@ -10,7 +10,7 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
 {
     // They come from `bun run measure-rules --growing=60`, so look at it again after a change of the growth. A home, food, wood and a
     // good mood bring each person, so the number of the people proves all of them.
-    internal const int TownPeople = 20;
+    internal const int TownPeople = 18;
     internal const int CityPeople = 50;
 
     public string Name => name;
