@@ -22,7 +22,7 @@ look Temple
 click Temple
 expect part:PeopleUse
 expect part:PeopleWork:0
-expect part:FreeUse8
+expect part:FreeUse15
 speed 12
 until part:User1 300
 speed 1
