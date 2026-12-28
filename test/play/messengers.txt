@@ -11,3 +11,7 @@ wait 1
 click notice:MessengerWaits:1
 expect row:MessengerWaits:1
 expect foreign:1
+# After the answer the messenger goes home, and the camera stays in the city.
+expect followed
+click part:AnswerWelcome
+expect followed:0

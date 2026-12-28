@@ -196,5 +196,16 @@ public sealed class NoticeListTests
         Notice[] rows = [Row("a") with { Build = BuildingType.Hut }, Row("b") with { Build = BuildingType.Well }];
         Assert.Equal(BuildingType.Hut, NextSteps.Of(World, English, rows, 1)!.Build);
         Assert.Equal(BuildingType.Well, NextSteps.Of(World, English, rows, 1, "b")!.Build);
+
+        // The way out of another problem would be a false answer.
+        Assert.Null(NextSteps.Of(World, English, [.. rows, Row("little food")], 1, "little food"));
+    }
+
+    [Fact]
+    public void Soldiers_who_begin_to_march_are_a_new_danger_for_the_ear()
+    {
+        var gather = Row("danger:7", Severity.Danger, key: "notice.SoldiersGather");
+        Assert.Equal(NoticeList.Dangers([gather]), NoticeList.Dangers([gather with { Text = "3 soldiers", Target = 5 }, Row("no home", Severity.Warning)]));
+        Assert.NotEqual(NoticeList.Dangers([gather]), NoticeList.Dangers([gather with { Key = "notice.SoldiersCome" }]));
     }
 }
