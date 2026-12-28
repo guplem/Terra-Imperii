@@ -25,7 +25,7 @@ internal sealed partial class TaskBoard
     /// </summary>
     /// <param name="person">Somebody who works there, with no load in the hands.</param>
     /// <param name="own">The workplace.</param>
-    /// <param name="isEarly">The work can still go on, so the walk is only worth it for full hands.</param>
+    /// <param name="isEarly">The work can still go on. So a good that is still there is only worth a walk for full hands.</param>
     /// <param name="withTools">Only the tools of the place. Without it, only the other goods.</param>
     /// <param name="isForNothing">The person would turn back from this walk.</param>
     public Errand? ForOwn(Entity person, Entity own, bool isEarly, bool withTools, Func<Errand, bool> isForNothing)
@@ -45,7 +45,7 @@ internal sealed partial class TaskBoard
             foreach (var source in _sources[(int)good])
             {
                 var units = Math.Min(full, Math.Min(room, Left(source, own, good)));
-                if (units <= 0 || source == own || (isEarly && units < full))
+                if (units <= 0 || source == own || (isEarly && batches > 0 && units < full))
                 {
                     continue;
                 }

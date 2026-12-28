@@ -3,6 +3,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
@@ -149,5 +150,26 @@ public sealed class OwnGoodsTests
         var home = town.World.Get<Resident>(baker).Home;
         town.Until(() => town.World.TryGet<Errand>(baker, out var errand) && errand is { Kind: ErrandKind.Fetch, Good: Good.Berries } && errand.To == home, 600);
         town.Until(() => town.World.TryGet<Errand>(baker, out var errand) && errand.To == oven.Id, 2_000);
+    }
+
+    [Fact]
+    public void A_teacher_brings_the_wood_for_the_next_lessons_and_never_leaves_a_class()
+    {
+        var town = new SmallTown();
+        var school = town.Building(BuildingType.School, 20, 20, 0, (Good.Bread, 12), (Good.Wood, 1));
+        town.Building(BuildingType.Store, 44, 20, 0, (Good.Wood, 80), (Good.Bread, 80), (Good.Berries, 80));
+        town.Run(1);
+        var teacher = Worker(town, school, 22, 26);
+        for (var i = 0; i < 3; i++)
+        {
+            town.Order(new Send(town.Person(24 + i, 26).Id, new(ErrandKind.Learn, school.Id)));
+        }
+        town.Until(() => town.World.TryGet<Errand>(teacher, out var errand) && errand.Kind == ErrandKind.Craft, 2_000);
+        town.Until(() =>
+        {
+            Assert.False(town.World.Get<Errand>(teacher).Kind == ErrandKind.Haul && Schools.Pupils(town.World, school).Count > 0 && town.Stored(school, Good.Wood) > 0);
+            return town.Stored(school, Good.Bread) <= 9 && !town.World.Has<WorkDone>(school);
+        }, 6_000);
+        town.Until(() => town.Stored(school, Good.Wood) >= 2, 6_000);
     }
 }

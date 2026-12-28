@@ -11,8 +11,8 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
 using Terra.Sim.Homes;
-using Terra.Sim.Hunting;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Hunting;
 using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
@@ -96,6 +96,11 @@ internal sealed partial class Planner
             return null;
         }
         var goesOn = building.Kind.Recipes.Count == 0 || (AskRules.Now(_world, place) is { } recipe && Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
+        if (goesOn && building.Role == Role.School && Schools.Pupils(_world, place).Count > 0)
+        {
+            // Nobody leaves a class that waits for the next lesson.
+            return null;
+        }
         var board = Board(person);
 
         // Whoever holds a tool has one. Else this person would fetch one for a colleague who goes too.
