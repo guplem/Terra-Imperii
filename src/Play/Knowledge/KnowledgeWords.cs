@@ -57,12 +57,23 @@ public static class KnowledgeWords
     /// <summary>More names say nothing more.</summary>
     private const int MostNames = 3;
 
-    /// <summary>All pieces that the city can find or already has, or nothing before the first tick of a city.</summary>
+    /// <summary>
+    /// All pieces that the city can find or already has, or nothing before the first tick of a city. What belongs to a closed stage
+    /// is not there: nobody can do anything about it.
+    /// </summary>
     public static IReadOnlyList<PieceCard> Page(World world, Texts texts) => KnowledgeRules.Of(world) is not { } known ? [] :
     [
-        .. PieceKinds.All.Where(kind => known.Find(kind.Piece) != null || Culture.PeopleOf(world).Row(kind.Piece) is not null)
+        .. PieceKinds.All.Where(kind => IsShown(world, known, kind.Piece))
             .Select(kind => Card(world, texts, known, kind)),
     ];
+
+    /// <summary>The page has a tile for it.</summary>
+    internal static bool IsShown(World world, CityKnowledge known, Piece piece) =>
+        (known.Find(piece) != null || Culture.PeopleOf(world).Row(piece) is not null) && !Sleepers.IsHidden(world, Ownership.FirstCity, piece);
+
+    /// <summary>The piece that the city learned last, or null. One that still sleeps is no news.</summary>
+    internal static Learning? Newest(World world) => KnowledgeRules.Of(world)?.Pieces.Items
+        .Where(item => item.IsKnown && !Sleepers.IsHidden(world, Ownership.FirstCity, item.Piece)).MaxBy(item => item.At);
 
     public static string Name(Texts texts, Piece piece) => texts[$"piece.{piece}"];
 
@@ -83,7 +94,7 @@ public static class KnowledgeWords
     /// <summary>What the piece gives. A gain counts from what the city has now.</summary>
     public static string Gives(World world, Texts texts, PieceKind kind)
     {
-        if (Books.Opens(Culture.Of(world), kind) is { Count: > 0 } designs)
+        if (Opens(world, kind) is { Count: > 0 } designs)
         {
             return texts["knowledge.opens", Names(texts, designs)];
         }
@@ -91,6 +102,10 @@ public static class KnowledgeWords
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
         return texts[$"gain.{kind.Gain}", Gains.Shown(kind.Gain, before, Culture.Of(world)), Gains.Shown(kind.Gain, before + kind.Percent, Culture.Of(world))];
     }
+
+    // What the city could build with it. The buildings of a closed stage come only after those of an open one, so they are not named.
+    private static IReadOnlyList<Design> Opens(World world, PieceKind kind) =>
+        Books.Opens(Culture.Of(world), kind) is var all && all.Where(design => StageRules.IsOpen(world, design)).ToArray() is { Length: > 0 } open ? open : all;
 
     private static string Names(Texts texts, IReadOnlyList<Design> designs) => string.Join(texts["and"], designs.Select(design => BuildingWords.Name(texts, design)));
 
@@ -106,12 +121,11 @@ public static class KnowledgeWords
     /// <summary>The words of the news and of the warning.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
-        var known = KnowledgeRules.Of(world)?.Pieces.Items ?? [];
         switch (notice.Kind)
         {
-            case NoticeKind.Learned when known.Where(item => item.IsKnown).MaxBy(item => item.At) is { } last:
+            case NoticeKind.Learned when Newest(world) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
-                var gives = Books.Opens(Culture.Of(world), kind) is { Count: > 0 } designs ? texts["knowledge.now", Names(texts, designs)] : Gives(world, texts, kind);
+                var gives = Opens(world, kind) is { Count: > 0 } designs ? texts["knowledge.now", Names(texts, designs)] : Gives(world, texts, kind);
                 return notice.Count == 1
                     ? texts["notice.Learned.story", Name(texts, last.Piece), Story(world, texts, last), gives]
                     : texts[notice.Key, notice.Count, Name(texts, last.Piece)];

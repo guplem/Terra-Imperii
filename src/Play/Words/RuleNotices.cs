@@ -123,6 +123,7 @@ internal static class RuleNotices
             NoticeKind.SoldiersLeft or NoticeKind.MatterSolved => texts[notice.Key, name],
             >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
             NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
+            NoticeKind.NewStage => StageWords.Say(world, texts, notice),
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => KnowledgeWords.Say(world, texts, notice),
             NoticeKind.ChestFalls => $"{texts[notice.Key]}. {texts["budget.help"]} {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
             _ => texts[notice.Key, notice.Count],
@@ -194,7 +195,7 @@ internal static class RuleNotices
 
         // The finder can be gone, and a forgotten piece is no thing on the map.
         NoticeKind.Learned => world.Has<Citizen>(new(notice.Place)) ? null : 0,
-        NoticeKind.Forgotten or NoticeKind.NewIdea or NoticeKind.SoldiersGather => 0,
+        NoticeKind.Forgotten or NoticeKind.NewIdea or NoticeKind.NewStage or NoticeKind.SoldiersGather => 0,
         _ => null,
     };
 
@@ -222,7 +223,7 @@ internal static class RuleNotices
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,
         };
-        return help is { } type && people.Builds(type) ? help : null;
+        return help is { } type && people.Builds(type) && StageRules.IsOpen(world, type) ? help : null;
 
         bool IsPlanned(Role role) =>
             world.Ours<Building>().Any(item => world.Has<Site>(item.Entity) && item.Component.Role == role);

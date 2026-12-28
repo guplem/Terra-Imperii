@@ -192,6 +192,11 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         {
             return;
         }
+        // Before the stage of the wool, nobody can do anything about it.
+        if (makers.Length == 0 && !StageRules.IsOpen(world, Culture.PeopleOf(world).First(Role.Herd)))
+        {
+            return;
+        }
         // Wool with nobody to weave it keeps nobody warm.
         var hasWeaver = makers.Any(item => item.Component.Role == Role.Weaver && Storage.IsReady(world, item.Entity));
         var ready = GoodKinds.Worn.Sum(good => Pantry.Count(world, Ownership.FirstCity, good)) + (hasWeaver ? Pantry.Count(world, Ownership.FirstCity, Good.Wool) : 0);

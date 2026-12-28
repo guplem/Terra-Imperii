@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Knowledge;
 using Terra.Play.Money;
 using Terra.Play.Orders;
@@ -55,7 +56,7 @@ public static class BuildingCards
             [.. rows.OfType<CardRow>()],
             note)
         {
-            IsLocked = KnowledgeRules.Check(world, design, Ownership.FirstCity) == Refusal.NotKnown,
+            IsLocked = KnowledgeRules.Check(world, design, Ownership.FirstCity) is Refusal.NotKnown or Refusal.LaterStage,
         };
     }
 
@@ -79,6 +80,10 @@ public static class BuildingCards
 
     private static (string Block, string Note) Reasons(World world, Texts texts, Design design, Replacing? change, Amounts missing, CostEstimate cost)
     {
+        if (StageWords.Missing(world, texts, design) is { } later)
+        {
+            return (later, "");
+        }
         if (KnowledgeWords.Missing(world, texts, design) is { } unknown)
         {
             return (unknown, texts["knowledge.open"]);

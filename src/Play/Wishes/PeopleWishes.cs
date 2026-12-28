@@ -128,7 +128,7 @@ public static class PeopleWishes
         public PeopleWish? Find(BuildingType build, MoodCause gives, int least)
         {
             // Every place would be refused, and that takes the longest search of all.
-            if ((IsHome(build) && Culture.PeopleOf(world).Of(build).Home is not { Comfort: > 0 }) || KnowledgeRules.Check(world, build, Ownership.FirstCity) == Refusal.NotKnown)
+            if ((IsHome(build) && Culture.PeopleOf(world).Of(build).Home is not { Comfort: > 0 }) || KnowledgeRules.Check(world, build, Ownership.FirstCity) is Refusal.NotKnown or Refusal.LaterStage)
             {
                 return null;
             }

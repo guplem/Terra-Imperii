@@ -95,6 +95,7 @@ internal sealed partial class NewsPlate : PanelContainer
         NewsGroup.Wedding or NewsGroup.Favorite => Sign.Remember,
         NewsGroup.Knowledge => Sign.Knowledge,
         NewsGroup.Neighbor => Sign.Trade,
+        NewsGroup.City => Sign.Build,
         _ => Sign.Person,
     };
 

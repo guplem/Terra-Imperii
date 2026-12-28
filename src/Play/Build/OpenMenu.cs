@@ -92,7 +92,12 @@ public sealed class OpenMenu(World world)
             return;
         }
         Type = BuildMenu.CellOf(type)?.Type ?? default;
-        Stage = BuildMenu.IsEmpty(world, Type, Stage) ? BuildMenu.FirstStage(world, Type) ?? Stage : Stage;
+        if (BuildMenu.IsEmpty(world, Type, Stage))
+        {
+            // An old building can stand in a city whose menu does not have its type yet.
+            var first = BuildMenu.FirstStage(world, Type) is { } stage && StageRules.IsOpen(world, stage) ? stage : (int?)null;
+            (Type, Stage) = first is { } open ? (Type, open) : (default, Stage);
+        }
     }
 
     private void Show(Design design)
@@ -101,7 +106,7 @@ public sealed class OpenMenu(World world)
 
         // A goal can have opened another stage. The page must not turn below the mouse.
         bool IsOn(int stage) => BuildMenu.Shown(world, Type, stage).Any(entry => entry.Design == design);
-        Stage = IsOn(Stage) ? Stage : IsOn(_own) ? _own : StageRules.Of(world, design);
+        Stage = IsOn(Stage) ? Stage : IsOn(_own) ? _own : Math.Min(StageRules.Of(world, design), StageRules.Last(world));
     }
 
     private static int Around(int number, int count) => ((number % count) + count) % count;
