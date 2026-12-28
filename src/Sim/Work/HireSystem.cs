@@ -55,6 +55,18 @@ public sealed class HireSystem(Ways ways) : ISystem
             {
                 world.Remove<Waits>(person);
                 world.Remove<Job>(person);
+                if (!Crews.IsSite(world, new(waits.Site)))
+                {
+                    // Else the same person takes the same place at once, and waits there for ever.
+                    world.Set(new Entity(waits.Site), new Idled(world.Now + LongPatience));
+                }
+            }
+        }
+        foreach (var (place, idled) in world.All<Idled>())
+        {
+            if (world.Now >= idled.Until)
+            {
+                world.Remove<Idled>(place);
             }
         }
         foreach (var (person, _) in world.All<Diplomacy.Journey>())
@@ -130,7 +142,7 @@ public sealed class HireSystem(Ways ways) : ISystem
             place.Workers.Remove(person);
         }
         var hasHired = false;
-        while (free.Count > 0 && openings.Best(false, true, CanLose(), true) is { } best)
+        while (free.Count > 0 && openings.Best(false, CanLose(), true) is { } best)
         {
             if (Nearest(world, free, best) is not { } person)
             {
@@ -145,8 +157,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         if (!hasHired)
         {
             var hasMany = CanLose();
-            _ = Move(world, openings, openings.Best(true, true, true, false, true), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
-                || Move(world, openings, openings.Best(true, false, false, true), hasMany);
+            _ = Move(world, openings, openings.Best(true, true, false, true), hasMany) || Move(world, openings, openings.Best(true, true, false), hasMany)
+                || Move(world, openings, openings.Best(true, false, true), hasMany);
         }
 
         // The sites need some people who have no other job.
@@ -203,9 +215,16 @@ public sealed class HireSystem(Ways ways) : ISystem
     private Entity? Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
-        Entity[] able = place.IsSite ? [.. people.Where(person => ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Actions.Reach.Goal(world, place.Entity)))] : [.. people];
-        return able.Length == 0 ? null : able.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
-            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0));
+        var goal = Actions.Reach.Goal(world, place.Entity);
+        foreach (var person in people.OrderBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0)))
+        {
+            if (ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))
+            {
+                return person;
+            }
+        }
+        return null;
     }
 
     private static int Apart(Position a, Position b) =>

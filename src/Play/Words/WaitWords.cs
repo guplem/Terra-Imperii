@@ -76,7 +76,7 @@ internal static class WaitWords
         }
         if (building.Kind.Recipe is not { } recipe)
         {
-            return null;
+            return building.Kind.Gathers != Good.None && Storage.Room(world, workplace, building.Kind.Gathers) <= 0 ? Full(world, texts, workplace, building.Kind.Gathers) : null;
         }
         if (recipe.Out != Good.None && Storage.Room(world, workplace, recipe.Out) < Gains.Batch(world, city, recipe))
         {
@@ -110,13 +110,13 @@ internal static class WaitWords
         ShelfRules.Of(world, place, good) is { IsOwn: true } shelf && shelf.Most < shelf.Room ? texts["why.wait.full.own", texts[$"good.{good}"]]
         : texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
 
-    // The oldest site that nobody can build, because the city has not enough goods for it.
+    // The oldest site that calls nobody, because the city has not enough goods for it.
     private static string? Waiting(World world, Texts texts)
     {
         var there = SiteWords.There(world);
         foreach (var (site, _) in world.Ours<Site>())
         {
-            var lacks = Construction.CanBuild(world, site) ? Amounts.Empty : SiteWords.Lacks(world, site, there);
+            var lacks = Construction.CanBuild(world, site) || HireSystem.Workers(world, site).Count > 0 ? Amounts.Empty : SiteWords.Lacks(world, site, there);
             if (lacks.Total > 0)
             {
                 return texts["why.wait.site", BuildingWords.Price(texts, lacks)];

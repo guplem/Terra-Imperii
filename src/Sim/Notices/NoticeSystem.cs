@@ -244,10 +244,12 @@ public sealed class NoticeSystem(Ways ways) : ISystem
         }
     }
 
-    // Nobody fetches the goods, so the work there stands still.
+    // Nobody fetches the goods, so the work there stands still. Goods wait where people made them, and this is no problem while
+    // the city has enough of them.
     private static void Waiting(World world, Action<NoticeKind, Severity, Position, int, int> add)
     {
-        var full = PickUps.Watch(world, Ownership.FirstCity).Where(item => world.Now - item.Since >= BadDay).ToArray();
+        var full = PickUps.Watch(world, Ownership.FirstCity).Where(item => world.Now - item.Since >= BadDay
+            && Supply.Of(world, Ownership.FirstCity, world.Get<Building>(item.Place).Type) != SupplyLevel.Plenty).ToArray();
         if (full.Length > 0)
         {
             add(NoticeKind.GoodsWait, Severity.Info, world.Get<Building>(full[0].Place).Middle, full.Length, full[0].Place.Id);

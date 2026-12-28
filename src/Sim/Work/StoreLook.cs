@@ -132,13 +132,14 @@ internal sealed class StoreLook
         }
     }
 
-    // A home that is hungry or cold soon and whose keeper does not go, and the animals of a stable. The nearest store sends somebody.
+    // A home that is hungry or cold soon and whose keeper does not go, the animals of a stable, and a cart or an animal that stands somewhere.
     private void AddNeeds()
     {
         if (_stores.Count == 0)
         {
             return;
         }
+        var goods = new FreeGoods(_world, _city);
         foreach (var (place, building) in Ownership.All<Building>(_world, _city))
         {
             if (_world.Has<Site>(place) || Storage.IsStore(_world, place) || Money.Shops.Jobs(_world, place) > 0 || !_world.Has<Stock>(place))
@@ -148,16 +149,34 @@ internal sealed class StoreLook
             var goal = Actions.Reach.Goal(_world, place);
             foreach (var good in GoodKinds.All)
             {
-                if (!Storage.Wants(_world, place, good) || Homes.Keepers.Brings(_world, place, good) || !WorkGoods.IsInCity(_world, _city, good))
+                if (!Storage.Wants(_world, place, good) || Homes.Keepers.Brings(_world, place, good) || !goods.Has(good, place))
                 {
                     continue;
                 }
-                var store = _stores.MinBy(item => CostMap.Straight(item.Door, goal));
-                if (_ways.CanReach(_world, store.Door, goal))
-                {
-                    var wait = _waits[store.Entity.Id];
-                    (wait.Ticks, wait.HasLoad) = (wait.Ticks + Time(good, Math.Min(Load(good), Storage.Room(_world, place, good)), store.Door, goal), true);
-                }
+                Serve(goal, door => Time(good, Math.Min(Load(good), Storage.Room(_world, place, good)), door, goal));
+            }
+        }
+        foreach (var (cart, carrier) in Ownership.All<Carrier>(_world, _city))
+        {
+            // Nobody else brings a cart or an animal home.
+            if (carrier.Leader == 0 && Rests.IsAstray(_world, _ways, cart, carrier) && Rests.CanPark(_world, _ways, cart))
+            {
+                Serve(Actions.Reach.Goal(_world, cart), _ => CartPause);
+            }
+        }
+    }
+
+    // The nearest store with a way sends somebody.
+    private void Serve(Cell goal, Func<Cell, long> time)
+    {
+        foreach (var (store, door) in _stores.OrderBy(item => CostMap.Straight(item.Door, goal)))
+        {
+            if (_ways.CanReach(_world, door, goal))
+            {
+                var wait = _waits[store.Id];
+                (wait.Ticks, wait.HasLoad) = (wait.Ticks + time(door), true);
+                wait.State = wait.State == StoreState.Idle ? StoreState.Serves : wait.State;
+                return;
             }
         }
     }

@@ -93,12 +93,12 @@ internal sealed class Openings
     private readonly HuntPlan _hunting;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
-    private readonly Dictionary<Good, bool> _isInCity = [];
+    private readonly FreeGoods _goods;
     private readonly Lazy<bool> _lacksFuel;
 
     public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, IReadOnlyList<(Entity Site, int People)> sites)
     {
-        (_world, _city, _woods, _foraging, _hunting) = (world, city, woods, foraging, hunting);
+        (_world, _city, _woods, _foraging, _hunting, _goods) = (world, city, woods, foraging, hunting, new(world, city));
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
@@ -167,8 +167,8 @@ internal sealed class Openings
     /// The workplace that needs the next person most, or null when all are full. Only the first person of all stores may come
     /// from each other job, when goods wait for too long. All others come from a site.
     /// </summary>
-    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites, bool fromSites = false) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? withStores && (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
+    public Workplace? Best(bool isFromJob, bool withOthers, bool withSites, bool fromSites = false) => _all
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || AskRules.IsAskedToBring(_world, place.Entity) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>Nobody can come to this place now.</summary>
@@ -237,7 +237,7 @@ internal sealed class Openings
     // The look at the trees, the plots and the goods takes time, and most of the time all jobs are full.
     private bool HasWork(Workplace place) => _hasWork.TryGetValue(place.Entity.Id, out var known)
         ? known
-        : _hasWork[place.Entity.Id] = WorkGoods.AreThere(_world, place.Entity, IsInCity) && place.Building.Role switch
+        : _hasWork[place.Entity.Id] = !_world.Has<Idled>(place.Entity) && WorkGoods.AreThere(_world, place.Entity, _goods) && place.Building.Role switch
         {
             Role.Wood => _woods.HasTree(_world, place.Entity),
             Role.Gather => _foraging.HasSource(_world, place.Entity, WildNeeds.Of(_world, _city)),
@@ -248,6 +248,4 @@ internal sealed class Openings
             // While the homes get all the wood, nobody can work at a fire that is out.
             _ => Digging.HasLeft(_world, place.Building) && !WorkFire.WaitsForHomes(_world, place.Entity),
         };
-
-    private bool IsInCity(Good good) => _isInCity.TryGetValue(good, out var known) ? known : _isInCity[good] = WorkGoods.IsInCity(_world, _city, good);
 }

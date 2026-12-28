@@ -76,6 +76,7 @@ public static class BuildingWords
             {
                 StoreState.NoRoom => new("state.store-full"),
                 StoreState.Idle => new(StoreWork.IsMet(world, entity) ? "state.store-done" : "state.store-idle"),
+                StoreState.Serves => new("state.store-serves"),
                 StoreState.Waits => new(HireSystem.Workers(world, entity).Count == 0 ? "state.store-small" : "state.store-brings"),
                 _ => new("state.Store"),
             };

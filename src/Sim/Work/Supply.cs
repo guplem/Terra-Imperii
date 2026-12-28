@@ -239,7 +239,7 @@ public static class Supply
         return spare < 0 ? SupplyLevel.Low : spare >= Goal(world, city, good) ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }
 
-    // Pots do not break. When each home and each store has its own, the potter helps to carry.
+    // Pots do not break. When each home and each store has its own, the potter stops.
     private static SupplyLevel OfPots(World world, int city)
     {
         var wanted = Ownership.All<Household>(world, city).Count;

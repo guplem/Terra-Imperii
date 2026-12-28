@@ -56,7 +56,7 @@ public sealed class Hints
 
     public void Skip() => Array.Fill(_done, true);
 
-    /// <summary>Looks at the world. It is true at the moment when the first log of the camp comes into a store.</summary>
+    /// <summary>Looks at the world. It is true at the moment when the first new log lies in a camp or a store.</summary>
     public bool Watch(World world)
     {
         if (_done[3])
@@ -64,7 +64,7 @@ public sealed class Hints
             return false;
         }
         _done[1] |= world.Ours<Building>().Any(item => item.Component.Role == Role.Wood);
-        var wood = world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
+        var wood = world.Ours<Stock>().Where(item => Storage.IsStore(world, item.Entity) || world.TryGet<Building>(item.Entity, out var place) && place.Role == Role.Wood && !world.Has<Site>(item.Entity)).Sum(item => item.Component.Held[Good.Wood]);
         var isNew = _woodBefore >= 0 && wood > _woodBefore && _done[1] && HasCamp(world);
         _woodBefore = wood;
         if (isNew)
