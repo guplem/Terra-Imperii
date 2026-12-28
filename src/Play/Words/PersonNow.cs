@@ -136,7 +136,7 @@ public sealed record PersonNow(string Doing, string Why, string Then, int Goal, 
         }
         if (errand.Kind == ErrandKind.Gather)
         {
-            return world.TryGet<Wild>(new(errand.To), out var source) && WildWords.PlaceFor(world, source.Kind.Good, world.Get<Position>(new(errand.To))!) is { } place
+            return world.TryGet<Wild>(new(errand.To), out var source) && WildWords.PlaceFor(world, source.Kind.Good, world.Get<Position>(new(errand.To))!, Crews.SiteOf(world, person)) is { } place
                 ? texts["then.bring", PersonWords.Where(world, texts, person.Id, place.Id)]
                 : "";
         }

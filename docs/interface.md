@@ -44,7 +44,6 @@ Before the click, the card says what a building is for, what it needs, how long 
 - **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Advantage. A row with nothing to say is not there.
 - **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two rows, see below.
 - **Advantage (Ventaja) compares with the simpler building of the same role.** It says the two largest gains in few words, each with its number, and what it compares with. The word "Mejora" was not clear: it can mean that a building that stands gets better. A test finds a later building with no gain.
-- **The time of the work is the one of one person,** such as "4 h with one person". Beside it stands how many can build. So the player sees that more people need less.
 - **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
 
 Take the same words and the same order in the panels.
@@ -60,8 +59,9 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 
 - **Each free place of work has a plus.** A place of use has none, because people choose their free time alone.
 - **A new order for goods has words** ("New order") at the end of the title. A plus beside the people would look like one more place.
-- **A site is a place of work** while people build it. Who brings goods stands apart, at the right end, because their number has no limit.
-- **Who works somewhere for some hours reads so everywhere,** such as "Builder at the farm". The own job comes behind it, and as a small picture on the corner of the tile.
+- **A site is a place of work** while people build it. The same people bring its goods, so they stand in one row. A small picture on the tile says who brings something now.
+- **Who works at a site reads so everywhere,** such as "Builder at the farm", also on the way with a log. The place has no lock, because the work has an end.
+- **Who works somewhere for some hours reads so too,** such as at the tool bench. The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
 
@@ -70,7 +70,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 One look must be enough. The person decided its parts (#520):
 
 - **The name says that it is not ready:** "Hut (being built)".
-- **The now line says what stops the work:** materials and workers, only the good by its name, only workers, or nothing when all goes well and at night (`BuildingNow`).
+- **The now line says what stops the work:** materials and workers, only workers, the goods that its people bring now, the good that the city lacks, or nothing when all goes well and at night (`BuildingNow`).
 - **One bar:** the hammer and a percent. It has no hours and no tip. The hours stand on the card, before the click, and behind the arrow.
 - **The goods are counts.** The coins of a city that pays are one more count, and never a sign alone.
 - **Below them stand the people, and then the commands.** A site takes no orders for goods.

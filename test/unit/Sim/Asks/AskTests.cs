@@ -152,16 +152,14 @@ public sealed class AskTests
     }
 
     [Fact]
-    public void A_site_gets_what_the_player_asked_for_before_the_other_sites()
+    public void A_site_takes_no_order_for_goods_because_its_people_bring_them()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 8, 8, 0, (Good.Stone, 6));
-        var (first, second) = (town.Site(BuildingType.Well, 14, 20), town.Site(BuildingType.Well, 44, 44));
-        town.Person(12, 20);
-        town.Order(new AskFor(second.Id, Good.Stone, AskForm.Bring, 6));
-        town.Until(() => !town.World.Has<Site>(second), 3 * Day);
-        Assert.True(town.World.Has<Site>(first));
-        Assert.Empty(AskRules.Of(town.World, second));
+        var site = town.Site(BuildingType.Well, 14, 20);
+        town.Order(new AskFor(site.Id, Good.Stone, AskForm.Bring, 6));
+        town.Run(1);
+        Assert.False(AskRules.CanBring(town.World, site, Good.Stone));
+        Assert.Empty(AskRules.Of(town.World, site));
     }
 
     [Fact]

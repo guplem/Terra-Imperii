@@ -182,7 +182,8 @@ public sealed class MoodSystem : ISystem
     {
         if (world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace))
         {
-            if (world.TryGet<Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home))
+            // The way to a site is not the way of each day.
+            if (!Crews.IsSite(world, new(job.Workplace)) && world.TryGet<Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home))
             {
                 var isLong = HomeSystem.Metres(home, workplace) > LongWalk;
                 add(isLong ? MoodCause.LongWalk : MoodCause.WorkNear, isLong ? -6 : 5);

@@ -58,10 +58,14 @@ public static class WildWords
     };
 
     /// <summary>
-    /// Where the goods of a gatherer go when nothing changes: a site that waits for them, or else the nearest store with room. It
-    /// is null when no place takes them.
+    /// Where the goods of a gatherer go when nothing changes: the own site, or else the nearest store with room. It is null when
+    /// no place takes them.
     /// </summary>
-    public static Entity? PlaceFor(World world, Good good, Position from)
+    /// <param name="world">The world.</param>
+    /// <param name="good">The good.</param>
+    /// <param name="from">Where it grows.</param>
+    /// <param name="site">The site where the gatherer works, or null.</param>
+    public static Entity? PlaceFor(World world, Good good, Position from, Entity? site = null)
     {
         long Far(Entity place)
         {
@@ -70,10 +74,9 @@ public static class WildWords
             long dz = door.Z - from.Z;
             return (dx * dx) + (dz * dz);
         }
-        return world.Ours<Stock>().Select(item => item.Entity)
-            .Where(place => Storage.Room(world, place, good) > 0 && (Storage.IsStore(world, place) || world.Has<Site>(place)))
-            .OrderByDescending(place => world.Has<Site>(place))
-            .ThenBy(Far).ThenBy(place => place.Id)
+        return site is { } own && Storage.Room(world, own, good) > 0 ? own : world.Ours<Stock>().Select(item => item.Entity)
+            .Where(place => Storage.Room(world, place, good) > 0 && Storage.IsStore(world, place))
+            .OrderBy(Far).ThenBy(place => place.Id)
             .Select(place => (Entity?)place).FirstOrDefault();
     }
 

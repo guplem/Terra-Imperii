@@ -1550,6 +1550,9 @@ enum Terra.Sim.Work.OwnReason
   StoreIsFar
 record Terra.Sim.Work.ToolWear
   Ticks Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Work.Waits
+  Since Number
+  Site Number
 record Terra.Sim.Work.WorkChoice
   Effort Name Terra.Sim.Work.Effort
   Type Name Terra.Sim.Buildings.BuildingType

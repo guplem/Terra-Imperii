@@ -126,7 +126,7 @@ public static class BuildingCards
     private static CardRow? Build(World world, Texts texts, BuildingKind kind, int copies, CostEstimate cost) => Row(
         texts,
         CardPart.Build,
-        new(kind.Open ? $"{WorkWords.Time(texts, cost.Total)} {Piece(texts)}" : WorkWords.Alone(texts, cost.Total)) { Sign = CardSign.Hammer },
+        new(kind.Open ? $"{WorkWords.Time(texts, cost.Total)} {Piece(texts)}" : WorkWords.Whole(texts, cost.Total)) { Sign = CardSign.Hammer },
         new(WorkWords.Builders(texts, copies)) { Sign = CardSign.Person },
         CoinWords.Work(world, texts, cost) is { } coins ? new(coins) { Sign = CardSign.Coin } : null);
 

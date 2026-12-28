@@ -12,9 +12,6 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
-    /// <summary>More than each call and each way: a second person for a site, while the chest is nearly empty.</summary>
-    private const int DailyFirst = 30_000;
-
     private Money.WorkPart? _first;
 
     /// <summary>A walk across the village, for the kind of work that the player pays better.</summary>
@@ -36,15 +33,12 @@ internal sealed partial class TaskBoard
         return true;
     }
 
-    // With a nearly empty chest, the daily work comes first. Each site keeps one person, so none of them stops.
-    private int Waits(Offer offer) => _isShort && offer.Kind != ErrandKind.Park && _world.Has<Site>(offer.To) && _ledger.HasHelp(offer.To) ? DailyFirst : 0;
-
     // The board asks for each offer, and one tick has one answer.
     private Money.WorkPart First => _first ??= Money.CoinRules.BudgetOf(_world, _city).First;
 
     // The work that pays more calls louder, but a home with no food or wood is as loud as it.
     private int PaysMore(Offer offer) => First == Money.WorkPart.None ? 0
-        : Money.WageSystem.PartOf(offer.Kind, offer.Kind == ErrandKind.Chop || _world.Has<Site>(offer.To)) == First || (offer.IsNeed && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry) ? BetterPaid : 0;
+        : Money.WageSystem.PartOf(offer.Kind, false) == First || (offer.IsNeed && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry) ? BetterPaid : 0;
 
     // How much nearer a store seems for goods with no owner, because it has less than its least.
     private int Call(Entity store, Good good)
@@ -74,27 +68,7 @@ internal sealed partial class TaskBoard
     private int Available(Offer offer, Entity from) => IsTable(from, offer.Good) && !_world.Has<Household>(offer.To) ? 0 : _ledger.Available(from, offer.Good)
         - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
 
-    private bool IsTable(Entity place, Good good) => _world.TryGet<Building>(place, out var building) && Storage.IsOnTable(building.Kind, good) && Money.Shops.Jobs(_world, place) > building.Kind.Jobs;
-
-    // The wish of the player waits for a hungry or a cold home.
-    private int Hurry(Offer offer)
-    {
-        var hurry = Pantry.Hurry(_world, offer.To, offer.Good);
-        return hurry < Pantry.Hungry ? hurry : hurry + (_hasFirst ? FirstOfAll : _hasAskedSite ? OldestSite + Asked : 0);
-    }
-
-    // An old site or an old demolition calls louder than a new one.
-    private int Patience(Entity into)
-    {
-        if (_world.Has<FirstSite>(into))
-        {
-            return FirstOfAll;
-        }
-        long since = _world.TryGet<Site>(into, out var site) ? site.Since
-            : _world.TryGet<Demolition>(into, out var demolition) ? demolition.Since
-            : _world.Now;
-        return (int)Math.Min(OldestSite, (_world.Now - since) / 3);
-    }
+    private bool IsTable(Entity place, Good good) => _world.TryGet<Building>(place, out var building) && Storage.IsOnTable(building.Kind, good) && Money.Shops.IsCounter(_world, place);
 
     // An old pile or a full shelf calls louder, so a far place is never forgotten.
     private int Hurry(Entity from, Good good)
@@ -130,6 +104,9 @@ internal sealed partial class TaskBoard
         public Entity To { get; set; }
 
         public Entity From { get; set; }
+
+        /// <summary>The site whose work it is, or 0. Only its people see the offer.</summary>
+        public int Site { get; init; }
 
         public bool IsNeed { get; init; }
 

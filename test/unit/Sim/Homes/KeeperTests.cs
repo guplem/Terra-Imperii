@@ -117,7 +117,7 @@ public sealed class KeeperTests
         var (town, _) = Hamlet(1, 1, Shelves);
         town.Until(() => town.World.All<Basket>().Any(item => item.Component.Held.Total > 3), 1_500);
         var keeper = town.World.All<Basket>()[0].Entity;
-        town.Order(new Send(keeper.Id, new(ErrandKind.Build, town.Site(BuildingType.Hut, 45, 45).Id)));
+        town.Order(new Send(keeper.Id, new(ErrandKind.Chop, town.Tree(45, 45).Id)));
         town.Run(30);
         Assert.False(town.World.Has<Basket>(keeper));
         Assert.Equal((60, 20, 20), (town.Total(Good.Bread), town.Total(Good.Berries), town.Total(Good.Wood)));

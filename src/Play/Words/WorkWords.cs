@@ -38,9 +38,6 @@ public static class WorkWords
     /// <summary>The whole work, such as "4 h in total".</summary>
     public static string Whole(Texts texts, int ticks) => texts["work.total", Time(texts, ticks)];
 
-    /// <summary>The same as a time that everybody understands, such as "4 h with one person". More builders need less.</summary>
-    public static string Alone(Texts texts, int ticks) => texts["work.with-one", Time(texts, ticks)];
-
     /// <summary>A cost that nobody paid yet, such as "about 7 h in total". It is null when nobody can reach the place.</summary>
     public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.total", Near(texts, cost.Total)];
 

@@ -4,6 +4,7 @@ using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Terrain;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Buildings;
 
@@ -92,6 +93,9 @@ public static class Construction
     public static bool CanBuild(World world, Entity site) =>
         world.Has<Site>(site) && Done(world, site) < Allowed(world, site) && IsClear(world, site);
 
+    /// <summary>The work that people can do now, with the goods that lie on the site.</summary>
+    internal static int WorkNow(World world, Entity site) => Math.Max(0, Allowed(world, site) - Done(world, site));
+
     /// <summary>Adds work. The last work makes the building ready, and its goods are now part of it.</summary>
     internal static void Build(World world, Entity site, int work)
     {
@@ -118,6 +122,9 @@ public static class Construction
             world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
+
+        // Else the builders of a mill would all be millers.
+        Crews.Finish(world, site);
     }
 
     // The goods lie where the builders put them.

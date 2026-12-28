@@ -203,7 +203,8 @@ internal sealed class HomeList
         List<Building> work = [];
         foreach (var person in unit)
         {
-            if (_world.TryGet<Job>(person, out var job) && _world.TryGet<Building>(new(job.Workplace), out var workplace))
+            // Nobody moves for a site, because its work ends soon.
+            if (_world.TryGet<Job>(person, out var job) && !Crews.IsSite(_world, new(job.Workplace)) && _world.TryGet<Building>(new(job.Workplace), out var workplace))
             {
                 work.Add(workplace);
             }

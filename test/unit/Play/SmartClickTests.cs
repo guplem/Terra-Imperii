@@ -53,38 +53,50 @@ public sealed class SmartClickTests
         Assert.All(orders, order => Assert.Contains(new Entity(order.Errand.To), trees));
     }
 
-    [Fact]
-    public void People_bring_what_a_site_needs_and_the_order_builds_it()
+    // Each of them does all of the work, whatever the first step is: a tree, a load or the building.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(20, 0)]
+    [InlineData(20, 2)]
+    public void A_click_on_a_site_makes_it_the_place_of_work(int wood, int trees)
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, wood));
+        for (var i = 0; i < trees; i++)
+        {
+            _town.Tree(31 + i, 31);
+        }
         var site = _town.Site(BuildingType.WoodCamp, 30, 30);
-        var orders = Click(People(5), site)!.Orders.Cast<Send>().ToArray();
-        Assert.Equal(4, orders.Sum(order => order.Errand.Amount));
-        Assert.All(orders, order => Assert.Equal((ErrandKind.Haul, Good.Wood), (order.Errand.Kind, order.Errand.Good)));
-        foreach (var order in orders)
+        var people = People(6);
+        var response = Click(people, site)!;
+        Assert.Equal((Answer.Build, "order.build"), (response.Answer, response.Text));
+        Assert.Equal(Construction.MostBuilders, response.Orders.Cast<AssignJob>().Select(order => order.Person).Distinct().Count());
+        Assert.All(response.Orders.Cast<AssignJob>(), order => Assert.Equal((site.Id, false), (order.Workplace, order.IsFixed)));
+        foreach (var order in response.Orders)
         {
             _town.Order(order);
         }
-        _town.Until(() => !_town.World.Has<Site>(site), 3_000);
+        _town.Run(1);
+
+        // All places have people of the player, so nobody else gets one.
+        Assert.Equal((Answer.No, "NoJobs"), Click([_town.Person(5, 5).Id], site) is { } no ? (no.Answer, no.Text.Split('.')[^1]) : default);
+        if (wood > 0)
+        {
+            _town.Until(() => !_town.World.Has<Site>(site), 6_000);
+        }
     }
 
+    // One cell of a road has one place, so several people get several cells.
     [Fact]
-    public void Some_build_when_the_goods_are_there_and_the_others_bring_the_rest()
+    public void People_on_a_road_get_a_cell_each()
     {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20), (Good.Straw, 6));
-        var site = _town.Site(BuildingType.Hut, 30, 30);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4), (Good.Straw, 2))));
-        var kinds = Click(People(3), site)!.Orders.Cast<Send>().Select(order => order.Errand.Kind).ToArray();
-        Assert.Equal([ErrandKind.Build, ErrandKind.Haul, ErrandKind.Haul], kinds);
-    }
+        Entity[] cells = [.. Enumerable.Range(0, 5).Select(i => _town.Site(BuildingType.Road, 30 + i, 30))];
+        var orders = Click(People(3), cells[1])!.Orders.Cast<AssignJob>().ToArray();
+        Assert.Equal(cells[1].Id, orders[0].Workplace);
+        Assert.Equal(3, orders.Select(order => order.Workplace).Distinct().Count());
 
-    [Fact]
-    public void A_site_in_a_wood_gets_its_ground_free_first()
-    {
-        var trees = (int[])[_town.Tree(31, 31).Id, _town.Tree(32, 31).Id];
-        var response = Click(People(3), _town.Site(BuildingType.WoodCamp, 30, 30))!;
-        Assert.Equal("order.clear", response.Text);
-        Assert.Equal(trees, response.Orders.Cast<Send>().Select(order => order.Errand.To).Distinct().Order());
+        // Where somebody works already, the next cell is as good.
+        _town.World.Set(_town.Person(40, 40), new Job(cells[1].Id, false));
+        Assert.DoesNotContain(cells[1].Id, Click(People(1), cells[1])!.Orders.Cast<AssignJob>().Select(order => order.Workplace));
     }
 
     [Fact]
@@ -93,9 +105,9 @@ public sealed class SmartClickTests
         var hut = _town.Building(BuildingType.Hut, 30, 30);
         _town.Order(CommandOrders.Of(_town.World, Command.Demolish, [hut.Id]).Single());
         _town.Run(1);
-        var orders = Click(People(6), hut)!.Orders.Cast<Send>().ToArray();
+        var orders = Click(People(6), hut)!.Orders.Cast<AssignJob>().ToArray();
         Assert.Equal(Construction.MostBuilders, orders.Length);
-        Assert.All(orders, order => Assert.Equal(new Errand(ErrandKind.Demolish, hut.Id), order.Errand));
+        Assert.All(orders, order => Assert.Equal(hut.Id, order.Workplace));
         Assert.Equal(new CancelSite(hut.Id), CommandOrders.Of(_town.World, Command.KeepBuilding, [hut.Id]).Single());
         foreach (var order in orders)
         {
@@ -105,13 +117,9 @@ public sealed class SmartClickTests
     }
 
     [Fact]
-    public void A_site_without_goods_in_the_city_says_why()
+    public void Who_goes_to_build_ends_the_hint_about_it()
     {
-        var site = _town.Site(BuildingType.WoodCamp, 30, 30);
-        Assert.Equal("order.site-waits", Click(People(1), site)!.Text);
-        _town.World.Set(_town.Person(5, 5), new Errand(ErrandKind.Haul, site.Id, 0, Good.Wood, 8));
-        var response = Click(People(2), site)!;
-        Assert.Equal((Answer.Build, "order.on-the-way", 2), (response.Answer, response.Text, response.Orders.Count));
+        var response = Click(People(2), _town.Site(BuildingType.WoodCamp, 30, 30))!;
         var hints = new Terra.Play.Words.Hints();
         hints.CameraMoved();
         hints.Gave(_town.World, new PlaceBuilding(BuildingType.WoodCamp, 1, 1, 0));

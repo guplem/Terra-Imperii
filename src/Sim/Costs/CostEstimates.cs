@@ -17,7 +17,7 @@ namespace Terra.Sim.Costs;
 /// player can too. It changes nothing in the world.
 /// </summary>
 /// <remarks>
-/// The numbers come from 3,500 sites in 40 games, and 40 other games gave the same result. <c>bun run measure-rules --costs=20</c> compares them with the truth: do it
+/// The numbers come from 2,500 sites in 20 games. <c>bun run measure-rules --costs=20</c> compares them with the truth: do it
 /// again after a change of the walks, of the carriers or of the builders.
 /// </remarks>
 public static class CostEstimates
@@ -26,7 +26,7 @@ public static class CostEstimates
     public const int WorkDay = Calendar.TicksPerDay * 71 / 120;
 
     /// <summary>To come for one load, to take it and to put it down.</summary>
-    private const int Handling = 160;
+    private const int Handling = 130;
 
     // In a road, the people go from cell to cell. So only the first one has the walk to begin with, and the builders walk only
     // to the next cell, in percent of the pure work.
@@ -34,7 +34,7 @@ public static class CostEstimates
     private const int NextCell = 150;
 
     /// <summary>In tenths of a tick for the cost of a way: there with free hands, and back with a load.</summary>
-    private const int WayAndBack = 17;
+    private const int WayAndBack = 14;
 
     /// <summary>When a good must still be made, carriers bring it from its tree or its rock, and not from the door of the camp.</summary>
     private const int BeyondMaker = 400;
@@ -50,12 +50,8 @@ public static class CostEstimates
     private const int FromHome = 7;
     private const int MostComing = 1_000;
 
-    /// <summary>The builders come again for each delivery, so they walk more when the goods are far. In percent of the work to carry.</summary>
-    private const int ComingAgain = 22;
-
-    // Sites that are open together take each other's goods and people, so each one costs a little more. In percent for each.
-    private const int OtherSite = 3;
-    private const int MostOthers = 7;
+    /// <summary>The builders go away for food and water, and more often when the building needs many loads. In percent of the work to carry.</summary>
+    private const int ComingAgain = 10;
 
     /// <summary>In a tick, with the time until the tree falls and the walk to the next one.</summary>
     private const int CutInTick = 24;
@@ -147,18 +143,16 @@ public static class CostEstimates
 
         public CostEstimate Of(Cell entrance, Amounts goods, int work, IEnumerable<Tree> trees)
         {
-            var others = Ownership.All<Site>(world, city).Count - (site == default ? 0 : 1);
-            var percent = 100 + (Math.Clamp(others, 0, MostOthers) * OtherSite);
             var carry = Amounts.Empty;
             foreach (var good in GoodKinds.All)
             {
                 if (goods[good] > 0)
                 {
-                    carry = carry.With(good, (Coming(entrance, good) + Carry(entrance, good, goods[good] - _ledger.Coming(site, good))) * percent / 100);
+                    carry = carry.With(good, Coming(entrance, good) + Carry(entrance, good, goods[good] - _ledger.Coming(site, good)));
                 }
             }
-            var build = work <= 0 ? 0 : (((work / BuildInTick) + (Math.Min(MostComing, HomeWay(entrance)) * FromHome / 10)) * percent / 100) + (carry.Total * ComingAgain / 100);
-            return new(carry, build, trees.Sum(Timber.Work) / CutInTick * percent / 100);
+            var build = work <= 0 ? 0 : (work / BuildInTick) + (Math.Min(MostComing, HomeWay(entrance)) * FromHome / 10) + (carry.Total * ComingAgain / 100);
+            return new(carry, build, trees.Sum(Timber.Work) / CutInTick);
         }
 
         // What people already bring to this site. Their way gets shorter with each step, so the work to go never grows.

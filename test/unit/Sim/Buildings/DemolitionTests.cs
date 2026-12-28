@@ -55,7 +55,7 @@ public sealed class DemolitionTests
     }
 
     [Fact]
-    public void A_building_takes_no_goods_and_no_workers_while_people_demolish_it()
+    public void A_building_takes_no_goods_while_people_demolish_it_and_its_only_work_is_to_take_it_down()
     {
         var town = WithPeople(0);
         var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 5));
@@ -66,8 +66,8 @@ public sealed class DemolitionTests
         Assert.Equal(0, Storage.Limit(town.World, store, Good.Wood));
         var person = town.Person(30, 34);
         town.Order(new AssignJob(person.Id, well.Id));
-        town.Run(1);
-        Assert.Equal(Refusal.NoJobs, town.World.All<RefusedOrder>().Single().Component.Reason);
+        town.Until(() => town.World.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Demolish && errand.To == well.Id, 50);
+        Assert.Empty(town.World.All<RefusedOrder>());
     }
 
     [Fact]

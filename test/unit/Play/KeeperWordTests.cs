@@ -34,7 +34,7 @@ public sealed class KeeperWordTests
     public void The_player_reads_each_step_of_the_walk()
     {
         var keeper = new Entity(KeeperWords.Of(_town.World, _home.Id));
-        Assert.Equal("Keeps the home, carries and builds", PersonWords.Job(_town.World, _texts, keeper.Id));
+        Assert.Equal("Keeps the home, and carries things", PersonWords.Job(_town.World, _texts, keeper.Id));
         _town.Until(() => _town.World.TryGet<Errand>(keeper, out var errand) && errand.Kind == ErrandKind.Fetch, 200);
         _town.Run(2);
         var now = PersonNow.Of(_town.World, _texts, keeper.Id);

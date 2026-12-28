@@ -50,6 +50,10 @@ public static class JobWords
             return "";
         }
         var call = hold == JobHold.Alone ? Sim.Lives.Life.Of(world, new(person)).Lines.FirstOrDefault(line => line.Event == LifeEvent.Called) : null;
+        if (hold == JobHold.Yours && Crews.SiteOf(world, new(person)) is not null)
+        {
+            return texts["work.Yours.site.help"];
+        }
         var isStillThere = call is not null && world.Get<Building>(new(world.Get<Job>(new(person)).Workplace)).Type == call.Place;
         return isStillThere ? $"{Stories.StoryWords.Say(world, texts, person, call!)}.\n{texts[$"work.{hold}.help"]}" : texts[$"work.{hold}.help"];
     }

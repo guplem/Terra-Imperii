@@ -12,31 +12,6 @@ internal sealed partial class TaskBoard
 {
     private int? _ditches;
 
-    /// <summary>The next cell of a canal for a person who has the spade, or null when the digging is over.</summary>
-    public Errand? NextDitch(Entity person, Position at)
-    {
-        var here = Cell.Of(at);
-        var (best, next) = (int.MaxValue, default(Offer));
-        foreach (var offer in _offers)
-        {
-            if (!IsDitch(offer))
-            {
-                continue;
-            }
-            Prepare(offer);
-            if (offer.IsOpen && CostMap.Straight(here, offer.Start) is var apart && apart < best && _ways.CanReach(_world, here, offer.Start))
-            {
-                (best, next) = (apart, offer);
-            }
-        }
-        if (next == null)
-        {
-            return null;
-        }
-        _version++;
-        return Promise(new(next.Kind, next.To.Id), person);
-    }
-
     private bool IsDitch(Offer offer) => offer.Kind is ErrandKind.Build or ErrandKind.Demolish && _world.Get<Building>(offer.To).Role == Role.Canal;
 
     // For some cells, the hands are faster than the way to a spade.
@@ -44,7 +19,7 @@ internal sealed partial class TaskBoard
     {
         var work = new Errand(offer.Kind, offer.To.Id);
         _ditches ??= _offers.Count(IsDitch);
-        if (_ditches < ToolNeeds.CellsForASpade || !Body.IsAdult(_world.Get<Citizen>(person), _world.Now))
+        if (_ditches < ToolNeeds.CellsForASpade || ToolRules.UseOf(_world.Get<Hands>(person).Tool) == ToolUse.Spade)
         {
             return work;
         }

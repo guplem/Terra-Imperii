@@ -58,7 +58,8 @@ public sealed partial class SmartClick
         }
         var entity = new Entity(thing);
         AssignJob[] jobs = [.. first.Orders.OfType<AssignJob>()];
-        if (jobs.Any(job => !(world.TryGet<Job>(new(job.Person), out var now) && now.Workplace == job.Workplace && now.IsFixed)))
+        // The work at a site has an end, so nobody works there always.
+        if (!Crews.IsSite(world, entity) && jobs.Any(job => !(world.TryGet<Job>(new(job.Person), out var now) && now.Workplace == job.Workplace && now.IsFixed)))
         {
             choices.Add(new(AlwaysKey, first with { Orders = [.. jobs.Select(job => job with { IsFixed = true })] }));
         }
