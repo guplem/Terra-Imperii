@@ -13,7 +13,7 @@ using SimWorld = Terra.Sim.Core.World;
 namespace Terra.Game.Moments;
 
 /// <summary>
-/// The fires of the feasts of a new stage. The two logs from the store are cut in short pieces that lean on each other.
+/// The fires of the feasts of a new stage. The two logs are cut in short pieces that lean on each other.
 /// The fire grows, burns down with the wood, and leaves nothing. The wood is dry, so no smoke
 /// hides the people. <see cref="Lamps.CityLamps"/> has its light.
 /// </summary>

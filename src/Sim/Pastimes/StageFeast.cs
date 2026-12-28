@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -15,7 +16,7 @@ namespace Terra.Sim.Pastimes;
 
 /// <summary>
 /// The evening when a hamlet became a town, or a town a city. In the golden light, everybody puts down the tool a little earlier,
-/// and somebody lights a fire in the open. The people stand around it, the inner ring moves around it slowly, and all cheer. It costs
+/// and somebody lights a fire in the open. Its wood lies there since the afternoon. The people stand around it, the inner ring moves around it slowly, and all cheer. It costs
 /// two logs and the last minute of this one work day.
 /// </summary>
 public sealed class StageFeast(World world, Ways ways)
@@ -36,8 +37,20 @@ public sealed class StageFeast(World world, Ways ways)
     /// <summary>So many ticks the fire goes on when the people go home.</summary>
     private const int Embers = 300;
 
+    /// <summary>
+    /// So long before the feast, somebody begins to bring the wood. The cutters pile it up beside the forest, and that is a long walk.
+    /// The place must be right from then on.
+    /// </summary>
+    internal const int Ahead = Calendar.TicksPerDay / 2;
+
+    /// <summary>Who has less food or water in the body turns back on the way, and the wood goes to a store.</summary>
+    private const int Fed = Needs.Low + 150;
+
     /// <summary>The time to bring a tool or a load away first.</summary>
     internal const int EmptyingHands = 200;
+
+    // In millimetres.
+    private const int AtTheMiddle = 300;
 
     // The first adult who comes looks after the fire.
     private const int Lighter = 0;
@@ -96,6 +109,24 @@ public sealed class StageFeast(World world, Ways ways)
     public static IEnumerable<Position> Fires(World world) =>
         world.All<StageReached>().Where(item => item.Component.LitAt >= 0).Select(item => item.Component.Feast).OfType<Position>();
 
+    /// <summary>The ground of each feast that is now, and of each fire. Nobody builds there.</summary>
+    internal static IEnumerable<Cell> Grounds(World world) => world.All<StageReached>()
+        .Where(item => item.Component is { FeastAt: >= 0 } reached && (reached.LitAt >= 0 || (world.Now >= reached.FeastAt && world.Now < reached.FeastAt + Evening)))
+        .Select(item => item.Component.Feast).OfType<Position>().Select(Cell.Of);
+
+    /// <summary>These logs wait for the fire of this evening, so no carrier takes them.</summary>
+    internal static bool IsKept(World world, Entity pile) => world.TryGet<Pile>(pile, out var logs) && logs.Good == Good.Wood
+        && StageRules.Reached(world, Ownership.Of(world, pile)) is { Feast: { } middle } reached && world.Now < reached.FeastAt + Evening
+        && Reach.Near(world.Get<Position>(pile), middle, AtTheMiddle);
+
+    /// <summary>The place where this person goes to take the wood, or 0. Nobody else gets these two logs.</summary>
+    internal static int Source(World world, Entity person, Visit visit) =>
+        visit.Deed == Deed.Celebrate && visit.Number == Lighter && world.TryGet<Doing>(person, out var doing) && world.Get<Hands>(person).Load == Good.None ? doing.Act.Target : 0;
+
+    /// <summary>This person fetches or carries the wood for the fire.</summary>
+    public static bool BringsWood(World world, Entity person) => world.TryGet<Visit>(person, out var visit) && visit.Deed == Deed.Celebrate && visit.Number == Lighter
+        && (world.Get<Hands>(person).Holds(Good.Wood) > 0 || !IsNow(world, Ownership.Of(world, person)));
+
     /// <summary>All wood is burnt, so the place is free again.</summary>
     internal static bool IsBurnt(World world, StageReached reached) => reached.LitAt >= 0 && world.Now >= reached.FeastAt + Evening + Embers;
 
@@ -142,14 +173,36 @@ public sealed class StageFeast(World world, Ways ways)
         return best;
     }
 
-    /// <summary>Nothing stands or lies on the ground around this place.</summary>
-    internal bool IsClear(Position place) => Open(Things(), Cell.Of(place)) == Ground.Length;
+    /// <summary>
+    /// The place of the feast from now on. It stays, unless walls or a field are there now and another place has more room. A cart or
+    /// a heap that is there for a moment moves nobody.
+    /// </summary>
+    internal Position? KeepPlace(int city, Position? old) =>
+        old is not null && Open([], Cell.Of(old)) is var open && (open == Ground.Length || (IsOpen([], old) && open >= (FindPlace(city) is { } other ? Open([], Cell.Of(other)) : 0)))
+            ? old : FindPlace(city);
 
     private int Open(Dictionary<Cell, bool> closed, Cell middle) =>
         Ground.Count(way => new Cell(middle.C + way.C, middle.R + way.R) is var cell && !closed.ContainsKey(cell) && ways.Cost(world, cell) == CostMap.Flat);
 
-    /// <summary>The city of this person celebrates now.</summary>
-    public bool Calls(Entity person) => Ownership.Of(world, person) is var city && IsNow(world, city) && StageRules.Reached(world, city)!.Feast is not null;
+    /// <summary>The city of this person celebrates now, or it needs somebody who brings the wood.</summary>
+    public bool Calls(Entity person) =>
+        Ownership.Of(world, person) is var city && StageRules.Reached(world, city) is { Feast: { } middle } reached && (IsNow(world, city) || LacksWood(person, middle, reached));
+
+    // Before the feast, and nobody else is on the way with the wood.
+    private bool LacksWood(Entity person, Position middle, StageReached reached) => world.Now < reached.FeastAt && world.Now >= reached.FeastAt - Ahead
+        && !world.All<Visit>().Any(item => item.Component.Deed == Deed.Celebrate && item.Component.Spot == middle && item.Entity != person) && Heap(middle) is null;
+
+    private Entity? Heap(Position middle)
+    {
+        foreach (var (pile, content) in world.All<Pile>())
+        {
+            if (content.Good == Good.Wood && Reach.Near(world.Get<Position>(pile), middle, AtTheMiddle))
+            {
+                return pile;
+            }
+        }
+        return null;
+    }
 
     /// <summary>The visit of this person at the feast of this evening, or null.</summary>
     /// <param name="person">Somebody of the city.</param>
@@ -158,9 +211,17 @@ public sealed class StageFeast(World world, Ways ways)
     public Visit? Join(Entity person, Citizen citizen, int before = 0)
     {
         var city = Ownership.Of(world, person);
-        if (!IsNow(world, city) || StageRules.Reached(world, city) is not { Feast: { } middle } reached || Body.Age(citizen, world.Now) < NeedSystem.InfantAge)
+        if (StageRules.Reached(world, city) is not { Feast: { } middle } reached || Body.Age(citizen, world.Now) < NeedSystem.InfantAge)
         {
             return null;
+        }
+        if (!IsNow(world, city))
+        {
+            // Who has empty hands and time brings the wood. Nobody puts a tool away for it.
+            return LacksWood(person, middle, reached) && Body.IsAdult(citizen, world.Now) && world.Get<Hands>(person) == Hands.Empty
+                && world.TryGet<Needs>(person, out var body) && body.Food >= Fed && body.Water >= Fed
+                && Wood(person, Cell.Of(world.Get<Position>(person)), Cell.Of(middle), reached.FeastAt + Early) is not null
+                ? new(Deed.Celebrate, 0, Lighter, Evening / Turn, middle) : null;
         }
         Span<bool> taken = stackalloc bool[Places.Length];
         foreach (var (other, visit) in world.All<Visit>())
@@ -191,28 +252,33 @@ public sealed class StageFeast(World world, Ways ways)
     {
         var city = Ownership.Of(world, person);
         var (at, middle, reached) = (world.Get<Position>(person), visit.Spot!, StageRules.Reached(world, city)!);
-        if (visit.Number == Lighter && reached.LitAt < 0 && Light(person, at, middle, reached) is { } first)
+        if (visit.Number == Lighter && reached.LitAt < 0 && middle == reached.Feast && Light(person, at, middle, reached) is { } first)
         {
             return first;
         }
-        var time = Math.Max(0, world.Now - reached.FeastAt);
+        if (world.Now < reached.FeastAt || middle != reached.Feast)
+        {
+            // The wood is there, or the feast is at another place now. Until the evening, the person goes on with the work.
+            return null;
+        }
+        var time = world.Now - reached.FeastAt;
         var place = Stand(middle, visit.Number, (int)(time / Beat));
         return !IsOpen([], place) ? null
             : Reach.Near(at, place, 100) ? Act.Meet(Deed.Celebrate, middle, (int)Math.Min(Turn, Beat - (time % Beat)))
             : ways.CanReach(world, Cell.Of(at), Cell.Of(place)) ? Act.WalkTo(place) : null;
     }
 
-    // Two logs from the nearest store to the middle. Then the wood burns, and it is no heap that somebody carries away.
+    // Two logs of the city to the middle. Then the wood burns, and it is no heap that somebody carries away.
     private Act? Light(Entity person, Position at, Position middle, StageReached reached)
     {
-        var heap = world.All<Pile>().FirstOrDefault(item => item.Component.Good == Good.Wood && Reach.Near(world.Get<Position>(item.Entity), middle, 300)).Entity;
-        if (heap != default)
+        if (Heap(middle) is { } heap)
         {
-            // Nobody stands in the flames.
-            if (Reach.Near(at, middle, 1_800))
+            // Nobody stands in the flames, and nobody lights them before the evening.
+            if (Reach.Near(at, middle, 1_800) || world.Now < reached.FeastAt)
             {
                 return null;
             }
+            GoodsLog.Use(world, Ownership.Of(world, person), Good.Wood, world.Get<Pile>(heap).Amount);
             world.Destroy(heap);
             world.Set(Culture.Home(world, Ownership.Of(world, person))!.Value, reached with { LitAt = world.Now });
             return null;
@@ -221,19 +287,45 @@ public sealed class StageFeast(World world, Ways ways)
         {
             return Reach.Near(at, middle, 100) ? Act.Drop(Good.Wood, held) : ways.CanReach(world, Cell.Of(at), Cell.Of(middle)) ? Act.WalkTo(middle) : null;
         }
-        var here = Cell.Of(at);
-        var store = Ownership.All<Stock>(world, Ownership.Of(world, person)).Where(item => Storage.IsStore(world, item.Entity) && item.Component.Held[Good.Wood] >= Logs)
-            .OrderBy(item => ways.Distance(world, here, Reach.Goal(world, item.Entity))).ThenBy(item => item.Entity.Id).Select(item => item.Entity).FirstOrDefault();
-        // A fire that burns only when all go home is not worth the way.
-        return store == default || !(world.Now + (2 * WayTime.Ticks(world, ways, person, here, Reach.Goal(world, store))) < reached.FeastAt + Early) ? null
-            : ErrandSteps.GoTo(world, ways, person, store) ?? Act.Take(store, Good.Wood, Logs);
+        return Wood(person, Cell.Of(at), Cell.Of(middle), reached.FeastAt + Early) is { } from ? ErrandSteps.GoTo(world, ways, person, from) ?? Act.Take(from, Good.Wood, Logs) : null;
     }
+
+    // The nearest free logs of the city: first in a store, then at a camp or on the ground. A young village has no store yet. What
+    // lies in a home is private, and a workshop keeps its logs for the work. A fire that burns only when all go home is not worth the way.
+    private Entity? Wood(Entity person, Cell here, Cell middle, long latest)
+    {
+        if (Carriers.Room(world, person, Good.Wood) < Logs)
+        {
+            // This person is too weak for the whole load.
+            return null;
+        }
+        var (city, ledger) = (Ownership.Of(world, person), new Ledger(world));
+        var (pace, loaded) = (Pace(person, Hands.Empty), Pace(person, Hands.Empty with { Load = Good.Wood, Amount = Logs }));
+        var places = Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home == null && Storage.Offers(world, item.Entity, Good.Wood)).Select(item => item.Entity)
+            .Concat(Ownership.All<Pile>(world, city).Where(item => item.Component.Good == Good.Wood).Select(item => item.Entity))
+            .Where(place => ledger.Available(place, Good.Wood) >= Logs)
+            .OrderBy(place => !Storage.IsStore(world, place)).ThenBy(place => ways.Distance(world, here, Reach.Goal(world, place))).ThenBy(place => place.Id);
+        foreach (var place in places)
+        {
+            var at = Reach.Goal(world, place);
+            var (there, back) = (ways.Distance(world, here, at), ways.Distance(world, at, middle));
+            if (there != int.MaxValue && back != int.MaxValue && world.Now + Ticks(there, pace) + Ticks(back, loaded) < latest)
+            {
+                return place;
+            }
+        }
+        return null;
+    }
+
+    private int Pace(Entity person, Hands hands) => Body.Pace(world.Get<Citizen>(person), hands, world.Now);
+
+    private static long Ticks(int cost, int pace) => (long)cost * Land.CellSize / CostMap.Flat / pace;
 
     // Goods on the ground and trees are no wall, but nobody stands in them.
     private Dictionary<Cell, bool> Things()
     {
         Dictionary<Cell, bool> things = [];
-        foreach (var thing in world.All<Pile>().Select(item => item.Entity).Concat(world.All<Tree>().Select(item => item.Entity)).Concat(world.All<Carrier>().Select(item => item.Entity)))
+        foreach (var thing in world.All<Pile>().Select(item => item.Entity).Where(pile => !IsKept(world, pile)).Concat(world.All<Tree>().Select(item => item.Entity)).Concat(world.All<Carrier>().Select(item => item.Entity)))
         {
             things[Cell.Of(world.Get<Position>(thing))] = true;
         }

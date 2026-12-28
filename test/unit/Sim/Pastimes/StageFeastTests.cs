@@ -206,6 +206,7 @@ public sealed class StageFeastTests
         {
             // Nobody else fetches it.
             town.World.Remove<Errand>(person);
+            town.World.Remove<Visit>(person);
         }
         Assert.Equal(burns, First(town, people[0], place) == Act.Take(place, Good.Wood, StageFeast.Logs));
     }
@@ -222,6 +223,17 @@ public sealed class StageFeastTests
         Assert.Equal(Deed.Take, First(town, people[0], camp)?.Deed);
         town.World.Set(people[1], new Errand(ErrandKind.Haul, store.Id, camp.Id, Good.Wood, 2));
         Assert.NotEqual(Deed.Take, First(town, people[0], camp)?.Deed);
+    }
+
+    // Else a carrier is faster, and the walk to the forest was for nothing.
+    [Fact]
+    public void Nobody_else_takes_the_logs_that_somebody_fetches_for_the_fire()
+    {
+        var (town, people) = Eve();
+        var camp = town.Building(BuildingType.ChoppingPlace, 30, 36, 0, (Good.Wood, 3));
+        town.World.Set(people[0], new Visit(Deed.Celebrate, 0, 0, 9, SmallTown.At(26, 32)));
+        town.World.Set(people[0], new Doing(Act.WalkTo(camp), 0, Day));
+        Assert.Equal(1, new Ledger(town.World).Available(camp, Good.Wood));
     }
 
     // What the first guest does with empty hands at the door of this place.

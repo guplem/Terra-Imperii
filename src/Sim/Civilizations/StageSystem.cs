@@ -38,11 +38,15 @@ public sealed class StageSystem(Ways ways) : ISystem
             {
                 Rise(world, city, reached.Stage + 1);
             }
-            else if (reached.FeastAt > world.Now && reached.FeastAt - world.Now <= Interval)
+            else if (reached.FeastAt > world.Now && reached.FeastAt - world.Now <= StageFeast.Ahead)
             {
-                // Somebody can have built there since the day of the step.
-                var feast = new StageFeast(world, ways);
-                world.Set(Culture.Home(world, city)!.Value, reached with { Feast = reached.Feast is { } old && feast.IsClear(old) ? old : feast.FindPlace(city) });
+                // Somebody can have built or planted there since the day of the step.
+                var place = new StageFeast(world, ways).KeepPlace(city, reached.Feast);
+                if (place != reached.Feast)
+                {
+                    world.Set(Culture.Home(world, city)!.Value, reached with { Feast = place });
+                    News.Move(world, NoticeKind.NewStage, place ?? Ownership.Middle(world, city), city);
+                }
             }
         }
     }
