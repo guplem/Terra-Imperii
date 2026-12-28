@@ -262,6 +262,7 @@ record Terra.Sim.Civilizations.StageReached
   At Number
   Feast Thing Terra.Sim.Core.Position
   FeastAt Number
+  LitAt Number
   Stage Number
 record Terra.Sim.Combat.Aggressor
   Last Number
