@@ -17,7 +17,10 @@ internal sealed record Step(string Text, Action Press, string Name, Func<Tip>? T
 /// <summary>One of a few, on one strip. The chosen one is gold. A choice with more than five steps is a list instead.</summary>
 internal sealed partial class Steps : PanelContainer
 {
-    private const float LockSide = 13;
+    private const float LockSide = 14;
+
+    // Paler than an open one, and still easy to read.
+    private static readonly Color Closed = new(1, 1, 1, 0.8f);
     private readonly int _letters = Style.Small;
     private readonly HBoxContainer _row = Style.Row(0);
 
@@ -47,8 +50,14 @@ internal sealed partial class Steps : PanelContainer
         {
             var step = steps[i];
             var tab = step.IsLocked
-                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk), isLocked: true) { Name = step.Name, Modulate = new(1, 1, 1, 0.6f) }
+                ? new PageTab(step.Text, false, () => { }, _letters, new Glyph(Sign.Lock, LockSide, Style.SoftInk), isLocked: true) { Name = step.Name, Modulate = Closed }
                 : new PageTab(step.Text, i == chosen, step.Press, _letters, step.Picture) { Name = step.Name };
+            if (step.IsLocked)
+            {
+                // The name wakes up below the pointer, so the player sees what the small card is about.
+                tab.MouseEntered += () => tab.Modulate = Colors.White;
+                tab.MouseExited += () => tab.Modulate = Closed;
+            }
             _row.AddChild(step.Tip is { } tip ? TipLayer.For(tab, tip) : tab);
         }
     }
