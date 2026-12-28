@@ -5,6 +5,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
@@ -185,9 +186,15 @@ public sealed class OwnPlaceTests
     {
         _town.Building(BuildingType.Store, 20, 20, 0, (Good.Pot, 80), (Good.Clay, 20));
         var potter = _town.Building(BuildingType.Potter, 40, 20);
-        for (var i = 0; i < 4; i++)
+        var ground = _town.Building(BuildingType.TrainingGround, 10, 40);
+        for (var i = 0; i < 8; i++)
         {
-            _town.Person(20 + i, 30);
+            // The city is busy, and only two people have no work.
+            var person = _town.Person(20 + i, 30);
+            if (i < 6)
+            {
+                _town.World.Set(person, new Job(ground.Id, true, true));
+            }
         }
         _town.Order(new AskFor(potter.Id, Good.Clay, Terra.Sim.Asks.AskForm.Bring, 2));
         _town.Until(() => _town.Stored(potter, Good.Clay) >= 2, Day);
@@ -225,5 +232,22 @@ public sealed class OwnPlaceTests
             }
         }
         Assert.True(hauls > 0);
+    }
+
+    // Nobody can reach the second mill. It must not keep the turn of the first one.
+    [Fact]
+    public void A_place_across_a_river_does_not_stop_the_moves_to_other_places()
+    {
+        var town = new SmallTown(ground: (c, _) => c is > 48 and < 54 ? Ground.River : Ground.Grass);
+        var far = town.Building(BuildingType.Mill, 58, 20);
+        var near = town.Building(BuildingType.Mill, 30, 20);
+        town.Building(BuildingType.Store, 20, 20, 0, (Good.Grain, 30));
+        var quarry = town.Building(BuildingType.Quarry, 20, 40);
+        for (var i = 0; i < 3; i++)
+        {
+            town.World.Set(town.Person(20 + i, 34), new Job(quarry.Id, false));
+        }
+        town.Until(() => HireSystem.Workers(town.World, near).Count > 0, Day / 4);
+        Assert.Empty(HireSystem.Workers(town.World, far));
     }
 }
