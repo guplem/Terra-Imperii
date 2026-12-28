@@ -8,6 +8,9 @@ using Terra.Sim.Goods;
 using Terra.Sim.Pastimes;
 using Terra.Sim.Work;
 using Terra.Sim.Terrain;
+using Terra.Sim.Living;
+using Terra.Sim.Transport;
+using Terra.Sim.Paths;
 using Terra.Sim.Tests.Living;
 using Xunit;
 
@@ -26,7 +29,7 @@ public sealed class StageFeastTests
     {
         var town = new SmallTown();
         town.WaitUntil(Start - 100);
-        town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(1, 0, Start));
+        town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(1, 0, Start, SmallTown.At(26, 32)));
         town.Building(BuildingType.Well, 34, 28);
         for (var i = 0; i < 4; i++)
         {
@@ -63,6 +66,90 @@ public sealed class StageFeastTests
         town.World.Set(people[0], Hands.Empty with { Tool = Good.StoneAxe, ToolHome = bench.Id });
         town.Until(() => Cheering(town).Contains(people[0]), Day / 9);
         Assert.Equal(Good.None, town.World.Get<Hands>(people[0]).Tool);
+    }
+
+    // Who cannot come goes on with the work. Else that person carries the tool home and back all evening.
+    [Fact]
+    public void A_worker_who_is_too_tired_for_the_feast_keeps_the_tool()
+    {
+        var (town, people) = Eve();
+        var camp = town.Building(BuildingType.ChoppingPlace, 44, 40);
+        for (var i = 0; i < 6; i++)
+        {
+            town.Tree(48 + i, 46);
+        }
+        town.World.Set(people[0], new Job(camp.Id, false));
+        town.World.Set(people[0], Hands.Empty with { Tool = Good.StoneAxe, ToolHome = camp.Id });
+        var changes = 0;
+        for (var i = 0; i < 700; i++)
+        {
+            town.World.Set(people[0], town.World.Get<Needs>(people[0]) with { Health = 600 });
+            var before = town.World.Get<Hands>(people[0]).Tool;
+            town.Run(1);
+            changes += town.World.Get<Hands>(people[0]).Tool == before ? 0 : 1;
+        }
+        Assert.Equal(0, changes);
+    }
+
+    // Two logs from the store. They burn, so nobody finds them there tomorrow.
+    [Fact]
+    public void Somebody_brings_wood_and_lights_a_fire_in_the_middle()
+    {
+        var (town, _) = Eve();
+        var store = town.Building(BuildingType.Store, 24, 28, 0, (Good.Wood, 20));
+        Assert.Equal(-1, StageRules.Reached(town.World)!.LitAt);
+        town.Until(() => StageRules.Reached(town.World)!.LitAt >= 0, Day / 12);
+        Assert.Equal((StageFeast.Logs, 0), (20 - town.Stored(store, Good.Wood), 20 - StageFeast.Logs - town.Total(Good.Wood)));
+        Assert.True(StageFeast.Burns(town.World, Ownership.FirstCity));
+        town.WaitUntil(Clock.NightStart + 700);
+        Assert.False(StageFeast.Burns(town.World, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void Without_wood_they_celebrate_with_no_fire()
+    {
+        var (town, people) = Eve();
+        town.Until(() => Cheering(town).Length >= people.Length - 2, Day / 9);
+        Assert.Equal(-1, StageRules.Reached(town.World)!.LitAt);
+    }
+
+    // Many people of a large city are too far away or ill. They do not hold up the joy of the others.
+    [Fact]
+    public void The_joy_begins_when_most_of_those_who_come_are_there()
+    {
+        var (town, people) = Eve();
+        for (var i = 0; i < 20; i++)
+        {
+            var ill = town.Settler(4 + (2 * i), 58);
+            town.World.Set(ill, town.World.Get<Needs>(ill) with { Health = 500 });
+        }
+        Assert.False(StageFeast.IsFull(town.World, Ownership.FirstCity));
+        town.Until(() => StageFeast.IsFull(town.World, Ownership.FirstCity), Day / 9);
+        Assert.InRange(Cheering(town).Length, people.Length / 2, people.Length);
+    }
+
+    // The ground around the fire is empty: no wall, no tree, no heap and no cart.
+    [Fact]
+    public void The_place_is_open_ground_away_from_carts_and_trees()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Well, 30, 30);
+        town.Tree(32, 34);
+        var cart = town.World.Create();
+        town.World.Set(cart, SmallTown.At(35, 32));
+        town.World.Set(cart, new Carrier(CarrierType.HandCart, 0, 0, Good.None, 0, SmallTown.At(35, 32)));
+        var place = new StageFeast(town.World, new Ways()).FindPlace(Ownership.FirstCity)!;
+        Assert.All((Position[])[SmallTown.At(32, 34), SmallTown.At(35, 32), SmallTown.At(31, 31)], thing => Assert.True(Reach(place, thing) > 6_000));
+    }
+
+    [Fact]
+    public void The_inner_ring_moves_around_the_fire_and_nobody_shares_a_place()
+    {
+        var (town, people) = Eve();
+        town.Until(() => Cheering(town).Length >= people.Length - 2, Day / 9);
+        var before = Cheering(town).ToDictionary(person => person, town.World.Get<Position>);
+        town.Run(3 * StageFeast.Beat);
+        Assert.Contains(before, item => Reach(town.World.Get<Position>(item.Key), item.Value) > 1_500);
     }
 
     [Fact]
