@@ -74,7 +74,7 @@ internal sealed partial class SelectionPanel
         var before = (-1, JobHold.None);
         _live.Add(() =>
         {
-            // Who makes a tool, or is led by the player to a site, works there now. The own job waits, and the tip names it.
+            // Who is led by the player to a site works there now. The own job waits, and the tip names it.
             var site = PlaceParts.ForNow(World, entity);
             var workplace = site != 0 ? site : World.TryGet<Job>(entity, out var job) && World.Has<Building>(new(job.Workplace)) ? job.Workplace : 0;
             var now = (workplace, site != 0 ? JobHold.None : _play.HoldOf(id));

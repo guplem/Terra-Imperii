@@ -23,7 +23,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
-    public int Jobs => Math.Min(Effort == Effort.Less ? 1 : Places, Effort == Effort.More ? Places : Wanted);
+    public int Jobs => Math.Min(Effort == Effort.Less ? Math.Min(1, Places) : Places, Effort == Effort.More ? Places : Wanted);
 
     /// <summary>For a store that sells: its first worker does not carry.</summary>
     public int Sellers { get; init; }
@@ -117,7 +117,7 @@ internal sealed class Openings
             }
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
-                Places = jobs,
+                Places = building.Role != Role.Tools || AskRules.HasWork(world, entity) ? jobs : 0,
                 Effort = now.Effort,
                 Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : int.MaxValue,
                 IsLate = building.Role == Role.Store && StoreWork.IsLate(world, entity),
@@ -151,9 +151,9 @@ internal sealed class Openings
     /// <summary>The people who work at the sites.</summary>
     public int Builders => _all.Sum(place => place.IsSite ? place.Workers.Count : 0);
 
-    /// <summary>The people who are too many: the player chose less of this work, or another store needs the carriers now.</summary>
+    /// <summary>The people who are too many: the player chose less of this work, another store needs the carriers now, or no tool is missing any more.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
-        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
+        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || (place.Building.Role == Role.Tools && !place.IsSite) || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
             .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 

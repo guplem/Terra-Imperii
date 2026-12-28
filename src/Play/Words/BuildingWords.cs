@@ -133,6 +133,10 @@ public static class BuildingWords
         }
         if (building.Kind.Recipes.Count > 1)
         {
+            if (building.Role == Role.Tools && !AskRules.HasWork(world, entity))
+            {
+                return IdleBench(world, texts, entity);
+            }
             // What each line waits for stands at the line.
             return AskRules.Now(world, entity) is { } now && HireSystem.Workers(world, entity).Count > 0 ? new("state.makes", texts[$"good.{now.Out}"]) : new($"state.{building.Type}");
         }
@@ -183,6 +187,14 @@ public static class BuildingWords
             ? new("state.waits-for", string.Join(texts["and"], missing))
             : WorkFire.LacksWood(world, entity) ? new(FireKey(world, entity, "state"))
             : new($"state.{building.Type}");
+    }
+
+    /// <summary>Why nobody makes a tool: none is missing, or the city has no material for it.</summary>
+    internal static Saying IdleBench(World world, Texts texts, Entity bench)
+    {
+        var calls = world.TryGet<Making>(bench, out var making) ? making.Calls : Amounts.Empty;
+        var missing = GoodKinds.All.Where(good => calls[good] > 0 && Storage.Held(world, bench, good) == 0).Select(good => texts[$"good.{good}"]).ToArray();
+        return missing.Length > 0 ? new("state.waits-for", string.Join(texts["and"], missing)) : new("state.no-tool-missing");
     }
 
     // With logs in the stores, "no wood" would be false: the homes get them first.

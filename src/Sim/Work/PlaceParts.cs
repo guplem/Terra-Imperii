@@ -47,21 +47,18 @@ public static class PlaceParts
     }
 
     /// <summary>
-    /// The place where the person works for some hours and has no job: a bench for all, or a site for a body that the player
-    /// leads. It is 0 for all others. The own job stays.
+    /// The place where the person works for some hours and has no job: a site for a body that the player leads. It is 0 for all others. The own job stays.
     /// </summary>
     public static int ForNow(World world, Entity person) =>
-        At(world, person) is (PlacePart.Work, var place, false) && (IsForAll(world, new(place)) || (Crews.IsSite(world, new(place)) && Crews.SiteOf(world, person)?.Id != place)) ? place : 0;
+        At(world, person) is (PlacePart.Work, var place, false) && Crews.IsSite(world, new(place)) && Crews.SiteOf(world, person)?.Id != place ? place : 0;
 
     /// <summary>How many people can work here at one time, or 0 when nobody does.</summary>
     public static int WorkPlaces(World world, Entity place) =>
-        !world.TryGet<Building>(place, out var building) ? 0
-        : IsForAll(world, place) ? 1
-        : Shops.Jobs(world, place);
+        world.Has<Building>(place) ? Shops.Jobs(world, place) : 0;
 
     /// <summary>Who works here. A person with a job here counts also in a moment of rest.</summary>
     public static IReadOnlyList<Entity> Workers(World world, Entity place) =>
-        IsForAll(world, place) ? Who(world, place, PlacePart.Work) : HireSystem.Workers(world, place);
+        HireSystem.Workers(world, place);
 
     /// <summary>How many people can use this building at one time, or 0 when it has no such places. To drink has no limit.</summary>
     public static int UsePlaces(World world, Entity place) =>
@@ -91,12 +88,6 @@ public static class PlaceParts
         }
         return people;
     }
-
-    private static bool IsForAll(World world, Entity place) =>
-        world.TryGet<Building>(place, out var building) && !Crews.IsSite(world, place) && IsBench(building.Kind);
-
-    /// <summary>Nobody has a job at such a bench, so the next free person makes the tool.</summary>
-    public static bool IsBench(BuildingKind kind) => kind.Jobs == 0 && kind.Recipes.Count > 0;
 
     private static int PlaceOf(World world, Errand errand) => BuildingOf(world, errand.Kind switch
     {

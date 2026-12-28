@@ -55,7 +55,7 @@ internal sealed partial class SelectionPanel
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
-                // A market needs only its seller, and a bench the next free person. So there is no choice of more or less work.
+                // A market needs only its seller. So there is no choice of more or less work.
                 parts.Add(People(entity, PeoplePart.Work, Wide, order));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)

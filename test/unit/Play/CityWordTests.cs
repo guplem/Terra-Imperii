@@ -83,6 +83,11 @@ public sealed class CityWordTests
         var maker = town.Settler(22, 25);
         town.World.Set(maker, new Job(bench.Id, true));
         Assert.Equal("The city has all the tools that it needs", PersonWhy.Of(town.World, English, maker.Id));
+
+        // A tool is missing here, and the city has nothing to make it from.
+        town.World.Set(town.Settler(12, 15), new Job(town.Building(BuildingType.WoodCamp, 10, 10).Id, true));
+        town.Run(200);
+        Assert.StartsWith("Waits for", BuildingWords.State(town.World, English, bench.Id), StringComparison.Ordinal);
     }
 
     // What Rome does before its first well, and the shrine after it.
