@@ -144,6 +144,25 @@ public sealed class NoticeThingTests
         Assert.Equal([5, 6], All(town.World, NoticeKind.TradeStopped).Select(news => news.City));
     }
 
+    // Up to three carriers bring one present, and in a bad time a family leaves each minute.
+    [Theory]
+    [InlineData(NoticeKind.GiftCame)]
+    [InlineData(NoticeKind.FamilyLeft)]
+    [InlineData(NoticeKind.DiedOfHunger)]
+    public void What_comes_again_within_a_day_is_one_row_and_later_it_counts_again(NoticeKind kind)
+    {
+        var town = new SmallTown();
+        Tell(3);
+        town.Run(Calendar.TicksPerDay - 100);
+        Tell(4);
+        Assert.Equal(7, All(town.World, kind).Single().Count);
+        town.Run(200);
+        Tell(1);
+        Assert.Equal((1, town.World.Now), (All(town.World, kind).Single().Count, All(town.World, kind)[0].Since));
+
+        void Tell(int count) => News.Report(town.World, kind, Severity.Info, new(0, 0), count: count);
+    }
+
     [Theory]
     [InlineData(NoticeKind.DoorsClosed, 7)]
     [InlineData(NoticeKind.SoldiersCome, 7)]

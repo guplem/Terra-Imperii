@@ -100,5 +100,10 @@ public sealed class WoodNearTests
         town.Run(100);
         Assert.Null(Few(camp));
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NoTrees);
+
+        // One tree grew again. The player heard of this camp long ago.
+        town.Tree(35, 35);
+        town.Run(200);
+        Assert.Equal(since, Few(camp)!.Since);
     }
 }
