@@ -17,7 +17,7 @@ export interface Check {
   /** The check that must end first, when it runs too. The count of the lines changes the program that both use. */
   readonly waitsFor?: string;
   /** The start of a path that can break this check. `mine` runs it when such a file changed. */
-  readonly watches?: RegExp;
+  readonly watches: RegExp;
   /** Its result can differ between systems. All other tests give the same result on each system. */
   readonly touchesSystem?: boolean;
 }
@@ -47,7 +47,7 @@ export function readChoice(args: readonly string[]): { fast: boolean; choice: Ch
   const [name, ...others] = args.filter((arg) => arg !== "fast");
   const choices: readonly string[] = ["windows", ...parts];
   if (others.length > 0 || (name !== undefined && !choices.includes(name)))
-    throw new Error(`Usage: bun run check [mine] [fast] [${choices.join("|")}]`);
+    throw new Error(`Usage: bun run check mine | [fast] [${choices.join("|")}]`);
   return { fast: args.includes("fast"), choice: (name ?? "all") as Choice };
 }
 
@@ -75,13 +75,17 @@ export function allChecks({ dotnet, python, platform }: Programs): readonly Chec
             part: "scripts",
             command: [python, "-B", "-m", "unittest", "discover", "-s", `test/unit/${area}`],
             isTest: true,
-            watches: new RegExp(`^(art|test/unit)/${area}/`),
+            // The bodies of people and animals share their bones, and a tool can have a part of a building.
+            watches: new RegExp(
+              `^(art|test/unit)/${area === "music" || area === "maps" ? area : "(people|buildings|animals)"}/`,
+            ),
           },
         ];
   const built = { afterBuild: true, isTest: true } as const;
   // The rule tests also hold the parts of the measurements and of the games between computers.
   const rules = /^(src\/Sim|test\/(unit\/Sim|measure|rivals))\//;
-  const play = /^(src|test\/unit)\/Play\//;
+  // The texts say what the rules do, so a change of a rule often breaks them.
+  const play = /^((src|test\/unit)\/(Play|Sim)|src\/Game\/Buildings\/Models)\/|^docs\/credits\.md$/;
   return [
     { name: "types", part: "style", command: ["bunx", "tsc"], watches: kinds.script },
     { name: "text format", part: "style", command: [...textFormat, "."], watches: kinds.text },
@@ -121,7 +125,7 @@ export function allChecks({ dotnet, python, platform }: Programs): readonly Chec
     },
     {
       name: "long play tests",
-      part: "long",
+      part: "play",
       waitsFor: "play tests",
       command: [...plain("Play"), ...long],
       ...built,
@@ -164,7 +168,9 @@ export function allChecks({ dotnet, python, platform }: Programs): readonly Chec
       part: "scripts",
       command: ["bun", "test", "--timeout", "600000"],
       touchesSystem: true,
-      watches: /^(scripts|install|site|\.github|\.agents|test\/(unit\/(scripts|site)|play))\//,
+      // They also look at the built models and sounds, and at the texts of the credits.
+      watches:
+        /^(scripts|install|site|art|\.github|\.agents|test\/(unit\/(scripts|site)|play)|src\/Game\/(Buildings\/Models|People\/Models|Audio)|src\/Play\/Civilizations)\/|^src\/(Game\/(project\.godot|export_presets\.cfg)|Play\/Words\/Credits\.cs)$/,
     },
     ...inPython("music tests", "music"),
     ...inPython("map tests", "maps"),
@@ -193,12 +199,17 @@ export function mine(
         ...check,
         command: [...check.command, "--include", ...here.filter((file) => kinds.sharp.test(file))],
       };
-    // Only GitHub counts the lines that the tests reach.
-    return { ...check, command: check.command.filter((word) => !word.startsWith("/p:")) };
+    // Only GitHub counts the lines that the tests reach. Without the count, the long tests can run together with the others.
+    const command = check.command.filter((word) => !word.startsWith("/p:"));
+    return {
+      ...check,
+      command: command.slice(0, command.includes("--filter") ? command.indexOf("--filter") : undefined),
+    };
   };
   const formats = (check: Check): boolean => check.name.endsWith("format");
   const found = checks
-    .filter((check) => (formats(check) ? here : files).some((file) => check.watches?.test(file) === true))
+    .filter((check) => check.waitsFor === undefined)
+    .filter((check) => (formats(check) ? here : files).some((file) => check.watches.test(file)))
     .map(only);
   const builds = found.some((check) => check.afterBuild === true) ? buildsFor("all", dotnet) : [];
   return { checks: found, builds };
@@ -218,7 +229,7 @@ export function buildsFor(choice: Choice, dotnet: string): readonly (readonly st
   const projects: Record<Exclude<Choice, "all" | "style">, readonly string[]> = {
     windows: ["test/unit/Play", "test/unit/Updates", "test/unit/Net"],
     rules: ["test/unit/Sim"],
-    long: ["test/unit/Sim", "test/unit/Play"],
+    long: ["test/unit/Sim"],
     play: ["test/unit/Play", "test/unit/Updates"],
     cities: ["test/unit/Goods", "test/unit/Net"],
     scripts: [],

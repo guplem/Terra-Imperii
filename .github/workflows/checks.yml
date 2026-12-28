@@ -104,6 +104,11 @@ jobs:
   picture:
     # A draft is work in progress, so it does not hold the machines.
     if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each group has its own machine, because the processor draws and one view takes most of a minute.
+        group: [town, woods]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -113,16 +118,20 @@ jobs:
           names: dotnet godot
       - uses: ./.github/actions/screen
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture
+        if: matrix.group == 'town'
       # Two dense woods. The second one is the heaviest view that a search over the maps found at 9:00: the edge of
       # Latium, on the days when the leaves go away. The clock stands, because a low sun draws more shadows. At 6:00, two
       # views there are over the limit.
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/wood.png --seed=3 --view=330,560,8,0,2
+        if: matrix.group == 'town'
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/heaviest.png --size=1600x900 --map=latium --view=0,272,13,255,2 --season=0.80 --time=9
+        if: matrix.group == 'woods'
       # In the first map, this view has the most near trees with all their leaves.
       - run: xvfb-run -s "-screen 0 1920x1080x24" bun run capture captures/near-wood.png --size=1600x900 --view=337,499,22,300,22
+        if: matrix.group == 'woods'
       - uses: actions/upload-artifact@v7
         with:
-          name: picture
+          name: picture-${{ matrix.group }}
           path: captures/
 
   secrets:
