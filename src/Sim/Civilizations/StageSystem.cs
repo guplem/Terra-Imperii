@@ -76,6 +76,6 @@ public sealed class StageSystem(Ways ways) : ISystem
         {
             CityHistory.Add(world, new Mark(MarkKind.Stage, world.Now, world.Now, default, stage));
         }
-        News.Report(world, NoticeKind.NewStage, Severity.Info, place ?? Ownership.Middle(world, city), stage, city: city);
+        News.Report(world, NoticeKind.NewStage, Severity.Info, place ?? Ownership.Middle(world, city), count: stage, city: city);
     }
 }

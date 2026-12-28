@@ -66,7 +66,7 @@ public sealed class ManyDealTests
     {
         Agree(0, Veii, DealPart.Peace, DealPart.Goods(Good.Wood, 1));
         Agree(_caere, 0, DealPart.Peace, DealPart.Goods(Good.Wood, 1));
-        Assert.Equal([Veii, _caere], World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DealAgreed).Select(item => item.Component.Place).Order());
+        Assert.Equal([Veii, _caere], World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.DealAgreed).Select(item => item.Component.City).Order());
     }
 
     [Fact]

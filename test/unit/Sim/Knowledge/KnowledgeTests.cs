@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Lives;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
@@ -180,7 +181,15 @@ public sealed class KnowledgeTests
             Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
         }
         Assert.Equal(Learning.Full / 4, Progress(town, Piece.DomeOven));
-        Assert.Equal((int)Piece.DomeOven, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.NewIdea).Component.Place);
+        // The page of the knowledge has the idea. Only the idea of a person whom the player remembers is news.
+        Assert.False(Has(town, NoticeKind.NewIdea));
+        town.World.Set(baker, new Remembered());
+        while (!Has(town, NoticeKind.NewIdea))
+        {
+            Discovery.Think(town.World, KnowledgeRules.Of(town.World)!);
+        }
+        var news = town.World.All<Notice>().First(item => item.Component.Kind == NoticeKind.NewIdea).Component;
+        Assert.Equal((baker.Id, Piece.DomeOven), (news.Place, news.Piece));
         Think();
         var oven = KnowledgeRules.Of(town.World)!.Find(Piece.DomeOven)!;
         Assert.Equal((Way.Idea, baker.Id, true), (oven.By, oven.Finder!.Person, oven.IsKnown));

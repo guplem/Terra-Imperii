@@ -3,6 +3,10 @@ using Terra.Game.Play;
 using Terra.Play.Keys;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
+using Terra.Play.Diplomacy;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 
 namespace Terra.Game.Interface;
 
@@ -13,9 +17,14 @@ internal sealed partial class SelectionPanel
     private const float PersonWide = 56;
     private const float ThingWide = 66;
 
+    private const float StepPicture = 30;
+    private const float StepFlag = 22;
+
     private readonly Dictionary<Command, CommandButton> _commands = [];
     private CommandRow? _row;
     private string _line = "";
+    private MarginContainer? _stepPlace;
+    private NextStep? _step;
 
     // The same width for each selection, so nothing moves when another one comes.
     private VBoxContainer WithCommands(Control what)
@@ -23,7 +32,46 @@ internal sealed partial class SelectionPanel
         _row = new CommandRow { CustomMinimumSize = new(CommandRow.Room, 0) };
         _line = "";
         ShowCommands();
-        return Style.Column(5, what, new PartLine(), _row);
+        (_step, _stepPlace) = (null, new MarginContainer { Visible = false });
+        ShowStep();
+        return Style.Column(5, what, _stepPlace, new PartLine(), _row);
+    }
+
+    // The way out of a notice. It is here and not on the row, so a click on the list always does the same.
+    private void ShowStep()
+    {
+        if (_stepPlace is null || !IsInstanceValid(_stepPlace))
+        {
+            return;
+        }
+        var step = _play.Selection.Items is [var only] ? _play.StepOf(only) : null;
+        var isOther = (step?.Kind, step?.Text, step?.City, step?.Piece) != (_step?.Kind, _step?.Text, _step?.City, _step?.Piece);
+        _step = step;
+        if (!isOther)
+        {
+            return;
+        }
+        Style.Clear(_stepPlace);
+        _stepPlace.Visible = step is not null;
+        if (step is null)
+        {
+            return;
+        }
+        Control picture = step.Build is { } type ? TopBar.Picture(_studio.Of(new Design(type, Culture.Of(World))), StepPicture)
+            : step.Kind is StepKind.Neighbor or StepKind.Deal ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
+            : new Glyph(step.Kind == StepKind.Coins ? Sign.Coin : Sign.Knowledge, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var words = Style.Text(step.Text, Style.Body);
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _stepPlace.AddChild(TipLayer.For(
+            new WordButton(Style.Quiet(Style.Row(Style.Near, picture, words)), () =>
+            {
+                if (_step is { } now)
+                {
+                    _play.Take(now);
+                }
+            })
+            { Name = "NextStep", SizeFlagsHorizontal = SizeFlags.ShrinkBegin },
+            () => new(step.Text, _step?.Why ?? "")));
     }
 
     private void ShowCommands()

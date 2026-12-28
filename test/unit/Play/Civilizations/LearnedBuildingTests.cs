@@ -163,7 +163,7 @@ public sealed class LearnedBuildingTests
     [Fact]
     public void A_forgotten_piece_of_others_comes_back_only_by_trade()
     {
-        string Say(Piece piece) => KnowledgeWords.Say(World, English, new(NoticeKind.Forgotten, Severity.Warning, new(0, 0), (int)piece, 1, 0, 1));
+        string Say(Piece piece) => KnowledgeWords.Say(World, English, new(NoticeKind.Forgotten, Severity.Warning, new(0, 0), 0, 1, 0, 1, Piece: piece));
         Assert.Contains("learn it again", Say(Piece.Mortar));
         Assert.Contains("trade", Say(Piece.Shaduf));
     }

@@ -288,6 +288,20 @@ internal static class SaveSteps
                 saved.Drop(name);
             }
         },
+
+        // 42: each notice has its own person or place. The rules write the ones that still count again after some seconds. The city also
+        // counts its weddings now, and only the lives know if there was one before.
+        saved =>
+        {
+            OldWeddings.Count(saved);
+            foreach (var old in (string[])["Terra.Sim.Notices.Notice", "Terra.Sim.Notices.NoticeKind"])
+            {
+                if (saved.Kinds.Any(kind => kind.Name == old))
+                {
+                    saved.Drop(old);
+                }
+            }
+        },
     ];
 
     // Not each old save has the kind.

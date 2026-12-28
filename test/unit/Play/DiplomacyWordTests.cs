@@ -36,11 +36,11 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
-    public void A_messenger_is_announced_speaks_and_offers_answers_with_their_results()
+    public void A_messenger_at_the_store_speaks_and_offers_answers_with_their_results()
     {
         var (town, _, _, _) = Neighbors.Two(Full, Fed);
         town.Until(() => MessengerWords.Coming(town.World).Any(), 2 * Day);
-        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Text == "Somebody from Veii comes to talk to you");
+        Assert.DoesNotContain(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MessengerWaits");
         Assert.Null(MessengerWords.Waiting(town.World));
         var veii = NeighborNews.Known(town.World).Single();
         town.Until(() => MessengerWords.Waiting(town.World) is not null, Day);
@@ -49,7 +49,6 @@ public sealed class DiplomacyWordTests
         Assert.Equal(("A messenger waits", Level.Low, person), (RelationBrief.Now(town.World, English, veii).Words, RelationBrief.Now(town.World, English, veii).Level, RelationBrief.Now(town.World, English, veii).Helper));
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
-        town.Run(100); // The rules now have their own notice too.
         Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer at the store");
         var answers = MessengerWords.Answers(town.World, English, person);
         Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
@@ -276,7 +275,6 @@ public sealed class DiplomacyWordTests
         Assert.Equal(English["message.solved"], MessengerWords.Says(town.World, English, person));
         Assert.Empty(MessengerWords.Answers(town.World, English, person));
         town.Run(120);
-        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Key == "notice.MatterSolved");
         Assert.False(MessengerWords.IsAnswerOnTheWay(town.World, city));
     }
 

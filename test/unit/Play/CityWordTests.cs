@@ -47,11 +47,13 @@ public sealed class CityWordTests
         var site = town.Site(BuildingType.Well, 20, 20);
         Assert.Empty(CityWords.Notices(town.World, English));
         town.Run(1_000);
-        Assert.Equal(new Notice("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry) { Line = "Well waits for stone" }, CityWords.Notices(town.World, English).Single());
+        Assert.Equal(("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry, "Well waits for stone"), Said());
         town.Site(BuildingType.Quarry, 40, 40);
-        Assert.Equal(new Notice("Well: the site waits for stone", site.Id) { Line = "Well waits for stone" }, CityWords.Notices(town.World, English)[0]);
+        Assert.Equal(("Well: the site waits for stone", site.Id, null, "Well waits for stone"), Said());
         town.Building(BuildingType.Mill, 30, 30);
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
+
+        (string, int, BuildingType?, string) Said() => CityWords.Notices(town.World, English)[0] is var notice ? (notice.Text, notice.Target, notice.Build, notice.Line) : default;
     }
 
     [Theory]

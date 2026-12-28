@@ -145,7 +145,7 @@ A job has a target. The target is a place or another entity. [P]
 - What a body eats, what a home burns and the pay of a day belong to the day, and do not grow with it. A walk, a piece of work and a fight keep their speed. So more work fits in a day, and life has more room. [A] (#548)
 - People sleep at night. The evening is long: they go out, talk and sit at the fire until about the middle of the night, and the windows go dark one after another. So the player looks at an empty town only for a short time. In winter nothing grows, and homes burn wood. [A] (#548)
 - Warm clothes only give: less cold outside and longer work in the winter evening. A first village needs none. In winter, who has them wears a cloak or a shawl of their people, so the player sees who has none. [A]
-- The notice about missing clothes begins in the summer of the second year, as short advice. In autumn it is a warning, but only for a city with a sheepfold or a weaver. [A]
+- The notice about missing clothes begins in the summer of the second year, as advice. In autumn it is a warning, but only for a city with a sheepfold or a weaver. [A]
 - A shepherd leads a flock to free grass and water, and home in the evening. It eats no field. One sheepfold and one weaver dress about 60 people for two years. With no shepherd, the flock goes home alone, and no sheep dies. [A]
 
 ## From the hut to the rich city
@@ -180,6 +180,20 @@ A job has a target. The target is a place or another entity. [P]
 - A building that the city learned from another people stands in its own type, with the flag of its people. [A]
 - The replace tool opens at the next better building for the same job, with a green sign on it, also when it is locked. [A]
 - The bridge of wood stays beside the bridge of stone, because a small stream needs no arch. [A]
+
+## Notices
+
+- All notices stand in one list, with no groups and no signs with numbers. [P] (#543)
+- Each notice belongs to one thing. A click selects it, and the camera goes there and follows it. All notices work in the same way. [P] (#543)
+- The dangers come first, and then the newest. Six rows are in sight, and the others wait behind one line. [A] (#543)
+- A notice about several people selects one of them: the one who suffers most, and the same person until the problem of that person is over. [A] (#543)
+- A click opens no page and gives no building to the hand. The panel of the selected thing has a button for the next step. [A] (#543)
+- Each messenger has a notice, from the arrival at the store until the answer. [P] (#546) It names the city. [A]
+- Only the first birth, the first wedding and the first death of old age of a city are notices. The lives and the page of the people have the others, and the player still reads all of a remembered person. [A] (#543)
+- A problem that ended, a deal that both sides kept and a matter that solved itself are no notices. [A] (#543)
+- The deaths of one cause in one day are one notice with their number. It finds the newest grave. [A] (#543)
+- The families that leave in one day, and the carriers of one present, are one notice too. The end of a wood or of a quarry is news once for each place. [A] (#543)
+- What is no warning goes behind the line first. [A] (#543)
 
 ## Goods and tools
 
@@ -290,7 +304,7 @@ A job has a target. The target is a place or another entity. [P]
 - Nobody meets a thing of a closed stage. A piece of knowledge that opens only such buildings is on no page, and no school, work or wish brings it. [P] It has no hidden progress. No goal, wish or notice asks for such a building. The help of an achievement can name one, because an achievement is for the whole game. [A]
 - An ally can teach such a piece before its time, and it has no effect until its stage opens. [P] The offer says from which stage it is useful, also when the neighbor begins the deal. The lesson sleeps and is never lost. On the day of its stage the city knows it. A city of the computer does not ask for a lesson that would only sleep, and nobody offers it one. [A]
 - A piece that only makes the work better belongs to no stage. [A]
-- In the hours before the feast, one person brings two logs to open ground near the middle of the city, where all can see them. They are free wood of the city: from a store, or from where the cutters pile it up. No home, workshop or site gives a log for it. With no free wood, there is a feast with no fire. In the evening, people put down their tools a little earlier, and the first guest lights the fire. The others stand around it and cheer, and the inner ring walks slowly around the fire. They stay until the first dark. The news of the step says when it is, and a click goes to the place, also when somebody builds there and the feast moves. Nobody can build on the feast before the fire is out. Who is ill, cold, tired or too far away goes on with the work. In winter they wait for the first evening of spring. The step enters the story of the city. The camera does not move. [A]
+- In the hours before the feast, one person brings two logs to open ground near the middle of the city, where all can see them. They are free wood of the city: from a store, or from where the cutters pile it up. No home, workshop or site gives a log for it. With no free wood, there is a feast with no fire. In the evening, people put down their tools a little earlier, and the first guest lights the fire. The others stand around it and cheer, and the inner ring walks slowly around the fire. They stay until the first dark. The notice of the step says when it is, and a click goes to the place, also when somebody builds there and the feast moves. Nobody can build on the feast before the fire is out. Who is ill, cold, tired or too far away goes on with the work. In winter they wait for the first evening of spring. The step enters the story of the city. The camera does not move. [A]
 - The cities of the computer have the same rule and the same numbers. [A]
 - A city from an old save has each stage that its people or its best building earned, with no feast. [A]
 

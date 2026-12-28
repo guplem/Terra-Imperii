@@ -35,6 +35,10 @@ A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Wi
 
 `Sim/History` keeps the past of the first city, as two components of the land. `GoodsLog` counts each good that appears or goes away, at the place where it happens. `HistorySystem` takes a `Sample` in each quarter of a day. All its counts are totals since the start, so a chart takes the difference of two samples. `Play/History` makes the charts and the sentences, and `Game/History` draws them. A new value of the charts is a new field of `Sample`: it needs a step in `Sim/Saves/SaveSteps.cs`.
 
+## The notices
+
+`Sim/Notices` finds the problems of the first city, and `News.Report` tells what happened at the place where it happens. Each `Notice` keeps the number of its person or place, the neighbor and the piece of knowledge. `NoticeThings.Of` says what is true at the moment of the click, because somebody can die or go away: first the thing, then the second one, then the school or the store. `NoticeRules` says which notices join. `Play/Words/RuleNotices` makes the words, `Remarks` adds what a building waits for, and `NoticeList` gives the order and the rows in sight. A new kind needs its thing, a `notice.` and a `short.` text in both languages, and a look at `RuleNotices.LengthOf`. `NoticeListTests` goes through all kinds.
+
 ## The story of a life
 
 `Sim/Lives/LifeBook` writes a line at the place where the event happens, such as `LifeSystem` for a birth. A line keeps names as `Named`, because the other person can be dead. `Play/Stories` makes the words at the moment of reading. `StoryNews` takes the news of a remembered person from the same lines, so the rules keep no list of news. A new event needs a value in `LifeEvent`, its words, and a line in the tests of both.

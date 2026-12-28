@@ -105,7 +105,7 @@ public static class DealRules
     }
 
     /// <summary>Both sides said yes, and both know it. Each part begins.</summary>
-    internal static void Agree(World world, Entity entity, Deal deal)
+    internal static void Agree(World world, Entity entity, Deal deal, Entity messenger = default)
     {
         world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now });
         if (deal.Has(DealKind.Peace))
@@ -129,7 +129,7 @@ public static class DealRules
                 Promises.Begin(world, entity, giver, deal.OtherOf(giver), part);
             }
         }
-        News.Report(world, NoticeKind.DealAgreed, Severity.Info, MiddleOfNeighbor(world, deal), Neighbor(deal), 1, Reader(deal));
+        Tell(world, NoticeKind.DealAgreed, Severity.Info, deal, messenger.Id);
         EndIfKept(world, entity);
     }
 
@@ -173,15 +173,15 @@ public static class DealRules
         OldWrongs.Restore(world, deal, known.Giver);
         var cut = world.Get<Deal>(deal) with { IsCut = true };
         world.Set(deal, cut);
-        News.Report(world, NoticeKind.PartLapsed, Severity.Info, MiddleOfNeighbor(world, cut), Neighbor(cut), 1, Reader(cut));
+        Tell(world, NoticeKind.PartLapsed, Severity.Info, cut);
         EndIfKept(world, deal);
     }
 
     /// <summary>The deal did not begin. Nobody broke a word.</summary>
-    internal static void Lapse(World world, Entity entity, Deal deal)
+    internal static void Lapse(World world, Entity entity, Deal deal, Entity messenger = default)
     {
         world.Destroy(entity);
-        News.Report(world, NoticeKind.DealLapsed, Severity.Info, MiddleOfNeighbor(world, deal), Neighbor(deal), 1, Reader(deal));
+        Tell(world, NoticeKind.DealLapsed, Severity.Info, deal, messenger.Id);
     }
 
     /// <summary>
@@ -205,7 +205,7 @@ public static class DealRules
                 Relations.Remember(world, city.Id, breaker, RelationPart.Trust, RelationCause.HeardOfBrokenDeal, Character.Of(world, city.Id).Bad(Heard));
             }
         }
-        News.Report(world, breaker == Ownership.FirstCity ? NoticeKind.WeBrokeADeal : NoticeKind.TheyBrokeADeal, Severity.Warning, MiddleOfNeighbor(world, deal), Neighbor(deal), 1, Reader(deal));
+        Tell(world, breaker == Ownership.FirstCity ? NoticeKind.WeBrokeADeal : NoticeKind.TheyBrokeADeal, Severity.Warning, deal);
         if (deal.Has(DealKind.Peace) && victim != Ownership.FirstCity && Relations.Of(world, victim, breaker).Stance == Stance.Open)
         {
             Outcomes.Close(world, victim, breaker);
@@ -297,7 +297,14 @@ public static class DealRules
     /// <summary>The city that the player reads about.</summary>
     internal static int Neighbor(Deal deal) => deal.From == Ownership.FirstCity ? deal.To : deal.From;
 
-    internal static Position MiddleOfNeighbor(World world, Deal deal) => Ownership.Middle(world, Neighbor(deal));
+    /// <summary>Tells the player about a deal.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="kind">What happened.</param>
+    /// <param name="severity">How bad it is.</param>
+    /// <param name="deal">The deal.</param>
+    /// <param name="messenger">Who brought the news, or 0.</param>
+    internal static void Tell(World world, NoticeKind kind, Severity severity, Deal deal, int messenger = 0) =>
+        News.Report(world, kind, severity, Ownership.Middle(world, Neighbor(deal)), messenger, city: Reader(deal), neighbor: Neighbor(deal));
 
     private static void Blame(World world, int victim, int breaker, int points)
     {
@@ -327,7 +334,6 @@ public static class DealRules
                 Relations.Remember(world, city, other, RelationPart.Trust, RelationCause.KeptDeal, Character.Of(world, city).Good(6), 24);
             }
         }
-        News.Report(world, NoticeKind.DealDone, Severity.Info, MiddleOfNeighbor(world, deal), Neighbor(deal), 1, Reader(deal));
     }
 
     private static bool IsGuest(World world, int owner, int host, int building) =>

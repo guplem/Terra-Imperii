@@ -96,7 +96,7 @@ internal static class Movers
         Ownership.Give(world, person, promise.Taker);
         CityLog.Change(world, promise.Giver, log => log with { Left = log.Left + 1 });
         CityLog.Change(world, promise.Taker, log => log with { Arrived = log.Arrived + 1 });
-        News.Report(world, NoticeKind.FamilyCame, Severity.Info, world.Get<Position>(person), 0, 1, promise.Taker);
+        News.Report(world, NoticeKind.FamilyCame, Severity.Info, world.Get<Position>(person), person.Id, city: promise.Taker);
         if (world.All<Journey>().All(item => item.Component.Subject != entity.Id))
         {
             DealRules.Keep(world, entity);

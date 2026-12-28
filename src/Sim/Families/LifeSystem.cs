@@ -93,7 +93,10 @@ public sealed class LifeSystem : ISystem
         var household = world.Get<Household>(new(home.Home));
         world.Set(new(home.Home), household with { People = household.People + 1 });
         CityLog.Change(world, city, log => log with { Born = log.Born + 1 });
-        News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), home.Home, city: city);
+        if (CityLog.Of(world, city).Born == 1)
+        {
+            News.Report(world, NoticeKind.Birth, Severity.Info, world.Get<Position>(mother), child.Id, city: city);
+        }
     }
 
     // At most one wedding at a time. The widows and widowers can marry again.
@@ -124,7 +127,11 @@ public sealed class LifeSystem : ISystem
                         world.Set(man, Family.Of(world, man) with { Partner = woman.Id });
                     });
                     LifeBook.Married(world, woman, man);
-                    News.Report(world, NoticeKind.Wedding, Severity.Info, world.Get<Position>(woman), woman.Id, city: city);
+                    CityLog.Change(world, city, log => log with { Married = log.Married + 1 });
+                    if (CityLog.Of(world, city).Married == 1)
+                    {
+                        News.Report(world, NoticeKind.Wedding, Severity.Info, world.Get<Position>(woman), woman.Id, city: city, then: man.Id);
+                    }
                     return;
                 }
             }

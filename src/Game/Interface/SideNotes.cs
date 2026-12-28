@@ -13,13 +13,14 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
 using Terra.Sim.Notices;
 using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The first hints, the next goal and then the wishes on the left, and the calm warnings on the right.</summary>
+/// <summary>The first hints, the next goal and then the wishes on the left, and the notices on the right.</summary>
 internal sealed partial class SideNotes : Control
 {
     private const float HintWidth = 270;
@@ -30,6 +31,7 @@ internal sealed partial class SideNotes : Control
     private const float FlagSize = 24;
     private const float PictureSize = 28;
     private const float FaceSize = 30;
+    private const float SignSize = 20;
 
     // The corner of "Build" and some air.
     private const float CornerHigh = 130;
@@ -229,7 +231,8 @@ internal sealed partial class SideNotes : Control
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
         Notice[] all = [.. _list.Update(_play.World, Texts)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
-        _notices.Show(NoticeBoard.Of(all), CityWords.MostNotices, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
+        _play.Notices = all;
+        _notices.Show(all, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
     }
 
@@ -237,10 +240,6 @@ internal sealed partial class SideNotes : Control
     private Control? PictureOf(Notice notice)
     {
         var (world, thing) = (_play.World, new Entity(notice.Target));
-        if (notice.Key is "notice.MessengerWaits" or "notice.messenger-comes")
-        {
-            return new FlagSign(NeighborNews.FlagOf(world, Ownership.Of(world, thing)), FlagSize);
-        }
         if (notice.City is { } city)
         {
             return new FlagSign(NeighborNews.FlagOf(world, city), FlagSize);
@@ -253,8 +252,23 @@ internal sealed partial class SideNotes : Control
         {
             return Style.Quiet(new Tile(_studio.Of(notice.Target, Looks.Of(world, notice.Target, citizen.Sex == Sex.Male, Body.Age(citizen, world.Now), Looks.IsWarm(world, notice.Target))), side: FaceSize));
         }
-        return world.TryGet<Grave>(thing, out var grave) && notice.IsNews && notice.Severity == Severity.Info ? TopBar.Picture(_studio.Of(grave), PictureSize) : null;
+        if (world.TryGet<Grave>(thing, out var grave) && notice.Severity == Severity.Info)
+        {
+            return TopBar.Picture(_studio.Of(grave), PictureSize);
+        }
+        return SignOf(notice) is not Sign.None and var sign ? new Glyph(sign, SignSize, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
     }
+
+    // The two people of a wedding have no picture together, so it is a heart. A warning has its own sign.
+    private static Sign SignOf(Notice notice) => notice switch
+    {
+        { Severity: not Severity.Info } => Sign.None,
+        { Piece: not Piece.None } => Sign.Knowledge,
+        { Key: "notice.Wedding" } => Sign.Remember,
+        { Key: "notice.NewStage" } => Sign.Build,
+        { Key: "notice.traveller" } => Sign.Person,
+        _ => Sign.None,
+    };
 
     // In the middle when no plate is there. Else beside the page, or below the notices when a page leaves no room there.
     private void PlaceWords()

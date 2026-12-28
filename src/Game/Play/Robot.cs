@@ -219,9 +219,6 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "idle" => CityWords.Idle(world).Count >= number,
             "pet" => PetOf(parts) is not null,
             "home" => world.Ours<Resident>().Count >= number,
-            // The first plate shows this problem.
-            "notice" => CityWords.Notices(world, play.Texts) is [var first, ..] && first.Key == $"notice.{parts[1]}",
-
             // So many people of one family are at home now.
             "together" => Together().Any(home => home.Count >= number),
             // So many people with a load are on a bridge now.
@@ -246,7 +243,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     }
 
     /// <summary>
-    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, or a thing of the world such as `person`, `person:3`,
+    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, `notice:MessengerWaits:1` for the second row of a kind, or a thing of the world such as `person`, `person:3`,
     /// `tree`, `Store` or `ground:10,-5` in metres from the first village.
     /// </summary>
     private Vector2 Place(string text)
@@ -264,6 +261,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         if (text.StartsWith("part:", StringComparison.Ordinal))
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
+        }
+        if (text.Split(':') is ["notice", var kind, .. var place])
+        {
+            return NoticeRow(kind, place is [var row] ? (int)Number(row) : 0);
         }
         if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "language" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
         {

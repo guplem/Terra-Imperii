@@ -16,12 +16,6 @@ public static class StoryNews
 {
     public const string Key = "notice.remembered";
 
-    /// <summary>The news lasts for one day, as other good news.</summary>
-    private const int Lasts = Calendar.TicksPerDay;
-
-    // A death already has its line for so long. After it, nobody must read it again.
-    private const int Mourned = 300 * World.TicksPerSecond;
-
     /// <summary>What happened a short time ago. It leaves out what another notice already says.</summary>
     /// <param name="world">The world.</param>
     /// <param name="texts">The words of the player.</param>
@@ -31,28 +25,29 @@ public static class StoryNews
         var told = others.SelectMany(notice => Said(world, texts, notice)).ToHashSet();
         foreach (var (entity, grave) in world.Ours<Grave>())
         {
-            if (grave.WasRemembered && world.Now - grave.Died < Mourned && told.Add(grave.Name.Id))
+            if (grave.WasRemembered && world.Now - grave.Died < RuleNotices.Told && told.Add(grave.Name.Id))
             {
-                yield return Make(world, entity.Id, StoryWords.Death(world, texts, entity.Id));
+                yield return Make(world, entity.Id, grave.Died, "died", StoryWords.Death(world, texts, entity.Id));
             }
         }
         foreach (var (remembered, _) in world.Ours<Remembered>())
         {
             foreach (var person in FamilyWords.Of(world, remembered.Id).Select(relative => relative.Id).Prepend(remembered.Id))
             {
-                foreach (var text in Lines(world, texts, person, person == remembered.Id, told))
+                foreach (var (text, at, what) in Lines(world, texts, person, person == remembered.Id, told))
                 {
-                    yield return Make(world, person, texts["story.news", PersonWords.Name(world, texts, person), $"{char.ToLowerInvariant(text[0])}{text[1..]}"]);
+                    yield return Make(world, person, at, what, texts["story.news", PersonWords.Name(world, texts, person), $"{char.ToLowerInvariant(text[0])}{text[1..]}"]);
                 }
             }
         }
     }
 
-    private static IEnumerable<string> Lines(World world, Texts texts, int person, bool isRemembered, HashSet<int> told)
+    private static IEnumerable<(string Text, long At, string What)> Lines(World world, Texts texts, int person, bool isRemembered, HashSet<int> told)
     {
-        if (IsNew(world, world.Get<Citizen>(new(person)).Born + Body.Adulthood) && told.Add(-person))
+        var grown = world.Get<Citizen>(new(person)).Born + Body.Adulthood;
+        if (IsNew(world, grown) && told.Add(-person))
         {
-            yield return texts["story.adult"];
+            yield return (texts["story.adult"], grown, "adult");
         }
         var life = Sim.Lives.Life.Of(world, new(person));
         foreach (var line in life.Lines.Where(line => IsNew(world, line.At)))
@@ -79,7 +74,7 @@ public static class StoryNews
                     told.Add(person);
                 }
             }
-            yield return line.Event == LifeEvent.Worked ? texts[$"story.starts.{line.Skill}"] : StoryWords.Say(world, texts, person, line);
+            yield return (line.Event == LifeEvent.Worked ? texts[$"story.starts.{line.Skill}"] : StoryWords.Say(world, texts, person, line), line.At, $"{line.Event}{line.Who?.Id}");
         }
     }
 
@@ -94,12 +89,16 @@ public static class StoryNews
         return couple.Where(id => world.Has<Citizen>(new(id)) && notice.Text.Contains(PersonWords.Name(world, texts, id), StringComparison.Ordinal));
     }
 
-    private static bool IsNew(World world, long at) => at <= world.Now && world.Now - at < Lasts;
+    private static bool IsNew(World world, long at) => at <= world.Now && world.Now - at < RuleNotices.Told;
 
-    private static Notice Make(World world, int target, string text) =>
+    private static Notice Make(World world, int target, long at, string what, string text) =>
         new(text, target, null, Severity.Info,
-            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var at) ? at : null, Key)
+            world.TryGet<Grave>(new(target), out var grave) ? grave.Place : world.TryGet<Position>(new(target), out var place) ? place : null, Key)
         {
-            IsNews = true,
+            Line = text,
+            Id = $"story:{target}:{what}:{at}",
+            Since = at,
+            Length = Length.News,
+            IsFavorite = true,
         };
 }

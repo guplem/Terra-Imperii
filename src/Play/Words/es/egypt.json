@@ -1,6 +1,8 @@
 {
   "civilization.Egypt": "Egipto",
   "hint.wood-camp@Egypt": "Tu gente necesita madera. Pon un campamento de leñadores junto a un bosque ([ToWoodCamp]).",
+  "step.Hut@Egypt": "Construir una casa",
+  "step.coins@Egypt": "Ver el grano",
   "notice.help.Hut@Egypt": "Construye una casa",
   "building.Hut@Egypt": "Casa",
   "building.BrickHouse@Egypt": "Villa",
@@ -30,7 +32,7 @@
   "coins@Egypt": "{0} medidas de grano",
   "coins.one@Egypt": "{0} medida de grano",
   "coins.paid@Egypt": "{0} pagadas",
-  "notice.SaleBegins@Egypt": "Las familias compran en el mercado por primera vez. Su grano vuelve al cofre.",
+  "notice.PayBegins@Egypt": "El mercado abre. Desde ahora, la ciudad paga cada día de trabajo. Las familias compran allí desde mañana, y su grano vuelve al cofre.",
   "chest.help@Egypt": "La ciudad paga a su gente con medidas de grano de este cofre. Lo que compran las familias las devuelve.",
   "home.no-shop.help@Egypt": "Ningún lugar a menos de {0} m vende ahora. Esta casa recibe gratis comida sencilla y leña, y sus medidas no vuelven al cofre.",
   "till.title@Egypt": "Las medidas de ayer",

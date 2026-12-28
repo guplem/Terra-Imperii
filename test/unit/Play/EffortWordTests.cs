@@ -76,7 +76,7 @@ public sealed class EffortWordTests
         Assert.DoesNotContain(Lines(), line => line.Contains("nobody works here", StringComparison.Ordinal));
 
         _town.World.Set(store, new Stock(Amounts.Empty));
-        Assert.Contains("Bakery: nobody works here", Lines());
+        Assert.Contains(Lines(), line => line.StartsWith("Bakery: nobody works here", StringComparison.Ordinal));
     }
 
     [Fact]

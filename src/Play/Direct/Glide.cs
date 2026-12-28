@@ -8,9 +8,9 @@ namespace Terra.Play.Direct;
 /// </summary>
 public sealed class Glide
 {
-    // In parts of the rest for each second.
-    private const float Nearer = 14;
-    private const float Learns = 6;
+    // In parts of the rest for each second. At the highest speed, a person who turns around stays 0.6 m from the middle at most.
+    private const float Nearer = 17;
+    private const float Learns = 12;
 
     private Vector2 _target;
     private Vector2 _speed;

@@ -1,0 +1,17 @@
+# options: --neighbor=egypt,rome,egypt --messengers=2 --size=1280x720 --quality=low
+# Two messengers of two cities wait at the same time. Each one has a row, and each click finds the right one.
+wait 1
+until notice:MessengerWaits:2 20
+key Space
+click notice:MessengerWaits
+expect row:MessengerWaits:0
+expect followed
+expect foreign:1
+wait 1
+click notice:MessengerWaits:1
+expect row:MessengerWaits:1
+expect foreign:1
+# After the answer the messenger goes home, and the camera stays in the city.
+expect followed
+click part:AnswerWelcome
+expect followed:0

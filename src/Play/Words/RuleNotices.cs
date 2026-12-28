@@ -24,13 +24,14 @@ using Terra.Sim.Water;
 
 namespace Terra.Play.Words;
 
-/// <summary>Turns the notices of the rules into words, with the thing or the person that shows the problem best.</summary>
+/// <summary>Turns the notices of the rules into words.</summary>
 internal static class RuleNotices
 {
-    // Good news is a small sign for the whole day of the rules. A loss has a line, so it goes away sooner. Advice is short too.
-    private const int GoodNews = 120 * World.TicksPerSecond;
-    private const int SadNews = 300 * World.TicksPerSecond;
-    private const int Kept = Calendar.TicksPerDay;
+    // Advice is short, because the player can want another city than the one of the advice.
+    private const int Advice = 120 * World.TicksPerSecond;
+
+    /// <summary>What happened is on the screen for so long.</summary>
+    internal const int Told = 300 * World.TicksPerSecond;
 
     /// <summary>A well so near is a help for a home, in millimetres.</summary>
     internal const int WellReach = 60_000;
@@ -43,30 +44,33 @@ internal static class RuleNotices
         return Say(world, texts, notice => notice.Until == 0 && !(isCold && notice.Kind == NoticeKind.LittleFuel) && !IsQuiet(world, notice));
     }
 
-    // Good advice shows for a short time of each day. The player can want a small city, or one with no sheep. And the rules look for a messenger
-    // only from time to time, so the notice stays some seconds after the answer.
-    private static bool IsQuiet(World world, RuleNotice notice) =>
-        (notice.Kind == NoticeKind.MessengerWaits && MessengerWords.Waiting(world) is null) ||
-        (notice.Kind is NoticeKind.SoldiersGather or NoticeKind.SoldiersCome && world.All<Raid>().Count == 0) ||
-        (notice.Kind == NoticeKind.KnowledgeFades && Memory.AtRisk(world).Count == 0) ||
-        (notice.Kind == NoticeKind.NoFamilies && !Relations.IsShunned(world, Ownership.FirstCity)) ||
-        (notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is null) ||
+    // The rules look only from time to time, so a notice can stay some seconds after its reason.
+    private static bool IsQuiet(World world, RuleNotice notice) => notice.Kind switch
+    {
+        NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => world.All<Raid>().Count == 0,
+        NoticeKind.KnowledgeFades => Memory.AtRisk(world).Count == 0,
+        NoticeKind.NoFamilies => !Relations.IsShunned(world, Ownership.FirstCity),
+        NoticeKind.LittleFuel => MissingLogs(world) is null,
+
         // Both say the same, and the empty chest is the worse one.
-        (notice.Kind == NoticeKind.ChestFalls && (Money.CoinWords.IsShort(world) || (Find(world, NoticeKind.LessPay) is { } less && IsFresh(world, less)))) ||
-        (notice.Kind == NoticeKind.NoTrees && !EffortWords.NeedsCamp(world)) ||
-        // The end of a zone or of a wood is far away, and a full chest is no need. So the city hears of it once in a year. An empty quarry is a short word each day.
-        (notice.Kind is NoticeKind.LittleLeftToDig or NoticeKind.FewTrees or NoticeKind.ChestFull && (world.Now - notice.Since) % Calendar.TicksPerYear >= GoodNews) ||
-        (notice.Kind == NoticeKind.NothingLeftToDig && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews) ||
-        ((notice.Kind == NoticeKind.HomesFull || (notice.Kind == NoticeKind.FewClothes && notice.Severity == Severity.Info)) && (world.Now - notice.Since) % Calendar.TicksPerDay >= GoodNews);
+        NoticeKind.ChestFalls => Money.CoinWords.IsShort(world) || (Find(world, NoticeKind.LessPay) is { } less && IsFresh(world, less)),
+        NoticeKind.NoTrees => !EffortWords.NeedsCamp(world),
+
+        // The end of a place is far away, so the city hears of it once. A full chest is no need, and full homes are only advice.
+        NoticeKind.LittleLeftToDig or NoticeKind.FewTrees => world.Now - notice.Since >= Told,
+        NoticeKind.ChestFull => (world.Now - notice.Since) % Calendar.TicksPerYear >= Told,
+        NoticeKind.HomesFull => (world.Now - notice.Since) % Calendar.TicksPerDay >= Advice,
+        _ => false,
+    };
 
     /// <summary>What happened a short time ago.</summary>
     public static IEnumerable<Notice> News(World world, Texts texts) =>
         Say(world, texts, notice => notice.Until > 0 && IsFresh(world, notice)
-            && (notice.Kind != NoticeKind.DoorsClosed || RelationWords.Of(world, notice) is not { } city || Relations.ClosedTo(world, Ownership.FirstCity).Contains(city)));
+            && (notice.Kind != NoticeKind.DoorsClosed || Relations.ClosedTo(world, Ownership.FirstCity).Contains(notice.City)));
 
     private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
-        world.All<RuleNotice>().Select(item => item.Component).Where(isWanted)
-            .OrderBy(notice => notice.Kind).Select(notice => Say(world, texts, notice));
+        world.All<RuleNotice>().Where(item => isWanted(item.Component))
+            .OrderBy(item => item.Component.Kind).Select(item => Say(world, texts, item.Component, $"rule:{item.Entity.Id}"));
 
     public static RuleNotice? Find(World world, NoticeKind kind) =>
         world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
@@ -78,20 +82,31 @@ internal static class RuleNotices
     public static RuleNotice? MissingLogs(World world) =>
         Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
 
-    // It only happened. After a loss, the end of a trade or a no, the player can want to do something, so these have a line.
-    private static bool IsSign(RuleNotice notice) =>
-        notice is { Until: > 0, Severity: Severity.Info, Kind: not (NoticeKind.TradeStopped or NoticeKind.DealRefused) };
+    // The rules keep the news longer than the screen shows it.
+    private static long ToldAt(RuleNotice notice) => notice.Until > 0 ? notice.Until - Sim.Notices.News.Lasts : notice.Since;
 
-    private static bool IsFresh(World world, RuleNotice notice) =>
-        world.Now < notice.Until - Kept + (IsSign(notice) ? Kept : SadNews);
+    private static bool IsFresh(World world, RuleNotice notice) => world.Now < ToldAt(notice) + Told;
 
-    private static Notice Say(World world, Texts texts, RuleNotice notice)
+    private static Length LengthOf(RuleNotice notice) => notice.Kind switch
+    {
+        NoticeKind.Birth or NoticeKind.Wedding or NoticeKind.DiedOfAge or NoticeKind.FamilyCame or NoticeKind.SoldiersLeft => Length.Moment,
+        NoticeKind.LittleLeftToDig or NoticeKind.FewTrees or NoticeKind.HomesFull or NoticeKind.ChestFull => Length.News,
+        _ => notice.Until > 0 ? Length.News : Length.Lasts,
+    };
+
+    /// <summary>The words of one notice of the rules.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words of the player.</param>
+    /// <param name="notice">The notice.</param>
+    /// <param name="id">The same row keeps it.</param>
+    internal static Notice Say(World world, Texts texts, RuleNotice notice, string id)
     {
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
-        var help = Help(world, notice.Kind, next is not null, dug?.Kind.Digs ?? Good.Stone);
-        var neighbor = RelationWords.Of(world, notice);
+        var help = Help(world, notice, next is not null, dug?.Kind.Digs ?? Good.Stone);
+        int? neighbor = notice.City == 0 ? null : notice.City;
         var name = neighbor is { } known ? NeighborNews.InWords(world, texts, known) : "";
+        var target = NoticeThings.Of(world, notice);
         var text = notice.Kind switch
         {
             // With hungry people, the days of food are not the news. The food can also be too far away.
@@ -99,15 +114,13 @@ internal static class RuleNotices
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
             NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
-            NoticeKind.Birth when notice.Count == 1 && Youngest(world) is { } child =>
-                texts[$"notice.Birth.{world.Get<Citizen>(new(child)).Sex}", PersonWords.Name(world, texts, child)],
-            NoticeKind.Wedding when Named.Of(world, notice.Place) is not null && Named.Of(world, Family.Of(world, new(notice.Place)).Partner) is { } groom =>
-                More(texts, texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, groom.Id)], "notice.married.more", notice),
-
-            // An old save has the news and no grave.
+            NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
+            NoticeKind.Birth => texts["short.Birth"],
+            NoticeKind.Wedding when world.Has<Citizen>(new(notice.Place)) && world.Has<Citizen>(new(notice.Then)) =>
+                texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, notice.Then)],
             >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat when world.Has<Grave>(new(notice.Place)) =>
                 More(texts, StoryWords.Death(world, texts, notice.Place), "notice.died.more", notice),
-            NoticeKind.MessengerWaits when notice.Count == 1 => texts["notice.messenger-waits", world.CityName(notice.Place)],
+            NoticeKind.MessengerWaits => texts[notice.Key, world.CityName(notice.Place)],
             NoticeKind.NoFamilies when neighbor is { } city =>
                 $"{texts[notice.Key, RelationWords.ClosedTo(world, texts)]}. {RelationWords.WayOut(world, texts, city)}",
             NoticeKind.DoorsClosed when neighbor is { } city => $"{texts[notice.Key, name]}. {RelationWords.WayOut(world, texts, city)}",
@@ -120,7 +133,7 @@ internal static class RuleNotices
             // The place itself is gone.
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => texts[$"short.{notice.Kind}"],
             NoticeKind.SoldiersGather or NoticeKind.SoldiersCome => texts[notice.Key, name, notice.Count],
-            NoticeKind.SoldiersLeft or NoticeKind.MatterSolved => texts[notice.Key, name],
+            NoticeKind.SoldiersLeft => texts[notice.Key, name],
             >= NoticeKind.DealAgreed and <= NoticeKind.TheyBrokeADeal => texts[notice.Key, name],
             NoticeKind.OnForeignLand when Hosts(world, texts, notice.Count) is { } hosts => texts[notice.Count == 1 ? "notice.OnForeignLand.of-one" : "notice.OnForeignLand.of", notice.Count, hosts],
             NoticeKind.NewStage => StageWords.Say(world, texts, notice),
@@ -135,26 +148,33 @@ internal static class RuleNotices
         }
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
-            (notice.Kind == NoticeKind.SoldiersCome ? null : neighbor) ?? Person(world, notice) ?? notice.Place, help, notice.Severity, notice.At, notice.Key)
+            target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
         {
             Line = LineOf(world, texts, notice, name),
-            IsNews = IsSign(notice),
+            Id = id,
+            Since = ToldAt(notice),
+            Length = LengthOf(notice),
             City = neighbor,
-            Count = notice.Count,
+            Piece = notice.Piece,
+            IsFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered),
         };
     }
 
-    // At most five words. Good news has none, because it is only a sign.
+    // The place itself is what the notice is about: the feast, or where somebody died.
+    private static bool IsAboutPlace(NoticeKind kind) => kind is NoticeKind.NewStage or (>= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat);
+
+    // At most five words.
     private static string LineOf(World world, Texts texts, RuleNotice notice, string neighbor)
     {
         var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
-        return !texts.Has(key) ? ""
-            : notice.Kind switch
-            {
-                NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
-                _ when RelationWords.Of(world, notice) is not null => texts[key, neighbor],
-                _ => texts[key, notice.Count],
-            };
+        return notice.Kind switch
+        {
+            NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.NewStage => texts[$"short.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"],
+            NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
+            _ when notice.City != 0 => texts[key, neighbor],
+            _ => texts[key, notice.Count],
+        };
     }
 
     // The cities on whose land our houses stand, or null when not each of them knows it yet.
@@ -181,39 +201,15 @@ internal static class RuleNotices
     private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
         notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
-    // A person who suffers says more than a place on the ground: the panel shows the reasons.
-    private static int? Person(World world, RuleNotice notice) => notice.Kind switch
-    {
-        NoticeKind.Unhappy => world.Ours<Mood>().Where(item => MoodWords.ThinksOfLeaving(world, item.Entity.Id))
-            .OrderBy(item => item.Component.LowSince).Select(item => (int?)item.Entity.Id).FirstOrDefault(),
-        NoticeKind.LittleFood when notice.Count > 0 => First(world, needs => needs.Food),
-        NoticeKind.Thirsty => First(world, needs => needs.Water),
-        NoticeKind.Birth => Youngest(world),
-        NoticeKind.Freezing => First(world, needs => needs.Warmth, person => world.TryGet<Resident>(person, out var resident) && !Hearth.HasFuel(world, new(resident.Home))),
-        NoticeKind.NoHome => world.Ours<Needs>().Where(item => !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity))
-            .Select(item => (int?)item.Entity.Id).FirstOrDefault(),
-
-        // The finder can be gone, and a forgotten piece is no thing on the map.
-        NoticeKind.Learned => world.Has<Citizen>(new(notice.Place)) ? null : 0,
-        NoticeKind.Forgotten or NoticeKind.NewIdea or NoticeKind.NewStage or NoticeKind.SoldiersGather => 0,
-        _ => null,
-    };
-
-    private static int? Youngest(World world) =>
-        world.Ours<Citizen>().OrderByDescending(item => item.Component.Born).ThenByDescending(item => item.Entity.Id)
-            .Select(item => (int?)item.Entity.Id).FirstOrDefault();
-
-    private static int? First(World world, Func<Needs, int> need, Func<Entity, bool>? isWanted = null) =>
-        world.Ours<Needs>().Where(item => !world.Has<Leaving>(item.Entity) && need(item.Component) == 0 && isWanted?.Invoke(item.Entity) != false)
-            .OrderBy(item => item.Component.Health).Select(item => (int?)item.Entity.Id).FirstOrDefault();
-
     // The building that ends the problem, if nobody builds it already and the people know it.
-    private static BuildingType? Help(World world, NoticeKind kind, bool hasNext, Good dug)
+    private static BuildingType? Help(World world, RuleNotice notice, bool hasNext, Good dug)
     {
         var people = Culture.PeopleOf(world);
-        BuildingType? help = kind switch
+        BuildingType? help = notice.Kind switch
         {
-            NoticeKind.NoHome or NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
+            // One hut that is being built does not end the problem of forty people.
+            NoticeKind.NoHome => world.Ours<Site>().Sum(item => world.Get<Building>(item.Entity).Kind.Home?.Beds ?? 0) >= notice.Count ? null : people.First(Role.Home),
+            NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
             NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),

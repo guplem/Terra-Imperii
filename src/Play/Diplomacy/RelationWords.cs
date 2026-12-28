@@ -61,31 +61,21 @@ public static class RelationWords
 
     private static readonly Good[] Presents = [.. GoodKinds.Traded.OrderBy(good => GoodKinds.Foods.IndexOf(good) is >= 0 and var at ? at : GoodKinds.Count)];
 
-    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealDone", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal"];
+    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal"];
 
-    // A place on the map does not answer these. The page does.
-    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersLeft",
+    // The page of the relation answers these.
+    private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersCome", "notice.SoldiersLeft",
         .. AboutDeals];
 
-    /// <summary>A click on this notice opens the page of the deals, with the last answer and what goes on.</summary>
+    /// <summary>The page of the deals has the last answer and what goes on.</summary>
     public static bool IsAboutDeals(Words.Notice notice) => AboutDeals.Contains(notice.Key);
 
-    /// <summary>A click on this notice opens the page of the relation.</summary>
+    /// <summary>The page of the relation answers this notice.</summary>
     public static bool IsOnThePage(Words.Notice notice) => OnThePage.Contains(notice.Key);
 
     /// <summary>The names of the cities that keep their doors closed to us.</summary>
     public static string ClosedTo(World world, Texts texts) =>
         texts.List([.. Relations.ClosedTo(world, Ownership.FirstCity).Select(city => NeighborNews.InWords(world, texts, city))]);
-
-    /// <summary>The neighbor of the news, or null for news about ourselves.</summary>
-    public static int? Of(World world, Terra.Sim.Notices.Notice notice) =>
-        // Its place is a soldier, or nobody in the fog.
-        notice.Kind == NoticeKind.SoldiersCome ? world.All<Raid>().Where(item => item.Component is { Victim: Ownership.FirstCity, Stage: RaidStage.March }).Select(item => (int?)item.Component.City).FirstOrDefault()
-        : !News.IsOfNeighbor(notice.Kind) && notice.Kind != NoticeKind.NoFamilies ? null
-        : world.Has<City>(new(notice.Place)) ? notice.Place
-
-        // A save from before the second neighbor has no number there, and only one neighbor.
-        : Ownership.Cities(world).Skip(1).ToArray() is [var only] ? only : null;
 
     public static string Name(World world, int city) => world.Get<City>(new(city)).Name;
 

@@ -39,7 +39,7 @@ public sealed class PromiseTests
     {
         Assert.Empty(town.World.All<Deal>());
         Assert.Empty(town.World.All<Promise>());
-        Assert.True(town.IsNews(NoticeKind.DealDone));
+        Assert.True(town.Feels.Points(RelationCause.KeptDeal) > 0);
         Assert.True(town.Feels.Trust > 0, town.Feels.Reasons.ToString());
         Assert.False(town.IsNews(NoticeKind.WeBrokeADeal) || town.IsNews(NoticeKind.TheyBrokeADeal));
     }

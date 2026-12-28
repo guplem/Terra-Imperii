@@ -1,8 +1,10 @@
 using Godot;
+using Terra.Game.Interface;
+using Terra.Play.Cities;
 
 namespace Terra.Game.Play;
 
-/// <summary>What the robot sees while the camera follows a person.</summary>
+/// <summary>What the robot sees of the notices, and while the camera follows a person.</summary>
 internal sealed partial class Robot
 {
     // A person of 1.7 m stays far inside this, so nobody sees the distance.
@@ -33,8 +35,21 @@ internal sealed partial class Robot
         "followed" => play.Following.IsOn == (number != 0) && play.Camera.IsFollowing == (number != 0),
         "middle" => Tell(_beside) < MostBeside,
         "walked" => _walked >= number,
+
+        // So many rows of the list are about this, and with 0 none.
+        "notice" => NoticeRows(parts[1]).Count is var rows && (number == 0 ? rows == 0 : rows >= number),
+
+        // The selected one is the thing of this row, and the row says the name of the city: `row:MessengerWaits:1`.
+        "row" => NoticeRows(parts[1]).ElementAtOrDefault(number)?.Notice is { } notice && play.Selection.Items is [var only] && only == notice.Target
+            && notice.Line.Contains(play.World.CityName(only), StringComparison.Ordinal),
         _ => null,
     };
+
+    private IReadOnlyList<NoticePlate> NoticeRows(string kind) =>
+        GetParent().FindChildren("*", owned: false).OfType<NoticeStack>().FirstOrDefault(stack => stack.IsVisibleInTree())?.PlatesOf(kind) ?? [];
+
+    private Vector2 NoticeRow(string kind, int number) =>
+        NoticeRows(kind).ElementAtOrDefault(number)?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No row {number} says {kind}.");
 
     private static float Tell(float beside)
     {
