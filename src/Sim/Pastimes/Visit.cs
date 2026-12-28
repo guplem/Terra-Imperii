@@ -34,16 +34,21 @@ public static class Visits
     public static Pastime? Open(World world, Entity person, Entity building) =>
         world.TryGet<Building>(building, out var place) && Storage.IsReady(world, building)
         && Ownership.Of(world, building) == Ownership.Of(world, person)
-            ? PastimeKinds.In(Culture.OfThing(world, person), place.Role)
+            ? PastimeKinds.In(Culture.OfThing(world, person), place.Kind)
             : null;
 
+    /// <summary>What the building gives to visitors, or null.</summary>
+    public static GuestKind? GuestsOf(World world, Entity building) => world.TryGet<Building>(building, out var place) ? place.Kind.Guests : null;
+
+    private static int PlacesOf(World world, Entity building) => GuestsOf(world, building)?.Places ?? 0;
+
     /// <summary>The number of visitors who still fit in.</summary>
-    public static int Free(World world, Entity building, Pastime pastime)
+    public static int Free(World world, Entity building)
     {
-        var free = pastime.Places;
+        var free = PlacesOf(world, building);
         foreach (var (_, visit) in world.All<Visit>())
         {
-            free -= visit.At == building.Id && visit.Deed == pastime.Deed ? 1 : 0;
+            free -= visit.At == building.Id ? 1 : 0;
         }
         return free;
     }
@@ -71,7 +76,7 @@ public static class Visits
         {
             return Refusal.WrongPlace;
         }
-        if (Place(world, person, building, pastime) is not { } number)
+        if (Place(world, person, building) is not { } number)
         {
             return Refusal.NoRoom;
         }
@@ -85,39 +90,43 @@ public static class Visits
     }
 
     /// <summary>A free place for one more visitor, or null. The first one comes to look, and the next one shows something.</summary>
-    internal static int? Place(World world, Entity person, Entity building, Pastime pastime, bool isHost = false)
+    internal static int? Place(World world, Entity person, Entity building, bool isHost = false)
     {
-        Span<bool> taken = stackalloc bool[pastime.Places];
+        if (GuestsOf(world, building) is not { } kind)
+        {
+            return null;
+        }
+        Span<bool> taken = stackalloc bool[kind.Places];
         var (hosts, guests) = (0, 0);
         foreach (var (other, visit) in world.All<Visit>())
         {
-            if (other != person && visit.At == building.Id && visit.Deed == pastime.Deed)
+            if (other != person && visit.At == building.Id)
             {
                 taken[visit.Number] = true;
-                _ = visit.Number < pastime.Hosts ? hosts++ : guests++;
+                _ = visit.Number < kind.Hosts ? hosts++ : guests++;
             }
         }
-        var first = isHost || hosts < guests ? 0 : pastime.Hosts;
-        return Next(taken, first, pastime.Places) ?? Next(taken, 0, first);
+        var first = isHost || hosts < guests ? 0 : kind.Hosts;
+        return Next(taken, first, kind.Places) ?? Next(taken, 0, first);
     }
 
-    /// <summary>A guest goes to another free place. It is the same one when there is no other. A host stays.</summary>
-    internal static int Another(World world, Visit visit, Pastime pastime)
+    /// <summary>A guest of a market goes to another free table. It is the same one when there is no other. A host stays, and so does who prays.</summary>
+    internal static int Another(World world, Visit visit)
     {
-        if (visit.Number < pastime.Hosts)
+        if (GuestsOf(world, new(visit.At)) is not { } kind || visit.Deed == Deed.Pray || visit.Number < kind.Hosts)
         {
             return visit.Number;
         }
-        Span<bool> taken = stackalloc bool[pastime.Places];
+        Span<bool> taken = stackalloc bool[kind.Places];
         foreach (var (_, other) in world.All<Visit>())
         {
-            if (other.At == visit.At && other.Deed == visit.Deed)
+            if (other.At == visit.At)
             {
                 taken[other.Number] = true;
             }
         }
-        var start = pastime.Hosts + world.Random.Next(pastime.Places - pastime.Hosts);
-        return Next(taken, start, pastime.Places) ?? Next(taken, pastime.Hosts, start) ?? visit.Number;
+        var start = kind.Hosts + world.Random.Next(kind.Places - kind.Hosts);
+        return Next(taken, start, kind.Places) ?? Next(taken, kind.Hosts, start) ?? visit.Number;
     }
 
     /// <summary>Something else began, or somebody else decides about this person now.</summary>

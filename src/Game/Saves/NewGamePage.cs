@@ -148,14 +148,18 @@ internal abstract partial class MenuLayer
         {
             row.Changed += Show;
         }
+
+        // A press gives the keyboard to its card, and that chooses the land, before the card can see that the click was a stray one.
+        var meant = setup[GameSetup.Place];
         foreach (var (at, card) in cards.Index())
         {
+            card.Pressed += () => meant = card.Place;
             card.Chosen += () =>
             {
                 setup[GameSetup.Place] = card.Place;
                 Show();
             };
-            card.Strayed += () => cards.Single(each => each.IsChosen).Hold();
+            card.Strayed += () => cards.Single(each => each.Place == meant).Hold();
             card.Moved += step =>
             {
                 var isThere = at + step >= 0 && at + step < cards.Count;

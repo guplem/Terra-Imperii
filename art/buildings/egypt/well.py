@@ -20,6 +20,7 @@ def build(m):
     m.marker("Door", 0, -3.4, 0, 180)
     m.work((WX, WY - 1.6, 0.03, 180), (1.4, -2.4, 0.03, 180))
     m.marker("Store", -1.4, -2.2, 0.03)
+    m.marker("StockWater_6x2x1", -1.45, -2.15, 0)
     m.marker("SiteWood", 1.750, -3.425, 0)
     m.marker("SiteStone", -0.900, -3.425, 0)
     _site(m.stages)

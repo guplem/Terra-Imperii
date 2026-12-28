@@ -43,13 +43,13 @@ internal static class PastimeRules
     {
         var target = new Entity(act.Target);
         var pastime = Visits.Open(world, person, target);
-        if (pastime?.Deed == act.Deed && pastime.Joy > 0)
+        if (pastime is { Cause: { } cause } && pastime.Deed == act.Deed && Visits.GuestsOf(world, target) is { } guests)
         {
-            if (pastime.Cause == Moods.MoodCause.Market && Money.CityFeast.Calls(world, person))
+            if (cause == Moods.MoodCause.Market && Money.CityFeast.Calls(world, person))
             {
-                Joys.Remember(world, person, new(Moods.MoodCause.Feast, world.Now, 0));
+                Joys.Remember(world, person, new(Moods.MoodCause.Feast, world.Now, 0, Money.CityFeast.Joy));
             }
-            Joys.Remember(world, person, new(pastime.Cause, world.Now, Metres(world, ways, person, target)));
+            Joys.Remember(world, person, new(cause, world.Now, Metres(world, ways, person, target), guests.Joy));
         }
         if (!world.TryGet<Visit>(person, out var visit) || visit.Deed != act.Deed)
         {
@@ -60,7 +60,7 @@ internal static class PastimeRules
             world.Remove<Visit>(person);
             return;
         }
-        var number = pastime?.Places > 0 ? Visits.Another(world, visit, pastime) : visit.Number;
+        var number = Visits.Another(world, visit);
         world.Set(person, visit with { Rounds = visit.Rounds - 1, Number = number });
     }
 

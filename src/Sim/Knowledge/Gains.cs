@@ -58,7 +58,11 @@ public static class Gains
     /// <summary>
     /// The number that the player reads, with this many percent, for a city of these people. For work, it is what a normal adult does in ten minutes.
     /// </summary>
-    public static int Shown(Gain gain, int percent, Civilization people)
+    /// <param name="gain">What gets better.</param>
+    /// <param name="percent">The number of the city in percent of the first one.</param>
+    /// <param name="people">The people of the city.</param>
+    /// <param name="place">Where the work happens, when the text names the place. Without it, it is the simplest one.</param>
+    public static int Shown(Gain gain, int percent, Civilization people, BuildingType? place = null)
     {
         // A text says "a store" and "a farm", so it means the usual ones and not a shelter or a small field.
         BuildingKind Best(Role role) => PeopleKinds.Of(people) is var kind && kind.All(role) is [.., var last] ? kind.Of(last) : First(role);
@@ -66,17 +70,19 @@ public static class Gains
 
         // Another people can make the good in another place. When nobody makes it, the shared row is the measure.
         Recipe Making(Good good, Role shared) =>
-            (PeopleKinds.Of(people).Maker(good) is { } maker ? BuildingKinds.Of(maker, people).RecipeFor(good) : null) ?? BuildingKinds.Shared(BuildingKinds.Simplest(shared)).RecipeFor(good)!;
+            ((place ?? PeopleKinds.Of(people).Maker(good)) is { } maker ? BuildingKinds.Of(maker, people).RecipeFor(good) : null) ?? BuildingKinds.Shared(BuildingKinds.Simplest(shared)).RecipeFor(good)!;
+        // One batch can be more than one unit, such as two jars in a large bucket.
+        (int Number, int Work) Pace(Recipe recipe) => (TenMinutesOfWork * recipe.Amount, recipe.Work);
         // The division comes last, so that the text and the rule agree.
         var (number, work) = gain switch
         {
             Gain.Sowing => (TenMinutes, ActionRules.SowTicks),
             Gain.Harvest => (TenMinutes, ActionRules.HarvestTicks),
             Gain.Chopping => (TenMinutesOfWork, Timber.Work(new(TreeKind.Broadleaf, 1000, 0))),
-            Gain.Digging => (TenMinutesOfWork, Making(Good.Stone, Role.Stone).Work),
+            Gain.Digging => Pace(Making(Good.Stone, Role.Stone)),
             Gain.Building => (TenMinutesOfWork, First(Role.Home).Work),
-            Gain.Grinding => (TenMinutesOfWork, Making(Good.Flour, Role.Mill).Work),
-            Gain.Water => (TenMinutesOfWork, Making(Good.Water, Role.Water).Work),
+            Gain.Grinding => Pace(Making(Good.Flour, Role.Mill)),
+            Gain.Water => Pace(Making(Good.Water, Role.Water)),
             Gain.Bread => (Making(Good.Bread, Role.Kitchen).Amount, 1),
             Gain.Shelves => (Best(Role.Store).ShelfLimit, 1),
             Gain.Barn => (Best(Role.Farm).OutputLimit, 1),
