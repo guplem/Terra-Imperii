@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![A builder has one place of work and not two, before](a-builder-has-one-place-of-work-and-not-two-my7aoejm-before.webp) | ![A builder has one place of work and not two, after](a-builder-has-one-place-of-work-and-not-two-my7aoejm.webp) |
+
+**What a click on the plus does**
+
+| Before | After |
+| --- | --- |
+| ![What a click on the plus does, before](what-a-click-on-the-plus-does-my7aop68-before.webp) | ![What a click on the plus does, after](what-a-click-on-the-plus-does-my7aop68.webp) |
