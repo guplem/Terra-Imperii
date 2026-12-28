@@ -1,5 +1,5 @@
-# options: --neighbors=20 --neighbors-know=Mortar --size=1280x720 --quality=low
-# The neighbor is a town already, so it teaches a hamlet how to build with mortar, for the price that it names. The city can use it when it is a town too. `deals-peace.txt` buys a peace.
+# options: --neighbors=20 --knows=Mortar --neighbors-know=Mortar,Bricks --size=1280x720 --quality=low
+# The neighbor teaches a hamlet how to burn bricks, for the price that it names. The lesson sleeps until the city is a town. `deals-peace.txt` buys a peace.
 wait 1.5
 speed 40
 until messenger:Greet 90
@@ -19,8 +19,8 @@ key N
 wait 0.3
 click part:DealsButton
 wait 0.5
-expect knows:Mortar:0
-click part:GetTeachMortar
+expect knows:Bricks:0
+click part:GetTeachBricks
 speed 40
 until can-send 90
 speed 1
@@ -45,6 +45,6 @@ expect relation:1
 key Esc
 expect relation:0
 speed 40
-until knows:Mortar 300
+until knows:Bricks 300
 until promises:0 200
 speed 1
