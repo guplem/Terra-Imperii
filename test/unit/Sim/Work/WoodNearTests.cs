@@ -77,28 +77,28 @@ public sealed class WoodNearTests
         town.Settler(20, 20);
         var camp = town.Building(BuildingType.WoodCamp, 30, 30);
         Wood(town, 100);
-        Notice? Few() => town.World.All<Notice>().Select(item => item.Component).SingleOrDefault(notice => notice.Kind == NoticeKind.FewTrees);
+        Notice? Few(Entity at) => town.World.All<Notice>().Select(item => item.Component).SingleOrDefault(notice => notice.Kind == NoticeKind.FewTrees && notice.Place == at.Id);
         town.Run(60);
-        Assert.Null(Few());
+        Assert.Null(Few(camp));
         foreach (var (tree, _) in town.World.All<Tree>().Skip(6).ToArray())
         {
             town.World.Destroy(tree);
         }
         town.Run(100);
-        Assert.Equal((Severity.Info, camp.Id, 24), (Few()!.Severity, Few()!.Place, Few()!.Count));
+        Assert.Equal((Severity.Info, camp.Id, 24), (Few(camp)!.Severity, Few(camp)!.Place, Few(camp)!.Count));
 
-        // The other camp has even less, so it is news: else the screen keeps quiet, because it told the first one already.
-        var (since, other) = (Few()!.Since, town.Building(BuildingType.WoodCamp, 80, 80));
+        // The other camp has its own notice, and the first one goes on.
+        var (since, other) = (Few(camp)!.Since, town.Building(BuildingType.WoodCamp, 80, 80));
         town.Tree(85, 85);
         town.Run(200);
-        Assert.Equal(other.Id, Few()!.Place);
-        Assert.True(Few()!.Since > since);
+        Assert.True(Few(other)!.Since > since);
+        Assert.Equal(since, Few(camp)!.Since);
         foreach (var (tree, _) in town.World.All<Tree>().ToArray())
         {
             town.World.Destroy(tree);
         }
         town.Run(100);
-        Assert.Null(Few());
+        Assert.Null(Few(camp));
         Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.NoTrees);
     }
 }

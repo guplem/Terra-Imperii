@@ -115,7 +115,7 @@ public sealed class PriceTests
         Assert.NotEqual(Objection.WeCannot, DealJudge.Of(town.World, town.City, 0, Parts(gives), DealParts.None).Why);
         town.Agree(town.City, gives);
         town.Until(() => town.World.All<Deal>().Count == 0, 10 * Day);
-        Assert.True(town.IsNews(NoticeKind.DealDone));
+        Assert.True(town.Feels.Points(RelationCause.KeptDeal) > 0);
         Assert.False(town.IsNews(NoticeKind.TheyBrokeADeal));
     }
 
@@ -155,7 +155,6 @@ public sealed class PriceTests
         Assert.Single(town.World.All<Deal>());
         town.Run(Day * 9 / 2);
         Assert.Empty(town.World.All<Deal>());
-        Assert.False(town.IsNews(NoticeKind.DealDone));
         Assert.Equal(0, town.Feels.Points(RelationCause.KeptDeal));
     }
 }

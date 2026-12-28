@@ -32,7 +32,6 @@ public sealed class AmendsTests
         town.Until(() => !town.World.Has<Journey>(person), Day);
         Assert.Equal(before, town.Stored(ours, good));
         Assert.Empty(town.World.All<Agreement>());
-        Assert.True(IsNews(town, "notice.MatterSolved"));
         Assert.True(town.Feels(city).Trust >= 0);
     }
 
@@ -54,7 +53,6 @@ public sealed class AmendsTests
         town.Until(() => !town.World.Has<Journey>(person), Day);
         Assert.Equal(before, town.Stored(ours, good));
         Assert.Empty(town.World.All<Agreement>());
-        Assert.True(IsNews(town, "notice.MatterSolved"));
         Assert.Equal(0, town.Feels(city).Points(RelationCause.IgnoredMessenger));
     }
 
@@ -144,7 +142,7 @@ public sealed class AmendsTests
     {
         var (town, _, _, _) = Warned(cause, purpose);
         town.Run(120);
-        Assert.Equal(Severity.Danger, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.MessengerWaits).Component.Severity);
+        Assert.Equal(Severity.Danger, Assert.Single(NeighborProblems.Messengers(town.World)).Severity);
     }
 
     // The last warning about a mill, or about trees, stands at our store.

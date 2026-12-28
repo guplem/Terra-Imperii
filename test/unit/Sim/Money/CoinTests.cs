@@ -62,13 +62,13 @@ public sealed class CoinTests
 
     // The step of the longer day can move the sale of an old save between two beats.
     [Fact]
-    public void The_sale_begins_with_its_news_also_between_two_beats()
+    public void The_sale_begins_also_between_two_beats()
     {
         var town = new CoinTown();
         town.Town.Until(() => CoinRules.Pays(town.World), 1_000);
         CoinRules.Change(town.World, 0, chest => chest with { SaleSince = chest.PaySince + MoneySystem.Beat + 50 });
         town.Town.Run(3 * MoneySystem.Beat);
-        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.SaleBegins);
+        Assert.True(CoinRules.Sells(town.World));
     }
 
     [Fact]

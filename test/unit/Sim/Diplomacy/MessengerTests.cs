@@ -29,7 +29,7 @@ public sealed class MessengerTests
         var (at, door) = (Cell.Of(town.World.Get<Position>(person)), town.World.Get<Building>(ours).Entrance);
         Assert.True(Math.Abs(at.C - door.C) + Math.Abs(at.R - door.R) <= 3);
         town.Run(120);
-        Assert.Equal(person.Id, town.World.All<Notice>().Single(item => item.Component.Kind == NoticeKind.MessengerWaits).Component.Place);
+        Assert.Equal(person.Id, Assert.Single(NeighborProblems.Messengers(town.World)).Place);
     }
 
     [Theory]

@@ -100,7 +100,7 @@ public sealed class FairTests
         town.Until(() => town.World.All<Deal>().Count == 0, 20 * Day);
         town.Run(Day / 2);
         Assert.False(IsBlamed(town));
-        Assert.True(town.IsNews(NoticeKind.DealDone));
+        Assert.True(town.Feels.Points(RelationCause.KeptDeal) > 0);
         // Our store has no room for all, and the rest lies beside it.
         Assert.True(!isOurs || town.Town.Stored(town.Ours, Good.Stone) == 120 - (12 * Market.Most(Good.Stone)));
     }
@@ -117,7 +117,6 @@ public sealed class FairTests
         town.Run(6 * Day);
         Assert.Empty(town.World.All<Deal>());
         Assert.Equal(0, town.Feels.Points(RelationCause.KeptDeal));
-        Assert.False(town.IsNews(NoticeKind.DealDone));
     }
 
     [Fact]
