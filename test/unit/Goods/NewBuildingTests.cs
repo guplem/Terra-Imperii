@@ -56,8 +56,8 @@ public sealed class NewBuildingTests
     [Fact]
     public void A_computer_city_begins_with_the_simple_buildings_and_grows_with_the_better_ones()
     {
-        // On some lands, such as 3 and 6, the huts already give all the beds that the city wants. Then it needs no better home.
-        var (world, city) = Play(Builders, 4, land: 4);
+        // On some lands, such as 2 and 4, the huts already give all the beds that the city wants. Then it needs no better home.
+        var (world, city) = Play(Builders, 4, land: 5);
         Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
         Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);

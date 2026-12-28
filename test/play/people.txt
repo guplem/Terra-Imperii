@@ -1,6 +1,6 @@
 # The panel of a person, of the family and of the home, then a notice, and the types and stages of the menu.
-# A town has two stages in the menu, so the city has the people of one.
-# options: --citizens=18
+# The game uses each stage of the menu, so the city has enough people for all of them.
+# options: --citizens=50
 wheel -4
 wait 1.5
 until home:1 20
