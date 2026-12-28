@@ -53,6 +53,26 @@ public sealed class OwnHandsTests
         town.Until(() => town.Stored(home, Good.Wood) >= Pantry.WinterLogs, Day);
     }
 
+    // A forest that is too far for a usual day is better than a winter with no fire.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(20, false)]
+    public void Only_a_city_with_no_wood_sends_its_families_to_a_far_forest(int inStore, bool isCut)
+    {
+        var town = new SmallTown(128);
+        town.Building(BuildingType.Store, 34, 40, 0, (Good.Bread, 80), (Good.Wood, inStore));
+        town.Building(BuildingType.Well, 26, 46);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        for (var i = 0; i < 6; i++)
+        {
+            town.Tree(90 + (i * 2), 40);
+        }
+        town.WaitUntil(Autumn);
+        town.Couple(22, 46);
+        town.Until(() => town.Stored(home, Good.Wood) > 0, Day);
+        Assert.Equal(isCut, town.World.All<Tree>().Count < 6);
+    }
+
     [Fact]
     public void The_last_log_of_a_near_store_is_still_quicker_than_a_tree()
     {

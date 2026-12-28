@@ -123,7 +123,7 @@ public sealed class StoreWorkTests
     }
 
     [Fact]
-    public void A_place_that_is_full_for_half_a_day_calls_for_help_and_an_empty_one_does_not()
+    public void A_place_that_is_full_for_half_a_day_calls_for_help_when_the_city_lacks_the_goods()
     {
         var town = new SmallTown();
         town.World.Set(town.Puppet(40, 40), Needs.Fresh);
@@ -133,6 +133,11 @@ public sealed class StoreWorkTests
         town.Run(Calendar.TicksPerDay / 4);
         Assert.False(Calls());
         town.Run(Calendar.TicksPerDay / 2);
+        Assert.False(Calls());
+
+        // A temple needs more stone than the city has, and nobody takes these stones there.
+        town.Site(BuildingType.Temple, 44, 10);
+        town.Run(200);
         Assert.True(Calls());
         town.Order(new FixShelf(quarry.Id, Good.Stone, 0, 0));
         town.World.Set(quarry, new Stock(Amounts.Empty));
