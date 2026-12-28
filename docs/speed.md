@@ -25,7 +25,18 @@ The goal is 30 FPS on Intel Arc integrated graphics, and never under 15 FPS in t
 ## Measure the rules
 
 - `bun run measure-rules [people] [--runs=5]`: the time and the new memory of each system of the rules, with 100, 300 and 1,000 people. It needs only .NET. No merge needs it.
-- `bun run measure-rules --player=none [--first=21] [--all]`: the check of a change of food, wood, needs or work. On 20 lands, the first village lives for 5 years with no order. The last line says pass or fail, and the lines above it say why. `--all` shows each land. Then a table shows a town of a good player: how long places wait for goods, how far a load travels, how long a site takes, and how often people change their work. That table decides nothing. Compare it on `main` and on your branch when you change the work, and with `--first=21` to see what is only luck.
+- `bun run measure-rules --player=none [--first=21] [--all]`: the check of a change of food, wood, needs or work. On 20 lands, the first village lives for 5 years with no order. The last line says pass or fail, and the lines above it say why. `--all` shows each land. Then a table shows a town of a good player: how long places wait for goods, how far a load travels, how long a site takes, and how often people change their work. That table decides nothing. To compare it on `main` and on your branch, read "Compare two versions" below.
 - **To find a cause:** `bun run measure-rules --seeds=20 [--years=5] [--all] [--wood=0]`: plays 20 cities with a good and a careless player. With `--wood=0` the player wants less wood, and with 2 more. With `--materials=2` the stone is scarce. With `--coins=1` the city pays, and `--food=2 --fuel=2 --pay=0 --tax=3 --work=3` choose the steps of its budget. The table says who died, how much wood lay around and how long. It takes some minutes, and no change needs it.
 - `bun run measure-rules --growing=60 [--years=6]`: how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers that open the stages of a city (`CityStage`) come from it, so run it after a change of the growth. It takes about ten minutes.
 - `bun run measure-rules --costs=20`: compares the promised work of each building with the true work, in 20 cities. It takes two minutes.
+
+### Compare two versions
+
+One group of 20 lands can mislead: a number changes from group to group, also when the game is the same. An issue once reported more buildings that nobody finished, and on 120 lands that was only luck.
+
+1. Take the `main` that you joined into your branch, in a second clone. An older `main` mixes the changes of other people with yours.
+2. Run this in both clones. Together they take about eight minutes: `for l in 1 21 41 61 81 101; do bun run measure-rules --player=none --first=$l; done`. The same version on the same lands always gives the same numbers, so a second run proves nothing.
+3. Compare each group with the same group of the other version. **A difference is real when at least five of the six groups move the same way.** Else say that it is only luck.
+4. Run it again after a repair that changes the rules. The numbers in the PR belong to the version that merges.
+
+While you work, use as many smaller runs as you need. Only the comparison at the end decides.
