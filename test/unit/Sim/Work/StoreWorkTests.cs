@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Work;
 
-// The carriers of a store, and the stack of a wood camp where the logs wait for them.
+// The people of a store, and the stack of a wood camp where the logs wait for them.
 public sealed class StoreWorkTests
 {
     private static (SmallTown Town, Entity Camp, Entity Cutter) CampWithLogs(int stacked, int onGround)
@@ -31,7 +31,7 @@ public sealed class StoreWorkTests
         return (town, camp, cutter);
     }
 
-    private static int Carriers(SmallTown town, Entity store) => HireSystem.Workers(town.World, store).Count;
+    private static int InStore(SmallTown town, Entity store) => HireSystem.Workers(town.World, store).Count;
 
     private static (SmallTown Town, Entity Store) StoreFor(int people)
     {
@@ -78,51 +78,54 @@ public sealed class StoreWorkTests
         Assert.Single(town.World.All<Tree>());
     }
 
-    [Theory]
-    [InlineData(14, 0)]
-    [InlineData(15, 1)]
-    [InlineData(29, 1)]
-    [InlineData(40, 4)]
-    public void The_store_gets_carriers_when_the_city_grows(int people, int carriers)
-    {
-        var (town, store) = StoreFor(people);
-        Assert.Equal(carriers, Carriers(town, store));
-    }
-
     [Fact]
-    public void One_adult_in_four_stays_free_in_a_village_and_carriers_count_as_helpers_in_a_city()
+    public void One_adult_in_four_stays_free_in_a_village_and_the_people_of_a_store_count_as_helpers_in_a_city()
     {
-        static (int Free, int Carriers) With(int people)
+        static (int Free, int Stores) With(int people)
         {
             var (town, store) = StoreFor(people);
+            Assert.Empty(HireSystem.Workers(town.World, store));
             for (var i = 0; i < 5; i++)
             {
                 town.Building(BuildingType.TrainingGround, 2 + (i * 12), 4);
                 town.Building(BuildingType.TrainingGround, 2 + (i * 12), 28);
             }
+            // Far more goods wait than the store can bring.
+            town.World.Set(store, new StoreCall(4, true, town.World.Now + Calendar.TicksPerDay));
             town.Run(400);
-            return (people - town.World.All<Job>().Count, Carriers(town, store));
+            return (people - town.World.All<Job>().Count, InStore(town, store));
         }
-        Assert.Equal((5, 1), With(20));
+        Assert.Equal((6, 4), With(24));
         Assert.Equal((6, 4), With(40));
     }
 
     [Fact]
-    public void The_store_gets_its_first_carrier_from_a_place_with_several_people()
+    public void A_store_takes_somebody_from_another_job_only_when_goods_wait_for_too_long()
     {
-        var town = new SmallTown();
-        var well = town.Building(BuildingType.TrainingGround, 4, 4);
-        for (var i = 0; i < 16; i++)
+        static int With(bool isLate)
         {
-            var person = town.Person(4 + (i * 2), 40);
-            if (i < 12)
+            var town = new SmallTown();
+            var ground = town.Building(BuildingType.TrainingGround, 4, 4);
+            for (var i = 0; i < 16; i++)
             {
-                town.World.Set(person, new Job(well.Id, false));
+                var person = town.Person(4 + (i * 2), 40);
+                if (i < 12)
+                {
+                    town.World.Set(person, new Job(ground.Id, false));
+                }
             }
+            var store = town.Building(BuildingType.Store, 20, 20);
+            var pit = town.Building(BuildingType.ClayPit, 50, 50);
+            for (var i = 0; i < 6; i++)
+            {
+                // A full pit cannot go on. A pit with some room can, so its clay has time.
+                town.World.Set(pit, new Stock(Amounts.Of((Good.Clay, isLate ? Storage.Limit(town.World, pit, Good.Clay) : 6))));
+                town.Run(10);
+            }
+            Assert.True(StoreWork.Wanted(town.World, store) > 0);
+            return InStore(town, store);
         }
-        var store = town.Building(BuildingType.Store, 20, 20);
-        town.Run(60);
-        Assert.Equal(1, Carriers(town, store));
+        Assert.Equal((1, 0), (With(true), With(false)));
     }
 
     [Fact]

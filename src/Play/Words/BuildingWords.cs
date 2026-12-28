@@ -73,8 +73,8 @@ public static class BuildingWords
         if (Storage.IsStore(world, entity))
         {
             return IsFull(world, entity) ? new("state.store-full")
-                : HireSystem.Workers(world, entity).Count == 0 && StoreWork.Wanted(world, entity) == 0 && Ownership.All<Citizen>(world, Ownership.FirstCity).Count < StoreWork.FirstAt
-                    ? new("state.store-small", StoreWork.FirstAt) : new("state.Store");
+                : !StoreWork.HasWork(world, entity) ? new("state.store-done")
+                : new(HireSystem.Workers(world, entity).Count == 0 ? "state.store-small" : "state.store-brings");
         }
         if (world.TryGet<Channel>(entity, out var channel) && !channel.HasWater)
         {

@@ -62,7 +62,22 @@ public sealed class BuildingNowTests
     [Fact]
     public void A_place_where_all_goes_well_says_nothing()
     {
-        Assert.Equal("", Now(_town.Building(BuildingType.Store, 20, 20)).Words);
+        Assert.Equal("", Now(_town.Building(BuildingType.Shrine, 20, 20)).Words);
+    }
+
+    [Fact]
+    public void A_store_says_that_all_is_in_its_place_when_nothing_waits_for_it()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20);
+        Assert.Equal(("Everything in its place", Level.Good), (Now(store).Words, Now(store).Level));
+        var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.Stone, 5));
+        Assert.Equal("", Now(store).Words);
+        Assert.Equal("Free people bring the goods up to its goals", BuildingWords.State(_town.World, English, store.Id));
+
+        // A goal of zero is met too.
+        _town.World.Set(store, Shelves.None.With(Good.Stone, 0, 0));
+        Assert.Equal("Everything in its place", Now(store).Words);
+        Assert.True(_town.World.Has<Building>(quarry));
         var market = _town.Building(BuildingType.Market, 40, 20);
         Assert.Equal(("", "People meet here"), (Now(market).Words, BuildingNow.Rest(_town.World, English, market.Id)));
     }

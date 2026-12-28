@@ -85,7 +85,7 @@ public static class EffortWords
         : new(key, texts[$"good.{good}"]);
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
-    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.Wanted(world, workplace) > 0) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace);
+    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.IsLate(world, workplace)) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace);
 
     /// <summary>The people of this camp have nothing to cut.</summary>
     internal static bool HasNoTrees(World world, Entity camp) => world.Has<BareCamp>(camp);

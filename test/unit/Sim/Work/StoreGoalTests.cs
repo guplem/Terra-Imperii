@@ -131,14 +131,20 @@ public sealed class StoreGoalTests
         town.Run(300);
         Assert.Empty(HireSystem.Workers(town.World, store));
 
-        var quarry = town.Building(BuildingType.Quarry, 50, 50, 0, (Good.Stone, 12));
-        town.Order(new ChooseEffort(BuildingType.Quarry, Effort.Less));
-        town.Until(() => HireSystem.Workers(town.World, store).Count == 1, 300);
+        // Clay lies in a pit that has nothing left to dig, so nobody works there.
+        var pit = town.Building(BuildingType.ClayPit, 50, 50);
+        town.Until(
+            () =>
+            {
+                town.World.Set(pit, new Stock(Amounts.Of((Good.Clay, Storage.Limit(town.World, pit, Good.Clay)))));
+                return HireSystem.Workers(town.World, store).Count > 0;
+            },
+            300);
 
-        // The stones are home, so the worker waits a while and then takes other work.
-        town.Until(() => town.Stored(quarry, Good.Stone) == 0, Day);
-        Assert.Single(HireSystem.Workers(town.World, store));
-        town.Order(new FixShelf(store.Id, Good.Stone, 0, 12));
+        // The clay is home, so the people wait a while and then take other work.
+        town.World.Set(pit, new Stock(Amounts.Empty));
+        town.Run(300);
+        Assert.NotEmpty(HireSystem.Workers(town.World, store));
         town.Until(() => HireSystem.Workers(town.World, store).Count == 0, Day);
     }
 
@@ -167,11 +173,10 @@ public sealed class StoreGoalTests
             {
                 town.Building(BuildingType.Quarry, at, 4 + (i * 8), 0, (Good.Stone, 12));
             }
-            town.Run(100);
+            town.Run(200);
             return StoreWork.Wanted(town.World, store);
         }
-        Assert.Equal(1, Wanted(1, 14));
-        Assert.True(Wanted(6, 54) > Wanted(2, 54), $"{Wanted(6, 54)} and {Wanted(2, 54)}");
-        Assert.InRange(Wanted(6, 54), 2, 4);
+        var (one, near, far) = (Wanted(1, 14), Wanted(4, 14), Wanted(4, 54));
+        Assert.True(one == 1 && one < near && near < far && far <= 4, $"{one}, {near} and {far}");
     }
 }

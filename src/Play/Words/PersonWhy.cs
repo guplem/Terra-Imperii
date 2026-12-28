@@ -116,6 +116,10 @@ public static class PersonWhy
             {
                 return texts["why.shelf", texts[$"units.{errand.Good}", shelf.Least], Storage.Held(world, into, errand.Good)];
             }
+            if (world.TryGet<Job>(person, out var job) && job.Workplace == errand.To && Storage.Held(world, into, errand.Good) < Storage.Limit(world, into, errand.Good))
+            {
+                return texts["why.goal", texts[$"units.{errand.Good}", Storage.Limit(world, into, errand.Good)], Storage.Held(world, into, errand.Good)];
+            }
             return texts[world.Has<Pile>(new(errand.From)) ? "why.pile" : "why.store", texts[$"units.{errand.Good}", Storage.Held(world, into, errand.Good)]];
         }
         return building.Kind.Gathers == errand.Good ? texts[building.Role == Role.Wood ? "why.stack" : "why.harvest-home"] : texts["why.needs", texts[$"good.{errand.Good}"]];

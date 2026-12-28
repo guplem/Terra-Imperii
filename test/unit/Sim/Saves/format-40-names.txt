@@ -1581,6 +1581,10 @@ enum Terra.Sim.Work.OwnReason
   NothingInStores
   SavesCoins
   StoreIsFar
+record Terra.Sim.Work.StoreCall
+  IsLate Number
+  People Number
+  Since Number
 record Terra.Sim.Work.ToolWear
   Ticks Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Work.Waits

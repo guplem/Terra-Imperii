@@ -107,8 +107,8 @@ public static class ShelfRows
     private static string Rule(Texts texts, Shelf shelf, bool isMade, bool isStore) =>
         isMade ? texts["shelf.rule.makes", shelf.Most]
         : shelf.Most == 0 ? texts["shelf.rule.nothing"]
-        : shelf.Least == 0 ? texts["shelf.rule.most", shelf.Most]
-        : texts[isStore && !shelf.IsOwn ? "shelf.rule.city" : "shelf.rule", shelf.Least, shelf.Most];
+        : shelf.Least == 0 ? texts[isStore ? "shelf.rule.goal" : "shelf.rule.most", shelf.Most]
+        : texts[!isStore ? "shelf.rule" : shelf.IsOwn ? "shelf.rule.goal.least" : "shelf.rule.goal.city", shelf.Least, shelf.Most];
 
     // The last order that waits for this good: its numbers, or null for the ones of the city.
     private static Shelves? Waiting(World world, IReadOnlyList<Order> waiting, Entity place, Good good)

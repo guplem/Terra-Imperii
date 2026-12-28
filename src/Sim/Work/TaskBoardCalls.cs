@@ -40,22 +40,15 @@ internal sealed partial class TaskBoard
     private int PaysMore(Offer offer) => First == Money.WorkPart.None ? 0
         : Money.WageSystem.PartOf(offer.Kind, false) == First || (offer.IsNeed && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry) ? BetterPaid : 0;
 
-    // How much nearer a store seems for goods with no owner, because it has less than its least.
+    // How much nearer a store seems for goods with no owner, because its shelf is far from the goal.
     private int Call(Entity store, Good good)
     {
-        if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good))
+        if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good)
+            || ShelfRules.OwnLeast(_world, store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
         {
             return OwnShelfFar;
         }
-        var isOwn = ShelfRules.IsOwn(_world, store, good);
-        if (!_shares.TryGetValue(good, out var share))
-        {
-            // One answer for all stores, because each one costs a look at the whole city.
-            _shares[good] = share = Supply.Share(_world, _city, good);
-        }
-        var least = isOwn ? ShelfRules.OwnLeast(_world, store, good) : Math.Min(share, Storage.Limit(_world, store, good));
-        var lack = least - _world.Get<Stock>(store).Held[good] - _ledger.Coming(store, good);
-        return lack <= 0 ? 0 : isOwn ? OwnShelfFar : LowShelf * lack / least;
+        return LowShelf * Math.Max(0, _ledger.Room(store, good)) / Math.Max(1, Storage.Limit(_world, store, good));
     }
 
     // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
@@ -115,6 +108,9 @@ internal sealed partial class TaskBoard
 
         /// <summary>The units that the player asked for, and that did not arrive.</summary>
         public int Asked { get; init; }
+
+        /// <summary>The store whose own people bring this good up to its goal, or 0. Nobody else sees the offer.</summary>
+        public int ForStore { get; init; }
 
         /// <summary>The units that stay at the source.</summary>
         public int Keeps { get; init; }
