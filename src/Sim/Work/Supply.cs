@@ -40,7 +40,7 @@ public static class Supply
     private const int LowShare = 3;
 
     /// <summary>In hundredths of a day. A little more than the notice, so that the farmers come before the hunger.</summary>
-    private const int LittleFood = 300;
+    internal const int LittleFood = 300;
     private const int MuchFood = 800;
 
     /// <summary>How the city stands with what these workplaces make. All others, such as a school or a weaver, are always fine: they get their first person early.</summary>

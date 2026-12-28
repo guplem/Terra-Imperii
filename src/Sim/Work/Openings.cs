@@ -34,7 +34,10 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>All jobs of the place.</summary>
     public required int Places { get; init; }
 
-    /// <summary>For a store: the carriers that the city wants there.</summary>
+    /// <summary>For a store: goods wait for it for too long.</summary>
+    public bool IsLate { get; init; }
+
+    /// <summary>For a store: the people that the city wants there.</summary>
     public int Wanted { get; init; } = int.MaxValue;
 
     /// <summary>People build here or take the building down. It is not a workplace of its role yet.</summary>
@@ -67,7 +70,7 @@ internal sealed class Openings
         FirstOfShort,
         Food,
 
-        /// <summary>Without a carrier, the goods wait at the places that make them.</summary>
+        /// <summary>A place is full, or goods lie on the ground for long, and nobody works in a store.</summary>
         FirstCarrier,
         FirstHand,
         Wanted,
@@ -87,7 +90,7 @@ internal sealed class Openings
     private readonly Dictionary<int, bool> _hasWork = [];
     private readonly Lazy<bool> _lacksFuel;
 
-    public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, int people, int adults, IReadOnlyList<(Entity Site, int People)> sites)
+    public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, IReadOnlyList<(Entity Site, int People)> sites)
     {
         (_world, _city, _woods, _foraging, _hunting) = (world, city, woods, foraging, hunting);
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
@@ -101,7 +104,6 @@ internal sealed class Openings
             all.Add(person);
         }
         var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Effort Effort)>();
-        var (stores, number, carriers) = (StoreWork.Ready(world, city).Count, 0, StoreWork.All(people, adults, Money.CoinRules.BudgetOf(world, city).First));
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             var jobs = Money.Shops.Jobs(world, entity);
@@ -117,7 +119,8 @@ internal sealed class Openings
             {
                 Places = jobs,
                 Effort = now.Effort,
-                Wanted = building.Role == Role.Store ? StoreWork.Part(carriers, number++, stores) + (world.Has<Money.Selling>(entity) ? 1 : 0) : int.MaxValue,
+                Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : int.MaxValue,
+                IsLate = building.Role == Role.Store && StoreWork.IsLate(world, entity),
                 Sellers = world.Has<Money.Selling>(entity) ? 1 : 0,
             });
         }
@@ -155,11 +158,11 @@ internal sealed class Openings
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 
     /// <summary>
-    /// The workplace that needs the next person most, or null when all are full. Only the first carrier of a city may come
-    /// from each other job. All others are helpers, so they come from a site.
+    /// The workplace that needs the next person most, or null when all are full. Only the first person of all stores may come
+    /// from each other job, when goods wait for too long. All others are helpers, so they come from a site.
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites, bool fromSites = false) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place) || (fromSites && Builders > 0)) : withOthers))
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     /// <summary>Nobody can come to this place now.</summary>
@@ -175,7 +178,7 @@ internal sealed class Openings
     public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || IsFirstCarrier(needy))))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
@@ -219,7 +222,10 @@ internal sealed class Openings
             : Rank.Usual;
     }
 
-    private bool IsFirstCarrier(Workplace store) => _all.All(other => other == store || other.Carriers == 0);
+    // Only the first person of all stores leaves another job for it.
+    private bool CallsFromJobs(Workplace store) => store.Carriers == 0 && IsFirstCarrier(store);
+
+    private bool IsFirstCarrier(Workplace store) => store.IsLate && _all.All(other => other == store || other.Carriers == 0);
 
     // The look at the trees and the plots takes time, and most of the time all jobs are full.
     private bool HasWork(Workplace place) => _hasWork.TryGetValue(place.Entity.Id, out var known)

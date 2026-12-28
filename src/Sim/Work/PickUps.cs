@@ -48,6 +48,10 @@ public static class PickUps
         return IsFull(world, city, place, kind.Gathers, 1);
     }
 
+    /// <summary>The place stops soon, because the next piece of this good has no room there.</summary>
+    internal static bool IsFull(World world, int city, Entity place, Good good) =>
+        IsFull(world, city, place, good, world.Get<Building>(place).Kind.RecipeFor(good) is { } recipe ? Gains.Batch(world, city, recipe) : 1);
+
     private static bool IsFull(World world, int city, Entity place, Good good, int batch) =>
         good != Good.None && GoodKinds.Of(good).Stored && Storage.IsReady(world, place) && Storage.Held(world, place, good) > 0
             && Storage.Room(world, place, good) < batch

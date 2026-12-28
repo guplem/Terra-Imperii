@@ -47,7 +47,7 @@ public sealed class AskRowTests
     public void Only_a_material_that_the_city_lacks_is_a_trouble()
     {
         var wood = Row(_ground, new AskFor(_ground.Id, Good.Spear, AskForm.Once, 2));
-        Assert.Equal((false, "Carriers bring wood"), (wood.Meter.IsShort, wood.Wait));
+        Assert.Equal((false, "People bring wood"), (wood.Meter.IsShort, wood.Wait));
         var wool = Row(_ground, new AskFor(_ground.Id, Good.Sling, AskForm.Once, 2));
         Assert.Equal((true, "The city has no wool to give"), (wool.Meter.IsShort, wool.Wait));
     }

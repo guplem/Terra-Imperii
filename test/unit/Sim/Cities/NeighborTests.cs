@@ -345,12 +345,12 @@ public sealed class NeighborTests
         return Ownership.All<Building>(town.World, city).Select(item => item.Component).First(building => building.Role == Role.Wood);
     }
 
-    // With the fog, the neighbor must first find us. In land 8 that takes longer than in most lands. The year stays as calm
+    // With the fog, the neighbor must first find us. In land 13 that takes longer than in most lands. The year stays as calm
     // and as clear as without the fog. One land is enough here, because a year of a whole city is slow.
     [Fact, Trait("Time", "Long")]
     public void A_year_with_a_neighbor_in_the_fog_brings_two_or_three_messengers_and_no_closed_doors()
     {
-        var world = NewGame.Create(GameChoices.Land(8) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(13) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
         List<int> messengers = [];

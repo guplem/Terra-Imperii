@@ -2,64 +2,121 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
-using Terra.Sim.Homes;
+using Terra.Sim.Forests;
+using Terra.Sim.Goods;
+using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 
 namespace Terra.Sim.Work;
 
+/// <summary>What a store says about its goods.</summary>
+public enum StoreState : byte
+{
+    /// <summary>Nothing outside waits for the way to this store.</summary>
+    Idle,
+
+    /// <summary>Goods wait outside, and the store takes them.</summary>
+    Waits,
+
+    /// <summary>A shelf is full to the top, and more of the good waits outside.</summary>
+    NoRoom,
+}
+
+/// <summary>How many people the goods of this store call now.</summary>
+/// <param name="People">The people who bring all that waits in a part of a day.</param>
+/// <param name="IsLate">A place is full, or goods lie on the ground for long. Then also somebody with another job comes.</param>
+/// <param name="State">What the store says about its goods.</param>
+/// <param name="Since">The last tick when so many people had work. A while later, the store calls fewer.</param>
+public sealed record StoreCall(int People, bool IsLate, StoreState State, long Since);
+
 /// <summary>
-/// The carriers of the stores. A carrier does the work of a free helper, but first the walks for the own store. So the city
-/// counts both as helpers, and a workplace loses nobody when a store gets its people.
+/// The people of the stores. A store has a goal for each good, <see cref="ShelfRules"/> says which, and its people bring goods until
+/// all goals are met (<see cref="TaskBoard"/>). What waits for the store calls them, and never the size of the city. They still help
+/// the others after the own store, so the city counts them as helpers.
 /// </summary>
 public static class StoreWork
 {
-    /// <summary>In a smaller village, the other work needs all hands.</summary>
-    public const int FirstAt = 15;
+    /// <summary>In a smaller village, a store takes nobody from the helpers of the city.</summary>
+    private const int CityAt = 30;
 
-    /// <summary>From here on, a part of the helpers works in the stores. Before, the first carrier comes on top of them.</summary>
-    public const int CityAt = 30;
-
-    /// <summary>One adult in so many helps: a free person or a carrier.</summary>
+    /// <summary>One adult in so many helps: a free person, or one who works in a store.</summary>
     internal const int HelperShare = 4;
 
     /// <summary>One adult in so many always stays without a job, also in a large city.</summary>
     internal const int FreeShare = 8;
 
-    /// <summary>The carriers that the city wants in this store now, with the seller of a store that sells. The player can give more people to it.</summary>
-    public static int Wanted(World world, Entity store)
-    {
-        var city = Ownership.Of(world, store);
-        var stores = Ready(world, city);
-        return stores.IndexOf(store) is >= 0 and var number ? Part(All(world, city), number, stores.Count) + (world.Has<Money.Selling>(store) ? 1 : 0) : 0;
-    }
+    /// <summary>So many people come that all the goods are home in this time.</summary>
+    private const int Shift = Calendar.TicksPerDay / 4;
+
+    /// <summary>With nothing left to bring, a person stays for so long. Else people change their work with each load.</summary>
+    private const int Patience = Calendar.TicksPerDay / 4;
+
+    /// <summary>To look at all goods takes time, and they do not change in ten seconds.</summary>
+    private const int Pause = 100;
+
+    /// <summary>The people that the city wants in this store now, with the seller of a store that sells. The player can give more people to it.</summary>
+    public static int Wanted(World world, Entity store) =>
+        !Storage.IsStore(world, store) ? 0
+            : Math.Min(Money.Shops.Jobs(world, store), (CallOf(world, store)?.People ?? 0) + (world.Has<Money.Selling>(store) ? 1 : 0));
+
+    /// <summary>Goods wait for this store for too long.</summary>
+    public static bool IsLate(World world, Entity store) => CallOf(world, store) is { IsLate: true, People: > 0 };
+
+    /// <summary>What the store says about its goods. A new store says nothing before the first look.</summary>
+    public static StoreState? StateOf(World world, Entity store) => CallOf(world, store)?.State;
+
+    /// <summary>Each good that the store takes is up to its goal.</summary>
+    public static bool IsMet(World world, Entity store) =>
+        Array.TrueForAll([.. GoodKinds.All], good => Storage.Held(world, store, good) >= Storage.Limit(world, store, good));
+
+    private static StoreCall? CallOf(World world, Entity store) => world.TryGet<StoreCall>(store, out var call) ? call : null;
 
     internal static List<Entity> Ready(World world, int city) =>
         [.. Ownership.All<Building>(world, city).Where(item => item.Component.Role == Role.Store && Storage.IsReady(world, item.Entity)).Select(item => item.Entity)];
 
-    /// <summary>The carriers that the city wants in all its stores. It counts all people, so the hiring gives its own numbers.</summary>
-    internal static int All(World world, int city)
+    /// <summary>Keeps <see cref="StoreCall"/> true.</summary>
+    internal static void Watch(World world, Paths.Ways ways, int city)
     {
-        var (people, adults) = (0, 0);
-        foreach (var (_, citizen) in Ownership.All<Citizen>(world, city))
+        var stores = Ready(world, city);
+        if (world.Now % Pause != 0 && stores.TrueForAll(world.Has<StoreCall>))
         {
-            people++;
-            adults += Body.IsAdult(citizen, world.Now) ? 1 : 0;
+            return;
         }
-        return All(people, adults, Money.CoinRules.BudgetOf(world, city).First);
+        var look = new StoreLook(world, ways, city, stores);
+        var first = Money.CoinRules.BudgetOf(world, city).First;
+        foreach (var store in stores)
+        {
+            var (now, before) = (look.Of(store), CallOf(world, store));
+            var people = People(now, Money.Shops.Jobs(world, store), first, before is { People: > 0 });
+            if (before is null || people >= before.People || world.Now - before.Since >= Patience)
+            {
+                world.Set(store, new StoreCall(people, now.IsLate, now.State, world.Now));
+            }
+            else if (before.IsLate != now.IsLate || before.State != now.State)
+            {
+                world.Set(store, before with { IsLate = now.IsLate, State = now.State });
+            }
+        }
     }
 
-    /// <param name="people">All people of the city.</param>
-    /// <param name="adults">The adults.</param>
+    /// <param name="waiting">What waits for the store.</param>
+    /// <param name="jobs">The most people who work there.</param>
     /// <param name="first">The work that pays more. When it is to carry, half as many again do it.</param>
-    internal static int All(int people, int adults, Money.WorkPart first = Money.WorkPart.None) =>
-        people < FirstAt ? 0 : (people < CityAt ? 1 : Math.Max(1, adults / FreeShare)) is var usual && first == Money.WorkPart.Carry ? Up(usual * 3, 2) : usual;
+    /// <param name="isAtWork">Somebody works for the store now, and goes on until the goals are met.</param>
+    internal static int People(StoreWait waiting, int jobs, Money.WorkPart first = Money.WorkPart.None, bool isAtWork = false)
+    {
+        if (jobs == 0 || (!waiting.IsFar && !waiting.IsLate && !(isAtWork && waiting.HasLoad)))
+        {
+            return 0;
+        }
+        var usual = (int)Math.Clamp((waiting.Ticks + Shift - 1) / Shift, 1, jobs);
+        return Math.Min(jobs, first == Money.WorkPart.Carry ? Up(usual * 3, 2) : usual);
+    }
 
-    /// <summary>The first stores get one person more when the number does not fit.</summary>
-    internal static int Part(int all, int number, int stores) => (all / stores) + (number < all % stores ? 1 : 0);
-
-    /// <summary>The fewest people without a job, with this many carriers.</summary>
+    /// <summary>The fewest people without a job, with this many people in the stores.</summary>
     /// <param name="people">All people of the city.</param>
     /// <param name="adults">The adults.</param>
-    /// <param name="carriers">The carriers of the stores.</param>
+    /// <param name="carriers">The people of the stores.</param>
     /// <param name="first">The work that pays more: the workplaces call a part of the helpers, or the sites keep more of them.</param>
     internal static int LeastFree(int people, int adults, int carriers, Money.WorkPart first = Money.WorkPart.None)
     {
