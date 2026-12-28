@@ -6,7 +6,7 @@ using Terra.Sim.Goods;
 
 namespace Terra.Sim.Work;
 
-/// <summary>The tools that somebody with nothing better to do makes by hand.</summary>
+/// <summary>The tool that somebody with nothing better to do makes by hand.</summary>
 internal sealed partial class TaskBoard
 {
     private bool _hasFirstPick;
@@ -15,7 +15,7 @@ internal sealed partial class TaskBoard
     /// A new city has an axe and no pick. The first person with nothing to do makes one for the quarry that comes, so a new
     /// player sees from the first minute that people make tools. The answer is null when nobody has to make it.
     /// </summary>
-    private Errand? FirstPick(Entity person)
+    public Errand? FirstPick(Entity person)
     {
         if (_hasFirstPick || _stores.Count == 0 || _world.Get<Hands>(person) != Hands.Empty)
         {

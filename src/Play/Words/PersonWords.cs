@@ -56,10 +56,10 @@ public static class PersonWords
         return words.Length == 0 ? texts[isKeeper ? "job.keeper" : "job.free"] : isKeeper ? texts["job.and-keeper", words] : words;
     }
 
-    // To learn is a use of the school, and older children help to carry.
+    // To learn is a use of the school. The rest of the time, older children bring small things home.
     private static string ChildKey(World world, Entity child) =>
         PlaceParts.At(world, child) is (PlacePart.Use, var school, _) && world.Get<Building>(new(school)).Role == Role.School ? "pupil"
-        : Sim.Money.WageSystem.Of(world, child) is not null ? "child-helper" : "child";
+        : world.TryGet<Errand>(child, out var errand) && errand.Kind == ErrandKind.Haul ? "child-helper" : "child";
 
     /// <summary>The own job with the care for the home, such as "Works in the mill. Keeps the home too". Nothing for a person with no fixed job.</summary>
     public static string OwnAndHome(World world, Texts texts, Entity person) =>

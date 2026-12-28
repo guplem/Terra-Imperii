@@ -18,8 +18,7 @@ namespace Terra.Sim.Homes;
 public sealed record Keeper(int Person, int Chosen = 0);
 
 /// <summary>
-/// The keepers of the homes. A family chooses somebody without a job first, and then an old person. A keeper without a job
-/// is also a helper of the city, so the workplaces lose nobody.
+/// The keepers of the homes. A family chooses somebody without a job first, and then an old person.
 /// </summary>
 public static class Keepers
 {
@@ -33,16 +32,16 @@ public static class Keepers
             : null;
 
     /// <summary>
-    /// The keeper has time to bring this good, so nobody else comes for it. A home that is hungry or cold soon is a need
-    /// of the whole city, unless the keeper is on the way for food now, or cuts wood for it before the winter.
+    /// The keeper brings this good, so nobody else comes for it. When a home is hungry or cold soon, the people of a store
+    /// come too, unless the keeper is on the way for food now, or cuts wood for it before the winter.
     /// </summary>
     internal static bool Brings(World world, Entity home, Good good) =>
-        world.TryGet<Keeper>(home, out var keeper) && keeper.Person != 0 && new Entity(keeper.Person) is var person && HasTime(world, person)
+        world.TryGet<Keeper>(home, out var keeper) && keeper.Person != 0 && new Entity(keeper.Person) is var person && !world.Has<Controlled>(person)
         && (Pantry.Hurry(world, home, good) < Pantry.Hungry
             || (world.TryGet<Errand>(person, out var errand) && (GoodKinds.Of(good).Home != HomeUse.Winter ? errand.Kind == ErrandKind.Fetch
                 : errand.ForHome == home.Id && errand.Good == good && !Clock.IsWinter(world.Now))));
 
-    /// <summary>A free person or a carrier. All others go when their workplace has nothing to do.</summary>
+    /// <summary>A free person, or somebody of a store. All others go when their workplace has nothing to do.</summary>
     internal static bool HasTime(World world, Entity person) =>
         !world.Has<Controlled>(person) && (!world.TryGet<Job>(person, out var job) || (Storage.IsStore(world, new(job.Workplace)) && !SellWork.IsSeller(world, person, job)));
 

@@ -11,8 +11,8 @@ namespace Terra.Sim.Work;
 
 /// <summary>
 /// Free adults take the open jobs near them, first where the city needs them most (<see cref="Openings"/>). When nobody
-/// is free, somebody leaves the least useful job for a more useful one. One adult in four helps: these people carry, or
-/// they build at a site (<see cref="Crews"/>). In a city, up to half of them work in the stores (<see cref="StoreWork"/>).
+/// is free, somebody leaves the least useful job for a more useful one. One adult in four takes no usual job: these people build
+/// at the sites (<see cref="Crews"/>) or bring goods to the stores (<see cref="StoreWork"/>).
 /// </summary>
 public sealed class HireSystem(Ways ways) : ISystem
 {
@@ -20,6 +20,9 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     /// <summary>Who came alone to a site leaves it after half a minute with nothing to do.</summary>
     private const int Patience = 30 * World.TicksPerSecond;
+
+    /// <summary>The same at a workplace, where the work often comes back.</summary>
+    internal const int LongPatience = Calendar.TicksPerDay / 8;
 
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
@@ -44,11 +47,11 @@ public sealed class HireSystem(Ways ways) : ISystem
         foreach (var (person, waits) in world.All<Waits>())
         {
             // The night is no time of work, so it does not count.
-            if (Clock.IsNight(world.Now) || Crews.SiteOf(world, person)?.Id != waits.Site)
+            if (Clock.IsNight(world.Now) || !world.TryGet<Job>(person, out var job) || job.Workplace != waits.Site)
             {
                 world.Remove<Waits>(person);
             }
-            else if (world.Now - waits.Since >= Patience && !Stays(world, person))
+            else if (world.Now - waits.Since >= (Crews.IsSite(world, new(waits.Site)) ? Patience : LongPatience) && !Stays(world, person))
             {
                 world.Remove<Waits>(person);
                 world.Remove<Job>(person);
@@ -127,7 +130,7 @@ public sealed class HireSystem(Ways ways) : ISystem
             place.Workers.Remove(person);
         }
         var hasHired = false;
-        while (free.Count > 0 && openings.Best(false, CanLose(1), CanLose(0), true) is { } best)
+        while (free.Count > 0 && openings.Best(false, true, CanLose(), true) is { } best)
         {
             if (Nearest(world, free, best) is not { } person)
             {
@@ -141,15 +144,13 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
         if (!hasHired)
         {
-            var hasMany = free.Count + builders > LeastFree(0);
-            _ = Move(world, openings, openings.Best(true, true, true, false, CanLose(1)), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
+            var hasMany = CanLose();
+            _ = Move(world, openings, openings.Best(true, true, true, false, true), hasMany) || Move(world, openings, openings.Best(true, false, true, false), hasMany)
                 || Move(world, openings, openings.Best(true, false, false, true), hasMany);
         }
 
-        int LeastFree(int carriers) => StoreWork.LeastFree(people, adults, openings.Carriers + carriers, first);
-
-        // A carrier and a builder are still helpers.
-        bool CanLose(int carriers) => free.Count + builders > LeastFree(carriers);
+        // The sites need some people who have no other job.
+        bool CanLose() => free.Count + builders > StoreWork.LeastFree(people, adults, openings.Carriers, first);
     }
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but

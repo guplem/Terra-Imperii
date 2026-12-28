@@ -57,6 +57,9 @@ public static class Schools
     internal static bool CanTeach(World world, Entity school) =>
         !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
 
+    /// <summary>There is something new to learn, and the city can miss what the lessons take.</summary>
+    internal static bool HasLessons(World world, Entity school) => !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null;
+
     /// <summary>The school is open, and this person fits in.</summary>
     public static bool HasSeat(World world, Entity school, Entity person) =>
         world.TryGet<Building>(school, out var building) && building.Role == Role.School && Storage.IsReady(world, school)

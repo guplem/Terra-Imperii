@@ -31,22 +31,22 @@ public sealed record StoreCall(int People, bool IsLate, StoreState State, long S
 
 /// <summary>
 /// The people of the stores. A store has a goal for each good, <see cref="ShelfRules"/> says which, and its people bring goods until
-/// all goals are met (<see cref="TaskBoard"/>). What waits for the store calls them, and never the size of the city. They still help
-/// the others after the own store, so the city counts them as helpers.
+/// all goals are met (<see cref="TaskBoard"/>). What waits for the store calls them, and never the size of the city. Only a home
+/// that is hungry or cold comes before the own store.
 /// </summary>
 public static class StoreWork
 {
-    /// <summary>In a smaller village, a store takes nobody from the helpers of the city.</summary>
+    /// <summary>In a smaller village, the people of the stores do not count for the share below.</summary>
     private const int CityAt = 30;
 
-    /// <summary>One adult in so many helps: a free person, or one who works in a store.</summary>
-    internal const int HelperShare = 4;
+    /// <summary>One adult in so many takes no usual job. These people build at the sites or bring goods to a store.</summary>
+    internal const int SpareShare = 4;
 
-    /// <summary>One adult in so many always stays without a job, also in a large city.</summary>
+    /// <summary>One adult in so many stays for the sites alone, also in a large city.</summary>
     internal const int FreeShare = 8;
 
     /// <summary>So many people come that all the goods are home in this time.</summary>
-    private const int Shift = Calendar.TicksPerDay / 4;
+    private const int Shift = Calendar.TicksPerDay / 12;
 
     /// <summary>With nothing left to bring, a person stays for so long. Else people change their work with each load.</summary>
     private const int Patience = Calendar.TicksPerDay / 4;
@@ -87,7 +87,7 @@ public static class StoreWork
         foreach (var store in stores)
         {
             var (now, before) = (look.Of(store), CallOf(world, store));
-            var people = People(now, Money.Shops.Jobs(world, store), first, before is { People: > 0 });
+            var people = People(now, Money.Shops.Jobs(world, store), first);
             if (before is null || people >= before.People || world.Now - before.Since >= Patience)
             {
                 world.Set(store, new StoreCall(people, now.IsLate, now.State, world.Now));
@@ -102,10 +102,9 @@ public static class StoreWork
     /// <param name="waiting">What waits for the store.</param>
     /// <param name="jobs">The most people who work there.</param>
     /// <param name="first">The work that pays more. When it is to carry, half as many again do it.</param>
-    /// <param name="isAtWork">Somebody works for the store now, and goes on until the goals are met.</param>
-    internal static int People(StoreWait waiting, int jobs, Money.WorkPart first = Money.WorkPart.None, bool isAtWork = false)
+    internal static int People(StoreWait waiting, int jobs, Money.WorkPart first = Money.WorkPart.None)
     {
-        if (jobs == 0 || (!waiting.IsFar && !waiting.IsLate && !(isAtWork && waiting.HasLoad)))
+        if (jobs == 0 || (!waiting.HasLoad && !waiting.IsLate))
         {
             return 0;
         }
@@ -113,14 +112,14 @@ public static class StoreWork
         return Math.Min(jobs, first == Money.WorkPart.Carry ? Up(usual * 3, 2) : usual);
     }
 
-    /// <summary>The fewest people without a job, with this many people in the stores.</summary>
+    /// <summary>The fewest people who take no usual job, with this many people in the stores.</summary>
     /// <param name="people">All people of the city.</param>
     /// <param name="adults">The adults.</param>
     /// <param name="carriers">The people of the stores.</param>
-    /// <param name="first">The work that pays more: the workplaces call a part of the helpers, or the sites keep more of them.</param>
+    /// <param name="first">The work that pays more: the workplaces call a part of these people, or the sites keep more of them.</param>
     internal static int LeastFree(int people, int adults, int carriers, Money.WorkPart first = Money.WorkPart.None)
     {
-        var usual = people < CityAt ? Up(adults, HelperShare) : Math.Max(Up(adults, FreeShare), Up(adults, HelperShare) - carriers);
+        var usual = people < CityAt ? Up(adults, SpareShare) : Math.Max(Up(adults, FreeShare), Up(adults, SpareShare) - carriers);
         return first switch
         {
             Money.WorkPart.Gather => Up(usual * 2, 3),

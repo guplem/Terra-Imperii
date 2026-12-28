@@ -119,7 +119,7 @@ public static class BuildingWords
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
-            return EffortWords.EnoughOf(world, texts, enough, HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough");
+            return EffortWords.EnoughOf(world, texts, enough, "state.enough");
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
