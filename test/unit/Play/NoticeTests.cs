@@ -80,7 +80,7 @@ public sealed class NoticeTests
     public void A_remark_waits_a_moment_but_a_danger_does_not()
     {
         var list = new NoticeList();
-        _town.Building(BuildingType.Mill, 30, 30);
+        _town.Building(BuildingType.Mill, 30, 30, 0, (Good.Grain, 1));
         Tell(NoticeKind.Thirsty, Severity.Danger, 3);
         Assert.Equal(["notice.Thirsty"], list.Update(World, English).Select(notice => notice.Key));
         _town.WaitUntil(20);

@@ -77,6 +77,7 @@ public sealed class PromiseTests
     public void A_tribute_comes_in_three_seasons_and_never_in_winter(bool isOurs)
     {
         var town = new DealTown();
+        town.Town.Warm(town.City);
         town.Agree(town.Side(isOurs), [DealPart.Tribute(Good.Stone, 2)]);
         var paid = new List<Season>();
         for (var left = 6; town.World.All<Promise>().Count > 0 && town.World.Now < 6 * Day;)
@@ -99,6 +100,7 @@ public sealed class PromiseTests
     public void A_tribute_that_stops_breaks_the_deal(bool isOurs)
     {
         var town = new DealTown();
+        town.Town.Warm(town.City);
         town.Agree(town.Side(isOurs), [DealPart.Tribute(Good.Stone, 2)]);
         town.Until(() => town.World.All<Promise>().Single().Component.Left == 4, 2 * Day);
         town.World.Set(town.Store(isOurs), new Stock(Amounts.Of((Good.Bread, 90))));

@@ -61,10 +61,7 @@ public sealed class StoreWorkTests
         town.Run(1_500);
         Assert.Equal((30, 1), (town.Stored(camp, Good.Wood), town.World.All<Tree>().Count));
 
-        // With some logs there and no lack of wood, the cutters carry for others.
-        town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 14))));
-        town.Run(1_500);
-        Assert.Single(town.World.All<Tree>());
+        // Somebody of a store took the logs.
         town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 4))));
         town.Until(() => town.World.All<Tree>().Count == 0, 3_000);
     }
@@ -79,7 +76,7 @@ public sealed class StoreWorkTests
     }
 
     [Fact]
-    public void One_adult_in_four_stays_free_in_a_village_and_the_people_of_a_store_count_as_helpers_in_a_city()
+    public void One_adult_in_four_takes_no_usual_job_and_the_people_of_a_store_are_a_part_of_them()
     {
         static (int Free, int Stores) With(int people)
         {
@@ -95,7 +92,7 @@ public sealed class StoreWorkTests
             town.Run(400);
             return (people - town.World.All<Job>().Count, InStore(town, store));
         }
-        Assert.Equal((6, 4), With(24));
+        Assert.Equal((4, 4), With(24));
         Assert.Equal((6, 4), With(40));
     }
 
@@ -109,10 +106,7 @@ public sealed class StoreWorkTests
             for (var i = 0; i < 16; i++)
             {
                 var person = town.Person(4 + (i * 2), 40);
-                if (i < 12)
-                {
-                    town.World.Set(person, new Job(ground.Id, false));
-                }
+                town.World.Set(person, new Job(ground.Id, false));
             }
             var store = town.Building(BuildingType.Store, 20, 20);
             var pit = town.Building(BuildingType.ClayPit, 50, 50);

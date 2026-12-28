@@ -86,7 +86,7 @@ public sealed class ToolMakingTests
     {
         var store = _town.Building(BuildingType.Store, 30, 30);
         _town.Building(BuildingType.Quarry, 14, 14, 0, (Good.StoneAxe, 2));
-        _town.Person(20, 24);
+        _town.Carrier(store, 20, 24);
         _town.Until(() => _town.Stored(store, Good.StoneAxe) == 2, 4_000);
     }
 
@@ -151,7 +151,7 @@ public sealed class ToolMakingTests
         var maker = _town.Person(34, 26);
         _town.Until(() => _town.World.TryGet<Job>(maker, out var job) && job.Workplace == bench.Id, 600);
         _town.Until(() => _town.Total(Good.StoneAxe) == 2, 6_000);
-        _town.Until(() => !_town.World.Has<Job>(maker), 600);
+        _town.Until(() => HireSystem.Workers(_town.World, bench).Count == 0, 600);
         for (var i = 0; i < 20; i++)
         {
             _town.Run(100);

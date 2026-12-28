@@ -123,7 +123,8 @@ public sealed class TradeTests
     [Fact]
     public void The_carriers_leave_what_we_need_and_the_agreement_says_why_nobody_comes()
     {
-        var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 60), (Good.Stone, 35)], [(Good.Bread, 90)]);
+        var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 60), (Good.Stone, 35)], [(Good.Bread, 120)]);
+        town.Warm(city);
         var agreement = Agree(town, city, new(Good.Bread, 6), new(Good.Stone, 2));
         town.Until(() => town.World.Get<Agreement>(agreement).Pause == Pause.WeNeedOurs, 3 * Day);
         Assert.InRange(town.Stored(ours, Good.Stone), 30, 31);

@@ -134,9 +134,9 @@ public sealed class OrderTests
     public void A_body_under_direct_control_waits_for_the_player_and_then_goes_back_to_work()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 20, 20);
+        var store = town.Building(BuildingType.Store, 20, 20);
         var wood = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
-        var person = town.Person(30, 30);
+        var person = town.Carrier(store, 30, 30);
         town.Order(new TakeControl(person.Id));
         town.Run(300);
         Assert.Equal(SmallTown.At(30, 30), town.World.Get<Position>(person));
@@ -152,9 +152,9 @@ public sealed class OrderTests
     public void A_person_stays_for_some_time_where_the_player_sent_them_and_then_works()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 20, 20);
+        var store = town.Building(BuildingType.Store, 20, 20);
         var wood = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
-        var person = town.Person(30, 30);
+        var person = town.Carrier(store, 30, 30);
         town.Order(new Perform(person.Id, Act.WalkTo(SmallTown.At(33, 30))));
         town.Run(ActionSystem.StayTicks - 50);
         Assert.Equal(SmallTown.At(33, 30), town.World.Get<Position>(person));

@@ -61,7 +61,7 @@ public sealed partial class CartTests
     }
 
     [Fact]
-    public void A_free_person_takes_the_cart_for_a_large_load_that_is_far_away_and_brings_it_home()
+    public void A_person_of_the_store_takes_the_cart_for_a_large_load_that_is_far_away_and_brings_it_home()
     {
         var (town, store, cart, _) = Yard();
         var person = town.Person(12, 36);
@@ -162,6 +162,7 @@ public sealed partial class CartTests
         town.Building(BuildingType.Well, 34, 14);
         var person = town.Settler(12, 36);
         town.World.Set(person, new Resident(home.Id));
+        town.World.Set(person, new Job(store.Id, true, true));
         town.Until(() => State(town, cart).Amount == 8, 2_000);
         town.World.Set(person, town.World.Get<Needs>(person) with { Sleep = 20 });
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 2_000);
@@ -174,7 +175,7 @@ public sealed partial class CartTests
     public void A_full_store_takes_what_it_can_and_the_rest_waits_on_the_cart()
     {
         var (town, store, cart, _) = Yard();
-        town.Person(12, 36);
+        town.Carrier(store, 12, 36);
         town.Until(() => State(town, cart).Amount == 8, 2_000);
         var limit = Storage.Limit(town.World, store, Good.Stone);
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, limit - 3))));

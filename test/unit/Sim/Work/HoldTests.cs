@@ -47,7 +47,7 @@ public sealed class HoldTests
     private Entity Hunger()
     {
         World.Set(_store, new Stock(Amounts.Of((Good.Wood, 60), (Good.Stone, 60))));
-        return _town.Building(BuildingType.Farm, 20, 40);
+        return _town.Farm(20, 40, 10);
     }
 
     [Fact]

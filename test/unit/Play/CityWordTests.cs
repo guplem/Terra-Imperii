@@ -50,7 +50,7 @@ public sealed class CityWordTests
         Assert.Equal(new Notice("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry) { Line = "Well waits for stone" }, CityWords.Notices(town.World, English).Single());
         town.Site(BuildingType.Quarry, 40, 40);
         Assert.Equal(new Notice("Well: the site waits for stone", site.Id) { Line = "Well waits for stone" }, CityWords.Notices(town.World, English)[0]);
-        town.Building(BuildingType.Mill, 30, 30);
+        town.Building(BuildingType.Mill, 30, 30, 0, (Good.Grain, 1));
         Assert.Contains("Mill: nobody works here", CityWords.Notices(town.World, English).Select(notice => notice.Text));
     }
 

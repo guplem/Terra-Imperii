@@ -154,7 +154,8 @@ public sealed class LifeTests
     {
         var town = new SmallTown();
         var camp = town.Building(BuildingType.WoodCamp, 10, 10);
-        var mill = town.Building(BuildingType.Mill, 30, 10);
+        var mill = town.Building(BuildingType.Mill, 30, 10, 0, (Good.Grain, 4));
+        town.Tree(16, 16);
         for (var i = 0; i < 4; i++)
         {
             town.Settler(20 + i, 20);

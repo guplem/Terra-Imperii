@@ -74,7 +74,9 @@ public sealed class GrowthWordTests
         Assert.Equal(site.Id, Says("Finish the bakery", null));
         town.World.Destroy(site);
         var bakery = town.Building(BuildingType.Bakery, 44, 40);
+        town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
         Assert.Equal(bakery.Id, Says("Give people work in the bakery", null));
+        town.World.Set(bakery, Stock.Empty);
         Hire(bakery, 2);
 
         // Everybody works, and the first harvest is not in yet. So one more farm would help nobody.
@@ -162,10 +164,10 @@ public sealed class GrowthWordTests
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]
     [InlineData(MoodCause.Hungry, 1, "hunger. Plough a small field", BuildingType.FieldChest)]
-    [InlineData(MoodCause.Hungry, 80, "hunger. The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Hungry, 80, "hunger. The city has enough, but the homes are far from it. A store nearer to them makes the way short", null)]
     [InlineData(MoodCause.Porridge, 80, "meals without bread. Plough a small field", BuildingType.FieldChest)]
     [InlineData(MoodCause.Cold, 1, "the cold. Build a chopping place", BuildingType.ChoppingPlace)]
-    [InlineData(MoodCause.Cold, 80, "the cold. The city has enough. Leave more people free to carry it", null)]
+    [InlineData(MoodCause.Cold, 80, "the cold. The city has enough, but the homes are far from it. A store nearer to them makes the way short", null)]
     [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well on blue ground near the homes", BuildingType.DugWell)]
     [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well on blue ground near the homes", BuildingType.DugWell)]
     [InlineData(MoodCause.Homeless, 80, "the lack of a home. Build a hut", BuildingType.Hut)]

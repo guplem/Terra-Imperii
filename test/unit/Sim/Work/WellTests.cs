@@ -16,8 +16,9 @@ public sealed class WellTests
         var well = town.Building(type, 30, 30);
         town.Person(31, 34);
         town.Person(32, 34);
-        town.Run(ticks);
+        town.Run(100);
         Assert.Single(HireSystem.Workers(town.World, well));
+        town.Run(ticks - 100);
         return town.Stored(well, Good.Water);
     }
 
