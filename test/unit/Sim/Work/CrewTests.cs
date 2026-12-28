@@ -219,14 +219,34 @@ public sealed class CrewTests
         Assert.Equal(0, _town.Stored(one, Good.Straw));
     }
 
-    // A road beyond another one is another work. Maybe nobody can walk there.
+    // A gap in the row does not stop them, because each cell of an old road goes away when it is done.
     [Fact]
-    public void The_people_of_a_road_do_not_go_on_with_another_road()
+    public void The_people_of_a_road_go_on_near_it_and_not_beyond_the_water()
     {
-        var (cell, ready, end, other) = (_town.Site(BuildingType.Road, 20, 20), _town.Building(BuildingType.Road, 21, 20), _town.Site(BuildingType.Road, 22, 20), _town.Site(BuildingType.Road, 26, 20));
-        Assert.True(World.Has<Building>(ready));
-        Assert.Equal([end], Crews.NextCells(World, cell));
-        Assert.Empty(Crews.NextCells(World, other));
+        var town = new SmallTown(ground: (c, _) => c is 30 or 31 ? Ground.Sea : Ground.Grass);
+        var (cell, near, beyond, far) = (town.Site(BuildingType.Canal, 20, 20), town.Site(BuildingType.Canal, 24, 20), town.Site(BuildingType.Canal, 33, 20), town.Site(BuildingType.Canal, 20, 50));
+        Assert.Equal([near, beyond], Crews.NextCells(town.World, cell));
+        Assert.Empty(Crews.NextCells(town.World, far));
+
+        var person = town.Person(18, 20);
+        town.World.Set(person, new Job(cell.Id, true));
+        town.Until(() => !town.World.Has<Job>(person), 6_000);
+        Assert.Equal((false, true), (town.World.Has<Site>(near), town.World.Has<Site>(beyond)));
+    }
+
+    // Nobody gets a place that nobody can walk to, or the city would call the same person again and again.
+    [Fact]
+    public void A_site_beyond_the_water_calls_nobody()
+    {
+        var town = new SmallTown(ground: (c, _) => c is 30 or 31 ? Ground.Sea : Ground.Grass);
+        town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
+        var (here, beyond) = (town.Site(BuildingType.Hut, 20, 10), town.Site(BuildingType.Hut, 40, 10));
+        for (var i = 0; i < 6; i++)
+        {
+            town.Person(12 + i, 18);
+        }
+        town.Run(50);
+        Assert.Equal((Construction.MostBuilders, 0), (HireSystem.Workers(town.World, here).Count, HireSystem.Workers(town.World, beyond).Count));
     }
 
     [Fact]

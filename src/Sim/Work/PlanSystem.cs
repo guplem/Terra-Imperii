@@ -307,9 +307,10 @@ internal sealed class Planner
         {
             if (hands.Tool == Goods.Good.None && Keepers.HomeOf(_world, person) is { } home && Pantry.IsInNeed(_world, home) && ForTheHome(person) is { } first)
             {
+                _world.Remove<Waits>(person);
                 return first;
             }
-            return CrewPlan.Next(_world, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
+            return CrewPlan.Next(_world, _ways, Board(person), person, at, job!) is { } next && !_walks.IsForNothing(person, next) ? next : HomeWith(person, hands, here, job);
         }
         var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
         if (hands.Load != Goods.Good.None)

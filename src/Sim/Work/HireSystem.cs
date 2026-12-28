@@ -24,9 +24,6 @@ public sealed class HireSystem(Ways ways) : ISystem
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
 
-    /// <summary>Who has no way there comes last.</summary>
-    private const int Beyond = 100_000;
-
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
     private readonly Hunting.HuntPlan _hunting = new(ways);
@@ -131,7 +128,11 @@ public sealed class HireSystem(Ways ways) : ISystem
         var hasHired = false;
         while (free.Count > 0 && openings.Best(false, CanLose(1), CanLose(0), true) is { } best)
         {
-            var person = Nearest(world, free, best);
+            if (Nearest(world, free, best) is not { } person)
+            {
+                openings.Drop(best);
+                continue;
+            }
             free.Remove(person);
             Give(world, person, best);
             builders += best.IsSite ? 1 : 0;
@@ -161,9 +162,9 @@ public sealed class HireSystem(Ways ways) : ISystem
         foreach (var from in openings.LeastUseful(best, hasManyBuilders))
         {
             Entity[] movers = [.. from.Workers.Where(person => !Stays(world, person))];
-            if (movers.Length > 0)
+            if (Nearest(world, movers, best) is { } mover)
             {
-                Give(world, Nearest(world, movers, best), best);
+                Give(world, mover, best);
                 return true;
             }
         }
@@ -174,9 +175,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         foreach (var from in openings.LeastUseful(best, hasManyBuilders, isStrict: true).Where(place => !place.IsSite))
         {
             Entity[] movers = [.. from.Workers.Where(person => world.Get<Job>(person) is { IsFixed: false } job && job.Until <= world.Now && !world.Has<Controlled>(person))];
-            if (movers.Length > 0)
+            if (Nearest(world, movers, best) is { } person)
             {
-                var person = Nearest(world, movers, best);
                 Give(world, person, best);
                 LifeBook.Called(world, person, best.Building.Type);
                 return true;
@@ -198,11 +198,12 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
     }
 
-    private Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
+    private Entity? Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
-        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
-            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + (place.IsSite && !ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Actions.Reach.Goal(world, place.Entity)) ? Beyond : 0));
+        Entity[] able = place.IsSite ? [.. people.Where(person => ways.CanReach(world, Cell.Of(world.Get<Position>(person)), Actions.Reach.Goal(world, place.Entity)))] : [.. people];
+        return able.Length == 0 ? null : able.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0));
     }
 
     private static int Apart(Position a, Position b) =>

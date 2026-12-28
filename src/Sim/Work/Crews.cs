@@ -13,7 +13,8 @@ public static class Crews
     /// <summary>A cell of a road or a canal is ready soon, so it has one place. More people take the cells beside it.</summary>
     private const int OfACell = 1;
 
-    private static readonly (int, int)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+    /// <summary>The next cell of the same work is not farther than this, in cells.</summary>
+    private const int NextCell = 20;
 
     /// <summary>People build here, or take the building down.</summary>
     public static bool IsSite(World world, Entity place) => world.Has<Site>(place) || world.Has<Demolition>(place);
@@ -29,8 +30,8 @@ public static class Crews
     internal static int Places(World world, Entity site) => IsCell(world, site) ? OfACell : Construction.MostBuilders;
 
     /// <summary>
-    /// The cells of the same work with nobody, the nearest one first. It is empty for every other site. Ready cells join
-    /// two parts of one road. A road beyond the water is another work, and maybe nobody can walk there.
+    /// The cells near this one with the same work and nobody, the nearest one first. It is empty for every other site. Water
+    /// can lie between them, so who sends somebody there looks for a way.
     /// </summary>
     public static IReadOnlyList<Entity> NextCells(World world, Entity cell)
     {
@@ -40,34 +41,13 @@ public static class Crews
         }
         var building = world.Get<Building>(cell);
         var (city, isDown, taken) = (Ownership.Of(world, cell), world.Has<Demolition>(cell), world.All<Job>().Select(item => item.Component.Workplace).ToHashSet());
-        var all = new Dictionary<(int, int), Entity>();
-        foreach (var (entity, other) in Ownership.All<Building>(world, city))
-        {
-            if (other.Type == building.Type)
-            {
-                all[(other.Column, other.Row)] = entity;
-            }
-        }
-        List<(int Column, int Row)> way = [(building.Column, building.Row)];
-        all.Remove(way[0]);
-        List<Entity> next = [];
-        for (var i = 0; i < way.Count; i++)
-        {
-            foreach (var (c, r) in Around)
-            {
-                var place = (way[i].Column + c, way[i].Row + r);
-                if (!all.Remove(place, out var entity))
-                {
-                    continue;
-                }
-                way.Add(place);
-                if (!taken.Contains(entity.Id) && (isDown ? world.Has<Demolition>(entity) : world.Has<Site>(entity)))
-                {
-                    next.Add(entity);
-                }
-            }
-        }
-        return next;
+        return
+        [
+            .. Ownership.All<Building>(world, city)
+                .Where(item => item.Entity != cell && item.Component.Type == building.Type && !taken.Contains(item.Entity.Id)
+                    && (isDown ? world.Has<Demolition>(item.Entity) : world.Has<Site>(item.Entity)) && Apart(item.Component, building) <= NextCell)
+                .OrderBy(item => Apart(item.Component, building)).ThenBy(item => item.Entity.Id).Select(item => item.Entity),
+        ];
     }
 
     /// <summary>The work at this place is over. Its people are free again, or they go on with the next cell of the road or the canal.</summary>
@@ -103,6 +83,8 @@ public static class Crews
             world.Remove<Job>(person);
         }
     }
+
+    private static int Apart(Building a, Building b) => Math.Max(Math.Abs(a.Column - b.Column), Math.Abs(a.Row - b.Row));
 }
 
 /// <summary>The person found nothing to do at the site, because the city lacks a good. Who came alone leaves after a while.</summary>

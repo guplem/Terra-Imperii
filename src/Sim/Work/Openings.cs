@@ -162,6 +162,9 @@ internal sealed class Openings
         .Where(place => place.Workers.Count < place.Jobs && (place.IsSite ? withSites : place.IsStore ? withStores && (!isFromJob || IsFirstCarrier(place) || Builders > 0) : withOthers))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
+    /// <summary>Nobody can come to this place now.</summary>
+    public void Drop(Workplace place) => _all.Remove(place);
+
     /// <summary>
     /// The workplaces that can give a person to that one, the least useful first. Between two equal ones, nobody walks
     /// for a difference of one person.
