@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Moods;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Living;
@@ -141,9 +142,7 @@ public sealed class CrewTests
         var old = _town.Building(BuildingType.Mill, 30, 10);
         var (miller, breaker) = (_town.Person(29, 18), _town.Person(12, 18));
         World.Set(miller, new Job(old.Id, true));
-        var next = World.Get<Building>(old) with { Type = BuildingType.Hut };
-        World.Set(old, new Building(BuildingType.Mill, 30, 10, 0));
-        Assert.Equal(Refusal.None, Demolishing.Start(World, old, next));
+        Assert.Equal(Refusal.None, Demolishing.Start(World, old, new(BuildingType.Hut, 30, 10, 0)));
 
         // The work in the mill is over, and to take it down is another work.
         Assert.Equal(0, PlaceOf(miller));
@@ -185,5 +184,22 @@ public sealed class CrewTests
         var farm = _town.Farm(20, 30, 12);
         _town.Run(100);
         Assert.Equal((site.Id, farm.Id), (PlaceOf(people[0]), PlaceOf(people[1])));
+    }
+
+    // The work at a site has an end, so it says nothing about the life of a person.
+    [Fact]
+    public void A_far_site_changes_no_mood()
+    {
+        var town = new SmallTown(120);
+        town.Building(BuildingType.Hut, 10, 10);
+        var (far, near) = (town.Site(BuildingType.Mill, 100, 100), town.Site(BuildingType.Mill, 16, 20));
+        foreach (var site in new[] { far, near })
+        {
+            var person = town.Settler(10, 16);
+            town.World.Set(person, new Job(site.Id, true));
+            town.World.Set(person, new Controlled());
+            town.Run(200);
+            Assert.DoesNotContain(Mood.Of(town.World, person).Reasons.Items, reason => reason.Cause is MoodCause.LongWalk or MoodCause.WorkNear);
+        }
     }
 }
