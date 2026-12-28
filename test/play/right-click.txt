@@ -131,23 +131,25 @@ move newest-site
 wait 0.7
 expect tells:Build:_Hut
 
-# A group: how many do what.
+# A group: how many do what. Some people stand in front of the first trees.
 key Esc
 expect selected:0
 look tree
 click free-hands
 shift-click other-person
-move tree
+look tree:4
+wait 0.5
+move tree:4
 wait 0.7
 expect tells:Then_2_people_bring
 
 # "Give work" says the same words.
 key R
-move ground:0,20
-move tree
+move 1035,352
+move tree:4
 wait 0.7
 expect tells:Then_2_people_bring
 expect mode:GivingWork
-right tree
+right tree:4
 expect answer:order.chop
 expect mode:Normal

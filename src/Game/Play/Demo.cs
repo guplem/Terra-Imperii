@@ -177,6 +177,13 @@ internal static partial class Demo
             // The tables of the scene are full, so the pay begins with the first seller.
             rules.Set(market, new Stock(Amounts.Of((Good.Bread, building.Kind.Counter))));
         }
+        if (Arguments.Value("neighbors-know") is { } theirs)
+        {
+            foreach (var city in Ownership.Cities(rules).Where(city => city != Ownership.FirstCity))
+            {
+                KnowledgeRules.Teach(rules, theirs.Split(',').Select(Enum.Parse<Piece>), city);
+            }
+        }
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();
