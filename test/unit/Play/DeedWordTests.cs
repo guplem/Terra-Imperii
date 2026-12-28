@@ -84,13 +84,14 @@ public sealed class DeedWordTests
     }
 
     [Fact]
-    public void A_site_says_how_many_build_and_how_many_carry()
+    public void A_site_says_that_its_people_do_all_the_work_and_which_job_they_leave()
     {
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20), (Good.Straw, 6));
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 4), (Good.Straw, 2))));
-        Assert.Equal(("Build: Hut", "Builds: 1. Carry: 2"), Read(People(3), site));
-        Assert.Equal("Builds until the work or the goods end", Ask(People(1), site).Result);
+        Assert.Equal(("Build: Hut", "3 people bring the material and build until it is ready"), Read(People(3), site));
+        var people = People(1);
+        _town.World.Set(new Entity(people[0]), new Job(_town.Building(BuildingType.Mill, 10, 30).Id, false));
+        Assert.Equal("Brings the material and builds until it is ready. Leaves the old work: Mill", Ask(people, site).Result);
     }
 
     [Fact]

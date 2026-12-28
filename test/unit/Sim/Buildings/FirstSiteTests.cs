@@ -37,17 +37,17 @@ public sealed class FirstSiteTests
     }
 
     [Fact]
-    public void A_person_with_wood_in_the_hands_goes_to_a_cold_home_before_the_first_site()
+    public void Wood_in_the_hands_goes_to_the_own_site_or_to_a_cold_home_and_never_to_the_site_of_others()
     {
         _town.WaitUntil(3 * Calendar.TicksPerDay);
         var home = _town.Building(BuildingType.Hut, 12, 20);
         World.Set(home, new Household(4, true, 0, false, false));
         var site = _town.Site(BuildingType.Hut, 50, 20);
         World.Set(site, new FirstSite(0));
-        var board = new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways()));
-        Assert.Equal(home, board.PlaceFor(Good.Wood, new(30, 24)));
+        TaskBoard Board() => new(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways()));
+        Assert.Equal((home, site), (Board().PlaceFor(Good.Wood, new(30, 24)), Board().PlaceFor(Good.Wood, new(30, 24), site.Id)));
         World.Set(home, new Stock(Amounts.Of((Good.Wood, 6))));
-        Assert.Equal(site, new TaskBoard(World, Ownership.FirstCity, new Ways(), new Ledger(World), new Foraging(new Ways())).PlaceFor(Good.Wood, new(30, 24)));
+        Assert.Null(Board().PlaceFor(Good.Wood, new(30, 24)));
     }
 
     [Fact]

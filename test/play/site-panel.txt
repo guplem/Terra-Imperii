@@ -1,5 +1,5 @@
 # options: --scene=village --citizens=30 --size=1280x720 --quality=low --letters=VeryLarge --language=es
-# The panel of a site: nothing is there, a plus sends somebody, the goods come, and the people build it. Then a demolition.
+# The panel of a site: nothing is there, a plus sends somebody, and the same people bring the goods and build. Then a demolition.
 wait 1
 key Space
 key B
@@ -29,11 +29,12 @@ expect part:Tip
 shot site-plus.png
 click part:FreeJob0
 key Space
-until part:Carrier0 5
+until part:Worker0 5
 speed 8
-until part:Worker0 300
+until doing:Build 300
 speed 1
 key Space
+expect part:Worker0
 shot site-part.png
 key Space
 

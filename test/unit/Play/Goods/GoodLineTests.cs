@@ -116,7 +116,7 @@ public sealed class GoodLineTests
         World.Set(site, new Stock(Amounts.Of((Good.Wood, 2), (Good.Stone, 5))));
         Assert.Equal(["At the site: Wood 2 of 6, Stone 5 of 8", "The city lacks: !Stone 3"], Inside(site));
         string[] Tips() => [.. GoodLines.Inside(World, English, site)[0].Signs.Select(sign => sign.More)];
-        Assert.Equal(["The city has the rest. Somebody brings it soon.", "The city lacks 3 stones."], Tips());
+        Assert.Equal(["The city has the rest. The people of this site bring it.", "The city lacks 3 stones."], Tips());
         World.Set(site, Stock.Empty);
         Assert.Equal("The site waits for goods", BuildingWords.StateBesideGoods(World, English, site.Id));
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 20), (Good.Stone, 8))));
@@ -128,7 +128,7 @@ public sealed class GoodLineTests
         World.Set(site, new Stock(Amounts.Of((Good.Wood, 6))));
         Assert.Equal("All of it is here.", Tips()[0]);
         World.Set(site, Stock.Empty);
-        Assert.Equal("The city has all of it. Somebody brings it soon", BuildingWords.StateBesideGoods(World, English, site.Id));
+        Assert.Equal("The city has all of it. The people of this site bring it", BuildingWords.StateBesideGoods(World, English, site.Id));
     }
 
     // Six goods are more than any building costs today.

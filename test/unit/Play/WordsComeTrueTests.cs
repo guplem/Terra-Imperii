@@ -153,17 +153,6 @@ public sealed class WordsComeTrueTests
     }
 
     [Fact]
-    public void A_carrier_for_a_site_says_that_a_cart_comes_too()
-    {
-        _town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 60), (Good.Stone, 60));
-        _town.Run(1);
-        var site = _town.Site(BuildingType.Store, 50, 28);
-        var deed = Ask(People(1, 10, 28), site);
-        Assert.Contains(deed.Orders, order => order is Send { Errand.By: not 0 });
-        Assert.Contains("With a cart", deed.Result, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Another_farm_is_not_the_old_farm()
     {
         var (old, next) = (_town.Building(BuildingType.Mill, 10, 10), _town.Building(BuildingType.Mill, 30, 30));

@@ -85,13 +85,13 @@ public sealed partial class PersonNowTests
     [Fact]
     public void An_order_of_the_player_is_the_reason_until_it_ends()
     {
-        var site = _town.Site(BuildingType.Hut, 30, 30);
-        World.Set(site, new Stock(World.Get<Building>(site)!.Kind.Cost));
+        var store = _town.Building(BuildingType.Store, 30, 30);
+        var pile = Piles.Drop(World, SmallTown.At(26, 24), Good.Wood, 1);
         var me = _town.Person(20, 20);
-        _town.Order(new Send(me.Id, new(ErrandKind.Build, site.Id)));
+        _town.Order(new Send(me.Id, new(ErrandKind.Haul, store.Id, pile.Id, Good.Wood, 1)));
         _town.Run(2);
-        Assert.Equal(("Goes to build a hut", "You gave this order"), (Now(me).Doing, Now(me).Why));
-        _town.Until(() => !World.TryGet<Errand>(me, out var errand) || errand.Kind != ErrandKind.Build, 20_000);
+        Assert.Equal("You gave this order", Now(me).Why);
+        _town.Until(() => !World.Has<Errand>(me), 20_000);
         _town.Run(1);
         Assert.NotEqual("You gave this order", Now(me).Why);
         Assert.False(World.Has<Sent>(me));

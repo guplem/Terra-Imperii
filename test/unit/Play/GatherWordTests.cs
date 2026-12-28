@@ -62,14 +62,18 @@ public sealed class GatherWordTests
     }
 
     [Fact]
-    public void A_site_that_waits_gets_the_goods_and_the_words_say_it()
+    public void Who_works_at_a_site_gathers_for_it_and_the_words_say_it()
     {
         _town.Building(BuildingType.Store, 20, 20);
         var site = _town.Site(BuildingType.GatherersCamp, 46, 40);
         var me = _town.Person(38, 40);
         var grass = _town.Wild(WildType.HighGrass, 40, 40);
+        Assert.Equal("order.gather.HighGrass", Click(grass, me).Text);
+
+        // Only who works at the site brings it there.
+        World.Set(me, new Job(site.Id, false));
         Assert.Equal("order.gather.HighGrass.site", Click(grass, me).Text);
-        Assert.Equal(site, WildWords.PlaceFor(World, Good.Straw, World.Get<Position>(grass)!));
+        Assert.Equal(site, WildWords.PlaceFor(World, Good.Straw, World.Get<Position>(grass)!, site));
     }
 
     [Fact]

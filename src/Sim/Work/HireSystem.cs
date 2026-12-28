@@ -18,8 +18,11 @@ public sealed class HireSystem(Ways ways) : ISystem
 {
     private const int Interval = 10;
 
-    /// <summary>Who came alone to a site leaves it after a minute with nothing to do.</summary>
-    private const int Patience = 60 * World.TicksPerSecond;
+    /// <summary>Who came alone to a site leaves it after half a minute with nothing to do.</summary>
+    private const int Patience = 30 * World.TicksPerSecond;
+
+    /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
+    private const int Busy = 40;
 
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
@@ -116,7 +119,7 @@ public sealed class HireSystem(Ways ways) : ISystem
             place.Workers.Remove(person);
         }
         var hasHired = false;
-        while (openings.Best(false, CanLose(1), CanLose(0), free.Count > StoreWork.LeastHelpers(openings.Carriers)) is { } best)
+        while (free.Count > 0 && openings.Best(false, CanLose(1), CanLose(0), true) is { } best)
         {
             var person = Nearest(world, free, best);
             free.Remove(person);
@@ -133,8 +136,8 @@ public sealed class HireSystem(Ways ways) : ISystem
 
         int LeastFree(int carriers) => StoreWork.LeastFree(people, adults, openings.Carriers + carriers, first);
 
-        // A carrier and a builder are still helpers. But some hands stay free to carry for the homes and the workshops.
-        bool CanLose(int carriers) => free.Count + builders > LeastFree(carriers) && free.Count > (builders == 0 ? 0 : StoreWork.LeastHelpers(openings.Carriers));
+        // A carrier and a builder are still helpers.
+        bool CanLose(int carriers) => free.Count + builders > LeastFree(carriers);
     }
 
     // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
@@ -176,12 +179,20 @@ public sealed class HireSystem(Ways ways) : ISystem
     {
         world.Set(person, new Job(place.Entity.Id, false));
         place.Workers.Add(person);
+
+        // A walk to a load that is still at its place does no good any more. A load in the hands goes to its place first.
+        if (place.IsSite && world.TryGet<Errand>(person, out var errand) && errand is { Kind: ErrandKind.Haul, By: 0, ForHome: 0 }
+            && !world.Has<Orders.Sent>(person) && world.Get<Hands>(person).Load == Goods.Good.None)
+        {
+            Orders.OrderSystem.Stop(world, person);
+        }
     }
 
     private static Entity Nearest(World world, IReadOnlyList<Entity> people, Workplace place)
     {
         var middle = place.Building.Middle;
-        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role));
+        return people.MinBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0));
     }
 
     private static int Apart(Position a, Position b) =>

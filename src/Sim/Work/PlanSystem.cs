@@ -224,7 +224,8 @@ internal sealed class Planner
             // The next errand can go to the same place, and nobody ordered that one.
             _world.Remove<Sent>(person);
         }
-        if (Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
+        // Who waits for the goods of a site stays there, so the player finds this person.
+        if (!_world.Has<Waits>(person) && Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
             && ActionRules.Start(_world, person, go) == Refusal.None)
         {
             _world.Set(person, seat);

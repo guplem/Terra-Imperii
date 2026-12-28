@@ -33,14 +33,14 @@ public sealed class HonestWordTests
     private Foretold Ask(int[] people, Entity target) => Ask(people, target.Id, _town.World.Get<Position>(target));
 
     [Fact]
-    public void One_person_does_not_cut_all_trees_of_a_site()
+    public void A_site_with_trees_says_that_they_come_first()
     {
         _town.Tree(30, 30);
-        _town.Tree(32, 31);
         var site = _town.Site(BuildingType.WoodCamp, 30, 30);
+        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 20));
         var (one, other) = (_town.Person(20, 20).Id, _town.Person(21, 20).Id);
-        Assert.Equal(("Cut a tree of this site", "The building can begin when 1 more tree is cut"), Ask([one], site) is var deed ? (deed.Title, deed.Result) : default);
-        Assert.Equal(("Cut 2 trees of this site", "Then the building can begin"), Ask([one, other], site) is var all ? (all.Title, all.Result) : default);
+        Assert.Equal(("Build: Wood camp", "Cuts the trees, brings the material and builds until it is ready"), Ask([one], site) is var deed ? (deed.Title, deed.Result) : default);
+        Assert.Equal("2 people cut the trees, bring the material and build until it is ready", Ask([one, other], site).Result);
     }
 
     [Fact]

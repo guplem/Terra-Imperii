@@ -1351,7 +1351,7 @@
   "season.autumn": "Autumn",
   "season.winter": "Winter",
   "free": "Free people",
-  "free.help": "Adults with no fixed job. They carry goods and build. It is good to have some.",
+  "free.help": "Adults with no fixed job. They carry goods, and the sites take their builders from them. It is good to have some.",
   "idle": "Nothing to do: {0}",
   "idle.help": "Selects the next person with no task.",
   "idle.none": "Everybody has something to do",

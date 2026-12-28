@@ -72,8 +72,5 @@ public static class StoreWork
         };
     }
 
-    /// <summary>The people who stay free while others build: they carry for the homes and the workshops, where no store has a carrier.</summary>
-    internal static int LeastHelpers(int carriers) => carriers > 0 ? 0 : 1;
-
     private static int Up(int number, int share) => (number + share - 1) / share;
 }

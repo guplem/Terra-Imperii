@@ -29,77 +29,57 @@ public sealed class VolunteerTests
         return site;
     }
 
+    private static int Comes(Response response) => Assert.IsType<AssignJob>(response.Orders.Single()).Person;
+
     [Fact]
-    public void The_nearest_free_adult_comes_to_build()
+    public void The_nearest_free_adult_comes_to_work_at_a_site()
     {
         var (site, mill) = (ReadySite(), _town.Building(BuildingType.Mill, 10, 10));
         var (miller, child, near, far) = (_town.Person(29, 27), _town.Person(28, 27, 9), _town.Person(24, 27), _town.Person(12, 27));
         World.Set(miller, new Job(mill.Id, false));
-        var order = Assert.IsType<Send>(Call(site).Orders.Single());
-        Assert.Equal((near.Id, ErrandKind.Build), (order.Person, order.Errand.Kind));
+        var order = Assert.IsType<AssignJob>(Call(site).Orders.Single());
+        Assert.Equal(new AssignJob(near.Id, site.Id), order);
 
         // During a pause, the first order still waits. The next click means the next person.
-        Assert.Equal(far.Id, Assert.IsType<Send>(Call(site, order).Orders.Single()).Person);
-        World.Set(near, new Errand(ErrandKind.Build, site.Id));
+        Assert.Equal(far.Id, Comes(Call(site, order)));
+        World.Set(near, new Job(site.Id, true));
         World.Set(far, new Errand(ErrandKind.Sleep, mill.Id));
         Assert.Equal(("call.nobody", 0), (Call(site).Text, Call(site).Orders.Count));
         Assert.Equal(9, Body.Age(World.Get<Citizen>(child), World.Now));
     }
 
     [Fact]
-    public void Who_has_nothing_to_do_comes_before_who_works_nearer()
+    public void Who_came_alone_to_another_site_comes_when_nobody_else_is_free()
     {
         var (site, other) = (ReadySite(), _town.Site(BuildingType.Hut, 45, 30));
         var (busy, idle) = (_town.Person(29, 27), _town.Person(12, 27));
-        World.Set(busy, new Errand(ErrandKind.Build, other.Id));
-        Assert.Equal(idle.Id, Assert.IsType<Send>(Call(site).Orders.Single()).Person);
-        World.Set(idle, new Job(other.Id, false));
-        Assert.Equal(busy.Id, Assert.IsType<Send>(Call(site).Orders.Single()).Person);
+        World.Set(busy, new Job(other.Id, false));
+        Assert.Equal(idle.Id, Comes(Call(site)));
+        World.Set(idle, new Job(site.Id, true));
+        Assert.Equal(busy.Id, Comes(Call(site)));
 
-        // The player already sent this one somewhere.
-        World.Set(busy, new Sent(ErrandKind.Build, other.Id));
+        // The player sent this one there.
+        World.Set(busy, new Job(other.Id, true));
         Assert.Equal("call.nobody", Call(site).Text);
     }
 
     [Fact]
-    public void A_workshop_gets_its_worker_and_a_site_with_no_goods_says_why_nobody_comes()
+    public void A_site_calls_people_before_its_goods_are_there_until_its_places_are_full()
     {
-        var person = _town.Person(20, 20);
         var mill = _town.Building(BuildingType.Mill, 10, 10);
-        Assert.Equal(new AssignJob(person.Id, mill.Id), Call(mill).Orders.Single());
-        Assert.Equal(Answer.No, Call(_town.Site(BuildingType.Hut, 30, 30)).Answer);
-    }
-
-    // Three fast clicks bring three different loads and cut three different trees.
-    [Fact]
-    public void Each_click_brings_somebody_for_another_part_of_the_work()
-    {
-        _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 40), (Good.Straw, 40));
-        for (var i = 0; i < 12; i++)
+        Assert.Equal(new AssignJob(_town.Person(20, 20).Id, mill.Id), Call(mill).Orders.Single());
+        for (var i = 0; i < 8; i++)
         {
             _town.Person(12 + i, 20);
         }
-        Send[] Clicks(Entity site, int count)
-        {
-            List<Order> given = [];
-            for (var i = 0; i < count; i++)
-            {
-                given.AddRange(Call(site, [.. given]).Orders);
-            }
-            return [.. given.Cast<Send>()];
-        }
         var site = _town.Site(BuildingType.Hut, 30, 30);
-        var loads = Clicks(site, 12);
-        Assert.Equal(12, loads.Sum(send => send.Errand.Amount));
-        Assert.Equal(loads.Length, loads.Select(send => send.Person).Distinct().Count());
-        Assert.Equal((Answer.No, "call.enough"), Call(site, loads) is var no ? (no.Answer, no.Text) : default);
-
-        var wood = _town.Site(BuildingType.Hut, 45, 45);
-        for (var i = 0; i < 3; i++)
+        List<Order> given = [];
+        for (var i = 0; i < Construction.MostBuilders; i++)
         {
-            World.Set(_town.Tree(45 + i, 46), new Felling(wood.Id));
+            given.AddRange(Call(site, [.. given]).Orders);
         }
-        Assert.Equal(3, Clicks(wood, 3).Select(send => send.Errand.To).Distinct().Count());
+        Assert.Equal(Construction.MostBuilders, given.Cast<AssignJob>().Select(order => order.Person).Distinct().Count());
+        Assert.Equal(Answer.No, Call(site, [.. given]).Answer);
     }
 
     [Fact]
