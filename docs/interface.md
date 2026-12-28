@@ -41,9 +41,10 @@ It is a table, so it has two rows of steps: the types at its side and the stages
 Before the click, the card says what a building is for, what it needs, how long it takes and what it gives. The person asked for a simple word before each part, because a sign alone was not clear. `BuildingCards` in `src/Play/Build` makes it from the rules, and `CardRows` draws it.
 
 - **The order is fixed:** name and key, the reason that blocks it (amber with "!"), what it is for, the rows, and what happens after the click.
-- **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Better. A row with nothing to say is not there.
+- **The rows, in this order:** Needs, To build, Makes, Gives, Work, Use, Where, Advantage. A row with nothing to say is not there.
 - **Work is who works there. Use is who uses it,** such as pupils and visitors. Never count a person in both. The panel has the same two rows, see below.
-- **Better compares with the simpler building of the same role,** and only when the rules give more. A second price for the same thing is not better.
+- **Advantage (Ventaja) compares with the simpler building of the same role.** It says the two largest gains in few words, each with its number, and what it compares with. The word "Mejora" was not clear: it can mean that a building that stands gets better. A test finds a later building with no gain.
+- **The time of the work is the one of one person,** such as "4 h with one person". Beside it stands how many can build. So the player sees that more people need less.
 - **The name of the good stands beside its picture,** because the mouse cannot reach a tip.
 
 Take the same words and the same order in the panels.

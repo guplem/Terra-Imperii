@@ -36,26 +36,31 @@ public sealed class BuildingCardTests
     {
         Fill();
         Assert.Equal(
-            ["Needs: 2 wood | 4 stone", "To build: 2 h in total | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
+            ["Needs: 2 wood | 4 stone", "To build: 2 h with one person | up to 4 builders", "Makes: water", "Work: 1 job", "Where: only over ground water"],
             Rows(English, BuildingType.DugWell));
         Assert.Equal(
-            ["Necesita: 2 madera | 4 piedra", "Obra: 2 h en total | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
+            ["Necesita: 2 madera | 4 piedra", "Obra: 2 h con una persona | hasta 4 constructores", "Produce: agua", "Trabajo: 1 puesto", "Dónde: solo sobre agua subterránea"],
             Rows(Spanish, BuildingType.DugWell));
     }
 
     [Theory]
-    [InlineData(BuildingType.Farm, "To build: 2 h in total | up to 4 builders")]
-    [InlineData(BuildingType.School, "To build: 7 h in total | up to 4 builders")]
-    [InlineData(BuildingType.BrickHouse, "To build: 8 h in total | up to 4 builders")]
+    [InlineData(BuildingType.Farm, "To build: 2 h with one person | up to 4 builders")]
+    [InlineData(BuildingType.School, "To build: 7 h with one person | up to 4 builders")]
+    [InlineData(BuildingType.BrickHouse, "To build: 8 h with one person | up to 4 builders")]
     [InlineData(BuildingType.Road, "To build: 40 min for each 2 m | up to 4 builders")]
     [InlineData(BuildingType.Farm, "Makes: up to 120 sacks of grain each harvest")]
-    [InlineData(BuildingType.Farm, "Better: field 3 times as large and 1 more job than the small\u00a0field")]
-    [InlineData(BuildingType.WoodCamp, "Better: 1 more job than the chopping place")]
-    [InlineData(BuildingType.BrickHouse, "Better: 1 more bed and a better mood than the hut")]
+    [InlineData(BuildingType.Farm, "Advantage: 80 more sacks each harvest and 1 more job than the small\u00a0field")]
+    [InlineData(BuildingType.WoodCamp, "Advantage: 1 more job than the chopping place")]
+    [InlineData(BuildingType.BrickHouse, "Advantage: 1 more bed and 20 more mood than the hut")]
     [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
     [InlineData(BuildingType.Bakery, "Makes: bread | with flour, water and wood")]
-    [InlineData(BuildingType.Temple, "Better: meets the wish of homes 40 m farther away than the shrine")]
-    [InlineData(BuildingType.Bakery, "Better: burns 50% less wood than the clay oven")]
+    [InlineData(BuildingType.Temple, "Advantage: 10 more mood and 7 more visitors than the shrine")]
+    [InlineData(BuildingType.Temple, "Use: up to 16 visitors")]
+    [InlineData(BuildingType.Temple, "Gives: up to +25 mood for each visitor")]
+    [InlineData(BuildingType.Store, "Advantage: room for 50 more of each food and 2 more jobs than the shelter")]
+    [InlineData(BuildingType.Well, "Work: 1 job")]
+    [InlineData(BuildingType.Well, "Advantage: 100% more water than the dug well")]
+    [InlineData(BuildingType.Bakery, "Advantage: burns 50% less wood than the clay oven")]
     [InlineData(BuildingType.School, "Makes: knowledge | with wood and bread")]
     [InlineData(BuildingType.School, "Work: 1 job")]
     [InlineData(BuildingType.School, "Use: up to 8 pupils")]
@@ -65,7 +70,7 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.Shelter, "Gives: room: 80 of each building good | 30 of each other good | 16 of each tool")]
     [InlineData(BuildingType.Store, "Gives: room: 80 of each good | 16 of each tool")]
     [InlineData(BuildingType.StoneBridge, "Needs: 1 wood | 4 stone | for each 2 m | wood comes back at the end")]
-    [InlineData(BuildingType.StoneBridge, "Better: carts cross it too")]
+    [InlineData(BuildingType.StoneBridge, "Advantage: carts cross it too")]
     [InlineData(BuildingType.ToolBench, "Makes: tools | with wood and stone")]
     [InlineData(BuildingType.ToolBench, "Work: 1 free person at a time")]
     public void Each_number_comes_from_the_rules(BuildingType type, string row)
@@ -74,12 +79,34 @@ public sealed class BuildingCardTests
         Assert.Contains(row, Rows(English, type));
     }
 
-    // Both do the same today, so a row that promises something better would be false.
+    // A row that promises something better would be false: the simplest building of a role and the only one have no better side.
     [Theory]
-    [InlineData(BuildingType.Well)]
-    [InlineData(BuildingType.Hut)]
-    public void A_building_that_gives_nothing_more_does_not_say_that_it_is_better(BuildingType type) =>
+    [InlineData(Civilization.Rome, BuildingType.Hut)]
+    [InlineData(Civilization.Rome, BuildingType.DugWell)]
+    [InlineData(Civilization.Rome, BuildingType.Market)]
+    [InlineData(Civilization.Egypt, BuildingType.Well)]
+    [InlineData(Civilization.Egypt, BuildingType.Temple)]
+    public void A_building_that_gives_nothing_more_does_not_say_that_it_is_better(Civilization people, BuildingType type)
+    {
+        Culture.Settle(World, people);
         Assert.DoesNotContain(BuildingCards.Of(World, English, new(type)).Rows, row => row.Part == CardPart.Better);
+    }
+
+    // The player reads it in one look, in each language.
+    [Fact]
+    public void Each_later_building_says_what_is_better_in_few_words()
+    {
+        var people = PeopleKinds.Of(Civilization.Rome);
+        foreach (var type in people.Buildings.Where(type => people.Alike(type).First() != type))
+        {
+            foreach (var texts in (Texts[])[English, Spanish])
+            {
+                var better = BuildingCards.Of(World, texts, new(type)).Rows.Single(row => row.Part == CardPart.Better).Items[0].Text;
+                var gain = better.Replace($" {(texts.Has($"than.{people.Alike(type).First()}") ? texts[$"than.{people.Alike(type).First()}"] : "")}", "", StringComparison.Ordinal);
+                Assert.True(gain.Split(' ', '\u00a0').Length <= (type is BuildingType.Well or BuildingType.Temple ? 8 : 10), gain);
+            }
+        }
+    }
 
     [Fact]
     public void A_good_that_the_city_lacks_shows_how_much_is_there()
@@ -110,7 +137,7 @@ public sealed class BuildingCardTests
         Assert.DoesNotContain(Rows(English, BuildingType.Market), row => row.StartsWith("Work", StringComparison.Ordinal));
         World.Set(World.Create(), new Chest(Ownership.FirstCity, 50_000, 0));
         Assert.Contains("Work: 1 job", Rows(English, BuildingType.Market));
-        Assert.Matches(@"^To build: 2 h in total \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
+        Assert.Matches(@"^To build: 2 h with one person \| up to 4 builders \| about \d+ coins$", Rows(English, BuildingType.DugWell)[1]);
     }
 
     [Fact]
