@@ -1423,7 +1423,7 @@
   "notice.Unhappy": "{0} personas están muy descontentas y piensan en irse",
   "notice.Unhappy.one": "{0} persona está muy descontenta y piensa en irse",
   "notice.HomesFull": "Vendría una familia, pero ninguna casa tiene dos camas libres",
-  "notice.Birth": "Ha nacido la primera criatura de la ciudad",
+  "notice.Birth": "Han nacido {0} niños",
   "notice.FamilyCame": "Han llegado {0} personas a la ciudad",
   "notice.FamilyCame.one": "Ha llegado {0} persona a la ciudad",
   "notice.FamilyLeft": "{0} personas se han ido de la ciudad",

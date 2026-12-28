@@ -115,6 +115,7 @@ internal static class RuleNotices
             NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
+            NoticeKind.Birth => texts["short.Birth"],
             NoticeKind.Wedding when world.Has<Citizen>(new(notice.Place)) && world.Has<Citizen>(new(notice.Then)) =>
                 texts["notice.Wedding.names", PersonWords.Name(world, texts, notice.Place), PersonWords.Name(world, texts, notice.Then)],
             >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat when world.Has<Grave>(new(notice.Place)) =>

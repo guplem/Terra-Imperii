@@ -31,6 +31,7 @@ namespace Terra.Game.Play;
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
+/// `--messengers=2` puts a messenger of so many neighbors at our store.
 /// `--coins=yes` gives the city its chest, so its first market begins the pay.
 /// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
@@ -79,6 +80,7 @@ internal static partial class Demo
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         GrowNeighbors(world, (int)Number("neighbors"));
         Raid(world, (int)Number("raid"));
+        Greet(world, (int)Number("messengers"));
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 

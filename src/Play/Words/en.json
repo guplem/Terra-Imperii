@@ -1423,7 +1423,7 @@
   "notice.Unhappy": "{0} people are very unhappy and think of leaving",
   "notice.Unhappy.one": "{0} person is very unhappy and thinks of leaving",
   "notice.HomesFull": "A family would come, but no home has two free beds",
-  "notice.Birth": "The first child of the city was born",
+  "notice.Birth": "{0} children were born",
   "notice.FamilyCame": "{0} new people came to the city",
   "notice.FamilyCame.one": "{0} new person came to the city",
   "notice.FamilyLeft": "{0} people left the city",
