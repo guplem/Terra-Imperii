@@ -10,6 +10,8 @@ using Terra.Game.Shell;
 using Terra.Play.Diplomacy;
 using Terra.Play.Loading;
 using Terra.Play.Panels;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Knowledge;
 
 namespace Terra.Game.Interface;
@@ -43,6 +45,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private readonly ChestPanel _chest;
     private int _visitor;
     private int? _known;
+    private int? _stage;
     private bool _wasPageOpen;
     private double _sinceLook = 1;
     private int _seenSelection = -1;
@@ -136,15 +139,18 @@ internal sealed partial class PlayInterface : CanvasLayer
         _visitor = now;
     }
 
-    // The same horn when the city learned something. A loaded city does not tell its old news again.
+    // The same horn when the city learned something or became larger. A loaded city does not tell its old news again.
     private void Celebrate()
     {
-        var now = KnowledgeRules.Of(_play.World)?.Pieces.Items.Count(item => item.IsKnown);
-        if (now > _known)
+        // A piece that sleeps is no news, and on the day of its stage it is.
+        var world = _play.World;
+        var now = KnowledgeRules.Of(world)?.Pieces.Items.Count(item => item.IsKnown && !Sleepers.IsHidden(world, Ownership.FirstCity, item.Piece));
+        var stage = StageRules.Last(world);
+        if (now > _known || stage > _stage)
         {
             Sounds.Play(CityLook.GoodNews);
         }
-        _known = now;
+        (_known, _stage) = (now, stage);
     }
 
     public override void _Process(double delta)

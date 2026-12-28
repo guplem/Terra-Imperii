@@ -79,6 +79,13 @@ internal sealed class PastimePlan(World world, Ways ways, TreeMap trees)
     /// <summary>The same between the work and the bed. It is false when it is time for bed.</summary>
     public bool Evening(Entity person, Citizen citizen) => GoOn(person) || Begin(person, () => AfterWork(person, citizen));
 
+    /// <summary>Goes to the feast of the new stage, also in the time of work. It is false when there is none for this person.</summary>
+    public bool Feast(Entity person, Citizen citizen) =>
+        _feast.Calls(person) && ((world.TryGet<Visit>(person, out var visit) && visit.Deed == Deed.Celebrate && GoOn(person)) || Begin(person, () => _feast.Join(person, citizen)));
+
+    /// <summary>This person puts down the tool and the load, because the city celebrates now.</summary>
+    public bool IsCalled(Entity person) => _feast.Calls(person);
+
     private bool Begin(Entity person, Func<Visit?> choose)
     {
         // A person with something in the hands has no hand free for a friend.

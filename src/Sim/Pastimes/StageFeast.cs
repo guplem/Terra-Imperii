@@ -11,15 +11,18 @@ using Terra.Sim.Terrain;
 namespace Terra.Sim.Pastimes;
 
 /// <summary>
-/// The evening when a hamlet became a town, or a town a city. After the work, the people stand around one place in the open and
-/// cheer. It costs nothing, and it changes no number: people only come because they are happy.
+/// The evening when a hamlet became a town, or a town a city. In the golden light, everybody puts down the tool a little earlier,
+/// and the people stand around one place in the open and cheer. It costs only the last minute of this one work day.
 /// </summary>
-internal sealed class StageFeast(World world, Ways ways)
+public sealed class StageFeast(World world, Ways ways)
 {
-    /// <summary>It is over when the first people would go to bed on any other evening.</summary>
-    private const int Evening = Calendar.TicksPerDay / 9;
+    /// <summary>It begins so long before the night, while the sun is still over the hills.</summary>
+    private const int Early = 950;
 
-    // A stage that opens at the sunset is for the next evening, because people are already on their way home.
+    /// <summary>It ends with the first dark, so nobody goes back to work for a moment.</summary>
+    private const int Evening = Early + 100;
+
+    // A stage that opens shortly before is for the next evening, so that the player can read of it.
     private const int Soonest = Calendar.TicksPerDay / 30;
 
     /// <summary>The ticks of one turn. Between two turns, a person can go away.</summary>
@@ -51,7 +54,7 @@ internal sealed class StageFeast(World world, Ways ways)
     }))];
 
     /// <summary>The first evening that is not in winter: then nobody goes out.</summary>
-    public static long Date(long now) => Clock.NextEvening(now + Soonest);
+    public static long Date(long now) => Clock.NextEvening(now + Soonest + Early) - Early;
 
     public static bool IsNow(World world, int city) =>
         StageRules.Reached(world, city) is { FeastAt: >= 0 and var at } && world.Now >= at && world.Now < at + Evening;
@@ -80,6 +83,9 @@ internal sealed class StageFeast(World world, Ways ways)
         }
         return best;
     }
+
+    /// <summary>The city of this person celebrates now.</summary>
+    public bool Calls(Entity person) => Ownership.Of(world, person) is var city && IsNow(world, city) && StageRules.Reached(world, city)!.Feast is not null;
 
     /// <summary>The visit of this person at the feast of this evening, or null.</summary>
     public Visit? Join(Entity person, Citizen citizen)

@@ -2,6 +2,7 @@ using Godot;
 using Terra.Game.Play;
 using Terra.Game.Shell;
 using Terra.Play.Build;
+using Terra.Play.Cities;
 using Terra.Play.Keys;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -89,7 +90,7 @@ internal sealed partial class CommandCard : MarblePlate
             _studio.Prepare(BuildMenu.All(_play.World));
             _studio.Prepare(BuildMenu.All(_play.World).Select(design => MenuSigns.Of(_play.World, design).Good).Where(good => good != Good.None).Distinct());
         }
-        var shape = isMenu ? $"{_play.Menu.Type}|{_play.Menu.Stage}|{_play.Menu.Better}|{_play.Mode == Mode.Replacing}|{learned}|{GetViewportRect().Size}" : "";
+        var shape = isMenu ? $"{_play.Menu.Type}|{_play.Menu.Stage}|{_play.Menu.Better}|{_play.Mode == Mode.Replacing}|{StageRules.Last(_play.World)}|{learned}|{GetViewportRect().Size}" : "";
         if (shape != _shape || _shownKeys != Texts.Chosen || GetChildCount() == 0)
         {
             (_shape, _shownKeys, _tabs) = (shape, Texts.Chosen, null);
@@ -125,7 +126,7 @@ internal sealed partial class CommandCard : MarblePlate
         var page = menu.Shown;
         var stages = menu.Stages.Select((stage, number) => new Step(
             Texts[$"stage.{stage.Name}"], () => menu.TakeStage(number), $"Stage{number}",
-            () => new(Texts[$"stage.{stage.Name}"], Texts[$"stage.{stage.Name}.help"], Key: Texts.KeyOf(KeyActions.NextStage)))
+            () => TipOf(stage, number))
         {
             IsLocked = !StageRules.IsOpen(_play.World, number),
         });
@@ -169,6 +170,15 @@ internal sealed partial class CommandCard : MarblePlate
             line.AddChild(button);
         }
         return Style.Column(10, top, grid);
+    }
+
+    // The key opens only an open stage, so a closed one shows what it still needs in place of the key.
+    private Tip TipOf(CityStage stage, int number)
+    {
+        var (name, help) = (Texts[$"stage.{stage.Name}"], Texts[$"stage.{stage.Name}.help"]);
+        return StageWords.Need(_play.World, number) is { } need
+            ? new(name, help) { Progress = new(Texts["stage.now", need.People, need.Wanted], Texts["stage.people"], new(need.People, need.Wanted)) }
+            : new(name, help, Key: Texts.KeyOf(KeyActions.NextStage));
     }
 
     private Tip TipOf(Design design, KeyAction action)

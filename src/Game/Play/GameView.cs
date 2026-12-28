@@ -219,6 +219,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         AddChild(placer);
         var petals = new Petals(land);
         AddChild(petals);
+        AddChild(new StageEvening(_clock, petals));
         _play.Granted += place =>
         {
             Moments.Moments.Show(Moment.GoodNews, new(place.X, land.SurfaceAt(place.X, place.Y), place.Y));

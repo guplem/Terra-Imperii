@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Civilizations;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -135,8 +136,8 @@ public static class KnowledgeWords
                 return texts[Culture.PeopleOf(world).Row((Piece)notice.Place) is null ? "notice.Forgotten.others" : "notice.Forgotten.name", Name(texts, (Piece)notice.Place)];
             case NoticeKind.KnowledgeFades when Memory.AtRisk(world) is [var (piece, person), ..]:
                 // The most urgent one has its name, so that the player knows what to do.
-                var urgent = person == 0 ? texts["notice.KnowledgeFades.nobody", Name(texts, piece.Piece)]
-                    : texts["notice.KnowledgeFades.last", PersonWords.Name(world, texts, person), Name(texts, piece.Piece)];
+                var urgent = person == 0 ? AskForSchool(world, texts, "notice.KnowledgeFades.nobody", Name(texts, piece.Piece))
+                    : AskForSchool(world, texts, "notice.KnowledgeFades.last", PersonWords.Name(world, texts, person), Name(texts, piece.Piece));
                 return notice.Count > 1 ? $"{urgent}. {texts[notice.Key, notice.Count - 1]}" : urgent;
             default:
                 return texts[notice.Key, notice.Count, ""];
@@ -158,6 +159,14 @@ public static class KnowledgeWords
         };
     }
 
+    /// <summary>The stage that brings the school, or null when the city can build one.</summary>
+    internal static string? SchoolStage(World world, Texts texts) => Culture.PeopleOf(world).First(Role.School) is var type && StageRules.IsOpen(world, type) ? null
+        : StageWords.Name(world, texts, StageRules.Of(world, type));
+
+    // Only a school keeps all knowledge. A hamlet has none yet, so its words name what helps until then.
+    private static string AskForSchool(World world, Texts texts, string key, params object[] parts) =>
+        SchoolStage(world, texts) is { } stage ? texts[$"{key}.later", [.. parts, stage]] : texts[key, parts];
+
     private static PieceHolders Who(World world, Texts texts, Learning piece)
     {
         var people = Memory.Living(world, Ownership.FirstCity, piece);
@@ -165,8 +174,8 @@ public static class KnowledgeWords
         var names = people.Take(MostNames).Select(person => PersonWords.Name(world, texts, person)).ToArray();
         var text = people.Count switch
         {
-            0 => texts[isInDanger ? "knowledge.who.nobody" : "knowledge.who.kept"],
-            1 when isInDanger => texts["knowledge.who.last", names[0]],
+            0 => isInDanger ? AskForSchool(world, texts, "knowledge.who.nobody") : texts["knowledge.who.kept"],
+            1 when isInDanger => AskForSchool(world, texts, "knowledge.who.last", names[0]),
             <= MostNames => texts["knowledge.who", names.Length == 1 ? names[0] : $"{string.Join(", ", names[..^1])}{texts["and"]}{names[^1]}"],
             _ => texts["knowledge.who.more", string.Join(", ", names), people.Count - MostNames],
         };

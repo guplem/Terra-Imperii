@@ -90,7 +90,7 @@ internal sealed partial class TipLayer : Control
         }
         var menu = plate is MarblePlate { HasWideTips: true } wide ? wide.GetGlobalRect() : new Rect2();
         var now = _tip();
-        var width = now.Card is not null ? CardWidth : menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
+        var width = now.Card is not null ? CardWidth : now.Progress is not null ? UsualWidth : menu.HasArea() ? menu.Size.X - (2 * Around) : UsualWidth;
         if (now != _shown || width != _width)
         {
             _width = width;
@@ -112,7 +112,9 @@ internal sealed partial class TipLayer : Control
         if (menu.HasArea())
         {
             // The words stand right above the menu, with the same right edge.
-            _plate.Position = Style.Inside(new(menu.End.X - size.X, menu.Position.Y - size.Y - CardGap), size, Size);
+            // A narrow one is above its own button, and between the edges of the menu.
+            var side = Mathf.Clamp(over.GetCenter().X - (size.X / 2), menu.Position.X, Mathf.Max(menu.Position.X, menu.End.X - size.X));
+            _plate.Position = Style.Inside(new(now.Progress is null ? menu.End.X - size.X : side, menu.Position.Y - size.Y - CardGap), size, Size);
             _plate.IsOpen = true;
             return;
         }
@@ -183,7 +185,18 @@ internal sealed partial class TipLayer : Control
             lines.AddChild(rows);
             Add(card.Note, Style.SoftInk);
         }
-        Add(tip.Body, Style.Ink);
+        if (tip.Progress is { } progress)
+        {
+            var number = Style.Text(progress.Number);
+            number.AddThemeFontOverride("font", Style.Strong);
+            var bar = new MeterBar();
+            bar.Set(progress.Bar);
+            lines.AddChild(Style.Row(5, new Glyph(Sign.Person, 18), number, Style.Text(progress.Unit)));
+            lines.AddChild(bar);
+        }
+
+        // What is missing comes first. What the stage will bring is the smaller news.
+        Add(tip.Body, tip.Progress is null ? Style.Ink : Style.SoftInk);
         foreach (var line in tip.Conditions.Lines)
         {
             lines.AddChild(line.IsMet is not { } isMet ? Style.Paragraph(line.Text, _width, Style.Body, line.IsTitle ? Style.TerracottaDark : Style.Ink)

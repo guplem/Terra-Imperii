@@ -10,11 +10,7 @@ namespace Terra.Play.Cities;
 /// <summary>What a closed stage still needs.</summary>
 /// <param name="People">How many people live in the city now.</param>
 /// <param name="Wanted">With so many people, the stage opens.</param>
-public sealed record StageNeed(int People, int Wanted)
-{
-    /// <summary>How much of it is there, from 0 to 1.</summary>
-    public float Share => Math.Min(1, People / (float)Wanted);
-}
+public sealed record StageNeed(int People, int Wanted);
 
 /// <summary>Says when a stage of the city opens, and what its first day brings.</summary>
 public static class StageWords

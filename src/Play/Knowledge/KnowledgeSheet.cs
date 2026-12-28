@@ -55,10 +55,8 @@ public sealed record KnowledgeSheet(PageNow Now, bool NeedsSchool, IReadOnlyList
         if (schools.Length == 0)
         {
             // No button leads to a school that the menu does not have yet.
-            var type = Culture.PeopleOf(world).First(Role.School);
-            return StageRules.IsOpen(world, type)
-                ? (new(texts["brief.knowledge.no-school"], Level.Good, texts["knowledge.no-school"]), true)
-                : (new(texts["brief.knowledge.no-school"], Level.Good, texts["knowledge.school-later", StageWords.Name(world, texts, StageRules.Of(world, type))]), false);
+            var later = KnowledgeWords.SchoolStage(world, texts);
+            return (new(texts["brief.knowledge.no-school"], Level.Good, later is null ? texts["knowledge.no-school"] : texts["knowledge.school-later", later]), later is null);
         }
         if (schools.FirstOrDefault(school => Storage.IsReady(world, school)) is not { Id: > 0 } ready)
         {

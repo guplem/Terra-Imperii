@@ -30,6 +30,10 @@ internal sealed class VisitorView(GameClock clock, CityView city)
     private const float Near = 0.03f;
     private const int SpeechTicks = 46;
 
+    // At a feast, everybody cheers together for some seconds and then talks for a while. One beat for all is calm.
+    private const int BeatTicks = 110;
+    private const int CheerTicks = 36;
+
     private readonly Dictionary<int, Visitor> _visitors = [];
     private readonly Dictionary<string, Task<Indoors>> _indoors = [];
     private readonly Dictionary<Position, List<int>> _talks = [];
@@ -90,6 +94,13 @@ internal sealed class VisitorView(GameClock clock, CityView city)
         if (act is { Deed: Deed.Play, Place: { } game })
         {
             return new(place, Move.Cheer, Metres(game) - place, null, 0);
+        }
+        if (act is { Deed: Deed.Celebrate, Place: { } feast })
+        {
+            _visitors.Remove(person.Id);
+            var beat = (clock.Shown.Now + (person.Id % 4)) % BeatTicks;
+            var motion = beat < CheerTicks ? Move.Cheer : (person.Id + (clock.Shown.Now / BeatTicks)) % 3 == 0 ? Move.Talk : Move.Idle;
+            return new(place, motion, Metres(feast) - place, null, 0);
         }
         _visitors.TryGetValue(person.Id, out var visitor);
         if (clock.Shown.TryGet<Visit>(person, out var visit) && visit.At != 0 && visit.Deed is Deed.Browse or Deed.Pray
