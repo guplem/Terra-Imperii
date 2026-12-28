@@ -88,7 +88,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
             // Water makes a dry field feed more people, so it comes before another field. The old rows do not know this.
             var countsSoil = mayor.SoilPerPerson > 0;
             // Each step is true when it gave an order. A city without wood dies, so a camp never waits for another site.
-            _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Sells(world, city, Good.Wood))) && Camp())
+            _ = ((live == 0 || (isCold && live < 1 + (people / mayor.PeoplePerCamp)) || (!isBusy && live < 2 && Market.Owes(world, city, Good.Wood))) && Camp())
                 || isBusy
                 || (empty.Building != null && Order(new Demolish(empty.Entity.Id)))
                 || (Has(Role.Water) == 0 && Build(_people.First(Role.Water), 4))
@@ -136,7 +136,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
             // The goods that a deal gives to another city are not for the own houses. Each home also burns wood in winter,
             // and one that waits for its family will do it too.
-            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None, true) is var promised && (promised == 0
+            bool IsFree(Good good) => DealRules.Owed(world, city, good, DealParts.None) is var promised && (promised == 0
                 || Supply.Spare(world, city, good) >= promised + cost[good] + (good == Good.Wood ? mayor.WoodReserve + (homes * Pantry.LogsPerWinterDay) : 0));
         }
 
@@ -158,7 +158,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
 
         private bool NeedsFarm(int people)
         {
-            var more = Market.Sells(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
+            var more = Market.Owes(world, city, [.. GoodKinds.Foods]) ? 1 : 0;
             var usual = 1 + (people / mayor.PeoplePerFarm) + more;
             var has = Soil.Farms(_people, _buildings.Select(item => item.Building));
             return has < usual || (mayor.SoilPerPerson > 0 && has < Soil.MostFarms * usual

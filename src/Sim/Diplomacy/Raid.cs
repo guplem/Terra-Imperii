@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -126,7 +127,7 @@ public static class Raids
             {
                 // Their carriers come for it. When the goods are not there, the wrong is open again.
                 var (load, loads) = Market.Price(world, city, StoreNews.Look(world, city, victim), wrong);
-                world.Set(world.Create(), new Agreement(city, victim, Load.None, load, 1, true, world.Now, 0, 0, loads, subject.Id));
+                world.Set(world.Create(), new Agreement(city, victim, Load.None, load, loads, world.Now, Promises.Deadline(world.Now), subject.Id));
                 world.Set(subject, wrong with { Talks = Talks.Settled, Points = Math.Max(1, wrong.Points / 4), Since = world.Now });
             }
         }

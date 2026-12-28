@@ -15,12 +15,13 @@ public enum Purpose : byte
     /// <summary>The last words before the city closes.</summary>
     Warn,
     WarnOfTrees,
-    OfferTrade,
     AskForFood,
     AskForWood,
     OfferPeace,
 
     // With goods only.
+
+    /// <summary>For a debt or a deal: see <see cref="Agreement"/>.</summary>
     Trade,
     BringGift,
 
@@ -65,7 +66,7 @@ public enum Purpose : byte
     ThreatenForHarm,
 }
 
-/// <summary>What a visitor talks about. Each one is true when the messenger leaves.</summary>
+/// <summary>What a visitor talks about, or why somebody offers a deal. Each one is true when the messenger leaves.</summary>
 public enum Topic : byte
 {
     None,
@@ -93,9 +94,23 @@ public enum Topic : byte
 
     /// <summary>The walk was long. This and the one before are always true, so nobody must say the same words again.</summary>
     Road,
+
+    // The need behind an offer. See Terra.Sim.Deals.NeedOffers.
+
+    /// <summary>We have too little food, and buy some.</summary>
+    Hungry,
+
+    /// <summary>We have too little wood for the winter, and buy some.</summary>
+    Cold,
+
+    /// <summary>We have no place to dig this material, and buy some.</summary>
+    Material,
+
+    /// <summary>You have too little food, and we sell some.</summary>
+    YourHunger,
 }
 
-/// <summary>Why no carrier goes today. The screen says it beside the agreement.</summary>
+/// <summary>Why no carrier goes today. The screen says it beside the debt or the deal.</summary>
 public enum Pause : byte
 {
     None,
@@ -148,7 +163,7 @@ public sealed record Load(Good Good, int Amount)
 /// <summary>A person on the way for the own city. It is a component of that person, who does nothing else.</summary>
 /// <param name="Host">The city that the person visits. It is the own city for a person who only looks.</param>
 /// <param name="Purpose">Why.</param>
-/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a trade, the deal or its promise, the zone or the
+/// <param name="Subject">The grievance of a complaint or a warning, the agreement of a carrier, the deal or its promise, the zone or the
 /// quarry of a question about it, or 0.</param>
 /// <param name="Stage">How far the person is.</param>
 /// <param name="Since">The tick when the stage began.</param>
@@ -157,7 +172,7 @@ public sealed record Load(Good Good, int Amount)
 /// <param name="Answer">The person knows it. The own city hears it when the person is home.</param>
 /// <param name="Loads">The loads of goods in full. The person takes the first one, and carriers come for the others.</param>
 /// <param name="Tone">How the person says it. It comes from the character of the city.</param>
-/// <param name="Topic">What a visitor talks about.</param>
+/// <param name="Topic">What a visitor talks about, or the need behind a deal.</param>
 /// <param name="IsClosed">The doors are closed already, so the messenger cannot threaten with that.</param>
 public sealed record Journey(
     int Host, Purpose Purpose, int Subject, Stage Stage, long Since, Load Gives, Load Gets, Choice Answer = Choice.None,
@@ -179,7 +194,6 @@ public sealed record Journey(
         Purpose.Complain or Purpose.ComplainOfTrees or Purpose.Warn or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
             or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare or Purpose.ComplainOfDeal => [Trait.Patient, Trait.Hot],
         Purpose.AskToDig => [Trait.Proud, Trait.Greedy],
-        Purpose.OfferTrade => [Trait.Open, Trait.Proud, Trait.Greedy],
         _ => [Trait.None],
     };
 
@@ -190,7 +204,7 @@ public sealed record Journey(
         Purpose.Warn or Purpose.Threaten => [Choice.TakeAway, Choice.Pay, Choice.Refuse],
         Purpose.ComplainOfTrees or Purpose.ComplainOfViolence or Purpose.ComplainOfDeal => [Choice.Pay, Choice.Apologize, Choice.Refuse],
         Purpose.WarnOfTrees or Purpose.ThreatenForHarm => [Choice.Pay, Choice.Refuse],
-        Purpose.OfferTrade or Purpose.OfferPeace or Purpose.Propose => [Choice.Accept, Choice.Refuse],
+        Purpose.OfferPeace or Purpose.Propose => [Choice.Accept, Choice.Refuse],
         Purpose.AskForFood or Purpose.AskForWood => [Choice.GiveGift, Choice.Refuse],
         Purpose.AskToDig => [Choice.Accept, Choice.GiveGift, Choice.Refuse],
         Purpose.AskToShare => [Choice.GiveGift, Choice.TakeAway, Choice.Refuse],
@@ -212,24 +226,22 @@ public sealed record Journey(
 }
 
 /// <summary>
-/// An agreement of trade. Each morning, carriers of the first city bring goods and take others home. It goes on until
-/// one side ends it. It is the component of its own entity.
+/// Goods that one city still owes the other one, for a payment, for help or for a deal. Carriers of the first city bring or fetch
+/// them until all is there or the last day comes. It is the component of its own entity.
 /// </summary>
 /// <param name="Carrier">The city that sends the carriers.</param>
 /// <param name="Partner">The other city.</param>
-/// <param name="Brings">What one carrier brings.</param>
-/// <param name="Takes">What one carrier takes home.</param>
-/// <param name="Carriers">The people of the last trip. A larger city sends more, and nobody comes for goods that are not there.</param>
-/// <param name="IsAgreed">The partner said yes. Until then, it is only an offer.</param>
+/// <param name="Brings">What one carrier brings, or nothing.</param>
+/// <param name="Takes">What one carrier takes home, or nothing.</param>
+/// <param name="Owed">The loads that are still missing.</param>
 /// <param name="Next">No trip starts before this tick.</param>
-/// <param name="Done">The number of good exchanges.</param>
-/// <param name="Owed">The loads that one side still owes for a payment, a gift or a deal, or 0 for a trade.</param>
+/// <param name="Until">After this tick, nobody comes any more. A promise of a deal has its own last day.</param>
 /// <param name="Reason">The grievance that the payment settles, the promise of a deal, or 0.</param>
-/// <param name="Pause">Why nobody goes today.</param>
+/// <param name="Carriers">The people of the last trip. A larger city sends more, and nobody comes for goods that are not there.</param>
 /// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
+/// <param name="Pause">Why nobody goes today.</param>
 public sealed record Agreement(
-    int Carrier, int Partner, Load Brings, Load Takes, int Carriers, bool IsAgreed, long Next, int Done, int Missed,
-    int Owed = 0, int Reason = 0, Pause Pause = Pause.None)
+    int Carrier, int Partner, Load Brings, Load Takes, int Owed, long Next, long Until, int Reason = 0, int Carriers = 1, int Missed = 0, Pause Pause = Pause.None)
 {
     /// <summary>It joins these two cities, and either of them sends the carriers.</summary>
     public bool IsBetween(int city, int other) => (Carrier == city && Partner == other) || (Carrier == other && Partner == city);

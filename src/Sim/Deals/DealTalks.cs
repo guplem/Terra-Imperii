@@ -25,7 +25,7 @@ public static class DealTalks
         {
             if (!DealRules.CanGive(world, city, other, part, gives))
             {
-                return part.Kind is DealKind.Goods or DealKind.Tribute ? Refusal.NothingThere : Refusal.WrongPlace;
+                return part.Kind == DealKind.Goods ? Refusal.NothingThere : Refusal.WrongPlace;
             }
         }
         return Refusal.None;

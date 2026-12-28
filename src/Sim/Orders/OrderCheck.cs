@@ -118,8 +118,7 @@ internal static class OrderCheck
     // A part has only the values of its kind. Else two equal parts could look different.
     private static bool IsPart(DealPart? part) => part is { Load: { } load } && Known(part.Kind) && part.Kind switch
     {
-        DealKind.Goods or DealKind.Tribute => IsLoad(load) && load.Amount == Market.Most(load.Good) && part is { Loads: > 0, Place: 0, Piece: Piece.None } && part.Loads <= DealPart.MostOf(part.Kind),
-        DealKind.Trade => IsLoad(load) && load.Amount <= Market.Most(load.Good) && part is { Loads: 1, Place: 0, Piece: Piece.None },
+        DealKind.Goods => IsLoad(load) && load.Amount == Market.Most(load.Good) && part is { Loads: > 0, Place: 0, Piece: Piece.None } && part.Loads <= DealPart.MostLoads,
         DealKind.Land => IsEmpty(load) && part is { Loads: 0, Place: > 0, Piece: Piece.None },
         DealKind.Knowledge => IsEmpty(load) && part is { Loads: 0, Place: 0 } && Known(part.Piece) && part.Piece != Piece.None,
         _ => IsEmpty(load) && part is { Loads: 0, Place: 0, Piece: Piece.None },

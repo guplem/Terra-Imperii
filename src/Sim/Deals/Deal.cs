@@ -12,12 +12,6 @@ public enum DealKind : byte
     /// <summary>Some loads of a good, one time.</summary>
     Goods,
 
-    /// <summary>The same loads in each season with open roads.</summary>
-    Tribute,
-
-    /// <summary>Goods for goods on each day. Both sides have this part. It becomes an <see cref="Agreement"/>.</summary>
-    Trade,
-
     /// <summary>Open doors, no war and no attack. It binds both sides, whoever gives it.</summary>
     Peace,
 
@@ -36,20 +30,17 @@ public enum DealKind : byte
 
 /// <summary>One thing that one side gives.</summary>
 /// <param name="Kind">The kind.</param>
-/// <param name="Load">The good in one load, or nothing. For a trade, what one carrier takes.</param>
-/// <param name="Loads">The number of loads each time.</param>
+/// <param name="Load">The good in one load, or nothing.</param>
+/// <param name="Loads">The number of loads.</param>
 /// <param name="Place">The building of a guest, or 0.</param>
 /// <param name="Piece">What the other side learns, or None.</param>
 public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place = 0, Piece Piece = Piece.None)
 {
+    /// <summary>All the loads together.</summary>
+    public Load Whole => Load with { Amount = Load.Amount * Loads };
+
     /// <summary>More loads would not fit in a year.</summary>
     public const int MostLoads = 12;
-
-    /// <summary>A small city carries this in two days, so that each payment fits in its season.</summary>
-    public const int MostEachSeason = 4;
-
-    /// <summary>The most loads of goods that come once or in each season.</summary>
-    public static int MostOf(DealKind kind) => kind == DealKind.Tribute ? MostEachSeason : MostLoads;
 
     public static DealPart Peace { get; } = new(DealKind.Peace, Load.None);
 
@@ -58,10 +49,6 @@ public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place
     public static DealPart View { get; } = new(DealKind.View, Load.None);
 
     public static DealPart Goods(Good good, int loads) => new(DealKind.Goods, new(good, Market.Most(good)), loads);
-
-    public static DealPart Tribute(Good good, int loads) => new(DealKind.Tribute, new(good, Market.Most(good)), loads);
-
-    public static DealPart Trade(Load load) => new(DealKind.Trade, load, 1);
 
     public static DealPart Land(int building) => new(DealKind.Land, Load.None, 0, building);
 
@@ -128,10 +115,9 @@ public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, Dea
 /// <param name="Taker">The other city.</param>
 /// <param name="Part">What it promised.</param>
 /// <param name="Left">The loads that are still missing. For a family: 1 until the first of them is there.</param>
-/// <param name="Next">For a tribute: the tick of the next payment.</param>
 /// <param name="Due">On this tick, a promise with an end must be kept, and a lasting one is over.</param>
 /// <param name="Land">The number of the <see cref="Grant"/>, or 0.</param>
-public sealed record Promise(int Deal, int Giver, int Taker, DealPart Part, int Left, long Next, long Due, int Land = 0)
+public sealed record Promise(int Deal, int Giver, int Taker, DealPart Part, int Left, long Due, int Land = 0)
 {
     /// <summary>It goes on for one year, and nobody has to do anything for it.</summary>
     public bool IsLasting => Land != 0 || DealKinds.Of(Part.Kind).Rhythm == DealRhythm.Lasting;

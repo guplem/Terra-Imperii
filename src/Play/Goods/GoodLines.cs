@@ -166,7 +166,7 @@ public static class GoodLines
             ? new("", [Of(texts, carrier.Load, carrier.Amount, carrier.Kind.Capacity(carrier.Load))]) { Name = CartWords.Load(world, texts, cart.Id) }
             : new("", []) { Words = texts["cart.empty"] };
 
-    /// <summary>What each carrier of a trade brings, and what goes away with them.</summary>
+    /// <summary>What the carriers of a deal bring, and what goes away with them.</summary>
     public static IReadOnlyList<GoodLine> Trade(Texts texts, Load brings, Load takes) =>
         [.. new[] { Of(texts, "goods.brings", brings), Of(texts, "goods.takes", takes) }.OfType<GoodLine>()];
 

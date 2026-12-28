@@ -17,9 +17,6 @@ public sealed class DealDraft(int city)
 
     public bool IsEmpty => Gives.Items.Count + Gets.Items.Count == 0;
 
-    /// <summary>Goods come one time, or in each season.</summary>
-    public bool IsEachSeason { get; private set; }
-
     /// <summary>The last click asked for more than a deal can have: <c>parts</c> or <c>loads</c>. Else it is null.</summary>
     public string? Limit { get; private set; }
 
@@ -46,21 +43,6 @@ public sealed class DealDraft(int city)
         Put(isGift, part);
     }
 
-    /// <summary>The exchange of each day needs both sides.</summary>
-    public void Toggle(Agreement trade)
-    {
-        var (theirs, ours) = (DealPart.Trade(trade.Brings), DealPart.Trade(trade.Takes));
-        var isIn = Gets.Find(DealKind.Trade) != null;
-        Limit = null;
-        Take(true, ours);
-        Take(false, theirs);
-        if (!isIn && HasRoom(true) && HasRoom(false))
-        {
-            Put(true, ours);
-            Put(false, theirs);
-        }
-    }
-
     /// <summary>One load of a good more or less. The last one takes the good out.</summary>
     public void Change(bool isGift, DealPart goods, int by)
     {
@@ -69,26 +51,17 @@ public sealed class DealDraft(int city)
         Take(isGift, goods);
         if (loads > 0)
         {
-            Put(isGift, goods with { Kind = Rhythm, Loads = Fit(loads) });
+            Put(isGift, goods with { Loads = Fit(loads) });
         }
-    }
-
-    /// <summary>Changes between goods that come once and goods that come in each season.</summary>
-    public void ChangeRhythm()
-    {
-        (Limit, IsEachSeason) = (null, !IsEachSeason);
-        DealParts Again(DealParts parts) => new(parts.Items.Select(part => IsGoods(part) ? part with { Kind = Rhythm, Loads = Fit(part.Loads) } : part));
-        (Gives, Gets) = (Again(Gives), Again(Gets));
     }
 
     /// <summary>Takes the price that the neighbor named, or what it asked for before.</summary>
     public void Take(DealParts gives, DealParts gets)
     {
-        IsEachSeason = gives.Items.Concat(gets.Items).Any(part => part.Kind == DealKind.Tribute);
         (Gives, Gets, Limit) = (gives, gets, null);
     }
 
-    public void Clear() => (Gives, Gets, IsEachSeason, Limit) = (DealParts.None, DealParts.None, false, null);
+    public void Clear() => (Gives, Gets, Limit) = (DealParts.None, DealParts.None, null);
 
     /// <summary>What the neighbor thinks of it today. The messengers saw its stores.</summary>
     public Verdict Opinion(World world) => DealJudge.Of(world, City, Sim.Cities.Ownership.FirstCity, Gets, Gives);
@@ -109,8 +82,6 @@ public sealed class DealDraft(int city)
         return isIt;
     }
 
-    private DealKind Rhythm => IsEachSeason ? DealKind.Tribute : DealKind.Goods;
-
     private void Put(bool isGift, DealPart part)
     {
         if (HasRoom(isGift))
@@ -128,15 +99,15 @@ public sealed class DealDraft(int city)
 
     private int Fit(int loads)
     {
-        Limit = loads > DealPart.MostOf(Rhythm) ? "loads" : Limit;
-        return Math.Min(loads, DealPart.MostOf(Rhythm));
+        Limit = loads > DealPart.MostLoads ? "loads" : Limit;
+        return Math.Min(loads, DealPart.MostLoads);
     }
 
     private void Take(bool isGift, DealPart part) => Set(isGift, new(Side(isGift).Items.Where(item => !IsSame(item, part))));
 
     private void Set(bool isGift, DealParts parts) => (Gives, Gets) = isGift ? (parts, Gets) : (Gives, parts);
 
-    private static bool IsGoods(DealPart part) => part.Kind is DealKind.Goods or DealKind.Tribute;
+    private static bool IsGoods(DealPart part) => part.Kind == DealKind.Goods;
 
     private static bool IsSame(DealPart a, DealPart b) => IsGoods(a) ? IsGoods(b) && a.Load.Good == b.Load.Good
         : a.Kind == b.Kind && a.Place == b.Place && a.Piece == b.Piece;

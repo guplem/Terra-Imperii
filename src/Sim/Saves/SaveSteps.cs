@@ -302,6 +302,9 @@ internal static class SaveSteps
                 }
             }
         },
+
+        // 43: goods between cities go one time. Before, a trade went on each day, and a deal could bring goods in each season.
+        OneTimeDeals.End,
     ];
 
     // Not each old save has the kind.
