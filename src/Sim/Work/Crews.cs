@@ -49,14 +49,14 @@ public static class Crews
             }
         }
         List<(int Column, int Row)> way = [(building.Column, building.Row)];
-        HashSet<(int, int)> seen = [way[0]];
+        all.Remove(way[0]);
         List<Entity> next = [];
         for (var i = 0; i < way.Count; i++)
         {
             foreach (var (c, r) in Around)
             {
                 var place = (way[i].Column + c, way[i].Row + r);
-                if (!all.TryGetValue(place, out var entity) || !seen.Add(place))
+                if (!all.Remove(place, out var entity))
                 {
                     continue;
                 }
