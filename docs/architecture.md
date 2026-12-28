@@ -93,6 +93,8 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 
 A pick-up point is a place that makes goods, with its own shelf: the stack of a wood camp, the stones of a quarry, the sacks of a farm. `BuildingKind.Gathers` with `OutputLimit` makes one, and `Storage.Offers` opens it for everybody. `OwnWork` brings the logs of a tree to the stack, and `TaskBoard` leaves them to the cutters until the pile is old. `PickUps` knows which places are full and since when.
 
+At each place of work that is no site and no store, its people bring what it needs before their work. `Planner.BeforeTheWork` asks: first the own home in need, and then `TaskBoard.ForOwn` for the next load. It asks before the first piece of work, and again between two batches. The numbers are those of `Storage.Wants` and of the list of the player, so a new workplace needs no line for it.
+
 `StoreLook` looks at what waits for each store every ten seconds. `StoreWork` keeps the answer in the component `StoreCall`: how many people the store calls, if goods wait for too long, and what the panel says. `Openings` reads it. The size of the city counts only for `LeastFree`: how many people stay free. The same `TaskBoard` serves the people of the stores and the free helpers. Who works in a store brings goods to the own store first, then does the other walks, and never works at a site. So a new kind of transport is an offer of the board, and never a second plan. In the texts, the words are: works in the store, helper (a free person), keeper of the home (#336). A new kind of store gets its goals and its people with no new code.
 
 ## The keeper of a home

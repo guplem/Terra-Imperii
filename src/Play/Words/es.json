@@ -760,6 +760,7 @@
   "why.harvest-home": "La granja guarda allí su cosecha",
   "why.stack": "Los troncos esperan allí a quien los necesite",
   "why.needs": "Allí necesitan {0} para trabajar",
+  "why.needs.own": "Necesita {0} para su trabajo",
   "why.Build": "Lo quieres aquí. Está hecho el {0} %",
   "why.fell": "El árbol está donde quieres construir",
   "why.stock": "La ciudad quiere {0} de reserva y tiene {1}",

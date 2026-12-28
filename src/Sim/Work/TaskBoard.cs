@@ -13,7 +13,7 @@ using Terra.Sim.Wilds;
 namespace Terra.Sim.Work;
 
 /// <summary>
-/// The work of one city. To carry goods is for everybody. The work of a site is only for its own people (<see cref="Crews"/>).
+/// The work of one city. To carry goods is for everybody, and first for the people of the place that needs them. The work of a site is only for its own people (<see cref="Crews"/>).
 /// Each tick with a free person makes a new board. A thing that needs goods asks for them first. Only the goods that nobody
 /// needs go to a store.
 /// </summary>
@@ -138,7 +138,8 @@ internal sealed partial class TaskBoard
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
+                // What the own workplace needs came first already (`ForOwn`), so the rest of it is no walk for now.
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own) || (offer.IsNeed && offer.To.Id == own && site == 0 && !isInStore))
                 {
                     continue;
                 }
