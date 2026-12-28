@@ -4,6 +4,7 @@ using Terra.Sim;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -356,6 +357,21 @@ public sealed class DealWordTests
         Assert.DoesNotContain(MessengerWords.Answers(town.World, English, person.Id), answer => answer.Obstacle is not null);
         town.World.Set(town.Ours, Stock.Empty);
         Assert.Contains(MessengerWords.Answers(town.World, English, person.Id), answer => answer.Obstacle is not null);
+    }
+
+    // They began the deal, so the page of the deals did not say it before.
+    [Fact]
+    public void The_answer_to_their_offer_says_that_a_lesson_sleeps()
+    {
+        var town = new DealTown();
+        var deal = town.World.Create();
+        town.World.Set(deal, Offer(town.City, 0, [DealPart.Teach(Piece.Bricks)], [DealPart.Goods(Good.Stone, 1)]));
+        var person = Ownership.All<Citizen>(town.World, town.City)[0].Entity;
+        town.World.Set(person, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
+        string Yes() => MessengerWords.Answers(town.World, English, person.Id).Single(answer => answer.Choice == Choice.Accept).Result;
+        Assert.DoesNotContain("stage", Yes(), StringComparison.Ordinal);
+        town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(0, 0));
+        Assert.EndsWith("Fired bricks: useful only from the stage Town on.", Yes(), StringComparison.Ordinal);
     }
 
     [Fact]
