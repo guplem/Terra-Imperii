@@ -58,7 +58,7 @@ public static class Memory
                 // Half of the way stays: old people remember that it was possible.
                 KnowledgeRules.Change(world, city, known =>
                     known.With(item with { Progress = Learning.Full / 2, Holders = Holders.None, Finder = null, LostAt = -1, At = -1 }));
-                News.Report(world, NoticeKind.Forgotten, Severity.Warning, Ownership.Middle(world, city), (int)item.Piece, city: city);
+                News.Report(world, NoticeKind.Forgotten, Severity.Warning, Ownership.Middle(world, city), city: city, piece: item.Piece);
             }
             else if (isLost != item.LostAt >= 0)
             {

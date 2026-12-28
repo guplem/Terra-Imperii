@@ -162,7 +162,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             {
                 // They have nothing more to bring. It is nobody's fault.
                 world.Destroy(entity);
-                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city, 1, other);
+                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
             }
             else
             {
@@ -170,7 +170,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
                 if (pause != agreement.Pause)
                 {
                     world.Set(entity, agreement with { Pause = pause });
-                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), city, 1, other);
+                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
                 }
                 // The other city can have goods again, and only somebody who goes there knows it.
                 if (pause == Pause.WeNeedOurs && Market.IsOld(world, city, other) && world.All<Journey>().All(item => item.Component.Subject != entity.Id))

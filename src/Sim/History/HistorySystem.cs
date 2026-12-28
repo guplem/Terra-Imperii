@@ -84,7 +84,7 @@ public sealed class HistorySystem : ISystem
     public static int AverageMood(World world) => Moods(world) is { Count: > 0 } moods ? moods.Sum(item => item.Component.Value) / moods.Count : 0;
 
     private static int FreezingOutside(World world) => Ownership.All<Needs>(world, Ownership.FirstCity)
-        .Count(item => NoticeSystem.IsFreezing(item.Component) && !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity));
+        .Count(item => PeopleProblems.IsFreezing(item.Component) && !world.Has<Resident>(item.Entity) && !world.Has<Leaving>(item.Entity));
 
     private static IEnumerable<MoodReason> Reasons(World world) =>
         Moods(world).SelectMany(item => item.Component.Reasons.Items)

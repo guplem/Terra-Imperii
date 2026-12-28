@@ -41,7 +41,7 @@ public static class Sleepers
         {
             var holders = new Holders(Discovery.Youngest(world, city).Order());
             KnowledgeRules.Change(world, city, known => known.With(known.Find(piece)! with { At = world.Now, Holders = holders, LostAt = -1 }));
-            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), 0, city: city);
+            News.Report(world, NoticeKind.Learned, Severity.Info, Ownership.Middle(world, city), holders.People is [var first, ..] ? first : 0, city: city, piece: piece);
         }
     }
 }

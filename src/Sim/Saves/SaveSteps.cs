@@ -273,6 +273,21 @@ internal static class SaveSteps
 
         // 40: a day takes 15 minutes. Before, it took 10.
         LongerDays.Stretch,
+
+        // 41: each notice has its own person or place. The rules write the ones that still count again after some seconds. The city also
+        // counts its weddings now, and only the lives know if there was one before.
+        saved =>
+        {
+            var married = saved.Things.Where(item => item.Key.Name == "Terra.Sim.Lives.LifeLine").SelectMany(item => item.Value).Count(line => $"{line["Event"]}" == "Married");
+            Add(saved, "Terra.Sim.Families.CityLog", "Married", (married + 1L) / 2);
+            foreach (var old in (string[])["Terra.Sim.Notices.Notice", "Terra.Sim.Notices.NoticeKind"])
+            {
+                if (saved.Kinds.Any(kind => kind.Name == old))
+                {
+                    saved.Drop(old);
+                }
+            }
+        },
     ];
 
     // Not each old save has the kind.

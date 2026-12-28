@@ -1,0 +1,180 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Diplomacy;
+using Terra.Sim.Families;
+using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
+using Terra.Sim.Moods;
+using Terra.Sim.Work;
+
+namespace Terra.Sim.Notices;
+
+/// <summary>What people suffer from, now or soon.</summary>
+internal static class PeopleProblems
+{
+    private const int City = Ownership.FirstCity;
+    private const int VeryLittleFood = 140;
+    private const int Relief = 40;
+
+    /// <summary>One bad morning is not worth a message.</summary>
+    internal const int BadDay = Calendar.TicksPerDay / 2;
+
+    // One late meal is not a problem of the city. It is one when the health falls.
+    private const int Ill = 950;
+
+    public static void Look(World world, Findings findings)
+    {
+        // Nobody can help the people who go away.
+        var people = Ownership.All<Needs>(world, City).Where(item => !world.Has<Leaving>(item.Entity)).ToArray();
+        Food(world, people, findings);
+        Thirst(people, findings);
+        Cold(world, people, findings);
+        Fuel(world, findings);
+        Clothes(world, people, findings);
+        Homes(world, people, findings);
+        Moods(world, findings);
+        Fading(world, findings);
+    }
+
+    internal static bool IsFreezing(Needs needs) => needs is { Warmth: 0, Health: < Ill };
+
+    // Who has the worst health suffers most.
+    private static int[] Worst(IEnumerable<(Entity Entity, Needs Needs)> people) =>
+        [.. people.OrderBy(item => item.Needs.Health).ThenBy(item => item.Entity.Id).Select(item => item.Entity.Id)];
+
+    private static int[] Stores(World world) =>
+        [.. Ownership.All<Building>(world, City).Where(item => Storage.IsStore(world, item.Entity)).Select(item => item.Entity.Id)];
+
+    private static void Food(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
+    {
+        var days = Pantry.FoodDays(world);
+        var hungry = Worst(people.Where(item => item.Needs is { Food: 0, Health: < Ill }));
+        if (days >= NoticeSystem.LittleFood + (findings.Last(NoticeKind.LittleFood) is null ? 0 : Relief) && hungry.Length == 0)
+        {
+            return;
+        }
+        var isDanger = days < VeryLittleFood || hungry.Length > 0;
+        findings.Add(NoticeKind.LittleFood, isDanger ? Severity.Danger : Severity.Warning, hungry.Length, hungry.Length > 0 ? hungry : Stores(world));
+    }
+
+    private static void Thirst((Entity Entity, Needs Needs)[] people, Findings findings)
+    {
+        var thirsty = Worst(people.Where(item => item.Needs is { Water: 0, Health: < Ill }));
+        if (thirsty.Length > 0)
+        {
+            findings.Add(NoticeKind.Thirsty, Severity.Danger, thirsty.Length, thirsty);
+        }
+    }
+
+    // The wood of the city can be enough, and still be far from a home. With wood at home, the person is only outside.
+    private static void Cold(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
+    {
+        var frozen = Worst(people.Where(item => IsFreezing(item.Needs)
+            && world.TryGet<Resident>(item.Entity, out var resident) && !Hearth.HasFuel(world, new(resident.Home))));
+        if (frozen.Length > 0)
+        {
+            findings.Add(NoticeKind.Freezing, Severity.Danger, frozen.Length, frozen);
+        }
+    }
+
+    // From summer on, so the player has two seasons to cut wood.
+    private static void Fuel(World world, Findings findings)
+    {
+        var season = Clock.SeasonOf(world.Now);
+        var homes = Ownership.All<Household>(world, City);
+        if (season == Season.Spring || homes.Count == 0 || Pantry.MissingFuel(world) is not (> 0 and var missing))
+        {
+            return;
+        }
+        var severity = season switch
+        {
+            Season.Summer => Severity.Info,
+            Season.Autumn => Severity.Warning,
+            _ => Severity.Danger,
+        };
+        findings.Add(NoticeKind.LittleFuel, severity, missing, [.. Stores(world), .. homes.Select(item => item.Entity.Id)]);
+    }
+
+    // Advice, and in autumn a warning for a city that already began with sheep. Nobody must keep them. The first year has other cares, and in winter it is too late.
+    private static void Clothes(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
+    {
+        var makers = Ownership.All<Building>(world, City).Where(item => item.Component.Role is Role.Herd or Role.Weaver).ToArray();
+        var season = Clock.SeasonOf(world.Now);
+        if (world.Now < Calendar.TicksPerYear || season is Season.Spring or Season.Winter)
+        {
+            return;
+        }
+        // Before the stage of the wool, nobody can do anything about it.
+        if (makers.Length == 0 && !StageRules.IsOpen(world, Culture.PeopleOf(world).First(Role.Herd)))
+        {
+            return;
+        }
+        // Wool with nobody to weave it keeps nobody warm.
+        var hasWeaver = makers.Any(item => item.Component.Role == Role.Weaver && Storage.IsReady(world, item.Entity));
+        var ready = GoodKinds.Worn.Sum(good => Pantry.Count(world, City, good)) + (hasWeaver ? Pantry.Count(world, City, Good.Wool) : 0);
+        var missing = Garment.Missing(world, City) - ready;
+        if (missing > 0)
+        {
+            var isWarning = season == Season.Autumn && makers.Length > 0;
+
+            // With no sheep yet, somebody with nothing warm shows it best.
+            int[] things = makers.Length > 0
+                ? [.. makers.OrderByDescending(item => item.Component.Role == Role.Weaver).ThenBy(item => item.Entity.Id).Select(item => item.Entity.Id)]
+                : [.. people.Where(item => Garment.IsMissing(world, item.Entity)).Select(item => item.Entity.Id)];
+            findings.Add(NoticeKind.FewClothes, isWarning ? Severity.Warning : Severity.Info, missing, things);
+        }
+    }
+
+    // No family travels in winter.
+    private static void Homes(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
+    {
+        var homeless = people.Where(item => !world.Has<Resident>(item.Entity)).ToArray();
+        if (Relations.IsShunned(world, City))
+        {
+            findings.Add(NoticeKind.NoFamilies, Severity.Warning, people.Length, [], city: Relations.ClosedTo(world, City)[0]);
+        }
+        if (homeless.Length > 0)
+        {
+            var isDanger = homeless.Any(item => IsFreezing(item.Needs));
+            findings.Add(NoticeKind.NoHome, isDanger ? Severity.Danger : Severity.Warning, homeless.Length, Worst(homeless));
+        }
+        else if (!Clock.IsWinter(world.Now) && HasFirstSteps(world) && new HomeList(world, City) is { LargestRoom: < 2 } homes
+            && MigrationSystem.IsGoodPlace(world, City) && !Relations.IsShunned(world, City))
+        {
+            findings.Add(NoticeKind.HomesFull, Severity.Info, people.Length,
+                [.. homes.All().Where(item => item.Building.Kind.Home!.Beds <= item.People).Concat(homes.All()).Select(item => item.Home.Id).Distinct()]);
+        }
+    }
+
+    // Water and bread: before these, a new city has more important things to do than to grow. It starts with a farm.
+    private static bool HasFirstSteps(World world) => Culture.PeopleOf(world).FoodChain
+        .Where(role => role != Role.Farm).Prepend(Role.Water).All(role => IsReady(world, role));
+
+    private static bool IsReady(World world, Role role) =>
+        Ownership.All<Building>(world, City).Any(item => item.Component.Role == role && Storage.IsReady(world, item.Entity));
+
+    private static void Moods(World world, Findings findings)
+    {
+        var unhappy = Ownership.All<Mood>(world, City).Where(item =>
+                item.Component.ThinksOfLeaving && !world.Has<Leaving>(item.Entity) && world.Now - item.Component.LowSince >= BadDay)
+            .OrderBy(item => item.Component.LowSince).ThenBy(item => item.Entity.Id).ToArray();
+        if (unhappy.Length > 0)
+        {
+            var isUrgent = world.Now - unhappy[0].Component.LowSince >= MigrationSystem.Patience * 3 / 4;
+            findings.Add(NoticeKind.Unhappy, isUrgent ? Severity.Danger : Severity.Warning, unhappy.Length, [.. unhappy.Select(item => item.Entity.Id)]);
+        }
+    }
+
+    // The words name one piece and its last person, so the click must find the same one.
+    private static void Fading(World world, Findings findings)
+    {
+        if (Memory.AtRisk(world) is [var first, ..] all)
+        {
+            findings.Add(NoticeKind.KnowledgeFades, Severity.Warning, all.Count, first.Last == 0 ? [] : [first.Last], piece: first.Piece.Piece);
+        }
+    }
+}

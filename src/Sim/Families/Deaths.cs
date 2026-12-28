@@ -44,7 +44,12 @@ public static class Deaths
             DeathCause.Combat => NoticeKind.DiedInCombat,
             _ => NoticeKind.DiedOfCold,
         };
-        News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, grave.Id, city: Ownership.Of(world, person));
+        // Old age is the usual end of a life, so only the first one of the city is news.
+        var city = Ownership.Of(world, person);
+        if (cause != DeathCause.OldAge || CityLog.Of(world, city).DiedOfAge == 1)
+        {
+            News.Report(world, kind, cause == DeathCause.OldAge ? Severity.Info : Severity.Danger, at, grave.Id, city: city);
+        }
         Purses.Bury(world, person, () => world.Destroy(person));
     }
 
