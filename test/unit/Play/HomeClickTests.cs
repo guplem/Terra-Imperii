@@ -58,6 +58,7 @@ public sealed class HomeClickTests
         var quarry = town.Building(BuildingType.Quarry, 40, 30);
         far = town.Building(BuildingType.Hut, 186, 186, 2);
         person = town.Settler(32, 36);
+        town.World.Set(person, new Resident(town.Building(BuildingType.Hut, 28, 40, 2).Id));
         town.World.Set(person, new Sim.Work.Job(quarry.Id, true));
         town.Run(200);
         var click = new SmartClick(town.World);
