@@ -199,6 +199,11 @@ internal sealed partial class SelectionPanel
         {
             problems.Add((land.Brief, land.Text, false));
         }
+        LowPayCause[] poor = [.. _play.LowPays.Where(item => World.TryGet<Job>(item.Person, out var job) && job.Workplace == place.Id).Select(item => item.Cause)];
+        if (poor.Length > 0)
+        {
+            problems.Add((Texts["low-pay.people", poor.Length], LowPay.Causes(Texts, poor), false));
+        }
         if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
         {
             problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells), false));

@@ -122,7 +122,7 @@ internal sealed partial class PayLine : VBoxContainer
         if (row.IsOwn)
         {
             foot.AddChild(TipLayer.For(
-                new PageTab(Texts["pay.free"], false, () => _play.TurnPay(row)) { Name = "PayFree", SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["pay.free"], Texts["pay.free.help"])));
+                new WordButton(Style.Text(Texts["pay.free"], Style.Small), () => _play.TurnPay(row)) { Name = "PayFree", IsLink = true, SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["pay.free"], Texts["pay.free.help"])));
         }
         _inside.AddChild(foot);
 
