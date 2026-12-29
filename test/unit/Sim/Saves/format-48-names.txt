@@ -1647,6 +1647,11 @@ record Terra.Sim.Work.StoreCall
   People Number
   Since Number
   State Name Terra.Sim.Work.StoreState
+record Terra.Sim.Work.StoreNeed
+  IsEmpty Number
+  IsHungry Number
+  Least Thing Terra.Sim.Goods.Amounts
+  People Number
 enum Terra.Sim.Work.StoreState
   Idle
   NoRoom

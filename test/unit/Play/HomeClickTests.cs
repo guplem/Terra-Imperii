@@ -52,7 +52,7 @@ public sealed class HomeClickTests
     {
         var far = _town.Building(BuildingType.Hut, 186, 186, 2);
         var person = _town.Settler(40, 40);
-        Assert.IsNotType<MoveHome>(Ask(person, far).Orders.FirstOrDefault());
+        Assert.DoesNotContain(Ask(person, far).Orders, order => order is MoveHome);
         var town = new SmallTown(200);
         var store = town.Building(BuildingType.Store, 30, 30);
         var quarry = town.Building(BuildingType.Quarry, 40, 30);
@@ -74,7 +74,7 @@ public sealed class HomeClickTests
         }
         var menu = new DeedMenu(_texts, new(_town.World));
         menu.Open([_town.Settler(28, 35).Id], _home.Id, _town.World.Get<Position>(_home));
-        Assert.Contains(menu.Rows, row => row.Key == SmartClick.LiveKey && row.Title == "This home has no beds for the whole family");
+        Assert.Contains(menu.Rows, row => row.Key == SmartClick.LiveKey && row.Result == "This home has no beds for the whole family");
     }
 
     [Fact]

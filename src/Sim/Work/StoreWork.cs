@@ -88,6 +88,7 @@ public static class StoreWork
         {
             return;
         }
+        StoreNeeds.Look(world, city, stores);
         var look = new StoreLook(world, ways, city, stores);
         foreach (var store in stores)
         {

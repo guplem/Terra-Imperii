@@ -123,6 +123,6 @@ internal sealed partial class TaskBoard
         var millimetres = (long)Apart(from, to) * Land.CellSize / CostMap.Flat;
         var today = Clock.TimeOfDay(_world.Now);
         return !StoreNeeds.IsLong(from, to) || (today <= Morning
-            && (!Clock.IsWinter(_world.Now) || _least.IsEmpty(store) || today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart));
+            && (!Clock.IsWinter(_world.Now) || StoreNeeds.IsEmpty(_world, store) || today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart));
     }
 }

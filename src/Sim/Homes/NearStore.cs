@@ -85,7 +85,7 @@ public sealed record NearStore(int Store, int Metres)
             return near.Store;
         }
         var from = world.Get<Building>(place).Middle;
-        return stores.Contains(place) ? place.Id : stores.MinBy(store => (Apart(from, world.Get<Building>(store).Middle), store.Id)).Id;
+        return stores.Count == 0 ? 0 : stores.Contains(place) ? place.Id : stores.MinBy(store => (Apart(from, world.Get<Building>(store).Middle), store.Id)).Id;
     }
 
     private static long Apart(Position a, Position b) => (((long)a.X - b.X) * (a.X - b.X)) + (((long)a.Z - b.Z) * (a.Z - b.Z));

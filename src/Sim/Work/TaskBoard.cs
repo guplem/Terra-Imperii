@@ -64,13 +64,11 @@ internal sealed partial class TaskBoard
     private readonly int _city;
     private List<(Position Middle, int Room)>? _camps;
     private readonly Func<Entity, Good, int> _wishes;
-    private readonly StoreNeeds _least;
     private int _version = 1;
 
     public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging, Func<Entity, Good, int> wishes)
     {
         (_world, _city, _ways, _ledger, _foraging, _wishes) = (world, city, ways, ledger, foraging, wishes);
-        _least = new(world, city);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
@@ -148,7 +146,8 @@ internal sealed partial class TaskBoard
                     continue;
                 }
                 Prepare(offer);
-                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult) || (offer.IsForMorning && Apart(here, offer.Start) > AtTheSource))
+                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult) || (offer.IsForMorning && Apart(here, offer.Start) > AtTheSource)
+                    || (home is { } door && IsForNearer(offer, own, door)))
                 {
                     continue;
                 }
@@ -159,10 +158,6 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
-                    if (IsForNearer(offer, own, home.Value))
-                    {
-                        continue;
-                    }
                     score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / StoreRange;
                     score -= Turn(offer, own);
                 }
@@ -297,7 +292,7 @@ internal sealed partial class TaskBoard
 
         // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
         offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked
-            : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, _least.Least(offer.To, offer.Good)))
+            : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, StoreNeeds.Least(_world, offer.To, offer.Good)))
             : NeedFirst + Pantry.Hurry(_world, offer.To, offer.Good));
         return best != int.MaxValue;
     }
@@ -372,7 +367,7 @@ internal sealed partial class TaskBoard
         var isForOthers = isStore || isSite || Money.Shops.Jobs(_world, building) == 0;
         foreach (var good in GoodKinds.All)
         {
-            var isNeeded = Storage.Wants(_world, building, good) || (isStore && _least.Calls(building, good));
+            var isNeeded = Storage.Wants(_world, building, good) || (isStore && StoreNeeds.Calls(_world, building, good));
             if (isNeeded && !isStore && !isSite)
             {
                 _wants[(int)good].Add(building);
