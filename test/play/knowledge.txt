@@ -5,9 +5,9 @@ wait 1
 key B
 key T
 wait 0.5
-move button:Q
+move button:A
 until part:Tip 3
-key Q
+key A
 expect mode:Menu
 expect piece:Bricks
 move part:Wish
@@ -74,7 +74,7 @@ key Esc
 # The menu is still at the town.
 key B
 expect stage:1
-key Q
+key A
 expect mode:Placing
 expect knowledge:0
 look place:BrickHouse:8,20

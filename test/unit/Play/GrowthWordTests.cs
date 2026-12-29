@@ -218,7 +218,7 @@ public sealed class GrowthWordTests
 
     // A family of five fills a hut alone. One more hut would not help it.
     [Theory]
-    [InlineData(3, "No young couple has a free bed at home. A brick house has one more bed. First the city must learn: Fired bricks", BuildingType.BrickHouse)]
+    [InlineData(3, "No young couple has a free bed at home. A timber house has one more bed", BuildingType.TimberHouse)]
     [InlineData(1, "No young couple has a free bed at home. Build a hut", BuildingType.Hut)]
     public void A_full_family_needs_a_larger_home_and_a_shared_home_needs_a_second_one(int children, string text, BuildingType build)
     {

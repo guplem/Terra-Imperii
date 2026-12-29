@@ -145,6 +145,8 @@ enum Terra.Sim.Buildings.BuildingType
   StoneBridge
   Store
   Temple
+  TimberHouse
+  TimberTemple
   ToolBench
   TrainingClearing
   TrainingGround
@@ -764,6 +766,8 @@ record Terra.Sim.Farming.Plot
   Kept Number
   SownAt Number
   Water Number
+record Terra.Sim.Farming.TakesOver
+  Old Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -931,6 +935,8 @@ record Terra.Sim.Hunting.Prey
   Herd Number
   IsYoung Number
   Type Name Terra.Sim.Herding.HerdType
+record Terra.Sim.Knowledge.BuildingsKnown
+  Newest Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings
@@ -957,6 +963,7 @@ enum Terra.Sim.Knowledge.Piece
   AxeHeads 11
   Bricks 8
   Calendar 5
+  Carpentry 25
   Crane 10
   DomeOven 13
   FrameSaw 12

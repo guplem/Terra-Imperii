@@ -74,7 +74,7 @@ public sealed class LearnedBuildingTests
         KeyAction bridge = KeyActions.Of(new Design(BuildingType.StoneBridge, Civilization.Rome))!;
         Assert.Equal((false, true), (KeyActions.IsFor(bridge, Civilization.Rome), KeyActions.IsFor(bridge, Civilization.Egypt)));
         Assert.False(KeyActions.IsFor(KeyActions.Of(BuildingType.Potter)!, Civilization.Egypt));
-        Assert.Equal("Hut, brick house", KeyActions.WordsOf(English, KeyActions.Of(BuildingType.Hut)!));
+        Assert.Equal("Hut, timber house", KeyActions.WordsOf(English, KeyActions.Of(BuildingType.Hut)!));
     }
 
     [Fact]
@@ -148,14 +148,14 @@ public sealed class LearnedBuildingTests
             _town.Child(26 + i, 36, 5 + i, couple);
         }
         _town.Until(() => World.All<Resident>().Count == 5, Calendar.TicksPerDay);
-        const string learn = "No young couple has a free bed at home. A brick house has one more bed. First the city must learn: Fired bricks";
-        Assert.Equal((learn, BuildingType.BrickHouse), Beds());
+        const string learn = "No young couple has a free bed at home. A timber house has one more bed. First the city must learn: Carpentry";
+        Assert.Equal((learn, BuildingType.TimberHouse), Beds());
 
         // The villa of others does not open the own house, so the words do not change.
         Teach(Piece.WalledGarden);
-        Assert.Equal((learn, BuildingType.BrickHouse), Beds());
-        Teach(Piece.Bricks);
-        Assert.Equal(("No young couple has a free bed at home. A brick house has one more bed", BuildingType.BrickHouse), Beds());
+        Assert.Equal((learn, BuildingType.TimberHouse), Beds());
+        Teach(Piece.Carpentry);
+        Assert.Equal(("No young couple has a free bed at home. A timber house has one more bed", BuildingType.TimberHouse), Beds());
 
         (string, BuildingType?) Beds() => GrowthWords.Births(World, English).Single(line => line.Part == GrowthPart.Beds) is var line ? (line.Text, line.Help!.Build) : default;
     }

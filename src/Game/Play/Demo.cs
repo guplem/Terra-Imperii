@@ -26,7 +26,8 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
-/// `--scene=hamlet` gives the same ones ready and two full stores, with nothing learned,
+/// `--scene=mud` and `--scene=timber` give the same street with the first buildings and with the ones that replace them,
+/// `--scene=hamlet` gives the same ones ready and two full stores, with only carpentry learned,
 /// `--scene=carts` adds a stable and heaps far away for its animals,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
@@ -92,15 +93,25 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"first", "village", "hamlet", "carts", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "mud", "timber", "village", "hamlet", "carts", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "village" or "hamlet" or "carts" => TownStage, _ => 0 });
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
+        if (scene is not (null or "first"))
+        {
+            // A town cuts beams. The first tick gives the city its knowledge.
+            rules.Tick();
+            KnowledgeRules.Teach(rules, [Piece.Carpentry]);
+        }
+        if (scene is "mud" or "timber")
+        {
+            AddStreet(rules, scene == "timber");
+        }
         if (scene == "first")
         {
             Order(rules, First);

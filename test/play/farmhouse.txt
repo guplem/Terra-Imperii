@@ -1,0 +1,25 @@
+# options: --scene=timber --citizens=40 --size=1280x720 --quality=low --season=0.3
+# The player changes a field with a chest for a farmhouse. People work in the old farm until the new one is ready, and the
+# field goes over to it.
+wait 1
+key Space
+expect ready:Farm 1
+click FieldChest
+expect is:Building
+key C
+expect mode:Replacing
+wait 0.5
+shot farm-menu.png
+key Q
+key Space
+until site:Farm 5
+
+# The site stands, and the old farm goes on.
+expect ready:FieldChest
+expect ready:Farm:1
+key Esc
+speed 30
+until ready:Farm:2 400
+speed 1
+wait 1
+shot farm-ready.png

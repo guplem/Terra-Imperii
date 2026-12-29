@@ -9,6 +9,9 @@ namespace Terra.Sim.Knowledge;
 /// <summary>Gives each city its first knowledge, and keeps what the people know. The work itself teaches in <see cref="Discovery"/>.</summary>
 public sealed class KnowledgeSystem : ISystem
 {
+    // The youngest piece that opens a building of older games.
+    private const Piece Newest = Piece.Carpentry;
+
     private const int Interval = 600;
 
     public void Tick(World world)
@@ -49,16 +52,42 @@ public sealed class KnowledgeSystem : ISystem
         }
     }
 
+    /// <summary>
+    /// A new version can ask for a piece that opens an old building. A city with a ready one knows how, so its menu keeps it.
+    /// It happens one time, at the first opening of a save from an older game: later a city can forget the piece.
+    /// </summary>
+    public static void Remember(World world)
+    {
+        Begin(world);
+        foreach (var (entity, known) in world.All<CityKnowledge>().Where(item => !world.Has<BuildingsKnown>(item.Entity)).ToArray())
+        {
+            var ready = Ownership.All<Building>(world, known.City).Where(item => !world.Has<Site>(item.Entity)).Select(item => item.Component);
+            KnowledgeRules.Teach(world, Needed(world, known.City, ready).Where(piece => piece == Newest), known.City);
+            world.Set(entity, new BuildingsKnown(Newest));
+        }
+    }
+
     // A new city knows only the open buildings, also a neighbor: it learns with the rules of the player. A city from an old
     // save also knows all that it built.
     private static void Begin(World world, int city)
     {
-        var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
-            .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
-        var people = Culture.Of(world, city);
-        var known = Books.WithNeeds(people, built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)).Select(kind => kind.Piece));
+        var known = Books.WithNeeds(Culture.Of(world, city), Needed(world, city, Built(world, city)));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
-        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
+        var entity = world.Create();
+        world.Set(entity, new BuildingsKnown(Newest));
+        world.Set(entity, new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
+    }
+
+    // The sites and the coming buildings too.
+    private static IEnumerable<Building> Built(World world, int city) => Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
+        .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
+
+    // What the city had to know for these buildings. One piece is enough for each.
+    private static Piece[] Needed(World world, int city, IEnumerable<Building> buildings)
+    {
+        var people = Culture.Of(world, city);
+        return [.. buildings.Select(building => Books.Openers(people, building.Type, building.Builders))
+            .Where(openers => openers.Count > 0 && !openers.Any(kind => KnowledgeRules.Knows(world, kind.Piece, city))).Select(openers => openers[0].Piece)];
     }
 }

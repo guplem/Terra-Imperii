@@ -59,6 +59,7 @@ public sealed class PlacementTests
         Assert.Equal(60, field.Count);
         Assert.Equal(Refusal.None, Farms.Check(town.World, farm, field, Ownership.FirstCity));
         Assert.All(field, cell => Assert.True(cell.C >= 6 && cell.R >= 7));
+        town.Know(BuildingType.Farm);
         town.Order(new PlaceFarm(10, 12, 0, field));
         town.Run(1);
         Assert.Equal(60, town.World.All<Plot>().Count);

@@ -42,8 +42,27 @@ public sealed class KnowledgeWordTests
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
         Assert.Equal("School: 18 lessons, with 18 logs and 18 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
-        Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
+        Assert.Equal(21, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
+    }
+
+    // Most first pieces come from work with no school, and the player only sees it when the first view says so.
+    [Fact]
+    public void The_locked_card_and_the_page_say_which_work_brings_a_piece_and_how_far_it_is()
+    {
+        _town.Run(1);
+        Know(new Learning(Piece.Carpentry, Learning.Full * 2 / 5, Way.Practice, -1, null, Holders.None));
+        const string Work = "Your people learn this by cutting wood: 40%";
+        Assert.Equal(Work, Card(Piece.Carpentry).AtWork);
+        Assert.Equal($"{Work}\nClick: see all ways to learn it", Terra.Play.Build.BuildingCards.Of(_town.World, English, BuildingType.TimberHouse).Note);
+
+        // Its first step is missing, so no work counts yet.
+        Assert.Null(Card(Piece.Bricks).AtWork);
+        Assert.Null(Card(Piece.Writing).AtWork);
+        foreach (var texts in new[] { English, Texts.Load("es") })
+        {
+            Assert.All(new[] { Civilization.Rome, Civilization.Egypt }.SelectMany(people => PeopleKinds.Of(people).Book).Where(row => row.Practice > 0), row => Assert.True(texts.Has($"skill.by.{row.Skill}"), $"{row.Skill}"));
+        }
     }
 
     [Fact]
@@ -161,7 +180,7 @@ public sealed class KnowledgeWordTests
         _town.Settler(30, 30);
         _town.Run(1);
         KnowledgeSheet Sheet(params Order[] waiting) => KnowledgeSheet.Of(_town.World, English, waiting);
-        Assert.Equal((0, 20, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
+        Assert.Equal((0, 21, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
         Assert.Equal("There is no school", Sheet().Now.Words);
         Assert.StartsWith("There is no school yet.", Sheet().Now.More);
         Assert.Equal((10, 10, 10), Sheet().Cards.Single(card => card.Piece == Piece.Mortar).Price is var (lessons, goods) ? (lessons, goods[Good.Wood], goods[Good.Bread]) : default);
@@ -193,7 +212,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
-        Assert.Equal((24, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
+        Assert.Equal((25, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
     }
 
     [Fact]

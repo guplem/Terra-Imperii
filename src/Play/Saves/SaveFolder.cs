@@ -140,7 +140,7 @@ public sealed class SaveFolder(string path)
             throw new SaveException(SaveProblem.Damaged);
         }
         StageSystem.Begin(world);
-        KnowledgeSystem.Begin(world);
+        KnowledgeSystem.Remember(world);
         using var stream = new MemoryStream(bytes);
         return (SaveFile.ReadHeader(stream).Header, world, FileMark.Of(file, bytes));
     }

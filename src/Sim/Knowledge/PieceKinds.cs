@@ -36,6 +36,12 @@ public static class PieceKinds
         new(Piece.WalledGarden, Realm.Earth) { Opens = [new(BuildingType.BrickHouse, Civilization.Egypt)] },
         new(Piece.GreatStoneTemples, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Egypt)] },
         new(Piece.PapyrusSheets, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
+
+        // The store and the farm name no inventors: each people without this piece builds its own from the start.
+        new(Piece.Carpentry, Realm.Hands)
+        {
+            Opens = [new(BuildingType.TimberHouse, Civilization.Rome), BuildingType.Store, BuildingType.Farm, new(BuildingType.TimberTemple, Civilization.Rome)],
+        },
     ];
 
     public static PieceKind Of(Piece piece) => All[(int)piece - 1];

@@ -51,7 +51,14 @@ public static class Farms
     /// It gives fewer cells when there is no more room. With a goal, it grows along the line to that cell, and it
     /// prefers cells of the same height, so that its rows stay level on a hill.
     /// </summary>
-    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity, bool asKnown = false)
+    /// <param name="world">The world.</param>
+    /// <param name="farm">The building.</param>
+    /// <param name="count">The most cells.</param>
+    /// <param name="toward">The goal, or nothing.</param>
+    /// <param name="city">The city that builds.</param>
+    /// <param name="asKnown">A plan: things that the city does not know stand not in the way.</param>
+    /// <param name="before">The field of the farm before it. All of its cells stay, and the new ones touch them.</param>
+    public static CellList Suggest(World world, Building farm, int count, Cell? toward = null, int city = Ownership.FirstCity, bool asKnown = false, CellList? before = null)
     {
         var land = Placement.TheLand(world);
         var taken = Taken(world, farm, asKnown ? city : null);
@@ -90,7 +97,8 @@ public static class Farms
                 score -= land.FertilityAt(cell.Center.X, cell.Center.Z) * climate.UsualSupply(WaterPlaces.At(land, canals, cell)) / Climate.Enough;
                 open.Enqueue(cell, (score * 100_000) + seen.Count - 1);
             }
-            List<Cell> cells = [];
+            List<Cell> cells = before is null ? [] : [.. before];
+            cells.ForEach(cell => seen[cell] = true);
             Array.ForEach(from, See);
             while (cells.Count < Math.Min(count, farm.Kind.MostPlots) && open.TryDequeue(out var next, out _))
             {
@@ -98,6 +106,10 @@ public static class Farms
                 Array.ForEach(Around(next), See);
             }
             return cells;
+        }
+        if (before != null)
+        {
+            return new(Grow([.. before.SelectMany(Around)]));
         }
         var sides = Around(farm.Entrance);
         var field = Grow(sides);
@@ -163,12 +175,14 @@ public static class Farms
         {
             return Refusal.SomethingInTheWay;
         }
-        if (Math.Max(Math.Abs(cell.C - farm.Entrance.C), Math.Abs(cell.R - farm.Entrance.R)) > Farthest)
+        if (IsTooFar(farm, cell))
         {
             return Refusal.TooFarFromTheFarm;
         }
         return land.FertilityAt(cell.Center.X, cell.Center.Z) < LeastFertility ? Refusal.NotFertile : Refusal.None;
     }
+
+    internal static bool IsTooFar(Building farm, Cell cell) => Math.Max(Math.Abs(cell.C - farm.Entrance.C), Math.Abs(cell.R - farm.Entrance.R)) > Farthest;
 
     // Each cell that a building, an entrance or a field uses. With a viewer, only the ones that this city knows.
     private static Dictionary<Cell, bool> Taken(World world, Building farm, int? viewer)

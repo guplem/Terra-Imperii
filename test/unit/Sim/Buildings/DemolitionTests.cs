@@ -33,7 +33,7 @@ public sealed class DemolitionTests
         Assert.True(town.Until(() => !town.World.Has<Building>(mill), 2_000) > 50);
         town.Run(50);
         Assert.Equal((3, 2), (town.Total(Good.Grain), town.Total(Good.Flour)));
-        Assert.Equal((4, 4), (town.Total(Good.Wood), town.Total(Good.Stone)));
+        Assert.Equal((4, 2, 2), (town.Total(Good.Wood), town.Total(Good.Stone), town.Total(Good.Straw)));
         Assert.All(town.World.All<Pile>(), pile => Assert.NotEqual(0, new Terra.Sim.Paths.Ways().Cost(town.World, Cell.Of(town.World.Get<Position>(pile.Entity)))));
     }
 
@@ -112,6 +112,7 @@ public sealed class DemolitionTests
         var town = WithPeople(0);
         var well = town.Building(BuildingType.Well, 30, 30);
         town.Building(BuildingType.Hut, 31, 28);
+        town.Know(BuildingType.Store);
         town.Order(new Replace(well.Id, BuildingType.Store));
         town.Order(new Replace(well.Id, BuildingType.Farm));
         town.Order(new Replace(well.Id, BuildingType.Quarry));

@@ -33,11 +33,11 @@ public sealed class KnowledgeTests
     private static Refusal Place(SmallTown town, BuildingType type) => Placement.Check(town.World, new(type, 20, 20, 0), Ownership.FirstCity);
 
     [Fact]
-    public void Only_the_city_houses_wait_for_knowledge_and_a_school_never_does()
+    public void Only_the_better_houses_wait_for_knowledge_and_a_school_never_does()
     {
         var town = New();
         town.Run(1);
-        BuildingType[] closed = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
+        BuildingType[] closed = [BuildingType.TimberHouse, BuildingType.Store, BuildingType.Farm, BuildingType.TimberTemple, BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
         foreach (var type in Enum.GetValues<BuildingType>().Where(type => type is not (BuildingType.Quarry or BuildingType.ClayPit or BuildingType.Footbridge or BuildingType.StoneBridge)))
         {
             Assert.Equal(closed.Contains(type) ? Refusal.NotKnown : Refusal.None, Place(town, type));
@@ -90,7 +90,7 @@ public sealed class KnowledgeTests
         int Ticks(int pupils)
         {
             var (town, _) = Class(pupils);
-            return town.Until(() => KnowledgeRules.Of(town.World) is { Pieces.Items.Count: > 0 }, Day);
+            return town.Until(() => KnowledgeRules.Of(town.World)?.Pieces.Items.Any(item => item.By == Way.School) == true, Day);
         }
         Assert.True(Ticks(1) > Ticks(6) * 3 / 2);
         var (empty, school) = Class(0);

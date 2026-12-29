@@ -11,7 +11,7 @@ const models = join(root, "src", "Game", "Buildings", "Models");
 const names = allModels(join(root, "art", "buildings")).filter((name) => !/^road-|bridge$|grave$/.test(name));
 // Each home has a fire, and it can go out.
 const homes = [
-  ...["hut", "brick-house", "egypt/house", "egypt/villa"],
+  ...["hut", "timber/house", "brick-house", "egypt/house", "egypt/villa"],
   ...["carthage/house", "carthage/mansion", "greece/house", "greece/porch-house"],
   ...["celts/house", "celts/hall"],
   ...["kush/hut", "kush/house"],

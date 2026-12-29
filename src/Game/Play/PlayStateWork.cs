@@ -27,6 +27,14 @@ internal sealed partial class PlayState
     private const int ShowsSoon = 5; // ticks
     private readonly List<(long At, Order Order)> _called = [];
 
+    /// <summary>The replace tool can make this building out of one of the selected ones.</summary>
+    public bool CanBecome(Design design) => Selection.Active(world).Any(id => world.TryGet<Building>(new(id), out var old) && Replacing.CanBecome(old.Type, design.Type));
+
+    private readonly ChangeAnswers _changes = new();
+
+    /// <summary>The same as <see cref="Change"/>, for a card that asks in each picture.</summary>
+    public Replacing ChangeForCard(Design design) => _changes.Of(world, Selection.Active(world), design);
+
     /// <summary>What a type of building would do with the selection.</summary>
     public Replacing Change(Design design) => Replacing.Of(world, Selection.Active(world), design);
 }

@@ -81,7 +81,7 @@ public sealed class PeopleWishTests
     [Fact]
     public void Two_homes_want_a_well_but_not_a_temple_only_for_them()
     {
-        Assert.Equal([BuildingType.DugWell, BuildingType.BrickHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
+        Assert.Equal([BuildingType.DugWell, BuildingType.TimberHouse], PeopleWishes.Find(Quarter(2).World).Select(wish => wish.Build));
     }
 
     [Fact]
@@ -89,8 +89,8 @@ public sealed class PeopleWishTests
     {
         var town = Quarter(1);
         var wish = Assert.Single(PeopleWishes.Find(town.World));
-        Assert.Equal(BuildingType.BrickHouse, wish.Build);
-        var house = town.Building(BuildingType.BrickHouse, 50, 50);
+        Assert.Equal(BuildingType.TimberHouse, wish.Build);
+        var house = town.Building(BuildingType.TimberHouse, 50, 50);
         Assert.False(wish.IsDone(town.World));
 
         // The new house is empty, so a family will move there. Nobody asks for a second one.
@@ -105,7 +105,7 @@ public sealed class PeopleWishTests
     public void A_lost_brick_house_does_not_make_the_next_one_worth_nothing()
     {
         var town = Quarter(4);
-        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        var house = town.Building(BuildingType.TimberHouse, 40, 40);
         var family = town.World.All<Resident>()[0].Entity;
         town.World.Set(family, new Resident(house.Id));
 
@@ -114,9 +114,9 @@ public sealed class PeopleWishTests
         {
             town.World.Tick();
         }
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
         town.World.Destroy(house);
-        town.World.Set(family, new Resident(town.Building(BuildingType.BrickHouse, 40, 50).Id));
+        town.World.Set(family, new Resident(town.Building(BuildingType.TimberHouse, 40, 50).Id));
         Describe(town);
         Assert.True(wish.IsDone(town.World));
     }
@@ -125,9 +125,9 @@ public sealed class PeopleWishTests
     public void A_brick_house_that_a_family_leaves_and_takes_again_is_no_gift()
     {
         var town = Quarter(4);
-        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        var house = town.Building(BuildingType.TimberHouse, 40, 40);
         town.World.Set(house, new Household(1, false, 0, false, false));
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
         town.World.Remove<Household>(house);
         Assert.Equal(0, wish.Judge(town.World).Look(town.World).New);
         town.World.Set(house, new Household(1, false, 0, false, false));
@@ -175,7 +175,7 @@ public sealed class PeopleWishTests
     public void The_words_count_the_homes_that_lack_it_now()
     {
         var town = Quarter(3);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
         Assert.Contains("3 homes are still simple", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
         town.World.Set(town.Building(BuildingType.Hut, 30, 30), new Household(1, false, 0, false, false));
         Assert.Contains("4 homes are still simple", WishWords.Words(town.World, English, wish), StringComparison.Ordinal);
@@ -217,10 +217,10 @@ public sealed class PeopleWishTests
     public void A_family_whose_hut_becomes_a_brick_house_keeps_its_wish()
     {
         var town = Quarter(1);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
         town.World.Destroy(new(wish.Homes[0]));
         Assert.False(wish.IsGone(town.World));
-        var site = town.Site(BuildingType.BrickHouse, 30, 30);
+        var site = town.Site(BuildingType.TimberHouse, 30, 30);
         Assert.False(wish.IsGone(town.World));
         town.World.Remove<Site>(site);
         wish = wish.Judge(town.World).Look(town.World);
@@ -344,6 +344,14 @@ public sealed class PeopleWishTests
         }
         town.Run(MoodSystem.Interval + 1);
         return town;
+    }
+
+    [Fact]
+    public void A_city_with_bricks_and_no_carpentry_wishes_for_a_brick_house()
+    {
+        var town = Quarter(4, isSkilled: false);
+        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
+        Assert.Contains(BuildingType.BrickHouse, PeopleWishes.Find(town.World).Select(wish => wish.Build));
     }
 
     private static void Learn(SmallTown town) => KnowledgeRules.Teach(town.World, Enum.GetValues<BuildingType>()

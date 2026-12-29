@@ -24,6 +24,9 @@ internal static class RomanBook
 
         new(Piece.AxeHeads, 8) { Skill = Skill.Woodcutting, Practice = 14_000 },
         new(Piece.FrameSaw, 12, Piece.AxeHeads) { Skill = Skill.Woodcutting, Practice = 36_000, TradeDays = 5 },
+
+        // Everybody works with wood, so it comes with no school, about half an hour after the village became a town.
+        new(Piece.Carpentry, 8) { Skill = Skill.Woodcutting, Practice = 4_000, TradeDays = 5 },
         new(Piece.DomeOven, 10) { Skill = Skill.Baking, Practice = 10_000 },
         new(Piece.Millstones, 10) { Skill = Skill.Milling, Practice = 10_000, TradeDays = 5 },
         new(Piece.WaterWheel, 24, Piece.Millstones, Piece.WellPulley) { TradeDays = 10 },

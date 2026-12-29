@@ -161,6 +161,10 @@ internal sealed partial class KnowledgePanel : PageFrame
         var first = card.Who?.IsInDanger == true ? card.Who.Text : KnowledgeWords.First(Texts, card);
         var words = Style.Column(3, Style.Paragraph(card.Gives, Wide));
         words.CustomMinimumSize = new(Wide, WordsHigh);
+        if (card.AtWork is { } work)
+        {
+            words.AddChild(Style.Row(6, new Glyph(Sign.Build, 16, Style.SoftInk), Style.Paragraph(work, Wide - 24, Style.Small)));
+        }
         if (first is not null)
         {
             words.AddChild(Style.Row(6, new Glyph(Sign.Warning, 16, Style.Care), Style.Paragraph(first, Wide - 24, Style.Small, Style.Care)));
@@ -194,8 +198,8 @@ internal sealed partial class KnowledgePanel : PageFrame
         {
             row.AddChild(Style.Row(3, TopBar.Picture(_studio.Of(good), 24), Style.Text($"{card.Price.Goods[good]}")));
         }
-        row.AccessibilityName = card.Ways[0];
-        return TipLayer.For(row, () => new(card.Ways[0]));
+        row.AccessibilityName = string.Join('\n', card.Ways);
+        return TipLayer.For(row, () => new(row.AccessibilityName));
     }
 
     private IEnumerable<CommandButton> Offers(PieceCard card, bool needsSchool)

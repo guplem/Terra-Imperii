@@ -50,6 +50,7 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
         new(
             "Town",
             TownPeople,
+            BuildingType.TimberHouse,
             BuildingType.BrickHouse,
             BuildingType.Store,
             BuildingType.Well,
@@ -62,6 +63,7 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
             BuildingType.Stable,
             BuildingType.School,
             BuildingType.Market,
+            BuildingType.TimberTemple,
             BuildingType.TrainingGround),
         new(
             "City",

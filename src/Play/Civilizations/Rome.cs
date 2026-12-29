@@ -15,21 +15,21 @@ internal static class Rome
             [BuildingType.ChoppingPlace] = "humble/chopping-place",
             [BuildingType.DugWell] = "humble/well",
             [BuildingType.Shrine] = "humble/shrine",
-            [BuildingType.Store] = "store",
+            [BuildingType.Store] = "timber/store",
             [BuildingType.WoodCamp] = "wood-camp",
             [BuildingType.Quarry] = "quarry",
-            [BuildingType.Farm] = "farm-house",
-            [BuildingType.Mill] = "mill",
+            [BuildingType.Farm] = "timber/farm-house",
+            [BuildingType.Mill] = "timber/mill",
             [BuildingType.Bakery] = "bakery",
             [BuildingType.Well] = "well",
             [BuildingType.BrickHouse] = "brick-house",
             [BuildingType.Temple] = "temple",
             [BuildingType.Market] = "market-stalls",
             [BuildingType.Footbridge] = "footbridge",
-            [BuildingType.School] = "school",
+            [BuildingType.School] = "timber/school",
             [BuildingType.TrainingGround] = "training-ground",
-            [BuildingType.Sheepfold] = "sheepfold",
-            [BuildingType.Weaver] = "weaver",
+            [BuildingType.Sheepfold] = "timber/sheepfold",
+            [BuildingType.Weaver] = "timber/weaver",
             [BuildingType.GatherersCamp] = "gatherers-camp",
             [BuildingType.ToolBench] = "tool-bench",
             [BuildingType.Stable] = "stable",
@@ -40,6 +40,10 @@ internal static class Rome
             [BuildingType.StoneBridge] = "stone-bridge",
             [BuildingType.TrainingClearing] = "humble/training-clearing",
             [BuildingType.Square] = "humble/square",
+
+            // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
+            [BuildingType.TimberHouse] = "timber/house",
+            [BuildingType.TimberTemple] = "timber/temple",
         },
         new(
             NameRule.RomanFamily,
@@ -53,6 +57,7 @@ internal static class Rome
         Cities = new(
             ["Aelia", "Aemilia", "Antonia", "Aurelia", "Caecilia", "Claudia", "Cornelia", "Domitia", "Fabia", "Flavia", "Horatia", "Iulia", "Livia", "Marcia", "Octavia", "Pompeia", "Sempronia", "Tullia", "Ulpia", "Valeria"],
             ["Alba", "Augusta", "Aurea", "Clara", "Concordia", "Copia", "Felix", "Firma", "Florentia", "Fortuna", "Pacata", "Pia", "Placentia", "Potentia", "Prima", "Salutaris", "Serena", "Silvana", "Tranquilla", "Valentia"]),
+        Boards = [BuildingType.Store],
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.

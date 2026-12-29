@@ -82,7 +82,7 @@ public sealed class WayTests
         town.Run(20);
         for (var r = 22; r < 40; r += 6)
         {
-            town.Order(new PlaceBuilding(BuildingType.Store, 30, r, 0));
+            town.Order(new PlaceBuilding(BuildingType.TrainingGround, 30, r, 0));
         }
         var loaded = town.World.Copy(GameRules.Systems());
         for (var i = 0; i < 400; i++)

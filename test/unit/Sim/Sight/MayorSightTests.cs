@@ -35,7 +35,7 @@ public sealed class MayorSightTests
         town.Tree(80, 80);
         town.World.Set(new Entity(city), Busy);
         Sights.Begin(town.World, Explore);
-        foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.Farm])
+        foreach (var type in (BuildingType[])[BuildingType.WoodCamp, BuildingType.FieldChest])
         {
             town.Until(() => Find(town, city, type) != null, 6_000);
             var middle = town.World.Get<Building>(Find(town, city, type)!.Value).Middle;
@@ -204,9 +204,9 @@ public sealed class MayorSightTests
             town.Tree(88 + (i % 3), 60 + (i / 3));
         }
         HasFog(town, city);
-        WaitsForTheLook(town, city, BuildingType.Farm, 3_000);
-        town.Until(() => Find(town, city, BuildingType.Farm) != null, Calendar.TicksPerDay);
-        Assert.True(town.World.Get<Building>(Find(town, city, BuildingType.Farm)!.Value).Row > river);
+        WaitsForTheLook(town, city, BuildingType.FieldChest, 3_000);
+        town.Until(() => Find(town, city, BuildingType.FieldChest) != null, Calendar.TicksPerDay);
+        Assert.True(town.World.Get<Building>(Find(town, city, BuildingType.FieldChest)!.Value).Row > river);
     }
 
     // Nobody can look: all people sleep badly. A city without wood cannot wait for them.

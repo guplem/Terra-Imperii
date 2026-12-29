@@ -44,9 +44,13 @@ public static class BuildMenu
     /// </summary>
     public static IReadOnlyList<MenuCell> Cells { get; } =
     [
-        new(MenuType.Essentials, 'Q', BuildingType.Hut, BuildingType.BrickHouse),
+        new(MenuType.Essentials, 'Q', BuildingType.Hut, BuildingType.TimberHouse),
         new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store),
         new(MenuType.Essentials, 'E', BuildingType.DugWell, BuildingType.Well),
+
+        // It comes with the same stage as the house of timber, so it has a cell of its own below it.
+        new(MenuType.Essentials, 'A', BuildingType.BrickHouse),
+        new(MenuType.Essentials, 'X', new Design(BuildingType.TimberHouse, Civilization.Rome)),
         new(MenuType.Essentials, 'Z', new(BuildingType.BrickHouse, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Egypt)),
 
         new(MenuType.Food, 'Q', BuildingType.FieldChest, BuildingType.Farm),
@@ -73,10 +77,11 @@ public static class BuildMenu
         new(MenuType.Ways, 'A', BuildingType.StoneBridge),
         new(MenuType.Ways, 'Z', new Design(BuildingType.StoneBridge, Civilization.Rome)),
 
-        new(MenuType.Community, 'Q', BuildingType.Shrine, BuildingType.Temple),
+        new(MenuType.Community, 'Q', BuildingType.Shrine, BuildingType.TimberTemple, BuildingType.Temple),
         new(MenuType.Community, 'W', BuildingType.School),
         new(MenuType.Community, 'E', BuildingType.Market),
         new(MenuType.Community, 'A', BuildingType.Square),
+        new(MenuType.Community, 'X', new Design(BuildingType.TimberTemple, Civilization.Rome)),
         new(MenuType.Community, 'Z', new(BuildingType.Temple, Civilization.Rome), new(BuildingType.Temple, Civilization.Egypt)),
 
         new(MenuType.Military, 'Q', BuildingType.TrainingClearing, BuildingType.TrainingGround),

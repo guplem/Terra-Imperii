@@ -23,8 +23,9 @@ public static class Books
     /// </summary>
     public static IReadOnlyList<Design> Opens(Civilization people, PieceKind kind) => [.. kind.Opens.Select(design => Own(people, kind, design)).OfType<Design>()];
 
+    // With no inventors, only the own way exists, and it waits only for a piece of the own book.
     private static Design? Own(Civilization people, PieceKind kind, Design design) =>
-        design.People is { } inventors && inventors != people && PeopleKinds.Of(people).Row(kind.Piece) is null ? design
+        design.People != people && PeopleKinds.Of(people).Row(kind.Piece) is null ? (design.People is null ? null : design)
         : PeopleKinds.Of(people).Builds(design.Type) ? new(design.Type) : null;
 
     /// <summary>The pieces that open a building for the people of a city. One of them is enough.</summary>

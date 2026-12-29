@@ -230,9 +230,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
     private static Refusal Exchange(World world, Entity old, Design design)
     {
         var refusal = Demolishing.CheckReplace(world, old, design);
-        return refusal == Refusal.None
-            ? Demolishing.Start(world, old, Demolishing.Successor(world, world.Get<Building>(old), design, Ownership.Of(world, old)))
-            : refusal;
+        return refusal == Refusal.None ? Demolishing.Replace(world, old, design) : refusal;
     }
 
     private static Refusal SendTo(World world, Entity person, Errand errand)

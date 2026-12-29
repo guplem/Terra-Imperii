@@ -48,6 +48,12 @@ public sealed record AchievementWish(AchievementLine Line) : Wish
 /// <param name="Place">A place where it fits. The player can choose another one.</param>
 public sealed record PeopleWish(BuildingType Build, int Asker, IReadOnlyList<int> Homes, Building Place) : Wish
 {
+    /// <summary>
+    /// One building gives what the other one gives. A save can hold the wish for a house of brick, and a new search finds the
+    /// one of timber.
+    /// </summary>
+    internal bool IsSameAs(PeopleWish other) => BuildingKinds.RoleOf(Build) == BuildingKinds.RoleOf(other.Build);
+
     // The homes look around once in a minute.
     private const int Patience = 700;
 
