@@ -120,6 +120,9 @@ internal sealed partial class Robot
         "others" => (play.World.All<City>() is { Count: > 0 } cities ? string.Join(',', cities.Select(item => Culture.Of(play.World, item.Entity.Id))) : "none") == key,
         "scale" => $"{GameChoices.Of(play.World)?.Scale}" == key,
         "materials" => $"{GameChoices.Of(play.World)?.Materials}" == key,
+
+        // `imperium:12`: how the name of the imperium begins.
+        "imperium" => play.Imperium.StartsWith(key, StringComparison.Ordinal),
         "option" => Of<SetupRow>().Any(row => row.Shows(key)) || Of<CityCards>().Any(cards => cards.Shows(key)),
 
         // `on-map:secret,known,3`: what the map of a new game shows of each neighbor. A number is only there when the player chose it.

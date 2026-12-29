@@ -12,12 +12,12 @@ window.spanish = {
   "trailer.title": "Un minuto en el pueblo",
   "trailer.lead": "De una mañana con niebla a la primera nevada. Todo lo que ves es el juego real.",
   "trailer.label": "Tráiler de Terra Imperii: el pueblo del amanecer al invierno, con música y sin palabras",
-  "showcase.title": "Una ciudad llena de vida",
+  "showcase.title": "Un imperio lleno de vida",
   "person.title": "Cada persona es alguien",
   "person.text":
     "Cada habitante tiene nombre, familia, oficio y una historia propia. Pasa un día con cualquiera y querrás saber qué le ocurre mañana.",
   "grave.text": "Cuando una vida termina, su lápida sigue contando la historia.",
-  "body.text": "Mira tu ciudad con sus ojos.",
+  "body.text": "Mira tu imperio con sus ojos.",
   "body.alt":
     "Una persona cruza un puente de madera con barandilla, hacia las cabañas que hay bajo los árboles de la otra orilla",
   "family.text": "Las familias viven juntas, y por la noche todos vuelven a casa.",
@@ -32,11 +32,11 @@ window.spanish = {
     "Niebla por la mañana, lámparas al anochecer, nieve en invierno. Cada estación cambia la tierra y el trabajo.",
   "together.title": "Jugad juntos",
   "together.text":
-    "Abre tu ciudad a la red de casa y pueden entrar hasta tres amigos. La construís entre todos y cuidáis de las mismas personas.",
+    "Abre tu imperio a la red de casa y pueden entrar hasta tres amigos. Lo construís entre todos y cuidáis de las mismas personas.",
   "land.title": "La tierra te da lo que necesitas",
   "land.text":
-    "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir hacia dónde crece tu ciudad.",
-  "places.text": "Funda tu ciudad en un lugar real: Lacio, Atenas, Alejandría, Barcelona, Cartago, Nápoles.",
+    "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir dónde construir.",
+  "places.text": "Funda tu imperio en un lugar real: Lacio, Atenas, Alejandría, Barcelona, Cartago, Nápoles.",
   "places.alt":
     "La página de una partida nueva con su lista de tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
   "neighbors.title": "Tus vecinos tienen memoria",
@@ -69,11 +69,11 @@ window.spanish = {
   "achievements.text": "Gana como más te guste.",
   "achievements.alt":
     "La página de los logros, con las ramas Bienestar, Familias y Oficios. Algunos tienen una medalla.",
-  "life.text": "Evalúa cómo progresa tu ciudad, año tras año.",
-  "life.alt": "La página sobre la vida de la ciudad, con un gráfico de los días de comida en un año",
+  "life.text": "Sigue tu progreso, año tras año.",
+  "life.alt": "La página sobre la vida del imperio, con un gráfico de los días de comida en un año",
   "knowledge.text": "Empieza con poco y desbloquea más con el conocimiento.",
   "knowledge.alt":
-    "La página de los conocimientos, con lo que la ciudad puede aprender ahora. El ladrillo cocido tiene una estrella.",
+    "La página de los conocimientos, con lo que tu gente puede aprender ahora. El ladrillo cocido tiene una estrella.",
   "grave.alt":
     "Seis tumbas en la hierba, fuera del pueblo, bajo un árbol. El panel de una muestra el nombre, la edad y la historia de esa vida.",
   "different.title": "Un juego de estrategia que te deja respirar",
@@ -144,10 +144,10 @@ window.spanish = {
   "trailer.large": "Pantalla completa",
   "ways.title": "Dos formas de jugar",
   "ways.text":
-    "Dirige la ciudad desde arriba, o toma el control de cualquier persona y haz tú el trabajo. Cambia cuando quieras.",
+    "Dirige tu imperio desde arriba, o toma el control de cualquier persona y haz tú el trabajo. Cambia cuando quieras.",
   "play.title": "Juega a tu manera",
   "play.text":
-    "Planea la ciudad desde arriba o ponte en la piel de cualquiera de sus habitantes. Es el mismo juego, y cambias cuando quieras.",
+    "Planéalo todo desde arriba o ponte en la piel de cualquiera de sus habitantes. Es el mismo juego, y cambias cuando quieras.",
   "land-life.text": "Aquí también viven ciervos, pájaros y peces.",
   "land-life.alt": "Unos ciervos comen hierba al borde de un bosque, cerca del río",
   "table.title": "Del campo a la mesa",
@@ -164,7 +164,7 @@ window.spanish = {
   "map.text": "El mapa crece con cada paseo.",
   "map.alt":
     "Un pueblo con un río sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",
-  "grow.title": "Mira crecer tu ciudad",
+  "grow.title": "Mira crecer tu imperio",
   "grow.text":
     "Gente feliz, familias grandes o buenos talleres: tú decides qué es el éxito. Y si te gustan los números, aquí los tienes todos.",
   "defend-now.text": "Toma tú la espada o dirige a los demás.",
@@ -200,7 +200,7 @@ window.spanish = {
     "La página de un trato. Damos madera y recibimos paz, y la página dice que seguramente aceptarán.",
   "battle.text": "Llama a los tuyos y luchad juntos.",
   "battle.alt": "Soldados con lanzas y escudos corren hasta la orilla verde de un río y luchan juntos.",
-  "city.text": "Levantad juntos una ciudad, con vecinos alrededor.",
+  "city.text": "Levantad juntos un imperio, con vecinos alrededor.",
   "city.alt":
-    "La vista sube desde una calle llena de gente hasta que se ve toda la tierra, con otras dos ciudades junto al río.",
+    "La vista sube desde una calle llena de gente hasta que se ve toda la tierra, con las casas de dos vecinos junto al río.",
 };

@@ -1,0 +1,35 @@
+# The player writes the name of the imperium. The game, its save and the next load have it. An empty field gives a name too.
+# options: --menu=1 --size=1280x720 --quality=low
+wait 1
+click menu.new
+wait 1
+click setup.imperium
+key Ctrl+A
+key 1
+key 2
+key Enter
+reload
+expect menu:0
+expect imperium:12
+key F5
+until saved 20
+key Esc
+click menu.load
+click menu.save-row
+reload
+expect imperium:12
+key Esc
+click menu.to-start
+reload
+expect menu
+wait 1
+click menu.new
+wait 1
+click setup.imperium
+key Ctrl+A
+key Delete
+click menu.begin
+reload
+expect menu:0
+expect imperium:Imperium
+wait 5
