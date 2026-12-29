@@ -85,7 +85,9 @@ internal static class PeopleProblems
             return;
         }
         var limit = LittleNear + (findings.Last(NoticeKind.StoreRunsOut) is null ? 0 : Relief);
-        var empty = stores.Where(store => Array.Exists(near, item => item.Component.Store == store.Id)).Select(store => (Store: store, Days: NearStore.FoodDays(world, store)))
+        // A family with a second store near it eats there, so its own one can be empty.
+        var food = new FoodNear(world, City);
+        var empty = near.Where(item => item.Component.Store != 0).GroupBy(item => item.Component.Store).Select(homes => (Store: new Entity(homes.Key), Days: homes.Min(home => food.Of(home.Entity))))
             .Where(item => item.Days < limit).OrderBy(item => item.Days).ThenBy(item => item.Store.Id).ToArray();
         if (empty.Length > 0)
         {

@@ -83,7 +83,7 @@ public sealed class FarPlaceTests
     [Fact]
     public void A_family_whose_store_runs_out_reads_a_warning_before_anybody_starves()
     {
-        var far = new FarPlace(120, (Good.Bread, 120));
+        var far = new FarPlace(140, (Good.Bread, 120));
         far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 12))));
         var (old, _) = far.Settle(2);
         foreach (var (woman, man) in old)
@@ -103,6 +103,20 @@ public sealed class FarPlaceTests
     }
 
     [Fact]
+    public void An_empty_store_beside_a_full_one_is_no_warning_because_the_family_eats_there()
+    {
+        var far = new FarPlace(120, (Good.Bread, 120));
+        far.World.Set(far.FarStore, new Stock(Amounts.Empty));
+        far.Town.Building(BuildingType.Store, far.FarColumn + 14, far.Column - 6, 0, (Good.Bread, 60));
+        far.Settle(2);
+        for (var i = 0; i < 20; i++)
+        {
+            far.Town.Run(100);
+            Assert.Null(Find(far, NoticeKind.StoreRunsOut));
+        }
+    }
+
+    [Fact]
     public void A_home_far_from_each_store_has_a_notice()
     {
         var far = new FarPlace(130, (Good.Bread, 120));
@@ -117,7 +131,7 @@ public sealed class FarPlaceTests
     [Fact]
     public void A_new_family_comes_to_a_home_only_when_the_store_near_it_has_food()
     {
-        var far = new FarPlace(120, (Good.Bread, 300), (Good.Wood, 60));
+        var far = new FarPlace(140, (Good.Bread, 300), (Good.Wood, 60));
         var (old, _) = far.Settle(8);
         var near = far.World.All<Building>().Where(item => item.Component.Role == Role.Home && item.Entity != far.FarHut && item.Entity != far.SecondHut).ToArray();
         for (var i = 0; i < old.Length; i++)

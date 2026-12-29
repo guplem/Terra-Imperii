@@ -103,6 +103,6 @@ public sealed class HomeClickTests
         Assert.Null(StoreWords.Near(town.World, _texts, store));
         town.Building(BuildingType.Store, 160, 160);
         town.Run(200);
-        Assert.StartsWith("This store is the nearest one for 2 people. Their food lasts for", StoreWords.Near(town.World, _texts, store), StringComparison.Ordinal);
+        Assert.StartsWith("This store is the nearest one for 2 people. The food near it lasts them for", StoreWords.Near(town.World, _texts, store), StringComparison.Ordinal);
     }
 }

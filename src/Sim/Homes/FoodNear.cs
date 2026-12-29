@@ -7,7 +7,8 @@ namespace Terra.Sim.Homes;
 
 /// <summary>
 /// The food that a family in a home can reach, at one moment. People eat from each store that is no long walk away. So in one town
-/// it is the food of all, and beside a far quarry it is what lies there.
+/// it is the food of all, and beside a far quarry it is what lies there. The nearest store comes from the real walk, and the others from
+/// the straight line.
 /// </summary>
 internal sealed class FoodNear(World world, int city, int guests = 0)
 {
