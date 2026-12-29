@@ -26,6 +26,7 @@ const names = all.filter(
 const small = [
   ...["brick-house", "hut", "market-stalls", "well", "wood-camp"],
   ...["humble/hut", "humble/field", "humble/chopping-place", "humble/well", "humble/shrine"],
+  "timber/house",
   ...["egypt/house", "egypt/market", "egypt/well"],
   ...["celts/house", "celts/well"],
   ...["carthage/house", "carthage/market"],
@@ -46,7 +47,7 @@ const markersOf = (name: string): Model["markers"] =>
   readModel(readFileSync(join(models, `${name}.glb`))).markers;
 const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
 const sleepers: Record<string, number> = {
-  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2, "humble/hut": 2 },
+  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2, "humble/hut": 2, "timber/house": 2 },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
   ...{ "carthage/house": 2, "carthage/mansion": 3 },
   ...{ "greece/house": 2, "greece/porch-house": 3 },
@@ -74,6 +75,7 @@ const people: Record<string, number> = {
   // Four sellers and eight guests, and the people who pray: more in a temple than at a shrine. `BuildingKinds` in the rules has the same numbers.
   ...{ "market-stalls": 12, "egypt/market": 12, temple: 16, "egypt/temple": 16, "humble/shrine": 9 },
   "humble/square": 3,
+  ...{ "timber/school": 9, "timber/temple": 12 },
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
@@ -181,7 +183,7 @@ test("only the store, the temple, the market, the training ground and the square
   const withBanner = names.filter((name) => "Banner1" in markersOf(name));
   expect(withBanner.sort()).toEqual([
     ...["egypt/granary", "egypt/market", "egypt/temple", "humble/square"],
-    ...["market-stalls", "store", "temple", "training-ground"],
+    ...["market-stalls", "store", "temple", "timber/temple", "training-ground"],
   ]);
   for (const name of withBanner) {
     const { markers, pieces } = readModel(readFileSync(join(models, `${name}.glb`)));
