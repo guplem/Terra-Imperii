@@ -355,38 +355,7 @@ internal static class SaveSteps
 
         // 46: people get paid for each thing or for the day, with a number for each work. The steps of the pay and the work that came first
         // are gone. No player had coins yet, so the work that nobody paid is of a test.
-        saved =>
-        {
-            const string Budget = "Terra.Sim.Money.Budget";
-            const string Lever = "Terra.Sim.Money.CoinLever";
-            const string Stint = "Terra.Sim.Money.Stint";
-            const string Day = "Terra.Sim.Money.PurseDay";
-            if (saved.Kinds.Any(kind => kind.Name == Budget))
-            {
-                saved.DropField(Budget, "Pay");
-                saved.DropField(Budget, "First");
-                saved.Drop("Terra.Sim.Money.WorkPart");
-            }
-            if (saved.Kinds.Any(kind => kind.Name == Lever))
-            {
-                // The lever of the tax is the last one now. An order lives for one tick, so nobody misses it.
-                foreach (var gone in (string[])["Terra.Sim.Orders.ChooseCoins", Lever, "Terra.Sim.Orders.PendingOrder", "Terra.Sim.Orders.RefusedOrder"])
-                {
-                    if (saved.Kinds.Any(kind => kind.Name == gone))
-                    {
-                        saved.Drop(gone);
-                    }
-                }
-            }
-            if (saved.Kinds.Any(kind => kind.Name == Stint))
-            {
-                saved.Drop(Stint);
-            }
-            if (saved.Kinds.Any(kind => kind.Name == Day))
-            {
-                saved.AddField(Day, "Usual", day => day["Work"]);
-            }
-        },
+        PaidThings.Change,
     ];
 
     // Not each old save has the kind.
