@@ -1,0 +1,14 @@
+# options: --scene=town --citizens=30 --size=1280x720 --quality=low
+# The comforts: the tables of the market have pots, clothes and meat. Somebody saves for warm clothes, and the panel shows the bar.
+wait 1
+speed 30
+until sells:1 280
+until day 60
+speed 1
+view place:Market 9 40 50
+shot comforts-market.png
+speed 10
+catch dreamer 200
+speed 1
+until part:Dream 3
+shot comforts-dream.png

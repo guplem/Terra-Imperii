@@ -371,7 +371,7 @@ internal static partial class Demo
             if (!world.Get<Building>(site).Kind.Open)
             {
                 var isStore = world.Get<Building>(site).Type == BuildingType.Store;
-                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40))) : Stock.Empty);
+                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40), (Good.Pot, 12), (Good.Meat, 8))) : Stock.Empty);
             }
         }
     }
