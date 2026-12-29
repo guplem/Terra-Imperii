@@ -10,7 +10,7 @@ namespace Terra.Play.Money;
 /// <summary>What a work pays, in words and whole coins.</summary>
 public static class PayWords
 {
-    /// <summary>What the coins are for, such as "2 logs", "5 h of building" or "a full day".</summary>
+    /// <summary>What the coins are for, such as "2 logs", "5 h of the planned work" or "a full day".</summary>
     /// <param name="texts">The words.</param>
     /// <param name="work">The kind of work.</param>
     /// <param name="building">The row of the building, or null for a site and for a soldier.</param>
@@ -64,8 +64,9 @@ public static class PayWords
         {
             lines.Add(texts["chest.less", CoinRules.PayPercent(world)]);
         }
-        if (row.Work != PaidWork.Service)
+        if (row.Work == PaidWork.Place)
         {
+            // The sites have an order of their own.
             lines.Add(texts["pay.order"]);
         }
         if (canChoose)

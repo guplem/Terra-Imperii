@@ -29,6 +29,8 @@ public sealed class LowPayTests
         Assert.True(far.Earned * 10 < near.Earned * 7, $"near {near.Earned}, far {far.Earned}");
         Assert.Equal(LowPayCause.Forest, far.Why);
         Assert.Null(near.Why);
+        Assert.Equal($"Paid yesterday: {CoinWords.Whole(Till.Yesterday(near.Town.World, near.Camp).Cost)}", CoinWords.Yesterday(near.Town.World, English, near.Camp)?.Words);
+        Assert.NotEqual(0, Till.Yesterday(near.Town.World, near.Camp).Cost);
         Assert.True(paid.Why is null, $"near {near.Earned}, far {far.Earned}, paid {paid.Earned}");
         Assert.InRange(paid.Earned, far.Earned * 2, far.Earned * 4);
 
@@ -82,9 +84,15 @@ public sealed class LowPayTests
         Assert.Null(town.Why);
         Earn(farm, 1_000);
         Assert.Null(town.Why);
-        town.Town.Town.Building(BuildingType.Hut, 84, 80);
+        var hut = town.Town.Town.Building(BuildingType.Hut, 84, 80);
+        world.Set(town.Man, new Terra.Sim.Homes.Resident(hut.Id));
         Earn(quarry, 1_000);
         Assert.Null(town.Why);
+
+        // With no other cause, only a poor year speaks.
+        var poor = new PurseDay(100, 0, 0) { Food = 500 };
+        world.Set(Terra.Sim.Families.FamilyUnits.HeadOf(world, town.Man), new Purse(10_000, Days.Of(world.Now), PurseDay.None, PurseDay.None) { Past = new([poor, poor, poor, poor]) });
+        Assert.Equal(LowPayCause.Idle, town.Why);
 
         void Earn(Entity place, long coins)
         {

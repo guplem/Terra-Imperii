@@ -77,7 +77,7 @@ A city with coins shows it in the panel of each place with work (`PayLine`), in 
 - **The pin means that the player chose the numbers here.** "As in the city", or a right click on the line, gives the number of the city back.
 - **The page of the chest has one number for each work that the city has** (`PayNumbers` makes both). The number to bring is there only for stores and sites.
 - **Say the coins for a load or a batch,** and never for one loaf, because one loaf is worth less than one coin.
-- **Who earns little says why** (`LowPay`): in the panel of the person, and on the page of the chest. It names only a cause that the player can change.
+- **Who earns little says why** (`LowPay`): in the panel of the person, and on the page of the chest. It names a cause and a way out.
 - **A site has this line behind its arrow,** because its panel stays small.
 
 ## The panel of a site

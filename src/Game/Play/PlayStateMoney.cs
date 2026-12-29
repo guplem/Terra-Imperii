@@ -50,15 +50,15 @@ internal sealed partial class PlayState
     }
 
     /// <summary>What this place pays, with the orders that still wait, or null.</summary>
-    public PayRow? PayOf(Entity place) => PaySheet.Of(world, clock.Waiting, place);
+    public PayRow? PayOf(Entity place) => PaySheet.Of(world, WaitingPays, place);
 
     /// <summary>What the city pays for each work that it has.</summary>
-    public IReadOnlyList<PayRow> Pays => PaySheet.City(world, clock.Waiting);
+    public IReadOnlyList<PayRow> Pays => PaySheet.City(world, WaitingPays);
 
-    public void Pay(PayRow row) => Give([PaySheet.OrderOf(row)]);
+    public void Pay(PayRow row) => GivePay(PaySheet.OrderOf(row));
 
     /// <summary>The place gets the numbers of the city back, or it keeps the numbers of now.</summary>
-    public void TurnPay(PayRow row) => Give([row.IsOwn ? new ChooseOwnPay(row.Place, null) : PaySheet.OrderOf(row)]);
+    public void TurnPay(PayRow row) => GivePay(row.IsOwn ? new ChooseOwnPay(row.Place, null) : PaySheet.OrderOf(row));
 
     /// <summary>This place pays for each thing or for the day, with the same worth.</summary>
     public void TurnWay(Entity place, PayWay way)
@@ -67,6 +67,22 @@ internal sealed partial class PlayState
         {
             Pay(row.Turned);
         }
+    }
+
+    // The rules need a few pictures for an order. A second click in that time must know the first one, or it puts the old number back.
+    private IReadOnlyList<Order> WaitingPays
+    {
+        get
+        {
+            _givenPays.RemoveAll(given => Godot.Time.GetTicksMsec() - given.At > MillisecondsToArrive);
+            return [.. clock.Waiting, .. _givenPays.Select(given => given.Order)];
+        }
+    }
+
+    private void GivePay(Order order)
+    {
+        _givenPays.Add((order, Godot.Time.GetTicksMsec()));
+        Give([order]);
     }
 
     /// <summary>Who earns little, and why. The page asks often, so the answer stays for a moment.</summary>
@@ -85,6 +101,8 @@ internal sealed partial class PlayState
     }
 
     private const int LowStays = 5 * Terra.Sim.Core.World.TicksPerSecond;
+    private const ulong MillisecondsToArrive = 1_000;
+    private readonly List<(Order Order, ulong At)> _givenPays = [];
     private long _lowAt = -1;
     private IReadOnlyList<(Entity Person, LowPayCause Cause)> _low = [];
 

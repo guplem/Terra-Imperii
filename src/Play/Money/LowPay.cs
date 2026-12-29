@@ -26,12 +26,12 @@ public enum LowPayCause : byte
     /// <summary>The place is far from the homes.</summary>
     Way,
 
-    /// <summary>The person had little to do.</summary>
+    /// <summary>All else: little to do, a slow or ill worker, or a tool that is missing.</summary>
     Idle,
 }
 
 /// <summary>
-/// Finds who earned little on the last whole day, and says why. It names only a cause that the player can change, and it is quiet
+/// Finds who earned little on the last whole day, and says why. It names a cause with a way out, and it is quiet
 /// when a family with little work has enough for its food.
 /// </summary>
 public static class LowPay
@@ -87,6 +87,6 @@ public static class LowPay
         return (rate.Coins + rate.Bring) * 100 < (usual.Coins + usual.Bring) * LowNumber ? LowPayCause.Number
             : rate.Way == PayWay.Day || !hasWay ? null
             : building.Role == Role.Wood && !Crews.IsSite(world, place) && wood.Of(world, building, place) is { IsGood: false } near && near.Close * 2 < near.Logs ? LowPayCause.Forest
-            : PayRules.WayPart(world, place, Ownership.FirstCity) > LongWay ? LowPayCause.Way : null;
+            : PayRules.WayPart(world, person, place) > LongWay ? LowPayCause.Way : null;
     }
 }

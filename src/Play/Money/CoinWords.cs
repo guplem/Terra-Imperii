@@ -176,9 +176,9 @@ public static class CoinWords
         return new(Signed(-Whole(day.Cost)), "", lines);
     }
 
-    /// <summary>What a place that only makes and brings paid yesterday, such as "Yesterday: 14". It is null for a place that sells, which has a count of its own.</summary>
+    /// <summary>What a place that only makes and brings paid yesterday, such as "Paid yesterday: 14". It is null for a place that sells, which has a count of its own.</summary>
     public static (string Words, string More)? Yesterday(World world, Texts texts, Entity place, bool isFar = false) =>
-        Shops.Sells(world, place) || Shops.CanChoose(world, place) || Place(world, texts, place, isFar) is not { } count ? null
+        Shops.Sells(world, place) || Place(world, texts, place, isFar) is not { } count ? null
         : (texts["pay.yesterday", Whole(Till.Yesterday(world, place).Cost)], count.More);
 
     /// <summary>Why a place that sells is closed now, in few words and in one sentence, or null.</summary>

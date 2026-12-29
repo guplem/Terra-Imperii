@@ -80,7 +80,7 @@ public sealed class PaySheetTests
         Assert.Contains("earns about", more, StringComparison.Ordinal);
         Assert.Contains("most important work first", more, StringComparison.Ordinal);
         Assert.Contains(English["pay.right.fix"], more, StringComparison.Ordinal);
-        Assert.Contains("longer on duty", PayWords.More(World, English, Of(_near)!.Turned, false), StringComparison.Ordinal);
+        Assert.Contains("works longer", PayWords.More(World, English, Of(_near)!.Turned, false), StringComparison.Ordinal);
     }
 
     [Fact]

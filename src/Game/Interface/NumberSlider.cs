@@ -16,14 +16,12 @@ internal sealed partial class NumberSlider : HBoxContainer
 
     // The keys and a click beside the knob have no end, so the change waits for a moment.
     private const float SecondsToSend = 0.4f;
-    private const ulong MillisecondsToArrive = 1_000;
     private readonly StoneSlider _slider;
     private readonly LineEdit _field;
     private readonly Action<int> _chosen;
     private readonly Godot.Timer _wait = new() { OneShot = true, WaitTime = SecondsToSend };
     private readonly int _most;
     private int _number;
-    private ulong _sent;
     private bool _isHeld;
 
     public NumberSlider()
@@ -94,8 +92,7 @@ internal sealed partial class NumberSlider : HBoxContainer
     /// <summary>Shows the number of the rules. What the player changes now stays.</summary>
     public void Set(int number)
     {
-        // An order needs a moment, and the old number must not come back in it.
-        if (IsBusy || number == _number || Time.GetTicksMsec() - _sent < MillisecondsToArrive)
+        if (IsBusy || number == _number)
         {
             return;
         }
@@ -143,7 +140,7 @@ internal sealed partial class NumberSlider : HBoxContainer
         _wait.Stop();
         if ((int)_slider.Value is var number && number != _number)
         {
-            (_number, _sent) = (number, Time.GetTicksMsec());
+            _number = number;
             _chosen(number);
         }
     }

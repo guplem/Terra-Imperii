@@ -183,10 +183,17 @@ public static class PayRules
             }
         }
         least = least == long.MaxValue ? Apart(Ownership.Middle(world, city), at) : least;
-        return (int)Math.Min(100, least / Citizens.Body.UsualPace * 4 * 100 / CoinRules.FullDay);
-
-        static long Apart(Position a, Position b) => Math.Abs((long)a.X - b.X) + Math.Abs((long)a.Z - b.Z);
+        return Part(least);
     }
+
+    /// <summary>The same from the home of this person.</summary>
+    public static int WayPart(World world, Entity person, Entity place) =>
+        world.TryGet<Homes.Resident>(person, out var resident) && world.TryGet<Building>(new(resident.Home), out var home)
+            ? Part(Apart(home.Middle, world.Get<Building>(place).Middle)) : 0;
+
+    private static int Part(long apart) => (int)Math.Min(100, apart / Citizens.Body.UsualPace * 4 * 100 / CoinRules.FullDay);
+
+    private static long Apart(Position a, Position b) => Math.Abs((long)a.X - b.X) + Math.Abs((long)a.Z - b.Z);
 
     /// <summary>The order of two places for somebody who looks for work. Nearly the same pay is the same.</summary>
     internal static int Rank(World world, Entity place, int city) => CoinRules.Pays(world, city) ? InADay(world, place, city) / Same : 0;
