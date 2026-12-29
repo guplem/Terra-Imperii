@@ -73,6 +73,24 @@ public sealed class OwnHandsTests
         Assert.Equal(isCut, town.World.All<Tree>().Count < 6);
     }
 
+    // The two nearest trees stand across the water, and the only bridge is far.
+    [Fact]
+    public void A_wood_behind_a_river_does_not_hide_the_wood_on_this_side()
+    {
+        var town = new SmallTown(128, ground: (c, r) => c is >= 30 and < 34 && r < 120 ? Ground.River : Ground.Grass);
+        town.Building(BuildingType.Store, 12, 46, 0, (Good.Bread, 80));
+        town.Building(BuildingType.Well, 14, 34);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        for (var i = 0; i < 4; i++)
+        {
+            town.Tree(38 + i, 40);
+            town.Tree(20 + i, 80);
+        }
+        town.WaitUntil(Autumn);
+        town.Couple(18, 46);
+        town.Until(() => town.Stored(home, Good.Wood) > 0, Day);
+    }
+
     [Fact]
     public void The_last_log_of_a_near_store_is_still_quicker_than_a_tree()
     {
