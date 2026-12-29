@@ -25,7 +25,8 @@ public static class GoodLines
     /// <param name="work">The work in words, or nothing when nobody knows it.</param>
     /// <param name="parts">The parts of the work, for a tip.</param>
     /// <param name="time">The work as a number, such as "4.5 days". It stands beside the hammer in place of the words.</param>
-    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "", string work = "", string parts = "", string time = "") =>
+    /// <param name="label">The key of the word before the work, for who cannot see the hammer.</param>
+    public static GoodLine Costs(Texts texts, Amounts cost, Amounts missing, string each = "", string work = "", string parts = "", string time = "", string label = "card.Build") =>
         new("", [.. Used(cost).Select(good => missing[good] > 0
             ? new GoodSign(good, texts[$"good.{good}"], $"{cost[good] - missing[good]}/{cost[good]}", true)
             : Of(texts, good, cost[good]))])
@@ -33,7 +34,7 @@ public static class GoodLines
             Words = cost.Total == 0 && work.Length == 0 ? texts["goods.work"] : each,
             Work = time.Length > 0 ? time : work,
             WorkMore = parts,
-            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts["work"]}: {work}"),
+            Name = $"{BuildingWords.Costs(texts, cost)} {each}".TrimEnd() + (missing.Total == 0 ? "" : $". {texts["missing", BuildingWords.Price(texts, missing)]}") + (work.Length == 0 ? "" : $"{(missing.Total == 0 ? "." : "")} {texts[label]}: {work}"),
         };
 
     /// <summary>The work of a site, done and to go, or the true work of a ready building. It is null when nobody counted it.</summary>
