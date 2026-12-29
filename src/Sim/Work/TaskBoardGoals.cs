@@ -106,15 +106,12 @@ internal sealed partial class TaskBoard
     }
 
     // A home or a pile beside another store is work for the people of that one.
-    private bool IsForNearer(Offer offer, int own, Cell home)
-    {
-        if (_stores.Count < 2 || offer.To.Id == own || !StoreNeeds.IsLong(home, offer.Start))
-        {
-            return false;
-        }
-        var apart = Apart(home, offer.Start);
-        return _stores.Exists(store => store.Id != own && Served.Contains(store.Id) && Apart(Reach(store), offer.Start) < apart / 2);
-    }
+    private bool IsForNearer(Offer offer, int own, Cell home) =>
+        _stores.Count > 1 && offer.To.Id != own && StoreNeeds.IsLong(home, offer.Start) && HasNearerStore(offer.Start, own, Apart(home, offer.Start) / 2);
+
+    // On its own, because the question before is asked for each person and each offer, and a search makes an object each time.
+    private bool HasNearerStore(Cell start, int own, int apart) =>
+        _stores.Exists(store => store.Id != own && Served.Contains(store.Id) && Apart(Reach(store), start) < apart);
 
     // A haul from store to store begins when both ways fit into the day. Such a long one never fits, so it begins in the morning, because
     // the way back takes the rest of the day. In winter it does so only for an empty store: the cold hurts more than a late meal.

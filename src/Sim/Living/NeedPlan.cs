@@ -216,8 +216,10 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
 
     // Far from home, a person eats at a store on the way, and does not walk half of a day for the bread on the own shelf.
     private bool EatsNearer(Entity person, Cell here, Cell home) => CostMap.Straight(here, home) * (Land.CellSize / 1000) / CostMap.Flat > NearStore.LongWalk
-        && Places(Ownership.Of(world, person)).Exists(place => CostMap.Straight(here, place.At) * 4 < CostMap.Straight(here, home) && GoodKinds.Of(place.Good).Meal is not null && ledger.Available(place.From, place.Good) > 0
-            && ways.CanReach(world, here, place.At));
+        && HasNearerMeal(person, here, home);
+
+    private bool HasNearerMeal(Entity person, Cell here, Cell home) => Places(Ownership.Of(world, person)).Exists(place => CostMap.Straight(here, place.At) * 4 < CostMap.Straight(here, home) && GoodKinds.Of(place.Good).Meal is not null && ledger.Available(place.From, place.Good) > 0
+        && ways.CanReach(world, here, place.At));
 
     /// <summary>The plainest food that lies near here, with its nearest place. When nothing lies near, it looks at all places.</summary>
     internal (Good Good, Entity From)? Plainest(int city, Cell here, Func<Entity, Good, bool> has)

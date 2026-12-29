@@ -234,6 +234,10 @@ internal sealed class HomeList
     /// <summary>The home that the player gave to one of them, with a bed for each of them, or null. Of two such homes, it is the one of the older person.</summary>
     public Entity? Chosen(IReadOnlyList<Entity> unit)
     {
+        if (!unit.Any(_world.Has<ChosenHome>))
+        {
+            return null;
+        }
         foreach (var person in unit.OrderBy(person => _world.Get<Citizens.Citizen>(person).Born).ThenBy(person => person.Id))
         {
             if (_world.TryGet<ChosenHome>(person, out var chosen) && _homes.Find(home => home.Home.Id == chosen.Home) is { Kind: { } kind }
