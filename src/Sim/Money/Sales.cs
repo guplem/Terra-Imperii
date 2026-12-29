@@ -4,72 +4,9 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
-using Terra.Sim.Paths;
-using Terra.Sim.Terrain;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Money;
-
-/// <summary>
-/// The one question of the plan: where may this family take a good. It lives for one tick. The needs, the keeper and the
-/// board ask here, so no other rule knows a price.
-/// </summary>
-internal sealed class Terms(World world)
-{
-    private readonly Dictionary<int, List<Entity>> _open = [];
-    private readonly Dictionary<(int Home, Good Good), Entity?> _shops = [];
-
-    /// <summary>
-    /// A family with an open place near that has the good takes it there. All others take it from every store, as before
-    /// coins, and for nothing.
-    /// </summary>
-    public bool MayTake(Entity home, Entity from, Good good)
-    {
-        if (!IsSold(home, good) || ShopFor(home, good) is null)
-        {
-            return true;
-        }
-        return world.TryGet<NearShops>(home, out var near) && (from.Id == near.First || from.Id == near.Second || from.Id == near.Third)
-            && Open(Ownership.Of(world, home)).Contains(from) && Shops.ForSale(world, from, good) > 0;
-    }
-
-    /// <summary>The most units that this family may take there. What the player keeps with a least stays.</summary>
-    public int Most(Entity home, Entity from, Good good) => IsSold(home, good) && ShopFor(home, good) is not null ? Shops.ForSale(world, from, good) : int.MaxValue;
-
-    /// <summary>The good in the hands of a worker is of the city, and the family would pay for it. So it goes to a store.</summary>
-    public bool Buys(Entity home, Good good) => IsSold(home, good) && ShopFor(home, good) is not null;
-
-    /// <summary>The nearest open place where a person on the way can buy the good, or null when it is far.</summary>
-    public Entity? OnTheWay(Ways ways, Entity person, Cell here, Good good, Func<Entity, bool> has)
-    {
-        if (!IsSold(person, good))
-        {
-            return null;
-        }
-        var closest = new Living.Closest(world, ways, here);
-        var hasSome = false;
-        foreach (var shop in Open(Ownership.Of(world, person)))
-        {
-            var at = Reach.Goal(world, shop);
-            if (Shops.Straight(here, at) <= Shops.NearCost && Shops.ForSale(world, shop, good) > 0 && has(shop))
-            {
-                closest.See(shop, at);
-                hasSome = true;
-            }
-        }
-        return hasSome && closest.Best() is { } best && best.Cost <= Shops.NearCost ? best.Place : null;
-    }
-
-    private bool IsSold(Entity thing, Good good) => GoodKinds.Of(good).HomePrice > 0 && CoinRules.Sells(world, Ownership.Of(world, thing));
-
-    private Entity? ShopFor(Entity home, Good good) => _shops.TryGetValue((home.Id, good), out var known)
-        ? known
-        : _shops[(home.Id, good)] = Shops.For(world, home, good);
-
-    private List<Entity> Open(int city) => _open.TryGetValue(city, out var known)
-        ? known
-        : _open[city] = [.. Shops.All(world, city).Where(place => Shops.SellerOf(world, place) is not null)];
-}
 
 /// <summary>Moves the coins of a sale, at the moment when the goods change hands.</summary>
 internal static class Sales
@@ -86,8 +23,10 @@ internal static class Sales
             return;
         }
         var home = world.TryGet<Resident>(person, out var resident) ? resident.Home : 0;
-        var eats = errand.Kind == ErrandKind.Eat && from.Id != home && Shops.IsOpen(world, from);
-        if (eats || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && home != 0 && errand.To == home && Shops.For(world, new(home), good) is not null))
+        // Who can buy near home also pays for a meal elsewhere, and for what the player keeps with a least.
+        var hasNear = home != 0 && Shops.HasNear(world, new(home));
+        var eats = errand.Kind == ErrandKind.Eat && from.Id != home && (hasNear || Shops.IsOpen(world, from));
+        if (eats || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home))
         {
             var paid = Charge(world, eats ? [person] : People(world, home), from, good, units);
             world.Set(person, new Pay(world.Now, -paid));
@@ -128,7 +67,8 @@ internal static class Sales
         return people;
     }
 
-    // Two families can share one home and its shelf. Then each person pays the same part, from the purse of the own family.
+    // Two families can share one home and its shelf. Then each family pays for its people. A family that cannot pay its whole
+    // part keeps its coins, and the city gives it the part.
     private static long Charge(World world, List<Entity> people, Entity place, Good good, int units)
     {
         var city = people.Count == 0 ? Ownership.FirstCity : Ownership.Of(world, people[0]);
@@ -139,11 +79,14 @@ internal static class Sales
         }
         var lever = Levers.Of(good);
         var (paid, left, usual) = (0L, price, (long)CoinRules.Price(good, Budget.Normal) * units);
-        for (var i = 0; i < people.Count; i++)
+        var others = people.Count;
+        var terms = new Terms(world);
+        foreach (var family in people.GroupBy(person => Families.FamilyUnits.HeadOf(world, person)))
         {
-            var (part, normal) = (left / (people.Count - i), usual / (people.Count - i));
-            paid += Purses.Spend(world, people[i], part, normal, lever);
-            (left, usual) = (left - part, usual - normal);
+            var count = family.Count();
+            var (part, normal) = (left * count / others, usual * count / others);
+            paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: lever == CoinLever.Food && terms.IsPoor(family.Key));
+            (left, usual, others) = (left - part, usual - normal, others - count);
         }
         CoinRules.Change(world, city, chest => chest with
         {

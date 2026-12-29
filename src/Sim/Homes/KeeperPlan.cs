@@ -13,7 +13,7 @@ namespace Terra.Sim.Homes;
 internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan needs, Terms terms, OwnHands land)
 {
     /// <summary>One log burns for a long time, so nobody walks for a single one.</summary>
-    private const int FewLogs = 2;
+    private const int FewLogs = Terms.FewLogs;
 
     /// <summary>A place with more of the wanted goods is worth this much more way, in the cost of a way.</summary>
     private const int FullerBasket = 300;
@@ -23,6 +23,8 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
 
     private static readonly Good[] ForHomes = [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Home != HomeUse.None)
         .OrderByDescending(good => GoodKinds.Of(good).Meal?.Mood ?? int.MinValue)];
+
+    private readonly Dictionary<int, Good?> _plain = [];
 
     /// <summary>
     /// The next walk for the own home, or null. It promises nothing yet. A keeper with a job asks only while the own
@@ -41,6 +43,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         {
             return null;
         }
+        var plain = Plain(home, household);
         var logs = Missing(home, household, held, Good.Wood);
         var isHungry = IsHungry(home, household, held);
 
@@ -62,11 +65,17 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         {
             return own;
         }
+        // A family that cannot pay looks at the land some time before it goes for the food of the city.
+        if (call is null && plain is { } food && Missing(home, household, held, food) is > 0 and var meals
+            && land.Instead(person, home, food, meals, Place(here, home, household, held, food, places)) is { } early)
+        {
+            return early;
+        }
         if (call is not { } loud || store is not { } from)
         {
             return foodFirst ? land.Rest(person, home, logs) : isHungry ? Meal() : null;
         }
-        var list = Amounts.Empty;
+        var (list, spent) = (Amounts.Empty, 0L);
         Add(loud);
         foreach (var good in ForHomes)
         {
@@ -87,8 +96,11 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             {
                 return;
             }
-            var most = Math.Min(Math.Min(Missing(home, household, held, good), terms.Most(home, from, good)), Math.Min(ledger.Available(from, good), Basket.Room(world, person, list, good)));
-            list = most > 0 ? list.With(good, most) : list;
+            var most = Math.Min(Takes(home, household, held, from, good, spent), Basket.Room(world, person, list, good));
+            if (most > 0)
+            {
+                (list, spent) = (list.With(good, most), spent + terms.Cost(home, good, most));
+            }
         }
     }
 
@@ -107,10 +119,11 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         var held = world.Get<Stock>(home).Held;
         var here = Cell.Of(world.Get<Position>(person));
         var door = Actions.Reach.Goal(world, home);
+        Plain(home, household);
         var places = needs.Places(Cities.Ownership.Of(world, person));
         foreach (var good in ForHomes)
         {
-            var most = Math.Min(Missing(home, household, held, good), Basket.Room(world, person, basket, good));
+            var most = Math.Min(Payable(home, household, held, good), Basket.Room(world, person, basket, good));
             if (basket[good] > 0 || most <= 0)
             {
                 continue;
@@ -127,12 +140,26 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
             {
                 continue;
             }
-            var units = Math.Min(most, ledger.Available(stop.Place, good));
+            var units = Math.Min(Math.Min(most, terms.Most(home, stop.Place, good)), ledger.Available(stop.Place, good));
             ledger.Add(walk with { From = stop.Place.Id, List = Amounts.Of((good, units)) }, Hands.Empty);
             return walk with { From = stop.Place.Id, List = basket.With(good, units) };
         }
         return null;
     }
+
+    /// <summary>The units of this good that a home takes now, from everybody who brings some. A child and a carrier ask here.</summary>
+    public int Wishes(Entity home, Good good)
+    {
+        if (!world.TryGet<Household>(home, out var household))
+        {
+            return 0;
+        }
+        Plain(home, household);
+        return Math.Max(0, Payable(home, household, world.Get<Stock>(home).Held, good));
+    }
+
+    private int Takes(Entity home, Household household, Amounts held, Entity from, Good good, long spent) =>
+        Math.Min(Math.Min(Payable(home, household, held, good, spent), terms.Most(home, from, good)), ledger.Available(from, good));
 
     // Not each person has a meal at home, also when all food arrives that is on the way.
     private bool IsHungry(Entity home, Household household, Amounts held) =>
@@ -145,7 +172,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         Good? later = null;
         foreach (var good in ForHomes)
         {
-            var missing = Missing(home, household, held, good);
+            var missing = Payable(home, household, held, good);
             if (missing <= 0)
             {
                 continue;
@@ -158,7 +185,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
                 }
                 later ??= missing >= FewLogs && HasSome(here, home, good) ? good : null;
             }
-            else if (later is null or Good.Wood && Pantry.Wants(household, good, held[good] + ledger.Coming(home, good), world.Now) && HasSome(here, home, good))
+            else if (later is null or Good.Wood && IsLow(home, household, held, good) && HasSome(here, home, good))
             {
                 later = good;
             }
@@ -178,8 +205,65 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         return false;
     }
 
-    private int Missing(Entity home, Household household, Amounts held, Good good) =>
-        Pantry.Limit(household, good, world.Now) - held[good] - ledger.Coming(home, good);
+    // The units that the home lacks. What the city gives for nothing is only what the family needs: the meals of a day in the
+    // plainest food, and the wood that keeps it warm this winter.
+    private int Missing(Entity home, Household household, Amounts held, Good good)
+    {
+        var has = held[good] + ledger.Coming(home, good);
+        if (GoodKinds.Of(good).Meal is not null && PlainOf(home) is { } plain)
+        {
+            return good != plain ? 0 : (int)Math.Min(Pantry.Limit(household, good, world.Now) - has, (MealsLeft(home, household, held) + Needs.FoodIn(good) - 1) / Needs.FoodIn(good));
+        }
+        return !terms.IsGiven(home, good) ? Pantry.Limit(household, good, world.Now) - has
+            : good == Good.Wood ? (Clock.IsWinter(world.Now) ? Pantry.WinterNeed(world.Now) : Pantry.Limit(household, good, world.Now)) - has
+            : 0;
+    }
+
+    // The same, but not more than the family can pay with what is left in the purse.
+    private int Payable(Entity home, Household household, Amounts held, Good good, long spent = 0)
+    {
+        var isGiven = GoodKinds.Of(good).Meal is not null ? PlainOf(home) is not null : terms.IsGiven(home, good);
+        var missing = Missing(home, household, held, good);
+        return isGiven ? missing : Math.Min(missing, terms.Affords(home, good, spent));
+    }
+
+    // The food that a home lacks for one day.
+    private long MealsLeft(Entity home, Household household, Amounts held)
+    {
+        var left = (long)household.People * Needs.FoodPerDay;
+        foreach (var food in GoodKinds.Foods)
+        {
+            left -= (long)(held[food] + ledger.Coming(home, food)) * Needs.FoodIn(food);
+        }
+        return Math.Max(0, left);
+    }
+
+    private bool IsLow(Entity home, Household household, Amounts held, Good good) => PlainOf(home) is not null
+        ? IsHungry(home, household, held) || MealsLeft(home, household, held) * 2 >= (long)household.People * Needs.FoodPerDay
+        : Pantry.Wants(household, good, held[good] + ledger.Coming(home, good), world.Now);
+
+    private Good? PlainOf(Entity home) => _plain.GetValueOrDefault(home.Id);
+
+    // The food that the city gives to this home, or null when the home buys what it likes. It is the plainest one near the home,
+    // and dear food only when nothing else is left.
+    private Good? Plain(Entity home, Household household)
+    {
+        if (_plain.TryGetValue(home.Id, out var known))
+        {
+            return known;
+        }
+        var (door, isGiven) = (Actions.Reach.Goal(world, home), terms.IsGiven(home, Good.Grain));
+        if (!isGiven && (!terms.HasPrice(home, Good.Grain) || GoodKinds.Foods.Any(food => terms.Affords(home, food) > 0 && HasSome(door, home, food))))
+        {
+            return _plain[home.Id] = null;
+        }
+        var held = world.Get<Stock>(home).Held;
+
+        // The home gets its shelf for grain at the next look of the city, a moment later. Until then a sack finds no room there.
+        var plain = needs.Plainest(Cities.Ownership.Of(world, home), door,
+            (from, food) => Pantry.Limit(household, food, world.Now) > held[food] + ledger.Coming(home, food) && ledger.Available(from, food) > 0 && terms.MayTake(home, from, food));
+        return _plain[home.Id] = isGiven && !household.EatsGrain ? Good.None : plain?.Good ?? (isGiven ? Good.None : null);
+    }
 
     // The nearest place with the good, or one that is a little farther and has more of the list.
     private Entity? Place(Cell here, Entity home, Household household, Amounts held, Good loud, List<(Entity From, Good Good, Cell At)> places)

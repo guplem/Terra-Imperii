@@ -8,7 +8,7 @@ namespace Terra.Sim.Money;
 /// <param name="Built">The pay of all work for the sites: to carry, to build and to cut the trees.</param>
 /// <param name="Food">What families paid for food.</param>
 /// <param name="Fuel">What families paid for firewood.</param>
-/// <param name="Given">The worth of the city bread: what families with an empty purse got for nothing.</param>
+/// <param name="Given">The worth of what families that cannot pay got for nothing.</param>
 /// <param name="Struck">The new coins.</param>
 /// <param name="Percent">The least part of the pay on this day.</param>
 public sealed record CoinDay(long Made, long Carried, long Built, long Food, long Fuel, long Given, long Struck, int Percent = 100)
@@ -101,7 +101,7 @@ public sealed record Chest(int City, long Coins, long PaySince = -1, long SaleSi
 /// <summary>What one family earned and spent in one day.</summary>
 /// <param name="Earned">The pay of all its people.</param>
 /// <param name="Spent">What it paid in the stores.</param>
-/// <param name="Given">What the city gave it for nothing, because the purse was empty.</param>
+/// <param name="Given">What the city gave it for nothing, because the purse could not pay.</param>
 public sealed record PurseDay(long Earned, long Spent, long Given)
 {
     public static PurseDay None { get; } = new(0, 0, 0);

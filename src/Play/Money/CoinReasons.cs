@@ -16,7 +16,7 @@ public enum Drain
     /// <summary>To carry goods costs coins, and a short way costs less.</summary>
     Carried,
 
-    /// <summary>Families with an empty purse get their food for nothing.</summary>
+    /// <summary>Families that cannot pay get food and wood for nothing.</summary>
     Fed,
 }
 

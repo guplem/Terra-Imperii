@@ -15,7 +15,7 @@ public static class Purses
     public static Purse? Of(World world, Entity person) =>
         world.TryGet<Purse>(FamilyUnits.HeadOf(world, person), out var purse) ? purse : null;
 
-    /// <summary>The city gave the family food or wood for nothing today or yesterday, because the purse was empty.</summary>
+    /// <summary>The city gave the family food or wood for nothing today or yesterday, because it could not pay.</summary>
     public static bool LivesFromCity(World world, Entity person) =>
         Of(world, person) is { } purse && purse.Now(world.Now).Given + purse.Yesterday(world.Now).Given > 0;
 
@@ -38,15 +38,16 @@ public static class Purses
         return tax;
     }
 
-    /// <summary>The family pays as far as the purse goes. The answer is what it paid, and the city gives the rest.</summary>
+    /// <summary>The family pays all, or it keeps its coins and the city gives the goods. The answer is what it paid.</summary>
     /// <param name="world">The world.</param>
     /// <param name="person">Somebody of the family.</param>
     /// <param name="price">The coins that the city wants.</param>
     /// <param name="usual">The same at the normal price.</param>
     /// <param name="lever">The price that the player moves.</param>
-    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever)
+    /// <param name="isGiven">The family is too poor to pay, also when its coins are enough for this one load.</param>
+    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever, bool isGiven)
     {
-        var paid = Math.Min(price, Of(world, person)?.Coins ?? 0);
+        var paid = !isGiven && (Of(world, person)?.Coins ?? 0) >= price ? price : 0;
         Change(world, person, -paid, day => day with
         {
             Spent = day.Spent + paid,

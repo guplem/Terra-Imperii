@@ -36,7 +36,7 @@ public enum MoodCause : byte
     /// <summary>The home ate more than one kind of food in the last two days.</summary>
     DifferentFoods,
 
-    /// <summary>The purse of the family is empty, so the city gives it food for nothing.</summary>
+    /// <summary>The purse of the family cannot pay, so the city gives it food or wood for nothing.</summary>
     CityBread,
 
     /// <summary>The chest of the city is nearly empty, and everybody earns less.</summary>

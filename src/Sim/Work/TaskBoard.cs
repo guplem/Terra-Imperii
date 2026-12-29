@@ -63,11 +63,12 @@ internal sealed partial class TaskBoard
     private readonly List<Offer> _offers = [];
     private readonly int _city;
     private List<(Position Middle, int Room)>? _camps;
+    private readonly Func<Entity, Good, int> _wishes;
     private int _version = 1;
 
-    public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging)
+    public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging, Func<Entity, Good, int> wishes)
     {
-        (_world, _city, _ways, _ledger, _foraging) = (world, city, ways, ledger, foraging);
+        (_world, _city, _ways, _ledger, _foraging, _wishes) = (world, city, ways, ledger, foraging, wishes);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
@@ -177,9 +178,10 @@ internal sealed partial class TaskBoard
 
     /// <summary>The place for goods that are already in the hands: the own site, someone who needs them, then a store.</summary>
     /// <param name="good">The good.</param>
+    /// <param name="units">What the hands hold.</param>
     /// <param name="here">Where the person stands.</param>
     /// <param name="site">The site where the person works, or 0. Nobody brings goods to another one.</param>
-    public Entity? PlaceFor(Good good, Cell here, int site = 0)
+    public Entity? PlaceFor(Good good, int units, Cell here, int site = 0)
     {
         if (site != 0 && _ledger.Room(new(site), good) > 0 && _ways.CanReach(_world, here, Reach(new(site))))
         {
@@ -208,7 +210,10 @@ internal sealed partial class TaskBoard
         }
         foreach (var place in _wants[(int)good])
         {
-            See(place, NeedFirst + Pantry.Hurry(_world, place, good));
+            if (TakesAll(place, good, units))
+            {
+                See(place, NeedFirst + Pantry.Hurry(_world, place, good));
+            }
         }
         return best;
     }
@@ -337,12 +342,6 @@ internal sealed partial class TaskBoard
         var haul = new Errand(ErrandKind.Haul, offer.To.Id, offer.From.Id, offer.Good, Math.Min(lift, most));
         return haul.Amount <= 0 ? null
             : Promise(Haulage.ByCart(_world, _ways, person, haul, most, cart => _ledger.Claims(cart.Id) == 0) ?? haul, person);
-    }
-
-    private Errand Promise(Errand errand, Entity person)
-    {
-        _ledger.Add(errand, _world.Get<Hands>(person));
-        return errand;
     }
 
     private void Read(Entity building, List<(Entity, Good)> needs, List<(Entity, Good)> extras)

@@ -10,7 +10,7 @@ public sealed record Resident(int Home);
 /// The people of a home and what is near it. It is a component of the building, and an empty home has none.
 /// </summary>
 /// <param name="People">The number of people who live here.</param>
-/// <param name="EatsGrain">There is no bread in the city, so this home asks for grain.</param>
+/// <param name="EatsGrain">This home asks for grain: the city has no bread, or gives this home its food for nothing.</param>
 /// <param name="WaterMetres">The walk to a well or a river. It is <see cref="int.MaxValue"/> with no water.</param>
 /// <param name="HasTemple">A temple is near.</param>
 /// <param name="HasMarket">A market is near.</param>

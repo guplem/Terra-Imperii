@@ -132,7 +132,12 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return needs.Water < Math.Max(Needs.Low, Needs.Urgent + (water.Cost / 6)) ? new(ErrandKind.Drink, water.Well.Id) : null;
     }
 
-    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? Forage(person) : meal.From == 0 ? meal : Promise(person, meal);
+    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? (IsSated(person) ? null : Forage(person)) : meal.From == 0 ? meal : Promise(person, meal);
+
+    // A bowl of porridge is large, so in the evening it can be too much for somebody who gets the food of the city. That is no
+    // hunger, and nobody looks for bushes at bedtime.
+    private bool IsSated(Entity person) =>
+        world.Get<Needs>(person).Food >= Needs.Low && terms.IsFed(person, Cell.Of(world.Get<Position>(person)));
 
     // With no food in the city, a person eats what the land gives.
     private Errand? Forage(Entity person)
@@ -164,6 +169,11 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return new(ErrandKind.Eat, 0, home.Id, other, 1);
         }
+        if (terms.IsFed(person, here))
+        {
+            return Given();
+        }
+        var isTooDear = false;
         foreach (var good in GoodKinds.Foods)
         {
             if (needs.Appetite(good) == 0)
@@ -174,13 +184,61 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
             {
                 return new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good)));
             }
-            if (Find(person, good, here) is { } source)
+            var paid = terms.AffordsMeal(person, good);
+            isTooDear |= paid == 0;
+            if (paid > 0 && Find(person, good, here) is { } source)
             {
                 var most = isAtHome && GoodKinds.Of(good).Home == HomeUse.EachDay ? Basket / Needs.FoodIn(good) : needs.Appetite(good);
-                return new(ErrandKind.Eat, 0, source.Id, good, Math.Min(most, ledger.Available(source, good)));
+                return new(ErrandKind.Eat, 0, source.Id, good, Math.Min(Math.Min(most, paid), ledger.Available(source, good)));
             }
         }
-        return null;
+        return isTooDear ? Given() : null;
+
+        // What lies at home belongs to the family. Else the city gives a meal of the plainest food, and nothing for later.
+        Errand? Given()
+        {
+            foreach (var good in GoodKinds.Foods)
+            {
+                if (isAtHome && needs.Appetite(good) > 0 && ledger.Available(home, good) > 0)
+                {
+                    return new(ErrandKind.Eat, 0, home.Id, good, Math.Min(needs.Appetite(good), ledger.Available(home, good)));
+                }
+            }
+            if (Plainest(Ownership.Of(world, person), here, (from, food) => ledger.Available(from, food) > 0) is not { } plain
+                || needs.Appetite(plain.Good) == 0)
+            {
+                return null;
+            }
+            var source = terms.OnTheWay(ways, person, here, plain.Good, isGiven: true, shop => ledger.Available(shop, plain.Good) > 0) ?? plain.From;
+            return new(ErrandKind.Eat, 0, source.Id, plain.Good, Math.Min(needs.Appetite(plain.Good), ledger.Available(source, plain.Good)));
+        }
+    }
+
+    /// <summary>The plainest food that lies near here, with its nearest place. When nothing lies near, it looks at all places.</summary>
+    internal (Good Good, Entity From)? Plainest(int city, Cell here, Func<Entity, Good, bool> has)
+    {
+        (Good Good, Entity From)? far = null;
+        foreach (var food in GoodKinds.PlainFoods)
+        {
+            var closest = new Closest(world, ways, here);
+            foreach (var place in Places(city))
+            {
+                if (place.Good == food && has(place.From, food))
+                {
+                    closest.See(place.From, place.At);
+                }
+            }
+            if (closest.Best() is not { } best)
+            {
+                continue;
+            }
+            if (best.Cost <= Shops.NearCost)
+            {
+                return (food, best.Place);
+            }
+            far ??= (food, best.Place);
+        }
+        return far;
     }
 
     // A fresh food that lies at home and that nobody of the family ate today. Nobody walks for it.
@@ -212,7 +270,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         }
         return ledger.Coming(home, Good.Wood) == 0
             && Find(person, Good.Wood, Cell.Of(world.Get<Position>(person)), home) is { } source
-                ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, LogsInHurry))
+                ? Promise(person, new(ErrandKind.Haul, home.Id, source.Id, Good.Wood, terms.IsGiven(home, Good.Wood) ? Math.Min(LogsInHurry, Pantry.WinterNeed(world.Now)) : LogsInHurry))
                 : null;
     }
 
@@ -277,7 +335,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     // and a hungry person on the way eats at a place that sells when one is near.
     private Entity? Find(Entity person, Good good, Cell here, Entity? home = null)
     {
-        if (home is null && terms.OnTheWay(ways, person, here, good, shop => ledger.Available(shop, good) > 0) is { } shop)
+        if (home is null && terms.OnTheWay(ways, person, here, good, isGiven: false, shop => ledger.Available(shop, good) > 0) is { } shop)
         {
             return shop;
         }
