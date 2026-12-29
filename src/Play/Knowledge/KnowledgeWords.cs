@@ -44,6 +44,9 @@ public sealed record PieceCard(
 {
     /// <summary>What the school still needs for it: the lessons and their goods. Zero when only another way brings it.</summary>
     public (int Lessons, Amounts Goods) Price { get; init; }
+
+    /// <summary>The work that brings it now with no school, and how far it is. Null when no work brings it.</summary>
+    public string? AtWork { get; init; }
 }
 
 /// <summary>Who keeps a piece.</summary>
@@ -81,6 +84,24 @@ public static class KnowledgeWords
     /// <summary>What the city must learn before it can make this building, or null when it knows how. The page has the ways to learn it.</summary>
     public static string? Missing(World world, Texts texts, Design design) =>
         KnowledgeRules.Lacks(world, design) is { } kind ? texts["knowledge.missing", Inside(Name(texts, kind.Piece))] : null;
+
+    /// <summary>
+    /// The people learn it now by a work that they do each day, with how much is done, or null. It is the way that needs no order,
+    /// so the player must see it first.
+    /// </summary>
+    public static string? AtWork(World world, Texts texts, Piece piece) => PracticeOf(world, piece) is { } row
+        ? texts["knowledge.at-work", texts[$"skill.by.{row.Skill}"], (KnowledgeRules.Of(world)!.Find(piece)?.Progress ?? 0) * 100L / Learning.Full] : null;
+
+    private static BookRow? PracticeOf(World world, Piece piece) =>
+        KnowledgeRules.Of(world) is { } known && Culture.PeopleOf(world).Row(piece) is { Practice: > 0 } row && KnowledgeRules.CanLearn(world, known, row) ? row : null;
+
+    /// <summary>The works that bring the knowledge for the closed ones of these buildings, such as "by cutting wood", or null.</summary>
+    internal static string? WorksFor(World world, Texts texts, IEnumerable<BuildingType> buildings)
+    {
+        string[] works = [.. buildings.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => PracticeOf(world, kind.Piece)).OfType<BookRow>()
+            .Select(row => texts[$"skill.by.{row.Skill}"]).Distinct()];
+        return works.Length == 0 ? null : texts.List(works);
+    }
 
     // A name in the middle of a sentence.
     private static string Inside(string name) => char.ToLowerInvariant(name[0]) + name[1..];
@@ -161,6 +182,7 @@ public static class KnowledgeWords
             state is { IsKnown: true } ? Story(world, texts, state) : null, state is { IsKnown: true } ? Who(world, texts, state) : null, known.Study == kind.Piece, IsTaught(world, kind.Piece))
         {
             Price = nearness == Nearness.Known ? default : Price(world, row, state?.Progress ?? 0),
+            AtWork = AtWork(world, texts, kind.Piece),
         };
     }
 

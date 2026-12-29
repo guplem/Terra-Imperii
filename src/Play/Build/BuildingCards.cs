@@ -90,7 +90,8 @@ public static class BuildingCards
         }
         if (KnowledgeWords.Missing(world, texts, design) is { } unknown)
         {
-            return (unknown, texts["knowledge.open"]);
+            string?[] ways = [KnowledgeWords.AtWork(world, texts, KnowledgeRules.Lacks(world, design)!.Piece), texts["knowledge.open"]];
+            return (unknown, string.Join('\n', ways.OfType<string>()));
         }
         if (change is { Fits.Count: 0, Refused: [var first, ..] })
         {
