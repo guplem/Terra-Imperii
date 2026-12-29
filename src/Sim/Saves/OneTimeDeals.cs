@@ -38,7 +38,7 @@ internal static class OneTimeDeals
             }
         }
         // A deal with no other part is over, and its price is paid.
-        var open = All(saved, Word).Select(item => (long)item.Thing["Deal"]!).ToHashSet();
+        var open = All(saved, Word).Select(item => (long)item.Thing["Deal"]!).ToArray();
         var over = Remove(saved, Bond, deal => Is(deal, "State", "Agreed"), id => !open.Contains(id));
         Remove(saved, "Terra.Sim.Deals.OldWrong", wrong => over.Contains((long)wrong["Deal"]!));
         SendHome(saved, gone);
@@ -105,7 +105,7 @@ internal static class OneTimeDeals
     }
 
     // Whoever walks for something that is over turns around. A carrier can have goods in the hands, and brings them home.
-    private static void SendHome(SavedWorld saved, HashSet<long> gone)
+    private static void SendHome(SavedWorld saved, SortedSet<long> gone)
     {
         foreach (var (_, walk) in All(saved, Walk))
         {
@@ -172,9 +172,9 @@ internal static class OneTimeDeals
     private static (long Id, SavedThing Thing)[] All(SavedWorld saved, string kind) =>
         [.. saved.Stores.Where(store => store.Things[0].Kind.Name == kind).SelectMany(store => store.Ids.Select((id, i) => ((long)id, store.Things[i])))];
 
-    private static HashSet<long> Remove(SavedWorld saved, string kind, Func<SavedThing, bool> isGone, Func<long, bool>? isGoneToo = null)
+    private static SortedSet<long> Remove(SavedWorld saved, string kind, Func<SavedThing, bool> isGone, Func<long, bool>? isGoneToo = null)
     {
-        HashSet<long> gone = [.. All(saved, kind).Where(item => isGone(item.Thing) && isGoneToo?.Invoke(item.Id) != false).Select(item => item.Id)];
+        SortedSet<long> gone = [.. All(saved, kind).Where(item => isGone(item.Thing) && isGoneToo?.Invoke(item.Id) != false).Select(item => item.Id)];
         saved.Remove(kind, gone);
         return gone;
     }
