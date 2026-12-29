@@ -19,7 +19,7 @@ public sealed class ComfortScreenTests
 
     [Theory]
     [InlineData("en", "warm clothes", "No store near home")]
-    [InlineData("es", "ropa de abrigo", "ningún almacén cercano")]
+    [InlineData("es", "ropa de abrigo", "Ningún almacén cercano")]
     public void A_person_with_a_dream_has_a_bar_with_the_saved_coins(string language, string what, string gone)
     {
         var (town, texts) = (Selling(), Texts.Load(language));

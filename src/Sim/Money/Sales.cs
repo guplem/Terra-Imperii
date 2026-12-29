@@ -27,7 +27,7 @@ internal static class Sales
         // Who can buy near home also pays for a meal elsewhere, and for what the player keeps with a least.
         var hasNear = home != 0 && Shops.HasNear(world, new(home));
         var eats = errand.Kind == ErrandKind.Eat && from.Id != home && (hasNear || Shops.IsOpen(world, from));
-        var dresses = errand.Kind == ErrandKind.Dress && hasNear;
+        var dresses = errand.Kind == ErrandKind.Dress && (hasNear || Shops.Sells(world, from));
         if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home))
         {
             var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, good, units);

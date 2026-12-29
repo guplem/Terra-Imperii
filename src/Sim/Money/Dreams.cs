@@ -23,6 +23,7 @@ internal static class Dreams
     /// <summary>Looks at each family of a city. A person has only one such dream in a life, because the next clothes are no news.</summary>
     public static void Look(World world, int city, IReadOnlyList<IReadOnlyList<Entity>> families)
     {
+        var terms = new Terms(world);
         foreach (var family in families)
         {
             var hasDream = false;
@@ -49,7 +50,7 @@ internal static class Dreams
             {
                 foreach (var good in Comforts.Of(world, city))
                 {
-                    if (GoodKinds.Of(good).IsWorn && Shops.For(world, new(resident.Home), good) is not null)
+                    if (GoodKinds.Of(good).IsWorn && terms.Savings(family[0]) < CoinRules.Price(good, CoinRules.BudgetOf(world, city)) && Shops.For(world, new(resident.Home), good) is not null)
                     {
                         world.Set(dreamer, new Dream(good, world.Now));
                         break;

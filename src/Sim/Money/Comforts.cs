@@ -47,7 +47,7 @@ public static class Comforts
     /// How much more comfort of a home these people can pay. Before coins, a better home has no price. A family buys a pot before a
     /// better home, when a store near it sells one.
     /// </summary>
-    internal static int HomeFor(World world, IReadOnlyList<Entity> family)
+    internal static int HomeFor(World world, IReadOnlyList<Entity> family, Terms terms)
     {
         var city = Ownership.Of(world, family[0]);
         if (!CoinRules.Sells(world, city))
@@ -59,7 +59,7 @@ public static class Comforts
             return 0;
         }
         var first = Of(world, city)[0];
-        return new Terms(world).Lacks(new(resident.Home), family[0], first) && Shops.For(world, new(resident.Home), first) is not null ? 0
+        return terms.Lacks(new(resident.Home), family[0], first) && Shops.For(world, new(resident.Home), first) is not null ? 0
             : (int)(Math.Max(0, purse.Coins - Kept(world, city, family.Count)) / Math.Max(1, HomePrice(world, city, 1)));
     }
 

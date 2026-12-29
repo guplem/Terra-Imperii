@@ -163,6 +163,9 @@ internal sealed class HomeList
     private readonly List<(Entity Home, Building Building, HomeKind Kind)> _homes = [];
     private readonly Dictionary<int, int> _people = [];
 
+    // One for all families: each new one looks at all people.
+    private Terms? _terms;
+
     public HomeList(World world, int city)
     {
         (_world, _city) = (world, city);
@@ -222,7 +225,7 @@ internal sealed class HomeList
         var isFar = walk > FarWork * work.Count;
         int? most = null;
         return Best(unit, (home, free) => home.Home.Id != now && free >= unit.Count
-            && ((home.Kind.Comfort > comfort && home.Kind.Comfort <= (most ??= comfort + Comforts.HomeFor(_world, unit))) || (home.Kind.Comfort == comfort
+            && ((home.Kind.Comfort > comfort && home.Kind.Comfort <= (most ??= comfort + Comforts.HomeFor(_world, unit, _terms ??= new(_world)))) || (home.Kind.Comfort == comfort
                 && ((shares && _people[home.Home.Id] == 0)
                     // Half of the way at most: else two workplaces pull the family back and forth.
                     || (isFar && Walk(home.Building, work) * 2 <= walk)))));
@@ -262,7 +265,10 @@ internal sealed class HomeList
         {
             var own = now.AsSpan().Count(home.Home.Id);
             var free = home.Kind.Beds - _people[home.Home.Id] + own;
-            var score = (home.Kind.Comfort * (isPlain ? -10 : 10)) + own;
+
+            // The home that somebody of them has alone is paid already, so a wedding never takes it away.
+            var isTheirs = own > 0 && own == _people[home.Home.Id];
+            var score = (home.Kind.Comfort * (isPlain && !isTheirs ? -10 : 10)) + own;
             if (score > bestScore && fits(home, free))
             {
                 (best, bestScore) = (home.Home, score);

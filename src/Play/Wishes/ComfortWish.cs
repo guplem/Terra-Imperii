@@ -15,7 +15,7 @@ namespace Terra.Play.Wishes;
 /// <param name="Good">What they would buy.</param>
 /// <param name="Homes">Their homes.</param>
 /// <param name="All">All homes of the city.</param>
-/// <param name="Missing">The building that the city lacks to make it, or null when only a store near them is missing.</param>
+/// <param name="Missing">The building that the city lacks to make it, or null when only a place near them that sells is missing.</param>
 public sealed record ComfortWish(Good Good, IReadOnlyList<int> Homes, int All, BuildingType? Missing) : Wish
 {
     /// <summary>One or two families alone are no wish of the city.</summary>
@@ -52,7 +52,17 @@ public sealed record ComfortWish(Good Good, IReadOnlyList<int> Homes, int All, B
         var makers = Culture.PeopleOf(world).Makers(good);
         BuildingType? missing = makers.Where(maker => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker))).Select(maker => (BuildingType?)maker).FirstOrDefault();
 
-        // The stores are only empty for a moment, or the city must learn something first.
+        if (missing is null)
+        {
+            // A place near that sells is only empty for a moment. So this is about the homes that have none.
+            homes = [.. homes.Where(home => !Shops.HasNear(world, new(home)))];
+            if (homes.Length < least)
+            {
+                return null;
+            }
+        }
+
+        // The city must learn something first, or it has none of it yet.
         var isPossible = missing is { } build ? KnowledgeRules.Check(world, build, Ownership.FirstCity) is not (Refusal.NotKnown or Refusal.LaterStage)
             : makers.Count > 0 && world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Held(world, item.Entity, good) > 0);
         return isPossible ? new(good, homes, world.Ours<Household>().Count, missing) : null;

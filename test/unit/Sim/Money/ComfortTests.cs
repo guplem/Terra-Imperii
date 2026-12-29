@@ -134,6 +134,35 @@ public sealed class ComfortTests
     }
 
     [Fact]
+    public void A_wedding_keeps_the_better_home_and_a_new_family_gets_the_simplest_one()
+    {
+        var town = Town();
+        var house = town.Town.Building(BuildingType.BrickHouse, 60, 60);
+        town.Town.Building(BuildingType.Hut, 70, 60);
+        var (wife, man) = town.Couple(60, 66);
+        town.Town.Run(200);
+        Assert.NotEqual(house.Id, town.World.Get<Resident>(wife).Home);
+
+        // The wife has the house, and the man still lives in a hut, as after a wedding.
+        town.World.Set(wife, new Resident(house.Id));
+        town.Town.Run(200);
+        Assert.Equal((house.Id, house.Id), (town.World.Get<Resident>(wife).Home, town.World.Get<Resident>(man).Home));
+    }
+
+    [Fact]
+    public void Who_can_pay_the_clothes_now_has_no_dream()
+    {
+        var town = Town();
+        Run(town, 50, Rich);
+        foreach (var (person, _) in town.World.All<Dream>().ToArray())
+        {
+            town.World.Remove<Dream>(person);
+        }
+        Run(town, 200, Rich);
+        Assert.Empty(town.World.All<Dream>());
+    }
+
+    [Fact]
     public void Before_coins_a_family_moves_to_a_better_home_for_nothing()
     {
         var town = new CoinTown(hasMarket: false);

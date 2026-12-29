@@ -94,8 +94,11 @@ public sealed class MigrationSystem(Ways ways) : ISystem
         {
             return;
         }
-        var home = new HomeList(world, city).All().First(item =>
-            item.Building.Kind.Home!.Beds - item.People >= 2 + children);
+
+        // Where families pay for more comfort, somebody new begins in the simplest home.
+        var hasPrice = Money.CoinRules.Sells(world, city);
+        var home = new HomeList(world, city).All().Where(item => item.Building.Kind.Home!.Beds - item.People >= 2 + children)
+            .MinBy(item => hasPrice ? item.Building.Kind.Home!.Comfort : 0);
         var age = 20 + world.Random.Next(12);
         var mother = Add(world, Sex.Female, age, gate, home.Home);
         var father = Add(world, Sex.Male, age + world.Random.Next(6), gate, home.Home);
