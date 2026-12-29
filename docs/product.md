@@ -216,9 +216,10 @@ A job has a target. The target is a place or another entity. [P]
 - Ground water is near beside a river and in low ground, and some hidden spots have it, also in a desert. Over deep water, a well needs more work, and its water comes slower. A well never runs out. [A]
 - With a well in the hand, the wet ground is blue: strong where the water is near, and pale where it is deep. [A]
 - Bread needs flour, water and fire. [P] (#342)
-- The first bread of Rome comes from an oven of clay, with one flour for six loaves. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
+- The first bread of Rome comes from an oven of clay, with one flour for eight loaves. Before #522 it was six, and other people brought the flour and the water. The oven burns about two logs in a day of work. With no fire there is no work, and the oven says "No wood for the fire". The light and the smoke are real. [A] (#342)
 - The homes get their wood first. From autumn on, nobody brings logs to an oven or a kiln while a home lacks wood for the winter. In the winter, a cold home also gets the logs that lie beside an oven. [A] (#342)
 - While the homes lack wood for the winter, all places for woodcutters get their people before the first digger of stone or clay and before the first potter. A site that waits for the stone or the clay, and a player who chooses more of this work, still get their digger. Nobody takes a job at an oven or a kiln that gets no log now. [A] (#342)
+- A store takes only 16 sacks of flour, like the 40 of clay. The mill stops then, and the grain stays food for porridge. Flour with no free oven feeds nobody. [A] (#522)
 - The bakery stays, as the later kitchen of stone. It burns wood too, and its thick walls make a log last twice as long. A people that has no clay yet keeps its old way to bread. [A] (#342)
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)
@@ -333,7 +334,7 @@ A job has a target. The target is a place or another entity. [P]
 - About 24 pieces in four families: earth, stone, hands and people. A piece opens a building or improves work, and the texts always show both numbers. There is no hidden bonus. [A]
 - Something new comes about every 10 to 15 minutes to a player who builds a school in the first hour. [A]
 - All ways fill the same bar of a piece: lessons, work, trade and the idea of a skilled person. A school alone is always enough. [A]
-- A lesson uses one loaf and one log, and the teacher brings them. The school keeps the goods of twelve lessons. Before #522 a lesson took three loaves and half of the time, and other people brought them. Children sit in it, and adults with nothing else to do. More pupils make it faster and not cheaper. A hungry or cold city gives nothing to the school, and takes back what lies there. A school never stops the growth of the city. [A]
+- A lesson uses one loaf and one log, and the teacher brings them. The school keeps the goods of twelve lessons. Before #522 a lesson took three loaves and half of the time, and other people brought them. Children sit in it, and adults with nothing else to do. More pupils make it faster and not cheaper. A city gives bread to the school while it has food for three days. A hungry or cold city gives nothing, and takes back what lies there. So a school hardly slows the growth of the city. [A]
 - People hold the knowledge, and pass it to their children and to those who work long in the same trade. When the last one dies, the city forgets the piece after a year, and half of the way stays. A school or a standing building keeps it. The game warns early. [A]
 - A city from an old save knows everything that it already built. A building that stands works and stays, also when its knowledge is gone. [A]
 - Each piece keeps the name of the person who found it, and how. [A]

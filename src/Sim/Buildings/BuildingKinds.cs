@@ -172,7 +172,7 @@ public static class BuildingKinds
             Stage = 3,
             Jobs = 1,
             Skill = Skill.Baking,
-            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 36,
         },
         // Well: the winch lifts a large bucket, which fills two jars. A second job would only take a pair of hands away, because a
@@ -343,7 +343,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Baking,
-            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 24,
             LogTicks = Calendar.TicksPerDay / 4,
         },
