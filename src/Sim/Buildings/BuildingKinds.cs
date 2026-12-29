@@ -67,7 +67,7 @@ public static class BuildingKinds
             Role = Role.Store,
             Stage = 2,
             Jobs = 6, // The city gives only some of them: see StoreWork.
-            Pay = new(0, 0) { Bring = 6 },
+            Pay = new(0, 0) { Bring = 7 },
             ShelfLimit = 80,
         },
         // WoodCamp
@@ -240,7 +240,7 @@ public static class BuildingKinds
             Role = Role.Store,
             Stage = 1,
             Jobs = 4,
-            Pay = new(0, 0) { Bring = 6 },
+            Pay = new(0, 0) { Bring = 7 },
             ShelfLimit = 30,
             BuildersShelfLimit = 80,
         },

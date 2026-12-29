@@ -124,7 +124,7 @@ public sealed class CoinSheetTests
 
     [Theory]
     [InlineData(BuildingType.WoodCamp, "Pays 7 coins for 2 logs", "Paga 7 monedas por 2 troncos")]
-    [InlineData(BuildingType.Store, "Pays 6 coins to bring a full load", "Paga 6 monedas por traer una carga completa")]
+    [InlineData(BuildingType.Store, "Pays 7 coins to bring a full load", "Paga 7 monedas por traer una carga completa")]
     [InlineData(BuildingType.School, "Pays 40 coins for a full day", "Paga 40 monedas por un día entero")]
     [InlineData(BuildingType.ToolBench, "Pays 7 coins for 2 tools", "Paga 7 monedas por 2 herramientas")]
     public void A_job_says_what_it_pays_for(BuildingType type, string english, string spanish)

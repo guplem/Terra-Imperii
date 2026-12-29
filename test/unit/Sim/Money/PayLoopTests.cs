@@ -10,7 +10,7 @@ namespace Terra.Sim.Tests.Money;
 // No way in a circle gives coins. Each test is one circle.
 public sealed class PayLoopTests
 {
-    private const int Load = 6 * CoinRules.Hundred;
+    private const int Load = 7 * CoinRules.Hundred;
 
     private readonly PayTown _town = new();
     private readonly Entity _carrier;
