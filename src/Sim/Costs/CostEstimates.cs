@@ -56,6 +56,9 @@ public static class CostEstimates
     /// <summary>In a tick, with the time until the tree falls and the walk to the next one.</summary>
     private const int CutInTick = 24;
 
+    /// <summary>The work to cut the trees of an estimate. The pay counts the work, and not the time.</summary>
+    internal static long WorkToClear(CostEstimate cost) => (long)cost.Clear * CutInTick;
+
     /// <summary>
     /// A good that nobody in the city makes yet comes from so far beyond the homes: 40 m of grass. So a place on a far hill
     /// costs more in a young village too. The measured games always had a camp, so this number is only a guess.

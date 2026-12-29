@@ -10,6 +10,8 @@ internal static class CoinOrders
     {
         SellHere sell => Shops.Choose(world, new(sell.Store), sell.IsOn),
         ChooseCoins choose => Levers.Choose(world, city, choose.Lever, choose.Step),
+        ChoosePay pay => PayRules.Choose(world, city, pay.Work, pay.Type, pay.Rate),
+        ChooseOwnPay own => PayRules.ChooseOwn(world, city, new(own.Place), own.Rate),
         HoldFeast => CityFeast.Hold(world, city),
         _ => throw new ArgumentException($"{order} is not about money.", nameof(order)),
     };

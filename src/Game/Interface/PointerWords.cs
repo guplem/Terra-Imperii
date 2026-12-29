@@ -202,6 +202,7 @@ internal sealed partial class PointerWords : Control
         _title.Text = draft.Fits && draft.Building.Kind.Deck is not null ? Texts["place.long", name, draft.Building.Length * Terra.Sim.Terrain.Land.CellSize / 1000] : name;
 
         var work = _play.Work.Of(_play.World, draft);
+        long? coins = work is null ? null : Sim.Money.SitePrices.Of(_play.World, draft.Building.Kind, work, Math.Max(1, draft.Copies));
 
         // One line says if it is good here. The worst thing wins, because the player must know it before the click.
         var (words, level) = !draft.Fits ? (Texts[Response.KeyOf(draft.Reason)], Level.Bad)
@@ -210,7 +211,7 @@ internal sealed partial class PointerWords : Control
             : draft.Bad.Count > 0 ? (Texts["place.partly", draft.Bad.Count], Level.Low)
             : _ground is { IsGood: false } bad ? (bad.Text, Level.Low)
             : Placer.HasDrag(type) && !_placer.IsDragging ? (Texts[$"shape.{type}"], Level.Good)
-            : CoinWords.TooDear(_play.World, Texts, work) is { } dear ? (dear, Level.Low)
+            : CoinWords.TooDear(_play.World, Texts, coins) is { } dear ? (dear, Level.Low)
             : _trees > 0 ? (Texts["place.trees", _trees], Level.Good)
             : (_ground?.Text ?? Texts["place.fits"], Level.Good);
         Style.Say(_state, words, MostWide);
@@ -220,7 +221,7 @@ internal sealed partial class PointerWords : Control
         var cost = draft.Building.Kind.Cost.Times(Math.Max(1, draft.Copies));
         var hasWork = draft.Copies != 0 && work is not null;
         var price = GoodLines.Costs(Texts, cost, BuildMenu.Missing(_play.World, cost), work: hasWork ? WorkWords.About(Texts, work) : "", time: hasWork ? draft.Copies > 1 || draft.Building.Kind.Open ? WorkWords.Whole(Texts, work!.Total) : $"{WorkWords.Whole(Texts, work!.Total)}, {WorkWords.Builders(Texts)}" : "");
-        _price.Set([hasWork ? CoinWords.Priced(_play.World, Texts, price, work!) : price]);
+        _price.Set([hasWork ? CoinWords.Priced(_play.World, Texts, price, coins ?? 0) : price]);
         Style.Say(_help, Texts[draft.Building.Role == Role.Farm ? "place.help-farm" : Placer.HasDrag(type) ? "place.help-drag" : _play.Digs ? "place.help-dig" : "place.help"], MostWide);
     }
 

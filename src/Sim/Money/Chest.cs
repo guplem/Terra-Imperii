@@ -106,8 +106,11 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
 {
     public static PurseDay None { get; } = new(0, 0, 0);
 
-    /// <summary>The normal pay for the work of this day. The forecast plays the day again with another pay.</summary>
+    /// <summary>The full pay for the work of this day, also when the chest gave less. The forecast plays the day again.</summary>
     public long Work { get; init; }
+
+    /// <summary>The pay for the same work with the usual numbers.</summary>
+    public long Usual { get; init; }
 
     /// <summary>What the food of this day costs at the normal price, paid or not.</summary>
     public long Food { get; init; }
@@ -130,6 +133,7 @@ public sealed record PurseDay(long Earned, long Spent, long Given)
     internal PurseDay Plus(PurseDay other, int parts) => new(Earned + (other.Earned / parts), Spent + (other.Spent / parts), Given + (other.Given / parts))
     {
         Work = Work + (other.Work / parts),
+        Usual = Usual + (other.Usual / parts),
         Food = Food + (other.Food / parts),
         Fuel = Fuel + (other.Fuel / parts),
         Comfort = Comfort + (other.Comfort / parts),
@@ -216,15 +220,42 @@ public sealed record Till(long Number, TillDay Today, TillDay Before)
 /// <summary>What the city paid for this site until now, in hundredths of a coin. The ready building keeps it as its true cost.</summary>
 public sealed record SitePay(long Paid);
 
+/// <summary>The city paid this person on that day to fetch a tool.</summary>
+/// <param name="Number">The number of the day.</param>
+public sealed record ToolPay(long Number);
+
 /// <summary>The work of a person for the city that nobody paid yet.</summary>
 /// <param name="Kind">The kind of work.</param>
 /// <param name="To">The thing of the errand.</param>
-/// <param name="Site">The site that it is for, or 0.</param>
+/// <param name="Place">The place that pays, or 0 for a soldier and a messenger.</param>
 /// <param name="Since">The tick when it began, or when the last pay came.</param>
-public sealed record Stint(Work.ErrandKind Kind, int To, int Site, long Since)
+/// <param name="Rate">The numbers when it began. A new choice of the player counts from the next task on.</param>
+public sealed record Stint(Work.ErrandKind Kind, int To, int Place, long Since, PayRate Rate)
 {
-    /// <summary>The site had the sign "First" when this work began, so it pays more.</summary>
-    public bool IsFirst { get; init; }
+    /// <summary>What a pay for each thing gives until now, in <see cref="Wages.Grains"/>.</summary>
+    public long Owed { get; init; }
+
+    /// <summary>The same at the usual numbers.</summary>
+    public long Usual { get; init; }
+
+    public WorkPart Part { get; init; } = WorkPart.Gather;
+}
+
+/// <summary>What one person earned, in hundredths of a coin. The family has the coins.</summary>
+/// <param name="Number">The number of the day.</param>
+/// <param name="Today">On this day.</param>
+/// <param name="Before">On the day before.</param>
+public sealed record Income(long Number, long Today, long Before)
+{
+    /// <summary>What the person earned on the last whole day.</summary>
+    public static long Yesterday(World world, Entity person) => !world.TryGet<Income>(person, out var income) ? 0
+        : Days.Of(world.Now) == income.Number ? income.Before : Days.Of(world.Now) == income.Number + 1 ? income.Today : 0;
+
+    internal static void Add(World world, Entity person, long coins)
+    {
+        var (day, before) = (Days.Of(world.Now), Yesterday(world, person));
+        world.Set(person, new Income(day, (world.TryGet<Income>(person, out var income) && income.Number == day ? income.Today : 0) + coins, before));
+    }
 }
 
 /// <summary>The last coins of a person, for the screen: the pay, or less than zero for what the person put on a table. It is zero for goods that

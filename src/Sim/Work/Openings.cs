@@ -105,6 +105,7 @@ internal sealed class Openings
     private readonly HuntPlan _hunting;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
+    private readonly Dictionary<int, int> _pay = [];
     private readonly FreeGoods _goods;
     private readonly Lazy<bool> _lacksFuel;
     private readonly Lazy<bool> _lacksCutters;
@@ -188,7 +189,10 @@ internal sealed class Openings
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withOthers, bool withSites, bool fromSites = false) => _all
         .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || IsAsked(place) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers || (!isFromJob && IsAsked(place))))
-        .OrderBy(place => isFromJob ? RankOf(place, place.Workers.Count) : FreeRankOf(place)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+        .OrderBy(place => isFromJob ? RankOf(place, place.Workers.Count) : FreeRankOf(place)).ThenByDescending(PayOf).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+
+    // People look first at the most important work, and then at the pay. The sites have their own order, because the player chose it.
+    private int PayOf(Workplace place) => place.IsSite ? 0 : _pay.TryGetValue(place.Entity.Id, out var known) ? known : _pay[place.Entity.Id] = Money.PayRules.Rank(_world, place.Entity, _city);
 
     // The player asked for goods there. Also in a busy city, a free person goes.
     private bool IsAsked(Workplace place) => !_world.Has<Idled>(place.Entity) && AskRules.IsAskedToBring(_world, place.Entity);

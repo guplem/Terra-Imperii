@@ -38,11 +38,13 @@ public static class BuildingCards
         var copies = Math.Max(1, change?.Fits.Count ?? 1);
         var missing = BuildMenu.Missing(world, design, copies);
         var cost = work ?? CostEstimates.Least(kind);
-        var (block, note) = Reasons(world, texts, design, change, missing, cost);
+        var down = change?.Fits.Sum(old => Demolishing.Left(world, new(old))) ?? 0;
+        var coins = SitePrices.Of(world, kind, cost, copies, down);
+        var (block, note) = Reasons(world, texts, design, change, missing, coins);
         CardRow?[] rows =
         [
             Needs(texts, kind, copies, missing),
-            Build(world, texts, kind, copies, cost),
+            Build(world, texts, kind, copies, cost, coins),
             Makes(world, texts, kind),
             Gives(world, texts, kind),
             Row(texts, CardPart.Work, Work(world, texts, kind)),
@@ -80,7 +82,7 @@ public static class BuildingCards
         : PastimeKinds.In(Culture.Of(world), kind) is not null && kind.Guests!.Joy is > 0 and var joy ? new(texts["card.joy", joy]) { Sign = CardSign.Mood }
         : null;
 
-    private static (string Block, string Note) Reasons(World world, Texts texts, Design design, Replacing? change, Amounts missing, CostEstimate cost)
+    private static (string Block, string Note) Reasons(World world, Texts texts, Design design, Replacing? change, Amounts missing, long coins)
     {
         if (StageWords.Missing(world, texts, design) is { } later)
         {
@@ -99,7 +101,7 @@ public static class BuildingCards
         [
             change is null ? null : texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count],
             missing.Total > 0 && lacks.Length == 0 ? texts["missing.wait"] : null,
-            CoinWords.TooDear(world, texts, cost),
+            CoinWords.TooDear(world, texts, coins),
         ];
         return (lacks, string.Join('\n', notes.OfType<string>()));
     }
@@ -120,12 +122,12 @@ public static class BuildingCards
         return Row(texts, CardPart.Needs, goods);
     }
 
-    private static CardRow? Build(World world, Texts texts, BuildingKind kind, int copies, CostEstimate cost) => Row(
+    private static CardRow? Build(World world, Texts texts, BuildingKind kind, int copies, CostEstimate cost, long coins) => Row(
         texts,
         CardPart.Build,
         new(kind.Open ? $"{WorkWords.Time(texts, cost.Total)} {Piece(texts)}" : WorkWords.Whole(texts, cost.Total)) { Sign = CardSign.Hammer },
         new(WorkWords.Builders(texts, copies)) { Sign = CardSign.Person },
-        CoinWords.Work(world, texts, cost) is { } coins ? new(coins) { Sign = CardSign.Coin } : null);
+        CoinWords.Work(world, texts, coins) is { } price ? new(price) { Sign = CardSign.Coin } : null);
 
     // The price of a road, a canal and a bridge is the one of a single cell.
     private static string Piece(Texts texts) => texts["goods.each-piece", Land.CellSize / 1000];

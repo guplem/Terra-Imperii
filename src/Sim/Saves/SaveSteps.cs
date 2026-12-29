@@ -353,7 +353,10 @@ internal static class SaveSteps
             saved.RenameKind(Effort, "Terra.Sim.Work.Importance");
         },
 
-        // 46: a peace has a length, one offer has one answer, and a present is a deal that asks for nothing.
+        // 46: people get paid for each thing or for the day, with a number for each work. The steps of the pay and the work that came first
+        // are gone. No player had coins yet, so the work that nobody paid is of a test.
+        PaidThings.Change,
+        // 47: a peace has a length, one offer has one answer, and a present is a deal that asks for nothing.
         OneWindow.Open,
     ];
 

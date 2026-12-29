@@ -6,15 +6,15 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Diplomacy;
-using Terra.Sim.Forests;
 using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Money;
 
 /// <summary>
-/// Pays each person for the time of the work, also for the walk to it. The coins come when a task ends, and in a long task
-/// now and then. It runs after the actions, so a task that ended in this tick is paid where the person stands.
+/// Gives each person the coins for the work: for the time, also for the walk to it, or for each thing that <see cref="Wages"/>
+/// counted. The coins come when a task ends, and in a long task now and then. It runs after the actions, so a task that ended in this
+/// tick is paid where the person stands.
 /// </summary>
 public sealed class WageSystem : ISystem
 {
@@ -30,29 +30,35 @@ public sealed class WageSystem : ISystem
         {
             return;
         }
+        LoadPasts.Tidy(world);
         foreach (var (person, stint) in world.All<Stint>())
         {
             var now = Of(world, person);
-            var goesOn = now is var (kind, to) && kind == stint.Kind && to == stint.To;
+            var goesOn = now is var (kind, to) ? kind == stint.Kind && to == stint.To
+                : world.Has<Controlled>(person) && world.TryGet<Doing>(person, out var doing) && doing.Act.Target == stint.To;
             if (goesOn && world.Now - stint.Since < Longest)
             {
                 continue;
             }
             Pay(world, person, stint);
-            if (goesOn)
+            if (goesOn && world.Has<Errand>(person))
             {
-                world.Set(person, stint with { Since = world.Now, IsFirst = world.Has<FirstSite>(new(stint.Site)) });
+                // A new number counts at once, and a new way only from the next task on: else a load gets the time and the thing.
+                var next = PayRules.Of(world, new(stint.Place), Ownership.Of(world, person));
+                world.Set(person, stint with { Since = world.Now, Owed = 0, Usual = 0, Rate = next.Way == stint.Rate.Way && stint.Kind != ErrandKind.Sell ? next : stint.Rate });
+                continue;
             }
-            else
-            {
-                world.Remove<Stint>(person);
-            }
+            world.Remove<Stint>(person);
         }
         foreach (var (person, _) in world.All<Citizen>())
         {
-            if (!world.Has<Stint>(person) && Of(world, person) is var (kind, to) && CoinRules.Pays(world, Ownership.Of(world, person)))
+            if (!world.Has<Stint>(person) && Of(world, person) is var (kind, to) && Ownership.Of(world, person) is var city && CoinRules.Pays(world, city))
             {
-                world.Set(person, new Stint(kind, to, SiteOf(world, kind, to), world.Now) { IsFirst = world.Has<FirstSite>(new(SiteOf(world, kind, to))) });
+                var place = world.Has<Errand>(person) ? Wages.PlaceOf(world, person, kind, to) : default;
+
+                // To sell takes time, also in a store that pays its people for each load.
+                var rate = kind == ErrandKind.Sell && PayRules.Of(world, place, city) is { Way: PayWay.Thing } ? new(PayWay.Day, CoinRules.DayPay, 0) : PayRules.Of(world, place, city);
+                world.Set(person, new Stint(kind, to, place.Id, world.Now, rate) { Part = PartOf(kind, Crews.IsSite(world, place)) });
             }
         }
     }
@@ -86,35 +92,31 @@ public sealed class WageSystem : ISystem
     internal static WorkPart PartOf(ErrandKind kind, bool isForSite) =>
         isForSite ? WorkPart.Build : kind is ErrandKind.Haul or ErrandKind.Park ? WorkPart.Carry : WorkPart.Gather;
 
-    private static int SiteOf(World world, ErrandKind kind, int to)
-    {
-        var site = kind == ErrandKind.Chop && world.TryGet<Felling>(new(to), out var felling) ? felling.Site : to;
-        return world.Has<Site>(new(site)) ? site : 0;
-    }
-
-    private static void Pay(World world, Entity person, Stint stint)
+    internal static void Pay(World world, Entity person, Stint stint)
     {
         var city = Ownership.Of(world, person);
         if (CoinRules.Of(world, city) is not { } chest || !world.Has<Citizen>(person))
         {
             return;
         }
-        var site = new Entity(stint.Site);
-        // The site or the kind of work that the player chose pays more. Both together pay no more than one.
-        var part = PartOf(stint.Kind, stint.Site != 0);
-        var work = CoinRules.PayFor(world.Now - stint.Since);
-        var full = CoinRules.PayFor(world.Now - stint.Since, stint.IsFirst || part == chest.Budget.First) * chest.Budget.Percent(CoinLever.Pay) / 100;
+        var time = world.Now - stint.Since;
+        var (full, usual) = stint.Rate.Way == PayWay.Day ? (CoinRules.PayFor(time, stint.Rate.Coins), CoinRules.PayFor(time)) : (stint.Owed / Wages.Grains, stint.Usual / Wages.Grains);
+        if (full <= 0 && usual <= 0)
+        {
+            return;
+        }
         CoinRules.Change(world, city, now => now with { Today = now.Today with { Due = now.Today.Due + full } });
         var coins = Math.Min(full * chest.Percent / 100, chest.Coins);
-        Purses.Earn(world, person, coins, work);
+        Purses.Earn(world, person, coins, full, usual);
         if (coins <= 0)
         {
             return;
         }
+        Income.Add(world, person, coins);
         CoinRules.Change(world, city, now => now with
         {
             Coins = now.Coins - coins,
-            Today = part switch
+            Today = stint.Part switch
             {
                 WorkPart.Build => now.Today with { Built = now.Today.Built + coins },
                 WorkPart.Carry => now.Today with { Carried = now.Today.Carried + coins },
@@ -122,17 +124,22 @@ public sealed class WageSystem : ISystem
             },
         });
         world.Set(person, new Pay(world.Now, coins));
-        if (world.Has<Building>(site))
+        var place = new Entity(stint.Place);
+        if (!world.Has<Building>(place))
+        {
+            return;
+        }
+        if (Crews.IsSite(world, place) || stint.Part == WorkPart.Build)
         {
             // A ready cell of a road forgets its cost, as it forgets its work.
-            if (world.Has<SiteWork>(site))
+            if (world.Has<SiteWork>(place))
             {
-                world.Set(site, new SitePay((world.TryGet<SitePay>(site, out var paid) ? paid.Paid : 0) + coins));
+                world.Set(place, new SitePay((world.TryGet<SitePay>(place, out var paid) ? paid.Paid : 0) + coins));
             }
         }
-        else if (world.TryGet<Job>(person, out var job) && world.Has<Building>(new(job.Workplace)))
+        else
         {
-            Till.Count(world, new(job.Workplace), cost: coins);
+            Till.Count(world, place, cost: coins);
         }
     }
 }

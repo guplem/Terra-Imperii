@@ -109,6 +109,8 @@ public static class Construction
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
         world.Remove<FirstSite>(site);
+        world.Remove<Money.OwnPay>(site);
+        world.Remove<Money.PaidGoods>(site);
         if (world.Get<Building>(site).Kind is { Open: true, Deck: null })
         {
             // A city has hundreds of cells of roads. Nobody asks what one of them cost.
@@ -157,7 +159,8 @@ public static class Construction
         {
             if (held[good] > 0)
             {
-                Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
+                var pile = Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
+                Money.LoadPasts.SetDown(world, pile, held[good], Ownership.Of(world, site));
                 GoodsLog.Make(world, Ownership.Of(world, site), good, held[good]);
             }
         }

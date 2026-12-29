@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -105,6 +106,25 @@ public sealed class OwnHandsCoinTests
             return Thrift.Ticks(town.World, man, 2 * CoinRules.Hundred);
         }
         Assert.True(Worth(0) > Worth(20) && Worth(20) > Worth(900));
+    }
+
+    // Who earned little on the last days needs more time for the same price.
+    [Fact]
+    public void A_price_is_worth_more_time_to_who_earns_little()
+    {
+        var town = new CoinTown(families: 1);
+        town.UntilSale();
+        var man = town.Couples[0].Man;
+        long Worth(long earned)
+        {
+            var purse = Purses.Of(town.World, man)!;
+            town.World.Set(FamilyUnits.HeadOf(town.World, man), purse with { Past = new([new(earned, 0, 0), new(earned, 0, 0), new(earned, 0, 0)]) });
+            return Thrift.Ticks(town.World, man, 2 * CoinRules.Hundred);
+        }
+        Assert.True(Worth(5_000) > Worth(8_000) && Worth(8_000) > Worth(12_000));
+
+        // One day of luck or bad luck changes little.
+        Assert.Equal(Worth(0), Worth(1_000));
     }
 
     [Fact]

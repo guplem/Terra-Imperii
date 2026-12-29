@@ -288,7 +288,6 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
-  AlreadyAnswered
   BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
@@ -327,7 +326,6 @@ enum Terra.Sim.Core.Refusal
   NotSeen
   NothingThere
   NothingToCross
-  OfferWaits
   OnlyWayOver
   OutOfBreath
   OutsideTheMap
@@ -360,10 +358,7 @@ record Terra.Sim.Deals.Deal
   From Number
   Gets Thing Terra.Sim.Deals.DealParts
   Gives Thing Terra.Sim.Deals.DealParts
-  IsAnswer Number
   IsCut Number
-  LostGets Thing Terra.Sim.Deals.DealParts
-  LostGives Thing Terra.Sim.Deals.DealParts
   Since Number
   State Name Terra.Sim.Deals.DealState
   To Number
@@ -380,7 +375,6 @@ record Terra.Sim.Deals.DealPart
   Loads Number
   Piece Name Terra.Sim.Knowledge.Piece
   Place Number
-  Seasons Number
 record Terra.Sim.Deals.DealParts
   _items List Thing Terra.Sim.Deals.DealPart
 record Terra.Sim.Deals.DealReply
@@ -424,32 +418,14 @@ record Terra.Sim.Deals.OldWrong
   Before Thing Terra.Sim.Diplomacy.Grievance
   Deal Number
   Wrong Number
-record Terra.Sim.Deals.OwnOffer
-  At Number
-  From Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  To Number
 record Terra.Sim.Deals.Promise
   Deal Number
   Due Number
-  Extra Number
   Giver Number
   Land Number
   Left Number
   Part Thing Terra.Sim.Deals.DealPart
   Taker Number
-record Terra.Sim.Deals.SaidNo
-  From Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  To Number
-  Until Number
-record Terra.Sim.Deals.Silence
-  About Thing Terra.Sim.Deals.DealParts
-  From Number
-  To Number
-  Until Number
 record Terra.Sim.Deposits.Deposit
   Good Name Terra.Sim.Goods.Good
   Heart Thing Terra.Sim.Core.Position
@@ -1026,10 +1002,8 @@ record Terra.Sim.Living.Needs
   Water Number
 record Terra.Sim.Money.Budget
   Comfort Number
-  First Name Terra.Sim.Money.WorkPart
   Food Number
   Fuel Number
-  Pay Number
   Tax Number
 record Terra.Sim.Money.Chest
   Budget Thing Terra.Sim.Money.Budget
@@ -1068,19 +1042,45 @@ record Terra.Sim.Money.CoinDays
   _items List Thing Terra.Sim.Money.CoinDay
 enum Terra.Sim.Money.CoinLever
   Comfort
-  First
   Food
   Fuel
-  Pay
   Tax
+record Terra.Sim.Money.Income
+  Before Number
+  Number Number
+  Today Number
+record Terra.Sim.Money.LoadPast
+  Old Number
+  Paid Number
+  Place Number
 record Terra.Sim.Money.NearShops
   Asked Number
   First Number
   Second Number
   Third Number
+record Terra.Sim.Money.OwnPay
+  IsSite Number
+  Rate Thing Terra.Sim.Money.PayRate
+record Terra.Sim.Money.PaidGoods
+  Units Thing Terra.Sim.Goods.Amounts
+enum Terra.Sim.Money.PaidWork
+  Place
+  Service
+  Site
 record Terra.Sim.Money.Pay
   At Number
   Coins Number
+record Terra.Sim.Money.PayBase
+  Rate Thing Terra.Sim.Money.PayRate
+  Type Name Terra.Sim.Buildings.BuildingType
+  Work Name Terra.Sim.Money.PaidWork
+record Terra.Sim.Money.PayRate
+  Bring Number
+  Coins Number
+  Way Name Terra.Sim.Money.PayWay
+enum Terra.Sim.Money.PayWay
+  Day
+  Thing
 record Terra.Sim.Money.Purse
   Before Thing Terra.Sim.Money.PurseDay
   Coins Number
@@ -1095,6 +1095,7 @@ record Terra.Sim.Money.PurseDay
   Given Number
   Spent Number
   Tax Number
+  Usual Number
   Work Number
 record Terra.Sim.Money.PurseDays
   _items List Thing Terra.Sim.Money.PurseDay
@@ -1102,11 +1103,14 @@ record Terra.Sim.Money.Selling
 record Terra.Sim.Money.SitePay
   Paid Number
 record Terra.Sim.Money.Stint
-  IsFirst Number
   Kind Name Terra.Sim.Work.ErrandKind
+  Owed Number
+  Part Name Terra.Sim.Money.WorkPart
+  Place Number
+  Rate Thing Terra.Sim.Money.PayRate
   Since Number
-  Site Number
   To Number
+  Usual Number
 record Terra.Sim.Money.Till
   Before Thing Terra.Sim.Money.TillDay
   Number Number
@@ -1115,11 +1119,12 @@ record Terra.Sim.Money.TillDay
   Cost Number
   Sold Number
   Units Number
+record Terra.Sim.Money.ToolPay
+  Number Number
 enum Terra.Sim.Money.WorkPart
   Build
   Carry
   Gather
-  None
 record Terra.Sim.Moods.Mood
   IdleSince Number
   LowSince Number
@@ -1220,7 +1225,6 @@ enum Terra.Sim.Notices.NoticeKind
   OnForeignLand
   PartLapsed
   PayBegins
-  PeaceEnded
   SoldiersCome
   SoldiersGather
   SoldiersLeft
@@ -1262,6 +1266,13 @@ record Terra.Sim.Orders.ChooseImportance
 record Terra.Sim.Orders.ChooseKeeper
   Home Number
   Person Number
+record Terra.Sim.Orders.ChooseOwnPay
+  Place Number
+  Rate Thing Terra.Sim.Money.PayRate
+record Terra.Sim.Orders.ChoosePay
+  Rate Thing Terra.Sim.Money.PayRate
+  Type Name Terra.Sim.Buildings.BuildingType
+  Work Name Terra.Sim.Money.PaidWork
 record Terra.Sim.Orders.Demolish
   Building Number
 record Terra.Sim.Orders.EndAgreement
@@ -1345,6 +1356,10 @@ record Terra.Sim.Orders.SellHere
 record Terra.Sim.Orders.Send
   Errand Thing Terra.Sim.Work.Errand
   Person Number
+record Terra.Sim.Orders.SendGift
+  Amount Number
+  City Number
+  Good Name Terra.Sim.Goods.Good
 record Terra.Sim.Orders.Sent
   Kind Name Terra.Sim.Work.ErrandKind
   To Number

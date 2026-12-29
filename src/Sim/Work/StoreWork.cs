@@ -86,11 +86,10 @@ public static class StoreWork
             return;
         }
         var look = new StoreLook(world, ways, city, stores);
-        var first = Money.CoinRules.BudgetOf(world, city).First;
         foreach (var store in stores)
         {
             var (now, before) = (look.Of(store), CallOf(world, store));
-            var people = People(now, Money.Shops.Jobs(world, store), first);
+            var people = People(now, Money.Shops.Jobs(world, store));
             if (before is null || people >= before.People || world.Now - before.Since >= Patience)
             {
                 world.Set(store, new StoreCall(people, now.IsLate, now.State, world.Now));
@@ -104,32 +103,21 @@ public static class StoreWork
 
     /// <param name="waiting">What waits for the store.</param>
     /// <param name="jobs">The most people who work there.</param>
-    /// <param name="first">The work that pays more. When it is to carry, half as many again do it.</param>
-    internal static int People(StoreWait waiting, int jobs, Money.WorkPart first = Money.WorkPart.None)
+    internal static int People(StoreWait waiting, int jobs)
     {
         if (jobs == 0 || (!waiting.HasLoad && !waiting.IsLate))
         {
             return 0;
         }
-        var usual = (int)Math.Clamp((waiting.Ticks + Shift - 1) / Shift, 1, jobs);
-        return Math.Min(jobs, first == Money.WorkPart.Carry ? Up(usual * 3, 2) : usual);
+        return (int)Math.Clamp((waiting.Ticks + Shift - 1) / Shift, 1, jobs);
     }
 
     /// <summary>The fewest people who take no usual job, with this many people in the stores.</summary>
     /// <param name="people">All people of the city.</param>
     /// <param name="adults">The adults.</param>
     /// <param name="carriers">The people of the stores.</param>
-    /// <param name="first">The work that pays more: the workplaces call a part of these people, or the sites keep more of them.</param>
-    internal static int LeastFree(int people, int adults, int carriers, Money.WorkPart first = Money.WorkPart.None)
-    {
-        var usual = people < CityAt ? Up(adults, SpareShare) : Math.Max(Up(adults, FreeShare), Up(adults, SpareShare) - carriers);
-        return first switch
-        {
-            Money.WorkPart.Gather => Up(usual * 2, 3),
-            Money.WorkPart.Build => Up(usual * 4, 3),
-            _ => usual,
-        };
-    }
+    internal static int LeastFree(int people, int adults, int carriers) =>
+        people < CityAt ? Up(adults, SpareShare) : Math.Max(Up(adults, FreeShare), Up(adults, SpareShare) - carriers);
 
     private static int Up(int number, int share) => (number + share - 1) / share;
 }

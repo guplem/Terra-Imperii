@@ -4,6 +4,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
+using Terra.Sim.Money;
 
 namespace Terra.Sim.Buildings;
 
@@ -66,6 +67,7 @@ public static class BuildingKinds
             Role = Role.Store,
             Stage = 2,
             Jobs = 6, // The city gives only some of them: see StoreWork.
+            Pay = new(0, 0) { Bring = 7 },
             ShelfLimit = 80,
         },
         // WoodCamp
@@ -74,6 +76,7 @@ public static class BuildingKinds
             Role = Role.Wood,
             Stage = 2,
             Jobs = 3,
+            Pay = new(2, 7),
             Skill = Skill.Woodcutting,
             Tool = ToolUse.Axe,
             Gathers = Good.Wood,
@@ -85,6 +88,7 @@ public static class BuildingKinds
             Role = Role.Stone,
             Stage = 2,
             Jobs = 3,
+            Pay = new(2, 7),
             Skill = Skill.Quarrying,
             Tool = ToolUse.Pick,
             Recipes = [new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000)],
@@ -96,6 +100,7 @@ public static class BuildingKinds
             Role = Role.Farm,
             Stage = 2,
             Jobs = 3,
+            Pay = new(3, 6) { ForSeed = 25 },
             Skill = Skill.Farming,
             Tool = ToolUse.Field,
             Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
@@ -107,6 +112,7 @@ public static class BuildingKinds
             Role = Role.Mill,
             Stage = 2,
             Jobs = 1,
+            Pay = new(4, 7),
             Skill = Skill.Milling,
             Recipes = [new(Deed.Grind, Amounts.Of((Good.Grain, 1)), Good.Flour, 1, 20_000)],
             OutputLimit = 12,
@@ -117,6 +123,7 @@ public static class BuildingKinds
             Role = Role.Kitchen,
             Stage = 3,
             Jobs = 1,
+            Pay = new(12, 5),
             Skill = Skill.Baking,
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 36,
@@ -128,6 +135,7 @@ public static class BuildingKinds
             Role = Role.Water,
             Stage = 2,
             Jobs = 1,
+            Pay = new(4, 3),
             Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 2, 8_000)],
             OutputLimit = 12,
         },
@@ -177,6 +185,7 @@ public static class BuildingKinds
             Role = Role.Herd,
             Stage = 2,
             Jobs = 1,
+            Pay = new(10, 10) { First = PayWay.Day },
             Skill = Skill.Herding,
             Recipes = [new(Deed.Shear, Amounts.Empty, Good.Wool, Flocks.WoolOfASheep, 12_000)],
             OutputLimit = 40,
@@ -187,6 +196,7 @@ public static class BuildingKinds
             Role = Role.Weaver,
             Stage = 2,
             Jobs = 1,
+            Pay = new(2, 8),
             Skill = Skill.Weaving,
             Recipes = [new(Deed.Weave, Amounts.Of((Good.Wool, 1)), Good.Clothes, 1, 20_000)],
             OutputLimit = 12,
@@ -206,13 +216,14 @@ public static class BuildingKinds
             Down = 1_200,
         },
         // GatherersCamp: a roof of straw on posts, with baskets
-        new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2 },
+        new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2, Pay = new(1, 7) { IsForLoads = true } },
         // ToolBench: a thick log to work on, below a roof of straw. Somebody works here only while a tool is missing.
         new(3, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 25_000, 2_500)
         {
             Role = Role.Tools,
             Stage = 1,
             Jobs = 1,
+            Pay = new(2, 7),
             Recipes = [ToolAtBench(Good.StoneAxe), ToolAtBench(Good.StonePick), ToolAtBench(Good.WoodSpade), ToolAtBench(Good.WoodFieldTools), ToolAtBench(Good.StoneFieldTools), ToolAtBench(Good.WoodSpear), ToolAtBench(Good.StoneSpear)],
             OutputLimit = 4,
         },
@@ -229,6 +240,7 @@ public static class BuildingKinds
             Role = Role.Store,
             Stage = 1,
             Jobs = 4,
+            Pay = new(0, 0) { Bring = 7 },
             ShelfLimit = 30,
             BuildersShelfLimit = 80,
         },
@@ -238,6 +250,7 @@ public static class BuildingKinds
             Role = Role.Farm,
             Stage = 1,
             Jobs = 2,
+            Pay = new(3, 6) { ForSeed = 25 },
             Skill = Skill.Farming,
             Tool = ToolUse.Field,
             Gathers = Good.Grain,
@@ -250,6 +263,7 @@ public static class BuildingKinds
             Role = Role.Wood,
             Stage = 1,
             Jobs = 2,
+            Pay = new(2, 7),
             Skill = Skill.Woodcutting,
             Tool = ToolUse.Axe,
             Gathers = Good.Wood,
@@ -261,6 +275,7 @@ public static class BuildingKinds
             Role = Role.Water,
             Stage = 1,
             Jobs = 1,
+            Pay = new(4, 4),
             Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 1, 8_000)],
             OutputLimit = 8,
         },
@@ -272,6 +287,7 @@ public static class BuildingKinds
             Role = Role.Clay,
             Stage = 1,
             Jobs = 2,
+            Pay = new(2, 3),
             Skill = Skill.Quarrying,
             Tool = ToolUse.Spade,
             Recipes = [new(Deed.Dig, Amounts.Empty, Good.Clay, 1, 12_000)],
@@ -283,6 +299,7 @@ public static class BuildingKinds
             Role = Role.Potter,
             Stage = 2,
             Jobs = 1,
+            Pay = new(2, 9),
             Skill = Skill.Pottery,
             Recipes = [new(Deed.Shape, Amounts.Of((Good.Clay, 1)), Good.Pot, 1, 30_000)],
             OutputLimit = 6,
@@ -294,6 +311,7 @@ public static class BuildingKinds
             Role = Role.Kitchen,
             Stage = 2,
             Jobs = 1,
+            Pay = new(12, 5),
             Skill = Skill.Baking,
             Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 24,
@@ -305,6 +323,7 @@ public static class BuildingKinds
             Role = Role.Hunt,
             Stage = 1,
             Jobs = 2,
+            Pay = new(6, 6),
             Skill = Skill.Hunting,
             Tool = ToolUse.Spear,
             Gathers = Good.Meat,

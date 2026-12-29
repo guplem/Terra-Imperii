@@ -149,7 +149,7 @@ internal sealed partial class TaskBoard
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base - PaysMore(offer);
+                var score = Apart(here, offer.Start) + offer.Base;
                 if (site != 0)
                 {
                     score -= offer.Kind == ErrandKind.Chop ? 2 * NextStep : offer.Kind is ErrandKind.Build or ErrandKind.Demolish ? NextStep : 0;
