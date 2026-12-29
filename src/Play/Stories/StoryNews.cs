@@ -58,7 +58,6 @@ public static class StoryNews
             {
                 LifeEvent.Married or LifeEvent.HadChild => !told.Contains(line.Who!.Id),
                 LifeEvent.LostPartner or LifeEvent.LostParent or LifeEvent.LostChild => isRemembered && !told.Contains(line.Who!.Id),
-                LifeEvent.Called => isRemembered,
                 LifeEvent.Worked => line.Days == 1 && life is { Rest: null } && life.Lines.Count(other => other.Event == LifeEvent.Worked) == 1,
                 _ => false,
             };
@@ -66,7 +65,7 @@ public static class StoryNews
             {
                 continue;
             }
-            if (line.Event is not (LifeEvent.Worked or LifeEvent.Called))
+            if (line.Event != LifeEvent.Worked)
             {
                 told.Add(line.Who!.Id);
                 if (line.Event == LifeEvent.Married)

@@ -69,12 +69,7 @@ internal static class SignArt
         [Sign.GiveWork] = Mallet,
         [Sign.Close] = Cross,
         [Sign.CancelSite] = Cross,
-        [Sign.LeaveJob] = """
-            <path fill="{a}" d="M2 3.2A1.7 1.7 0 0 1 3.7 1.5H13.3A1.7 1.7 0 0 1 15 3.2V7H12.7V3.8H11V20.2H12.7V17H15V20.8A1.7 1.7 0 0 1 13.3 22.5H3.7A1.7 1.7 0 0 1 2 20.8Z"/><path fill="{b}" d="M3.7 3.6 9.4 5.4V21L3.7 20.4Z"/><circle cx="7.7" cy="12.8" r="1.1" fill="{a}"/>
-            <path fill="{a}" d="M11.8 10.4H17V7.2a.8.8 0 0 1 1.3-.6L23.2 11.4a.8.8 0 0 1 0 1.2L18.3 17.4a.8.8 0 0 1-1.3-.6V13.6H11.8Z"/>
-            """,
         [Sign.Lock] = """<path fill="none" stroke="{a}" stroke-width="2.8" d="M7.3 12V8a4.7 4.7 0 0 1 9.4 0v4"/>""" + Chest,
-        [Sign.Always] = Anchor,
         [Sign.PutDown] = """
             <path fill="{a}" d="M9 2.6A1.1 1.1 0 0 1 10.1 1.5H13.9A1.1 1.1 0 0 1 15 2.6V8.2H18.2A1 1 0 0 1 18.9 9.9L12.8 16.2A1.1 1.1 0 0 1 11.2 16.2L5.1 9.9A1 1 0 0 1 5.8 8.2H9Z"/><path fill="{b}" d="M10.7 3.2H12.2V13.4L8.2 9.9H10.7Z"/>
             <path fill="none" stroke="{a}" stroke-width="2.8" stroke-linecap="round" d="M3 21H21"/>
@@ -191,12 +186,15 @@ internal static class SignArt
             <g fill="{b}"><ellipse cx="6.7" cy="5.4" rx="1" ry="3.6" transform="rotate(-24 6.7 5.4)"/><ellipse cx="17.3" cy="5.4" rx="1" ry="3.6" transform="rotate(24 17.3 5.4)"/><ellipse cx="12" cy="19.4" rx="2.9" ry="2.4"/></g><g fill="{c}"><circle cx="9.3" cy="12.4" r="1.2"/><circle cx="14.7" cy="12.4" r="1.2"/></g>
             """,
 
-        [Sign.Pin] = """<path stroke="{a}" stroke-width="2" stroke-linecap="round" d="M12 14V22.5"/><path fill="{a}" d="M8 1.5H16A1.2 1.2 0 0 1 16 5H15.3L15.8 9.6C17.9 10.7 19.3 12.4 19.6 14.5A.9.9 0 0 1 18.7 15.5H5.3A.9.9 0 0 1 4.4 14.5C4.7 12.4 6.1 10.7 8.2 9.6L8.7 5H8A1.2 1.2 0 0 1 8 1.5Z"/><path fill="{b}" d="M10.3 5H12L11.7 13.7H6.7C7.3 12.3 8.3 11.3 9.8 10.7Z"/>""",
+        [Sign.Pin] = Pin,
+        [Sign.Release] = Without("""<path stroke="black" stroke-width="5.4" d="M1 3 21 23"/>""", Pin) + """<path stroke="{a}" stroke-width="2.4" stroke-linecap="round" d="M2.4 4.4 19.6 21.6"/>""",
     };
 
-    private const string Anchor = """
-        <circle cx="12" cy="4" r="2.6" fill="none" stroke="{a}" stroke-width="2.2"/><path fill="none" stroke="{a}" stroke-width="3" stroke-linecap="round" d="M12 7V20.5M7.4 10.2H16.6"/>
-        <path fill="none" stroke="{a}" stroke-width="3" d="M3.7 14.5C4.4 19 7.6 21 12 21S19.6 19 20.3 14.5"/><path fill="{a}" d="M3.3 11 7.4 16.4 .8 17.2ZM20.7 11 23.2 17.2 16.6 16.4Z"/><path stroke="{b}" stroke-width="1.1" stroke-linecap="round" d="M11.6 8.2V18.6"/>
+    // It leans to the right, as if somebody just pushed it in. The person chose this drawing (#523). It has its own colors, see Glyph.
+    private const string Pin = """
+        <g transform="rotate(32 12 12)"><path fill="{a}" d="M10.4 14H13.6L12.4 26.2H11.6Z"/>
+        <path fill="{b}" stroke="{a}" stroke-width="1.7" stroke-linejoin="round" d="M8.1-2H15.9A1.9 1.9 0 0 1 15.9 1.9H15.3V6.9C18 8.2 19.8 11 20 14.6H4C4.2 11 6 8.2 8.7 6.9V1.9H8.1A1.9 1.9 0 0 1 8.1-2Z"/>
+        <path fill="none" stroke="{c}" stroke-width="1.5" stroke-linecap="round" d="M11 3.6V8.2"/></g>
         """;
     private const string Dark = "{a}";
     private const string Light = "{b}";

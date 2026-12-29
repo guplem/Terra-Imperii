@@ -86,7 +86,7 @@ internal sealed partial class SelectionPanel
             foreach (var (person, number) in shown.Select((person, number) => (person, number)))
             {
                 var face = Face(person.Id, side);
-                (face.Name, face.Flag) = ($"{NameOf(part)}{number}", FlagOf(HoldHere(person)));
+                (face.Name, face.HasPin) = ($"{NameOf(part)}{number}", HoldHere(person) is JobHold.Fixed or JobHold.Day);
                 face.Corner = Brings(person) is not Good.None and var good ? _studio.Of(good) : null;
                 faces.AddChild(face);
             }

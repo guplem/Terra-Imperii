@@ -31,7 +31,7 @@ public sealed class LockstepTests
             0 or 1 => new PlaceBuilding((BuildingType)random.Next(12), Near(start.C), Near(start.R), random.Next(4)),
             2 => new PlaceRoad(new(Enumerable.Range(0, random.Next(1, 12)).Select(i => new Cell(start.C + i, start.R + 9)))),
             3 => new AssignJob(person, building),
-            4 => new LeaveJob(person),
+            4 => new FixJob(person, random.Next(2) == 0),
             5 when random.Next(6) == 0 => new Demolish(building),
             6 => new Send(person, new(ErrandKind.Chop, world.All<Tree>()[random.Next(40)].Entity.Id)),
             7 => new TakeControl(person),

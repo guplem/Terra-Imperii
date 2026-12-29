@@ -1,28 +1,30 @@
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
-using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
-/// <summary>Who chose the job of a person, and how long it counts.</summary>
+/// <summary>Why a person is in a job.</summary>
 public enum JobHold
 {
     /// <summary>The person has no job.</summary>
     None,
 
-    /// <summary>The person took it with no order.</summary>
+    /// <summary>The person came alone, and can go again.</summary>
     Alone,
 
-    /// <summary>The player chose it. Something urgent can call the person away.</summary>
-    Yours,
-
-    /// <summary>The player locked the person in it.</summary>
+    /// <summary>The player sent the person.</summary>
     Fixed,
+
+    /// <summary>The player sent the person for one day.</summary>
+    Day,
 }
 
-/// <summary>Says who chose a job.</summary>
+/// <summary>Says who sent a person to a job.</summary>
 public static class JobWords
 {
     /// <summary>The hold of now. A click counts at once, also when its order still waits.</summary>
@@ -35,26 +37,34 @@ public static class JobWords
         // The same steps as the rules take later.
         job = waiting.Aggregate(job, (now, order) => order switch
         {
-            FixJob fix when fix.Person == person => now with { IsFixed = fix.IsFixed },
-            AssignJob assign when assign.Person == person => new(assign.Workplace, true, assign.IsFixed || (now.IsFixed && now.Workplace == assign.Workplace)),
+            FixJob fix when fix.Person == person => new(now.Workplace, fix.IsFixed),
+            AssignJob assign when assign.Person == person => new(assign.Workplace, true, assign.IsForADay ? 1 : 0),
             _ => now,
         });
-        return job.IsFixed ? JobHold.Fixed : job.ByOrder ? JobHold.Yours : JobHold.Alone;
+        return !job.IsFixed ? JobHold.Alone : job.Until == 0 ? JobHold.Fixed : JobHold.Day;
     }
 
-    /// <summary>The meaning of the hold, and why the person left the job that the player gave.</summary>
-    public static string Help(World world, Texts texts, JobHold hold, int person)
+    /// <summary>The player sent the person, so the pin shows.</summary>
+    public static bool IsFixed(World world, IEnumerable<Order> waiting, int person) => Of(world, waiting, person) is JobHold.Fixed or JobHold.Day;
+
+    /// <summary>The hold in some words, such as "Fixed here", or nothing for a person with no job.</summary>
+    public static string Say(World world, Texts texts, JobHold hold, int person) => hold switch
     {
-        if (hold == JobHold.None)
-        {
-            return "";
-        }
-        var call = hold == JobHold.Alone ? Sim.Lives.Life.Of(world, new(person)).Lines.FirstOrDefault(line => line.Event == LifeEvent.Called) : null;
-        if (hold == JobHold.Yours && Crews.SiteOf(world, new(person)) is not null)
-        {
-            return texts["work.Yours.site.help"];
-        }
-        var isStillThere = call is not null && world.Get<Building>(new(world.Get<Job>(new(person)).Workplace)).Type == call.Place;
-        return isStillThere ? $"{Stories.StoryWords.Say(world, texts, person, call!)}.\n{texts[$"work.{hold}.help"]}" : texts[$"work.{hold}.help"];
-    }
+        JobHold.None => "",
+        JobHold.Alone => texts["work.Alone"],
+        _ => texts[$"work.{hold}.{world.Get<Citizen>(new(person)).Sex}"],
+    };
+
+    /// <summary>What the hold means.</summary>
+    public static string Help(World world, Texts texts, JobHold hold, int person) =>
+        hold == JobHold.None ? "" : texts[hold == JobHold.Fixed && Crews.SiteOf(world, new(person)) is not null ? "work.Fixed.site.help" : $"work.{hold}.help"];
+
+    /// <summary>What a right click on the face does.</summary>
+    public static string RightClick(Texts texts, JobHold hold) =>
+        hold == JobHold.None ? "" : texts[hold == JobHold.Alone ? "work.right.fix" : "work.right.release"];
+
+    /// <summary>The fixed people whose work brings no food. In a hunger the player hears of them, because they do not go alone.</summary>
+    public static int FixedBesideFood(World world) => world.Ours<Job>().Count(item => item.Component.IsFixed
+        && world.TryGet<Building>(new(item.Component.Workplace), out var place)
+        && (world.Has<Site>(new(item.Component.Workplace)) || !(place.Role is Role.Gather or Role.Hunt || Supply.MakesFood(world, Ownership.FirstCity, place.Type))));
 }

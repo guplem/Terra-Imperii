@@ -27,7 +27,7 @@ public sealed class ToolWordsTests
         var people = Enumerable.Range(0, 3).Select(i => _town.Puppet(24 + i, 24)).ToArray();
         foreach (var person in people)
         {
-            World.Set(person, new Job(camp.Id, false, false, 0));
+            World.Set(person, new Job(camp.Id));
         }
         World.Set(people[0], new Hands(Good.None, 0, Good.StoneAxe, camp.Id));
         World.Set(camp, Stock.Empty);

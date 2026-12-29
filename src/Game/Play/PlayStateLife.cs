@@ -1,6 +1,7 @@
 using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.History;
+using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
@@ -72,11 +73,32 @@ internal sealed partial class PlayState
         }
     }
 
-    /// <summary>Who chose the job of this person.</summary>
+    /// <summary>Why this person is in the job.</summary>
     public JobHold HoldOf(int person) => JobWords.Of(world, clock.Waiting, person);
 
-    /// <summary>Locks the person in the job, or opens the lock.</summary>
-    public void TurnLock(int person) => Give([new FixJob(person, HoldOf(person) != JobHold.Fixed)]);
+    /// <summary>Somebody of these people or of these places stays because of the player.</summary>
+    public bool IsFixed(IReadOnlyList<int> selected) => Holds.IsOn(world, clock.Waiting, selected);
+
+    /// <summary>Releases these people, or the people of these places. When nobody is fixed, it fixes them.</summary>
+    public void TurnHold(IReadOnlyList<int> selected)
+    {
+        var isOn = IsFixed(selected);
+        Give(Holds.Turn(world, clock.Waiting, selected));
+        if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
+        {
+            Tell(Terra.Play.Orders.Answer.Build, isOn ? "done.Release" : "done.Fix", PlaceOf(first));
+        }
+    }
+
+    /// <summary>Selects all people whom the player sent, wherever they work.</summary>
+    public void ShowFixed()
+    {
+        SetMode(Mode.Normal);
+        Selection.Set(Holds.All(world));
+    }
+
+    /// <summary>Fixes the keeper of a home, or lets the family choose again.</summary>
+    public void TurnKeeper(int home) => Give([new ChooseKeeper(home, KeeperWords.IsChosen(world, home) ? 0 : KeeperWords.Of(world, home))]);
 
     /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
     public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);

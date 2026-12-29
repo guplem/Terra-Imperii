@@ -85,13 +85,6 @@ internal static class LifeBook
         Fit(world, person, lines, life.Rest.Where(old => old != line));
     }
 
-    /// <summary>The person left the job of the player for something urgent. Only the last time is worth a line.</summary>
-    public static void Called(World world, Entity person, BuildingType place)
-    {
-        var life = Life.Of(world, person);
-        Fit(world, person, [.. life.Lines.Where(line => line.Event != LifeEvent.Called), new(LifeEvent.Called, world.Now, Place: place)], life.Rest);
-    }
-
     /// <summary>The player marks this person, or takes the mark away.</summary>
     public static Refusal Mark(World world, Entity person, bool isOn)
     {
@@ -146,7 +139,7 @@ internal static class LifeBook
         List<LifeLine> kept = [.. rest ?? []];
         while (lines.Count > Life.MostLines)
         {
-            var least = Least(lines[^1].Event is LifeEvent.Worked or LifeEvent.Called ? lines : lines[..^1]);
+            var least = Least(lines[^1].Event == LifeEvent.Worked ? lines : lines[..^1]);
             lines.Remove(least);
             if (least.Event == LifeEvent.Worked)
             {
@@ -156,11 +149,10 @@ internal static class LifeBook
         world.Set(person, new Life(new(lines), kept.Count > 0 ? new(kept) : null));
     }
 
-    // The line that a player misses least: a call to other work, then the shortest work, then the oldest loss, then the oldest child or wedding. Of two
+    // The line that a player misses least: the shortest work, then the oldest loss, then the oldest child or wedding. Of two
     // works, the later one goes, so that they do not take turns. The start of the life always stays.
     private static LifeLine Least(IReadOnlyList<LifeLine> lines) =>
-        lines.FirstOrDefault(line => line.Event == LifeEvent.Called)
-        ?? lines.Where(line => line.Event == LifeEvent.Worked && line.Days < RealTrade).Reverse().MinBy(line => line.Days)
+        lines.Where(line => line.Event == LifeEvent.Worked && line.Days < RealTrade).Reverse().MinBy(line => line.Days)
         ?? lines.FirstOrDefault(line => line.Event >= LifeEvent.LostPartner)
         ?? lines.FirstOrDefault(line => line.Event is LifeEvent.HadChild or LifeEvent.Married)
         ?? lines[^1];

@@ -186,7 +186,7 @@ public sealed class PeopleTests
         foreach (var (type, i) in new[] { BuildingType.Farm, BuildingType.Market, BuildingType.WoodCamp, BuildingType.Quarry, BuildingType.Well }.Select((type, i) => (type, i)))
         {
             Assert.Empty(town.World.All<Won>());
-            town.World.Set(town.Person(30 + i, 34), new Job(town.Building(type, 8 * i, 10).Id, true, true));
+            town.World.Set(town.Person(30 + i, 34), new Job(town.Building(type, 8 * i, 10).Id, true));
             if (type == BuildingType.Market)
             {
                 Assert.True(AchievementKinds.Of(Achievement.OwnBread).Look(town.World).IsDone);

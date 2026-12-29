@@ -83,7 +83,8 @@ internal sealed partial class SelectionPanel
         var selected = _play.Selection.Active(World);
         var line = CommandLine.Of(World, _play.Offered, selected);
         var walks = _play.Following.Words(World, Texts, selected).Title == Texts["command.Follow"];
-        var shape = $"{string.Join(',', line.Commands)}|{line.Last}|{walks}";
+        var isFixed = _play.IsFixed(selected);
+        var shape = $"{string.Join(',', line.Commands)}|{line.Last}|{walks}|{isFixed}";
         if (shape != _line)
         {
             _line = shape;
@@ -92,8 +93,8 @@ internal sealed partial class SelectionPanel
             CommandButton Make(Command command)
             {
                 // The same key leads to a place, or stays with somebody who walks.
-                var name = command == Command.Center && walks ? "Follow" : $"{command}";
-                return _commands[command] = new(Enum.Parse<Sign>(name), Texts[$"verb.{name}"], "", () => _play.Do(command), wide, CommandLine.IsLoss(command))
+                var name = command == Command.Center && walks ? "Follow" : command is Command.Fix or Command.FixWorkers ? isFixed ? "Release" : "Pin" : $"{command}";
+                return _commands[command] = new(Enum.Parse<Sign>(name), Texts[name == "Pin" ? "verb.Fix" : $"verb.{name}"], "", () => _play.Do(command), wide, CommandLine.IsLoss(command))
                 {
                     Name = $"Command{command}",
                     Tip = () => TipOf(command),
@@ -124,6 +125,11 @@ internal sealed partial class SelectionPanel
         if (command == Command.ShowWorkers && !_play.Offered.Contains(command))
         {
             return new(Texts["command.ShowWorkers"], Texts["command.ShowWorkers.none"], Key: KeyOf(command));
+        }
+        if (command is Command.Fix or Command.FixWorkers && _play.IsFixed(_play.Selection.Active(World)))
+        {
+            var release = command == Command.Fix ? "command.Release" : "command.ReleaseWorkers";
+            return new(Texts[release], Texts[$"{release}.help"], Key: KeyOf(command));
         }
         var (title, body) = command == Command.Center
             ? _play.Following.Words(World, Texts, _play.Selection.Active(World))

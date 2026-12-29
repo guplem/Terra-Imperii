@@ -166,7 +166,9 @@ internal sealed partial class SelectionPanel : MarblePlate
         faces.AddThemeConstantOverride("v_separation", 5);
         foreach (var id in items.Take(MostFaces))
         {
-            faces.AddChild(Face(id, Tile.Side));
+            var face = Face(id, Tile.Side);
+            faces.AddChild(face);
+            _live.Add(() => face.HasPin = Kind.Of(World, id) is { Thing: Thing.Adult, IsForeign: false } && _play.HoldOf(id) is JobHold.Fixed or JobHold.Day);
         }
         if (items.Count > MostFaces)
         {
@@ -183,8 +185,8 @@ internal sealed partial class SelectionPanel : MarblePlate
         _ => Texts["many.things", count],
     };
 
-    // A small picture that selects its thing.
-    private Tile Face(int id, float size, string kin = "", Action? press = null)
+    // A small picture that selects its thing. A right click on a person with work fixes or releases them, and the tip says it.
+    private Tile Face(int id, float size, string kin = "", Action? press = null, Action? turn = null)
     {
         if (PetList.Find(World, id) is { } pet)
         {
@@ -199,10 +201,13 @@ internal sealed partial class SelectionPanel : MarblePlate
             ? Portrait(id)
             : kind.IsBuilt ? _studio.Of(World.Get<Building>(new(id)))
             : World.TryGet<Grave>(new(id), out var grave) ? _studio.Of(grave) : _studio.Of(Good.Wood);
+        var hasWork = kin.Length == 0 && kind is { Thing: Thing.Adult, IsForeign: false };
         return new Tile(picture, press ?? (() => _play.Selection.Click(id, Input.IsKeyPressed(Key.Shift))), size)
         {
+            HasPin = hasWork && _play.IsFixed([id]) && World.Has<Job>(new(id)),
+            Turn = turn ?? (hasWork ? () => _play.TurnHold([id]) : null),
             Tip = () => Kind.Of(World, id).IsPerson
-                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), PlaceParts.ForNow(World, new(id)) == 0 && _play.HoldOf(id) is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "" }.Where(part => part.Length > 0)))
+                ? new(PersonWords.Name(World, Texts, id), $"{(kin.Length > 0 ? $"{kin}\n" : "")}{PersonWords.Doing(World, Texts, id)}\n{PersonWhy.Of(World, Texts, id)}".TrimEnd(), string.Join(" · ", new[] { PersonWords.Job(World, Texts, id), PlaceParts.ForNow(World, new(id)) == 0 ? JobWords.Say(World, Texts, _play.HoldOf(id), id) : "", hasWork ? JobWords.RightClick(Texts, _play.HoldOf(id)) : "" }.Where(part => part.Length > 0)))
                 : World.TryGet<Grave>(new(id), out var stone) ? new(StoryWords.NameOn(World, Texts, id), StoryWords.Years(Texts, stone))
                 : World.TryGet<Building>(new(id), out var building) ? new(BuildingWords.Name(World, Texts, building), BuildingWords.StateBesideGoods(World, Texts, id))
                 {

@@ -75,8 +75,9 @@ internal sealed partial class SelectionPanel
                 {
                     return Face(person, side);
                 }
-                var face = Face(person, side, Texts["home.keeper"]);
-                (face.Corner, face.Flag) = (brings == Good.None ? _studio.Of(World.Get<Building>(home)) : _studio.Of(brings), KeeperWords.IsChosen(World, home.Id) ? Sign.Pennant : Sign.None);
+                var isChosen = KeeperWords.IsChosen(World, home.Id);
+                var face = Face(person, side, $"{Texts["home.keeper"]}\n{Texts[isChosen ? "home.keeper.release" : "home.keeper.fix"]}", turn: () => _play.TurnKeeper(home.Id));
+                (face.Corner, face.HasPin) = (brings == Good.None ? _studio.Of(World.Get<Building>(home)) : _studio.Of(brings), isChosen);
                 return face;
             }
         });

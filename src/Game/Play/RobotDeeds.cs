@@ -57,8 +57,8 @@ internal sealed partial class Robot
         "whole" => Part(play.Deeds.IsOpen ? "Deeds" : "PointerWords") is { } plate && GetViewport().GetVisibleRect().Encloses(plate.GetGlobalRect()),
         "errand" => play.World.TryGet<Errand>(new(play.Selection.Items[0]), out var errand) && errand.Kind == Enum.Parse<ErrandKind>(parts[1]) && Says(errand),
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
-        "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.ByOrder && play.World.Get<Building>(new(job.Workplace)).Type == Meant(parts[1]),
-        "locked" => (play.HoldOf(play.Selection.Items[0]) == JobHold.Fixed) == (number > 0),
+        "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.IsFixed && play.World.Get<Building>(new(job.Workplace)).Type == Meant(parts[1]),
+        "fixed" => play.Selection.Items.Count(id => play.HoldOf(id) is JobHold.Fixed or JobHold.Day) == number,
         _ => null,
     };
 

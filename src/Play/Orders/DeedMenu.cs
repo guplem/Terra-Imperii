@@ -10,7 +10,11 @@ namespace Terra.Play.Orders;
 /// <param name="Title">The deed.</param>
 /// <param name="Result">The consequence, or the reason why it is not possible.</param>
 /// <param name="IsOff">The player can read it, but not choose it.</param>
-public sealed record MenuRow(string Key, Answer Sign, string Title, string Result, bool IsOff = false);
+public sealed record MenuRow(string Key, Answer Sign, string Title, string Result, bool IsOff = false)
+{
+    /// <summary>The people stay there, so the row has the pin.</summary>
+    public bool HasPin { get; init; }
+}
 
 /// <summary>What the player chose: an answer to do now, or goods that still need a place.</summary>
 public sealed record Chosen(Response? Response, Portion? Portion);
@@ -218,7 +222,7 @@ public sealed class DeedMenu(Texts texts, SmartClick click)
         var told = click.Words(texts).Of(response, _target, _selected.Length);
         return told.IsRefused
             ? new(key, Answer.No, key == SmartClick.First ? told.Title : texts[$"deed.row.{key}"], key == SmartClick.First ? "" : told.Title, true)
-            : new(key, told.Sign, told.Title, told.Result);
+            : new(key, told.Sign, told.Title, told.Result) { HasPin = told.HasPin };
     }
 
     // More goods than rows go on the next page, and after the last page comes the first one.

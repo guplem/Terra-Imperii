@@ -97,7 +97,7 @@ public sealed class CrewTests
         _town.Until(() => HireSystem.Workers(World, site).Count == 1, 6_000);
         _town.Run(2_000);
         Assert.Equal([people[0]], HireSystem.Workers(World, site));
-        Assert.True(World.Get<Job>(people[0]).ByOrder);
+        Assert.True(World.Get<Job>(people[0]).IsFixed);
         Assert.True(Terra.Sim.Actions.Reach.Near(World.Get<Position>(people[0]), World.Get<Building>(site).Middle, 30_000));
 
         // The free places fill again when the city has the goods.

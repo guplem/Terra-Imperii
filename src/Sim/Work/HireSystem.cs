@@ -3,7 +3,6 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
-using Terra.Sim.Lives;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 
@@ -42,6 +41,11 @@ public sealed class HireSystem(Ways ways) : ISystem
             if (!world.Has<Building>(new(job.Workplace)))
             {
                 world.Remove<Job>(person);
+            }
+            else if (job.Until != 0 && world.Now >= job.Until)
+            {
+                // The day of the player is over. The person goes on here until other work is more important.
+                world.Set(person, new Job(job.Workplace));
             }
         }
         foreach (var (person, waits) in world.All<Waits>())
@@ -88,8 +92,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         [.. world.All<Job>().Where(item => item.Component.Workplace == workplace.Id).Select(item => item.Entity)];
 
     /// <summary>
-    /// The workers who lose their place when the player gives a job here to these people. Who has the job from the
-    /// player stays, and also a person whom the player leads. The screen shows them before the click.
+    /// The workers who lose their place when the player gives a job here to these people. Whom the player sent
+    /// stays, and also a person whom the player leads. The screen shows them before the click.
     /// </summary>
     public static IReadOnlyList<Entity> Leavers(World world, Entity workplace, IReadOnlyCollection<int> newcomers)
     {
@@ -101,18 +105,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         ];
     }
 
-    /// <summary>Nobody takes the place of this worker. Only something urgent can still call the person away.</summary>
-    public static bool Stays(World world, Entity worker) => world.Get<Job>(worker) is { ByOrder: true } or { IsFixed: true } || world.Has<Controlled>(worker);
-
-    /// <summary>
-    /// What is short now and calls people from the jobs that the player gave. An order in such a time counts for one day,
-    /// or the person would leave at once. Wood calls only the first cutter of the city.
-    /// </summary>
-    public static Urgency Urgent(World world, int city) =>
-        Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Jobs > 0 && Storage.IsReady(world, item.Entity)).Select(item => item.Component.Type).Distinct()
-            .Where(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type)) != Urgency.None && Supply.Of(world, city, type) == SupplyLevel.Low && Supply.EffortNow(world, city, type) != Effort.Less)
-            .Where(type => BuildingKinds.RoleOf(type) != Role.Wood || !Ownership.All<Building>(world, city).Any(item => item.Component.Role == Role.Wood && Workers(world, item.Entity).Count > 0))
-            .Select(type => Supply.UrgencyOf(BuildingKinds.RoleOf(type))).DefaultIfEmpty().Min();
+    /// <summary>Nobody takes the place of this worker, and no other work calls the person away.</summary>
+    public static bool Stays(World world, Entity worker) => world.Get<Job>(worker).IsFixed || world.Has<Controlled>(worker);
 
     private void Hire(World world, int city)
     {
@@ -165,8 +159,7 @@ public sealed class HireSystem(Ways ways) : ISystem
         bool CanLose() => free.Count + builders > StoreWork.LeastFree(people, adults, openings.Carriers, first);
     }
 
-    // One person at a time. Who chose the job alone goes first. Something urgent also calls the people of the player, but
-    // nobody whom the player locked, leads now or sent to a site. It is true when somebody goes.
+    // One person at a time, and only somebody who chose the job alone. It is true when somebody goes.
     private bool Move(World world, Openings openings, Func<Workplace?> next, bool hasManyBuilders)
     {
         while (next() is { } best)
@@ -198,27 +191,12 @@ public sealed class HireSystem(Ways ways) : ISystem
             }
             hasNoWay |= movers.Length > 0;
         }
-        if (!openings.IsUrgent(best))
-        {
-            return false;
-        }
-        foreach (var from in openings.LeastUseful(best, hasManyBuilders, isStrict: true).Where(place => !place.IsSite))
-        {
-            Entity[] movers = [.. from.Workers.Where(person => world.Get<Job>(person) is { IsFixed: false } job && job.Until <= world.Now && !world.Has<Controlled>(person))];
-            if (Nearest(world, movers, best) is { } person)
-            {
-                Give(world, person, best);
-                LifeBook.Called(world, person, best.Building.Type);
-                return true;
-            }
-            hasNoWay |= movers.Length > 0;
-        }
         return false;
     }
 
     private static void Give(World world, Entity person, Workplace place)
     {
-        world.Set(person, new Job(place.Entity.Id, false));
+        world.Set(person, new Job(place.Entity.Id));
         place.Workers.Add(person);
 
         // A walk to a load that is still at its place does no good any more. A load in the hands goes to its place first.

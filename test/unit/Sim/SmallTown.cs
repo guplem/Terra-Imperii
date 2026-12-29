@@ -122,7 +122,7 @@ internal sealed class SmallTown
     public Entity Carrier(Entity store, int c, int r)
     {
         var person = Person(c, r);
-        World.Set(person, new Job(store.Id, true, true));
+        World.Set(person, new Job(store.Id, true));
         return person;
     }
 

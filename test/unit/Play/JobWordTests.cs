@@ -1,6 +1,10 @@
+using Terra.Play.Orders;
+using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
 using Terra.Sim.Work;
@@ -8,37 +12,57 @@ using Xunit;
 
 namespace Terra.Play.Tests;
 
+// The pin: who stays because the player said so.
 public sealed class JobWordTests
 {
     private readonly SmallTown _town = new();
     private readonly Texts _english = Texts.Load("en");
 
     [Fact]
-    public void The_screen_says_who_chose_a_job_and_a_click_on_the_lock_counts_at_once()
+    public void The_screen_says_who_was_sent_and_a_click_counts_at_once()
     {
         var (me, camp) = (_town.Person(20, 20), _town.Building(BuildingType.WoodCamp, 30, 30));
         JobHold Now(params Order[] waiting) => JobWords.Of(_town.World, waiting, me.Id);
         Assert.Equal(JobHold.None, Now(new FixJob(me.Id, true)));
-        _town.World.Set(me, new Job(camp.Id, false));
+        _town.World.Set(me, new Job(camp.Id));
         Assert.Equal(JobHold.Alone, Now());
         Assert.Equal(JobHold.Fixed, Now(new FixJob(me.Id, true)));
         Assert.Equal(JobHold.Alone, Now(new FixJob(me.Id, true), new FixJob(me.Id, false)));
-        Assert.Equal((JobHold.Fixed, JobHold.Yours), (Now(new AssignJob(me.Id, camp.Id, true)), Now(new AssignJob(me.Id, camp.Id))));
+        Assert.Equal((JobHold.Day, JobHold.Fixed), (Now(new AssignJob(me.Id, camp.Id, true)), Now(new AssignJob(me.Id, camp.Id))));
         _town.World.Set(me, new Job(camp.Id, true));
-        Assert.Equal(JobHold.Yours, Now());
-        _town.World.Set(me, new Job(camp.Id, true, true));
-        Assert.Equal((JobHold.Fixed, JobHold.Yours), (Now(), Now(new FixJob(me.Id, false))));
+        Assert.Equal((JobHold.Fixed, JobHold.Alone), (Now(), Now(new FixJob(me.Id, false))));
+        Assert.Equal("Pinned here", JobWords.Say(_town.World, _english, JobHold.Fixed, me.Id));
     }
 
     [Fact]
-    public void Who_left_the_job_of_the_player_says_why()
+    public void One_click_releases_all_and_the_next_one_takes_it_back_also_in_a_pause()
     {
-        var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 60));
-        var (me, camp) = (_town.Person(29, 28), _town.Building(BuildingType.WoodCamp, 30, 30));
-        var farm = _town.Farm(20, 40, 10);
-        _town.World.Set(me, new Job(camp.Id, true));
-        _town.Until(() => _town.World.Get<Job>(me).Workplace == farm.Id, 30);
-        Assert.StartsWith("Went to the farm, because food was short.", JobWords.Help(_town.World, _english, JobWords.Of(_town.World, [], me.Id), me.Id), StringComparison.Ordinal);
-        Assert.Equal("", JobWords.Help(_town.World, _english, JobHold.None, store.Id));
+        var camp = _town.Building(BuildingType.WoodCamp, 30, 30);
+        int[] people = [.. Enumerable.Range(0, 3).Select(i => _town.Person(20 + i, 20).Id)];
+        _town.World.Set(new(people[0]), new Job(camp.Id));
+        _town.World.Set(new(people[1]), new Job(camp.Id, true));
+        Assert.Equal([people[1]], Holds.All(_town.World));
+
+        // A mixed group releases first. Who has no work stays free.
+        var release = Holds.Turn(_town.World, [], people);
+        Assert.Equal([new FixJob(people[1], false)], release);
+        Assert.Equal([new FixJob(people[0], true), new FixJob(people[1], true)], Holds.Turn(_town.World, release, people));
+
+        // The building does the same for its people.
+        Assert.Equal(release, Holds.Turn(_town.World, [], [camp.Id]));
+        Assert.Contains(Command.FixWorkers, Commands.Shared(_town.World, [camp.Id]));
+    }
+
+    // Nobody goes from a pin alone, so the player must hear of it when food is short.
+    [Fact]
+    public void The_notice_about_food_counts_the_pinned_people_with_other_work()
+    {
+        var (camp, farm) = (_town.Building(BuildingType.WoodCamp, 30, 30), _town.Farm(20, 40, 10));
+        _town.World.Set(_town.Person(20, 20), new Job(camp.Id, true));
+        _town.World.Set(_town.Person(21, 20), new Job(farm.Id, true));
+        _town.World.Set(_town.Person(22, 20), new Job(camp.Id));
+        Assert.Equal(1, JobWords.FixedBesideFood(_town.World));
+        var said = RuleNotices.Say(_town.World, _english, new Sim.Notices.Notice(NoticeKind.LittleFood, Severity.Warning, new(0, 0), 0, 0, 0, 0), "food");
+        Assert.EndsWith("1 pinned person does other work. When you release them, they can go to get food", said.Text, StringComparison.Ordinal);
     }
 }

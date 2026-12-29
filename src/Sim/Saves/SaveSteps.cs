@@ -302,6 +302,40 @@ internal static class SaveSteps
                 }
             }
         },
+
+        // 43: whom the player sent stays, for ever or for one day. Before, something urgent could call the person away, and the
+        // story of the life told it. A person now also leaves a job only by another one, so that order is gone.
+        saved =>
+        {
+            const string Job = "Terra.Sim.Work.Job";
+            const string Assign = "Terra.Sim.Orders.AssignJob";
+            const string Leave = "Terra.Sim.Orders.LeaveJob";
+            const string Line = "Terra.Sim.Lives.LifeLine";
+            if (saved.Kinds.Any(kind => kind.Name == Job))
+            {
+                saved.RenameField(Job, "IsFixed", "WasFixed");
+                saved.AddField(Job, "IsFixed", job => (long)job["ByOrder"]! | (long)job["WasFixed"]!);
+                saved.DropField(Job, "ByOrder");
+                saved.DropField(Job, "WasFixed");
+                saved.DropField(Job, "Until");
+                saved.AddField(Job, "Until", _ => 0L);
+            }
+            if (saved.Kinds.Any(kind => kind.Name == Assign))
+            {
+                saved.DropField(Assign, "IsFixed");
+                saved.AddField(Assign, "IsForADay", _ => 0L);
+            }
+            if (saved.Kinds.Any(kind => kind.Name == Leave))
+            {
+                // The same field and no harm: who is no soldier only refuses it.
+                saved.RenameKind(Leave, "Terra.Sim.Orders.EndDuty");
+            }
+            if (saved.Kinds.Any(kind => kind.Name == Line))
+            {
+                OldCalls.Forget(saved);
+                saved.DropField(Line, "Place");
+            }
+        },
     ];
 
     // Not each old save has the kind.

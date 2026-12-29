@@ -24,7 +24,7 @@ public sealed class AskTests
         var store = town.Building(BuildingType.Store, 24, 8, 0, (Good.Wood, wood), (Good.Wool, wool));
         for (var i = 0; i < people; i++)
         {
-            town.World.Set(town.Person(20 + i, 20), new Job(ground.Id, true, true));
+            town.World.Set(town.Person(20 + i, 20), new Job(ground.Id, true));
         }
         return (town, ground, store);
     }

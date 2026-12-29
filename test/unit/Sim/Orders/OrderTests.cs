@@ -103,9 +103,10 @@ public sealed class OrderTests
         town.Order(new AssignJob(near.Id, well.Id));
         town.Run(1);
         Assert.Equal(Refusal.NoJobs, town.World.All<RefusedOrder>().Single().Component.Reason);
-        town.Order(new LeaveJob(far.Id));
+        town.Order(new FixJob(far.Id, false));
+        town.Order(new AssignJob(near.Id, well.Id));
         town.Run(1);
-        Assert.False(town.World.Has<Job>(far));
+        Assert.Equal([near], HireSystem.Workers(town.World, well));
     }
 
     [Theory]
@@ -184,7 +185,7 @@ public sealed class OrderTests
         town.Order(new TakeControl(me.Id));
         town.Run(1);
         var job = town.World.Get<Job>(me);
-        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new LeaveJob(me.Id), new AssignJob(other.Id, well.Id)])
+        foreach (var order in (Order[])[new AssignJob(me.Id, camp.Id), new FixJob(me.Id, true), new AssignJob(other.Id, well.Id)])
         {
             town.Order(order);
             town.Run(1);

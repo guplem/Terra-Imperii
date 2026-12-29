@@ -13,7 +13,12 @@ public enum Command
 {
     /// <summary>The next click chooses the work: a workplace, a site, a tree or goods.</summary>
     GiveWork,
-    LeaveJob,
+
+    /// <summary>The selected people stay in their work. When somebody of them is fixed already, it releases them.</summary>
+    Fix,
+
+    /// <summary>The same for all people of a place.</summary>
+    FixWorkers,
     PutDown,
     ShowWorkers,
     BuildAnother,
@@ -57,8 +62,8 @@ public static class Commands
         Command.Center => 'F',
         Command.Remember => 'G',
         Command.TakeControl or Command.ChangeEffort => 'T',
-        Command.LeaveJob or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
-        Command.Hold => 'Z',
+        Command.Fix or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
+        Command.Hold or Command.FixWorkers => 'Z',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
     };
@@ -77,13 +82,13 @@ public static class Commands
 
     private static Command[] Of(Kind kind) => kind.IsForeign ? [Command.Center] : kind.Thing switch
     {
-        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.LeaveJob, Command.PutDown, Command.Remember, Command.Center],
+        Thing.Adult => [Command.GiveWork, Command.TakeControl, Command.Attack, Command.Hold, Command.Fix, Command.PutDown, Command.Remember, Command.Center],
         Thing.Child => [Command.Remember, Command.Center],
-        Thing.Site => [Command.First, Command.BuildAnother, Command.CancelSite, Command.Center],
-        Thing.Demolition => [Command.KeepBuilding, Command.Center],
+        Thing.Site => [Command.First, Command.FixWorkers, Command.BuildAnother, Command.CancelSite, Command.Center],
+        Thing.Demolition => [Command.FixWorkers, Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
-            [Command.ShowWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+            [Command.ShowWorkers, Command.FixWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
@@ -92,9 +97,9 @@ public static class Commands
     private static bool IsUseful(World world, Command command, IReadOnlyList<int> selected) => command switch
     {
         Command.TakeControl or Command.First => selected.Count == 1,
-        Command.LeaveJob => selected.Any(id => world.Has<Job>(new(id)) || world.Has<Duty>(new(id))),
+        Command.Fix => selected.Any(id => world.Has<Job>(new(id)) || world.Has<Duty>(new(id))),
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
-        Command.ShowWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
+        Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
         Command.ChangeEffort => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
         _ => true,
