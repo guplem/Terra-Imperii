@@ -143,9 +143,12 @@ public static class MessengerWords
     }
 
     // A lesson can sleep until a later stage. The player reads it before the yes.
-    private static string Later(World world, Texts texts, Journey journey) => !world.TryGet<Deal>(new(journey.Subject), out var deal) ? ""
-        : string.Concat(deal.Gives.Items.Where(part => part.Kind == DealKind.Knowledge && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece))
-            .Select(part => $" {texts["deal.sleeps", KnowledgeWords.Name(texts, part.Piece), StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]}"));
+    internal static IEnumerable<string> Sleeping(World world, Texts texts, Deal deal) =>
+        deal.Gives.Items.Where(part => part.Kind == DealKind.Knowledge && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece))
+            .Select(part => texts["deal.sleeps", KnowledgeWords.Name(texts, part.Piece), StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]);
+
+    private static string Later(World world, Texts texts, Journey journey) =>
+        world.TryGet<Deal>(new(journey.Subject), out var deal) ? string.Concat(Sleeping(world, texts, deal).Select(text => $" {text}")) : "";
 
     // Who gives goods or a peace promises something, and the player knows it before the yes.
     private static string Risk(World world, Texts texts, Journey journey) =>

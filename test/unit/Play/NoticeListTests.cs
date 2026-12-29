@@ -179,14 +179,14 @@ public sealed class NoticeListTests
     }
 
     [Theory]
-    [InlineData(NoticeKind.DealRefused, StepKind.Deal)]
+    [InlineData(NoticeKind.DealRefused, StepKind.Neighbor)]
     [InlineData(NoticeKind.DoorsClosed, StepKind.Neighbor)]
     [InlineData(NoticeKind.Learned, StepKind.Knowledge)]
     [InlineData(NoticeKind.ChestFull, StepKind.Coins)]
     public void The_step_opens_the_page_that_the_notice_is_about(NoticeKind kind, StepKind step)
     {
         var store = _town.Building(BuildingType.Store, 30, 30);
-        var city = step is StepKind.Deal or StepKind.Neighbor ? _town.City(20, 60) : 0;
+        var city = step == StepKind.Neighbor ? _town.City(20, 60) : 0;
         var row = RuleNotices.Say(World, English, new(kind, Severity.Info, SmallTown.At(9, 9), store.Id, 1, 0, 0, city, step == StepKind.Knowledge ? Piece.DomeOven : Piece.None), "row");
         Assert.Equal(step, NextSteps.Of(World, English, [row], store.Id)!.Kind);
     }

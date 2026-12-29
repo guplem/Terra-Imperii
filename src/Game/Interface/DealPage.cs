@@ -1,32 +1,36 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
-using Terra.Play.Keys;
-using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Deals;
-using Terra.Sim.Orders;
+using Terra.Sim.Diplomacy;
 
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The page of the deals: what goes on and until when, and a new deal with the two lists "we give" and "we get". It takes
-/// the place of the page of the neighbor.
+/// The one window for each deal with a neighbor: what we offer and what we ask for, or what their messenger offers and asks for. It takes
+/// the place of the page of the neighbor. <see cref="RelationPage"/> shows what goes on after the send.
 /// </summary>
 internal sealed partial class DealPage : PageFrame
 {
     private const float FlagSize = 34;
-    private const int Gap = 22;
-    private const float ListWide = (Wide - Gap) / 2;
-    private const float StopSide = 24;
-    private const float CommandWide = 66;
+    private const int Gap = 8;
+    private const float SideWide = (Wide - 26 - (2 * Gap)) / 2;
+    private const float ButtonWide = (Wide - Gap) / 2;
+    private const float PictureSize = 34;
+    private const float StepSide = 22;
+    private const float NumberWide = 26;
+    private const int Columns = 4;
+    private const int TileGap = 6;
+    private const int BoardEdge = 9;
+    private const float TileWide = (Wide - (2 * BoardEdge) - ((Columns - 1) * TileGap)) / Columns;
     private const int TicksBetweenLooks = 40;
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (int, DealParts, DealParts, string?, int, string?) _seen;
+    private (int, DealParts, DealParts, string?, bool?, int?) _seen;
     private long _seenAt = long.MinValue;
-    private int _asked;
     private DealDraft? _sent;
     private string _shape = "";
 
@@ -52,180 +56,240 @@ internal sealed partial class DealPage : PageFrame
     /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
     public void Refresh()
     {
+        // The page of the neighbor shows the messenger now.
         if (_sent?.IsOnTheWay(World) == true)
         {
-            _play.Say(Texts["deal.sent", RelationWords.Name(World, _sent.City)]);
             _sent = null;
+            _play.CloseDeals();
+        }
+        var offer = _play is { IsOfferOpen: true, Neighbor: { } city } ? DealRows.Waiting(World, city) : null;
+        if (_play.IsOfferOpen && offer is null)
+        {
+            _play.CloseDeals(); // The messenger is gone.
         }
         IsOpen = _play.IsDealsOpen;
         if (!IsOpen)
         {
-            (_seenAt, _asked) = (long.MinValue, 0);
+            _seenAt = long.MinValue;
             return;
         }
         var draft = _play.Draft;
 
-        // Somebody can be free at any moment, and a deal can end. The player must not wait for these two.
-        var now = (draft.City, draft.Gives, draft.Gets, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
+        // Somebody can be free at any moment. The player must not wait for that.
+        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
             (_seen, _seenAt) = (now, World.Now);
-            Look(draft, now.Item4);
+            if (offer is not null && DealRows.Theirs(World, Texts, draft.City) is { } theirs)
+            {
+                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{theirs.Obstacle}", page => Theirs(page, theirs));
+            }
+            else
+            {
+                var (guess, board) = (DealGuess.Of(World, Texts, draft), _play.Board is { } side ? DealBoard.Of(World, Texts, draft, side) : null);
+                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
+            }
         }
         Put();
     }
 
     protected override void Again() => _seenAt = long.MinValue;
 
-    private void Look(DealDraft draft, string? obstacle)
+    private void Look(int city, string words, Action<VBoxContainer> fill)
     {
-        var city = draft.City;
-        var rows = DealWords.Rows(World, Texts, city);
-        var (ours, theirs) = (DealWords.Options(World, Texts, city, true, draft), DealWords.Options(World, Texts, city, false, draft));
-        var (reply, now) = (DealWords.Reply(World, Texts, city), DealWords.Now(World, Texts, draft));
-        var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Cost}")
-            .Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
-            .Append($"{city};{draft.Gives};{draft.Gets};{reply};{now};{obstacle};{_asked}"));
+        var (level, mood) = RelationWords.Mood(World, Texts, city);
+        var shape = $"{city};{level};{mood};{words}";
         if (shape == _shape)
         {
             return;
         }
         _shape = shape;
         Style.Clear(this);
-        var page = Style.Column(7, Head(
-            new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), RelationWords.Name(World, city), TipLayer.For(Line(now), () => new(now.Words, now.More == now.Words ? "" : now.More)), _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), hasMore: false));
+        var face = Style.Row(5, new Glyph(Style.FaceOf(level), 21, Style.Of(level)) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text(mood, Style.Small, Style.Of(level)));
+        var page = Style.Column(Gap, Head(
+            new FlagSign(NeighborNews.FlagOf(World, city), FlagSize), NeighborNews.Name(World, Texts, city), Line(new("", Level.Good, "")), _play.CloseDeals, "Esc", face, hasMore: false));
         page.AddChild(new PartLine());
-        if (rows.Count > 0)
-        {
-            foreach (var (row, number) in rows.Select((row, number) => (row, number)))
-            {
-                page.AddChild(Running(row, number));
-            }
-            page.AddChild(new PartLine());
-        }
-        if (reply is not null)
-        {
-            page.AddChild(Answer(draft, city, reply));
-        }
-        page.AddChild(Style.Row(Gap, List(draft, ours, true), List(draft, theirs, false)));
-        page.AddChild(new PartLine());
-        page.AddChild(End(draft, obstacle));
+        fill(page);
         AddChild(page);
     }
 
-    // What we give is always on the left, as in the new deal below. The days and the trips that are left are in the tip.
-    private VBoxContainer Running(DealLine row, int number)
+    // Our new deal.
+    private void Ours(VBoxContainer page, DealDraft draft, GuessLine guess, string? obstacle, IReadOnlyList<DealCard>? board)
     {
-        VBoxContainer Of(IReadOnlyList<string> names, IReadOnlyList<string> parts, float width)
+        VBoxContainer Side(bool isOffer) => List(Texts[isOffer ? "deal.title.offer" : "deal.title.ask"],
+        [
+            .. DealWords.Cards(World, Texts, draft.Side(isOffer), isOffer ? Sim.Cities.Ownership.FirstCity : draft.City).Select(card => OurCard(draft, card, isOffer)),
+            TipLayer.For(new AddPlace(Texts["deal.add"], SideWide, _play.Board == isOffer, () => _play.Board = _play.Board == isOffer ? null : isOffer) { Name = isOffer ? "AddGive" : "AddGet" }, () => new(Texts["deal.add"], Texts["deal.add.help"])),
+        ]);
+        page.AddChild(Style.Row(Gap, Side(true), DealLook.Arrows(), Side(false)));
+        if (board is not null)
         {
-            var list = Style.Column(0);
-            list.CustomMinimumSize = new(width, 0);
-            foreach (var (name, part) in names.Zip(parts))
-            {
-                list.AddChild(TipLayer.For(Style.Paragraph(name, width, Style.Small), () => new(name, part)));
-            }
-            return list;
+            page.AddChild(Board(draft, board, _play.Board == true));
+            return;
         }
-        var isSure = _asked == row.Id;
-        var key = row.IsBreach ? "deal.stop" : "deal.let-go";
-        var sides = Style.Row(6, Of(row.Names.Gives, row.Gives, ListWide - 12), new Glyph(Sign.Into, 16, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Of(row.Names.Gets, row.Gets, ListWide - StopSide - 16));
-        if (!isSure)
+        page.AddChild(Guess(guess));
+        page.AddChild(new PartLine());
+        var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
+        var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null);
+        var cancel = DealLook.Button("CancelDeal", Texts["deal.cancel"], "", ButtonWide, () =>
         {
-            sides.AddChild(new SlotButton(StopSide, "", () => Stop(row.Id), sign: Sign.Close) { Name = $"StopDeal{number}", IsBare = true, SizeFlagsVertical = SizeFlags.ShrinkCenter, Tip = () => new(Texts[key], $"{Texts[$"{key}.help"]} {(row.IsBreach ? row.Cost : "")}".TrimEnd()) });
-            return Style.Column(4, sides);
-        }
-
-        // A broken word costs much and nobody can take it back, so the page asks again and says the price.
-        var sure = new WordButton(Style.Row(6, new Glyph(Sign.Danger, 17, Style.Bad), Style.Text(Texts[$"{key}-sure"], Style.Body, Style.Bad)), () => Stop(row.Id)) { Name = $"StopDeal{number}", SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        return Style.Column(4, sides, Style.Row(Style.Near, Style.Paragraph(row.Cost, Wide - 180, Style.Small, Style.Bad), sure));
+            draft.Clear();
+            _play.CloseDeals();
+        });
+        page.AddChild(Style.Row(Gap,
+            TipLayer.For(send, () => new(Texts["deal.send"], obstacle ?? Texts[help], DealWords.Cost(World, Texts, draft) ?? "")),
+            TipLayer.For(cancel, () => new(Texts["deal.cancel"], Texts["deal.cancel.help"]))));
     }
 
-    private void Stop(int deal)
+    // Their messenger waits for the answer.
+    private void Theirs(VBoxContainer page, TheirOffer offer)
     {
-        if (_asked == deal)
+        if (offer.Words.Length > 0)
         {
-            _play.Give([new EndDeal(deal)]);
+            var words = Style.Paragraph(offer.Words, Wide, Style.Lead);
+            words.AddThemeFontOverride("font", Style.Title);
+            page.AddChild(words);
         }
-        (_asked, _seenAt) = (_asked == deal ? 0 : deal, long.MinValue);
+        VBoxContainer Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], [.. cards.Select(card => Card(card, Amount(card)))]);
+        page.AddChild(Style.Row(Gap, Side("deal.title.they-offer", offer.Gives), DealLook.Arrows(), Side("deal.title.they-ask", offer.Gets)));
+        foreach (var line in offer.Have)
+        {
+            Control sign = line.Part is { } part ? DealLook.Picture(_studio, part, 24) : new Glyph(Sign.Warning, 19, Style.Care);
+            page.AddChild(Style.Row(Gap, sign, Style.Paragraph(line.Text, Wide - 34, Style.Body, line.IsShort ? Style.Care : null)));
+        }
+        page.AddChild(new PartLine());
+        WordButton Answer(AnswerCard answer, string key, string? obstacle, bool isMain) => TipLayer.For(
+            DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? "", ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
+            () => new(Texts[key], obstacle ?? answer.Result, string.Join('\n', answer.Effects.Select(effect => effect.Text))));
+        page.AddChild(Style.Row(Gap, Answer(offer.Yes, "deal.accept", offer.Obstacle, true), Answer(offer.No, "deal.refuse", null, false)));
     }
 
-    // The words of the messenger who came back.
-    private VBoxContainer Answer(DealDraft draft, int city, string words)
+    private void Reply(int person, Choice choice)
     {
-        var part = Style.Column(4, Style.Row(8, new Glyph(Sign.Person, 20, Style.SoftInk), Style.Paragraph(words, Wide - 30, Style.Body)));
-        if (DealTalks.LastReply(World, city, Sim.Cities.Ownership.FirstCity) is { IsCounter: true } reply)
-        {
-            var take = new WordButton(Style.Row(6, new Glyph(Sign.Done, 17, Style.Good), Style.Text(Texts["deal.take-price"], Style.Body)), () => draft.Take(reply.Gives, reply.Gets)) { Name = "TakePrice", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-            part.AddChild(TipLayer.For(take, () => new(Texts["deal.take-price"], Texts["deal.take-price.help"])));
-        }
-        return part;
+        _play.Reply(person, choice);
+        _play.CloseDeals();
     }
 
-    private VBoxContainer List(DealDraft draft, IReadOnlyList<DealOption> options, bool isGift)
+    private static VBoxContainer List(string title, IReadOnlyList<Control> cards)
     {
-        var list = Style.Column(3, Style.Text(Texts[isGift ? "deal.we-give" : "deal.we-get"], Style.Small, Style.TerracottaDark));
-        list.CustomMinimumSize = new(ListWide, 0);
-        if (options.Any(option => option.IsGoods))
-        {
-            var goods = Style.Quiet(new HFlowContainer { CustomMinimumSize = new(ListWide, 0) });
-            goods.AddThemeConstantOverride("h_separation", 4);
-            goods.AddThemeConstantOverride("v_separation", 2);
-            foreach (var option in options.Where(option => option.IsGoods))
-            {
-                goods.AddChild(Goods(draft, option, isGift));
-            }
-            list.AddChild(goods);
-        }
-        foreach (var option in options.Where(option => !option.IsGoods))
-        {
-            list.AddChild(Promise(draft, option, isGift));
-        }
+        var list = Style.Column(6, [Style.Text(title, Style.Body, Style.TerracottaDark), .. cards]);
+        list.CustomMinimumSize = new(SideWide, 0);
         return list;
     }
 
-    // One click on the tile is one load more, and the small sign on its corner takes one away.
-    private Tile Goods(DealDraft draft, DealOption option, bool isGift)
+    private static Label? Amount(DealCard card) => card.IsGoods ? Strong($"{card.Amount}") : null;
+
+    private static Label Strong(string words)
     {
-        var amount = draft.Chosen(isGift, option.Part) is { } part ? part.Load.Amount * part.Loads : 0;
-        var tile = new Tile(_studio.Of(option.Part.Load.Good), () => draft.Change(isGift, option.Part, 1))
+        var label = Style.Text(words, Style.Lead);
+        label.AddThemeFontOverride("font", Style.Strong);
+        label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        return label;
+    }
+
+    // The picture, the name and what stands at its right end. Its tip says what it means.
+    private PanelContainer Card(DealCard card, Control? end)
+    {
+        var room = SideWide - 14 - PictureSize - 6 - (end is null ? 0 : end.GetCombinedMinimumSize().X + 6);
+        var words = Style.Column(-2, Style.Paragraph(card.Name, room, card.IsGoods ? Style.Small : Style.Body));
+        words.Alignment = BoxContainer.AlignmentMode.Center;
+        words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        if (card.Line.Length > 0)
         {
-            Name = option.Id,
-            Number = amount == 0 ? "" : $"{amount}",
-            IsChosen = amount > 0,
-            AccessibilityName = option.Name,
-            Tip = () => new(option.Name, option.Text),
-        };
-        if (amount > 0)
-        {
-            tile.AddChild(new SlotButton(18, "", () => draft.Change(isGift, option.Part, -1), sign: Sign.Down) { Name = $"Less{option.Id}", Position = new(-3, -3), Tip = () => new($"−{option.Part.Load.Amount}") });
+            words.AddChild(Style.Paragraph(card.Line, room, Style.Mark, Style.SoftInk));
         }
-        return tile;
+        var row = Style.Row(6, DealLook.Picture(_studio, card.Part, PictureSize), words);
+        if (end is not null)
+        {
+            row.AddChild(end);
+        }
+        return TipLayer.For(DealLook.Box(row, 6), () => new(card.Line.Length > 0 ? $"{card.Name}: {card.Line}" : card.Name, card.Text));
     }
 
-    // What is in the deal is gold, as each choice.
-    private static WordButton Promise(DealDraft draft, DealOption option, bool isGift)
+    private Control OurCard(DealDraft draft, DealCard card, bool isOffer)
     {
-        var isIn = draft.Chosen(isGift, option.Part) is not null;
-        var button = new WordButton(Style.Row(6, new Glyph(isIn ? Sign.Done : Sign.None, 15, Style.Good), Style.Paragraph(option.Name, ListWide - 42, Style.Small)), () =>
+        var id = $"{(isOffer ? "Give" : "Get")}{card.Id}";
+        if (!card.IsGoods)
         {
-            draft.Toggle(isGift, option.Part);
-        })
-        { Name = option.Id, IsBare = !isIn };
-        return TipLayer.For(button, () => new(option.Name, option.Text));
-    }
-
-    private CommandRow End(DealDraft draft, string? obstacle)
-    {
-        var send = new CommandButton(Sign.Person, Texts["verb.Send"], "", () => Send(draft), CommandWide)
+            var one = Card(card, new SlotButton(StepSide, "", () => draft.Remove(isOffer, card.Part), sign: Sign.Close) { Name = $"Out{id}", IsBare = true, SizeFlagsVertical = SizeFlags.ShrinkCenter, Tip = () => new(Texts["deal.out"]) });
+            return card.Part.Kind == DealKind.Peace ? Style.Column(3, one, Lengths(draft, card.Part.Seasons)) : one;
+        }
+        SlotButton Step(string name, Sign sign, int by) => new(StepSide, "", () => draft.Change(isOffer, card.Part, by), sign: sign)
         {
-            Name = "SendDeal",
-            IsOff = obstacle is not null,
-            Tip = () => new(Texts["deal.send"], obstacle ?? Texts["deal.send.help"], DealWords.Cost(World, Texts, draft) ?? ""),
+            Name = $"{name}{id}",
+            SizeFlagsVertical = SizeFlags.ShrinkCenter,
+            Tip = () => by < 0 && card.Part.Loads == 1 ? new(Texts["deal.out"]) : new($"{(by < 0 ? "−" : "+")}{card.Part.Load.Amount}"),
         };
-        var back = new CommandButton(Sign.Left, Texts["verb.Back"], "", _play.CloseDeals, CommandWide) { Name = "DealBack", Tip = () => new(Texts["verb.Back"], Texts["deal.back.help"]) };
-        var row = new CommandRow();
-        row.Set([send, back]);
+        var number = Amount(card)!;
+        number.HorizontalAlignment = HorizontalAlignment.Center;
+        number.CustomMinimumSize = new(NumberWide, 0);
+        return Card(card, Style.Row(1, Step("Less", Sign.Minus, -1), number, Step("More", Sign.Plus, 1)));
+    }
+
+    private Steps Lengths(DealDraft draft, int chosen) => new(
+    [
+        .. Peaces.Lengths.Select(length =>
+        {
+            var isPossible = DealBoard.IsPossible(World, draft.City, length);
+            return new Step(Texts[$"deal.length.{length}.short"], () => draft.SetPeace(length), $"Peace{length}", () => new(DealWords.Length(Texts, length), Texts[isPossible ? $"deal.length.{length}.help" : "deal.length.running"])) { IsLocked = !isPossible };
+        }),
+    ], Peaces.Lengths.ToList().IndexOf(chosen), Style.Mark) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+
+    // Below both sides, so its tiles are large enough and nothing covers the city.
+    private PanelContainer Board(DealDraft draft, IReadOnlyList<DealCard> all, bool isOffer)
+    {
+        var title = Style.Text(Texts[isOffer ? "deal.board.offer" : "deal.board.ask"], Style.Body, Style.TerracottaDark);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        var tiles = Style.Quiet(new GridContainer { Columns = Columns });
+        tiles.AddThemeConstantOverride("h_separation", TileGap);
+        tiles.AddThemeConstantOverride("v_separation", TileGap);
+        foreach (var card in all)
+        {
+            tiles.AddChild(BoardTile(card, () =>
+            {
+                draft.Add(isOffer, card.Part);
+                _play.Board = null;
+            }));
+        }
+        var close = new SlotButton(StepSide, "", () => _play.Board = null, sign: Sign.Close) { Name = "CloseBoard", IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") };
+        return DealLook.Box(Style.Column(6, Style.Row(6, title, close), all.Count > 0 ? tiles : Style.Paragraph(Texts["deal.board.empty"], Wide - (2 * BoardEdge), Style.Small, Style.SoftInk)), BoardEdge);
+    }
+
+    // Two lessons or two places have the same name, so their line says which one it is.
+    private WordButton BoardTile(DealCard card, Action press)
+    {
+        const float room = TileWide - 10;
+        Label Middle(string text, int size, Color color)
+        {
+            var label = Style.Paragraph(text, room, size, color);
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            return label;
+        }
+        var picture = DealLook.Picture(_studio, card.Part, PictureSize);
+        picture.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        var inside = Style.Column(0, picture, Middle(card.Name, Style.Small, Style.Ink));
+        inside.Alignment = BoxContainer.AlignmentMode.Center;
+        if (card.Part.Kind is DealKind.Knowledge or DealKind.Land)
+        {
+            inside.AddChild(Middle(card.Line, Style.Mark, Style.SoftInk));
+        }
+        return TipLayer.For(new WordButton(inside, press) { Name = $"Put{card.Id}", Inset = 4, CustomMinimumSize = new(TileWide, 0), AccessibilityName = card.Line.Length > 0 ? $"{card.Name}: {card.Line}" : card.Name },
+            () => new(card.Line.Length > 0 ? $"{card.Name}: {card.Line}" : card.Name, card.Text));
+    }
+
+    private static HBoxContainer Guess(GuessLine guess)
+    {
+        var (sign, color) = guess.IsYes switch { true => (Sign.Happy, Style.Good), false => (Sign.Sad, Style.Bad), _ => (Sign.Calm, Style.SoftInk) };
+        var words = Style.Paragraph(guess.Words, Wide - 34, Style.Body);
+        words.AddThemeFontOverride("font", Style.Strong);
+        var lines = Style.Column(0, words);
+        if (guess.Reason.Length > 0)
+        {
+            lines.AddChild(Style.Paragraph(guess.Reason, Wide - 34, Style.Small));
+        }
+        var row = Style.Row(Gap, new Glyph(sign, 24, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, lines);
+        row.Name = "Guess";
         return row;
     }
 

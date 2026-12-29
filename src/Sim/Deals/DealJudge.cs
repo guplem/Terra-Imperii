@@ -29,6 +29,10 @@ public static class DealJudge
     private const int BadWinter = 300;
     private const int SmallCity = 14;
 
+    // In percent of what a city wants to have. The price of a good changes at the same places: see Market.Wish.
+    private const int Plenty = 200;
+    private const int Short = 60;
+
     /// <param name="world">The world.</param>
     /// <param name="judge">The neighbor.</param>
     /// <param name="other">The city that asks.</param>
@@ -53,6 +57,12 @@ public static class DealJudge
         return isHidden || Outlook.Stores(world, listener, judge) is not { } news ? null
             : Of(world, judge, listener, gives, gets, new(news, Character.Known(world, judge).Any(trait => trait is Trait.Proud or Trait.Greedy) ? Character.Of(world, judge).Greed : Character.Usual.Greed), false);
     }
+
+    /// <summary>The stores of the neighbor, as the own people saw them last, or null.</summary>
+    public static StoreNews? Known(World world, int judge, int listener) => Outlook.Stores(world, listener, judge);
+
+    /// <summary>This city had much more of the good than it needs, or too little of it. Null is in between.</summary>
+    public static bool? HasPlenty(StoreNews stores, Good good) => Market.Share(stores, good) switch { >= Plenty => true, < Short => false, _ => null };
 
     private static Verdict Of(World world, int judge, int other, DealParts gives, DealParts gets, Eyes eyes, bool isAtHome)
     {

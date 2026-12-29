@@ -154,6 +154,7 @@ internal static class SignArt
         [Sign.More] = Chevron("M4.5 8.5 12 16 19.5 8.5"),
         [Sign.Less] = Chevron("M4.5 15.5 12 8 19.5 15.5"),
         [Sign.Plus] = """<path stroke="{a}" stroke-width="3.4" stroke-linecap="round" d="M12 4V20M4 12H20"/>""",
+        [Sign.Minus] = """<path stroke="{a}" stroke-width="3.4" stroke-linecap="round" d="M4 12H20"/>""",
         [Sign.Into] = """<path fill="{a}" d="M2 10.6H14.6V6.6A.9.9 0 0 1 16.1 5.9L22.7 11.3A.9.9 0 0 1 22.7 12.7L16.1 18.1A.9.9 0 0 1 14.6 17.4V13.4H2A1.4 1.4 0 0 1 2 10.6Z"/>""",
 
         // What a land has.

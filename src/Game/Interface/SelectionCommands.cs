@@ -59,7 +59,7 @@ internal sealed partial class SelectionPanel
             return;
         }
         Control picture = step.Build is { } type ? TopBar.Picture(_studio.Of(new Design(type, Culture.Of(World))), StepPicture)
-            : step.Kind is StepKind.Neighbor or StepKind.Deal ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
+            : step.Kind == StepKind.Neighbor ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
             : new Glyph(step.Kind == StepKind.Coins ? Sign.Coin : Sign.Knowledge, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var words = Style.Text(step.Text, Style.Body);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;

@@ -17,9 +17,6 @@ public enum StepKind
     /// <summary>The page of the neighbor.</summary>
     Neighbor,
 
-    /// <summary>The page of the neighbor, at its deals.</summary>
-    Deal,
-
     /// <summary>The page of the knowledge, at one piece.</summary>
     Knowledge,
 
@@ -64,8 +61,7 @@ public static class NextSteps
     private static NextStep? StepOf(Texts texts, Notice notice) => notice switch
     {
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
-        { City: { } city } when RelationWords.IsAboutDeals(notice) => new(StepKind.Deal, texts["step.deal"], notice.Text, City: city),
-        { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts["step.neighbor"], notice.Text, City: city),
+        { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),
         { Piece: not Piece.None } => new(StepKind.Knowledge, texts["step.knowledge"], notice.Text, Piece: notice.Piece),
         { Key: "notice.PayBegins" or "notice.LessPay" or "notice.ChestFalls" or "notice.ChestFull" } => new(StepKind.Coins, texts["step.coins"], notice.Text),
         _ => null,

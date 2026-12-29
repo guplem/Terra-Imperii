@@ -18,7 +18,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `peace`,
+    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `offer:1` (their messenger waits with one), `peace`,
     // `answered:TooLittle` (what they said to our last deal), `exchanges:4` (what the loads of the deals are worth to them) and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -34,11 +34,11 @@ internal sealed partial class Robot
             "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground("door:Store")) < number),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
-            "gift" => RelationWords.GiftObstacle(world, play.Texts, city) is null,
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
-            "can-send" => DealWords.Obstacle(world, play.Texts, play.Draft) is null == (number != 0),
-            "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
+            "can-send" => DealGuess.Obstacle(play.Whole, play.Texts, play.Draft) is null == (number != 0),
+            "promises" => DealRows.Agreed(play.Whole, play.Texts, city).Count == number,
+            "offer" => DealRows.Waiting(world, city) is not null == (number != 0),
             "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],
             // The patience of a neighbor grows with each load of a deal.

@@ -44,7 +44,7 @@ internal sealed partial class PlayState
         set
         {
             field = value;
-            IsDealsOpen = false;
+            CloseDeals();
 
             // All pages have the same place on the screen.
             IsLifeOpen &= !value;
@@ -53,8 +53,14 @@ internal sealed partial class PlayState
         }
     }
 
-    /// <summary>The page of the deals takes the place of the page about the neighbor.</summary>
+    /// <summary>The window of a deal takes the place of the page about the neighbor.</summary>
     public bool IsDealsOpen { get; private set; }
+
+    /// <summary>The window shows the offer of their messenger, and not our own new one.</summary>
+    public bool IsOfferOpen { get; private set; }
+
+    /// <summary>The board with all that can go on one side is open: true for what we offer, false for what we ask for.</summary>
+    public bool? Board { get; set; }
 
     /// <summary>The deal that the player puts together with the neighbor of the page. It stays when the page closes, and each neighbor has its own.</summary>
     public DealDraft Draft
@@ -70,9 +76,19 @@ internal sealed partial class PlayState
         }
     }
 
-    public void OpenDeals() => IsDealsOpen = IsRelationOpen;
+    /// <summary>Opens the window for a new deal of ours with the neighbor of the page.</summary>
+    public void OpenDeals() => (IsDealsOpen, IsOfferOpen, Board) = (IsRelationOpen, false, null);
 
-    public void CloseDeals() => IsDealsOpen = false;
+    /// <summary>Opens the window with the offer that a messenger of this neighbor brought.</summary>
+    public void OpenOffer(int city)
+    {
+        ClosePages();
+        OpenRelation(city);
+        (IsDealsOpen, IsOfferOpen, Board) = (true, true, null);
+    }
+
+    /// <summary>Back to the page about the neighbor.</summary>
+    public void CloseDeals() => (IsDealsOpen, IsOfferOpen, Board) = (false, false, null);
 
     /// <summary>The key closes the page, or opens the one that matters most now: see <see cref="NeighborNews.ToOpen"/>.</summary>
     public void ToggleRelation()

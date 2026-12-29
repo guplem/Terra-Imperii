@@ -77,6 +77,9 @@ internal enum Sign
     /// <summary>One more of the same, such as another neighbor.</summary>
     Plus,
 
+    /// <summary>One less of the same, beside a plus.</summary>
+    Minus,
+
     /// <summary>What a land has: grain, a tree and rock. The river is the sign of the water.</summary>
     Fields,
     Woods,
