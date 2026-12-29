@@ -27,6 +27,15 @@ public static class Demolishing
     public static Building Successor(World world, Building old, Design design, int city = Ownership.FirstCity)
     {
         var next = Culture.Plan(world, design, 0, 0, old.Turn, city);
+        return next.Role == Role.Farm && Standing(world, old) is var farm && world.TryGet<Field>(farm, out var field)
+            ? FarmChange.PlaceFor(world, farm, field, InPlaceOf(world, old, next, city), city)
+            : InPlaceOf(world, old, next, city);
+    }
+
+    private static Entity Standing(World world, Building building) => world.All<Building>().FirstOrDefault(item => item.Component == building).Entity;
+
+    private static Building InPlaceOf(World world, Building old, Building next, int city)
+    {
         if (old.Slant != null)
         {
             var place = OnTheFront(old, next);
@@ -37,8 +46,7 @@ public static class Demolishing
     }
 
     private static bool Fits(World world, Building old, Building place, int city) =>
-        world.All<Building>().FirstOrDefault(item => item.Component == old) is { Component: not null } home
-        && Placement.Check(world, place, city, home.Entity) == Refusal.None;
+        Standing(world, old) is var home && home != default && Placement.Check(world, place, city, home) == Refusal.None;
 
     // A small lean looks good, but it is no reason to lose the better house. The grid has room for that one.
     private static Building OnTheGrid(Building old, Building next, int degrees)
@@ -74,12 +82,13 @@ public static class Demolishing
         var city = Ownership.Of(world, old);
         var next = Successor(world, building, design, city);
 
-        // A farm needs a field, and a way such as a road has no door: the player places them by hand.
-        if (next.Role == Role.Farm || BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
+        // A way such as a road has no door, so the player places it by hand.
+        if (BuildingKinds.IsOpen(design.Type) || building.Kind.Open || (building.Type, building.Builders) == (next.Type, next.Builders))
         {
             return Refusal.WrongPlace;
         }
-        return Placement.Check(world, next, city, old);
+        // A farm needs a field, and only another farm has one.
+        return next.Role == Role.Farm ? FarmChange.Check(world, old, next, city) : Placement.Check(world, next, city, old);
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -152,11 +161,16 @@ public static class Demolishing
         var building = world.Get<Building>(entity);
         var city = Ownership.Of(world, entity);
         var next = world.Get<Demolition>(entity).Next;
-        var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
-        if (world.TryGet<Field>(entity, out var field))
+        // A field with no farm is lost. So the old farm opens again when the place of the new one is taken.
+        if (next is { Role: Role.Farm } && FarmChange.Check(world, entity, next, city) is not Refusal.None and var problem)
         {
-            field.Clear(world);
+            Stop(world, entity);
+            Report(world, entity, next, problem, city);
+            return;
         }
+        var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
+        world.TryGet<Field>(entity, out var field);
+        var plots = field?.Take(world) ?? [];
         var age = Borders.Territory.Age(world, entity);
         var people = world.All<Job>().Where(item => item.Component.Workplace == entity.Id).ToArray();
         Crews.Finish(world, entity);
@@ -183,10 +197,22 @@ public static class Demolishing
             var site = Construction.Found(world, next, false, city);
             world.Set(site, new Borders.Heir(age));
             Crews.Hand(world, people, site);
+            if (next.Role == Role.Farm)
+            {
+                FarmChange.HandOver(world, site, field!.Cells, plots, city);
+            }
         }
-        else if (city == Ownership.FirstCity)
+        else
         {
-            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type, next.Builders), refusal));
+            Report(world, entity, next, refusal, city);
+        }
+    }
+
+    private static void Report(World world, Entity old, Building next, Refusal refusal, int city)
+    {
+        if (city == Ownership.FirstCity)
+        {
+            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(old.Id, next.Type, next.Builders), refusal));
         }
     }
 

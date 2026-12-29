@@ -157,7 +157,7 @@ internal sealed partial class CommandCard : MarblePlate
                 grid.AddChild(line = Style.Row(Between));
             }
             var entry = page.FirstOrDefault(entry => entry.Key == key);
-            if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
+            if (entry == default || (isChange && !_play.CanBecome(entry.Design)))
             {
                 line.AddChild(new EmptySlot(slot));
                 continue;

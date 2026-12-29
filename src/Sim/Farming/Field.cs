@@ -16,12 +16,17 @@ public sealed record Field(CellList Cells, int FirstPlot)
     /// <summary>The mean of what its plots get from the river and the canals, from 0 to 100, with no rain.</summary>
     public int Water(World world) => Cells.Count == 0 ? 0 : Enumerable.Range(0, Cells.Count).Sum(i => world.Get<Plot>(Plot(i)).Water) / Cells.Count;
 
-    internal void Clear(World world)
+    internal void Clear(World world) => Take(world);
+
+    /// <summary>The plots go away. The answer has what grew on them, in the order of the cells.</summary>
+    internal Plot[] Take(World world)
     {
+        Plot[] plots = [.. Enumerable.Range(0, Cells.Count).Select(i => world.Get<Plot>(Plot(i)))];
         for (var i = 0; i < Cells.Count; i++)
         {
             world.Destroy(Plot(i));
         }
+        return plots;
     }
 }
 
