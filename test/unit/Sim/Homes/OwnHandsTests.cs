@@ -91,6 +91,22 @@ public sealed class OwnHandsTests
         town.Until(() => town.Stored(home, Good.Wood) > 0, Day);
     }
 
+    // To look at each tree of the land takes long, so a home does not ask again at once.
+    [Fact]
+    public void A_home_with_no_tree_in_reach_remembers_it_for_some_time()
+    {
+        var town = new SmallTown(128, ground: (c, _) => c is >= 30 and < 34 ? Ground.River : Ground.Grass);
+        town.Building(BuildingType.Store, 12, 46, 0, (Good.Bread, 80));
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Tree(50, 40);
+        town.WaitUntil(Autumn);
+        town.Couple(18, 46);
+        town.Until(() => town.World.Has<NoTree>(home), Day / 4);
+        var until = town.World.Get<NoTree>(home).Until;
+        town.Run(100);
+        Assert.Equal(until, town.World.Get<NoTree>(home).Until);
+    }
+
     [Fact]
     public void The_last_log_of_a_near_store_is_still_quicker_than_a_tree()
     {

@@ -849,6 +849,8 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.NoTree
+  Until Number
 record Terra.Sim.Homes.OwnLogs
   Home Number
   Since Number
