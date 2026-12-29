@@ -124,7 +124,7 @@ public sealed record Character(int Heat, int Greed, int Care)
         Purpose.Greet => Manner,
         Purpose.Complain or Purpose.Warn or Purpose.ComplainOfTrees or Purpose.WarnOfTrees or Purpose.ComplainOfViolence
             or Purpose.Threaten or Purpose.ThreatenForHarm or Purpose.AskToShare or Purpose.ComplainOfDeal => Temper,
-        Purpose.OfferTrade or Purpose.AskToDig => Desire,
+        Purpose.AskToDig => Desire,
         _ => Trait.None,
     };
 }

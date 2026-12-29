@@ -36,7 +36,7 @@ internal static class DigTalks
     }
 
     // Each city always wants stone. Clay is for a city that already looked for a place and found none.
-    private static bool Needs(World world, int city, Good good) => good == Good.Stone
+    internal static bool Needs(World world, int city, Good good) => good == Good.Stone
         || (world.TryGet<Cities.Planning.CityPlan>(new(city), out var plan) && Culture.PeopleOf(world, city).Maker(good) is { } pit && plan.NoPlace.Contains(pit));
 
     private static (Purpose Purpose, int Subject)? Choose(World world, int city, int other, Good good, KnownBorders borders)

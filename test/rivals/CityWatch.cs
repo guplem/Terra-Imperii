@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -23,7 +24,7 @@ internal sealed class CityWatch(World world, int city, int place)
     private readonly Dictionary<int, Purpose> _travellers = [];
     private readonly Dictionary<int, (BuildingType Type, long Since)> _sites = [];
     private readonly HashSet<int> _slowSites = [];
-    private readonly Dictionary<int, Agreement> _deals = [];
+    private readonly Dictionary<int, Deal> _deals = [];
     private CityLog _log = CityLog.Of(world, city);
     private bool _isQuiet = true;
     private long _lookedAt;
@@ -150,36 +151,30 @@ internal sealed class CityWatch(World world, int city, int place)
 
     private void LookAtDeals()
     {
-        foreach (var (entity, deal) in world.All<Agreement>())
+        foreach (var (entity, deal) in world.All<Deal>())
         {
-            if (deal is { IsAgreed: true, Owed: 0 } && (deal.Carrier == city || deal.Partner == city))
+            if (deal.State == DealState.Agreed && (deal.From == city || deal.To == city) && _deals.TryAdd(entity.Id, deal))
             {
-                if (!_deals.ContainsKey(entity.Id))
-                {
-                    _made++;
-                    _events.Add($"deal: {deal.Brings.Good} for {deal.Takes.Good}");
-                }
-                _deals[entity.Id] = deal;
+                _made++;
+                _events.Add($"deal: {string.Join(", ", deal.Gives.Items.Select(Name))} for {string.Join(", ", deal.Gets.Items.Select(Name))}");
             }
         }
         foreach (var (id, deal) in _deals.ToArray())
         {
-            if (world.Has<Agreement>(new(id)))
+            if (world.Has<Deal>(new(id)))
             {
                 continue;
             }
             _deals.Remove(id);
-            // Most deals end because one side has nothing more to give, also after a missed visit, and that is nobody's
-            // fault. The carriers' city breaks one when it closes its doors, and the partner when the carriers came for
-            // nothing too often. Then the carriers' city makes no offer for some days.
-            var relation = Relations.Of(world, deal.Carrier, deal.Partner);
-            var pause = relation.NextOffer - Outcomes.OfferPause;
-            int? breaker = relation.Stance == Stance.Closed ? deal.Carrier
-                : deal.Missed > 0 && pause >= _lookedAt && pause <= world.Now ? deal.Partner
-                : null;
-            _broken += breaker == city ? 1 : 0;
-            _events.Add(breaker == null ? "a deal ends" : breaker == city ? "breaks a deal" : "the other city breaks a deal");
+            // The victim of a broken word remembers it since that moment. All other ends are nobody's fault.
+            var other = deal.OtherOf(city);
+            _broken += IsBreaker(city, other) ? 1 : 0;
+            _events.Add(IsBreaker(city, other) ? "breaks a deal" : IsBreaker(other, city) ? "the other city breaks a deal" : "a deal ends");
         }
+
+        static string Name(DealPart part) => part.Load.Good == Good.None ? $"{part.Kind}" : $"{part.Load.Good}";
+        bool IsBreaker(int one, int victim) =>
+            Grievances.Of(world, victim, one).Any(item => item.Grievance.Cause == GrievanceCause.BrokenDeal && item.Grievance.Since >= _lookedAt);
     }
 
     private void EndDay()

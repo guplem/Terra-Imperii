@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Tests.Cities;
@@ -69,34 +70,25 @@ public sealed class WatchTests
     }
 
     [Fact]
-    public void Only_the_other_city_that_gives_up_after_missed_visits_makes_a_broken_deal()
+    public void Only_the_city_that_breaks_its_word_counts_a_broken_deal()
     {
-        Entity Deal(int missed)
+        Entity Agree()
         {
             var entity = _world.Create();
-            _world.Set(entity, new Agreement(_city, 0, new(Good.Wood, 4), new(Good.Bread, 4), 1, true, 0, 3, missed));
+            _world.Set(entity, new Deal(_city, 0, new([DealPart.Goods(Good.Wood, 1)]), new([DealPart.Goods(Good.Bread, 1)]), DealState.Offered, _world.Now));
+            DealRules.Agree(_world, entity, _world.Get<Deal>(entity));
             return entity;
         }
-        // One end with no missed visit, and one after a missed visit when both had nothing more to give: nobody's fault.
-        // A long pause after offers that nobody answered says nothing about it.
-        Relations.Change(_world, _city, Ownership.FirstCity, relation => relation with { NextOffer = 4 * Outcomes.OfferPause });
-        Entity[] ended = [Deal(0), Deal(1)];
-        var broken = Deal(2);
-        Deal(0);
+        Entity[] deals = [Agree(), Agree(), Agree()];
         _watch.Look();
         _ours.Look();
-        foreach (var deal in ended)
-        {
-            _world.Destroy(deal);
-        }
+        DealRules.Drop(_world, deals[0]);
         After(1);
-        _world.Destroy(broken);
-        Relations.Change(_world, _city, Ownership.FirstCity, relation => relation with { NextOffer = _world.Now + Outcomes.OfferPause });
+        DealRules.Break(_world, deals[1], 0);
         var story = After(2);
-        // Our city had no goods for the carriers, so the other one kept its word.
-        Assert.Equal((4, 4), (story.DealsMade, story.DealsKept));
+        Assert.Equal((3, 3), (story.DealsMade, story.DealsKept));
         var ours = _ours.Tell("mayor-1", 1);
-        Assert.Equal((4, 3), (ours.DealsMade, ours.DealsKept));
+        Assert.Equal((3, 2), (ours.DealsMade, ours.DealsKept));
     }
 
     [Fact]

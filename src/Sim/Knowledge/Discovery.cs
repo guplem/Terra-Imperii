@@ -24,9 +24,6 @@ internal static class Discovery
     /// <summary>From 0 to 999. About a day of the same work.</summary>
     private const int SkilledLevel = 400;
 
-    // The carriers come about once each day, but not at the same hour.
-    private const int TradePause = Calendar.TicksPerDay * 3 / 4;
-
     /// <summary>Somebody worked. The practice of all workers of the city counts together.</summary>
     public static void Practice(World world, Entity person, Skill skill, int ticks)
     {
@@ -41,11 +38,10 @@ internal static class Discovery
         }
     }
 
-    /// <summary>Carriers exchanged goods. The city hears of the piece that the player wants, or of the nearest one that the other city knows, once each day.</summary>
+    /// <summary>The load of a deal is there. The city hears of the piece that the player wants, or of the nearest one that the other city knows.</summary>
     public static void Trade(World world, int city, int partner)
     {
-        if (KnowledgeRules.Of(world, city) is not { } known || KnowledgeRules.Of(world, partner) is not { } theirs
-            || world.Now - known.TradeAt < TradePause)
+        if (KnowledgeRules.Of(world, city) is not { } known || KnowledgeRules.Of(world, partner) is not { } theirs)
         {
             return;
         }
@@ -58,10 +54,9 @@ internal static class Discovery
         {
             return;
         }
-        KnowledgeRules.Change(world, city, knowledge => knowledge with { TradeAt = world.Now });
         // The young ones listen to the strangers, and they live longest.
         var listeners = Youngest(world, city);
-        Add(world, city, next.Piece, Share(next.TradeDays), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
+        Add(world, city, next.Piece, Share(next.TradeLoads), Way.Trade, new(listeners is [var first, ..] ? first : 0), () => listeners);
     }
 
     /// <summary>Now and then, a skilled person sees how the work goes better.</summary>

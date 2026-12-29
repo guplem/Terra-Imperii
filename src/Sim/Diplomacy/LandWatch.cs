@@ -119,7 +119,7 @@ internal sealed class LandWatch
     {
         foreach (var (debt, agreement) in world.All<Agreement>())
         {
-            if (agreement.Owed > 0 && agreement.Reason == wrong.Id)
+            if (agreement.Reason == wrong.Id)
             {
                 world.Destroy(debt);
             }

@@ -42,12 +42,10 @@ public sealed class BookTests
         return (town, city);
     }
 
-    // The same carriers, one day later.
-    private static void TradeFor(SmallTown town, int city, int days)
+    private static void TradeFor(SmallTown town, int city, int loads)
     {
-        for (var day = 0; day < days; day++)
+        for (var load = 0; load < loads; load++)
         {
-            KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { TradeAt = town.World.Now - Calendar.TicksPerDay });
             Discovery.Trade(town.World, Ownership.FirstCity, city);
         }
     }
@@ -167,7 +165,7 @@ public sealed class BookTests
         Assert.Equal(Refusal.NotKnown, Assert.Single(town.World.All<RefusedOrder>()).Component.Reason);
 
         // Everything that Egypt tells, one piece after the other.
-        TradeFor(town, city, PeopleKinds.Of(Civilization.Egypt).Book.Sum(row => Books.Row(Civilization.Rome, row.Piece).TradeDays));
+        TradeFor(town, city, PeopleKinds.Of(Civilization.Egypt).Book.Sum(row => Books.Row(Civilization.Rome, row.Piece).TradeLoads));
         Assert.Equal(Way.Trade, KnowledgeRules.Of(town.World)!.Find(Piece.WalledGarden)!.By);
         town.Order(new PlaceBuilding(BuildingType.BrickHouse, 30, 20, 0, Civilization.Egypt));
         town.Run(1);

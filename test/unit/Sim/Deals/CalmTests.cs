@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Deals;
 
-// The deals bring no more messengers than the city had before them.
+// The deals bring few messengers, also when a neighbor needs something and has something else to say.
 public sealed class CalmTests
 {
     private const int Year = Calendar.TicksPerYear;
@@ -21,12 +21,13 @@ public sealed class CalmTests
     [InlineData(-5, 60, Choice.Accept)]
     [InlineData(-5, 60, Choice.Refuse)]
     [InlineData(0, 0, Choice.Accept)]
-    public void A_year_with_one_neighbor_has_no_more_messengers_than_without_deals(int trust, int fear, Choice answer)
+    public void One_neighbor_proposes_one_thing_in_a_year_and_never_sends_a_messenger_each_day(int trust, int fear, Choice answer)
     {
         var (with, proposals) = Messengers(trust, fear, answer, true);
         var (without, none) = Messengers(trust, fear, answer, false);
         Assert.Equal((0, trust == 0 ? 0 : 1), (none, proposals));
-        Assert.True(with <= without, $"{with} messengers with deals, and {without} without them.");
+        // One season has one day, and nobody travels in winter.
+        Assert.True(Math.Max(with, without) <= 2, $"{with} messengers with proposals, and {without} without them.");
     }
 
     private static (int All, int Proposals) Messengers(int trust, int fear, Choice answer, bool hasDeals)
@@ -49,7 +50,7 @@ public sealed class CalmTests
                 if (journey is { Host: 0, Stage: Stage.Wait, Answer: Choice.None, Choices.Count: > 0 })
                 {
                     all++;
-                    proposals += journey.Purpose == Purpose.Propose ? 1 : 0;
+                    proposals += journey.Purpose == Purpose.Propose && !NeedOffers.IsNeed(journey) ? 1 : 0;
                     town.Town.Order(new AnswerMessenger(person.Id, answer == Choice.Accept ? journey.Choices[0] : journey.Choices[^1]));
                     town.Run(1);
                 }

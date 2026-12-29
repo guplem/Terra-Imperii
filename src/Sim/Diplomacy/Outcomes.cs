@@ -13,10 +13,13 @@ namespace Terra.Sim.Diplomacy;
 /// <summary>What the answers of the player change in the mind of the neighbor, and in the world.</summary>
 internal static class Outcomes
 {
-    /// <summary>After an answer, the city waits this long before it offers trade again.</summary>
+    /// <summary>After a no, the city waits this long before it offers something again.</summary>
     internal const int OfferPause = 3 * Calendar.TicksPerDay;
     private const int HelpPause = 4 * Calendar.TicksPerDay;
     private const int MostMissed = 3;
+
+    /// <summary>What a load of a deal adds to the patience of a city. A deal of ten loads is worth as much as a trade of a year was.</summary>
+    private const int PointsForLoad = 2;
 
     /// <summary>The host answers. The messenger knows it at once, and the own city hears it later.</summary>
     public static Refusal Answer(World world, int host, Entity messenger, Choice choice)
@@ -164,8 +167,8 @@ internal static class Outcomes
             case var (purpose, _) when Journey.IsAboutLand(purpose):
                 Land(world, city, person, journey, Trust);
                 break;
-            case (Purpose.OfferTrade, _):
-                Offer(world, city, journey);
+            case (Purpose.Propose, _) when NeedOffers.IsNeed(journey):
+                Rest(world, city, journey, Choice.Accept);
                 break;
             case (Purpose.OfferView, _):
                 View(world, city, person, journey);
@@ -182,20 +185,16 @@ internal static class Outcomes
         }
     }
 
-    /// <summary>The city stops all trade. Its people come back only with words.</summary>
+    /// <summary>The city sends no goods any more. Its people come back only with words.</summary>
     public static void Close(World world, int city, int host)
     {
         DealRules.DropAll(world, city, host);
         foreach (var (entity, agreement) in world.All<Agreement>())
         {
-            // Nobody trades through closed doors, whoever sends the carriers. But the city still pays what it owes.
-            if (agreement.IsBetween(city, host) && (agreement.Carrier == city || agreement.Owed == 0))
+            // Its carriers stay at home. But the city still pays what it owes.
+            if (agreement.IsBetween(city, host) && agreement.Carrier == city)
             {
                 world.Destroy(entity);
-                if (agreement is { IsAgreed: true, Owed: 0 })
-                {
-                    News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city: host, neighbor: city);
-                }
             }
         }
         SharedViews.EndAll(world, city, host);
@@ -260,25 +259,8 @@ internal static class Outcomes
         if (journey.Loads > 1)
         {
             world.Set(world.Create(), new Agreement(
-                city, journey.Host, Load.None, journey.Gets, 1, true, world.Now, 0, 0, journey.Loads - 1, reason));
+                city, journey.Host, Load.None, journey.Gets, journey.Loads - 1, world.Now, Promises.Deadline(world.Now), reason));
         }
-    }
-
-    private static void Offer(World world, int city, Journey journey)
-    {
-        var entity = new Entity(journey.Subject);
-        if (world.TryGet<Agreement>(entity, out var offer))
-        {
-            if (journey.Answer == Choice.Accept)
-            {
-                world.Set(entity, offer with { IsAgreed = true, Next = world.Now });
-            }
-            else
-            {
-                world.Destroy(entity);
-            }
-        }
-        Rest(world, city, journey, Choice.Accept);
     }
 
     private static void View(World world, int city, Entity person, Journey journey)
@@ -304,75 +286,68 @@ internal static class Outcomes
         {
             // Nobody walks each day to a city that does not answer.
             var unanswered = journey.Answer == Choice.None ? relation.Unanswered + 1 : 0;
-            var pause = journey.Answer == yes ? Calendar.TicksPerDay : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
+            var pause = journey.Answer == yes ? NeedOffers.Season : OfferPause << Math.Clamp(unanswered - 1, 0, 3);
             return relation with { NextOffer = world.Now + pause, Unanswered = unanswered };
         });
 
+    // A carrier is home. One load less is missing, or the goods were not there.
     private static void Exchange(World world, int city, Journey journey, Action<RelationCause, int> trust)
     {
         var entity = new Entity(journey.Subject);
-        if (!world.TryGet<Agreement>(entity, out var agreement))
+        if (!world.TryGet<Agreement>(entity, out var debt))
         {
-            return; // Somebody ended it while the carrier was on the way.
+            return; // It ended while the carrier was on the way.
         }
         if (journey.Answer == Choice.Accept)
         {
-            var isPaid = agreement.Owed == 1;
-            var next = agreement with { Done = agreement.Done + 1, Missed = 0, Owed = Math.Max(0, agreement.Owed - 1) };
-            if (isPaid)
+            if (debt.Owed <= 1)
             {
                 world.Destroy(entity);
             }
             else
             {
-                world.Set(entity, next);
+                // While the goods come, nobody counts the days.
+                world.Set(entity, debt with { Owed = debt.Owed - 1, Missed = 0, Until = Math.Max(debt.Until, Promises.Deadline(world.Now)) });
             }
-            if (agreement.Owed > 0)
+            if (world.Has<Promise>(new(debt.Reason)))
             {
-                Promises.Carried(world, new(agreement.Reason));
-                return;
-            }
-            Discovery.Trade(world, journey.Host, city);
-            Discovery.Trade(world, city, journey.Host);
-            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
-            Relations.Remember(world, city, journey.Host, RelationPart.Trade, RelationCause.Exchanges, 1);
-            if (journey.Host != Ownership.FirstCity)
-            {
-                // The host is glad too. The player decides alone what to feel.
-                Relations.Remember(world, journey.Host, city, RelationPart.Trust, RelationCause.KeptAgreement, 2, 30);
-                Relations.Remember(world, journey.Host, city, RelationPart.Trade, RelationCause.Exchanges, 1);
+                Exchanged(world, city, journey.Host);
+                Promises.Carried(world, new(debt.Reason));
             }
             return;
         }
-        if (agreement.Pause == Pause.WeNeedOurs && !Vision.Of(world).IsAbsolute)
+        if (debt.Pause == Pause.WeNeedOurs && !Vision.Of(world).IsAbsolute)
         {
-            return; // The trade waited, and the carrier went only to see if there are goods again.
+            return; // The carrier went only to see if there are goods again.
         }
-        if (agreement.Owed == 0)
+        var missed = debt.Missed + 1;
+        if (missed < MostMissed * debt.Carriers)
         {
-            Relations.Remember(world, city, journey.Host, RelationPart.Trust, RelationCause.BrokenAgreement, -1);
-        }
-        var missed = agreement.Missed + 1;
-        if (missed < MostMissed * agreement.Carriers)
-        {
-            world.Set(entity, agreement with { Missed = missed });
+            world.Set(entity, debt with { Missed = missed });
             News.Report(world, NoticeKind.TradeMissed, Severity.Warning, Ownership.Middle(world, journey.Host), city: journey.Host, neighbor: city);
             return;
         }
         world.Destroy(entity);
-        if (agreement.Owed > 0)
+        // Half a payment settles nothing.
+        if (world.TryGet<Grievance>(new(debt.Reason), out var wrong))
         {
-            // Half a payment settles nothing.
-            if (world.TryGet<Grievance>(new(agreement.Reason), out var wrong))
-            {
-                world.Set(new(agreement.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
-                trust(RelationCause.BrokenPromise, -10);
-            }
-            Promises.Missed(world, new(agreement.Reason));
-            return;
+            world.Set(new(debt.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
+            trust(RelationCause.BrokenPromise, -10);
         }
-        trust(RelationCause.BrokenAgreement, -5);
-        Relations.Change(world, city, journey.Host, relation => relation with { NextOffer = world.Now + OfferPause });
-        News.Report(world, NoticeKind.TradeStopped, Severity.Warning, Ownership.Middle(world, city), city: journey.Host, neighbor: city);
+        Promises.Missed(world, new(debt.Reason));
+    }
+
+    // The load of a deal is there. The people of both cities talk and learn, and each city wants to keep such a neighbor.
+    private static void Exchanged(World world, int city, int host)
+    {
+        foreach (var (one, other) in ((int, int)[])[(city, host), (host, city)])
+        {
+            Discovery.Trade(world, one, other);
+            // The player decides alone what to feel.
+            if (one != Ownership.FirstCity)
+            {
+                Relations.Remember(world, one, other, RelationPart.Trade, RelationCause.Exchanges, PointsForLoad);
+            }
+        }
     }
 }

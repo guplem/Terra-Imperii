@@ -83,10 +83,10 @@ public sealed class FairTests
     {
         var town = new DealTown();
         Wrong(town, 60);
-        var gets = Parts(DealPart.Tribute(Good.Stone, 1));
+        var gets = Parts(DealPart.Goods(Good.Stone, 1));
         var wants = DealJudge.Of(town.World, town.City, 0, Parts(DealPart.Peace), gets).Wants!;
         Assert.Equal(wants.Items.Count, wants.Items.Select(part => part.Load.Good).Distinct().Count());
-        Assert.Contains(gets.Items[0], wants.Items);
+        Assert.True(wants.Items.Single(part => part.Load.Good == Good.Stone).Loads > 1);
     }
 
     [Theory, Trait("Time", "Long")]
@@ -117,39 +117,6 @@ public sealed class FairTests
         town.Run(6 * Day);
         Assert.Empty(town.World.All<Deal>());
         Assert.Equal(0, town.Feels.Points(RelationCause.KeptDeal));
-    }
-
-    [Fact]
-    public void A_deal_adds_no_trade_when_there_are_enough()
-    {
-        var town = new DealTown([(Good.Wood, 90), (Good.Bread, 90)], [(Good.Stone, 90), (Good.Bread, 90)]);
-        var fair = DealRules.FairTrade(town.World, town.City, 0)!;
-        var (gives, gets) = (Parts(DealPart.Trade(fair.Brings)), Parts(DealPart.Trade(fair.Takes)));
-        Assert.Equal(Objection.None, DealJudge.Of(town.World, town.City, 0, gives, gets).Why);
-        for (var i = 0; i < 3; i++)
-        {
-            town.World.Set(town.World.Create(), new Agreement(town.City, 0, new(Good.Bread, 1), new(Good.Bread, 1), 1, true, town.World.Now, 0, 0));
-        }
-        Assert.Null(DealRules.FairTrade(town.World, town.City, 0));
-        Assert.NotEqual(Objection.None, DealJudge.Of(town.World, town.City, 0, gives, gets).Why);
-    }
-
-    [Fact]
-    public void The_trade_of_a_broken_deal_ends_with_it()
-    {
-        var town = new DealTown();
-        var deal = town.Agree(0, [DealPart.Trade(new(Good.Wood, 1)), DealPart.Peace], DealPart.Trade(new(Good.Stone, 1)));
-        Assert.Single(town.World.All<Agreement>());
-        DealRules.Break(town.World, deal, town.City);
-        Assert.Empty(town.World.All<Agreement>());
-    }
-
-    [Fact]
-    public void An_unfair_trade_of_each_day_costs_more_than_one_load()
-    {
-        var town = new DealTown();
-        var gives = Parts(DealPart.Trade(new(Good.Bread, 12)));
-        Assert.Equal(Objection.TooLittle, DealJudge.Of(town.World, town.City, 0, gives, Parts(DealPart.Goods(Good.Wood, 2), DealPart.Trade(new(Good.Wood, 1)))).Why);
     }
 
     [Fact, Trait("Time", "Long")]
@@ -195,7 +162,7 @@ public sealed class FairTests
     public void Only_who_still_owes_something_breaks_a_deal(bool isPaid)
     {
         var town = new DealTown();
-        var deal = town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Tribute(Good.Stone, 1));
+        var deal = town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 6));
         if (isPaid)
         {
             town.Until(() => town.World.All<Promise>().All(item => item.Component.Giver != 0), 2 * Day);

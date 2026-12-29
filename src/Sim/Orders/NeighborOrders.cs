@@ -8,7 +8,7 @@ using Terra.Sim.Sight;
 
 namespace Terra.Sim.Orders;
 
-/// <summary>The orders of a city about presents and trades with another one. The deals have their own rules in <c>Sim.Deals</c>.</summary>
+/// <summary>The orders of a city about the presents for another one and the shared view. The deals have their own rules in <c>Sim.Deals</c>.</summary>
 internal static class NeighborOrders
 {
     public static Refusal Gift(World world, SendGift gift, int city)
@@ -42,20 +42,6 @@ internal static class NeighborOrders
             }
             return Refusal.None;
         }
-        if (!world.TryGet<Agreement>(entity, out var agreement) || (agreement.Carrier != city && agreement.Partner != city))
-        {
-            return Refusal.Gone;
-        }
-        // A payment is not a trade: the city gave its word.
-        if (agreement.Owed > 0)
-        {
-            return Refusal.WrongPlace;
-        }
-        world.Destroy(entity);
-        if (agreement.Carrier != city)
-        {
-            Relations.Remember(world, agreement.Carrier, city, RelationPart.Trust, RelationCause.EndedAgreement, -2);
-        }
-        return Refusal.None;
+        return Refusal.Gone;
     }
 }

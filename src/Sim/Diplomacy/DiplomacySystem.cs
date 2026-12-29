@@ -24,9 +24,6 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
 
     private const int Close = 60;
 
-    /// <summary>An agreement without a trip for this time ends.</summary>
-    private const int Idle = 4 * Day;
-
     private readonly LandWatch _land = new();
 
     public void Tick(World world)
@@ -40,7 +37,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
                 continue;
             }
             Replies.Give(world, city);
-            DropLostDeals(world, city);
+            DropLostDebts(world, city);
 
             foreach (var other in Rhythm.Listeners(world, city))
             {
@@ -49,14 +46,13 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         }
     }
 
-    // An offer whose messenger never came home, and each deal with a neighbor that nobody lives in any more.
-    private static void DropLostDeals(World world, int city)
+    // Nobody lives in the other city any more.
+    private static void DropLostDebts(World world, int city)
     {
-        foreach (var (entity, offer) in world.All<Agreement>())
+        foreach (var (entity, debt) in world.All<Agreement>())
         {
-            var other = offer.Carrier == city ? offer.Partner : offer.Carrier;
-            if ((!offer.IsAgreed && offer.Carrier == city && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
-                || (offer.IsBetween(city, other) && other != Ownership.FirstCity && !Ownership.HasPeople(world, other)))
+            var other = debt.Carrier == city ? debt.Partner : debt.Carrier;
+            if (debt.IsBetween(city, other) && other != Ownership.FirstCity && !Ownership.HasPeople(world, other))
             {
                 world.Destroy(entity);
             }
@@ -74,7 +70,7 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         {
             foreach (var (entity, agreement) in world.All<Agreement>())
             {
-                if (Clock.IsWinter(world.Now) && agreement is { IsAgreed: true, Pause: not Pause.Winter } && agreement.Carrier == city)
+                if (Clock.IsWinter(world.Now) && agreement.Pause != Pause.Winter && agreement.Carrier == city)
                 {
                     world.Set(entity, agreement with { Pause = Pause.Winter });
                 }
@@ -95,20 +91,30 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
-            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey && Envoys.Send(world, city, journey))
+            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey)
         {
+            if (!Envoys.Send(world, city, journey))
+            {
+                if (journey.Purpose == Purpose.Propose)
+                {
+                    world.Destroy(new(journey.Subject)); // Nobody carries it.
+                }
+                return;
+            }
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
             }
-            if (journey.Purpose == Purpose.Propose)
+            var isNeed = NeedOffers.IsNeed(journey);
+            if (journey.Purpose == Purpose.Propose && !isNeed)
             {
                 Proposals.Remember(world, city, other);
             }
             Relations.Change(world, city, other, known => known with
             {
                 LastMessage = world.Now,
-                Topic = journey.Topic != Topic.None ? journey.Topic : known.Topic,
+                Topic = journey.Purpose == Purpose.Visit ? journey.Topic : known.Topic,
+                NextOffer = isNeed ? world.Now + NeedOffers.Season : known.NextOffer,
                 NextPresent = journey.Purpose == Purpose.BringGift ? world.Now + (Calendar.TicksPerYear / 2) : known.NextPresent,
             });
         }
@@ -123,12 +129,10 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         var (own, theirs) = (Ownership.All<Needs>(world, city).Count, Outlook.People(world, city, other));
         var middle = Cell.Of(Ownership.Middle(world, city));
         var near = Outlook.Buildings(world, city, other).Count(item => IsClose(item, middle));
-        var agreements = world.All<Agreement>().Count(item => item.Component is { IsAgreed: true, Owed: 0 } && item.Component.IsBetween(city, other));
         RelationReason[] facts =
         [
             new(RelationPart.Fear, RelationCause.Larger, 10 * Math.Clamp(((theirs * 100 / own) - 100) / 3, 0, 50)),
             new(RelationPart.Fear, RelationCause.BuildsClose, 10 * Math.Min(24, near * 3)),
-            new(RelationPart.Trade, RelationCause.Agreements, 150 * agreements),
         ];
         var before = Relations.Of(world, city, other);
         var after = facts.Aggregate(isNewDay ? Relations.Fade(before) : before, Relations.With);
@@ -140,44 +144,47 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
 
     private static void SendCarriers(World world, int city, int other)
     {
-        foreach (var (entity, agreement) in world.All<Agreement>())
+        // Few people can go on one day. Food and firewood go first, because hungry and cold people cannot wait for the rest of the deal.
+        var debts = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == other && item.Component.Next <= world.Now);
+        foreach (var (entity, debt) in debts.OrderBy(item => Rank(item.Component)).ToArray())
         {
-            if (!agreement.IsAgreed || agreement.Carrier != city || agreement.Partner != other || agreement.Next > world.Now)
+            // Nothing stays open for ever, also when each carrier gets lost on the way. A promise ends by its own last day.
+            if (world.Now > debt.Until && !world.Has<Promise>(new(debt.Reason)))
             {
+                world.Destroy(entity);
+                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
                 continue;
             }
-            var (party, pause) = Market.Party(world, agreement);
+            var (party, pause) = Market.Party(world, debt);
             var sent = 0;
             while (sent < party
-                && Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, agreement.Brings, agreement.Takes)))
+                && Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, debt.Brings, debt.Takes)))
             {
                 sent++;
             }
             if (sent > 0)
             {
-                world.Set(entity, agreement with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
+                world.Set(entity, debt with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
+                continue;
             }
-            // Hungry people need another trade now.
-            else if (world.Now - agreement.Next > Idle || (Market.IsFood(agreement.Takes.Good) && Outlook.IsHungry(world, city, other)))
+            pause = party > 0 ? Pause.NobodyCanGo : pause;
+            if (pause != debt.Pause)
             {
-                // They have nothing more to bring. It is nobody's fault.
-                world.Destroy(entity);
-                News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
+                world.Set(entity, debt with { Pause = pause });
+                News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
             }
-            else
+            // The other city can have goods again, and only somebody who goes there knows it.
+            if (pause == Pause.WeNeedOurs && Market.IsOld(world, city, other) && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
             {
-                pause = party > 0 ? Pause.NobodyCanGo : pause;
-                if (pause != agreement.Pause)
-                {
-                    world.Set(entity, agreement with { Pause = pause });
-                    News.Report(world, NoticeKind.TradeWaits, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);
-                }
-                // The other city can have goods again, and only somebody who goes there knows it.
-                if (pause == Pause.WeNeedOurs && Market.IsOld(world, city, other) && world.All<Journey>().All(item => item.Component.Subject != entity.Id))
-                {
-                    Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, agreement.Brings, agreement.Takes));
-                }
+                Envoys.Send(world, city, new(other, Purpose.Trade, entity.Id, Stage.Load, world.Now, debt.Brings, debt.Takes));
             }
         }
     }
+
+    private static int Rank(Agreement debt) => (debt.Brings.Amount > 0 ? debt.Brings : debt.Takes).Good switch
+    {
+        var good when Market.IsFood(good) => 0,
+        Good.Wood => 1,
+        _ => 2,
+    };
 }

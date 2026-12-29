@@ -38,14 +38,13 @@ public static class DealRules
     /// <param name="all">All that the giver would promise in this deal. Two parts can need the same goods.</param>
     public static bool CanGive(World world, int giver, int taker, DealPart part, DealParts? all = null) => part.Kind switch
     {
-        DealKind.Goods or DealKind.Tribute => JourneySteps.InStores(world, giver, part.Load.Good) >= Owed(world, giver, part.Load.Good, all ?? new([part]), false),
+        DealKind.Goods => JourneySteps.InStores(world, giver, part.Load.Good) >= Owed(world, giver, part.Load.Good, all ?? new([part])),
         // Nobody promises one place or one peace two times.
         DealKind.Land => (IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place))
             && !world.All<Promise>().Any(item => item.Component.Part.Kind == DealKind.Land && item.Component.Part.Place == part.Place),
         DealKind.Peace => !HavePeace(world, giver, taker),
         DealKind.Knowledge => CanTeach(world, giver, taker, part.Piece),
         DealKind.People => Movers.Family(world, giver, taker) != null,
-        DealKind.Trade => Market.HasRoom(world, giver, taker),
         DealKind.View => SharedViews.CanOffer(world, giver, taker),
         _ => true,
     };
@@ -59,16 +58,10 @@ public static class DealRules
     /// <param name="giver">The city.</param>
     /// <param name="good">The good.</param>
     /// <param name="parts">The new parts.</param>
-    /// <param name="isWholeYear">Count each payment of a tribute, and not only the next one.</param>
-    internal static int Owed(World world, int giver, Good good, DealParts parts, bool isWholeYear)
-    {
-        int Trips(DealPart part, int left) => isWholeYear || part.Kind != DealKind.Tribute ? left : ((left - 1) % part.Loads) + 1;
-        return parts.Items.Where(part => IsGoods(part) && part.Load.Good == good).Sum(part => part.Load.Amount * Trips(part, part.Loads * (part.Kind == DealKind.Tribute ? DealKinds.Payments : 1)))
-            + world.All<Promise>().Where(item => item.Component.Giver == giver && item.Component.Left > 0 && IsGoods(item.Component.Part) && item.Component.Part.Load.Good == good)
-                .Sum(item => item.Component.Part.Load.Amount * Trips(item.Component.Part, item.Component.Left));
-    }
-
-    private static bool IsGoods(DealPart part) => part.Kind is DealKind.Goods or DealKind.Tribute;
+    internal static int Owed(World world, int giver, Good good, DealParts parts) =>
+        parts.Items.Where(part => part.Kind == DealKind.Goods && part.Load.Good == good).Sum(part => part.Load.Amount * part.Loads)
+        + world.All<Promise>().Where(item => item.Component.Giver == giver && item.Component.Part.Kind == DealKind.Goods && item.Component.Part.Load.Good == good)
+            .Sum(item => item.Component.Part.Load.Amount * item.Component.Left);
 
     /// <summary>
     /// The pieces that one city can teach the other one today, and that nobody promised yet. One of a closed stage of the pupil is here
@@ -77,13 +70,6 @@ public static class DealRules
     public static IEnumerable<Piece> Lessons(World world, int giver, int taker) => KnowledgeRules.Of(world, giver) is not { } known ? []
         : known.Pieces.Items.Where(item => item.IsKnown && CanTeach(world, giver, taker, item.Piece)).Select(item => item.Piece);
 
-    /// <summary>The exchange of each day that the neighbor would offer today, or null.</summary>
-    public static Agreement? FairTrade(World world, int city, int other)
-    {
-        var trust = Relations.Of(world, city, other).Trust;
-        return trust > Character.Of(world, city).LeastTrust && Market.HasRoom(world, city, other) ? Market.Offer(world, city, other, trust) : null;
-    }
-
     /// <summary>The buildings of the owner that stand on the land of the host.</summary>
     public static IEnumerable<Entity> Guests(World world, int owner, int host)
     {
@@ -91,17 +77,16 @@ public static class DealRules
         return [.. Ownership.All<Building>(world, owner).Select(item => item.Entity).Where(building => territory.Host(world, building) == host)];
     }
 
-    /// <summary>The form of both lists: something is in them, nothing twice, and a trade has two sides.</summary>
+    /// <summary>The form of both lists: something is in them, and nothing twice.</summary>
     internal static bool IsWhole(DealParts gives, DealParts gets)
     {
         return gives.Items.Count + gets.Items.Count > 0 && IsClear(gives) && IsClear(gets)
-            && gives.Items.Count(part => part.Kind == DealKind.Trade) == gets.Items.Count(part => part.Kind == DealKind.Trade)
             && !(gives.Find(DealKind.Peace) != null && gets.Find(DealKind.Peace) != null)
             && !gives.Items.Any(part => part.Kind == DealKind.Land && gets.Items.Any(other => other.Kind == DealKind.Land && other.Place == part.Place));
 
         // One part for each good, place and piece.
         static bool IsClear(DealParts parts) => parts.Items.Count <= DealParts.Most
-            && parts.Items.Select(part => (part.Kind, part.Kind == DealKind.Trade ? Good.None : part.Load.Good, part.Place, part.Piece)).Distinct().Count() == parts.Items.Count;
+            && parts.Items.Select(part => (part.Kind, part.Load.Good, part.Place, part.Piece)).Distinct().Count() == parts.Items.Count;
     }
 
     /// <summary>Both sides said yes, and both know it. Each part begins.</summary>
@@ -112,19 +97,9 @@ public static class DealRules
         {
             MakePeace(world, entity, deal.From, deal.To);
         }
-        if (deal.Gives.Find(DealKind.Trade) is { } gives && deal.Gets.Find(DealKind.Trade) is { } gets)
-        {
-            // The people of a neighbor carry. The player has other work for the own ones.
-            var isOurs = deal.From == Ownership.FirstCity;
-            var (carrier, partner) = isOurs ? (deal.To, deal.From) : (deal.From, deal.To);
-            world.Set(world.Create(), new Agreement(
-                carrier, partner, isOurs ? gets.Load : gives.Load, isOurs ? gives.Load : gets.Load, 1, true, world.Now, 0, 0, Reason: entity.Id));
-            // As after each trade, the neighbor waits before it offers the next one.
-            Relations.Change(world, carrier, partner, relation => relation with { NextOffer = Math.Max(relation.NextOffer, world.Now + Calendar.TicksPerDay) });
-        }
         foreach (var giver in (int[])[deal.From, deal.To])
         {
-            foreach (var part in deal.GivenBy(giver).Items.Where(part => part.Kind != DealKind.Trade))
+            foreach (var part in deal.GivenBy(giver).Items)
             {
                 Promises.Begin(world, entity, giver, deal.OtherOf(giver), part);
             }
@@ -250,14 +225,6 @@ public static class DealRules
         {
             Promises.End(world, promise, known);
         }
-        // Its trade was a part of the price.
-        foreach (var (trade, agreement) in world.All<Agreement>())
-        {
-            if (agreement.Owed == 0 && agreement.Reason == entity.Id)
-            {
-                world.Destroy(trade);
-            }
-        }
         OldWrongs.Close(world, entity, debtors);
         world.Destroy(entity);
     }
@@ -322,8 +289,8 @@ public static class DealRules
         }
         OldWrongs.Close(world, entity);
         world.Destroy(entity);
-        // A trade alone says it by its carriers. And when a part never came, nobody praises both cities.
-        if (deal.IsCut || deal.Gives.Items.Concat(deal.Gets.Items).All(part => part.Kind == DealKind.Trade))
+        // When a part never came, nobody praises both cities.
+        if (deal.IsCut)
         {
             return;
         }
@@ -331,7 +298,7 @@ public static class DealRules
         {
             if (city != Ownership.FirstCity)
             {
-                Relations.Remember(world, city, other, RelationPart.Trust, RelationCause.KeptDeal, Character.Of(world, city).Good(6), 24);
+                Relations.Remember(world, city, other, RelationPart.Trust, RelationCause.KeptDeal, Character.Of(world, city).Good(6), 30);
             }
         }
     }

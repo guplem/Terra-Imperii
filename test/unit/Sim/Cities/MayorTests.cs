@@ -139,14 +139,14 @@ public sealed class MayorTests
     [Theory]
     [InlineData(false, 2)]
     [InlineData(true, 3)]
-    public void A_mayor_who_sells_food_needs_soil_for_the_buyers_too(bool sells, int farms)
+    public void A_mayor_who_owes_food_needs_soil_for_the_buyers_too(bool owes, int farms)
     {
         var town = new SmallTown(80);
         var city = Village(town, 10);
         TwoFields(town, city, 60, 20);
-        if (sells)
+        if (owes)
         {
-            town.World.Set(town.World.Create(), new Agreement(city, Ownership.FirstCity, new(Good.Grain, 3), new(Good.Stone, 2), 1, true, 0, 0, 0));
+            town.World.Set(town.World.Create(), new Promise(1, city, Ownership.FirstCity, DealPart.Goods(Good.Grain, 6), 6, 90 * Calendar.TicksPerDay));
         }
         Assert.Equal(farms, Farms(After(town, 1_200, "mayor-3"), city));
     }
@@ -214,7 +214,6 @@ public sealed class MayorTests
 
     [Theory]
     [InlineData(Purpose.Greet, 60, Choice.Welcome)]
-    [InlineData(Purpose.OfferTrade, 0, Choice.Accept)]
     [InlineData(Purpose.AskForFood, 60, Choice.GiveGift)]
     [InlineData(Purpose.AskForFood, 15, Choice.Refuse)]
     public void A_mayor_answers_a_messenger_with_the_best_manners_that_the_city_can_pay(Purpose purpose, int bread, Choice answer)

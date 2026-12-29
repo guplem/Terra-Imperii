@@ -7,8 +7,7 @@ namespace Terra.Sim.Knowledge;
 /// <param name="City">The number of the city.</param>
 /// <param name="Pieces">The pieces that the city knows or began to learn.</param>
 /// <param name="Study">What the player wants in the school, or None.</param>
-/// <param name="TradeAt">The tick of the last news from the trade. Seven carriers of one morning tell one thing.</param>
-public sealed record CityKnowledge(int City, Learnings Pieces, Piece Study = Piece.None, long TradeAt = -Calendar.TicksPerDay)
+public sealed record CityKnowledge(int City, Learnings Pieces, Piece Study = Piece.None)
 {
     /// <summary>The state of a piece, or null when nobody ever heard of it.</summary>
     public Learning? Find(Piece piece)

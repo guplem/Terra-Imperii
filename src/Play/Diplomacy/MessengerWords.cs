@@ -76,13 +76,16 @@ public static class MessengerWords
             .Select(item => item.Entity.Id);
     }
 
-    /// <summary>The words of the messenger. <see cref="Goods"/> shows what a trade brings and takes.</summary>
+    /// <summary>The words of the messenger. <see cref="Goods"/> shows what a deal of goods for goods brings and takes.</summary>
     public static string Says(World world, Texts texts, int person)
     {
         var journey = world.Get<Journey>(new(person));
         var name = world.CityName(person);
         return journey.Purpose switch
         {
+            // The goods stand below the words as signs, so the words only say the need.
+            Purpose.Propose when journey.Topic != Topic.None && world.TryGet<Deal>(new(journey.Subject), out var need) =>
+                texts[journey.Key, name, need.Gets.Items is [var wanted, ..] ? texts[$"good.{wanted.Load.Good}"] : ""],
             Purpose.Propose when world.TryGet<Deal>(new(journey.Subject), out var deal) =>
                 texts[journey.Key, name, DealWords.List(world, texts, deal.Gives, deal.From), DealWords.List(world, texts, deal.Gets, deal.To)]
                     + (Later(world, texts, journey) is { Length: > 0 } later ? $".{later.TrimEnd('.')}" : ""),
@@ -96,10 +99,11 @@ public static class MessengerWords
     // What the two cities dig in the same place.
     private static string Dug(World world, Texts texts, Journey journey) => texts[$"good.{Digging.GoodOf(world, new(journey.Subject))}"];
 
-    /// <summary>What a trade brings and takes, below the words of the messenger. It is empty for all other messages.</summary>
+    /// <summary>What both cities give for a need, below the words of the messenger. It is empty for all other messages.</summary>
     public static IReadOnlyList<GoodLine> Goods(World world, Texts texts, int person) =>
-        world.TryGet<Journey>(new(person), out var journey) && journey.Purpose == Purpose.OfferTrade && world.TryGet<Agreement>(new(journey.Subject), out var offer)
-            ? GoodLines.Trade(texts, offer.Brings, offer.Takes) : [];
+        world.TryGet<Journey>(new(person), out var journey) && journey.Purpose == Purpose.Propose && journey.Topic != Topic.None
+            && world.TryGet<Deal>(new(journey.Subject), out var deal) && deal is { Gives.Items: [var gives, ..], Gets.Items: [var gets, ..] }
+            ? GoodLines.Trade(texts, gives.Whole, gets.Whole) : [];
 
     /// <summary>The words as speech. A question has its own sign at the end.</summary>
     public static string Quote(string words) => words.EndsWith('?') || words.EndsWith('!') ? $"“{words}”" : $"“{words}.”";
@@ -129,7 +133,7 @@ public static class MessengerWords
             .. journey.Choices.Select(choice => new AnswerCard(
                 choice,
                 texts[$"choice.{choice}", Units(texts, journey.Price)],
-                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)] + (choice == Choice.Accept ? Later(world, texts, journey) : ""),
+                texts[$"result.{journey.Purpose}.{choice}" + (journey.IsClosed ? ".Closed" : ""), Dug(world, texts, journey)] + (choice == Choice.Accept ? Risk(world, texts, journey) + Later(world, texts, journey) : ""),
                 Effects(texts, Forecast.Of(world, new(person), choice)),
                 Obstacle(world, texts, journey, choice))
             {
@@ -142,6 +146,11 @@ public static class MessengerWords
     private static string Later(World world, Texts texts, Journey journey) => !world.TryGet<Deal>(new(journey.Subject), out var deal) ? ""
         : string.Concat(deal.Gives.Items.Where(part => part.Kind == DealKind.Knowledge && Sleepers.IsHidden(world, Ownership.FirstCity, part.Piece))
             .Select(part => $" {texts["deal.sleeps", KnowledgeWords.Name(texts, part.Piece), StageWords.Name(world, texts, Sleepers.StageOf(world, Ownership.FirstCity, part.Piece))]}"));
+
+    // Who gives goods or a peace promises something, and the player knows it before the yes.
+    private static string Risk(World world, Texts texts, Journey journey) =>
+        !world.TryGet<Deal>(new(journey.Subject), out var deal) || (!deal.Gets.Items.Any(part => part.Kind == DealKind.Goods) && !deal.Has(DealKind.Peace)) ? ""
+        : $" {texts["deal.cost"]}{(deal.Has(DealKind.Peace) ? $" {texts["deal.cost.peace"]}" : "")}";
 
     /// <summary>The order for an answer.</summary>
     public static Order Answer(int person, Choice choice) => new AnswerMessenger(person, choice);

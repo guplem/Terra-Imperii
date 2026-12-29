@@ -81,7 +81,7 @@ public sealed class KnowledgeWordTests
         Assert.Null(KnowledgeWords.First(English, Card(Piece.Mortar)));
         Know(new Learning(Piece.Bricks, Learning.Full / 2, Way.School, -1, null, Holders.None));
         Assert.Equal(
-            ["School: 6 lessons, with 6 logs and 6 loaves.", "Practice: Building. It counts after the first step.", "Trade: 3 days with carriers from a neighbor who knows it. They teach one thing at a time."],
+            ["School: 6 lessons, with 6 logs and 6 loaves.", "Practice: Building. It counts after the first step.", "Deals: 12 loads of goods with a neighbor who knows it. The carriers teach one thing at a time."],
             Card(Piece.Bricks).Ways);
         Assert.Null(KnowledgeWords.Missing(_town.World, English, BuildingType.Hut));
         Assert.Null(KnowledgeWords.Missing(new SmallTown().World, English, BuildingType.BrickHouse));

@@ -133,7 +133,7 @@ public sealed record AnswerMessenger(int Messenger, Choice Choice) : Order;
 /// <summary>One of our people carries goods to another city, as a gift. It must fit in one load.</summary>
 public sealed record SendGift(int City, Good Good, int Amount) : Order;
 
-/// <summary>Ends an agreement of trade. The carriers who are on the way finish their trip.</summary>
+/// <summary>Ends the view that two cities share. A deal has <see cref="EndDeal"/>.</summary>
 public sealed record EndAgreement(int Agreement) : Order;
 
 /// <summary>One of our people brings a deal to another city. The answer comes home with that person.</summary>

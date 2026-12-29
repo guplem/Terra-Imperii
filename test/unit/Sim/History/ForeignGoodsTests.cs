@@ -24,7 +24,7 @@ public sealed class ForeignGoodsTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 6), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        town.World.Set(town.World.Create(), new Agreement(city, 0, new(Good.Bread, 6), new(Good.Stone, 2), 3, 0, 90 * Calendar.TicksPerDay));
         for (var i = 0; i < 9_000; i++)
         {
             town.Run(1);

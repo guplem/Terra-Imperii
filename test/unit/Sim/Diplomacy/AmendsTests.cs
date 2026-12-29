@@ -76,7 +76,7 @@ public sealed class AmendsTests
         var (town, city, _, mill) = Warned();
         var wrong = Grievances.Of(town.World, city, 0)[0].Entity;
         var debt = town.World.Create();
-        town.World.Set(debt, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, wrong.Id));
+        town.World.Set(debt, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 3, 90 * Day, 90 * Day, wrong.Id));
         town.World.Destroy(mill);
         town.Run(400);
         Assert.False(town.World.Has<Agreement>(debt));
