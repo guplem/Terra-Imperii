@@ -20,6 +20,9 @@ internal static class PeopleProblems
     private const int VeryLittleFood = 140;
     private const int Relief = 40;
 
+    /// <summary>A store calls bread before this. So the player hears of it only when nobody brings any.</summary>
+    private const int LittleNear = 200;
+
     /// <summary>One bad morning is not worth a message.</summary>
     internal const int BadDay = Calendar.TicksPerDay / 2;
 
@@ -31,6 +34,7 @@ internal static class PeopleProblems
         // Nobody can help the people who go away.
         var people = Ownership.All<Needs>(world, City).Where(item => !world.Has<Leaving>(item.Entity)).ToArray();
         Food(world, people, findings);
+        FarHomes(world, findings);
         Thirst(people, findings);
         Cold(world, people, findings);
         Fuel(world, findings);
@@ -59,6 +63,35 @@ internal static class PeopleProblems
         }
         var isDanger = days < VeryLittleFood || hungry.Length > 0;
         findings.Add(NoticeKind.LittleFood, isDanger ? Severity.Danger : Severity.Warning, hungry.Length, hungry.Length > 0 ? hungry : Stores(world));
+    }
+
+    // All the bread of the land helps nobody who lives half a day away from it.
+    private static void FarHomes(World world, Findings findings)
+    {
+        var stores = StoreWork.Ready(world, City);
+        if (stores.Count == 0)
+        {
+            return;
+        }
+        var near = Ownership.All<NearStore>(world, City).Where(item => world.Has<Household>(item.Entity)).ToArray();
+        var far = near.Where(item => item.Component.Metres > NearStore.LongWalk).OrderByDescending(item => item.Component.Metres).ThenBy(item => item.Entity.Id).ToArray();
+        if (far.Length > 0)
+        {
+            findings.Add(NoticeKind.StoreFar, far[0].Component.Store == 0 ? Severity.Warning : Severity.Info, far.Length, [.. far.Select(item => item.Entity.Id)]);
+        }
+        if (stores.Count < 2 || findings.Last(NoticeKind.LittleFood) is not null || Pantry.FoodDays(world) < NoticeSystem.LittleFood)
+        {
+            // All of them have little then, and that notice says it.
+            return;
+        }
+        var limit = LittleNear + (findings.Last(NoticeKind.StoreRunsOut) is null ? 0 : Relief);
+        var empty = stores.Where(store => Array.Exists(near, item => item.Component.Store == store.Id)).Select(store => (Store: store, Days: NearStore.FoodDays(world, store)))
+            .Where(item => item.Days < limit).OrderBy(item => item.Days).ThenBy(item => item.Store.Id).ToArray();
+        if (empty.Length > 0)
+        {
+            var people = near.Where(item => item.Component.Store == empty[0].Store.Id).Sum(item => world.Get<Household>(item.Entity).People);
+            findings.Add(NoticeKind.StoreRunsOut, empty[0].Days < VeryLittleFood ? Severity.Danger : Severity.Warning, people, [.. empty.Select(item => item.Store.Id)]);
+        }
     }
 
     private static void Thirst((Entity Entity, Needs Needs)[] people, Findings findings)

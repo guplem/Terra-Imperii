@@ -108,25 +108,33 @@ internal sealed class StoreLook
         }
     }
 
-    // Goods go from store to store only when the player asked for it.
+    // Goods go from store to store when the player asked for it, or when the homes near a store need them.
     private void AddAsked()
     {
+        var needs = new StoreNeeds(_world, _city);
         foreach (var (store, door) in _stores)
         {
             foreach (var good in GoodKinds.All)
             {
-                var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), ShelfRules.OwnLeast(_world, store, good) - Storage.Held(_world, store, good)));
+                var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), needs.Least(store, good) - Storage.Held(_world, store, good)));
+                var isCut = false;
                 for (var i = 0; i < _stores.Count && missing > 0; i++)
                 {
                     var (other, start) = _stores[i];
-                    var units = Math.Min(missing, Storage.Held(_world, other, good) - ShelfRules.OwnLeast(_world, other, good));
+                    var units = Math.Min(missing, Storage.Held(_world, other, good) - needs.Keeps(other, store, good));
                     if (other == store || units <= 0 || !_ways.CanReach(_world, start, door))
                     {
+                        isCut |= other != store && units > 0;
                         continue;
                     }
                     var wait = _waits[store.Id];
                     (wait.Ticks, wait.HasLoad, wait.State) = (wait.Ticks + Time(good, units, start, door), true, StoreState.Waits);
+                    wait.IsLate |= needs.IsHungry(store);
                     missing -= units;
+                }
+                if (isCut && missing > 0 && needs.IsHungry(store))
+                {
+                    _waits[store.Id].State = StoreState.NoWay;
                 }
             }
         }

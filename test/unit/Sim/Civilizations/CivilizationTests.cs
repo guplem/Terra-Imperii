@@ -24,7 +24,7 @@ public sealed class CivilizationTests
         return town;
     }
 
-    // The numbers were the same before and after the civilizations came. The culture, the history, the choices, what a store calls, the lives of
+    // The numbers were the same before and after the civilizations came. The culture, the history, the choices, what a store calls, the nearest store of a home, the lives of
     // the people and the news of a wedding stay out of them, so only another start or another rule changes them.
     [Fact]
     public void Rome_plays_as_before_the_civilizations()
@@ -44,6 +44,10 @@ public sealed class CivilizationTests
             foreach (var (store, _) in copy.All<Terra.Sim.Work.StoreCall>())
             {
                 copy.Remove<Terra.Sim.Work.StoreCall>(store);
+            }
+            foreach (var (home, _) in copy.All<Terra.Sim.Homes.NearStore>())
+            {
+                copy.Remove<Terra.Sim.Homes.NearStore>(home);
             }
             foreach (var (person, _) in copy.All<Life>())
             {

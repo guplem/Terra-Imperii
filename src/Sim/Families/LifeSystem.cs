@@ -43,7 +43,6 @@ public sealed class LifeSystem : ISystem
         {
             Marry(world, city);
         }
-        var hasFood = (bool?)null;
         // The turn comes first: a list of the people of the city in each tick is a lot of memory for one or two of them.
         foreach (var (person, _) in world.All<Needs>())
         {
@@ -57,7 +56,7 @@ public sealed class LifeSystem : ISystem
                 GrowOld(world, person);
             }
             else if (CanBear(world, person)
-                && (hasFood ??= Pantry.FoodDays(world, 0, city) >= Growth.BirthFood) && world.Random.Next(BirthOdds) == 0)
+                && Growth.FoodFor(world, person, city) >= Growth.BirthFood && world.Random.Next(BirthOdds) == 0)
             {
                 Bear(world, person, city);
             }

@@ -21,6 +21,9 @@ public enum StoreState : byte
     /// <summary>A shelf is full to the top, and more of the good waits outside.</summary>
     NoRoom,
 
+    /// <summary>The homes near it need a good, and no way leads to the store that has it.</summary>
+    NoWay,
+
     /// <summary>Nothing waits for the store itself, but a home or a stable near it lacks something.</summary>
     Serves,
 }

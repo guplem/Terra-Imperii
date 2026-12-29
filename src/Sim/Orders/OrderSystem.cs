@@ -81,6 +81,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
             AssignJob assign => Has(assign.Person) && Has(assign.Workplace),
             FixJob fix => Has(fix.Person),
             ChooseKeeper keeper => Has(keeper.Home) && Has(keeper.Person),
+            MoveHome move => Has(move.Person) && Has(move.Home),
             Send send => Has(send.Person),
             GoOut visit => Has(visit.Person) && Has(visit.Building),
             Perform perform => Has(perform.Person),
@@ -101,6 +102,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
     {
         AssignJob assign => world.Has<Leaving>(new(assign.Person)),
         ChooseKeeper keeper => world.Has<Leaving>(new(keeper.Person)),
+        MoveHome move => world.Has<Leaving>(new(move.Person)),
         Send send => world.Has<Leaving>(new(send.Person)),
         GoOut visit => world.Has<Leaving>(new(visit.Person)),
         Perform perform => world.Has<Leaving>(new(perform.Person)),
@@ -123,6 +125,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         AssignJob assign => JobOrders.Assign(world, new(assign.Person), new(assign.Workplace), assign.IsForADay),
         FixJob fix => JobOrders.Fix(world, new(fix.Person), fix.IsFixed),
         ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
+        MoveHome move => Homes.Moves.Go(world, new(move.Person), new(move.Home)),
         Send send => SendTo(world, new(send.Person), send.Errand),
         GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),

@@ -39,7 +39,7 @@ internal sealed partial class TaskBoard
     private int Call(Entity store, Good good)
     {
         if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good)
-            || ShelfRules.OwnLeast(_world, store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
+            || _least.Least(store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
         {
             return OwnShelfFar;
         }
@@ -48,15 +48,15 @@ internal sealed partial class TaskBoard
 
     // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
-        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, _least.Least(offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
         : _ledger.Room(offer.To, offer.Good);
 
-    // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
+    // A store gives to another store only what is over its least: see `StoreNeeds.Keeps`. A home, a site and a workshop can take all.
     // A home gets what it can pay, or what the city gives it. The tables of a market are for families, so no other place takes
     // from them, and two markets never exchange their bread.
     private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? _ledger.Available(from, offer.Good) is > 0 and var left ? Math.Min(left, _wishes(offer.To, offer.Good)) : 0
         : IsTable(from, offer.Good) ? 0 : _ledger.Available(from, offer.Good)
-        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? _least.Keeps(from, offer.To, offer.Good) : offer.Keeps);
 
     // The home can pay all that these hands leave there, or the city gives it. Any other place takes what has room.
     private bool TakesAll(Entity place, Good good, int units) =>

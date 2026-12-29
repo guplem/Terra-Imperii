@@ -153,7 +153,28 @@ public static class Supply
         }
         // For a store of the player, it is what the city would choose.
         var isOwn = ShelfRules.IsOwn(world, store, good);
-        return Math.Min(Storage.Capacity(world, store, good), Share(world, Ownership.Of(world, store), good, isOwn ? ShelfRules.OwnLeast(world, store, good) : 0, isOwn ? 1 : 0));
+        var city = Ownership.Of(world, store);
+        var (least, one) = isOwn ? (ShelfRules.OwnLeast(world, store, good), 1) : (0, 0);
+        return Math.Min(Storage.Capacity(world, store, good), PartOf(world, city, store, good, least, one));
+    }
+
+    // Who lives near a store takes from it. So the store of many homes keeps more, and a store with no home near it keeps nothing.
+    private static int PartOf(World world, int city, Entity store, Good good, int lessOwn, int moreFree)
+    {
+        var (own, stores, free) = Asked(world, city, good);
+        if (stores < 2)
+        {
+            return Share(world, city, good, lessOwn, moreFree);
+        }
+        var (near, all) = (0, 0);
+        foreach (var (home, _) in Ownership.All<Household>(world, city))
+        {
+            if (world.TryGet<NearStore>(home, out var its) && (its.Store == store.Id || (its.Store != 0 && !ShelfRules.IsOwn(world, new(its.Store), good))))
+            {
+                (near, all) = (near + (its.Store == store.Id ? 1 : 0), all + 1);
+            }
+        }
+        return all == 0 ? Share(world, city, good, lessOwn, moreFree) : ((Math.Max(0, Usual(world, city, good) - own + lessOwn) * near) + all - 1) / all;
     }
 
     /// <summary>The same for all stores with the numbers of the city, before anybody looks at their room.</summary>
@@ -168,7 +189,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
-    private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
+    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)

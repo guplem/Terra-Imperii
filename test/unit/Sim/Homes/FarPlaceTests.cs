@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -116,10 +117,16 @@ public sealed class FarPlaceTests
     [Fact]
     public void A_new_family_comes_to_a_home_only_when_the_store_near_it_has_food()
     {
-        var far = new FarPlace(120, (Good.Bread, 200), (Good.Wood, 60));
-        far.Settle(8);
-        Assert.False(Terra.Sim.Families.Growth.Families(far.World).All(need => need.IsMet));
+        var far = new FarPlace(120, (Good.Bread, 300), (Good.Wood, 60));
+        var (old, _) = far.Settle(8);
+        var near = far.World.All<Building>().Where(item => item.Component.Role == Role.Home && item.Entity != far.FarHut && item.Entity != far.SecondHut).ToArray();
+        for (var i = 0; i < old.Length; i++)
+        {
+            far.Give(new MoveHome(old[i].Man.Id, near[i / 2].Entity.Id));
+        }
+        far.Town.Run(200);
+        Assert.Equal(GrowthPart.Food, Assert.Single(Growth.Families(far.World), need => !need.IsMet).Part);
         far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 40))));
-        Assert.True(Terra.Sim.Families.Growth.Families(far.World).All(need => need.IsMet));
+        Assert.All(Growth.Families(far.World), need => Assert.True(need.IsMet));
     }
 }

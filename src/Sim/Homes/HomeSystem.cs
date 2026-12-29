@@ -44,7 +44,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     }
 
     /// <summary>The straight way between two buildings, in metres.</summary>
-    internal static int Metres(Building a, Building b)
+    public static int Metres(Building a, Building b)
     {
         long dx = a.Middle.X - b.Middle.X;
         long dz = a.Middle.Z - b.Middle.Z;
@@ -58,7 +58,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
         var isTogether = home != 0 && unit.All(person => homes.HomeOf(person) == home);
         if (isTogether)
         {
-            if (hasMoved || homes.Better(unit, home) is not { } better)
+            if (hasMoved || homes.IsChosen(unit, home) || homes.Better(unit, home) is not { } better)
             {
                 return false;
             }
@@ -93,13 +93,20 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Household>(home);
                 world.Remove<Table>(home);
                 world.Remove<Keeper>(home);
+                world.Remove<NearStore>(home);
             }
         }
         var terms = new Terms(world);
+        var stores = StoreWork.Ready(world, city);
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
         var (temples, markets) = (Services(world, city, Role.Temple), Services(world, city, Role.Market));
         foreach (var (home, building, people) in homes.All())
         {
+            // An empty home too, because a new family asks if there is food near it.
+            if (world.Now % LookAround == 0 || NearStore.IsOld(world, home, stores))
+            {
+                NearStore.Look(world, ways, home, stores);
+            }
             if (people == 0)
             {
                 world.Remove<Household>(home);
@@ -190,10 +197,35 @@ internal sealed class HomeList
     public int HomeOf(Entity person) => _world.TryGet<Resident>(person, out var resident) ? resident.Home : 0;
 
     /// <summary>The best home with a bed for each of them, or null. Of two equal ones, the home that they know.</summary>
-    public Entity? Room(IReadOnlyList<Entity> unit) => Best(unit, (home, free) => free >= unit.Count);
+    public Entity? Room(IReadOnlyList<Entity> unit) =>
+        // Who marries or grows up stays near the people and the work that they know, when a bed is free there.
+        (HomeOf(unit[0]) is not 0 and var now ? Best(unit, (home, free) => free >= unit.Count && HomeSystem.Metres(home.Building, _world.Get<Building>(new(now))) <= NearStore.LongWalk) : null)
+        ?? Best(unit, (home, free) => free >= unit.Count);
+
+    /// <summary>The player gave this home to the family.</summary>
+    public bool IsChosen(IReadOnlyList<Entity> unit, int home) => unit.Any(person => _world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home == home);
 
     /// <summary>The most people of one new family for whom a home has beds.</summary>
     public int LargestRoom => _homes.Count == 0 ? 0 : _homes.Max(home => home.Kind.Beds - _people[home.Home.Id]);
+
+    /// <summary>The same for the homes with enough food near them for a new couple.</summary>
+    public int RoomWithFood(int city) => _homes.Where(home => home.Kind.Beds - _people[home.Home.Id] >= 2 && HasFood(home.Home, city, 2))
+        .Select(home => home.Kind.Beds - _people[home.Home.Id]).DefaultIfEmpty().Max();
+
+    /// <summary>The first home with beds and with food near it for so many new people.</summary>
+    public Entity? HomeWithFood(int city, int people)
+    {
+        foreach (var home in _homes)
+        {
+            if (home.Kind.Beds - _people[home.Home.Id] >= people && HasFood(home.Home, city, people))
+            {
+                return home.Home;
+            }
+        }
+        return null;
+    }
+
+    private bool HasFood(Entity home, int city, int guests) => NearStore.FoodDaysAt(_world, home, city, guests) >= Growth.ArrivalFood;
 
     /// <summary>
     /// A home with more comfort, an empty home for a family that shares its home with another one, or a home much
@@ -215,7 +247,7 @@ internal sealed class HomeList
         var walk = Walk(_world.Get<Building>(new(now)), work);
         var isFar = walk > FarWork * work.Count;
         return Best(unit, (home, free) => home.Home.Id != now && free >= unit.Count
-            && (home.Kind.Comfort > comfort || (home.Kind.Comfort == comfort
+            && ((home.Kind.Comfort > comfort && Walk(home.Building, work) <= Math.Max(walk, NearStore.LongWalk * work.Count)) || (home.Kind.Comfort == comfort
                 && ((shares && _people[home.Home.Id] == 0)
                     // Half of the way at most: else two workplaces pull the family back and forth.
                     || (isFar && Walk(home.Building, work) * 2 <= walk)))));

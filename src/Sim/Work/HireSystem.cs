@@ -23,12 +23,18 @@ public sealed class HireSystem(Ways ways) : ISystem
     /// <summary>The same at a workplace, where the work often comes back.</summary>
     internal const int LongPatience = Calendar.TicksPerDay / 8;
 
+    private const int LookAtWalks = 100;
+
+    /// <summary>A site far from the home comes after all people who live nearer, but it gets its builders.</summary>
+    private const int FarSite = 1_000;
+
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
 
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
     private readonly Hunting.HuntPlan _hunting = new(ways);
+    private readonly WorkWalks _walks = new(ways);
 
     public void Tick(World world)
     {
@@ -38,7 +44,8 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
         foreach (var (person, job) in world.All<Job>())
         {
-            if (!world.Has<Building>(new(job.Workplace)))
+            if (!world.Has<Building>(new(job.Workplace))
+                || (world.Now % LookAtWalks == 0 && !Stays(world, person) && !Crews.IsSite(world, new(job.Workplace)) && _walks.IsForOthers(world, person, new(job.Workplace))))
             {
                 world.Remove<Job>(person);
             }
@@ -212,9 +219,9 @@ public sealed class HireSystem(Ways ways) : ISystem
         var middle = place.Building.Middle;
         var goal = Actions.Reach.Goal(world, place.Entity);
         foreach (var person in people.OrderBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
-            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0)))
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + (place.IsSite && WorkWalks.IsLong(world, person, place.Building) ? FarSite : 0)))
         {
-            if (ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))
+            if ((place.IsSite || !_walks.IsForOthers(world, person, place.Entity)) && ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))
             {
                 return person;
             }

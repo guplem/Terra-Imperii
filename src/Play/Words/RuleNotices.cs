@@ -21,6 +21,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Water;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
@@ -166,6 +167,7 @@ internal static class RuleNotices
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.StoreRunsOut => $"{texts[notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
             NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
@@ -261,6 +263,11 @@ internal static class RuleNotices
         return place;
     }
 
+    // A store is empty while another one is full. The reason says what the player can do.
+    private static string WhyNoFood(World world, Entity store) =>
+        StoreWork.StateOf(world, store) == StoreState.NoWay ? "notice.StoreRunsOut.no-way"
+        : HireSystem.Workers(world, store).Count == 0 ? "notice.StoreRunsOut.nobody" : "notice.StoreRunsOut.slow";
+
     // The newest one by name, and then the number of the others.
     private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
         notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
@@ -279,7 +286,7 @@ internal static class RuleNotices
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
-            NoticeKind.GoodsWait => IsPlanned(Role.Store) ? null : people.First(Role.Store),
+            NoticeKind.GoodsWait or NoticeKind.StoreFar => IsPlanned(Role.Store) ? null : people.First(Role.Store),
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,
         };

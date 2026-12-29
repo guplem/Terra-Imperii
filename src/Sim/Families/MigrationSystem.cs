@@ -84,18 +84,17 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             return;
         }
         // The size of the family is known only when somebody comes, so a small home gets a small family.
-        var beds = new HomeList(world, city).LargestRoom;
+        var beds = new HomeList(world, city).RoomWithFood(city);
         if (beds < 2 || Chance(world, city) is not (> 0 and var chance) || world.Random.Next(100) >= chance)
         {
             return;
         }
         var children = Math.Min(beds - 2, world.Random.Next(3));
-        if (Pantry.FoodDays(world, 2 + children, city) < Growth.ArrivalFood || Gate(world, ways, city) is not { } gate)
+        if (new HomeList(world, city).HomeWithFood(city, 2 + children) is not { } place || Gate(world, ways, city) is not { } gate)
         {
             return;
         }
-        var home = new HomeList(world, city).All().First(item =>
-            item.Building.Kind.Home!.Beds - item.People >= 2 + children);
+        var home = (Home: place, Building: world.Get<Building>(place));
         var age = 20 + world.Random.Next(12);
         var mother = Add(world, Sex.Female, age, gate, home.Home);
         var father = Add(world, Sex.Male, age + world.Random.Next(6), gate, home.Home);

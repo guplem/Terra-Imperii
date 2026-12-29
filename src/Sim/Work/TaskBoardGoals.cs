@@ -3,6 +3,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
@@ -20,6 +22,12 @@ internal sealed partial class TaskBoard
 
     /// <summary>When the city has little food, a meal comes before each other good.</summary>
     private const int FoodFirst = 2_000;
+
+    private const int Morning = Calendar.TicksPerDay / 4;
+
+    // The way of a normal adult in a tick, in millimetres.
+    private const int EmptyPace = 230;
+    private const int FullPace = 140;
 
     private SortedSet<int>? _served;
     private bool? _isHungry;
@@ -92,5 +100,15 @@ internal sealed partial class TaskBoard
             }
         }
         return false;
+    }
+
+    // A long haul from store to store begins in the morning, because the way back takes the rest of the day. In winter, the
+    // goods must arrive before the night, or people there would be hungry.
+    private bool IsTimeFor(Cell from, Cell to, Entity store)
+    {
+        var millimetres = (long)Apart(from, to) * Land.CellSize / CostMap.Flat;
+        var today = Clock.TimeOfDay(_world.Now);
+        return millimetres < NearStore.LongWalk * 1000 || (today <= Morning
+            && (!Clock.IsWinter(_world.Now) || _least.IsHungry(store) || today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart));
     }
 }
