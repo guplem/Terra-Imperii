@@ -167,7 +167,8 @@ internal static class RuleNotices
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
-            NoticeKind.StoreRunsOut => $"{texts[notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
+            NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "notice.StoreFar.no-way.one" : "notice.StoreFar.no-way", notice.Count],
+            NoticeKind.StoreRunsOut => $"{texts[notice.Count == 1 ? $"{notice.Key}.one" : notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
             NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
@@ -209,7 +210,7 @@ internal static class RuleNotices
         }
         var isFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered);
         return new(
-            help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
+            help is null ? text : $"{text}. {texts[notice.Kind == NoticeKind.StoreFar ? "notice.help.store-near" : $"notice.help.{help}"]}",
             target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
         {
             Line = LineOf(world, texts, notice, name),
@@ -238,6 +239,7 @@ internal static class RuleNotices
             NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
             NoticeKind.NewStage => texts[$"short.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
+            NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "short.StoreFar.no-way.one" : "short.StoreFar.no-way", notice.Count],
             _ when notice.City != 0 => texts[key, neighbor],
             _ => texts[key, notice.Count],
         };
@@ -263,10 +265,14 @@ internal static class RuleNotices
         return place;
     }
 
-    // A store is empty while another one is full. The reason says what the player can do.
+    // The reason says what the player can do. It speaks of other stores only when one of them has more than its own homes need.
     private static string WhyNoFood(World world, Entity store) =>
-        StoreWork.StateOf(world, store) == StoreState.NoWay ? "notice.StoreRunsOut.no-way"
+        !world.Ours<StoreNeed>().Any(item => item.Entity != store && GoodKinds.Foods.Any(food => world.Get<Stock>(item.Entity).Held[food] > item.Component.Least[food])) ? "notice.StoreRunsOut.none"
+        : StoreWork.StateOf(world, store) == StoreState.NoWay ? "notice.StoreRunsOut.no-way"
         : HireSystem.Workers(world, store).Count == 0 ? "notice.StoreRunsOut.nobody" : "notice.StoreRunsOut.slow";
+
+    // No way leads to any store. It is not only far.
+    private static bool HasNoStore(World world, RuleNotice notice) => world.TryGet<NearStore>(new(notice.Place), out var near) && near.Store == 0;
 
     // The newest one by name, and then the number of the others.
     private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
@@ -286,6 +292,8 @@ internal static class RuleNotices
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
+            // The words say it: a way or a store on this side.
+            NoticeKind.StoreFar when HasNoStore(world, notice) => null,
             NoticeKind.GoodsWait or NoticeKind.StoreFar => IsPlanned(Role.Store) ? null : people.First(Role.Store),
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,

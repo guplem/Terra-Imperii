@@ -5,7 +5,7 @@ using Terra.Sim.Families;
 
 namespace Terra.Sim.Homes;
 
-/// <summary>The player gave this home to the person, so the family does not look for a better one.</summary>
+/// <summary>The player gave this home to the person, so the family does not look for a better one. The grown people have it, and their children go with them.</summary>
 public sealed record ChosenHome(int Home);
 
 /// <summary>A family goes to live in the home that the player gives to it.</summary>
@@ -35,15 +35,40 @@ public static class Moves
         return family.Count == 0 ? Refusal.WrongPlace : others + family.Count > kind.Beds ? Refusal.NoRoom : Refusal.None;
     }
 
+    /// <summary>The home that the player gave to the family of this person, or 0.</summary>
+    public static int ChosenFor(World world, Entity person) => world.TryGet<Resident>(person, out var home)
+        && Family(world, person).Any(one => world.TryGet<ChosenHome>(one, out var chosen) && chosen.Home == home.Home) ? home.Home : 0;
+
+    /// <param name="world">The world.</param>
+    /// <param name="person">Somebody of the family.</param>
+    /// <param name="home">The home, or 0: then the family stays, and can look for a better one again.</param>
     internal static Refusal Go(World world, Entity person, Entity home)
     {
-        var refusal = Check(world, person, home);
-        if (refusal == Refusal.None)
+        if (home.Id == 0)
         {
             foreach (var one in Family(world, person))
             {
+                world.Remove<ChosenHome>(one);
+            }
+            return Refusal.None;
+        }
+        var refusal = Check(world, person, home);
+        if (refusal == Refusal.None)
+        {
+            var family = Family(world, person);
+            foreach (var one in family)
+            {
                 world.Set(one, new Resident(home.Id));
-                world.Set(one, new ChosenHome(home.Id));
+
+                // A child has a life of its own later. An orphan has nobody to go with.
+                if (Citizens.Body.IsAdult(world.Get<Citizens.Citizen>(one), world.Now) || !family.Any(other => Citizens.Body.IsAdult(world.Get<Citizens.Citizen>(other), world.Now)))
+                {
+                    world.Set(one, new ChosenHome(home.Id));
+                }
+                else
+                {
+                    world.Remove<ChosenHome>(one);
+                }
             }
         }
         return refusal;

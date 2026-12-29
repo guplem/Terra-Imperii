@@ -77,7 +77,7 @@ public sealed class FarPlaceTests
         far.Town.Until(() => far.Town.Stored(far.FarStore, Good.Bread) > 0, Calendar.TicksPerDay * 2);
         far.Town.Until(() => far.Town.Stored(far.Store, Good.Stone) >= 6, Calendar.TicksPerDay * 3);
         // The other homes keep their part.
-        Assert.True(far.Town.Stored(far.Store, Good.Bread) > 40);
+        Assert.True(NearStore.FoodDays(far.World, far.Store) > 200);
     }
 
     [Fact]

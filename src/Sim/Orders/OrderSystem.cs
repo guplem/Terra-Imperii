@@ -25,6 +25,8 @@ namespace Terra.Sim.Orders;
 /// <summary>Does each order at its tick, in the order in which they came.</summary>
 public sealed class OrderSystem(Ways ways) : ISystem
 {
+    private readonly Homes.HomeSystem _homes = new(ways);
+
     private const int RefusalStays = 5 * World.TicksPerSecond;
 
     /// <summary>
@@ -125,7 +127,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         AssignJob assign => JobOrders.Assign(world, new(assign.Person), new(assign.Workplace), assign.IsForADay),
         FixJob fix => JobOrders.Fix(world, new(fix.Person), fix.IsFixed),
         ChooseKeeper keeper => Homes.Keepers.Appoint(world, new(keeper.Home), new(keeper.Person)),
-        MoveHome move => Homes.Moves.Go(world, new(move.Person), new(move.Home)),
+        MoveHome move => MoveTo(world, move),
         Send send => SendTo(world, new(send.Person), send.Errand),
         GoOut visit => Visits.Send(world, ways, new(visit.Person), new(visit.Building)),
         Perform perform => Act(world, new(perform.Person), perform.Act),
@@ -228,6 +230,17 @@ public sealed class OrderSystem(Ways ways) : ISystem
             last = refusal == Refusal.None ? last : refusal;
         }
         return placed ? Refusal.None : last;
+    }
+
+    // The home knows its new family at once. Else the player reads for some seconds that they have no home.
+    private Refusal MoveTo(World world, MoveHome move)
+    {
+        var refusal = Homes.Moves.Go(world, new(move.Person), new(move.Home));
+        if (refusal == Refusal.None && move.Home != 0)
+        {
+            _homes.Renew(world, Ownership.Of(world, new(move.Person)));
+        }
+        return refusal;
     }
 
     private static Refusal Exchange(World world, Entity old, Design design)

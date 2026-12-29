@@ -68,8 +68,9 @@ public sealed class FarPlaceReviewTests
     {
         var town = new SmallTown(200, (c, _) => c is >= 60 and < 66 ? Ground.Sea : Ground.Grass);
         var old = town.Building(BuildingType.Store, 40, 30, 0, (Good.Bread, 200));
-        town.Building(BuildingType.Hut, 40, 42, 2);
-        town.Couple(44, 38);
+        var home = town.Building(BuildingType.Hut, 40, 42, 2);
+        var neighbors = town.Couple(44, 38);
+        town.Order(new MoveHome(neighbors.Man.Id, home.Id));
         var store = town.Building(BuildingType.Store, 74, 30, 0, (Good.Bread, 14));
         var hut = town.Building(BuildingType.Hut, 74, 42, 2);
         town.Building(BuildingType.Well, 84, 34);
@@ -78,8 +79,8 @@ public sealed class FarPlaceReviewTests
         town.Until(() => Find(town.World, NoticeKind.StoreRunsOut)?.Place == store.Id, Calendar.TicksPerDay * 4);
         Assert.Equal(1_000, town.World.Get<Needs>(couple.Woman).Health);
         Assert.Equal(StoreState.NoWay, StoreWork.StateOf(town.World, store));
+        Assert.InRange(NearStore.FoodDays(town.World, store), 100, 150);
         Assert.True(town.Stored(old, Good.Bread) > 100);
-        Assert.NotEqual(GrowthPart.Food, Growth.Families(town.World)[0].Part);
     }
 
     [Theory]
@@ -146,15 +147,20 @@ public sealed class FarPlaceReviewTests
     {
         var far = new FarPlace(140, (Good.Bread, 75), (Good.Meat, 15), (Good.Berries, 15));
         far.Settle(1);
-        far.Town.Run(200);
-        var (need, held) = (far.World.Get<StoreNeed>(far.FarStore), far.World.Get<Stock>(far.FarStore).Held);
-        var called = GoodKinds.Foods.Sum(food => Math.Max(0, need.Least[food] - held[food]) * Needs.FoodIn(food));
-        Assert.InRange(called, 1, (2 * 4 * Needs.FoodPerDay) + (20 * Needs.FoodIn(Good.Bread)));
+        var most = 0;
+        for (var i = 0; i < 100; i++)
+        {
+            far.Town.Run(20);
+            var (need, held) = (far.World.Get<StoreNeed>(far.FarStore), far.World.Get<Stock>(far.FarStore).Held);
+            most = Math.Max(most, GoodKinds.Foods.Sum(food => Math.Max(0, need.Least[food] - held[food]) * Needs.FoodIn(food)));
 
-        // What is on the way counts already, and the source keeps what its own homes need.
-        var (source, stock) = (far.World.Get<StoreNeed>(far.Store), far.World.Get<Stock>(far.Store).Held);
-        var given = GoodKinds.Foods.Sum(food => Math.Max(0, stock[food] - source.Least[food]) * Needs.FoodIn(food));
-        Assert.True(Needs.FoodIn(stock) - given >= source.People * Needs.FoodPerDay);
+            // The source gives some of each food, and keeps in all what its own homes need.
+            var (source, stock) = (far.World.Get<StoreNeed>(far.Store), far.World.Get<Stock>(far.Store).Held);
+            var given = GoodKinds.Foods.Sum(food => Math.Max(0, stock[food] - source.Least[food]) * Needs.FoodIn(food));
+            Assert.True(Needs.FoodIn(stock) - given >= source.People * Needs.FoodPerDay);
+            Assert.True(stock[Good.Bread] == 0 || source.Least[Good.Bread] > 0);
+        }
+        Assert.InRange(most, 1, (2 * 4 * Needs.FoodPerDay) + (21 * Needs.FoodIn(Good.Bread)));
     }
 
     [Fact]

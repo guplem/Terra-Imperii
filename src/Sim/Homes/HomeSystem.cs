@@ -43,6 +43,13 @@ public sealed class HomeSystem(Ways ways) : ISystem
         Keepers.Choose(world, city);
     }
 
+    /// <summary>After an order, the homes know their people at once.</summary>
+    internal void Renew(World world, int city)
+    {
+        Describe(world, city, new HomeList(world, city));
+        Keepers.Choose(world, city);
+    }
+
     /// <summary>The straight way between two buildings, in metres.</summary>
     public static int Metres(Building a, Building b)
     {
@@ -54,6 +61,12 @@ public sealed class HomeSystem(Ways ways) : ISystem
     // It is true when a family that had a home moved to a better one. Only one family does this at a time.
     private static bool Settle(World world, HomeList homes, IReadOnlyList<Entity> unit, bool hasMoved)
     {
+        if (homes.Chosen(unit) is { } chosen && unit.Any(person => homes.HomeOf(person) != chosen.Id))
+        {
+            // One of a couple that marries has a home from the player, so both live there.
+            homes.Move(unit, chosen);
+            return false;
+        }
         var home = homes.HomeOf(unit[0]);
         var isTogether = home != 0 && unit.All(person => homes.HomeOf(person) == home);
         if (isTogether)
@@ -218,6 +231,20 @@ internal sealed class HomeList
     /// <summary>The player gave this home to the family.</summary>
     public bool IsChosen(IReadOnlyList<Entity> unit, int home) => unit.Any(person => _world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home == home);
 
+    /// <summary>The home that the player gave to one of them, with a bed for each of them, or null. Of two such homes, it is the one of the older person.</summary>
+    public Entity? Chosen(IReadOnlyList<Entity> unit)
+    {
+        foreach (var person in unit.OrderBy(person => _world.Get<Citizens.Citizen>(person).Born).ThenBy(person => person.Id))
+        {
+            if (_world.TryGet<ChosenHome>(person, out var chosen) && _homes.Find(home => home.Home.Id == chosen.Home) is { Kind: { } kind }
+                && kind.Beds - _people[chosen.Home] + unit.Count(one => HomeOf(one) == chosen.Home) >= unit.Count)
+            {
+                return new(chosen.Home);
+            }
+        }
+        return null;
+    }
+
     /// <summary>The most people of one new family for whom a home has beds.</summary>
     public int LargestRoom => _homes.Count == 0 ? 0 : _homes.Max(home => home.Kind.Beds - _people[home.Home.Id]);
 
@@ -287,6 +314,11 @@ internal sealed class HomeList
             }
             _people[home.Id]++;
             _world.Set(person, new Resident(home.Id));
+            if (_world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home != home.Id)
+            {
+                // That home has no bed for the family any more, or it is gone.
+                _world.Remove<ChosenHome>(person);
+            }
         }
     }
 

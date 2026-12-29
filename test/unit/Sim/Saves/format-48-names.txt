@@ -903,6 +903,7 @@ record Terra.Sim.Homes.Keeper
   Person Number
 record Terra.Sim.Homes.NearStore
   Metres Number
+  Others Thing Terra.Sim.Homes.StoreIds
   Store Number
 record Terra.Sim.Homes.NoTree
   Until Number
@@ -912,6 +913,8 @@ record Terra.Sim.Homes.OwnLogs
   Why Name Terra.Sim.Work.OwnReason
 record Terra.Sim.Homes.Resident
   Home Number
+record Terra.Sim.Homes.StoreIds
+  _stores Numbers
 record Terra.Sim.Homes.Table
   Last Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Hunting.Carries
@@ -1656,6 +1659,7 @@ record Terra.Sim.Work.StoreCall
   Since Number
   State Name Terra.Sim.Work.StoreState
 record Terra.Sim.Work.StoreNeed
+  Homes Number
   IsEmpty Number
   IsHungry Number
   Least Thing Terra.Sim.Goods.Amounts

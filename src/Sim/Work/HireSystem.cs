@@ -25,9 +25,6 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     private const int LookAtWalks = 100;
 
-    /// <summary>A site far from the home comes after all people who live nearer, but it gets its builders.</summary>
-    private const int FarSite = 1_000;
-
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;
 
@@ -42,10 +39,12 @@ public sealed class HireSystem(Ways ways) : ISystem
         {
             return;
         }
+        var free = world.Now % LookAtWalks == 0 ? Ownership.Cities(world).ToDictionary(city => city, city => Adults(world, city).Free) : [];
         foreach (var (person, job) in world.All<Job>())
         {
             if (!world.Has<Building>(new(job.Workplace))
-                || (world.Now % LookAtWalks == 0 && !Stays(world, person) && !Crews.IsSite(world, new(job.Workplace)) && _walks.IsForOthers(world, person, new(job.Workplace))))
+                || (free.TryGetValue(Ownership.Of(world, person), out var near) && !Stays(world, person) && !Crews.IsSite(world, new(job.Workplace))
+                    && _walks.HasNearer(world, person, new(job.Workplace), near)))
             {
                 world.Remove<Job>(person);
             }
@@ -116,7 +115,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     /// <summary>Nobody takes the place of this worker, and no other work calls the person away.</summary>
     public static bool Stays(World world, Entity worker) => world.Get<Job>(worker).IsFixed || world.Has<Controlled>(worker);
 
-    private void Hire(World world, int city)
+    private static (int People, int Adults, List<Entity> Free) Adults(World world, int city)
     {
         var (people, adults) = (0, 0);
         List<Entity> free = [];
@@ -133,6 +132,12 @@ public sealed class HireSystem(Ways ways) : ISystem
                 free.Add(person);
             }
         }
+        return (people, adults, free);
+    }
+
+    private void Hire(World world, int city)
+    {
+        var (people, adults, free) = Adults(world, city);
         StoreWork.Watch(world, ways, city);
         var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
@@ -219,9 +224,9 @@ public sealed class HireSystem(Ways ways) : ISystem
         var middle = place.Building.Middle;
         var goal = Actions.Reach.Goal(world, place.Entity);
         foreach (var person in people.OrderBy(person => Apart(world.Get<Position>(person), middle) + LightWork.Reluctance(world, person, place.IsSite ? Role.Stone : place.Building.Role)
-            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + (place.IsSite && WorkWalks.IsLong(world, person, place.Building) ? FarSite : 0)))
+            + (place.IsSite && world.Has<Errand>(person) ? Busy : 0) + WorkWalks.Extra(world, person, place.Building)))
         {
-            if ((place.IsSite || !_walks.IsForOthers(world, person, place.Entity)) && ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))
+            if (ways.CanReach(world, Cell.Of(world.Get<Position>(person)), goal))
             {
                 return person;
             }

@@ -22,7 +22,7 @@ public sealed partial class SaveTests
     [
         "ActionSystem._territory", "ActionSystem.ways", "Blocks.*", "CombatSystem.ways", "CostMap.*", "DiplomacySystem._land", "DiplomacySystem.ways", "Eyes.*", "FightSystem.ways", "FlockSystem.ways", "FlowField.*", "Foraging._borders", "Foraging._map", "Foraging.ways", "ForestSystem.ways",
         "GraveSystem._territory", "GraveSystem.ways", "HireSystem._foraging", "HireSystem._hunting", "HireSystem._walks", "HireSystem._woods", "HireSystem.ways", "HomeSystem._springs", "HomeSystem.ways", "HuntPlan._borders", "HuntPlan.ways", "KnownBorders.*", "LandWatch._borders", "MapSystem.ways", "Mayor.*", "MayorSystem._borders", "MayorSystem._woods", "MayorSystem.leaders", "MayorSystem.ways", "MigrationSystem.ways",
-        "MoneySystem.ways", "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OpenLand.*", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._hunting", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
+        "MoneySystem.ways", "NoticeSystem._near", "NoticeSystem._territory", "NoticeSystem._woods", "OpenLand.*", "OrderSystem._homes", "OrderSystem.ways", "Pastures.*", "PlanSystem._borders", "PlanSystem._foraging", "PlanSystem._hunting", "PlanSystem._pastures", "PlanSystem._springs", "PlanSystem._trees", "PlanSystem.ways",
         "Plans.*", "SightSystem._eyes", "SitePlanSystem.ways", "StageSystem.ways",
         "Springs._banks", "Springs._floors", "Springs._nearest", "Springs._seen", "Springs._wells", "Springs._world", "Springs.ways",
         "Territory.*",
@@ -30,7 +30,7 @@ public sealed partial class SaveTests
         "WildHerdSystem._land", "WildHerdSystem._people",
         "WildMap._all", "WildMap._seen", "WildMap._world",
         "Ways._around", "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._swims", "Ways._told", "Ways._world", "Ways.travel",
-        "Wish.*", "WoodNear._borders", "WoodNear._trees", "WoodNear.ways", "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways", "WorkWalks._hasHome", "WorkWalks._near", "WorkWalks._now", "WorkWalks.ways",
+        "Wish.*", "WoodNear._borders", "WoodNear._trees", "WoodNear.ways", "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways", "WorkWalks._now", "WorkWalks._walks", "WorkWalks.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]

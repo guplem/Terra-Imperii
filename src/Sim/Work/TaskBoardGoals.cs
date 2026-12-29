@@ -116,13 +116,13 @@ internal sealed partial class TaskBoard
         return _stores.Exists(store => store.Id != own && Served.Contains(store.Id) && Apart(Reach(store), offer.Start) < apart / 2);
     }
 
-    // A long haul from store to store begins in the morning, because the way back takes the rest of the day. In winter, the
-    // goods must arrive before the night, or people there would be hungry.
+    // A haul from store to store begins when both ways fit into the day. Such a long one never fits, so it begins in the morning, because
+    // the way back takes the rest of the day. In winter it does so only for an empty store: the cold hurts more than a late meal.
     private bool IsTimeFor(Cell from, Cell to, Entity store)
     {
         var millimetres = (long)Apart(from, to) * Land.CellSize / CostMap.Flat;
         var today = Clock.TimeOfDay(_world.Now);
-        return !StoreNeeds.IsLong(from, to) || (today <= Morning
-            && (!Clock.IsWinter(_world.Now) || StoreNeeds.IsEmpty(_world, store) || today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart));
+        return today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart
+            || (today <= Morning && (!Clock.IsWinter(_world.Now) || StoreNeeds.IsEmpty(_world, store)));
     }
 }

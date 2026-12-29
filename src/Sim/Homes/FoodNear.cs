@@ -10,11 +10,16 @@ namespace Terra.Sim.Homes;
 
 /// <summary>
 /// The food that a family in a home can reach, at one moment. People eat from each store that is no long walk away. So in one town
-/// it is the food of all, and beside a far quarry it is what lies there. The nearest store comes from the real walk, and the others from
-/// the straight line.
+/// it is the food of all, and beside a far quarry it is what lies there.
 /// </summary>
-internal sealed class FoodNear(World world, int city, int guests = 0)
+/// <param name="world">The world.</param>
+/// <param name="city">The city.</param>
+/// <param name="guests">So many more people eat too.</param>
+/// <param name="withComing">Food counts that people carry to a store now.</param>
+internal sealed class FoodNear(World world, int city, int guests = 0, bool withComing = false)
 {
+    private const int ForEver = 100_000;
+
     private readonly List<Entity> _stores = StoreWork.Ready(world, city);
     private (long Food, long Need)[]? _near;
     private int? _all;
@@ -28,21 +33,17 @@ internal sealed class FoodNear(World world, int city, int guests = 0)
         {
             return All;
         }
-        var place = world.Get<Building>(home);
         var most = Days(new(near.Store));
-        foreach (var store in _stores)
+        foreach (var store in near.Others.Items)
         {
-            if (most < All && store.Id != near.Store && HomeSystem.Metres(place, world.Get<Building>(store)) <= NearStore.LongWalk)
-            {
-                most = Math.Max(most, Days(store));
-            }
+            most = most >= All ? most : Math.Max(most, Days(new(store)));
         }
         return Math.Min(All, most);
     }
 
     public int OfPerson(Entity person) => world.TryGet<Resident>(person, out var home) ? Of(new(home.Home)) : All;
 
-    /// <summary>For the people whose nearest store is this one. It counts as <see cref="Pantry.FoodDays"/> does.</summary>
+    /// <summary>For the people whose nearest store is this one. It counts as <see cref="Pantry.FoodDays"/> does. Where nobody eats, it lasts for ever.</summary>
     public int Days(Entity store)
     {
         var place = _stores.IndexOf(store);
@@ -51,7 +52,7 @@ internal sealed class FoodNear(World world, int city, int guests = 0)
             return 0;
         }
         var (food, need) = (_near ??= Count())[place];
-        return need == 0 ? 0 : (int)Math.Min(100_000, food * 100 / need);
+        return need == 0 ? ForEver : (int)Math.Min(ForEver, food * 100 / need);
     }
 
     // One look at all goods and people for all stores: a look for each store cost more than the rest of the births.
@@ -72,6 +73,16 @@ internal sealed class FoodNear(World world, int city, int guests = 0)
             {
                 near[store].Food += needs.Food;
                 near[store].Need += Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Needs.FoodPerDay : Needs.FoodPerDay * 3 / 5;
+            }
+        }
+        if (withComing)
+        {
+            foreach (var (_, errand) in world.All<Errand>())
+            {
+                if (errand.Kind == ErrandKind.Haul && Needs.FoodIn(errand.Good) > 0 && _stores.IndexOf(new(errand.To)) is >= 0 and var store)
+                {
+                    near[store].Food += (long)Needs.FoodIn(errand.Good) * errand.Amount;
+                }
             }
         }
         return near;

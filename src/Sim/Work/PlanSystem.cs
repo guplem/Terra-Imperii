@@ -209,7 +209,8 @@ internal sealed partial class Planner
                 // Between two batches. The shelf is not empty yet, but it has room for a full load.
                 _world.Set(person, errand = _walks.Before(person, early) is { } meal ? FirstEmptyHands(person, meal) : early);
             }
-            if (_walks.BeforeTheWayBack(person, errand) is { } rest)
+            // An order of the player goes on with no stop.
+            if (!_world.Has<Sent>(person) && _walks.BeforeTheWayBack(person, errand) is { } rest)
             {
                 _world.Set(person, errand = rest);
             }

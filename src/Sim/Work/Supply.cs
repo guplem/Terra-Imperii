@@ -159,24 +159,24 @@ public static class Supply
         return Math.Min(Storage.Capacity(world, store, good), PartOf(world, city, store, good, least, one));
     }
 
-    // Who lives near a store takes from it. So the store of many homes keeps more, and a store with no home near it keeps nothing.
+    // A store with no home near it keeps the equal part. The others share the rest by their homes, because who lives there takes from it.
     private static int PartOf(World world, int city, Entity store, Good good, int lessOwn, int moreFree)
     {
         var (own, stores, free) = Asked(world, city, good);
-        if (stores < 2)
+        if (stores < 2 || !world.TryGet<StoreNeed>(store, out var its) || its.Homes == 0)
         {
             return Share(world, city, good, lessOwn, moreFree);
         }
-        var (near, all) = (0, 0);
-        // Many places ask this in one tick, and a new list of the homes for each question is a lot of memory.
-        foreach (var (home, _) in world.All<Household>())
+        var (homes, housed) = (0L, 0L);
+        foreach (var (other, need) in world.All<StoreNeed>())
         {
-            if (world.TryGet<NearStore>(home, out var its) && Ownership.Of(world, home) == city && (its.Store == store.Id || (its.Store != 0 && !ShelfRules.IsOwn(world, new(its.Store), good))))
+            if (need.Homes > 0 && Ownership.Of(world, other) == city && (other == store || !ShelfRules.IsOwn(world, other, good)))
             {
-                (near, all) = (near + (its.Store == store.Id ? 1 : 0), all + 1);
+                (homes, housed) = (homes + need.Homes, housed + 1);
             }
         }
-        return all == 0 ? Share(world, city, good, lessOwn, moreFree) : ((Math.Max(0, Usual(world, city, good) - own + lessOwn) * near) + all - 1) / all;
+        var (part, all) = (Math.Max(0L, Usual(world, city, good) - own + lessOwn) * housed * its.Homes, homes * (free + moreFree));
+        return (int)((part + all - 1) / all);
     }
 
     /// <summary>The same for all stores with the numbers of the city, before anybody looks at their room.</summary>

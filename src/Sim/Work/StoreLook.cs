@@ -114,6 +114,7 @@ internal sealed class StoreLook
         foreach (var (store, door) in _stores)
         {
             var trips = 0;
+            var isFoodCut = false;
             foreach (var good in GoodKinds.All)
             {
                 var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), StoreNeeds.Least(_world, store, good) - Storage.Held(_world, store, good)));
@@ -134,10 +135,12 @@ internal sealed class StoreLook
                     wait.IsLate |= StoreNeeds.IsHungry(_world, store);
                     missing -= units;
                 }
-                if (isCut && missing > 0 && StoreNeeds.IsHungry(_world, store))
-                {
-                    _waits[store.Id].State = StoreState.NoWay;
-                }
+                isFoodCut |= isCut && missing > 0 && Living.Needs.FoodIn(good) > 0;
+            }
+            if (isFoodCut)
+            {
+                // The words of this state speak of the food, so another good that comes changes nothing.
+                _waits[store.Id].State = StoreState.NoWay;
             }
             // Such a trip takes a day. A few people go, and the others keep their work.
             _waits[store.Id].Ticks += Math.Min(trips, StoreNeeds.Walkers(_world, store)) * (long)StoreWork.Shift;
