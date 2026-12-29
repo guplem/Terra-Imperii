@@ -23,4 +23,6 @@ key Escape
 view Store:1 60 30 50
 click Store:1
 expect selected:1
+click part:More
+wait 1
 shot far-store.png
