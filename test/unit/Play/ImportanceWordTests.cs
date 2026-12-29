@@ -236,7 +236,7 @@ public sealed class ImportanceWordTests
     [Fact]
     public void The_help_says_when_nobody_comes_to_a_work_with_a_stock()
     {
-        Assert.EndsWith("Nobody comes while the city has enough stone. You choose in a store how much to keep.", ImportanceWords.Help(English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough stone in the city, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
         Assert.Equal(English["importance.High.help"], ImportanceWords.Help(English, BuildingType.Potter, Importance.High));
         Assert.Equal(English["importance.Low.help"], ImportanceWords.Help(English, BuildingType.WoodCamp, Importance.Low));
     }

@@ -1,24 +1,34 @@
-# options: --scene=town --citizens=40 --size=1280x720 --quality=low
+# options: --scene=town --citizens=40 --size=1280x720 --quality=low --language=es
 # The importance of a kind of work: the buttons of the workplace, its key, and the same choice on the page of the city.
 wait 1
 look WoodCamp
 click WoodCamp
 expect selected:1
 expect importance:WoodCamp:Normal
+shot importance-panel.png
 click part:ImportanceWoodCampHigh
 expect importance:WoodCamp:High
+move part:TitleWork
+move part:ImportanceWoodCampHigh
+until part:Tip 3
+shot importance-high.png
+move part:ImportanceWoodCampLow
+wait 0.5
+until part:Tip 3
+shot importance-low.png
 key T
 expect importance:WoodCamp:Low
 key L
 click part:LifeWork
 expect importance:Farm:Normal
 # The page shows the tiles first. The arrow has the choice of each kind of work.
+key Space
 click part:PageMore
 wait 0.5
+shot importance-page.png
 click part:ImportanceFarmHigh
 expect importance:Farm:High
 click part:ImportanceWoodCampNormal
 expect importance:WoodCamp:Normal
-key Space
 click part:ImportanceFarmLow
 expect importance:Farm:Low

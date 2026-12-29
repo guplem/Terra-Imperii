@@ -225,6 +225,10 @@ internal sealed partial class LifePanel : PageFrame
         }
         if (_play.LifePage == LifePage.Work)
         {
+            // The name stands once above all steps, as in the panel of the workplace.
+            var title = Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark);
+            (title.SizeFlagsHorizontal, title.HorizontalAlignment) = (SizeFlags.ExpandFill, HorizontalAlignment.Right);
+            all.AddChild(TipLayer.For(title, () => new(Texts["importance.title"], Texts["importance.help"])));
             for (var i = 0; i < sheet.Rows.Count; i++)
             {
                 all.AddChild(Importance(sheet.Rows[i], i));
