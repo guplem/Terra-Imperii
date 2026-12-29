@@ -35,7 +35,7 @@ public sealed class JobWordTests
     {
         var store = _town.Building(BuildingType.Store, 10, 10, 0, (Good.Wood, 60));
         var (me, camp) = (_town.Person(29, 28), _town.Building(BuildingType.WoodCamp, 30, 30));
-        var farm = _town.Building(BuildingType.Farm, 20, 40);
+        var farm = _town.Farm(20, 40, 10);
         _town.World.Set(me, new Job(camp.Id, true));
         _town.Until(() => _town.World.Get<Job>(me).Workplace == farm.Id, 30);
         Assert.StartsWith("Went to the farm, because food was short.", JobWords.Help(_town.World, _english, JobWords.Of(_town.World, [], me.Id), me.Id), StringComparison.Ordinal);

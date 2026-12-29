@@ -44,11 +44,11 @@ public sealed class SupplyTests
     private static int Workers(SmallTown town, Entity place) => HireSystem.Workers(town.World, place).Count;
 
     [Fact]
-    public void A_camp_stops_when_the_city_has_plenty_and_its_people_carry_the_logs_home()
+    public void A_camp_stops_when_the_city_has_plenty_and_its_people_go_to_other_work()
     {
         var (town, camp, store) = Forest(0);
         town.Run(Day);
-        Assert.Equal(3, Workers(town, camp));
+        Assert.Equal(0, Workers(town, camp));
         Assert.InRange(town.Total(Good.Wood), 40, 47);
         Assert.Equal(town.Total(Good.Wood), town.Stored(store, Good.Wood));
         Assert.Empty(town.World.All<Pile>());
@@ -300,6 +300,7 @@ public sealed class SupplyTests
         var town = new SmallTown();
         MaizePeople.Settle(town);
         var market = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Market, 20, 20, 0), true);
+        town.Building(BuildingType.Store, 30, 40, 0, (Good.Grain, 20), (Good.Water, 10));
         town.Building(BuildingType.WoodCamp, 40, 40);
         for (var i = 0; i < 3; i++)
         {

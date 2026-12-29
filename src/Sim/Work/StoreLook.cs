@@ -15,10 +15,7 @@ internal sealed class StoreWait
     /// <summary>The time of one person to bring all of it.</summary>
     public long Ticks { get; set; }
 
-    /// <summary>A goal is far, and a full load for it waits. Or the store lacks what the player asked for.</summary>
-    public bool IsFar { get; set; }
-
-    /// <summary>A full load waits, whatever the shelf has.</summary>
+    /// <summary>A full load waits. Or the store lacks what the player asked for, or a home or a stable has nobody who brings what it needs.</summary>
     public bool HasLoad { get; set; }
 
     /// <summary>A place is full, or goods lie on the ground for long.</summary>
@@ -42,6 +39,9 @@ internal sealed class StoreLook
 
     /// <summary>To fetch a cart, to fill it, to empty it and to bring it home.</summary>
     private const int CartPause = 300;
+
+    /// <summary>Who dropped a load often comes back for it, and the cutters bring their logs to the camp. So a new pile calls nobody.</summary>
+    private const int Fresh = 30 * World.TicksPerSecond;
 
     private readonly World _world;
     private readonly Ways _ways;
@@ -68,7 +68,7 @@ internal sealed class StoreLook
         {
             if (GoodKinds.Of(content.Good).Stored && !Pastimes.StageFeast.IsKept(world, pile) && !Homes.OwnLogs.IsKept(world, pile))
             {
-                Add(pile, content.Good, content.Amount, isLate: TaskBoard.Late(world, pile) > 0, isFresh: TaskBoard.Late(world, pile) == 0);
+                Add(pile, content.Good, content.Amount, isLate: TaskBoard.Late(world, pile) > 0, isFresh: world.Now - content.Since < Fresh);
             }
         }
         foreach (var (cart, carrier) in Ownership.All<Carrier>(world, city))
@@ -80,6 +80,7 @@ internal sealed class StoreLook
             }
         }
         AddAsked();
+        AddNeeds();
     }
 
     public StoreWait Of(Entity store) => _waits[store.Id];
@@ -124,9 +125,58 @@ internal sealed class StoreLook
                         continue;
                     }
                     var wait = _waits[store.Id];
-                    (wait.Ticks, wait.IsFar, wait.HasLoad, wait.State) = (wait.Ticks + Time(good, units, start, door), true, true, StoreState.Waits);
+                    (wait.Ticks, wait.HasLoad, wait.State) = (wait.Ticks + Time(good, units, start, door), true, StoreState.Waits);
                     missing -= units;
                 }
+            }
+        }
+    }
+
+    // A home that is hungry or cold soon and whose keeper does not go, the animals of a stable, and a cart or an animal that stands somewhere.
+    private void AddNeeds()
+    {
+        if (_stores.Count == 0)
+        {
+            return;
+        }
+        var goods = new FreeGoods(_world, _city);
+        foreach (var (place, building) in Ownership.All<Building>(_world, _city))
+        {
+            if (_world.Has<Site>(place) || Storage.IsStore(_world, place) || Money.Shops.Jobs(_world, place) > 0 || !_world.Has<Stock>(place))
+            {
+                continue;
+            }
+            var goal = Actions.Reach.Goal(_world, place);
+            foreach (var good in GoodKinds.All)
+            {
+                if (!Storage.Wants(_world, place, good) || Homes.Keepers.Brings(_world, place, good) || !goods.Has(good, place))
+                {
+                    continue;
+                }
+                Serve(goal, door => Time(good, Math.Min(Load(good), Storage.Room(_world, place, good)), door, goal));
+            }
+        }
+        foreach (var (cart, carrier) in Ownership.All<Carrier>(_world, _city))
+        {
+            // Nobody else brings a cart or an animal home.
+            if (carrier.Leader == 0 && Rests.IsAstray(_world, _ways, cart, carrier) && Rests.CanPark(_world, _ways, cart))
+            {
+                Serve(Actions.Reach.Goal(_world, cart), _ => CartPause);
+            }
+        }
+    }
+
+    // The nearest store with a way sends somebody.
+    private void Serve(Cell goal, Func<Cell, long> time)
+    {
+        foreach (var (store, door) in _stores.OrderBy(item => CostMap.Straight(item.Door, goal)))
+        {
+            if (_ways.CanReach(_world, door, goal))
+            {
+                var wait = _waits[store.Id];
+                (wait.Ticks, wait.HasLoad) = (wait.Ticks + time(door), true);
+                wait.State = wait.State == StoreState.Idle ? StoreState.Serves : wait.State;
+                return;
             }
         }
     }
@@ -162,10 +212,8 @@ internal sealed class StoreLook
                 // Often somebody comes for it already, so it calls nobody.
                 continue;
             }
-            var hasLoad = units >= Load(good);
             wait.Ticks += Time(good, units, start, best.Door);
-            wait.HasLoad |= hasLoad;
-            wait.IsFar |= hasLoad && Storage.Held(_world, best.Entity, good) < Storage.Limit(_world, best.Entity, good) / 2;
+            wait.HasLoad |= units >= Load(good);
             wait.IsLate |= isLate;
         }
     }

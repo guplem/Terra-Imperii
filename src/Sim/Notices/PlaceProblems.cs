@@ -136,10 +136,12 @@ internal static class PlaceProblems
         }
     }
 
-    // Nobody fetches the goods, so the work there stands still. All of them are full, so the one that waits longest is the worst.
+    // Nobody fetches the goods, so the work there stands still. This is a problem only when the city lacks them. All of them
+    // are full, so the one that waits longest is the worst.
     private static void Waiting(World world, Findings findings)
     {
-        int[] full = [.. PickUps.Watch(world, City).Where(item => world.Now - item.Since >= PeopleProblems.BadDay).Select(item => item.Place.Id)];
+        int[] full = [.. PickUps.Watch(world, City).Where(item => world.Now - item.Since >= PeopleProblems.BadDay
+            && Supply.Of(world, City, world.Get<Building>(item.Place).Type) == SupplyLevel.Low).Select(item => item.Place.Id)];
         if (full.Length > 0)
         {
             findings.Add(NoticeKind.GoodsWait, Severity.Info, full.Length, full);

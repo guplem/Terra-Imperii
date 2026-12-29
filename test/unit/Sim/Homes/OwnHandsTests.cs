@@ -53,6 +53,60 @@ public sealed class OwnHandsTests
         town.Until(() => town.Stored(home, Good.Wood) >= Pantry.WinterLogs, Day);
     }
 
+    // A forest that is too far for a usual day is better than a winter with no fire.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(20, false)]
+    public void Only_a_city_with_no_wood_sends_its_families_to_a_far_forest(int inStore, bool isCut)
+    {
+        var town = new SmallTown(128);
+        town.Building(BuildingType.Store, 34, 40, 0, (Good.Bread, 80), (Good.Wood, inStore));
+        town.Building(BuildingType.Well, 26, 46);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        for (var i = 0; i < 6; i++)
+        {
+            town.Tree(90 + (i * 2), 40);
+        }
+        town.WaitUntil(Autumn);
+        town.Couple(22, 46);
+        town.Until(() => town.Stored(home, Good.Wood) > 0, Day);
+        Assert.Equal(isCut, town.World.All<Tree>().Count < 6);
+    }
+
+    // The two nearest trees stand across the water, and the only bridge is far.
+    [Fact]
+    public void A_wood_behind_a_river_does_not_hide_the_wood_on_this_side()
+    {
+        var town = new SmallTown(128, ground: (c, r) => c is >= 30 and < 34 && r < 120 ? Ground.River : Ground.Grass);
+        town.Building(BuildingType.Store, 12, 46, 0, (Good.Bread, 80));
+        town.Building(BuildingType.Well, 14, 34);
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        for (var i = 0; i < 4; i++)
+        {
+            town.Tree(38 + i, 40);
+            town.Tree(20 + i, 80);
+        }
+        town.WaitUntil(Autumn);
+        town.Couple(18, 46);
+        town.Until(() => town.Stored(home, Good.Wood) > 0, Day);
+    }
+
+    // To look at each tree of the land takes long, so a home does not ask again at once.
+    [Fact]
+    public void A_home_with_no_tree_in_reach_remembers_it_for_some_time()
+    {
+        var town = new SmallTown(128, ground: (c, _) => c is >= 30 and < 34 ? Ground.River : Ground.Grass);
+        town.Building(BuildingType.Store, 12, 46, 0, (Good.Bread, 80));
+        var home = town.Building(BuildingType.Hut, 20, 40);
+        town.Tree(50, 40);
+        town.WaitUntil(Autumn);
+        town.Couple(18, 46);
+        town.Until(() => town.World.Has<NoTree>(home), Day / 4);
+        var until = town.World.Get<NoTree>(home).Until;
+        town.Run(100);
+        Assert.Equal(until, town.World.Get<NoTree>(home).Until);
+    }
+
     [Fact]
     public void The_last_log_of_a_near_store_is_still_quicker_than_a_tree()
     {

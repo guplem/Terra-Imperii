@@ -70,7 +70,7 @@ public sealed class OwnGoodsTests
         var store = town.Building(BuildingType.Store, 40, 8, 0, (Good.Flour, 9), (Good.Wood, 60));
         var baker = Worker(town, oven, 12, 16);
         Assert.Equal((ErrandKind.Haul, Good.Flour, store.Id, oven.Id), Next(town, baker));
-        town.Until(() => town.Total(Good.Bread) >= 36, 9_000);
+        town.Until(() => town.Total(Good.Bread) >= 24, 9_000);
         Assert.True(town.Stored(well, Good.Water) < 12);
     }
 

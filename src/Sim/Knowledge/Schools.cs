@@ -27,8 +27,9 @@ public static class Schools
     /// <summary>A pupil sits for this time and then does something else.</summary>
     internal const int SitTicks = 600;
 
-    // A new family waits for so much food, with its own people counted. So a school never stops the growth of the city.
-    private const int EnoughFood = 350;
+    // With the next family counted. It is just over the warning of little food. A lesson takes one loaf, so a school hardly
+    // slows the growth of the city.
+    private const int EnoughFood = 300;
     private const int LargestFamily = 4;
 
     // Else one lesson brings the warning, and the same logs travel to the store and back.
@@ -57,6 +58,9 @@ public static class Schools
     internal static bool CanTeach(World world, Entity school) =>
         !IsShort(world, school) && Subject(world, Ownership.Of(world, school)) != null && Pupils(world, school).Count > 0;
 
+    /// <summary>There is something new to learn, and the city can miss what a new lesson takes.</summary>
+    public static bool HasLessons(World world, Entity school) => !IsShort(world, school) && MayBegin(world, school) && Subject(world, Ownership.Of(world, school)) != null;
+
     /// <summary>The school is open, and this person fits in.</summary>
     public static bool HasSeat(World world, Entity school, Entity person) =>
         world.TryGet<Building>(school, out var building) && building.Role == Role.School && Storage.IsReady(world, school)
@@ -72,8 +76,12 @@ public static class Schools
             : Pantry.FoodDays(world, LargestFamily, city) >= EnoughFood);
     }
 
-    /// <summary>A lesson begins only when the city can miss its goods. One that began goes on to its end.</summary>
-    internal static bool MayBegin(World world, Entity school) => ForALesson(world, school).All(good => MayTake(world, school, good));
+    /// <summary>
+    /// A lesson begins only when the city can miss its goods. The city gave away what lies in the school already, and takes it
+    /// back only in need. A lesson that began goes on to its end.
+    /// </summary>
+    internal static bool MayBegin(World world, Entity school) =>
+        ForALesson(world, school).All(good => Storage.Held(world, school, good) >= world.Get<Building>(school).Kind.In[good] ? !IsShort(world, good, Ownership.Of(world, school)) : MayTake(world, school, good));
 
     /// <summary>
     /// The people need this good themselves: bread is first for the hungry, and logs for the cold. Then the lessons stop,

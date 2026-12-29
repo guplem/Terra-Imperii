@@ -100,6 +100,7 @@ public sealed class NeedOfferTests
     public void A_no_to_food_and_a_silence_quiet_the_neighbor(Choice answer)
     {
         var (town, city, ours, theirs) = Neighbors.Two([], []);
+        town.Warm(city);
         town.Meet(city);
         long Pause()
         {

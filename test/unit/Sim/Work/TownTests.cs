@@ -150,6 +150,8 @@ public sealed class TownTests
     {
         var town = new SmallTown();
         Entity[] camps = [town.Building(BuildingType.WoodCamp, 10, 10), town.Building(BuildingType.WoodCamp, 50, 50)];
+        town.Tree(16, 18);
+        town.Tree(56, 58);
         for (var i = 0; i < 6; i++)
         {
             town.Person(12 + i, 14);
@@ -191,6 +193,7 @@ public sealed class TownTests
     {
         var town = new SmallTown();
         var camp = town.Building(BuildingType.WoodCamp, 10, 10);
+        town.Tree(16, 18);
         for (var i = 0; i < 4; i++)
         {
             town.Person(12 + i, 14);

@@ -11,7 +11,7 @@ namespace Terra.Sim.Work;
 /// <summary>Who has no workplace, and who does nothing useful. The top bar and the history count the same people.</summary>
 public static class Idleness
 {
-    /// <summary>An adult with no workplace and no military job. Such people carry and build.</summary>
+    /// <summary>An adult with no workplace and no military job. They keep their home, and a site or a store calls them.</summary>
     public static bool IsFree(World world, Entity person) => IsAdult(world, person) && !world.Has<Job>(person) && !world.Has<Duty>(person);
 
     /// <summary>An adult who does nothing useful at this moment.</summary>

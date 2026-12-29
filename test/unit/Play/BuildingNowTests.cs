@@ -74,7 +74,7 @@ public sealed class BuildingNowTests
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.Stone, 5));
         _town.Run(100);
         Assert.Equal("", Now(store).Words);
-        Assert.Equal("Free people bring the goods up to its goals", BuildingWords.State(_town.World, English, store.Id));
+        Assert.Equal("Goods wait outside. Soon people come to bring them", BuildingWords.State(_town.World, English, store.Id));
 
         // A goal of zero is met too, and a full shelf is a problem only when more of the good waits.
         _town.World.Set(store, Shelves.None.With(Good.Stone, 0, 0));
@@ -220,5 +220,16 @@ public sealed class BuildingNowTests
             }
             Assert.True(text.Split(' ').Length <= MostWords && text.Length <= MostLetters, $"{language}: \"{text}\" is long");
         }
+    }
+
+    // A neighbor sends carriers for a trade, so the English word stays there.
+    [Theory]
+    [InlineData("en", "helper")]
+    [InlineData("es", "ayudante")]
+    [InlineData("es", "transportista")]
+    public void No_text_speaks_of_helpers(string language, string word)
+    {
+        var texts = Texts.Load(language);
+        Assert.DoesNotContain(texts.Keys, key => texts[key].Contains(word, StringComparison.OrdinalIgnoreCase));
     }
 }

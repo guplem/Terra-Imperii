@@ -13,9 +13,9 @@ using Terra.Sim.Wilds;
 namespace Terra.Sim.Work;
 
 /// <summary>
-/// The work of one city. To carry goods is for everybody, and first for the people of the place that needs them. The work of a site is only for its own people (<see cref="Crews"/>).
-/// Each tick with a free person makes a new board. A thing that needs goods asks for them first. Only the goods that nobody
-/// needs go to a store.
+/// The walks with goods of one city. Who works at a place brings what it needs (<see cref="ForOwn"/>), and the people of a site
+/// bring its goods (<see cref="Crews"/>). The people of a store fill it, and go for a home that is hungry or cold. Nobody else carries.
+/// Each tick with a free person makes a new board.
 /// </summary>
 internal sealed partial class TaskBoard
 {
@@ -27,7 +27,7 @@ internal sealed partial class TaskBoard
     /// <summary>At a site, more than each way: first the trees, then the work with the goods that are there, and then the next load.</summary>
     private const int NextStep = 1_000_000;
 
-    /// <summary>Who works in a store helps the mill and the homes too. So the way from the store counts much less than for a miller.</summary>
+    /// <summary>Who works in a store goes far for a home in need. So the way from the store counts less than the way of the person.</summary>
     private const int StoreRange = 4;
     private const int OldestPile = 400;
 
@@ -55,6 +55,9 @@ internal sealed partial class TaskBoard
     private readonly Ledger _ledger;
     private readonly Foraging _foraging;
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
+
+    // The places that want each good and are no store and no site.
+    private readonly List<Entity>[] _wants = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
     private readonly List<Entity>?[] _loose = new List<Entity>?[GoodKinds.Count];
     private readonly List<Entity> _stores = [];
     private readonly List<Offer> _offers = [];
@@ -121,25 +124,23 @@ internal sealed partial class TaskBoard
     }
 
     /// <summary>
-    /// The best errand for a person with empty hands, or null. A person with a job who waits for work prefers what
-    /// helps the own workplace, and then what is near it. The people of a site do only the work of this site.
+    /// The best errand for a person of a store or of a site with empty hands, or null. The people of a store go first for a
+    /// home in need, then for the own store, and then for what is near it. The people of a site do only the work of this site.
     /// </summary>
-    public Errand? Best(Entity person, Position at, Job? job)
+    public Errand? Best(Entity person, Position at, Job job)
     {
         var here = Cell.Of(at);
-        var own = job?.Workplace ?? 0;
+        var own = job.Workplace;
         var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
         var site = Crews.IsSite(_world, new(own)) ? own : 0;
-        var home = site == 0 && _world.Has<Building>(new(own)) ? Reach(new(own)) : (Cell?)null;
-        var isInStore = home != null && Storage.IsStore(_world, new(own));
+        var home = site == 0 ? Reach(new(own)) : (Cell?)null;
         while (true)
         {
             Offer? best = null;
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                // What the own workplace needs came first already (`ForOwn`), so the rest of it is no walk for now.
-                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own) || (offer.IsNeed && offer.To.Id == own && site == 0 && !isInStore))
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
                 {
                     continue;
                 }
@@ -155,8 +156,8 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
-                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / (isInStore ? StoreRange : 1);
-                    score -= isInStore ? Turn(offer, own) : 0;
+                    score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / StoreRange;
+                    score -= Turn(offer, own);
                 }
                 if (score < bestScore && _ways.CanReach(_world, here, offer.Start))
                 {
@@ -205,9 +206,9 @@ internal sealed partial class TaskBoard
             // The player reads that the berries go to the store. From there, all homes get some.
             return best;
         }
-        foreach (var offer in _offers.Where(offer => offer is { IsNeed: true, IsForStore: false, Site: 0 } && offer.Good == good))
+        foreach (var place in _wants[(int)good])
         {
-            See(offer.To, NeedFirst + Pantry.Hurry(_world, offer.To, good));
+            See(place, NeedFirst + Pantry.Hurry(_world, place, good));
         }
         return best;
     }
@@ -358,10 +359,18 @@ internal sealed partial class TaskBoard
             _offers.Add(new(ErrandKind.Haul, old.Tool) { From = building, Keeps = _ledger.Available(building, old.Tool) - old.Amount });
         }
         var hasAsks = _world.Has<AskList>(building);
+
+        // Who works at a place brings what it needs (`ForOwn`). A home in need and the animals of a stable have nobody else.
+        var isSite = _world.Has<Site>(building);
+        var isForOthers = isStore || isSite || Money.Shops.Jobs(_world, building) == 0;
         foreach (var good in GoodKinds.All)
         {
             var isNeeded = Storage.Wants(_world, building, good);
-            if ((isNeeded && !Keepers.Brings(_world, building, good)) || (hasAsks && AskRules.LeftToBring(_world, building, good) > 0))
+            if (isNeeded && !isStore && !isSite)
+            {
+                _wants[(int)good].Add(building);
+            }
+            if (isForOthers && ((isNeeded && !Keepers.Brings(_world, building, good)) || (hasAsks && AskRules.LeftToBring(_world, building, good) > 0)))
             {
                 needs.Add((building, good));
             }

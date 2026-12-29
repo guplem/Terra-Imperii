@@ -58,7 +58,8 @@ public sealed class PeopleMenuTests
     [Fact]
     public void A_kitchen_with_no_cook_is_a_problem_of_the_food()
     {
-        Construction.Found(World, Culture.Plan(World, BuildingType.Market, 20, 20, 0), true);
+        var market = Construction.Found(World, Culture.Plan(World, BuildingType.Market, 20, 20, 0), true);
+        World.Set(market, new Stock(Amounts.Of((Good.Grain, 1), (Good.Water, 1))));
         Assert.Contains(LifeWords.Problems(World, Texts.Load("en"), LifePage.Food), row => row.Text.StartsWith("Market: nobody works here", StringComparison.Ordinal));
     }
 

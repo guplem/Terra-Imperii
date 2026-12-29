@@ -9,22 +9,16 @@ using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
-/// <summary>What people gather with no camp: what their own site waits for, and food for a city with almost none.</summary>
+/// <summary>What people gather with no camp: what their own site waits for.</summary>
 internal sealed partial class TaskBoard
 {
-    /// <summary>In hundredths of a day. Below it, everybody who is free looks for food.</summary>
-    private const int AlmostNoFood = 200;
-
-    /// <summary>The same while the homes still need wood for the winter. The cold kills faster than the hunger.</summary>
-    private const int NoFood = 50;
-
     /// <summary>In the cost of a way. For a new site, nobody goes farther than this.</summary>
     private const int NearSite = 350;
 
     /// <summary>For a site that waited a day. A town builds over the tall grass around it, and its next hut needs some too.</summary>
     private const int FarFromSite = 1_200;
 
-    /// <summary>The people who gather for one site, or for one good of the hungry city.</summary>
+    /// <summary>The people who gather one good for one site.</summary>
     private const int MostGatherers = 2;
 
     /// <summary>The nearest grass can stand across the river. So the city looks at some more, and not at all of them.</summary>
@@ -42,21 +36,10 @@ internal sealed partial class TaskBoard
                 Gather(good, Reach(site), FarFrom(_world, site), site.Id);
             }
         }
-        var store = _stores.Count > 0 ? Reach(_stores[0]) : (Cell?)null;
-        if (store is not { } door || Pantry.FoodDays(_world, 0, _city) >= (NeedsFuel() ? NoFood : AlmostNoFood))
-        {
-            return;
-        }
-        foreach (var good in WildNeeds.Of(_world, _city).Where(good => GoodKinds.Of(good).Meal != null))
-        {
-            Gather(good, door, Foraging.Farthest, 0);
-        }
     }
 
     /// <summary>How far people go from a site to gather for it, in the cost of the way.</summary>
     internal static int FarFrom(World world, Entity site) => world.Now - world.Get<Site>(site).Since < Calendar.TicksPerDay ? NearSite : FarFromSite;
-
-    private bool NeedsFuel() => Clock.SeasonOf(_world.Now) >= Season.Autumn && Pantry.MissingFuel(_world, _city) > 0;
 
     private void Gather(Good good, Cell place, int farthest, int site)
     {

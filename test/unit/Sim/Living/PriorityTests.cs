@@ -199,15 +199,16 @@ public sealed class PriorityTests
     [InlineData(10, 30, true)]
     [InlineData(10, 70, false)] // Too far from home
     [InlineData(6, 30, false)] // Too young
-    public void A_child_helps_a_little_and_only_near_home(int age, int column, bool helps)
+    public void A_child_brings_things_for_the_own_home_and_only_from_near_it(int age, int column, bool helps)
     {
         var town = new SmallTown(130);
-        town.Building(BuildingType.Hut, 20, 20);
+        var home = town.Building(BuildingType.Hut, 20, 20);
         var store = town.Building(BuildingType.Store, 24, 28);
-        town.Settler(22, 26, age, Fine);
-        Piles.Drop(town.World, SmallTown.At(column, 30), Good.Stone, 1);
+        town.World.Set(town.Settler(22, 26, age, Fine), new Resident(home.Id));
+        Piles.Drop(town.World, SmallTown.At(column, 30), Good.Pot, 1);
+        Piles.Drop(town.World, SmallTown.At(30, 34), Good.Stone, 1);
         town.Run(3_500);
-        Assert.Equal(helps ? 1 : 0, town.Stored(store, Good.Stone));
+        Assert.Equal((helps ? 1 : 0, 0), (town.Stored(home, Good.Pot), town.Stored(store, Good.Stone)));
     }
 
     [Fact]
@@ -226,12 +227,12 @@ public sealed class PriorityTests
     public void An_empty_pantry_gets_its_bread_before_a_new_site_gets_its_wood()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 20), (Good.Wood, 20));
+        var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 20), (Good.Wood, 20));
         var home = town.Building(BuildingType.Hut, 50, 30);
         town.Site(BuildingType.Hut, 30, 40);
         town.World.Set(town.Settler(50, 36, needs: Fine), new Controlled());
         town.Run(1);
-        var carrier = town.Person(32, 36);
+        var carrier = town.Carrier(store, 32, 36);
         Assert.Equal(ErrandKind.Haul, Next(town, carrier));
         Assert.Equal(home.Id, town.World.Get<Errand>(carrier).To);
     }

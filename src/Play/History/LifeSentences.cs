@@ -123,7 +123,7 @@ internal sealed class LifeSentences(World world, Texts texts, Past past)
         }
         var farms = world.Ours<Building>().Where(item => item.Component.Role == Role.Farm && Storage.IsReady(world, item.Entity)).ToArray();
         return farms.Length == 0 ? "no-farm"
-            : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) ? "no-farmers"
+            : farms.All(item => HireSystem.Workers(world, item.Entity).Count == 0) && farms.Any(item => Supply.HasFieldWork(world, item.Entity)) ? "no-farmers"
             : IsMost(goods => goods.Given) ? "given"
             : change <= -SmallChange && IsPeople() ? "more-people"
             : Clock.IsWinter(world.Now) && past.Before == $"{LifeTime.Day}" ? "winter"

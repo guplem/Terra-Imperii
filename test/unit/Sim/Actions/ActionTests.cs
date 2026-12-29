@@ -103,7 +103,7 @@ public sealed class ActionTests
         Assert.Equal(Refusal.NotReady, ActionRules.Check(town.World, me, Act.Work(Deed.Bake, bakery)));
         town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1), (Good.Wood, 1))));
         town.Do(me, Act.Work(Deed.Bake, bakery));
-        Assert.Equal(Amounts.Of((Good.Bread, 6)), town.World.Get<Stock>(bakery).Held);
+        Assert.Equal(Amounts.Of((Good.Bread, 8)), town.World.Get<Stock>(bakery).Held);
     }
 
     [Fact]

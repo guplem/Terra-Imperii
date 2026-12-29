@@ -260,7 +260,7 @@ public sealed class CrewTests
         Assert.Equal(0, PlaceOf(person));
     }
 
-    // A builder is a helper as who works in a store is, so a store does not wait for the end of the site.
+    // A builder and who works in a store are both of the people with no usual job, so a store does not wait for the end of the site.
     [Fact]
     public void A_store_with_nobody_calls_a_builder_who_came_alone()
     {

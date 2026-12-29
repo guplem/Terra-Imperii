@@ -90,8 +90,11 @@ public sealed class NeedTests
         var well = town.World.All<Building>().Single(item => item.Component.Type == BuildingType.Well).Entity;
         var worker = town.World.All<Needs>()[0].Entity;
         town.Order(new AssignJob(worker.Id, well.Id));
+
+        // A new family can arrive in the night.
+        Entity[] first = [.. town.World.All<Needs>().Select(item => item.Entity)];
         town.Run(Day * 11 / 12);
-        foreach (var (person, _) in town.World.All<Needs>())
+        foreach (var person in first)
         {
             Assert.Equal(Deed.Sleep, town.World.Get<Doing>(person).Act.Deed);
             Assert.True(town.IsIn(person, town.HomeOf(person)));

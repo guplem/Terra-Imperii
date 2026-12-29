@@ -45,6 +45,19 @@ click place:School:4,14
 until site:School 3
 speed 30
 until ready:School 200
+
+# The homes of a hamlet eat nearly all bread, so the player asks for some loaves for the school.
+speed 1
+look place:School:4,14
+click School
+wait 1
+click part:AskNew
+wait 0.3
+click part:NewBringBread
+wait 0.3
+expect part:AskBringBread
+key Esc
+speed 30
 until knows:Bricks 280
 speed 1
 

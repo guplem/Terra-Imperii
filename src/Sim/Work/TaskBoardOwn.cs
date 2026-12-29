@@ -68,6 +68,32 @@ internal sealed partial class TaskBoard
         return Promise(Haulage.ByCart(_world, _ways, person, best, all, cart => _ledger.Claims(cart.Id) == 0) ?? best, person);
     }
 
+    /// <summary>A small load for the own home, from a place near it, or null. Children do this.</summary>
+    public Errand? ForOwnHome(Entity child, Entity home, int range)
+    {
+        var (at, here) = (_world.Get<Position>(home), Cell.Of(_world.Get<Position>(child)));
+        var most = Body.MostWeight(_world.Get<Citizen>(child), _world.Now);
+        Errand? best = null;
+        var least = int.MaxValue;
+        foreach (var good in GoodKinds.All)
+        {
+            if (!Lacks(_world, _ledger, home, good))
+            {
+                continue;
+            }
+            foreach (var source in _sources[(int)good])
+            {
+                var (units, way) = (Math.Min(Hands.Empty.Room(good, most), Math.Min(_ledger.Room(home, good), Left(source, home, good))), Apart(here, Reach(source)));
+                if (units > 0 && way < least && Actions.Reach.Near(at, _world.Get<Position>(source), range) && _ways.CanReach(_world, here, Reach(source)) && _ways.CanReach(_world, Reach(source), Reach(home)))
+                {
+                    (best, least) = (new(ErrandKind.Haul, home.Id, source.Id, good, units), way);
+                }
+            }
+        }
+        _version++;
+        return best is null ? null : Promise(best, child);
+    }
+
     // What this place can give to a workplace.
     private int Left(Entity from, Entity own, Good good) => IsTable(from, good) ? 0
         : _ledger.Available(from, good) - (IsTable(own, good) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, good) : 0);

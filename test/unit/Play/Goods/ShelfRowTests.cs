@@ -66,7 +66,7 @@ public sealed class ShelfRowTests
         var bakery = _town.Building(BuildingType.Bakery, 20, 20, 0, (Good.Water, 2));
         Assert.Equal(["Flour", "Water", "Wood", "makes Bread"], ShelfRows.Of(_town.World, English, [], bakery).Select(row => $"{(row.IsMade ? "makes " : "")}{row.Good}").Order().ToArray().OrderBy(text => text.StartsWith("makes", StringComparison.Ordinal)));
         var bread = Row(bakery, Good.Bread);
-        Assert.Equal((false, 6, "The work stops at 36."), (bread.HasLeast, bread.Step, bread.Rule));
+        Assert.Equal((false, 8, "The work stops at 36."), (bread.HasLeast, bread.Step, bread.Rule));
         Assert.True(Row(bakery, Good.Flour).IsMissing);
         Assert.Equal("0 of 4, 1 to 4", Read(ShelfRows.Move(Row(bakery, Good.Flour), false, 0)));
         Assert.False(Row(_town.Building(BuildingType.Quarry, 40, 40), Good.StonePick).CanChoose);

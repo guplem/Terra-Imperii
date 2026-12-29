@@ -119,7 +119,7 @@ public static class BuildingKinds
         {
             Role = Role.Store,
             Stage = 2,
-            Jobs = 4, // The city gives only some of them: see StoreWork.
+            Jobs = 6, // The city gives only some of them: see StoreWork.
             ShelfLimit = 80,
         },
         // WoodCamp
@@ -172,7 +172,7 @@ public static class BuildingKinds
             Stage = 3,
             Jobs = 1,
             Skill = Skill.Baking,
-            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 36,
         },
         // Well: the winch lifts a large bucket, which fills two jars. A second job would only take a pair of hands away, because a
@@ -199,7 +199,9 @@ public static class BuildingKinds
             Role = Role.School,
             Stage = 2,
             Jobs = 1,
-            Recipes = [new(Deed.Teach, Amounts.Of((Good.Bread, 3), (Good.Wood, 1)), Good.None, 0, 240_000)],
+            // The teacher brings the goods alone, so a lesson takes little and lasts long.
+            Recipes = [new(Deed.Teach, Amounts.Of((Good.Bread, 1), (Good.Wood, 1)), Good.None, 0, 480_000)],
+            Batches = 8,
         },
         // TrainingGround: a yard with a fence, posts and wooden swords
         new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
@@ -274,7 +276,7 @@ public static class BuildingKinds
         {
             Role = Role.Store,
             Stage = 1,
-            Jobs = 2,
+            Jobs = 4,
             ShelfLimit = 30,
             BuildersShelfLimit = 80,
         },
@@ -341,7 +343,7 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 1,
             Skill = Skill.Baking,
-            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 6, 30_000)],
+            Recipes = [new(Deed.Bake, Amounts.Of((Good.Flour, 1), (Good.Water, 1)), Good.Bread, 8, 30_000)],
             OutputLimit = 24,
             LogTicks = Calendar.TicksPerDay / 4,
         },

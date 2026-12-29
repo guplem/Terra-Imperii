@@ -72,7 +72,7 @@ public sealed class KnowledgeTests
         town.Order(new Study(Piece.Bricks));
         var (bread, wood) = (town.Total(Good.Bread), town.Total(Good.Wood));
         town.Until(() => Progress(town, Piece.Mortar) > 0, Day / 2);
-        Assert.Equal((3, 1), (bread - town.Total(Good.Bread), wood - town.Total(Good.Wood)));
+        Assert.Equal((1, 1), (bread - town.Total(Good.Bread), wood - town.Total(Good.Wood)));
         Assert.Equal(0, Progress(town, Piece.SeedRows)); // The wish needs mortar first, and nothing else.
         Teach(town, Piece.Mortar);
         town.Until(() => KnowledgeRules.Knows(town.World, Piece.Bricks), 5 * Day);
@@ -95,7 +95,7 @@ public sealed class KnowledgeTests
         Assert.True(Ticks(1) > Ticks(6) * 3 / 2);
         var (empty, school) = Class(0);
         empty.Run(1_500);
-        Assert.Equal((16, 4), (empty.Stored(school, Good.Bread), empty.Stored(school, Good.Wood)));
+        Assert.Equal((16, 8), (empty.Stored(school, Good.Bread), empty.Stored(school, Good.Wood)));
     }
 
     [Fact]
@@ -206,8 +206,8 @@ public sealed class KnowledgeTests
         town.Do(me, Act.WalkTo(bakery));
         town.Do(me, Act.Enter(bakery));
         town.Do(me, Act.Work(Deed.Bake, bakery));
-        Assert.Equal(7, town.Stored(bakery, Good.Bread));
-        Assert.Equal((6, 7), (Gains.Shown(Gain.Bread, 100, Civilization.Rome), Gains.Shown(Gain.Bread, 120, Civilization.Rome)));
+        Assert.Equal(9, town.Stored(bakery, Good.Bread));
+        Assert.Equal((8, 9), (Gains.Shown(Gain.Bread, 100, Civilization.Rome), Gains.Shown(Gain.Bread, 120, Civilization.Rome)));
         Assert.Equal(100, Storage.Limit(town.World, town.Building(BuildingType.Store, 10, 10), Good.Wood));
         Assert.Equal(60, Storage.Limit(town.World, town.Building(BuildingType.Farm, 40, 10), Good.Grain));
     }

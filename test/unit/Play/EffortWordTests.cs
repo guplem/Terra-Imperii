@@ -48,7 +48,7 @@ public sealed class EffortWordTests
         Assert.Equal("The city has enough wood", BuildingWords.State(_town.World, English, camp.Id));
         var cutter = _town.Person(41, 47);
         _town.World.Set(cutter, new Job(camp.Id, true));
-        Assert.Equal("The city has enough wood. The people help to carry", BuildingWords.State(_town.World, English, camp.Id));
+        Assert.Equal("The city has enough wood", BuildingWords.State(_town.World, English, camp.Id));
         _town.World.Destroy(cutter);
         Assert.Empty(Lines());
         Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp).Level);
@@ -76,6 +76,8 @@ public sealed class EffortWordTests
         Assert.DoesNotContain(Lines(), line => line.Contains("nobody works here", StringComparison.Ordinal));
 
         _town.World.Set(store, new Stock(Amounts.Empty));
+        Assert.DoesNotContain(Lines(), line => line.StartsWith("Bakery: nobody works here", StringComparison.Ordinal));
+        _town.World.Set(bakery, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));
         Assert.Contains(Lines(), line => line.StartsWith("Bakery: nobody works here", StringComparison.Ordinal));
     }
 
