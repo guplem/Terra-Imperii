@@ -1250,6 +1250,7 @@ enum Terra.Sim.Notices.NoticeKind
   FamilyLeft
   FewClothes
   FewTrees
+  FirstSale
   Forgotten
   Freezing
   GiftCame

@@ -59,7 +59,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 ## The money
 
-`Sim/Money` has all rules of the coins, in hundredths and in whole numbers. `MoneySystem` gives each city its `Chest`, also in an old save. Before the first market has a seller and bread, all of these rules do nothing.
+`Sim/Money` has all rules of the coins, in hundredths and in whole numbers. `MoneySystem` gives each city its `Chest`, also in an old save. Before the first market has a seller, all of these rules do nothing.
 
 - **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
 - **`PayRules` says what a work pays.** `BuildingKind.Pay` has the usual numbers of a place, and `PayRules` those of a site and of a soldier. `PayBase` is the choice of the player for the city, and `OwnPay` for one place. So a new building needs one more property in its row.

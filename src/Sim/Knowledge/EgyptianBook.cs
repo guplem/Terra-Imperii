@@ -25,7 +25,9 @@ internal static class EgyptianBook
 
         new(Piece.Writing, 6) { TradeDays = 6 },
         new(Piece.PapyrusSheets, 12, Piece.Writing) { TradeDays = 6 },
-        new(Piece.Weights, 12) { TradeDays = 3 },
+
+        // As in Rome, who mills the grain must weigh it.
+        new(Piece.Weights, 12) { Skill = Skill.Milling, Practice = 8_000, TradeDays = 3 },
         new(Piece.Accounts, 12, Piece.Writing, Piece.Weights),
         new(Piece.Herbs, 14, Piece.Writing) { TradeDays = 8 },
     ];

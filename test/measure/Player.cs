@@ -41,6 +41,9 @@ internal sealed class Player(bool isGood)
     // The school teaches what opens these, in this order.
     private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.Temple];
 
+    /// <summary>The good player does the goals of the game in their order: after the first store comes the market.</summary>
+    public static bool FollowsGoals { get; set; }
+
     /// <summary>With 1, the player learns and builds the market early, and then the workplaces of the comforts. With 2, the player also opens
     /// each store for families.</summary>
     public static int Coins { get; set; }
@@ -108,7 +111,7 @@ internal sealed class Player(bool isGood)
             _impossible.Add(type);
         }
         if (isGood && KnowledgeRules.Of(world) is { Study: Piece.None }
-            && Learned.Select(wish => KnowledgeRules.Lacks(world, wish)).FirstOrDefault(kind => kind is not null) is { } lack)
+            && (FollowsGoals ? [.. Learned.OrderBy(wish => wish != BuildingType.Market)] : Learned).Select(wish => KnowledgeRules.Lacks(world, wish)).FirstOrDefault(kind => kind is not null) is { } lack)
         {
             OrderSystem.Give(world, new Study(lack.Piece));
         }
@@ -142,8 +145,8 @@ internal sealed class Player(bool isGood)
             (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),
             (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),
             (BuildingType.HuntersCamp, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.HuntersCamp) == 0),
+            (BuildingType.Market, FollowsGoals ? Has(BuildingType.Store) > 0 && Has(BuildingType.Market) == 0 : Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
-            (BuildingType.Market, Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
             (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),

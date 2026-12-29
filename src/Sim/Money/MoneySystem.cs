@@ -26,6 +26,9 @@ public sealed class MoneySystem(Ways ways) : ISystem
     /// <summary>The city looks at its pay so many times in a day.</summary>
     internal const int LooksPerDay = 4;
 
+    // The days of food are hundredths.
+    private const int WholeDay = 100;
+
     /// <summary>With less than the pay of so many hundredths of a day, all earn less.</summary>
     private const int LowChest = 50;
 
@@ -119,25 +122,10 @@ public sealed class MoneySystem(Ways ways) : ISystem
         CoinRules.Change(world, city, chest => chest with { Coins = chest.Coins + tax, Today = chest.Today with { Tax = chest.Today.Tax + tax } });
     }
 
-    // A market with a seller, and with bread for a day of the city or as much as its tables call for.
-    private static Entity? FirstMarket(World world, int city)
-    {
-        foreach (var (place, building) in Ownership.All<Building>(world, city))
-        {
-            if (building.Kind.Counter > 0 && Shops.IsOpen(world, place))
-            {
-                foreach (var food in GoodKinds.Foods)
-                {
-                    if (GoodKinds.Of(food).Home == HomeUse.EachDay && Storage.Held(world, place, food) >= Math.Min(ShelfRules.Of(world, place, food).Least,
-                        Ownership.All<Needs>(world, city).Count * Needs.FoodPerDay / Needs.FoodIn(food)))
-                    {
-                        return place;
-                    }
-                }
-            }
-        }
-        return null;
-    }
+    // A market with a seller, in a city with food for a day. Its tables can be empty: before the sale, the homes take all bread, and the
+    // seller has a whole day to fill them.
+    private static Entity? FirstMarket(World world, int city) => Pantry.FoodDays(world, city: city) < WholeDay ? null
+        : Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Counter > 0 && Shops.IsOpen(world, item.Entity)).Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     private static void Begin(World world, int city, Entity market)
     {

@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Keys;
+using Terra.Play.Knowledge;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -46,6 +47,7 @@ public static class Goals
 {
     private const string Winter = "Winter";
     private const string School = "School";
+    private const string Coins = "Coins";
     private const int LastCall = 60 * World.TicksPerSecond;
 
     // The goals of the food chain. Another workplace in the chain of a people gets the general text.
@@ -74,8 +76,12 @@ public static class Goals
     [
         // A hut needs no stone, so it comes before the store.
         new("Homes", 5, Role.Home),
-        new("Store", 2, Role.Store), new(Winter, 0), new(School, 1, Role.School),
-        new("GoodLife", 1, Role.Temple, Role.Market) { LeastStage = 3 },
+        new("Store", 2, Role.Store), new(Winter, 0),
+
+        // The coins come with it, so it is a goal of its own.
+        new(Coins, 1, Role.Market),
+        new(School, 1, Role.School),
+        new("GoodLife", 1, Role.Temple) { LeastStage = 3 },
     ];
 
     // One list for each of the two questions of `Make`.
@@ -144,7 +150,13 @@ public static class Goals
         : Steps(world)[step] is { Types.Count: > 0 } goal
         && ((goal.Name == School && world.Now < Calendar.TicksPerDay)
             || (IsLateAutumn(world) && Sites(world, goal).Length == 0)
-            || goal.Types.All(type => !IsPossible(world, type)));
+            || (goal.Types.All(type => !IsPossible(world, type)) && ToLearn(world, goal) is null));
+
+    // What the school must teach for the market. The player chooses it, so the goal does not wait for the first pay in silence.
+    private static Piece? ToLearn(World world, Goal goal) =>
+        goal.Name == Coins && goal.Types is [var type, ..] && StageRules.IsOpen(world, type) && HasReadySchool(world) ? KnowledgeRules.Lacks(world, type)?.Piece : null;
+
+    private static bool HasReadySchool(World world) => world.Ours<Building>().Any(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity));
 
     // The city knows how, and its stage has it. No goal asks for something else.
     private static bool IsPossible(World world, BuildingType type) => KnowledgeRules.Check(world, type, Ownership.FirstCity) is not (Refusal.NotKnown or Refusal.LaterStage);
@@ -152,7 +164,7 @@ public static class Goals
     public static bool IsDone(World world, int step) => Steps(world)[step] is var goal && goal.Name == Winter
         ? Spare(world) >= Logs(world)
         : Ready(world, goal) >= goal.Count || (goal.Name == ClayPit.Name && world.Ours<Building>().Any(item => item.Component.Role == Role.Kitchen && Storage.IsReady(world, item.Entity)))
-            || (IsOfVillage(goal) && world.Ours<Building>().Any(item => item.Component.Role == Role.School && Storage.IsReady(world, item.Entity)));
+            || (IsOfVillage(goal) && HasReadySchool(world));
 
     // A town with a school grew without this step, so the plate does not go back to the days of the first huts.
     private static bool IsOfVillage(Goal goal) => goal.Name is "Straw" or "Tools" or "NewHome" || goal.Name == FirstBread.Name;
@@ -208,6 +220,10 @@ public static class Goals
             return texts[key, Logs(world), Pantry.LogsPerWinterDay, Spare(world), texts.PathTo(world, Culture.PeopleOf(world).First(Role.Wood))];
         }
         var sites = Sites(world, goal);
+        if (sites.Length == 0 && ToLearn(world, goal) is { } piece)
+        {
+            return texts[KnowledgeRules.Of(world)?.Study == piece ? "goal.Coins.study" : "goal.Coins.learn", KnowledgeWords.Name(texts, piece)];
+        }
         if (sites.Length == 0)
         {
             // With only the market learned, the text must not send the player to a temple that is closed.
