@@ -45,10 +45,10 @@ public sealed class ImportanceWordTests
     {
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 45));
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40);
-        Assert.Equal("The city has enough wood", BuildingWords.State(_town.World, English, camp.Id));
+        Assert.Equal("There is enough wood", BuildingWords.State(_town.World, English, camp.Id));
         var cutter = _town.Person(41, 47);
         _town.World.Set(cutter, new Job(camp.Id, true));
-        Assert.Equal("The city has enough wood", BuildingWords.State(_town.World, English, camp.Id));
+        Assert.Equal("There is enough wood", BuildingWords.State(_town.World, English, camp.Id));
         _town.World.Destroy(cutter);
         Assert.Empty(Lines());
         Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp).Level);
@@ -70,7 +70,7 @@ public sealed class ImportanceWordTests
         var bakery = _town.Building(BuildingType.Bakery, 40, 40);
         var well = _town.Building(BuildingType.Well, 50, 40);
         _town.World.Set(_town.Person(10, 10), Needs.Fresh);
-        Assert.Equal("The city has enough food", BuildingWords.State(_town.World, English, bakery.Id));
+        Assert.Equal("There is enough food", BuildingWords.State(_town.World, English, bakery.Id));
         Assert.Equal("Nobody needs more of this work now", BuildingWords.State(_town.World, English, well.Id));
         Assert.Equal(0, ImportanceWords.OpenJobs(_town.World, bakery));
         Assert.DoesNotContain(Lines(), line => line.Contains("nobody works here", StringComparison.Ordinal));
@@ -191,7 +191,7 @@ public sealed class ImportanceWordTests
         {
             _town.Run(1);
             var isAsked = Lines().Any(line => line.Contains("more logs for the winter", StringComparison.Ordinal));
-            var isEnough = BuildingWords.State(_town.World, English, camp.Id).StartsWith("The city has enough wood", StringComparison.Ordinal);
+            var isEnough = BuildingWords.State(_town.World, English, camp.Id).StartsWith("There is enough wood", StringComparison.Ordinal);
             Assert.False(isAsked && isEnough, $"Both after {i} ticks.");
 
             // The bar at the top has the color of the message.

@@ -71,7 +71,7 @@ public sealed class CityWordTests
         town.World.Set(person, new Doing(new(deed, place.Id), 0, 10));
         Assert.Equal(words, PersonWords.Doing(town.World, English, person.Id));
         town.World.Set(person, new Leaving(new(0, 0), 0));
-        Assert.Equal("Leaves the city for ever", PersonWords.Doing(town.World, English, person.Id));
+        Assert.Equal("Leaves for ever", PersonWords.Doing(town.World, English, person.Id));
     }
 
     private static int Step(SmallTown town, string name) => Enumerable.Range(0, Goals.Steps(town.World).Count).Single(step => Goals.Steps(town.World)[step].Name == name);
@@ -82,10 +82,10 @@ public sealed class CityWordTests
         var town = new SmallTown();
         var bench = town.Building(BuildingType.ToolBench, 20, 20);
         town.Run(1);
-        Assert.Equal((false, "The city has all the tools that it needs"), (ImportanceWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
+        Assert.Equal((false, "No tool is missing"), (ImportanceWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
         var maker = town.Settler(22, 25);
         town.World.Set(maker, new Job(bench.Id, true));
-        Assert.Equal("The city has all the tools that it needs", PersonWhy.Of(town.World, English, maker.Id));
+        Assert.Equal("No tool is missing", PersonWhy.Of(town.World, English, maker.Id));
 
         // The bench looks only at the list, so it knows nothing of the other tools.
         town.World.Set(bench, new Stock(Amounts.Of((Good.StonePick, 1))));

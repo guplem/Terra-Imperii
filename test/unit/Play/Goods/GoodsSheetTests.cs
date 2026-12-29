@@ -95,7 +95,7 @@ public sealed class GoodsSheetTests
         var store = _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 40), (Good.Stone, 5));
         _town.Site(BuildingType.Bakery, 20, 20);
         Assert.Equal(["!Stone 5 +0 -0"], Lines(BarGroup.Stone));
-        Assert.Equal("The city lacks 3 stones.", _sheet.Lines(World, English, BarGroup.Stone)[0].Why);
+        Assert.Equal("You lack 3 stones.", _sheet.Lines(World, English, BarGroup.Stone)[0].Why);
         Assert.Equal(["Wood 40 +0 -0"], Lines(BarGroup.Wood));
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 40))));
 

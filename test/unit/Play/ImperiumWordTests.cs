@@ -16,6 +16,9 @@ public sealed partial class ImperiumWordTests
     [
         "achievement.CityOfBrick", "achievement.CityOfBrick.done", "achievement.CityOfBrick.done@Egypt", "achievement.CityOfBrick@Egypt",
         "achievement.Town", "life.mark.Stage.City", "notice.NewStage.City", "short.NewStage.City", "stage.City",
+
+        // The way through the menu names the stage of the temple.
+        "wish.Temple.words", "wish.Temple.words.one",
     ];
 
     [GeneratedRegex(@"\b(city|cities|ciudad|ciudades)\b", RegexOptions.IgnoreCase)]

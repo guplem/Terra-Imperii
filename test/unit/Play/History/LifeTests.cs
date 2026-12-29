@@ -80,7 +80,7 @@ public sealed class LifeTests
         var food = Pantry.FoodDays(town.World);
         Assert.StartsWith($"The food lasts {CityWords.Days(English, food)} days, ", Sentence(town, LifePage.Food));
         Assert.Contains(" fewer than yesterday", Sentence(town, LifePage.Food));
-        Assert.Matches(@"^\d+ (loaf|loaves) in the city\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
+        Assert.Matches(@"^You have \d+ (loaf|loaves)\. In the last day: 0 made, \d+ used$", Sentence(town, LifePage.Food, 1));
     }
 
     // The reason must be true: a present is no harvest, and a load for a neighbor is no meal.
@@ -111,8 +111,8 @@ public sealed class LifeTests
 
     // In spring a healthy city eats its stock, and it needs no new farm.
     [Theory]
-    [InlineData(200, 60, "The city lives from its stock until the harvest.")]
-    [InlineData(45, 28, "The city eats more than it makes. Build another farm.")]
+    [InlineData(200, 60, "Your people live from their stock until the harvest.")]
+    [InlineData(45, 28, "Your people eat more than they make. Build another farm.")]
     public void Only_a_city_in_need_hears_that_it_needs_a_farm(int before, int eaten, string why)
     {
         var (town, store) = Hamlet(3, 5, (Good.Bread, 0), (Good.Grain, 60));
@@ -134,7 +134,7 @@ public sealed class LifeTests
         town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Grain, 200)));
         town.World.Set(land, log with { Made = log.Made.With(Good.Grain, 200) });
         town.World.Destroy(town.World.All<Citizen>()[^1].Entity);
-        Assert.EndsWith("The city makes more than it eats.", Sentence(town, LifePage.Food));
+        Assert.EndsWith("Your people make more food than they eat.", Sentence(town, LifePage.Food));
     }
 
     [Fact, Trait("Time", "Long")]

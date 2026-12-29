@@ -105,7 +105,7 @@ public sealed class NeighborNewsTests
     {
         var stranger = _town.Puppet(14, 55).For(_town, _city);
         Sights.Begin(World, new(true, true));
-        Assert.Equal("Lives in a city that we do not know", PersonWords.Job(World, English, stranger.Id));
+        Assert.Equal("Lives in a place that we do not know", PersonWords.Job(World, English, stranger.Id));
         Go(56);
         Assert.Equal("Lives in Veii", PersonWords.Job(World, English, stranger.Id));
     }

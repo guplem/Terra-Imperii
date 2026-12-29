@@ -140,7 +140,7 @@ public sealed class GameSetupTests
         var (setup, english, spanish) = (New(Rome), Texts.Load("en"), Texts.Load("es"));
         string[] Said(int place) => [setup.TitleOf(place, english), setup.SayOf(place, "setup.neighbor-remove", english), setup.SayOf(place, "setup.neighbor-remove", spanish), setup.SayOf(place, "setup.neighbor-more", english)];
         Assert.Equal(["Neighbor", "Remove the neighbor", "Quitar el vecino", "More about the neighbor"], Said(0));
-        Assert.Equal("The computer leads this city. You can trade, help and argue.", setup.HelpOfAdd(english));
+        Assert.Equal("The computer leads this neighbor. You can trade, help and argue.", setup.HelpOfAdd(english));
         setup.Add();
         Assert.Equal(["Neighbor 2", "Remove neighbor 2", "Quitar el vecino 2", "More about neighbor 2"], Said(1));
         setup[GameSetup.Neighbors] = "0";

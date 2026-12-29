@@ -101,8 +101,8 @@ public sealed class HonestWordTests
         var (leaver, other) = (_town.Person(20, 20), _town.Person(22, 20));
         _town.World.Set(leaver, new Leaving(SmallTown.At(2, 2), 0));
         var tree = _town.Tree(30, 30);
-        Assert.Equal("This person is leaving the city", Ask([leaver.Id], tree).Title);
-        Assert.Equal("This person is leaving the city", new SmartClick(_town.World).Attack([leaver.Id], 0, SmallTown.At(26, 26)) is { } no ? English[no.Text] : "");
+        Assert.Equal("This person is leaving for ever", Ask([leaver.Id], tree).Title);
+        Assert.Equal("This person is leaving for ever", new SmartClick(_town.World).Attack([leaver.Id], 0, SmallTown.At(26, 26)) is { } no ? English[no.Text] : "");
         Assert.Equal(other.Id, Assert.IsType<Send>(Assert.Single(Ask([leaver.Id, other.Id], tree).Orders)).Person);
     }
 
