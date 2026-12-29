@@ -96,7 +96,7 @@ public sealed class FairTests
     {
         (Good, int)[] rich = [(Good.Wood, 60), (Good.Bread, 90), (Good.Stone, 120)];
         var town = new DealTown(rich, rich);
-        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 12)]);
+        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 12)], DealPart.Goods(Good.Bread, 1));
         town.Until(() => town.World.All<Deal>().Count == 0, 20 * Day);
         town.Run(Day / 2);
         Assert.False(IsBlamed(town));

@@ -69,6 +69,28 @@ internal sealed partial class WordButton : PanelContainer
         }
     }
 
+    /// <summary>The one thing that most players want here, such as "Send". It is gold, and a panel has only one of them for each deal.</summary>
+    public bool IsMain
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
+        }
+    }
+
+    /// <summary>The room at both sides. A tile of a board is narrow.</summary>
+    public int Inset
+    {
+        get;
+        init
+        {
+            field = value;
+            Paint();
+        }
+    } = 11;
+
     public override void _GuiInput(InputEvent @event)
     {
         if (@event is not InputEventMouseButton click)
@@ -98,12 +120,16 @@ internal sealed partial class WordButton : PanelContainer
     {
         var fill = _isOff ? new Color(Style.MarbleShade, 0.3f) : _isDown ? Style.StoneDown : new Color(Style.StoneLight, _isHovered ? 1 : 0.45f);
         var box = _isPlain ? Style.Box(new Color(fill, 0), new Color(Style.Bronze, 0)) : Style.Box(fill, _isOff ? new Color(Style.Bronze, 0.3f) : _isHovered ? Style.Terracotta : Style.Line);
+        if (IsMain && !_isOff)
+        {
+            (box.BgColor, box.BorderColor) = (_isDown ? Style.StoneDown : _isHovered ? Style.StoneActive.Lightened(0.12f) : Style.StoneActive, Style.Terracotta);
+        }
         if (IsBare && !_isHovered)
         {
             (box.BgColor, box.BorderColor) = (Colors.Transparent, Colors.Transparent);
         }
         box.SetContentMarginAll(IsLink ? 1 : IsBare ? 3 : 5);
-        box.ContentMarginLeft = box.ContentMarginRight = IsLink ? 6 : IsBare ? 4 : 11;
+        box.ContentMarginLeft = box.ContentMarginRight = IsLink ? 6 : IsBare ? 4 : Inset;
         AddThemeStyleboxOverride("panel", box);
         Modulate = _isOff ? new Color(1, 1, 1, 0.75f) : Colors.White;
     }

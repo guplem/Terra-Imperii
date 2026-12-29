@@ -9,6 +9,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Deals;
 using Xunit;
 
 namespace Terra.Sim.Tests.Diplomacy;
@@ -118,7 +119,7 @@ public sealed class AmendsTests
         town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 60), (Good.Grain, 80))));
         Assert.Equal(0, Storage.Room(town.World, theirs, Good.Grain));
         var all = town.Total(Good.Grain);
-        Give(town, Good.Grain, 3);
+        Give(town, Good.Grain);
         Assert.Contains(town.World.All<Pile>(), pile => pile.Component.Good == Good.Grain);
         Assert.Equal(Stance.Open, town.Feels(city).Stance);
         Assert.Equal(all, town.Total(Good.Grain));
@@ -131,7 +132,7 @@ public sealed class AmendsTests
         var (town, _, _, theirs) = Closed();
         town.World.Set(theirs, Shelves.None.With(Good.Grain, 0, 0));
         var before = town.Stored(theirs, Good.Grain);
-        Give(town, Good.Grain, 3);
+        Give(town, Good.Grain);
         Assert.Equal(before + 3, town.Stored(theirs, Good.Grain));
     }
 
@@ -165,13 +166,13 @@ public sealed class AmendsTests
     }
 
     // One rested person carries a full load to the neighbor.
-    private static void Give(SmallTown town, Good good = Good.Wood, int amount = 2)
+    private static void Give(SmallTown town, Good good = Good.Wood)
     {
         foreach (var (person, _) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
         {
             town.World.Set(person, Needs.Fresh);
         }
-        town.Order(new SendGift(town.World.All<City>()[0].Entity.Id, good, amount));
+        town.Order(DealTown.Present(town.World.All<City>()[0].Entity.Id, good));
         town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.BringGift, Stage: not Stage.Return }), 20);
         town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.BringGift || item.Component.Stage == Stage.Return), Day);
     }

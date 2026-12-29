@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Deals;
 using Xunit;
 
 namespace Terra.Sim.Tests.History;
@@ -43,7 +44,7 @@ public sealed class ForeignGoodsTests
     {
         var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
-        town.Order(new SendGift(city, Good.Bread, 12));
+        town.Order(DealTown.Present(city, Good.Bread));
         town.Until(() => GoodsLog.Of(town.World).Given[Good.Bread] == 12, 6_000);
 
         var visitor = town.Person(30, 50).For(town, city);

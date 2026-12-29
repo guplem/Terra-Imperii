@@ -1,7 +1,6 @@
 using Terra.Play.Diplomacy;
 using Terra.Play.Panels;
 using Terra.Play.Words;
-using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Xunit;
 
@@ -45,7 +44,7 @@ public sealed class RelationBriefTests
     [Theory]
     [InlineData("en")]
     [InlineData("es")]
-    public void Each_bad_reason_and_each_answer_has_few_words(string language)
+    public void Each_bad_reason_and_each_verb_has_few_words(string language)
     {
         var texts = Texts.Load(language);
         RelationCause[] bad =
@@ -53,7 +52,7 @@ public sealed class RelationBriefTests
             RelationCause.SentAway, RelationCause.RefusedHelp, RelationCause.EmptyApology, RelationCause.Insult, RelationCause.BrokenPromise, RelationCause.RefusedToTalk, RelationCause.IgnoredMessenger,
             RelationCause.RefusedPeace, RelationCause.EndedAgreement, RelationCause.Attacked, RelationCause.Killed, RelationCause.BrokenDeal, RelationCause.HeardOfBrokenDeal,
         ];
-        Assert.All(bad.Select(cause => $"brief.reason.{cause}").Concat(Enum.GetValues<Objection>().Select(why => $"brief.deal.{why}")), key => Assert.True(texts.Has(key), key));
-        Assert.All(((string[])["Deals", "Talk", "GiveIn", "Send", "Back", "Teach"]).Select(verb => texts[$"verb.{verb}"]), verb => Assert.InRange(verb.Length, 1, 9));
+        Assert.All(bad.Select(cause => $"brief.reason.{cause}"), key => Assert.True(texts.Has(key), key));
+        Assert.All(((string[])["verb.Talk", "verb.GiveIn", "verb.Teach", "deal.new", "deal.add", "deal.see", "deal.send", "deal.cancel", "deal.accept", "deal.refuse"]).Select(verb => texts[verb]), verb => Assert.InRange(verb.Length, 1, 9));
     }
 }

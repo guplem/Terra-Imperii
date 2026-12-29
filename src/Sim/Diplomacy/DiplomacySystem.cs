@@ -165,6 +165,10 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             if (sent > 0)
             {
                 world.Set(entity, debt with { Next = world.Now + Day - LastStart, Carriers = sent, Pause = Pause.None });
+                if (debt.Pause != Pause.None && !world.All<Agreement>().Any(item => item.Component.Carrier == city && item.Component.Partner == other && item.Component.Pause != Pause.None))
+                {
+                    News.TakeBack(world, NoticeKind.TradeWaits, other, city); // They come today after all.
+                }
                 continue;
             }
             pause = party > 0 ? Pause.NobodyCanGo : pause;

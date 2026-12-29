@@ -12,6 +12,10 @@ namespace Terra.Sim.Diplomacy;
 /// <summary>Finds the person who goes.</summary>
 public static class Envoys
 {
+    // In kilograms.
+    private const int Strong = 40;
+    private const int Weak = 15;
+
     /// <summary>Somebody can carry goods to another city now. At night, most people are tired.</summary>
     public static bool CanGo(World world, int city) => Find(world, city) != null;
 
@@ -39,11 +43,14 @@ public static class Envoys
         // A hungry city has only hungry messengers.
         var food = journey is { Purpose: Purpose.AskForFood } or { Topic: Topic.Hungry } ? 250 : 500;
         (Entity Person, bool HasJob)? best = null;
+
+        // A load weighs 45 kg at most. A village of weak people goes too, and brings the goods in more walks.
+        var least = Ownership.All<Citizen>(world, city).Any(item => Body.IsAdult(item.Component, world.Now) && Body.MostWeight(item.Component, world.Now) >= Strong) ? Strong : Weak;
         foreach (var (person, needs) in Ownership.All<Needs>(world, city))
         {
             var citizen = world.Get<Citizen>(person);
             if (needs.Food < food || needs is not { Water: >= 650, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
-                || Body.MostWeight(citizen, world.Now) < 40 || world.Get<Hands>(person) != Hands.Empty || world.Has<Homes.Basket>(person) || world.Has<Journey>(person)
+                || Body.MostWeight(citizen, world.Now) < least || world.Get<Hands>(person) != Hands.Empty || world.Has<Homes.Basket>(person) || world.Has<Journey>(person)
                 || world.Has<Families.Leaving>(person) || world.Has<Controlled>(person) || world.Has<Duty>(person) || world.Has<Flight>(person))
             {
                 continue;

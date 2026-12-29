@@ -160,7 +160,7 @@ window.spanish = {
   "road.alt": "Habitantes entre las cabañas, junto a un camino de piedra",
   "relation.text": "Mira qué piensan de ti y por qué.",
   "relation.alt":
-    "Una página sobre un vecino. Cuatro barras muestran la confianza, el miedo, el comercio y los agravios, y tres regalos esperan un clic.",
+    "Una página sobre un vecino. Cuatro barras muestran la confianza, el miedo, el comercio y los agravios.",
   "map.text": "El mapa crece con cada paseo.",
   "map.alt":
     "Un pueblo con un río sobre tierra verde. A su alrededor, el mapa todavía es papel vacío de bordes suaves.",

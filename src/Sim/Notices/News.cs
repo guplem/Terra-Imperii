@@ -49,6 +49,18 @@ public static class News
         }
     }
 
+    /// <summary>What the news says is not true any more, so it goes away before its time.</summary>
+    internal static void TakeBack(World world, NoticeKind kind, int city, int neighbor)
+    {
+        foreach (var (entity, notice) in world.All<Notice>())
+        {
+            if (city == Ownership.FirstCity && notice.Kind == kind && notice.City == neighbor)
+            {
+                world.Destroy(entity);
+            }
+        }
+    }
+
     /// <summary>Tells it. Only the first city has news.</summary>
     /// <param name="world">The world.</param>
     /// <param name="kind">What happened.</param>
