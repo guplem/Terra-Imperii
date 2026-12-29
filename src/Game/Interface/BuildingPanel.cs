@@ -227,14 +227,11 @@ internal sealed partial class SelectionPanel
         return parts;
     }
 
-    // A flag for the choice of the player, and a pin for a person who always stays. Who came alone has no sign.
-    private static Sign FlagOf(JobHold hold) => hold switch { JobHold.Fixed => Sign.Pin, JobHold.Yours => Sign.Pennant, _ => Sign.None };
-
     // What it needs, makes and keeps, as meters with a least and a most.
     private ShelfList Shelves(Entity building, bool hasAll)
     {
         var list = new ShelfList(_play, _studio, building, hasAll, row => new(TopBar.Capital(row.Name), row.CanChoose
-            ? string.Join('\n', new[] { row.Rule, row.Note, Price(row.Good), Texts["shelf.click"] }.Where(text => text.Length > 0)) : row.Note)
+            ? string.Join('\n', new[] { row.Rule, row.Note, Price(row.Good), $"{Texts["shelf.click"]} {Texts[row.IsOwn ? "shelf.right.free" : "shelf.right.fix"]}" }.Where(text => text.Length > 0)) : row.Note)
         {
             Goods = new(World.TryGet<Building>(building, out var place) && GoodLines.Recipe(World, Texts, place.Kind) is { } recipe ? [recipe] : []),
         });

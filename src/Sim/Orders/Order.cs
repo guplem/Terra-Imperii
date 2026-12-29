@@ -70,15 +70,13 @@ public sealed record Replace(int Building, BuildingType Type, Civilization? Buil
 /// <summary>Gives a job. When the workplace is full, a person whom the player did not choose leaves.</summary>
 /// <param name="Person">The adult.</param>
 /// <param name="Workplace">The building.</param>
-/// <param name="IsFixed">The person stays there always. Else something urgent can call the person away.</param>
-public sealed record AssignJob(int Person, int Workplace, bool IsFixed = false) : Order;
+/// <param name="IsForADay">The person chooses alone again after a day. Else the person stays until the player releases them, or the site is ready.</param>
+public sealed record AssignJob(int Person, int Workplace, bool IsForADay = false) : Order;
 
-/// <summary>Locks a person in the job of now, or opens the lock.</summary>
+/// <summary>Fixes a person in the job of now, or releases them. Who is released goes on until other work is more important.</summary>
 public sealed record FixJob(int Person, bool IsFixed) : Order;
 
-public sealed record LeaveJob(int Person) : Order;
-
-/// <summary>Chooses who keeps a home: an adult who lives there.</summary>
+/// <summary>Chooses who keeps a home: an adult who lives there. With no person, the family chooses again.</summary>
 public sealed record ChooseKeeper(int Home, int Person) : Order;
 
 /// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>

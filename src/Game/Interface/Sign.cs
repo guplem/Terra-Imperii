@@ -17,10 +17,6 @@ internal enum Sign
     Build,
     Close,
     GiveWork,
-    LeaveJob,
-
-    /// <summary>An anchor: the people always make this good.</summary>
-    Always,
 
     /// <summary>A closed lock: this is not possible yet.</summary>
     Lock,
@@ -118,6 +114,9 @@ internal enum Sign
     /// <summary>Grapes: a feast of the city.</summary>
     Feast,
 
-    /// <summary>A pin: what the player fixed stays, a person in a job or a good in the top bar.</summary>
+    /// <summary>A pin: the player decided this, so it stays. A person at a work, a number, a good in the top bar.</summary>
     Pin,
+
+    /// <summary>A pin with a line through it: the city decides again.</summary>
+    Release,
 }

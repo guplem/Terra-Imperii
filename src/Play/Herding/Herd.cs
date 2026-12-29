@@ -25,6 +25,9 @@ public sealed class Herd
 
     /// <summary>More than the room around a trunk, because the way can lead through one.</summary>
     private const float Reached = 1;
+
+    /// <summary>Two points of the trail that are so near belong to one way, there and back. The later one counts.</summary>
+    private const float SameWay = 0.5f;
     private const int TrailLength = 90;
     private const float LongestLag = 3.5f;
 
@@ -253,14 +256,19 @@ public sealed class Herd
             {
                 // A sheep that came out of the gate does not go back into it.
                 var far = Vector2.Distance(sheep.At, _trail[i]);
-                (next, nearest) = far <= nearest && !pen.Covers(_trail[i]) ? (i, far) : (next, nearest);
+                (next, nearest) = far <= nearest + SameWay && !pen.Covers(_trail[i]) ? (i, MathF.Min(far, nearest)) : (next, nearest);
             }
         }
 
-        // Only forward: the flock often comes and goes on the same way, and then two points are near.
-        while (next < _trail.Count && Vector2.Distance(sheep.At, _trail[next]) < Reached)
+        // Only forward: the flock often comes and goes on the same way, and then two points are near. The last one counts, or
+        // the sheep runs the whole way out again while the others go home.
+        for (var i = _trail.Count - 1; i >= next; i--)
         {
-            next++;
+            if (Vector2.Distance(sheep.At, _trail[i]) < Reached)
+            {
+                next = i + 1;
+                break;
+            }
         }
         sheep.Point = next + _forgotten;
         return next < _trail.Count ? _trail[next] : middle;

@@ -108,7 +108,7 @@ internal sealed partial class DeedList : MarblePlate
             {
                 words.AddChild(Style.Sentence(row.Result, Wide, Style.Small, Style.SoftInk));
             }
-            var sign = new Glyph(row.Sign == Answer.Go ? Sign.Feet : DeedLines.SignOf(row.Sign), 20, row.IsOff ? new Color(Style.SoftInk, 0.7f) : Style.Accent);
+            var sign = new Glyph(row.Sign == Answer.Go ? Sign.Feet : DeedLines.SignOf(row.Sign, row.HasPin), 20, row.IsOff ? new Color(Style.SoftInk, 0.7f) : row.HasPin ? Style.TerracottaDark : Style.Accent);
             var line = Style.Quiet(new PanelContainer { Name = $"Deed{row.Key}" });
             line.AddChild(Style.Row(9, sign, words));
             _rows.Add(line);

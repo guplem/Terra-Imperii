@@ -30,7 +30,7 @@ internal sealed partial class SelectionPanel
         }
         return Card(
             id, Portrait(id), () => PersonWords.Name(World, Texts, id), DoingOf(id), MoodFace(id), () => Life(id), Age(id),
-            Bars(id), Troubles(id), new PartLine(), Belongings(id));
+            Bars(id), Troubles(id), new PartLine(), Belongings(id), Pinned(id));
     }
 
     private Label Age(int id)
@@ -88,7 +88,7 @@ internal sealed partial class SelectionPanel
 
     private HFlowContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);
 
-    // Behind the arrow: why the person does this, the mood with all reasons, the work with its lock, the body and the life.
+    // Behind the arrow: why the person does this, the mood with all reasons, the work, the body and the life.
     private VBoxContainer Life(int id)
     {
         var entity = new Entity(id);
@@ -105,9 +105,9 @@ internal sealed partial class SelectionPanel
         return Style.Column(
             6, Say(() => now().More), Purse(entity), MoodTitle(id), AllReasons(id),
 
-            // The lock belongs to the own job, so the work of these hours has a line of its own above it.
+            // The work of these hours has a line of its own above the own job.
             Say(() => HasTwo() ? PersonWords.ForNow(World, Texts, entity) : null),
-            Style.Row(Style.Near, Live(Style.Text(""), () => !World.Has<Citizen>(entity) ? "" : HasTwo() ? PersonWords.OwnAndHome(World, Texts, entity) : PersonWords.Job(World, Texts, id)), Push(), Chosen(id)), body,
+            Style.Row(Style.Near, Live(Style.Text(""), () => !World.Has<Citizen>(entity) ? "" : HasTwo() ? PersonWords.OwnAndHome(World, Texts, entity) : PersonWords.Job(World, Texts, id))), body,
             StoryTitle(id, _live), Story(id, Wide, _live));
 
         bool HasTwo() => World.Has<Citizen>(entity) && PlaceParts.ForNow(World, entity) != 0 && PersonWords.Own(World, Texts, entity).Length > 0;

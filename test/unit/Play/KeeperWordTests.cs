@@ -75,5 +75,11 @@ public sealed class KeeperWordTests
         Assert.Equal((other.Id, true), (KeeperWords.Of(_town.World, _home.Id), KeeperWords.IsChosen(_town.World, _home.Id)));
         menu.Open([other.Id], _home.Id, _town.World.Get<Position>(_home));
         Assert.DoesNotContain(menu.Rows, row => row.Key == SmartClick.KeepKey);
+
+        // The right click on the face gives the choice back to the family.
+        _town.Order(new ChooseKeeper(_home.Id, 0));
+        _town.Run(1);
+        Assert.Empty(_town.World.All<RefusedOrder>());
+        Assert.False(KeeperWords.IsChosen(_town.World, _home.Id));
     }
 }

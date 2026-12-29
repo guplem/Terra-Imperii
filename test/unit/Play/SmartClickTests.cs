@@ -70,7 +70,7 @@ public sealed class SmartClickTests
         var response = Click(people, site)!;
         Assert.Equal((Answer.Build, "order.build"), (response.Answer, response.Text));
         Assert.Equal(Construction.MostBuilders, response.Orders.Cast<AssignJob>().Select(order => order.Person).Distinct().Count());
-        Assert.All(response.Orders.Cast<AssignJob>(), order => Assert.Equal((site.Id, false), (order.Workplace, order.IsFixed)));
+        Assert.All(response.Orders.Cast<AssignJob>(), order => Assert.Equal((site.Id, false), (order.Workplace, order.IsForADay)));
         foreach (var order in response.Orders)
         {
             _town.Order(order);
@@ -178,6 +178,13 @@ public sealed class SmartClickTests
         Assert.Equal("order.stone-needs-quarry", Click(People(1), rock)!.Text);
     }
 
+    // The view goes on behind the edge, and the pointer looked there with somebody selected.
+    [Theory]
+    [InlineData(-9_000, 40_000)]
+    [InlineData(40_000, 900_000)]
+    public void Nobody_goes_out_of_the_land(int x, int z) =>
+        Assert.Equal("order.no-way", new SmartClick(_town.World).At(People(1), 0, new(x, z))!.Text);
+
     [Fact]
     public void The_buttons_give_orders_only_to_the_ones_who_can_do_them()
     {
@@ -185,7 +192,7 @@ public sealed class SmartClickTests
         var people = People(2);
         _town.World.Set(new(people[0]), new Job(camp.Id, true));
         _town.World.Set(new(people[1]), new Hands(Good.Wood, 2, Good.None));
-        Assert.Equal([new LeaveJob(people[0])], CommandOrders.Of(_town.World, Command.LeaveJob, people));
+        Assert.Equal([new FixJob(people[0], false)], Holds.Turn(_town.World, [], people));
         Assert.Equal([new Perform(people[1], Act.Drop(Good.Wood, 2))], CommandOrders.Of(_town.World, Command.PutDown, people));
         var site = _town.Site(BuildingType.Hut, 40, 40);
         Assert.Equal([new CancelSite(site.Id)], CommandOrders.Of(_town.World, Command.CancelSite, [site.Id, camp.Id]));

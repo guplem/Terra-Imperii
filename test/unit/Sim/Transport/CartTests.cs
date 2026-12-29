@@ -162,7 +162,7 @@ public sealed partial class CartTests
         town.Building(BuildingType.Well, 34, 14);
         var person = town.Settler(12, 36);
         town.World.Set(person, new Resident(home.Id));
-        town.World.Set(person, new Job(store.Id, true, true));
+        town.World.Set(person, new Job(store.Id, true));
         town.Until(() => State(town, cart).Amount == 8, 2_000);
         town.World.Set(person, town.World.Get<Needs>(person) with { Sleep = 20 });
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Sleep, 2_000);

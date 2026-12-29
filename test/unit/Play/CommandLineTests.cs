@@ -24,7 +24,7 @@ public sealed class CommandLineTests
         Assert.Equal(Command.Demolish, line.Last);
         Assert.True(CommandLine.IsLoss(Command.Demolish));
         Assert.True(CommandLine.IsLoss(Command.CancelSite));
-        Assert.False(CommandLine.IsLoss(Command.LeaveJob));
+        Assert.False(CommandLine.IsLoss(Command.Fix));
         Assert.False(CommandLine.IsLoss(Command.KeepBuilding));
     }
 
@@ -40,7 +40,14 @@ public sealed class CommandLineTests
         _town.World.Set(person, new Job(_town.Building(BuildingType.WoodCamp, 40, 40).Id, true));
         var after = Of(person.Id);
         Assert.Equal([.. before.Commands, Command.PutDown], after.Commands);
-        Assert.Equal(Command.LeaveJob, after.Last);
+
+        // One person has the row of the pin in the panel. Several people have the command, and a soldier too.
+        Assert.Null(after.Last);
+        var other = _town.Person(26, 25);
+        Assert.Equal(Command.Fix, CommandLine.Of(_town.World, Commands.Shared(_town.World, [person.Id, other.Id]), [person.Id, other.Id]).Last);
+        _town.World.Remove<Job>(person);
+        _town.World.Set(person, new Sim.Combat.Duty(Sim.Combat.DutyKind.Defend, 0, new([]), 0, 0, 0));
+        Assert.Equal(Command.Fix, Of(person.Id).Last);
     }
 
     [Fact]

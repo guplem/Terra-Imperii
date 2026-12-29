@@ -150,7 +150,7 @@ public sealed class FarWorkTests
         town.Building(BuildingType.Well, 18, 10);
         var place = town.Building(BuildingType.Quarry, quarry, 10, 0, (Good.StonePick, 1));
         var digger = town.Settler(at, 18, needs: needs);
-        town.World.Set(digger, new Job(place.Id, true, true));
+        town.World.Set(digger, new Job(place.Id, true));
         return (town, digger);
     }
 }

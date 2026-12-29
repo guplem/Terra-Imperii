@@ -1,6 +1,7 @@
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -13,6 +14,10 @@ public static class KeeperWords
 
     /// <summary>The player chose this keeper.</summary>
     public static bool IsChosen(World world, int home) => world.TryGet<Keeper>(new(home), out var keeper) && keeper.Chosen != 0 && keeper.Chosen == keeper.Person;
+
+    /// <summary>The same, with the orders that still wait.</summary>
+    public static bool IsChosen(World world, IEnumerable<Order> waiting, int home) =>
+        waiting.OfType<ChooseKeeper>().LastOrDefault(order => order.Home == home) is { } last ? last.Person != 0 : IsChosen(world, home);
 
     /// <summary>The good that shows what the keeper brings home now, or none.</summary>
     public static Good Brings(World world, Entity keeper) =>

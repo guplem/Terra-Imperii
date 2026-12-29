@@ -77,9 +77,14 @@ public static class Keepers
         }
     }
 
-    /// <summary>An adult who lives there. A child cannot carry for a family.</summary>
+    /// <summary>An adult who lives there. A child cannot carry for a family. With no person, the family chooses again.</summary>
     internal static Refusal Appoint(World world, Entity home, Entity person)
     {
+        if (person.Id == 0 && world.TryGet<Keeper>(home, out var old))
+        {
+            world.Set(home, old with { Chosen = 0 });
+            return Refusal.None;
+        }
         if (!world.Has<Household>(home) || !world.TryGet<Citizen>(person, out var citizen))
         {
             return Refusal.Gone;

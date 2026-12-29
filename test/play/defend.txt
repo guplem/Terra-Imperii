@@ -31,5 +31,5 @@ until raid:0 400
 speed 1
 wait 2
 army
-key X
+key G
 expect soldiers:0

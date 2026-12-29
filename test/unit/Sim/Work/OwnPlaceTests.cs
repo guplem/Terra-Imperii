@@ -193,7 +193,7 @@ public sealed class OwnPlaceTests
             var person = _town.Person(20 + i, 30);
             if (i < 6)
             {
-                _town.World.Set(person, new Job(ground.Id, true, true));
+                _town.World.Set(person, new Job(ground.Id, true));
             }
         }
         _town.Order(new AskFor(potter.Id, Good.Clay, Terra.Sim.Asks.AskForm.Bring, 2));

@@ -4,18 +4,17 @@ namespace Terra.Sim.Work;
 
 /// <summary>The workplace of a person.</summary>
 /// <param name="Workplace">The number of the entity of the building.</param>
-/// <param name="ByOrder">The player chose it. So the person leaves it only for something urgent, such as food.</param>
-/// <param name="IsFixed">The player locked the person in it, also when the person took it alone. Nothing takes it away.</param>
-/// <param name="Until">The person stays at least to this tick. It is for an order in a time when something urgent is short already.</param>
-public sealed record Job(int Workplace, bool ByOrder, bool IsFixed = false, long Until = 0)
+/// <param name="IsFixed">The player sent the person there. Nothing takes the person away. Who came alone can go at any time.</param>
+/// <param name="Until">A fixed person chooses alone again from this tick on. Zero means that only the player ends it.</param>
+public sealed record Job(int Workplace, bool IsFixed = false, long Until = 0)
 {
-    // The text of the state hash. A job with no order has the same one as before the locks, so a test proves that a city
-    // with no order of the player lives as before.
+    // The text of the state hash. Who came alone has the same one as in the first versions, so a test proves that a city with no
+    // order of the player lives as before.
     public override string ToString() =>
-        $"Job {{ Workplace = {Workplace}, ByOrder = {ByOrder}{(IsFixed ? ", IsFixed = True" : "")}{(Until == 0 ? "" : $", Until = {Until}")} }}";
+        $"Job {{ Workplace = {Workplace}, ByOrder = {IsFixed}{(Until == 0 ? "" : $", Until = {Until}")} }}";
 }
 
-/// <summary>What is so short that a person leaves the job that the player gave.</summary>
+/// <summary>What people cannot live without. It takes people from other work who came there alone.</summary>
 public enum Urgency : byte
 {
     None,

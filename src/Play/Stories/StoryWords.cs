@@ -46,7 +46,6 @@ public static class StoryWords
             LifeEvent.Worked => Work(world, texts, thing, line),
             LifeEvent.Married => texts["story.Married", Of(line.Who)],
             LifeEvent.HadChild or LifeEvent.LostPartner => texts[$"story.{line.Event}.{line.Who?.Sex}", Of(line.Who)],
-            LifeEvent.Called when line.Place is { } place => texts[$"story.called.{Supply.UrgencyOf(BuildingKinds.RoleOf(place))}", texts.In(Culture.OfThing(world, new(thing)))[$"to.{place}"]],
             _ => texts[$"story.{line.Event}.{line.Who?.Sex}.{own}", Of(line.Who)],
         };
     }

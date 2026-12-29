@@ -47,7 +47,7 @@ internal sealed partial class SelectionPanel
             var brings = KeeperWords.Brings(World, new(keeper));
             var beds = World.Has<Building>(home) ? HomeWords.Beds(World, home.Id) : 0;
             var pets = PetList.AtHome(World, home.Id);
-            var now = $"{keeper}{brings}{KeeperWords.IsChosen(World, home.Id)}|{beds}|{string.Join(',', people.Select(id => $"{id}{Looks.IsWarm(World, id)}"))}|{string.Join(',', pets.Select(pet => pet.Id))}";
+            var now = $"{keeper}{brings}{_play.IsKeeperFixed(home.Id)}|{beds}|{string.Join(',', people.Select(id => $"{id}{Looks.IsWarm(World, id)}"))}|{string.Join(',', pets.Select(pet => pet.Id))}";
             if (now == before)
             {
                 return;
@@ -73,10 +73,12 @@ internal sealed partial class SelectionPanel
             {
                 if (person != keeper)
                 {
-                    return Face(person, side);
+                    // The pin here is the one of the home, so a job somewhere else shows none.
+                    return Face(person, side, isAtWork: false);
                 }
-                var face = Face(person, side, Texts["home.keeper"]);
-                (face.Corner, face.Flag) = (brings == Good.None ? _studio.Of(World.Get<Building>(home)) : _studio.Of(brings), KeeperWords.IsChosen(World, home.Id) ? Sign.Pennant : Sign.None);
+                var isChosen = _play.IsKeeperFixed(home.Id);
+                var face = Face(person, side, $"{Texts["home.keeper"]}\n{Texts[isChosen ? "home.keeper.release" : "home.keeper.fix"]}", turn: () => _play.TurnKeeper(home.Id));
+                (face.Corner, face.HasPin) = (brings == Good.None ? _studio.Of(World.Get<Building>(home)) : _studio.Of(brings), isChosen);
                 return face;
             }
         });

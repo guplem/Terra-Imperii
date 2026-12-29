@@ -1,5 +1,4 @@
 using System.Collections;
-using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -24,9 +23,6 @@ public enum LifeEvent : byte
     LostPartner,
     LostParent,
     LostChild,
-
-    /// <summary>Left the job that the player gave, because something urgent was short. The place is the new workplace.</summary>
-    Called,
 }
 
 /// <summary>
@@ -52,9 +48,8 @@ public sealed record Named(int Id, Sex Sex, int Father)
 /// <param name="Skill">For work: its kind.</param>
 /// <param name="Days">For work: the number of different days with this work. A day is also a season.</param>
 /// <param name="Last">For work: the last day that counts, from the start of the game.</param>
-/// <param name="Place">For a call: the kind of the new workplace.</param>
 public sealed record LifeLine(
-    LifeEvent Event, long At, Named? Who = null, Named? Other = null, Skill Skill = Skill.None, int Days = 0, int Last = 0, BuildingType? Place = null);
+    LifeEvent Event, long At, Named? Who = null, Named? Other = null, Skill Skill = Skill.None, int Days = 0, int Last = 0);
 
 /// <summary>Lines that never change. The text shows each one, because the hash of the state needs it.</summary>
 public sealed class LifeLines(IEnumerable<LifeLine> lines) : IReadOnlyList<LifeLine>, IEquatable<LifeLines>

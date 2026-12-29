@@ -13,7 +13,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 3. **Meter** (`Meter`). _How far, or how full._ It has fixed columns: picture, bar, "!", numbers. Only a work, a need, an order, the shelves of a store and a good that the player opened have a bar. Goods and work have the color of clay. Only the needs of people are green, amber or red. The marks below and above the bar are the least and the most. In a store, the upper mark is the goal.
 4. **Count** (`CountPart`). _An amount or a price._ It is a picture and a number. In a panel, its name stands between them, and a limit is words: "Wood 0 of 2". More than six counts together have no names, and the tips say them. A check mark says that all of it is there. The hammer is the time of a work, and the coin is money. Amber with "!" is missing.
 5. **Tile** (`Tile`). _A person, a place or a thing in the hands._ The line around it says: click me, I lead there. An empty tile is a free place, a free bed or an empty hand. With a plus, a click sends the nearest free person to work there. A plus means nothing else in a panel. The name and the kin are in its tip.
-6. **Flag** (`Tile.Flag`). _I decided this._ It is a small flag on the corner of a tile, or at the number of a good. A pin means that a person always works here. An anchor means that the people always make this good. A lock means "not possible yet". No sign means that the city decides.
+6. **Pin** (`Tile.HasPin`, `Sign.Pin`). _I decided this._ It is a small pin on the corner of a tile, or at the number of a good. The player sent this person, chose this keeper, set this number or wants this always. No sign means that the city decides. A right click on a face, on the tile of the work or on the number of a shelf gives the choice back, or takes it. The tip says it. Below a person with work stands one row: the pin, why the person is there, and "Release" or "Pin". For several people and for the people of a place, it is a command. A flag means only a city, and a lock means only "not possible yet".
 7. **Steps** (`Steps`). _One of a few._ It is one strip, and the chosen step is gold. It has at most five steps. A step that is not possible yet has a lock and takes no click. Its tip must say what is missing (#505). A longer choice is a list.
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
@@ -63,7 +63,7 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 - **Each free place of work has a plus.** A place of use has none, because people choose their free time alone.
 - **A new order for goods has words** ("New order") at the end of the title. A plus beside the people would look like one more place.
 - **A site is a place of work** while people build it. The same people bring its goods, so they stand in one row. A small picture on the tile says who brings something now.
-- **Who works at a site reads so everywhere,** such as "Builder at the farm", also on the way with a log. The place has no lock, because the work has an end.
+- **Who works at a site reads so everywhere,** such as "Builder at the farm", also on the way with a log. Whom the player sent has the pin until the site is ready.
 - **Who works somewhere for some hours reads so too,** such as a person whom the player leads to a site. The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
@@ -107,7 +107,7 @@ A demolition has the same panel. Its counts are what comes back.
 There are two families, and a player tells them apart at once:
 
 - **A thing that you own or can hold is painted,** in its own colors and in the light of the world: goods, tools, buildings, faces, animals. The pictures come from `IconStudio`. A group of goods is a painted thing too, such as the basket for all food.
-- **An action or an information is a drawn sign,** as if carved in a seal: commands, needs, moods, people, beds, time, warnings, arrows. It has two tones of one color, the dark form and its side in the light. The drawings are in `SignArt.cs`, with true curves. Never give such a sign colors of its own, because then it looks like a good.
+- **An action or an information is a drawn sign,** as if carved in a seal: commands, needs, moods, people, beds, time, warnings, arrows. It has two tones of one color, the dark form and its side in the light. The drawings are in `SignArt.cs`, with true curves. Never give such a sign colors of its own, because then it looks like a good. The pin is the one exception, because the person chose it with its colors (#523): `Glyph` gives them only where something is fixed.
 
 How to draw a sign:
 
@@ -121,5 +121,5 @@ How to draw a sign:
 ## It must hold
 
 - The smallest canvas is 1066x600, with very large letters in Spanish. Land stays free around the panel.
-- A list with many goods shows first those with a problem, then those with a flag, then the fullest. "More" opens the rest.
+- A list with many goods shows first those with a problem, then those with a pin, then the fullest. "More" opens the rest.
 - All colors come from the palette of the civilization. The signs stay the same.

@@ -30,7 +30,7 @@ public sealed partial class SmartClick
 {
     public const int MostChoices = 6;
     public const string First = "first";
-    public const string AlwaysKey = "always";
+    public const string DayKey = "day";
     public const string KeepKey = "keep";
     public const string TakeKey = "take";
     public const string PutKey = "put";
@@ -58,10 +58,9 @@ public sealed partial class SmartClick
         }
         var entity = new Entity(thing);
         AssignJob[] jobs = [.. first.Orders.OfType<AssignJob>()];
-        // The work at a site has an end, so nobody works there always.
-        if (!Crews.IsSite(world, entity) && jobs.Any(job => !(world.TryGet<Job>(new(job.Person), out var now) && now.Workplace == job.Workplace && now.IsFixed)))
+        if (jobs.Length > 0)
         {
-            choices.Add(new(AlwaysKey, first with { Orders = [.. jobs.Select(job => job with { IsFixed = true })] }));
+            choices.Add(new(DayKey, first with { Orders = [.. jobs.Select(job => job with { IsForADay = true })] }));
         }
         if (!kind.IsForeign && adults.Count > 0)
         {

@@ -2,12 +2,10 @@ using Terra.Play.Selections;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
-using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
 using Terra.Sim.Orders;
-using Terra.Sim.Work;
 
 namespace Terra.Play.Orders;
 
@@ -33,11 +31,6 @@ public static class CommandOrders
     {
         Command.Remember => [.. selected.Where(id => Kind.Of(world, id).IsPerson).Select(id => new Remember(id, !IsRemembered(world, selected)))],
         Command.First => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new GoFirst(id, !IsFirst(world, selected)))],
-        Command.LeaveJob =>
-        [
-            .. selected.Where(id => world.Has<Duty>(new(id))).Select(id => new EndDuty(id)),
-            .. selected.Where(id => world.Has<Job>(new(id))).Select(id => new LeaveJob(id)),
-        ],
         Command.Hold => FightClick.Hold(world, selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })),
         Command.CancelSite => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new CancelSite(id))],
         Command.KeepBuilding => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Demolition).Select(id => new CancelSite(id))],

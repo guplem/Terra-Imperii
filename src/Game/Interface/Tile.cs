@@ -63,10 +63,9 @@ internal sealed partial class Tile : Control
     public Func<Tip>? Tip { get; init; }
 
     /// <summary>
-    /// A small sign on the corner: a <see cref="Sign.Pennant"/> for a choice of the player, a <see cref="Sign.Pin"/> for
-    /// "always", and <see cref="Sign.None"/> when the city decides.
+    /// The pin on the upper corner, because the number stands on the lower one: the player decided this. Without it, the city decides. It is for a person, a building or a number.
     /// </summary>
-    public Sign Flag
+    public bool HasPin
     {
         get;
         set
@@ -78,17 +77,20 @@ internal sealed partial class Tile : Control
             field = value;
             _flag?.QueueFree();
             _flag = null;
-            if (value == Sign.None)
+            if (!value)
             {
                 return;
             }
             const float inner = FlagSize - 6;
-            _flag = Style.Quiet(new Panel { Size = Vector2.One * FlagSize, Position = CustomMinimumSize - (Vector2.One * (FlagSize - 2)) });
+            _flag = Style.Quiet(new Panel { Size = Vector2.One * FlagSize, Position = new(CustomMinimumSize.X - (FlagSize * 0.7f), -2) });
             _flag.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, FlagSize / 2));
-            _flag.AddChild(new Glyph(value, inner, Style.TerracottaDark) { Size = Vector2.One * inner, Position = Vector2.One * 3 });
+            _flag.AddChild(new Glyph(Sign.Pin, inner, Style.TerracottaDark) { Size = Vector2.One * inner, Position = Vector2.One * 3 });
             AddChild(_flag);
         }
     }
+
+    /// <summary>A right click. On a face, it fixes the person or releases them.</summary>
+    public Action? Turn { get; init; }
 
     /// <summary>How many of the thing, when it is more than one.</summary>
     public string Number { get; init; } = "";
@@ -109,6 +111,16 @@ internal sealed partial class Tile : Control
 
     public override void _GuiInput(InputEvent @event)
     {
+        if (Turn is not null && @event is InputEventMouseButton { ButtonIndex: MouseButton.Right } other)
+        {
+            // The order goes with the press, as everywhere else in the city. The end of the press must not reach the ground.
+            AcceptEvent();
+            if (other.Pressed)
+            {
+                Turn();
+            }
+            return;
+        }
         if (_press is null || @event is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
         {
             return;

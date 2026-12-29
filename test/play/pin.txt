@@ -1,0 +1,79 @@
+# options: --scene=town --citizens=40 --play-for=40 --size=1280x720 --quality=low --language=es
+# The pin: who stays because the player said so. Two clicks send many people, and two release them all. The panel of the
+# person, a right click on a face and the button of the building do the same.
+wait 1
+key Space
+expect part:Fixed:0
+expect pinned:0
+
+# A right click sends the selected person, and the pin shows in the panel of the person and of the building.
+click free-hands
+look WoodCamp
+right WoodCamp
+expect answer:order.work
+key Space
+until job:WoodCamp 5
+key Space
+expect fixed:1
+expect part:Fixed
+move part:Pin
+until part:Tip 3
+shot pin-person.png
+click part:Workplace
+expect is:Building
+expect part:Worker0
+shot pin-building.png
+move part:Worker0
+until part:Tip 3
+shot pin-face-tip.png
+
+# The button of the building releases its people, and the next click takes it back, also in a pause. A right click on a face
+# does the same.
+key G
+wait 0.5
+expect pinned:0
+shot pin-released.png
+key G
+wait 0.5
+expect pinned:1
+key Space
+wait 1
+key Space
+expect part:Fixed
+expect workers:WoodCamp:1
+right part:Worker0
+wait 0.5
+expect pinned:0
+right part:Worker0
+wait 0.5
+expect pinned:1
+key Space
+wait 1
+key Space
+expect workers:WoodCamp:1
+
+# The list of a long right click has one day as its second row.
+key Esc
+click free-hands
+look Farm
+press Farm
+expect whole
+shot pin-list.png
+let-go part:Deedday
+key Space
+wait 1
+key Space
+expect fixed:1
+shot pin-day.png
+
+# The button of the bar selects all, wherever they work. One key releases them.
+key Esc
+click part:Fixed
+expect some:2
+shot pin-all.png
+key G
+key Space
+wait 1
+key Space
+expect pinned:0
+shot pin-all-released.png
