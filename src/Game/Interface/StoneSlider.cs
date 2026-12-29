@@ -2,7 +2,7 @@ using Godot;
 
 namespace Terra.Game.Interface;
 
-/// <summary>A thin line with a round knob, from 0 to 100. The arrows of the keyboard move it too.</summary>
+/// <summary>A thin line with a round knob, from 0 up to a highest number. The arrows of the keyboard move it too.</summary>
 internal sealed partial class StoneSlider : HSlider
 {
     private const float High = 30;
@@ -15,11 +15,14 @@ internal sealed partial class StoneSlider : HSlider
 
     /// <param name="key">The name for a robot.</param>
     /// <param name="value">The value at the start.</param>
-    public StoneSlider(string key, int value)
+    /// <param name="most">The number at the end.</param>
+    /// <param name="step">The knob moves by so much.</param>
+    /// <param name="wide">The least room.</param>
+    public StoneSlider(string key, int value, int most = 100, int step = 5, float wide = 240)
     {
         Key = key;
-        (MinValue, MaxValue, Step, Value) = (0, 100, 5, value);
-        CustomMinimumSize = new(240, High);
+        (MinValue, MaxValue, Step, Value) = (0, most, step, value);
+        CustomMinimumSize = new(wide, High);
         SizeFlagsHorizontal = SizeFlags.ExpandFill;
         SizeFlagsVertical = SizeFlags.ShrinkCenter;
         MouseDefaultCursorShape = CursorShape.PointingHand;

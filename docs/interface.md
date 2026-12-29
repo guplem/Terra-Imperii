@@ -4,7 +4,7 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 
 **Each panel answers the same four questions in the same places:** who is it, what happens now, how much, and what can I do. So a player who understands one panel understands the next one.
 
-## The ten parts
+## The eleven parts
 
 Each part has one meaning, one place, one color rule and one sign. Use these parts and no others.
 
@@ -18,6 +18,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
+11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
 
@@ -67,6 +68,17 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 - **Who works somewhere for some hours reads so too,** such as a person whom the player leads to a site. The own job comes behind it, and as a small picture on the corner of the tile.
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
+
+## What a place pays
+
+A city with coins shows it in the panel of each place with work (`PayLine`), in one line: the coin, "Pays 7 coins for 2 logs", and "Paid yesterday: 14" at the right end. A place that sells has its own count of the day below it.
+
+- **A click opens the numbers of this place:** one for the product, one to bring a load, and the two steps "Each thing" and "The day".
+- **The pin means that the player chose the numbers here.** "Pay as in the city", or a right click on the line, gives the number of the city back.
+- **The page of the chest has one number for each work that the city has** (`PayNumbers` makes both). The number to bring is there only for stores and sites.
+- **Say the coins for a load or a batch,** and never for one loaf, because one loaf is worth less than one coin.
+- **Who earns little says why** (`LowPay`): in the panel of the person, in the panel of the place, and on the page of the chest. It names a cause and a way out.
+- **A site has this line behind its arrow,** because its panel stays small.
 
 ## The panel of a site
 

@@ -86,7 +86,7 @@ internal sealed partial class SelectionPanel
         return row;
     }
 
-    private HFlowContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);
+    private HFlowContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id, _play.Wood).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);
 
     // Behind the arrow: why the person does this, the mood with all reasons, the work, the body and the life.
     private VBoxContainer Life(int id)

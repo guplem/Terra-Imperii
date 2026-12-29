@@ -176,6 +176,10 @@ public sealed record Purse(long Coins, long Number, PurseDay Today, PurseDay Bef
     /// <summary>What happened since this sunrise.</summary>
     public PurseDay Now(long now) => Days.Of(now) == Number ? Today : PurseDay.None;
 
+    /// <summary>The pay of a whole year does not cover the food and the firewood at the normal prices. A family with less days says nothing.</summary>
+    public bool EarnsTooLittle => Past.Items.Count >= Calendar.DaysPerYear
+        && Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Earned) < Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Food + day.Fuel);
+
     /// <summary>The whole days of the last year.</summary>
     public PurseDays Past { get; init; } = PurseDays.None;
 
