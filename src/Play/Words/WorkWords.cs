@@ -29,17 +29,17 @@ public static class WorkWords
             return texts["work.minutes", minutes];
         }
         var halves = Round(ticks, HalfDay);
-        return halves < FirstDays ? texts["work.hours", Round(ticks, Hour)]
+        return !IsInDays(ticks) ? texts["work.hours", Round(ticks, Hour)]
             : halves > LastDay ? texts["work.days", Round(halves, 10) * 5]
             : halves > LastHalf ? texts["work.days", Round(halves, 2)]
             : texts["work.days", halves % 2 == 0 ? $"{halves / 2}" : $"{halves / 2}{texts["decimal"]}5"];
     }
 
-    /// <summary>The whole work, such as "4 h in total".</summary>
-    public static string Whole(Texts texts, int ticks) => texts["work.total", Time(texts, ticks)];
+    /// <summary>The whole work, such as "4 h of work" or "2 days of work".</summary>
+    public static string Whole(Texts texts, int ticks) => OfWork(texts, ticks, Time(texts, ticks));
 
-    /// <summary>A cost that nobody paid yet, such as "about 7 h in total". It is null when nobody can reach the place.</summary>
-    public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : texts["work.total", Near(texts, cost.Total)];
+    /// <summary>A cost that nobody paid yet, such as "about 7 h of work". It is null when nobody can reach the place.</summary>
+    public static string About(Texts texts, CostEstimate? cost) => cost is null ? texts["work.no-way"] : OfWork(texts, cost.Total, Near(texts, cost.Total));
 
     /// <summary>How many people can build at one time, such as "up to 4 builders".</summary>
     public static string Builders(Texts texts, int sites = 1) => texts["card.builders", Construction.MostBuilders * sites];
@@ -82,6 +82,11 @@ public static class WorkWords
         var (carry, build, clear) = (done.Carry[good] - planned.Carry[good], done.Build - planned.Build, done.Clear - planned.Clear);
         return carry >= Math.Max(build, clear) ? texts["work.reason.carry", texts[$"good.{good}"]] : texts[build >= clear ? "work.reason.build" : "work.reason.clear"];
     }
+
+    // The words of the days say already that they are days of work.
+    private static string OfWork(Texts texts, int ticks, string time) => IsInDays(ticks) ? time : texts["work.total", time];
+
+    private static bool IsInDays(int ticks) => Round(ticks, HalfDay) >= FirstDays;
 
     private static string Near(Texts texts, int ticks) => texts["work.about", Time(texts, ticks)];
 

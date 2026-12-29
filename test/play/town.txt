@@ -1,4 +1,4 @@
-# options: --scene=first --also=Hut,Hut,Hut --citizens=17 --size=1280x720 --quality=low
+# options: --scene=first --also=Hut,Hut,Hut --citizens=19 --size=1280x720 --quality=low
 # A hamlet becomes a town. The closed stage takes no click and no key. A new family comes, the stage opens below the open menu, the
 # people celebrate in the evening, and the player builds the first building of the town.
 wait 1
