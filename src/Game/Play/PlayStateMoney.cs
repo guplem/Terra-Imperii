@@ -2,6 +2,7 @@ using Terra.Play.Keys;
 using Terra.Play.Money;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
 
@@ -47,6 +48,43 @@ internal sealed partial class PlayState
             Give([new ChooseCoins(lever, step)]);
         }
     }
+
+    /// <summary>What this place pays, with the orders that still wait, or null.</summary>
+    public PayRow? PayOf(Entity place) => PaySheet.Of(world, clock.Waiting, place);
+
+    /// <summary>What the city pays for each work that it has.</summary>
+    public IReadOnlyList<PayRow> Pays => PaySheet.City(world, clock.Waiting);
+
+    public void Pay(PayRow row) => Give([PaySheet.OrderOf(row)]);
+
+    /// <summary>The place gets the numbers of the city back, or it keeps the numbers of now.</summary>
+    public void TurnPay(PayRow row) => Give([row.IsOwn ? new ChooseOwnPay(row.Place, null) : PaySheet.OrderOf(row)]);
+
+    /// <summary>This place pays for each thing or for the day, with the same worth.</summary>
+    public void TurnWay(Entity place, PayWay way)
+    {
+        if (PayOf(place) is { } row && row.Rate.Way != way)
+        {
+            Pay(row.Turned);
+        }
+    }
+
+    /// <summary>Who earns little, and why. The page asks often, so the answer stays for a moment.</summary>
+    public IReadOnlyList<(Entity Person, LowPayCause Cause)> LowPays
+    {
+        get
+        {
+            if (_lowAt != world.Now / LowStays)
+            {
+                (_lowAt, _low) = (world.Now / LowStays, LowPay.All(world, Wood));
+            }
+            return _low;
+        }
+    }
+
+    private const int LowStays = 5 * Terra.Sim.Core.World.TicksPerSecond;
+    private long _lowAt = -1;
+    private IReadOnlyList<(Entity Person, LowPayCause Cause)> _low = [];
 
     public void HoldFeast()
     {

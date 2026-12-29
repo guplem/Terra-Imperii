@@ -21,6 +21,10 @@ internal sealed partial class ChestPanel : PageFrame
     private const float ChartHigh = 128;
     private const ulong Milliseconds = 500;
 
+    /// <summary>A longer tip would cover the page.</summary>
+    private const int MostNames = 4;
+    private const float PictureSide = 26;
+
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly WorkAnswers _work = new();
@@ -29,6 +33,7 @@ internal sealed partial class ChestPanel : PageFrame
     private string _shape = "";
     private ulong _looked;
     private int[] _selected = [];
+    private readonly List<NumberSlider> _numbers = [];
 
     public ChestPanel(PlayState play, IconStudio studio)
     {
@@ -69,15 +74,15 @@ internal sealed partial class ChestPanel : PageFrame
 
     protected override void Again()
     {
-        // A new part would go away below the finger.
-        if (Input.IsMouseButtonPressed(MouseButton.Left) && _shape.Length > 0)
+        // A new part would go away below the finger, or below the number that the player writes.
+        if ((Input.IsMouseButtonPressed(MouseButton.Left) || _numbers.Any(number => IsInstanceValid(number) && number.IsBusy)) && _shape.Length > 0)
         {
             return;
         }
         _looked = Time.GetTicksMsec();
         _sites.Look(_play.World, site => _work.Left(_play.World, site));
         var sheet = _play.Coins;
-        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{CoinChart.Of(_play.World, Texts) is null}";
+        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{string.Join(',', _play.Pays.Select(row => $"{row.Work}{row.Type}{row.Rate.Way}{row.ShowsBring}"))}{CoinChart.Of(_play.World, Texts) is null}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -93,6 +98,7 @@ internal sealed partial class ChestPanel : PageFrame
     {
         Style.Clear(this);
         _live.Clear();
+        _numbers.Clear();
         var now = Line(sheet.Now);
         TipLayer.For(now, () => new(now.AccessibilityName));
         var ring = new RingView(Texts, Wide) { Name = "Ring" };
@@ -158,7 +164,15 @@ internal sealed partial class ChestPanel : PageFrame
         var homes = new WordButton(far, () => _play.Show(_play.Coins.Far.Homes)) { Name = "FarHomes", IsBare = true };
         TipLayer.For(homes, () => new(far.AccessibilityName, $"{more}\n{Texts["budget.far.show"]}"));
         _live.Add(next => homes.Visible = next.Far.Homes.Count > 0);
-        return Style.Column(3, sites, homes);
+        var poor = new StateLine { Name = "LowPay", Room = Wide };
+        var people = new WordButton(poor, () => _play.Show([.. _play.LowPays.Select(item => item.Person.Id)])) { Name = "LowPays", IsBare = true };
+        TipLayer.For(people, () => new(poor.AccessibilityName, $"{string.Join('\n', _play.LowPays.Take(MostNames).Select(item => LowPay.Say(Texts, PersonWords.Name(_play.World, Texts, item.Person.Id), item.Cause)))}\n{Texts["low-pay.show"]}"));
+        _live.Add(_ =>
+        {
+            people.Visible = _play.LowPays.Count > 0;
+            poor.Set(poor.AccessibilityName = Texts["low-pay.people", _play.LowPays.Count], Level.Low);
+        });
+        return Style.Column(3, sites, homes, people);
     }
 
     private WordButton LinkTo(FarHomes far) => _play.World.TryGet<Building>(new(far.Store), out var store)
@@ -168,6 +182,12 @@ internal sealed partial class ChestPanel : PageFrame
     private VBoxContainer More(CoinSheet sheet)
     {
         var parts = Style.Column(5);
+        parts.AddChild(TipLayer.For(Style.Text(Texts["pay.all"], Style.Small, Style.SoftInk), () => new(Texts["pay.all"], $"{Texts["pay.all.help"]} {Texts["pay.order"]}")));
+        foreach (var row in _play.Pays)
+        {
+            parts.AddChild(Pay(row));
+        }
+        parts.AddChild(new PartLine());
         parts.AddChild(Style.Text(Texts["budget.shops"], Style.Small, Style.SoftInk));
         foreach (var shop in sheet.Shops)
         {
@@ -197,6 +217,26 @@ internal sealed partial class ChestPanel : PageFrame
         }
         parts.AddChild(Style.Paragraph(Texts["budget.slow"], Wide, Style.Small, Style.SoftInk));
         return parts;
+    }
+
+    // One work: its picture, its name with what the number is for, and the number. A store and a site have the one to bring too.
+    private VBoxContainer Pay(PayRow row)
+    {
+        PayRow Now() => _play.Pays.FirstOrDefault(item => (item.Work, item.Type) == (row.Work, row.Type)) ?? row;
+        Control picture = row.Work == PaidWork.Place ? new Tile(_studio.Of(new Building(row.Type, 0, 0, 0)), null, PictureSide)
+            : new Glyph(row.Work == PaidWork.Site ? Sign.Build : Sign.Attack, PictureSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var words = Style.Column(0, Style.Text(PayWords.Name(Texts, row), Style.Body), Style.Text(row.HasCoins ? PayWords.Measure(Texts, row) : Texts["pay.number.bring"], Style.Small, Style.SoftInk));
+        var title = TipLayer.For(Style.Row(Style.Near, picture, words), () => new(PayWords.Name(Texts, Now()), $"{PayWords.Line(_play.World, Texts, Now())}.\n{PayWords.More(_play.World, Texts, Now(), false)}"));
+        NumberSlider[] numbers = [.. PayNumbers.Of(_play, row, Now, $"Pay{PayWords.Key(row)}", false, title)];
+        _numbers.AddRange(numbers);
+        _live.Add(_ =>
+        {
+            foreach (var number in numbers)
+            {
+                number.Set(number.HasMeta("bring") ? Now().Rate.Bring : Now().Rate.Coins);
+            }
+        });
+        return Style.Column(0, numbers);
     }
 
     private HBoxContainer Shop(ShopRow shop)

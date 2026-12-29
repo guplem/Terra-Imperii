@@ -153,9 +153,10 @@ public static class PayRules
     /// <param name="world">The world.</param>
     /// <param name="place">The place.</param>
     /// <param name="city">The city that pays.</param>
-    internal static int InADay(World world, Entity place, int city)
+    /// <param name="with">Other numbers than those of now.</param>
+    public static int InADay(World world, Entity place, int city, PayRate? with = null)
     {
-        var (kind, rate) = (KindOf(world, place), Of(world, place, city));
+        var (kind, rate) = (KindOf(world, place), with ?? Of(world, place, city));
         var usual = kind.UsualFor(rate.Way);
         long coins = rate.Way == PayWay.Day ? rate.Coins
             : kind.IsOnlyToBring ? (long)CoinRules.DayPay * rate.Bring / usual.Bring
@@ -163,12 +164,18 @@ public static class PayRules
         if (rate.Way == PayWay.Thing && world.TryGet<Building>(place, out var building))
         {
             // Who is paid for the day gets the walk paid too.
-            var (home, at) = (Ownership.Middle(world, city), building.Middle);
-            var apart = (Math.Abs((long)home.X - at.X) + Math.Abs((long)home.Z - at.Z)) / Citizens.Body.UsualPace;
-            coins = coins * Math.Max(LeastDay, 100 - (apart * 4 * 100 / CoinRules.FullDay)) / 100;
+            coins = coins * Math.Max(LeastDay, 100 - WayPart(world, place, city)) / 100;
             coins = coins * LandGifts.Percent(world, building) / 100;
         }
         return (int)coins;
+    }
+
+    /// <summary>The part of a full day that somebody walks to this place and back, two times, in percent.</summary>
+    public static int WayPart(World world, Entity place, int city)
+    {
+        var (home, at) = (Ownership.Middle(world, city), world.Get<Building>(place).Middle);
+        var apart = (Math.Abs((long)home.X - at.X) + Math.Abs((long)home.Z - at.Z)) / Citizens.Body.UsualPace;
+        return (int)(apart * 4 * 100 / CoinRules.FullDay);
     }
 
     /// <summary>The order of two places for somebody who looks for work. Nearly the same pay is the same.</summary>

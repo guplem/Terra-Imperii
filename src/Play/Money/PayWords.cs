@@ -25,16 +25,67 @@ public static class PayWords
             : texts["pay.tools", pay.Units];
     }
 
+    /// <summary>The name of the work, such as "Wood camp", "To build" or "Soldiers and messengers".</summary>
+    public static string Name(Texts texts, PayRow row) => row.Work == PaidWork.Place ? texts[$"building.{row.Type}"] : texts[$"pay.{row.Work}"];
+
+    /// <summary>The name for a robot game, such as "WoodCamp" or "Site".</summary>
+    public static string Key(PayRow row) => row.Work == PaidWork.Place ? $"{row.Type}" : $"{row.Work}";
+
+    /// <summary>What the coins of this row are for, such as "2 logs".</summary>
+    public static string Measure(Texts texts, PayRow row) => Measure(texts, row.Work, row.Work == PaidWork.Place ? BuildingKinds.Of(row.Type, default) : null, row.Rate.Way);
+
+    /// <summary>The line of a panel, such as "Pays 7 coins for 2 logs".</summary>
+    public static string Line(World world, Texts texts, PayRow row) => Line(world, texts, row.Kind, row.Rate, Measure(texts, row));
+
+    /// <summary>How the pay works, what a day here brings, and which work people take first.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="texts">The words.</param>
+    /// <param name="row">The pay.</param>
+    /// <param name="canChoose">The player can change it with a click.</param>
+    public static string More(World world, Texts texts, PayRow row, bool canChoose)
+    {
+        var (place, isDay) = (new Entity(row.Place), row.Rate.Way == PayWay.Day);
+        List<string> lines = [texts[isDay ? "pay.day.help" : "pay.thing.help"]];
+        if (row.Kind.ForSeed > 0 && !isDay)
+        {
+            lines.Add(texts["pay.seed", row.Kind.ForSeed]);
+        }
+        if (row.Kind.IsOnlyToBring && !isDay && CoinWords.HasCoins(world))
+        {
+            lines.Add(texts["pay.seller", CoinWords.Own(world, texts)["coins", Shown(world, CoinRules.DayPay)]]);
+        }
+        if (world.Has<Building>(place) && !isDay)
+        {
+            var coins = CoinWords.Own(world, texts)["coins", Shown(world, PayRules.InADay(world, place, Ownership.FirstCity, row.Rate))];
+            lines.Add(texts["pay.here", coins]);
+        }
+        if (CoinRules.PayPercent(world) < 100)
+        {
+            lines.Add(texts["chest.less", CoinRules.PayPercent(world)]);
+        }
+        if (row.Work != PaidWork.Service)
+        {
+            lines.Add(texts["pay.order"]);
+        }
+        if (canChoose)
+        {
+            lines.Add($"{texts["pay.click"]} {texts[row.IsOwn ? "pay.right.free" : "pay.right.fix"]}");
+        }
+        return string.Join('\n', lines);
+    }
+
     /// <summary>One sentence for the work at this place, such as "Pays 7 coins for 2 logs".</summary>
     public static string Say(World world, Texts texts, Entity place)
     {
         var (work, _) = PayRules.WorkOf(world, place);
         var (kind, rate) = (PayRules.KindOf(world, place), PayRules.Of(world, place, Ownership.FirstCity));
-        var measure = Measure(texts, work, work == PaidWork.Place ? world.Get<Building>(place).Kind : null, rate.Way);
-        return kind.IsOnlyToBring && rate.Way == PayWay.Thing ? texts["pay.bring", Coins(world, texts, rate.Bring), measure]
+        return Line(world, texts, kind, rate, Measure(texts, work, work == PaidWork.Place ? world.Get<Building>(place).Kind : null, rate.Way));
+    }
+
+    private static string Line(World world, Texts texts, PayKind kind, PayRate rate, string measure) =>
+        kind.IsOnlyToBring && rate.Way == PayWay.Thing ? texts["pay.bring", Coins(world, texts, rate.Bring), measure]
             : rate.Bring > 0 ? texts["pay.both", Coins(world, texts, rate.Coins), measure, Shown(world, rate.Bring)]
             : texts["pay.for", Coins(world, texts, rate.Coins), measure];
-    }
 
     /// <summary>What people get now for a number of the player: a nearly empty chest gives less.</summary>
     public static int Shown(World world, int coins) => CoinWords.Whole((long)coins * CoinRules.PayPercent(world));

@@ -26,6 +26,16 @@ click part:Food2
 until budget:Food:2 5
 click part:PageMore
 until part:CoinChart 3
+
+# The player writes an exact number for the work of all stores, and the rules get it one time.
+move part:PayStoreBring
+wait 1
+shot chest-pay.png
+click part:PayStoreBring
+key Ctrl+A
+key 9
+key Enter
+until pay:Store:9 5
 shot chest-more.png
 expect part:Feast
 click part:Feast

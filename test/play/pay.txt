@@ -1,0 +1,42 @@
+# options: --scene=town --coins=yes --size=1280x720 --quality=low
+# The pay of one place: the line says it, a click opens the numbers, the player writes one, and the pin shows it. One click
+# gives the number of the city back. Then the camp pays for the day and for each thing again.
+wait 1
+speed 30
+until pays:1 60
+until sells:1 280
+speed 1
+look WoodCamp
+click WoodCamp
+expect part:Pay
+move part:Pay
+wait 1
+shot pay-line.png
+click part:Pay
+until part:PayCoins 3
+expect part:PayBring
+expect part:PayFree:0
+shot pay-open.png
+click part:PayCoins
+key Ctrl+A
+key 1
+key 2
+key Enter
+until own-pay:WoodCamp:12 5
+expect pay:WoodCamp:7
+until part:PayFree 3
+shot pay-own.png
+click part:PayFree
+until part:PayFree:0 5
+expect own-pay:WoodCamp:0
+click part:PayDay
+until own-pay:WoodCamp:40 5
+shot pay-day.png
+click part:PayThing
+until own-pay:WoodCamp:7 5
+click part:Pay
+until part:PayCoins:0 3
+speed 30
+wait 60
+speed 1
+shot pay-later.png
