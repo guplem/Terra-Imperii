@@ -41,6 +41,9 @@ public enum Piece : byte
     WalledGarden,
     GreatStoneTemples,
     PapyrusSheets,
+
+    /// <summary>Hands: how a beam holds the next one with a joint of wood.</summary>
+    Carpentry,
 }
 
 /// <summary>The four families of the knowledge.</summary>

@@ -127,13 +127,14 @@ public sealed partial class ManyCityTests
     [Fact, Trait("Time", "Long")]
     public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
     {
-        var world = NewGame.Create(GameChoices.Land(4) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
+        // On this land each city has a reason to think about each other one in the first year.
+        var world = NewGame.Create(GameChoices.Land(5) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
         Neighbors.AddSquareOfTheFirst(world);
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
 
-        // In one land of twelve, the first visit between two of them comes only a little after the first year.
-        while (world.Now < Calendar.TicksPerYear || (came.TrueForAll(item => item.IsOurs) && world.Now < Calendar.TicksPerYear * 5 / 4))
+        // In one land of twelve, the first visit between two of them comes only a little after the first year. So does the last opinion.
+        while (world.Now < Calendar.TicksPerYear || ((came.TrueForAll(item => item.IsOurs) || world.All<Relation>().Count < 9) && world.Now < Calendar.TicksPerYear * 5 / 4))
         {
             foreach (var (person, journey) in world.All<Journey>())
             {

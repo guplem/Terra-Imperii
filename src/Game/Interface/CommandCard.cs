@@ -157,7 +157,7 @@ internal sealed partial class CommandCard : MarblePlate
                 grid.AddChild(line = Style.Row(Between));
             }
             var entry = page.FirstOrDefault(entry => entry.Key == key);
-            if (entry == default || (isChange && !Replacing.CanBecome(entry.Design.Type)))
+            if (entry == default || (isChange && !_play.CanBecome(entry.Design)))
             {
                 line.AddChild(new EmptySlot(slot));
                 continue;
@@ -183,7 +183,7 @@ internal sealed partial class CommandCard : MarblePlate
 
     private Tip TipOf(Design design, KeyAction action)
     {
-        var change = _play.Mode == Mode.Replacing ? _play.Change(design) : null;
+        var change = _play.Mode == Mode.Replacing ? _play.ChangeForCard(design) : null;
         var card = BuildingCards.Of(_play.World, Texts, design, change, change is { Fits.Count: > 0 } ? _play.Work.Of(_play.World, change) : null);
         return new(card.Name, Key: Texts.KeyOf(action)) { Card = card };
     }

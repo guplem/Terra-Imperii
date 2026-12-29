@@ -50,7 +50,7 @@ public static class CivilizationKinds
         var (own, rome) = (Of(civilization), Rome.Kind);
         return own with
         {
-            Models = own.Models.Concat(rome.Models.Where(item => !own.Models.ContainsKey(item.Key))).ToDictionary(),
+            Models = new Dictionary<BuildingType, string>([.. own.Models, .. own.Borrowed, .. rome.Models.Where(item => !own.Models.ContainsKey(item.Key) && !own.Borrowed.ContainsKey(item.Key))]),
             Music = own.Music ?? rome.Music,
             Grave = own.Grave ?? rome.Grave,
             Cities = own.Cities ?? rome.Cities,

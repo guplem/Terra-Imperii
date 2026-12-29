@@ -25,7 +25,7 @@ public sealed class OldKeysTests
     [Fact]
     public void A_swap_of_before_stays_whole()
     {
-        var choice = Read(("Neighbors", "Q"), ("Hut", "N"), ("BrickHouse", "N"));
+        var choice = Read(("Neighbors", "Q"), ("Hut", "N"), ("TimberHouse", "N"));
         Assert.Equal(("Q", "N", "N"), (choice[KeyActions.Neighbors], choice[Of(BuildingType.Hut)], choice[Of(BuildingType.FieldChest)]));
         Assert.DoesNotContain("building.Hut", choice.Lost);
         Assert.Contains("building.FieldChest", choice.Lost);
@@ -53,8 +53,8 @@ public sealed class OldKeysTests
     // The keys of the player stand in the way of each other here, so the cells swap. The key of the stages is new, and it moves nobody.
     [Theory]
     [InlineData("Hut=T Well=S Quarry=E", "ClayPit")]
-    [InlineData("Hut=T Quarry=Q BrickHouse=S", "BrickHouse ChoppingPlace WoodCamp")]
-    [InlineData("Quarry=Q BrickHouse=S", "ChoppingPlace WoodCamp")]
+    [InlineData("Hut=T Quarry=Q TimberHouse=S", "TimberHouse ChoppingPlace WoodCamp")]
+    [InlineData("Quarry=Q TimberHouse=S", "ChoppingPlace WoodCamp")]
     public void A_swap_of_the_cells_moves_only_its_own_and_names_them(string file, string moved)
     {
         (string Name, string Key)[] rows = [.. file.Split(' ').Select(row => (row.Split('=')[0], row.Split('=')[1]))];
@@ -69,12 +69,12 @@ public sealed class OldKeysTests
     [Fact]
     public void A_key_that_cannot_stay_has_a_name_for_the_player()
     {
-        var choice = Read(("Hut", "J"), ("BrickHouse", "G"));
-        Assert.Equal("J", choice[Of(BuildingType.BrickHouse)]);
-        Assert.Equal(["building.BrickHouse"], choice.Lost);
+        var choice = Read(("Hut", "J"), ("TimberHouse", "G"));
+        Assert.Equal("J", choice[Of(BuildingType.TimberHouse)]);
+        Assert.Equal(["building.TimberHouse"], choice.Lost);
 
         // The file is new now, so the game says it only once.
-        Dictionary<string, string> file = new() { ["Hut"] = "J", ["BrickHouse"] = "G" };
+        Dictionary<string, string> file = new() { ["Hut"] = "J", ["TimberHouse"] = "G" };
         choice.Write((name, key) => file[name] = key);
         var again = KeyChoice.Read(name => file.GetValueOrDefault(name, ""));
         Assert.Empty(again.Lost);

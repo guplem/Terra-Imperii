@@ -3,6 +3,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
+using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Work;
 
@@ -104,6 +105,8 @@ public static class Commands
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
+        // The field of an old farm belongs to the new one already.
+        Command.KeepBuilding => !selected.Any(id => FarmChange.IsReplaced(world, new(id))),
         Command.ChangeImportance => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
         _ => true,
     };

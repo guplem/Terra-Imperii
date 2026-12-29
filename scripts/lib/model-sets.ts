@@ -18,6 +18,7 @@ const sets: Readonly<Record<string, readonly string[]>> = {
   "kush/": ["kush/shared/", "kit/"],
   "maya/": ["maya/shared/", "kit/"],
   "persia/": ["persia/shared/", "kit/"],
+  "timber/": ["timber/craft/", "humble/shared/", "kit/"],
 };
 
 const setOf = (name: string): string => name.slice(0, name.lastIndexOf("/") + 1);

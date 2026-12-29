@@ -61,7 +61,8 @@ public sealed class ForestSiteTests
     public void The_trees_of_a_new_field_are_cut_too()
     {
         var (town, _) = InTheForest(3);
-        town.Building(BuildingType.Store, 20, 30, 0, (Good.Wood, 10));
+        town.Building(BuildingType.Store, 20, 30, 0, (Good.Wood, 10), (Good.Clay, 6));
+        town.Run(1);
         town.Order(new PlaceFarm(34, 30, 0, new([new Cell(33, 31), new Cell(32, 31), new Cell(31, 31)])));
         town.Until(() => town.World.All<Building>().Count == 2 && town.World.All<Site>().Count == 0, 5_000);
         Assert.Equal(2, town.World.All<Tree>().Count);

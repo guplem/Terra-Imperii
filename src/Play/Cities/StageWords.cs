@@ -1,3 +1,4 @@
+using Terra.Play.Knowledge;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -28,7 +29,12 @@ public static class StageWords
     /// <summary>The words of the day of a new stage. They say when the feast is, while it is still to come.</summary>
     public static string Say(World world, Texts texts, RuleNotice notice)
     {
-        var news = texts[$"notice.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"];
+        var stage = Culture.PeopleOf(world).Stages[notice.Count];
+        var news = texts[$"notice.NewStage.{stage.Name}"];
+        if (KnowledgeWords.WorksFor(world, texts, stage.Buildings) is { } works)
+        {
+            news = $"{news}. {texts["notice.NewStage.learn", works]}";
+        }
         if (StageRules.Reached(world) is not { Feast: not null, FeastAt: var feast } || feast < world.Now)
         {
             return news;

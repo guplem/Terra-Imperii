@@ -138,7 +138,7 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             Hold(design);
             return;
         }
-        if (!Replacing.CanBecome(design.Type))
+        if (!CanBecome(design))
         {
             return;
         }

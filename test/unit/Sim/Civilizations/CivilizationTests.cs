@@ -41,6 +41,7 @@ public sealed class CivilizationTests
             foreach (var (entity, _) in copy.All<CityKnowledge>())
             {
                 copy.Remove<CityKnowledge>(entity);
+                copy.Remove<BuildingsKnown>(entity);
             }
             foreach (var (store, _) in copy.All<Terra.Sim.Work.StoreCall>())
             {

@@ -122,6 +122,9 @@ internal sealed class Player(bool isGood)
         int Has(BuildingType type) => buildings.Count(item => item.Building.Type == type);
         int All(Role role) => buildings.Count(item => item.Building.Role == role);
         var isTown = people >= TownPeople;
+
+        // Carpentry comes some time after the town.
+        var hasBeams = KnowledgeRules.Check(world, BuildingType.Farm, Ownership.FirstCity) == Refusal.None;
         if (buildings.Any(item => !Storage.IsReady(world, item.Entity)))
         {
             return null;
@@ -135,7 +138,7 @@ internal sealed class Player(bool isGood)
             (isTown ? BuildingType.Well : BuildingType.DugWell, All(Role.Water) < 1 + (people / 30)),
             (BuildingType.ClayPit, Has(BuildingType.ClayPit) == 0),
             (BuildingType.Quarry, Has(BuildingType.Quarry) == 0),
-            (isTown ? BuildingType.Farm : BuildingType.FieldChest, (isTown ? Soil.Farms(Culture.PeopleOf(world), buildings.Select(item => item.Building)) : All(Role.Farm)) < 1 + (people / 18)),
+            (isTown && hasBeams ? BuildingType.Farm : BuildingType.FieldChest, (isTown ? Soil.Farms(Culture.PeopleOf(world), buildings.Select(item => item.Building)) : All(Role.Farm)) < 1 + (people / 18)),
             (BuildingType.Mill, Has(BuildingType.Mill) < 1 + (people / 90)),
             (BuildingType.Oven, All(Role.Kitchen) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
@@ -148,7 +151,8 @@ internal sealed class Player(bool isGood)
             (BuildingType.Market, FollowsGoals ? Has(BuildingType.Store) > 0 && Has(BuildingType.Market) == 0 : Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
-            (BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
+            (hasBeams ? BuildingType.TimberHouse : BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
+            (BuildingType.TimberTemple, people > 40 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
             (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),
         ];
         // While the city has no stone or straw for one thing, the player builds the next one that needs none.

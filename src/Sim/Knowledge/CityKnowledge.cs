@@ -3,6 +3,12 @@ using Terra.Sim.Core;
 
 namespace Terra.Sim.Knowledge;
 
+/// <summary>
+/// This city got the pieces that a new version asks for. It stands beside <see cref="CityKnowledge"/>. A city from an older game
+/// has no such thing, and it knows how to build what already stands.
+/// </summary>
+public sealed record BuildingsKnown(Piece Newest);
+
 /// <summary>What one city knows and learns. It is a component of its own entity. The first tick gives it to each city.</summary>
 /// <param name="City">The number of the city.</param>
 /// <param name="Pieces">The pieces that the city knows or began to learn.</param>

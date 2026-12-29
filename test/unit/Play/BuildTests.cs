@@ -39,6 +39,7 @@ public sealed class BuildTests
     {
         var town = new SmallTown();
         town.Puppet(30, 30);
+        town.Know(BuildingType.Farm);
         while (!Clock.IsNight(town.World.Now))
         {
             town.Run(1);
@@ -57,6 +58,7 @@ public sealed class BuildTests
     [InlineData(24, 10, 2)]
     public void A_drag_turns_the_farm_and_its_field_to_the_pointer(int c, int r, int turn)
     {
+        _town.Know(BuildingType.Farm);
         var draft = Draft.Farm(_town.World, BuildingType.Farm, SmallTown.At(24, 24), SmallTown.At(c, r));
         Assert.True(draft.Fits, draft.Reason.ToString());
         Assert.Equal(turn, draft.Building.Turn);
@@ -111,7 +113,7 @@ public sealed class BuildTests
         var site = _town.Site(BuildingType.Hut, 40, 20);
         _town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 1))));
         Assert.Equal(Amounts.Of((Good.Straw, 6)), BuildMenu.Missing(_town.World, BuildingType.Hut));
-        Assert.Equal(Amounts.Of((Good.Wood, 1), (Good.Stone, 8)), BuildMenu.Missing(_town.World, BuildingType.Mill));
+        Assert.Equal(Amounts.Of((Good.Wood, 1), (Good.Stone, 4), (Good.Straw, 4)), BuildMenu.Missing(_town.World, BuildingType.Mill));
         Assert.Equal(Amounts.Of((Good.Flour, 2), (Good.Wood, 7)), CityGoods.Free(_town.World));
         var count = CityGoods.Count(_town.World);
         Assert.Equal(new Holding(5, 0, 2, 0), count[(int)Good.Wood]);
@@ -140,7 +142,7 @@ public sealed class BuildTests
         Assert.Equal(("order.replace-some", new Replace(free, BuildingType.Store)), (change.Response.Text, change.Response.Orders.Single()));
         Assert.Equal("refusal.SomethingInTheWay", Replacing.Of(_town.World, [tight], BuildingType.Store).Response.Text);
         Assert.Equal("order.replace", Replacing.Of(_town.World, [free], BuildingType.Well).Response.Text);
-        Assert.False(Replacing.CanBecome(BuildingType.Farm));
+        Assert.Equal((false, true), (Replacing.CanBecome(BuildingType.Hut, BuildingType.Farm), Replacing.CanBecome(BuildingType.FieldChest, BuildingType.Farm)));
     }
 
     [Fact]

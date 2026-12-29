@@ -187,17 +187,18 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
     {
-        // The first holy place is a shrine. It needs 4 stones, and the house 12.
-        Assert.Empty(Improve(14, LateTemple));
-        Assert.IsType<Replace>(Assert.Single(Improve(16, LateTemple)));
-        Assert.IsType<Replace>(Assert.Single(Improve(14)));
+        // The first holy place is a shrine. It needs 4 stones, the house of timber 4, and the one of brick 12.
+        Assert.Equal([], Improve(6, LateTemple));
+        Assert.Equal([BuildingType.TimberHouse], Improve(14, LateTemple));
+        Assert.Equal([BuildingType.BrickHouse], Improve(16, LateTemple));
+        Assert.Equal([BuildingType.TimberHouse], Improve(6));
 
-        static Order[] Improve(int stone, params Wish[] wishes)
+        static BuildingType[] Improve(int stone, params Wish[] wishes)
         {
             var town = Town((Good.Wood, 60), (Good.Stone, stone));
             town.Building(BuildingType.Hut, 40, 40);
             town.Building(BuildingType.Hut, 40, 48);
-            return Decide(town, With(wishes, houses: 1));
+            return [.. Decide(town, With(wishes, houses: 1)).Cast<Replace>().Select(order => order.Type)];
         }
     }
 
@@ -278,10 +279,13 @@ public sealed class CityPlannerTests
 
     // The hut is open for everybody, and the brick house is not.
     [Fact]
-    public void A_city_builds_huts_until_it_knows_bricks()
+    public void A_city_builds_the_best_home_that_it_knows()
     {
         var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90)));
+        KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Pieces = Learnings.None });
         Assert.Equal(BuildingType.Hut, Build(Decide(town, With([Beds], houses: 1))));
+        KnowledgeRules.Teach(town.World, [Piece.Carpentry]);
+        Assert.Equal(BuildingType.TimberHouse, Build(Decide(town, With([Beds], houses: 1))));
         KnowledgeRules.Teach(town.World, [Piece.Bricks]);
         Assert.Equal(BuildingType.BrickHouse, Build(Decide(town, With([Beds], houses: 1))));
 
@@ -349,12 +353,13 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_city_changes_one_home_at_a_time()
     {
-        var town = Town((Good.Wood, 200), (Good.Stone, 200));
+        var town = Learned(Town((Good.Wood, 200), (Good.Stone, 200)));
+        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
         for (var i = 0; i < 4; i++)
         {
             town.Building(BuildingType.Hut, 40, 40 + (8 * i));
         }
-        Assert.IsType<Replace>(Assert.Single(Decide(town, With([], houses: 1, sites: 3))));
+        Assert.Single(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
         town.Run(1);
         Assert.Empty(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
     }

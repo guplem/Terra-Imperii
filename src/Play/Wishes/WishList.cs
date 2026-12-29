@@ -114,7 +114,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         foreach (var judged in done.IsCompletedSuccessfully ? done.Result : [])
         {
             // Another wish can have its place by now.
-            if (_people.FindIndex(wish => wish.Build == judged.Build && wish.Homes == judged.Homes) is >= 0 and var i)
+            if (_people.FindIndex(wish => wish.IsSameAs(judged) && wish.Homes == judged.Homes) is >= 0 and var i)
             {
                 _people[i] = _people[i].With(judged);
             }
@@ -151,7 +151,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
             {
                 continue;
             }
-            if (fresh.Find(wish => wish.Build == _people[i].Build) is { } other)
+            if (fresh.Find(_people[i].IsSameAs) is { } other)
             {
                 _people[i] = other;
             }
@@ -161,7 +161,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
                 _people.RemoveAt(i);
             }
         }
-        foreach (var wish in fresh.Where(wish => !_people.Exists(old => old.Build == wish.Build)))
+        foreach (var wish in fresh.Where(wish => !_people.Exists(wish.IsSameAs)))
         {
             if (_people.Count < MostOfPeople)
             {

@@ -6,6 +6,17 @@ click person
 expect selected:1
 view Store:1 60 30 50
 shot far-place.png
+
+# An empty home says how to give it to somebody.
+key Escape
+view Hut:6 30 30 50
+click Hut:6
+expect part:HowToMove
+shot far-empty.png
+key Escape
+view Store 45 30 45
+click person
+expect selected:1
 view Hut:6 30 30 50
 move Hut:6
 wait 1

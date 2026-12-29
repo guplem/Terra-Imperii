@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Terra.Play.Herding;
 
 /// <summary>
-/// The yard of a sheepfold, for the sheep of the picture. All places are in the plan of <c>art/buildings/sheepfold.py</c>:
-/// x to the right and y to the back, in metres. A change of the yard there needs the same change here.
+/// The yard of a sheepfold, for the sheep of the picture. All places are in the plan of <c>art/buildings/sheepfold.py</c> and of <c>timber/sheepfold.py</c>:
+/// x to the right and y to the back, in metres. A change of the yard in one of them needs the same change in the other one and here.
 /// </summary>
 /// <param name="ToWorld">From the plan to the land.</param>
 /// <param name="Middle">The middle of the site, where the rules have the flock at home. The plan has its own middle near it.</param>

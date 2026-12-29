@@ -22,6 +22,7 @@ internal sealed partial class SelectionPanel
     private Label HowToMove(Entity home)
     {
         var line = Live(Style.Paragraph("", Wide, Style.Small, Style.SoftInk), () => IsEmpty() ? Texts["home.empty"] : "");
+        line.Name = "HowToMove";
         _live.Add(() => line.Visible = IsEmpty());
         return line;
         bool IsEmpty() => World.Has<Building>(home) && Storage.IsReady(World, home) && HomeWords.People(World, home.Id).Count == 0;

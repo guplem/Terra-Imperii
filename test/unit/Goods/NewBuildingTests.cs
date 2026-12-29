@@ -30,13 +30,13 @@ public sealed class NewBuildingTests
     static NewBuildingTests()
     {
         PeopleKinds.Add(Builders, People(type => type is not (BuildingType.FieldChest or BuildingType.Shelter)));
-        PeopleKinds.Add(Beginners, People(type => type is not (BuildingType.FieldChest or BuildingType.Shelter or BuildingType.Farm or BuildingType.Store or BuildingType.Hut or BuildingType.BrickHouse)));
+        PeopleKinds.Add(Beginners, People(type => type is not (BuildingType.FieldChest or BuildingType.Shelter or BuildingType.Farm or BuildingType.Store or BuildingType.Hut or BuildingType.TimberHouse or BuildingType.BrickHouse)));
     }
 
     private static PeopleKind People(Func<BuildingType, bool> knows)
     {
         BuildingList all = [];
-        foreach (var type in Rome.Kind.Buildings.Concat([BuildingType.SmallFarm, BuildingType.SmallStore, BuildingType.TimberHouse]).Where(knows))
+        foreach (var type in Rome.Kind.Buildings.Concat([BuildingType.SmallFarm, BuildingType.SmallStore, BuildingType.LongHouse]).Where(knows))
         {
             all.Add(type);
         }
@@ -47,7 +47,7 @@ public sealed class NewBuildingTests
     public void A_role_has_many_buildings_and_the_simplest_comes_first()
     {
         var people = PeopleKinds.Of(Builders);
-        Assert.Equal([BuildingType.Hut, BuildingType.TimberHouse, BuildingType.BrickHouse], people.All(Role.Home));
+        Assert.Equal([BuildingType.Hut, BuildingType.TimberHouse, BuildingType.LongHouse, BuildingType.BrickHouse], people.All(Role.Home));
         Assert.Equal([BuildingType.SmallFarm, BuildingType.Farm], people.All(Role.Farm));
         Assert.Equal((BuildingType.SmallStore, BuildingType.SmallFarm), (people.First(Role.Store), people.First(Role.Farm)));
         Assert.Equal([Role.Farm, Role.Mill, Role.Kitchen], people.FoodChain);
@@ -58,7 +58,7 @@ public sealed class NewBuildingTests
     {
         // On some lands, such as 10 and 15, the huts already give all the beds that the city wants. Then it needs no better home.
         var (world, city) = Play(Builders, 4, land: 13);
-        Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
+        Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.LongHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
         Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);
         Assert.True(Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { Beds: >= 6 })
@@ -70,7 +70,7 @@ public sealed class NewBuildingTests
     {
         var (world, city) = Play(Beginners, 2);
         Assert.True(Ownership.All<Needs>(world, city).Count > 15);
-        Assert.True(Count(world, city, BuildingType.TimberHouse) > 3);
+        Assert.True(Count(world, city, BuildingType.LongHouse) > 3);
         Assert.Contains(Ownership.All<Building>(world, city), item => item.Component.Type == BuildingType.SmallStore && Storage.IsStore(world, item.Entity));
     }
 

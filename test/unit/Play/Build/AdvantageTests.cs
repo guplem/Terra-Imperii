@@ -18,17 +18,19 @@ public sealed class AdvantageTests
     // All pairs of all peoples. A new one needs its two sentences here, so that somebody reads them.
     private static readonly (Civilization People, BuildingType Later, string English, string Spanish)[] Rows =
     [
-        (Civilization.Rome, BuildingType.BrickHouse, "+20 mood and 1 more bed | than the hut", "+20 de ánimo y 1 cama más | que la cabaña"),
+        (Civilization.Rome, BuildingType.TimberHouse, "8 more mood and 1 more bed | than the hut", "8 de ánimo más y 1 cama más | que la cabaña"),
+        (Civilization.Rome, BuildingType.BrickHouse, "12 more mood | than the timber house", "12 de ánimo más | que la casa de madera"),
         (Civilization.Rome, BuildingType.Store, "room for 50 more of most goods | than the shelter", "sitio para 50 más de casi todo | que el cobertizo"),
         (Civilization.Rome, BuildingType.WoodCamp, "room for 1 more woodcutter | than the chopping place", "sitio para 1 leñador más | que el puesto de leña"),
-        (Civilization.Rome, BuildingType.Farm, "up to 80 more sacks each harvest | than the small\u00a0field", "hasta 80 sacos más por cosecha | que el campo\u00a0pequeño"),
+        (Civilization.Rome, BuildingType.Farm, "up to 40 more sacks each harvest | than the small\u00a0field", "hasta 40 sacos más por cosecha | que el campo\u00a0pequeño"),
         (Civilization.Rome, BuildingType.Well, "twice as much water | as the dug well", "el doble de agua | que el pozo excavado"),
-        (Civilization.Rome, BuildingType.Temple, "up to +10 mood and 7 more visitors | than the shrine", "hasta +10 de ánimo y 7 visitantes más | que el santuario"),
+        (Civilization.Rome, BuildingType.TimberTemple, "up to +5 mood and 3 more visitors | than the shrine", "hasta +5 de ánimo y 3 visitantes más | que el santuario"),
+        (Civilization.Rome, BuildingType.Temple, "up to +5 mood and 4 more visitors | than the timber temple", "hasta +5 de ánimo y 4 visitantes más | que el templo de madera"),
         (Civilization.Rome, BuildingType.Bakery, "burns half as much wood | as the clay oven", "gasta la mitad de leña | que el horno de barro"),
         (Civilization.Rome, BuildingType.StoneBridge, "carts can cross it, unlike | the wooden bridge", "pasan carros, y por | el puente de madera | no"),
         (Civilization.Rome, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
         (Civilization.Egypt, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
-        (Civilization.Egypt, BuildingType.BrickHouse, "+20 mood and 1 more bed | than the house", "+20 de ánimo y 1 cama más | que la casa"),
+        (Civilization.Egypt, BuildingType.BrickHouse, "20 more mood and 1 more bed | than the house", "20 de ánimo más y 1 cama más | que la casa"),
     ];
 
     public static TheoryData<Civilization, BuildingType> Later()
