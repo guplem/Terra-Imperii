@@ -33,11 +33,11 @@ public sealed record StoreNews(int City, int Of, long Seen, Amounts Held, Amount
     /// <summary>The last news of the city, or null when nobody was ever there.</summary>
     internal static StoreNews? Last(World world, int city, int of) => Find(world, city, of).News;
 
-    /// <summary>The traveller stands at the store and looks. The player looks with the own eyes, so only a computer city needs it.</summary>
+    /// <summary>The traveller stands at the store and looks. Nobody else of the city sees what lies there, also not the player.</summary>
     internal static void Note(World world, Entity traveller, int of)
     {
         var city = Ownership.Of(world, traveller);
-        if (city != Ownership.FirstCity && city != of && !Vision.Of(world).IsAbsolute)
+        if (city != of && !Vision.Of(world).IsAbsolute)
         {
             world.Set(traveller, Look(world, city, of));
         }

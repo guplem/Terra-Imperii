@@ -81,9 +81,6 @@ internal static class OrderFormat
             case AnswerMessenger answer:
                 Start(to, 14, answer.Messenger, (int)answer.Choice);
                 break;
-            case SendGift gift:
-                Start(to, 15, gift.City, (int)gift.Good, gift.Amount);
-                break;
             case EndAgreement end:
                 Start(to, 16, end.Agreement);
                 break;
@@ -177,7 +174,6 @@ internal static class OrderFormat
             12 => new TakeControl(from.Int()),
             13 => new ReleaseControl(from.Int()),
             14 => new AnswerMessenger(from.Int(), Known<Choice>(from)),
-            15 => new SendGift(from.Int(), Known<Good>(from), from.Int()),
             16 => new EndAgreement(from.Int()),
             17 => new Study(Known<Piece>(from)),
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
@@ -214,14 +210,14 @@ internal static class OrderFormat
 
     private static void Parts(ByteWriter to, DealParts parts) => to.List(parts.Items, part =>
     {
-        foreach (var number in (int[])[(int)part.Kind, (int)part.Load.Good, part.Load.Amount, part.Loads, part.Place, (int)part.Piece])
+        foreach (var number in (int[])[(int)part.Kind, (int)part.Load.Good, part.Load.Amount, part.Loads, part.Place, (int)part.Piece, part.Seasons])
         {
             to.Number(number);
         }
     });
 
     private static DealParts Parts(ByteReader from) => new(from.List(MostParts, () =>
-        new DealPart(Known<DealKind>(from), new(Known<Good>(from), from.Int()), from.Int(), from.Int(), Known<Piece>(from))));
+        new DealPart(Known<DealKind>(from), new(Known<Good>(from), from.Int()), from.Int(), from.Int(), Known<Piece>(from), from.Int())));
 
     // The number 0 is for the own way of the city.
     private static int Number(Civilization? people) => people is { } known ? (int)known + 1 : 0;

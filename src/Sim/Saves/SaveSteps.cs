@@ -339,6 +339,28 @@ internal static class SaveSteps
 
         // 44: goods between cities go one time. Before, a trade went on each day, and a deal could bring goods in each season.
         OneTimeDeals.End,
+
+        // 45: a peace has a length, and before it lasted one year. A no now keeps what we asked for, and no more the price of the neighbor,
+        // which comes as an offer of its own. And a present is a deal that asks for nothing.
+        saved =>
+        {
+            const string Part = "Terra.Sim.Deals.DealPart";
+            const string Deal = "Terra.Sim.Deals.Deal";
+            if (saved.Kinds.Any(kind => kind.Name == Part))
+            {
+                saved.AddField(Part, "Seasons", part => $"{part["Kind"]}" == "Peace" ? 4L : 0L);
+            }
+            Add(saved, Deal, "IsAnswer", 0L);
+            Add(saved, Deal, "LostGives", null);
+            Add(saved, Deal, "LostGets", null);
+            foreach (var old in (string[])["Terra.Sim.Deals.DealReply", "Terra.Sim.Orders.SendGift"])
+            {
+                if (saved.Kinds.Any(kind => kind.Name == old))
+                {
+                    saved.Drop(old);
+                }
+            }
+        },
     ];
 
     // Not each old save has the kind.

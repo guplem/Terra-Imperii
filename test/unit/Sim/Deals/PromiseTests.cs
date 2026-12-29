@@ -50,8 +50,8 @@ public sealed class PromiseTests
     public void Goods_go_to_the_other_store_and_then_the_deal_is_done(bool isOurs)
     {
         var town = new DealTown();
-        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 3)]);
-        Assert.Equal(3, town.World.All<Promise>().Single().Component.Left);
+        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 3)], DealPart.Goods(Good.Bread, 1));
+        Assert.Equal(3, town.World.All<Promise>()[0].Component.Left);
         town.Until(() => town.World.All<Deal>().Count == 0, 3 * Day);
         town.Run(Day / 2);
         AssertKept(town);
@@ -65,7 +65,7 @@ public sealed class PromiseTests
     public void Goods_that_are_not_there_break_the_deal(bool isOurs)
     {
         var town = new DealTown();
-        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 3)]);
+        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 3)], DealPart.Goods(Good.Bread, 1));
         town.World.Set(town.Store(isOurs), new Stock(Amounts.Of((Good.Bread, 90))));
         town.Until(() => town.World.All<Deal>().Count == 0, 6 * Day);
         AssertBroken(town, isOurs);
@@ -298,7 +298,7 @@ public sealed class PromiseTests
     public void Nobody_is_to_blame_when_their_carriers_do_not_fetch_our_goods()
     {
         var town = new DealTown();
-        town.Agree(0, [DealPart.Goods(Good.Stone, 3)]);
+        town.Agree(0, [DealPart.Goods(Good.Stone, 3)], DealPart.Peace);
         foreach (var (person, _) in Ownership.All<Needs>(town.World, town.City).ToArray())
         {
             town.World.Set(person, new Controlled());

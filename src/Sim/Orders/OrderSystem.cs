@@ -132,7 +132,6 @@ public sealed class OrderSystem(Ways ways) : ISystem
         GiveIn give => Raids.GiveIn(world, give.City, city),
         Remember remember => LifeBook.Mark(world, new(remember.Person), remember.IsOn),
         AnswerMessenger answer => Outcomes.Answer(world, city, new(answer.Messenger), answer.Choice),
-        SendGift gift => NeighborOrders.Gift(world, gift, city),
         EndAgreement end => NeighborOrders.End(world, new(end.Agreement), city),
         ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
         EndDeal end => DealRules.End(world, new(end.Deal), city),

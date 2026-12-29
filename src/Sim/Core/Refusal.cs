@@ -134,4 +134,10 @@ public enum Refusal : byte
 
     /// <summary>The feast of a new stage is on this ground, or its fire still burns. See <c>Sim.Pastimes.StageFeast</c>.</summary>
     FeastInTheWay,
+
+    /// <summary>A messenger of that city waits here with an offer. The player answers it first.</summary>
+    OfferWaits,
+
+    /// <summary>That city said no to exactly this offer a short time ago.</summary>
+    AlreadyAnswered,
 }

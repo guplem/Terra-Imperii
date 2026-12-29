@@ -6,7 +6,7 @@ public enum DealRhythm : byte
     /// <summary>It happens one time.</summary>
     Once,
 
-    /// <summary>It lasts for one year.</summary>
+    /// <summary>It lasts for one year, and a peace for as long as both said.</summary>
     Lasting,
 }
 

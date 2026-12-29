@@ -40,9 +40,6 @@ internal static class OrderCheck
         Perform { Act: { } act } => IsAct(act) ? Refusal.None : Refusal.Malformed,
         Replace replace => Known(replace.Type) && IsPeople(replace.Builders) ? Refusal.None : Refusal.Malformed,
         AnswerMessenger answer => Known(answer.Choice) && answer.Choice != Choice.None ? Refusal.None : Refusal.Malformed,
-        SendGift gift => IsGood(gift.Good) && GoodKinds.Of(gift.Good).Stored && gift.Amount > 0 && gift.Amount <= Market.Most(gift.Good)
-            ? Refusal.None
-            : Refusal.Malformed,
         Study study => Known(study.Piece) && study.Piece != Piece.None ? Refusal.None : Refusal.Malformed,
         FixShelf fix => IsGood(fix.Good) && fix.Least >= 0 && fix.Least <= fix.Most && fix.Most <= ShelfRules.AsMuchAsFits ? Refusal.None : Refusal.Malformed,
         AskFor ask => IsGood(ask.Good) && Known(ask.Form) && ask.Amount >= (ask.Form == AskForm.Always ? 0 : 1) && ask.Amount <= AskRules.MostUnits ? Refusal.None : Refusal.Malformed,
@@ -116,7 +113,7 @@ internal static class OrderCheck
         gives.Items.Concat(gets.Items).All(IsPart) && DealRules.IsWhole(gives, gets);
 
     // A part has only the values of its kind. Else two equal parts could look different.
-    private static bool IsPart(DealPart? part) => part is { Load: { } load } && Known(part.Kind) && part.Kind switch
+    private static bool IsPart(DealPart? part) => part is { Load: { } load } && Known(part.Kind) && (part.Kind == DealKind.Peace ? Peaces.Lengths.Contains(part.Seasons) : part.Seasons == 0) && part.Kind switch
     {
         DealKind.Goods => IsLoad(load) && load.Amount == Market.Most(load.Good) && part is { Loads: > 0, Place: 0, Piece: Piece.None } && part.Loads <= DealPart.MostLoads,
         DealKind.Land => IsEmpty(load) && part is { Loads: 0, Place: > 0, Piece: Piece.None },

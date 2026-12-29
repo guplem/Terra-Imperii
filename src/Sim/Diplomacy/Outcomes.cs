@@ -76,6 +76,7 @@ internal static class Outcomes
         {
             Present(world, journey.Host, from, journey.Gives);
         }
+        Promises.Carried(world, new(journey.Subject));
     }
 
     // A present brings trust, and pays for the wrongs on the land.
@@ -92,11 +93,11 @@ internal static class Outcomes
         {
             DealTalks.Home(world, person, journey);
         }
+        StoreNews.Tell(world, person);
         if (city == Ownership.FirstCity)
         {
             return; // The player already knows, and decides what to feel.
         }
-        StoreNews.Tell(world, person);
         Incidents.Tell(world, person);
         if (journey.Purpose == Purpose.Look)
         {

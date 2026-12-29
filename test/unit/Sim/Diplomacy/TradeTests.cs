@@ -10,6 +10,7 @@ using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Sight;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Deals;
 using Terra.Sim.Tests.Living;
 using Xunit;
 
@@ -137,7 +138,7 @@ public sealed class TradeTests
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Bread, 60), (Good.Wood, 20)], [(Good.Bread, 60)]);
         town.Meet(city);
-        town.Order(new SendGift(city, Good.Wood, 2));
+        town.Order(DealTown.Present(city, Good.Wood));
         town.Until(() => town.Feels(city).Points(RelationCause.Gift) > 0, Day);
         Assert.Equal((18, 20), (town.Stored(ours, Good.Wood), town.Total(Good.Wood)));
         town.Until(() => town.World.All<Journey>().Count == 0, Day);

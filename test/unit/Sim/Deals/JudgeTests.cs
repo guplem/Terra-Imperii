@@ -52,14 +52,19 @@ public sealed class JudgeTests
         Outcomes.Close(town.World, town.City, 0);
         Wrong(town, GrievanceCause.Trees, 30);
         Propose(town, Parts(DealPart.Goods(Good.Wood, 1)), Parts(DealPart.Peace));
-        Assert.Empty(town.World.All<Deal>());
+        Assert.DoesNotContain(town.World.All<Deal>(), item => item.Component.From == 0);
         Assert.Equal(Stance.Closed, town.Feels.Stance);
         Assert.True(town.IsNews(NoticeKind.DealRefused));
         var reply = DealTalks.LastReply(town.World, town.City, 0)!;
-        Assert.Equal((Objection.TooLittle, true), (reply.Why, reply.IsCounter));
-        Assert.True(reply.Gives.Items.Sum(part => part.Loads) > 1);
-        Assert.Equal(DealKind.Peace, reply.Gets.Items.Single().Kind);
-        Propose(town, reply.Gives, reply.Gets);
+        Assert.Equal((Objection.TooLittle, 1, DealKind.Peace), (reply.Why, reply.Gives.Items.Single().Loads, reply.Gets.Items.Single().Kind));
+
+        // What they want in its place comes as an offer of their own.
+        town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, Day);
+        var theirs = Assert.Single(town.World.All<Deal>()).Component;
+        Assert.Equal((town.City, DealKind.Peace, true), (theirs.From, theirs.Gives.Items.Single().Kind, theirs.IsAnswer));
+        Assert.True(theirs.Gets.Items.Sum(part => part.Loads) > 1);
+        town.Town.Answer(Purpose.Propose, Choice.Accept);
+        town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
         Assert.Equal(DealState.Agreed, Assert.Single(town.World.All<Deal>()).Component.State);
     }
 
@@ -120,8 +125,11 @@ public sealed class JudgeTests
         {
             DealRules.Drop(town.World, entity);
         }
+        // A peace only lasts, so it stops nothing.
         town.Agree(0, [DealPart.Peace]);
-        town.Agree(0, [DealPart.Goods(Good.Wood, 1)]);
+        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
+        Assert.Equal(1, DealRules.Running(town.World, 0, town.City));
+        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
         town.Town.Order(offer);
         town.Run(2);
         Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Reason == Refusal.EnoughDeals);
@@ -186,7 +194,7 @@ public sealed class JudgeTests
     {
         town.Rest();
         Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets));
-        town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
+        town.Until(() => DealTalks.Offered(town.World, 0, town.City) == null || town.World.All<Journey>().Count == 0, Day);
     }
 
     private static void Send(DealTown town, DealParts gives, DealParts gets) =>

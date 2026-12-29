@@ -13,9 +13,9 @@ namespace Terra.Sim.Deals;
 public sealed record OldWrong(int Deal, int Wrong, Grievance Before);
 
 /// <summary>What a peace forgives, and what comes back when nobody paid for it.</summary>
-internal static class OldWrongs
+public static class OldWrongs
 {
-    public static void Settle(World world, Entity deal, int victim, int offender)
+    internal static void Settle(World world, Entity deal, int victim, int offender)
     {
         foreach (var (entity, wrong) in Grievances.Of(world, victim, offender))
         {
@@ -28,14 +28,22 @@ internal static class OldWrongs
     }
 
     /// <summary>The city still owes a part of the price. The peace itself is no price.</summary>
-    public static bool IsUnpaid(World world, Entity deal, int city) =>
+    internal static bool IsUnpaid(World world, Entity deal, int city) =>
         DealRules.PromisesOf(world, deal).Any(item => item.Promise.Giver == city && item.Promise.Part.Kind != DealKind.Peace);
+
+    /// <summary>The points of what only sleeps in a short peace. Who wants a longer one pays for it too.</summary>
+    internal static int Asleep(World world, int victim, int offender) => world.All<OldWrong>().Select(item => item.Component)
+        .Where(old => old.Before.Victim == victim && old.Before.Offender == offender && world.TryGet<Deal>(new(old.Deal), out var deal) && Peaces.IsShort(deal)).Sum(old => old.Before.Points);
+
+    /// <summary>This wrong only sleeps until the end of a short peace.</summary>
+    public static bool IsAsleep(World world, Entity wrong) =>
+        world.All<OldWrong>().Any(item => item.Component.Wrong == wrong.Id && world.TryGet<Deal>(new(item.Component.Deal), out var deal) && Peaces.IsShort(deal));
 
     /// <summary>The deal is over. What nobody paid for comes back.</summary>
     /// <param name="world">The world.</param>
     /// <param name="deal">The deal.</param>
     /// <param name="debtors">The cities that did not pay.</param>
-    public static void Close(World world, Entity deal, params int[] debtors)
+    internal static void Close(World world, Entity deal, params int[] debtors)
     {
         foreach (var debtor in debtors)
         {
@@ -51,7 +59,7 @@ internal static class OldWrongs
     }
 
     /// <summary>This city did not pay, so what it did is an open matter again.</summary>
-    public static void Restore(World world, Entity deal, int debtor)
+    internal static void Restore(World world, Entity deal, int debtor)
     {
         foreach (var (entity, old) in world.All<OldWrong>())
         {

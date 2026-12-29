@@ -30,6 +30,7 @@ public sealed class DealSystem : ISystem
                 DealTalks.Hear(world, person, journey);
             }
         }
+        DealTalks.SendOwnOffers(world);
         foreach (var (entity, promise) in world.All<Promise>())
         {
             // One broken promise ends the others of the same deal.

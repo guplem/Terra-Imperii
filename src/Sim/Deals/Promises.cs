@@ -27,7 +27,7 @@ internal static class Promises
             ? GiveLand(world, giver, taker, world.Get<Building>(new(part.Place)).Middle)
             : 0;
         var promise = new Promise(deal.Id, giver, taker, part, left, Deadline(world.Now, DaysFor(world, giver, taker, part)), land);
-        world.Set(world.Create(), promise.IsLasting ? promise with { Due = world.Now + Calendar.TicksPerYear } : promise);
+        world.Set(world.Create(), promise.IsLasting ? promise with { Due = part.Kind == DealKind.Peace ? Peaces.Ends(world, part) : world.Now + Calendar.TicksPerYear } : promise);
         if (part.Kind == DealKind.Land && land == 0)
         {
             Demolishing.Clear(world, new(part.Place));
@@ -45,7 +45,14 @@ internal static class Promises
         switch (promise.Part.Kind)
         {
             case DealKind.Goods:
-                Carry(world, entity, promise);
+                if (Presents.IsOne(world, promise))
+                {
+                    Presents.Send(world, entity, promise);
+                }
+                else
+                {
+                    Carry(world, entity, promise);
+                }
                 break;
             case DealKind.Land:
                 Land(world, entity, promise);

@@ -8,29 +8,9 @@ using Terra.Sim.Sight;
 
 namespace Terra.Sim.Orders;
 
-/// <summary>The orders of a city about the presents for another one and the shared view. The deals have their own rules in <c>Sim.Deals</c>.</summary>
+/// <summary>The order of a city about the view that it shares with another one. The deals have their own rules in <c>Sim.Deals</c>.</summary>
 internal static class NeighborOrders
 {
-    public static Refusal Gift(World world, SendGift gift, int city)
-    {
-        if (gift.City == city || !Ownership.Cities(world).Contains(gift.City))
-        {
-            return Refusal.Gone;
-        }
-        if (!Sights.Knows(world, city, gift.City))
-        {
-            return Refusal.NotMet;
-        }
-        var goods = new Load(gift.Good, gift.Amount);
-        if (JourneySteps.InStores(world, city, gift.Good) < gift.Amount)
-        {
-            return Refusal.NothingThere;
-        }
-        return Envoys.Send(world, city, new(gift.City, Purpose.BringGift, 0, Stage.Load, world.Now, goods, Load.None))
-            ? Refusal.None
-            : Refusal.NobodyCanGo;
-    }
-
     public static Refusal End(World world, Entity entity, int city)
     {
         if (world.TryGet<SharedView>(entity, out var view) && view.IsOf(city))

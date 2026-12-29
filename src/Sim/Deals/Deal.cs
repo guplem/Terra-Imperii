@@ -34,7 +34,8 @@ public enum DealKind : byte
 /// <param name="Loads">The number of loads.</param>
 /// <param name="Place">The building of a guest, or 0.</param>
 /// <param name="Piece">What the other side learns, or None.</param>
-public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place = 0, Piece Piece = Piece.None)
+/// <param name="Seasons">How long a peace lasts: one of <see cref="Peaces.Lengths"/>. Else 0.</param>
+public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place = 0, Piece Piece = Piece.None, int Seasons = 0)
 {
     /// <summary>All the loads together.</summary>
     public Load Whole => Load with { Amount = Load.Amount * Loads };
@@ -42,13 +43,16 @@ public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place
     /// <summary>More loads would not fit in a year.</summary>
     public const int MostLoads = 12;
 
-    public static DealPart Peace { get; } = new(DealKind.Peace, Load.None);
+    /// <summary>The usual peace, for one year.</summary>
+    public static DealPart Peace { get; } = PeaceFor(Peaces.Year);
 
     public static DealPart Family { get; } = new(DealKind.People, Load.None);
 
     public static DealPart View { get; } = new(DealKind.View, Load.None);
 
     public static DealPart Goods(Good good, int loads) => new(DealKind.Goods, new(good, Market.Most(good)), loads);
+
+    public static DealPart PeaceFor(int seasons) => new(DealKind.Peace, Load.None, Seasons: seasons);
 
     public static DealPart Land(int building) => new(DealKind.Land, Load.None, 0, building);
 
@@ -97,7 +101,11 @@ public enum DealState : byte
 /// <param name="State">How far it is.</param>
 /// <param name="Since">The tick of the last change of the state.</param>
 /// <param name="IsCut">One part could not happen, and it was nobody's fault.</param>
-public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, bool IsCut = false)
+/// <param name="IsAnswer">The first city said no to an offer, and this is what it would want. Nobody answers it with one more offer.</param>
+/// <param name="LostGives">What the first city promised and could not give, with the loads that never came. Null is the same as nothing.</param>
+/// <param name="LostGets">The same for the other city.</param>
+public sealed record Deal(
+    int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, bool IsCut = false, bool IsAnswer = false, DealParts? LostGives = null, DealParts? LostGets = null)
 {
     public bool IsBetween(int a, int b) => (From == a && To == b) || (From == b && To == a);
 
@@ -105,6 +113,12 @@ public sealed record Deal(int From, int To, DealParts Gives, DealParts Gets, Dea
 
     /// <summary>What the city gives.</summary>
     public DealParts GivenBy(int city) => city == From ? Gives : Gets;
+
+    /// <summary>What the city promised and could not give.</summary>
+    public DealParts LostBy(int city) => (city == From ? LostGives : LostGets) ?? DealParts.None;
+
+    /// <summary>This city gets nothing back, so it brings its goods and nobody owes it a thing. A peace binds both, so it is no present.</summary>
+    public bool IsPresentOf(int city) => GivenBy(OtherOf(city)).Items.Count == 0 && !Has(DealKind.Peace);
 
     public bool Has(DealKind kind) => Gives.Find(kind) != null || Gets.Find(kind) != null;
 }
@@ -161,22 +175,35 @@ public enum Objection : byte
     NoHome,
 }
 
-/// <summary>
-/// What the last answer of a neighbor was, for the page of the deals. With an objection, the lists say what it wants in its
-/// place. It is the component of its own entity.
-/// </summary>
+/// <summary>What the last answer of a neighbor was. It is the component of its own entity.</summary>
 /// <param name="City">The neighbor.</param>
 /// <param name="Listener">The city that asked.</param>
 /// <param name="Why">Why it did not agree, or None.</param>
-/// <param name="Gives">What the listener would give.</param>
-/// <param name="Gets">What the listener would get.</param>
-/// <param name="At">The tick of the answer.</param>
+/// <param name="Gives">What the listener offered.</param>
+/// <param name="Gets">What the listener asked for.</param>
+/// <param name="At">The tick when the listener heard it, or -1 while the messenger walks home.</param>
 /// <param name="About">The one part that they do not want, or cannot give. With another reason, it is empty.</param>
-public sealed record DealReply(int City, int Listener, Objection Why, DealParts Gives, DealParts Gets, long At, DealParts About)
-{
-    /// <summary>The neighbor names another price.</summary>
-    public bool IsCounter => Why != Objection.None && Gives.Items.Count > 0;
-}
+public sealed record DealReply(int City, int Listener, Objection Why, DealParts Gives, DealParts Gets, long At, DealParts About);
+
+/// <summary>
+/// The city said no to an offer and wants something else, so it sends its own offer as soon as somebody can go. It is the
+/// component of its own entity.
+/// </summary>
+/// <param name="From">The city that offers.</param>
+/// <param name="To">The city that asked before.</param>
+/// <param name="Gives">What the first one would give.</param>
+/// <param name="Gets">What it wants for it.</param>
+/// <param name="At">The tick of its no.</param>
+public sealed record OwnOffer(int From, int To, DealParts Gives, DealParts Gets, long At);
+
+/// <summary>
+/// The other city said no to our <see cref="OwnOffer"/>, so we do not come with it again for a season. It is the component of its own entity.
+/// </summary>
+/// <param name="From">The city that is silent.</param>
+/// <param name="To">The city that said no.</param>
+/// <param name="About">What the first one would have given.</param>
+/// <param name="Until">The tick of the end.</param>
+public sealed record Silence(int From, int To, DealParts About, long Until);
 
 /// <summary>When a neighbor last proposed a deal on its own. It is the component of its own entity.</summary>
 public sealed record LastProposal(int From, int To, long At);

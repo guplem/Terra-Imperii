@@ -65,9 +65,8 @@ internal static class NeedOffers
     /// <param name="isUrgent">Only for hunger and cold. A material can wait for the other words.</param>
     public static Journey? Choose(World world, int city, int other, Relation relation, bool isUrgent)
     {
-        var deals = DealRules.Between(world, city, other);
         // A no is a no, also about food. A friend still brings a present.
-        if (relation.NextOffer > world.Now || relation.Trust <= Character.Of(world, city).LeastTrust || deals.Count >= DealRules.Most || deals.Any(item => item.Deal.State == DealState.Offered)
+        if (relation.NextOffer > world.Now || relation.Trust <= Character.Of(world, city).LeastTrust || DealRules.Running(world, city, other) >= DealRules.Most || DealTalks.IsOffered(world, city, other)
             || Outlook.Stores(world, city, other) is not { } theirs)
         {
             return null;

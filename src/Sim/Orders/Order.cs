@@ -130,13 +130,13 @@ public sealed record ReleaseControl(int Person) : Order;
 /// <summary>The answer to a messenger who waits. See <c>Journey.Choices</c>.</summary>
 public sealed record AnswerMessenger(int Messenger, Choice Choice) : Order;
 
-/// <summary>One of our people carries goods to another city, as a gift. It must fit in one load.</summary>
-public sealed record SendGift(int City, Good Good, int Amount) : Order;
-
 /// <summary>Ends the view that two cities share. A deal has <see cref="EndDeal"/>.</summary>
 public sealed record EndAgreement(int Agreement) : Order;
 
-/// <summary>One of our people brings a deal to another city. The answer comes home with that person.</summary>
+/// <summary>
+/// One of our people brings a deal to another city. The answer comes home with that person. Goods for nothing are a present: our people carry
+/// them there at once.
+/// </summary>
 /// <param name="City">The other city.</param>
 /// <param name="Gives">What we give.</param>
 /// <param name="Gets">What we want.</param>
