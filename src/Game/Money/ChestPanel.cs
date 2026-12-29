@@ -182,7 +182,7 @@ internal sealed partial class ChestPanel : PageFrame
     private VBoxContainer More(CoinSheet sheet)
     {
         var parts = Style.Column(5);
-        parts.AddChild(TipLayer.For(Style.Text(Texts["pay.all"], Style.Small, Style.SoftInk), () => new(Texts["pay.all"], $"{Texts["pay.all.help"]} {Texts["pay.order"]}")));
+        parts.AddChild(TipLayer.For(Style.Row(5, new Glyph(Sign.Coin, 14, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text(Texts["pay.all"], Style.Small, Style.SoftInk)), () => new(Texts["pay.all"], $"{Texts["pay.all.help"]} {Texts["pay.order"]}")));
         foreach (var row in _play.Pays)
         {
             parts.AddChild(Pay(row));

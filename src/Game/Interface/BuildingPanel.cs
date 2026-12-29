@@ -93,7 +93,7 @@ internal sealed partial class SelectionPanel
 
     private PayLine Pay(Entity place)
     {
-        var line = new PayLine(_play, place);
+        var line = new PayLine(_play, place, () => IsFar(place));
         _live.Add(line.Refresh);
         return line;
     }
@@ -101,7 +101,7 @@ internal sealed partial class SelectionPanel
     // What the people of the place cost and what it sold. A store has the choice to sell beside it.
     private HBoxContainer Coins(Entity place)
     {
-        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Place(World, Texts, place, IsFar(place)) : null, Texts["till.title"]) { Name = "Till" };
+        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Yesterday(World, Texts, place) is null ? CoinWords.Place(World, Texts, place) : null : null, Texts["till.title"]) { Name = "Till" };
         var row = Style.Row(Style.Near, count);
         _live.Add(count.Refresh);
         if (Sim.Money.Shops.CanChoose(World, place))

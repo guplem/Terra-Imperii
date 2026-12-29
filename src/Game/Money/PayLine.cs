@@ -20,20 +20,25 @@ internal sealed partial class PayLine : VBoxContainer
     private readonly Entity _place;
     private readonly Label _words = Style.Text("", Style.Body);
     private readonly Glyph _pin = new(Sign.Pin, PinSide) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+    private readonly Label _yesterday = Style.Text("", Style.Small, Style.SoftInk);
     private readonly VBoxContainer _inside = Style.Column(2);
     private readonly List<NumberSlider> _numbers = [];
+    private readonly Func<bool> _isFar;
     private bool _isOpen;
     private string _shape = "";
     private PayRow? _row;
 
     public PayLine()
-        : this(null!, default)
+        : this(null!, default, () => false)
     {
     }
 
-    public PayLine(PlayState play, Entity place)
+    /// <param name="play">It gives the orders.</param>
+    /// <param name="place">The building or the site.</param>
+    /// <param name="isFar">The good trees near the camp are gone.</param>
+    public PayLine(PlayState play, Entity place, Func<bool> isFar)
     {
-        (_play, _place) = (play, place);
+        (_play, _place, _isFar) = (play, place, isFar);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
         var line = Style.Row(5, new Glyph(Sign.Coin, CoinSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, _words, _pin);
@@ -56,11 +61,16 @@ internal sealed partial class PayLine : VBoxContainer
                 _isOpen = !_isOpen;
             }
         };
-        AddChild(line);
+        // The room between both lets the mouse through to nothing, so only the words are a button.
+        _yesterday.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        TipLayer.For(_yesterday, () => new(Texts["till.title"], Past?.More ?? ""));
+        AddChild(Style.Row(Style.Near, line, Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }), _yesterday));
         AddChild(_inside);
     }
 
     private Texts Texts => _play.Texts;
+
+    private (string Words, string More)? Past => CoinWords.Yesterday(_play.World, Texts, _place, _isFar());
 
     public void Refresh()
     {
@@ -76,7 +86,8 @@ internal sealed partial class PayLine : VBoxContainer
         }
         _words.Text = PayWords.Line(_play.World, Texts, row);
         _pin.Visible = row.IsOwn;
-        AccessibilityName = _words.Text;
+        _yesterday.Text = Past?.Words ?? "";
+        AccessibilityName = $"{_words.Text}. {_yesterday.Text}";
         var shape = $"{_isOpen}{row.Rate.Way}{row.IsOwn}{row.Work}";
         if (shape != _shape)
         {
