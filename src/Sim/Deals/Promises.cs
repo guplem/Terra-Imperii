@@ -8,7 +8,7 @@ using Terra.Sim.Sight;
 namespace Terra.Sim.Deals;
 
 /// <summary>Does what the two cities promised, and sees when somebody does not.</summary>
-internal static class Promises
+public static class Promises
 {
     /// <summary>A person who starts later comes home at night.</summary>
     private const int LastStart = DiplomacySystem.LastStart;

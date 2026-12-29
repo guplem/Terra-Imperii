@@ -10,7 +10,7 @@ POST, HIGH = (0.0, 2.3), 4.35
 BAR = 3.62  # the cloth hangs from it, over the heads of the people
 SEATS = ((-2.35, -0.75, 72), (2.35, -0.75, -72))  # they look at each other and a little to the front
 SEAT = 0.44
-RACKS = ((-2.48, 3.3, 3.6, 1.5), (2.48, 3.3, 3.6, 1.5))  # the middle and the size: sacks, baskets and jars stay out of the mud
+RACKS = ((-2.5, 3.3, 3.7, 1.5), (2.48, 3.3, 3.6, 1.5))  # the middle and the size: sacks, baskets and jars stay out of the mud
 TOP = 0.13
 
 
@@ -35,7 +35,7 @@ def build(m):
     # The heavy ones lie on the ground, at the two sides.
     m.marker("StockWood_4x1x4_posts_apart120", -4.0, 1.05, 0, 90)
     m.marker("StockStone_1x2x3", 4.1, 1.15, 0)
-    m.marker("StockStraw_1x2x3_each4", -3.9, 3.3, TOP, 90)
+    m.marker("StockStraw_1x2x3_each4", -3.97, 3.3, TOP, 90)
     m.marker("StockGrain_3x2x1_each3", -2.78, 3.3, TOP)
     m.marker("StockPot_3x2x2", -1.27, 3.3, TOP)
     for i, good in enumerate(("Bread_1x2x3_each12", "Berries_1x2x3", "Greens_1x2x3", "Meat_1x2x3_each12", "Clay_1x2x3")):

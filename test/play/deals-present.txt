@@ -1,5 +1,5 @@
-# options: --neighbors=20 --size=1280x720 --quality=low
-# A present is an offer that asks for nothing. Our own people carry it, and nobody waits for an answer. Then a short peace makes room for a long one.
+# options: --also=Square --neighbors=20 --size=1280x720 --quality=low
+# A present is an offer that asks for nothing. It comes together in the square, our own people carry it, and nobody waits for an answer. Then a short peace makes room for a long one.
 wait 1.5
 speed 40
 until messenger:Greet 90
@@ -11,8 +11,6 @@ wait 1
 click part:AnswerWelcome
 speed 40
 until trust:4 60
-until day:0 60
-until day 60
 speed 1
 key N
 wait 0.3
@@ -23,18 +21,18 @@ wait 0.3
 click part:PutWood
 wait 0.3
 click part:MoreGiveWood
-speed 40
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
-until promises:1 5
 until part:SendDeal:0 5
+expect relation:0
 speed 40
-until promises:0 120
+until promises:1 200
+until promises:0 200
 expect trust:5
 # A season of peace costs nothing without a wrong.
 speed 1
+key N
+wait 0.3
 click part:DealsButton
 wait 0.3
 click part:AddGet
@@ -42,17 +40,17 @@ wait 0.3
 click part:PutPeace
 wait 0.3
 click part:Peace1
-speed 40
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
+until part:SendDeal:0 5
 speed 40
 until peace:1 200
 speed 1
 wait 0.5
 expect promises:1
 # A longer one can take its place, and a short one cannot. Three years cost something.
+key N
+wait 0.3
 click part:DealsButton
 wait 0.3
 click part:AddGet
@@ -66,10 +64,7 @@ click part:AddGive
 wait 0.3
 click part:PutGrain
 wait 0.3
-speed 40
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
 until part:SendDeal:0 5
 speed 40

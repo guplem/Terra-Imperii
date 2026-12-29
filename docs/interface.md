@@ -112,8 +112,9 @@ Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ou
 - **Each thing is a card:** a picture, one or two words, and which one it is below them. A good has "−", its number and "+". All others have a small cross. A peace has its length as steps below its card.
 - **"+ Add" is an empty place with dashes.** A click opens the board below both sides, and the place is gold. The board has the question "What do you offer?" and a tile for each thing that can go on this side now. A click on a tile puts it in and closes the board. While the board is open, the buttons are away. Esc closes the board first and then the window.
 - **One line says the probable answer,** with a face, and below it what our people saw.
-- **Two large buttons end the window.** The gold one does it, and its second line says what happens then or why it is not possible: "A messenger leaves", "Nobody is free now". A panel has one gold button for each deal.
-- **On the page of the neighbor,** each thing that goes on is a box: their messenger with "See", our last offer with its messenger or its answer, and each agreed deal with both sides. A box with a cross can go away.
+- **Two large buttons end the window.** The gold one does it, and its second line says what happens then or why it is not possible: "A messenger leaves the square", "A square is necessary". Goods that the city lacks do not stop the button, because the order waits for them. A panel has one gold button for each deal.
+- **On the page of the neighbor,** each thing that goes on is a box: their messenger with "See", our orders for them (`OrderBox.cs`), and each agreed deal with both sides (`DealSides.cs`). A box with a cross can go away.
+- **The panel of a square** (`SquarePart.cs`) has three parts below its people. "They came to deal" has each waiting messenger with "See". "Neighbors" has one row for each one: flag, name, a face with how they see us, and the gold "+ Deal". "Orders 3 of 10" is a list with the same boxes as on the page of the neighbor. The first line of a box is the flag, the name and the deal. The second one is its state with one sign: the feet for a messenger, the picture and the bar of a good that comes together, a green tick or a red cross. The list scrolls after three boxes. After "Order", the window closes and this panel shows the order.
 
 ## The words
 
