@@ -34,6 +34,7 @@ internal sealed partial class CityCard : VBoxContainer
     private readonly SetupRow[] _rows = [];
     private readonly VBoxContainer _inSight = null!;
     private readonly VBoxContainer _behind = null!;
+    private readonly Control? _field;
     private readonly StoneButton? _more;
     private readonly Glyph _arrow = new(Sign.More, SignSide, Style.TerracottaDark);
 
@@ -45,18 +46,24 @@ internal sealed partial class CityCard : VBoxContainer
     /// <param name="place">The place of a neighbor in the list, or null for the city of the player.</param>
     /// <param name="texts">The words of the player.</param>
     /// <param name="width">The whole width of the card.</param>
-    public CityCard(GameSetup setup, int? place, Texts texts, float width)
+    /// <param name="field">What stands beside the name of the player: the field for the name of the imperium.</param>
+    public CityCard(GameSetup setup, int? place, Texts texts, float width, Control? field = null)
     {
-        (_setup, _place, _texts) = (setup, place, texts);
+        (_setup, _place, _texts, _field) = (setup, place, texts, field);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", 2);
         SetupChoice[] choices = [.. setup.Choices.Where(choice => place is null ? choice.Part == SetupPart.You : choice.Neighbor == place)];
         _people = choices.Single(choice => choice.Words == "civilization");
         _flag = new FlagSign(CityFlag.Of(place ?? 0), FlagSide);
         _name = Style.Text("", Style.Name, Style.TerracottaDark, true);
-        _name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _name.SizeFlagsHorizontal = field is null ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin;
         _kind = Style.Text("", Style.Lead);
         var head = Style.Row(Style.Near, _flag, TipLayer.For(_name, () => new(_name.Text, setup.HelpOf(_people, texts))), _kind);
+        if (field is not null)
+        {
+            head.AddChild(field);
+            head.MoveChild(field, _kind.GetIndex());
+        }
         head.CustomMinimumSize = new(width, ChoiceStrip.Height);
         (_name.SizeFlagsVertical, _kind.SizeFlagsVertical) = (SizeFlags.ShrinkCenter, SizeFlags.ShrinkCenter);
 
@@ -119,6 +126,7 @@ internal sealed partial class CityCard : VBoxContainer
     /// <summary>The lines of this card for the keyboard, from above: the parts of each one, and the part that the arrows up and down go to.</summary>
     public IEnumerable<(IReadOnlyList<Control> Parts, Control Holder)> Lines =>
     [
+        .. _field is { } name ? ((IReadOnlyList<Control>, Control)[])[([name], name)] : [],
         .. _more is null || Remover is null ? [] : ((IReadOnlyList<Control>, Control)[])[HasRoom ? ([_more, Remover], _more) : ([Remover], Remover)],
         .. _rows.Where(row => HasRoom && row.Holder is not null && (IsOpen || _inSight.IsAncestorOf(row))).Select(row => (row.Parts, row.Holder!)),
     ];

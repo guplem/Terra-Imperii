@@ -46,6 +46,7 @@ internal abstract partial class MenuLayer
         var proposed = KindOf(setup[GameSetup.People]).Cities!.Of(Random.Shared.NextInt64(1, long.MaxValue));
         var imperium = Style.Field(proposed, SaveHeader.LongestName);
         (imperium.PlaceholderText, imperium.SizeFlagsHorizontal, imperium.SelectAllOnFocus) = (proposed, Control.SizeFlags.ExpandFill, true);
+        imperium.AccessibilityName = Texts["setup.imperium"];
         imperium.SetMeta(RobotKey, "setup.imperium");
         void Start()
         {
@@ -68,8 +69,7 @@ internal abstract partial class MenuLayer
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number, other);
-        var ofName = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["setup.imperium"], Style.Lead, Style.SoftInk)), () => new(Texts["setup.imperium"], Texts["setup.imperium.help"])), imperium);
-        var cities = new CityCards(setup, Texts, words);
+        var cities = new CityCards(setup, Texts, words, TipLayer.For(imperium, () => new(Texts["setup.imperium"], Texts["setup.imperium.help"])));
         SetupRow[] ofWorld = [.. setup.Choices.Where(choice => choice.Part == SetupPart.World).Select(choice => new SetupRow(setup, choice, Texts, words))];
         var ofSize = new SetupRow(setup, setup.Choices.Single(choice => choice.Key == GameSetup.Size), Texts, words, () => LandSize.Of(NewLand()).Say(Texts));
 
@@ -186,7 +186,7 @@ internal abstract partial class MenuLayer
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
             map,
-            Style.Column(Style.Near, name, famous, size, facts, ofSize, ofNumber, new PartLine(), ofName, choices, begin));
+            Style.Column(Style.Near, name, famous, size, facts, ofSize, ofNumber, new PartLine(), choices, begin));
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);
