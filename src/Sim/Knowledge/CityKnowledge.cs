@@ -4,8 +4,8 @@ using Terra.Sim.Core;
 namespace Terra.Sim.Knowledge;
 
 /// <summary>
-/// The cities of this world got the pieces that a new version asks for. A world from an older game has no such thing, and its
-/// cities know how to build what already stands.
+/// This city got the pieces that a new version asks for. It stands beside <see cref="CityKnowledge"/>. A city from an older game
+/// has no such thing, and it knows how to build what already stands.
 /// </summary>
 public sealed record BuildingsKnown(Piece Newest);
 

@@ -23,7 +23,7 @@ def build(m):
     _ring(b, ready=True)
     ROOM.draw(b)
     frame.earth_floor(b, ROOM)
-    roof = ROOM.roof(m.roof, 1.6)
+    roof = ROOM.roof(m.roof, 1.6, old=True)
     roof.draw()
     with m.roof.placed(CX, CY, 0):
         _cone(m.roof).draw()

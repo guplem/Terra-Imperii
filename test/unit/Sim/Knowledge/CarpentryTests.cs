@@ -45,7 +45,7 @@ public sealed class CarpentryTests
         _ = isSite ? town.Site(BuildingType.Store, 40, 40) : town.Building(BuildingType.Store, 40, 40);
         foreach (var (mark, _) in isOld ? [.. town.World.All<BuildingsKnown>()] : Array.Empty<(Entity, BuildingsKnown)>())
         {
-            town.World.Destroy(mark);
+            town.World.Remove<BuildingsKnown>(mark);
         }
         KnowledgeSystem.Remember(town.World);
         Assert.Equal([answer], Answers(town.World));

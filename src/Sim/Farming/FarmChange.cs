@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Terra.Sim.Borders;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
@@ -37,7 +38,7 @@ public static class FarmChange
             return usual;
         }
         var before = world.Get<Building>(old);
-        var plots = field!.Cells.ToHashSet();
+        var plots = field!.Cells.ToFrozenSet();
         var around = plots.SelectMany(cell => Square(cell, Beside)).ToHashSet();
         var (left, right) = (plots.Min(cell => cell.C) - Farthest(usual), plots.Max(cell => cell.C) + Farthest(usual));
         var (top, bottom) = (plots.Min(cell => cell.R) - Farthest(usual), plots.Max(cell => cell.R) + Farthest(usual));
@@ -89,7 +90,7 @@ public static class FarmChange
         var refusal = Problem(world, old, next, city, out var field);
         return refusal != Refusal.None ? refusal
             : field!.Cells.Any(cell => Farms.IsTooFar(next, cell)) ? Refusal.TooFarFromTheFarm
-            : !IsBeside(next, world.Get<Building>(old), field.Cells.ToHashSet()) ? Refusal.SomethingInTheWay
+            : !IsBeside(next, world.Get<Building>(old), field.Cells.ToFrozenSet()) ? Refusal.SomethingInTheWay
             : Placement.Check(world, next, city);
     }
 
@@ -106,7 +107,7 @@ public static class FarmChange
     }
 
     // The old farm still stands, and its goods lie before its door.
-    private static bool IsBeside(Building farm, Building old, HashSet<Cell> plots) =>
+    private static bool IsBeside(Building farm, Building old, FrozenSet<Cell> plots) =>
         !plots.Contains(farm.Entrance) && !farm.Covers(old.Entrance) && !old.Covers(farm.Entrance)
         && !farm.Cells().Any(cell => plots.Contains(cell) || old.Covers(cell)) && !plots.Any(cell => Farms.IsTooFar(farm, cell));
 

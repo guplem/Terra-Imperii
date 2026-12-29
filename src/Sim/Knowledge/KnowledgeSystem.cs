@@ -45,11 +45,6 @@ public sealed class KnowledgeSystem : ISystem
     {
         if (world.All<CityKnowledge>().Count <= world.All<City>().Count)
         {
-            // Here each city gets all that it built, so an opening has nothing to add later.
-            if (world.All<CityKnowledge>().Count == 0)
-            {
-                world.Set(world.Create(), new BuildingsKnown(Newest));
-            }
             foreach (var city in Ownership.Cities(world).Where(city => KnowledgeRules.Of(world, city) == null))
             {
                 Begin(world, city);
@@ -64,16 +59,12 @@ public sealed class KnowledgeSystem : ISystem
     public static void Remember(World world)
     {
         Begin(world);
-        if (world.All<BuildingsKnown>().Any(item => item.Component.Newest == Newest))
+        foreach (var (entity, known) in world.All<CityKnowledge>().Where(item => !world.Has<BuildingsKnown>(item.Entity)).ToArray())
         {
-            return;
+            var ready = Ownership.All<Building>(world, known.City).Where(item => !world.Has<Site>(item.Entity)).Select(item => item.Component);
+            KnowledgeRules.Teach(world, Needed(world, known.City, ready).Where(piece => piece == Newest), known.City);
+            world.Set(entity, new BuildingsKnown(Newest));
         }
-        foreach (var city in Ownership.Cities(world))
-        {
-            var ready = Ownership.All<Building>(world, city).Where(item => !world.Has<Site>(item.Entity)).Select(item => item.Component);
-            KnowledgeRules.Teach(world, Needed(world, city, ready).Where(piece => piece == Newest), city);
-        }
-        world.Set(world.Create(), new BuildingsKnown(Newest));
     }
 
     // A new city knows only the open buildings, also a neighbor: it learns with the rules of the player. A city from an old
@@ -82,7 +73,9 @@ public sealed class KnowledgeSystem : ISystem
     {
         var known = Books.WithNeeds(Culture.Of(world, city), Needed(world, city, Built(world, city)));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
-        world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
+        var entity = world.Create();
+        world.Set(entity, new BuildingsKnown(Newest));
+        world.Set(entity, new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
     }
 

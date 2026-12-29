@@ -6,9 +6,11 @@ from kit import furniture, palette as c, props, walls
 
 from craft import frame
 from craft.frame import Room
+from craft.gable import Gable
 from shared import palette as p, sticks, straw, yard
 
 FLOOR, FOOT = 0.9, 0.78
+HOIST = 6.15  # over the hatch
 BARN = Room(-4.4, -4.2, 4.4, 5.6, 3.1, [
     [walls.gap(4.4, 2.3, 2.45, 0.12)],
     [walls.slit(u, z=2.0, h=0.6) for u in (2.45, 5.7, 7.4)],
@@ -23,7 +25,7 @@ def build(m):
     _feet(b, ready=True)
     BARN.mud(b)
     BARN.timber(b)
-    roof = BARN.roof(m.roof, 2.9, layers=6, points=60)
+    roof = Gable(m.roof, BARN, 3.9)
     roof.draw()
     _doors(b)
     _platform(b)
@@ -126,8 +128,8 @@ def _things(b):
     straw.bundle(b, 2.8, Y0 - 0.5, FLOOR, 0.75, turn=20)
     props.sack(b, 2.75, Y0 - 1.2, FLOOR, 0.62, color=p.HIDE)
     # A beam over the opening lifts the heavy loads with a rope.
-    b.beam((0, Y0 + 0.2, 3.42), (0, Y0 - 1.05, 3.42), 0.16, 0.18, c.DARK_WOOD, bevel=0.03)
-    b.beam((0, Y0 - 0.92, 3.1), (0, Y0 - 0.92, 3.34), 0.035, 0.035, p.ROPE, up=(0, 1, 0), ends=False)
+    b.beam((0, Y0 + 0.2, HOIST), (0, Y0 - 1.05, HOIST), 0.16, 0.18, c.DARK_WOOD, bevel=0.03)
+    b.beam((0, Y0 - 0.92, 3.1), (0, Y0 - 0.92, HOIST - 0.08), 0.035, 0.035, p.ROPE, up=(0, 1, 0), ends=False)
     b.bar([(math.sin(a) * 0.09, Y0 - 0.92, 3.02 + math.cos(a) * 0.09) for a in (math.tau * k / 8 for k in range(8))], 0.022, p.ROPE, sides=4, closed=True)
 
 

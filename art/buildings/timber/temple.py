@@ -1,4 +1,4 @@
-"""The first temple: columns of oak, a roof of boards, and a low base of stones from the field. Under the paint it is a rich house of timber."""
+"""The first temple: columns of oak, a roof of long boards, and a low base of stones as the field gave them. Under the paint it is a rich house of timber."""
 
 import math
 
@@ -44,22 +44,25 @@ def build(m):
 
 
 def _base(b, share=1.0, ready=False):
-    """Stones from the field, laid with care. The earth inside carries the floor."""
-    high = BASE * share
-    b.box(0, (FRONT + BACK) / 2, 0, W * 2 - 0.3, BACK - FRONT - 0.3, high - 0.05, p.FIELD_STONE[3], bevel=0.0)
+    """Round stones from the field, each with its own size. The earth between them carries the floor."""
+    high, r = BASE * share, b.rng
+    b.box(0, (FRONT + BACK) / 2, 0, W * 2 - 0.36, BACK - FRONT - 0.36, high - 0.03, p.WET, bevel=0.0)
     corners = walls.rectangle(-W, FRONT, W, BACK)
     for a, e in zip(corners, corners[1:] + corners[:1]):
         length = math.dist(a, e)
         with b.along(a, e):
             for row in range(2 if share == 1 else 1):
-                count = round(length / (0.62 if row == 0 else 0.8))
-                for k in range(count):
-                    wide = length / count
-                    b.box((k + 0.5) * wide, 0.19, row * 0.27, wide - 0.02, 0.42 - row * 0.05, 0.27 if row == 0 else high - 0.27, p.FIELD_STONE, bevel=0.035 if ready else 0.0, jitter=0.02)
-    # Two wide steps lead up.
-    for n, (tall, y) in enumerate(((BASE * 0.67, FRONT - 0.22), (BASE * 0.34, FRONT - 0.62))):
-        for k in range(4):
-            b.box(-1.2 + k * 0.8, y, 0, 0.78, 0.44, tall, p.FIELD_STONE, bevel=0.03 if ready else 0.0, jitter=0.012)
+                u = -0.1
+                while u < length - 0.25:
+                    wide = r.uniform(0.6, 1.15) * (1 - 0.15 * row)
+                    tall = r.uniform(0.3, 0.42) if row == 0 else high - 0.24 + r.uniform(-0.04, 0.03)
+                    b.lump(u + wide / 2, 0.2 + row * 0.05, -0.05 if row == 0 else 0.22, (wide * 1.12, 0.52, tall), p.FIELD_STONE, sides=6, rough=0.13, small=True)
+                    u += wide
+    # Two wide steps lead up: halves of a trunk between two stones.
+    for tall, y in ((BASE * 0.67, FRONT - 0.2), (BASE * 0.34, FRONT - 0.6)):
+        b.box(0, y, 0, 3.0, 0.42, tall, c.WOOD, bevel=0.05 if ready else 0.0)
+        for side in (-1, 1):
+            b.lump(side * 1.72, y, -0.05, (0.5, 0.5, tall + 0.1), p.FIELD_STONE, sides=7, rough=0.13, small=True)
 
 
 def _floor(b):
@@ -72,7 +75,7 @@ def _columns(b, tall=1.0):
     """Whole trunks of oak, painted red below."""
     high = CELL.height * tall
     for x, y in POSTS:
-        b.lathe(x, y, BASE - 0.02, [(0.31, 0), (0.29, 0.13), (0.2, 0.16)], p.FIELD_STONE[1], sides=9, smooth=False)
+        b.lump(x, y, BASE - 0.1, (0.72, 0.68, 0.24), p.FIELD_STONE, sides=8, rough=0.1, small=True)
         rows = [(0.19, 0.1), (0.185, high * 0.4), (0.185, high * 0.4), (0.16, high - 0.2)]
         b.lathe(x, y, BASE, rows, lambda ring, _s: p.OCHRE_RED if ring < 2 else c.WOOD[1], sides=10, top=tall < 1)
         if tall == 1:
@@ -101,25 +104,25 @@ def _door(b):
 
 
 def _roof(r):
-    """Boards in rows, as tiles of oak. The gable looks to the front."""
+    """Long boards of oak from the ridge to the edge, in two rows. The gable looks to the front."""
     _beams(r)
     y0, y1, half, eave = POSTS[0][1] - 0.25, BACK + 0.15, 3.55, 0.4
     z, pitch = TOP + 0.13, RISE / half
     for side in (-1, 1):
         r.face([(side * q, y, z + RISE - q * pitch - 0.02) for q, y in ([(0, y0), (half + eave, y0), (half + eave, y1), (0, y1)] if side < 0 else [(0, y1), (half + eave, y1), (half + eave, y0), (0, y0)])], c.DARK_WOOD[0])
-        rows, count = 7, 13
+        rows, count = 2, 21
         step = (half + eave) / rows
         for row in range(rows):
             for k in range(count):
                 wide = (y1 - y0) / count
                 far = half + eave - row * step
                 y = y0 + (k + 0.5) * wide + (wide * 0.25 if row % 2 else -wide * 0.25) * (0 < k < count - 1)
-                down, up = far + 0.05 + r.rng.uniform(-0.03, 0.03), far - step - 0.09
+                down, up = far + 0.05 + r.rng.uniform(-0.09, 0.06), far - step - 0.16
                 a = (side * down, y, z + RISE - down * pitch + 0.085)
                 e = (side * up, y, z + RISE - up * pitch + 0.03)
                 r.beam(a, e, wide - 0.015, 0.045, (p.GRAY, c.WOOD, p.OLD, c.PALE_WOOD)[(row * 5 + k * 3) % 4], up=(0, 0, 1))
         for y in (y0 - 0.02, y1 + 0.02):
-            r.beam((side * (half + eave + 0.08), y, z - eave * pitch - 0.05), (0, y, z + RISE + 0.03), 0.1, 0.3, p.OCHRE_RED, up=(0, 0, 1))
+            r.beam((side * (half + eave + 0.08), y, z - eave * pitch - 0.05), (0, y, z + RISE + 0.03), 0.1, 0.3, c.DARK_WOOD, up=(0, 0, 1))
     r.beam((0, y0 - 0.15, z + RISE + 0.16), (0, y1 + 0.15, z + RISE + 0.16), 0.3, 0.16, c.DARK_WOOD, bevel=0.04)
     # Upright boards close both ends.
     for y, look in ((y0 + 0.22, -1), (y1 - 0.12, 1)):

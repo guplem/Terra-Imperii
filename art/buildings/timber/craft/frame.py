@@ -1,6 +1,7 @@
 """Rooms of squared posts and beams. Mud fills the walls, stones from the field keep the wood dry, and straw covers all."""
 
 import bisect
+import contextlib
 import math
 from dataclasses import dataclass, field, replace
 
@@ -12,6 +13,23 @@ FLOOR = 0.12  # the height of the floor of beaten earth
 THICK = 0.28
 OUT = 0.08  # how far a post stands before the mud
 FAINT = p.DRY  # the inside, where the smoke did not reach yet
+
+# A family changes its straw often, and a workshop waits longer. So homes are gold from far, and works are gray and brown.
+WEATHERED = [c.rgb(code) for code in ("AD9160", "A08A60", "B99C66")]
+AGED = {"NEW": WEATHERED, "OLD": p.GRAY, "GRAY": p.GRAY}
+
+
+@contextlib.contextmanager
+def _age(is_old):
+    """The straw of another age, for one roof."""
+    before = {name: getattr(p, name) for name in AGED}
+    try:
+        for name, colors in AGED.items() if is_old else ():
+            setattr(p, name, colors)
+        yield
+    finally:
+        for name, colors in before.items():
+            setattr(p, name, colors)
 
 
 def door(u, w=1.1, h=2.0, **style):
@@ -128,12 +146,12 @@ class Room:
                     with b.solid():
                         b.face([(u - long, -0.022, z - lean), (u + long, -0.022, z + lean - 0.012), (u + long, -0.022, z + lean + 0.012), (u - long, -0.022, z - lean + 0.02)], b.pick(p.NEW, 0.05))
 
-    def roof(self, part, rise, eave=0.48, ridge=0.72, layers=5, points=54):
+    def roof(self, part, rise, eave=0.48, ridge=0.72, layers=5, points=54, old=False):
         """Straw over the whole room. The ridge follows the longer side. Gives the roof with the frame that it needs."""
         half_x, half_y = (self.x1 - self.x0) / 2, (self.y1 - self.y0) / 2
         turned = half_y > half_x
         wide, deep = (half_y, half_x) if turned else (half_x, half_y)
-        return Straw(part, ((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2, self.foot, 90 if turned else 0), wide, deep, self.height, rise, eave, ridge, layers, points)
+        return Straw(part, ((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2, self.foot, 90 if turned else 0), wide, deep, self.height, rise, eave, ridge, layers, points, old)
 
 
 class Long(straw.Roof):
@@ -160,7 +178,8 @@ class Long(straw.Roof):
 class Straw:
     """A long roof with steep ends, as a carpenter makes it for straw."""
 
-    def __init__(self, part, place, wide, deep, z, rise, eave, ridge, layers, points):
+    def __init__(self, part, place, wide, deep, z, rise, eave, ridge, layers, points, old=False):
+        self.old = old
         self.place = place
         self.sizes = dict(wide=wide, deep=deep, z=z, rise=rise, eave=eave, ridge=ridge, layers=layers, points=points, power=0.2, sag=0.05)
         self.part = part
@@ -170,7 +189,7 @@ class Straw:
         return part.placed(x, y, z, turn=turn)
 
     def draw(self):
-        with self._on(self.part):
+        with self._on(self.part), _age(self.old):
             Long(self.part, **self.sizes).draw()
 
     def poles(self, part, count):

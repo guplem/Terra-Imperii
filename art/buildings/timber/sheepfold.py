@@ -28,7 +28,7 @@ def build(m):
         m.porch.light(*lamps.torch(m.porch, 1.25), way=(0, -1, 0))
     ROOM.draw(b)
     frame.earth_floor(b, ROOM)
-    roof = ROOM.roof(m.roof, 1.35, eave=0.36, layers=4, points=42)
+    roof = ROOM.roof(m.roof, 1.35, eave=0.36, layers=4, points=42, old=True)
     roof.draw()
     _bed(m.interior)
     _shelter(b)
@@ -47,7 +47,7 @@ def build(m):
 
 def _cover(part):
     x0, y0, x1, y1, h = SHELTER
-    return Room(x0, y0, x1, y1, h).roof(part, 1.15, eave=0.34, ridge=0.85, layers=4, points=46)
+    return Room(x0, y0, x1, y1, h).roof(part, 1.15, eave=0.34, ridge=0.85, layers=4, points=46, old=True)
 
 
 def _open(part, stage):

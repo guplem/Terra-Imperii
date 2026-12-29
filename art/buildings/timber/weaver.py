@@ -21,7 +21,7 @@ def build(m):
     furniture.ground(b, [(-5.0, -3.6), (-1, -4.2), (3.0, -4.1), (5.2, -3.3), (5.3, 1), (5.0, 3.6), (1.5, 3.7), (-4.9, 3.7), (-5.2, 0)], 0.02)
     HOUSE.draw(b)
     frame.earth_floor(b, HOUSE)
-    roof = HOUSE.roof(m.roof, 2.1)
+    roof = HOUSE.roof(m.roof, 2.1, old=True)
     roof.draw()
     _front(b)
     _line(b)

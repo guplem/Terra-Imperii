@@ -30,7 +30,7 @@ def build(m):
     frame.earth_floor(b, HOUSE)
     with b.indoors():
         furniture.ground(b, walls.rectangle(BX0 + 0.26, BY0 + 0.02, BX1 - 0.26, BY1 - 0.26), 0.06, color=c.STRAW[1], soft=0, rings=4)
-    roofs = [HOUSE.roof(m.roof, 1.75, layers=4, points=40), BARN.roof(m.roof, 1.75, layers=4, points=40)]
+    roofs = [HOUSE.roof(m.roof, 1.75, layers=4, points=40), BARN.roof(m.roof, 1.75, layers=4, points=40, old=True)]
     for roof in roofs:
         roof.draw()
     _pergola(b)
