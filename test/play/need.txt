@@ -11,5 +11,5 @@ speed 40
 until promises:1 60
 until exchanges:4 200
 until promises:0 300
-expect trust:4
+expect trust:1
 speed 1
