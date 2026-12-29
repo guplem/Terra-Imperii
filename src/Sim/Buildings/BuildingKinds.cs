@@ -49,6 +49,9 @@ public enum BuildingType : byte
 
     /// <summary>Round arches on piers, wide enough for two carts.</summary>
     StoneBridge,
+
+    /// <summary>Trodden ground with a post, a figure of straw and a rack for some spears.</summary>
+    TrainingClearing,
 }
 
 /// <summary>
@@ -208,6 +211,12 @@ public static class BuildingKinds
             Stage = 2,
             Jobs = 4,
             Skill = Skill.Fighting,
+            Drill = new(
+                8,
+                Amounts.Of((Good.Spear, 4), (Good.Sword, 4), (Good.Sling, 4), (Good.Shield, 4)),
+
+                // The spears of a clearing find a place here.
+                Amounts.Of((Good.Spear, 12), (Good.Sword, 12), (Good.Sling, 12), (Good.Shield, 12), (Good.HardenedSpear, 8))) { SendsSoldiers = true },
 
             // The arms of wood and wool. A sword needs iron.
             Recipes =
@@ -366,6 +375,16 @@ public static class BuildingKinds
             Deck = new(12, 2, 45, 700, true) { Style = DeckStyle.Arches },
             GivesBack = Amounts.Of((Good.Wood, 1)),
             Down = 1_350,
+        },
+        // TrainingClearing: a post, a figure of straw and a rack. Two logs of the price are the first spears.
+        new(4, 4, Amounts.Of((Good.Wood, 5), (Good.Straw, 2)), 20_000, 1_500)
+        {
+            Role = Role.Training,
+            Stage = 1,
+            Jobs = 2,
+            Skill = Skill.Fighting,
+            Drill = new(2, Amounts.Of((Good.HardenedSpear, 2)), Amounts.Of((Good.HardenedSpear, 4))) { With = Good.HardenedSpear },
+            Recipes = [new(Deed.Carve, Amounts.Of((Good.Wood, 1)), Good.HardenedSpear, 1, 40_000)],
         },
     ];
 

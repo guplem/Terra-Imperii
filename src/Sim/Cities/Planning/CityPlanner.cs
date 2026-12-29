@@ -222,8 +222,9 @@ internal sealed partial class CityPlanner
             }
         }
         // No skill and no character wants a war. The relation says when a city needs soldiers, the same for all.
-        if (Raids.WantsGround(_world, _city) && _people.First(Role.Training) is var ground && Knows(ground) && !plan.NoPlace.Contains(ground)
-            && _prospect.Buildings.All(item => item.Building.Role != Role.Training))
+        // A hamlet can only defend itself. When it is a town, it wants the better place too.
+        if (Raids.WantsGround(_world, _city) && _people.All(Role.Training).Where(type => Knows(type) && !plan.NoPlace.Contains(type)).ToArray() is [.., var ground]
+            && _prospect.Buildings.All(item => item.Building.Role != Role.Training || item.Building.Kind.Stage < _people.Of(ground).Stage))
         {
             all.Add((Want.Building, ground, GroundPoints));
         }

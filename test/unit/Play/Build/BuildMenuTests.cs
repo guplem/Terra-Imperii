@@ -130,7 +130,7 @@ public sealed class BuildMenuTests
     }
 
     [Fact]
-    public void Tab_goes_through_the_seven_types_and_past_an_empty_one()
+    public void Tab_goes_through_the_seven_types()
     {
         var menu = new OpenMenu(Of());
         List<MenuType> Round(int step)
@@ -145,24 +145,26 @@ public sealed class BuildMenuTests
             while (menu.Type != MenuType.Essentials);
             return seen;
         }
-        Assert.Equal(Enum.GetValues<MenuType>().Except([MenuType.Military]), Round(1));
-        menu.NextStage(1);
         Assert.Equal(Enum.GetValues<MenuType>(), Round(1));
         Assert.Equal(MenuType.Military, Round(-1)[1]);
     }
 
-    // The tab stays in its place, but there is nothing to see in it.
+    // The tab stays in its place, but there is nothing to see in it. In Egypt, the first place of the community comes with the town.
     [Fact]
     public void An_empty_type_never_stays_open()
     {
-        var world = Of();
+        var world = Of(Civilization.Egypt);
         var menu = new OpenMenu(world);
-        Assert.Equal((true, false, Town), (BuildMenu.IsEmpty(world, MenuType.Military, Village), BuildMenu.IsEmpty(world, MenuType.Military, Town), BuildMenu.FirstStage(world, MenuType.Military)));
-        menu.TakeType(MenuType.Military);
+        Assert.Equal((true, false, Town), (BuildMenu.IsEmpty(world, MenuType.Community, Village), BuildMenu.IsEmpty(world, MenuType.Community, Town), BuildMenu.FirstStage(world, MenuType.Community)));
+        menu.TakeType(MenuType.Community);
         Assert.Equal(MenuType.Essentials, menu.Type);
-        menu.TakeStage(Town);
-        menu.TakeType(MenuType.Military);
+        menu.NextType(-1);
         Assert.Equal(MenuType.Military, menu.Type);
+        menu.NextType(-1);
+        Assert.Equal(MenuType.Ways, menu.Type);
+        menu.TakeStage(Town);
+        menu.TakeType(MenuType.Community);
+        Assert.Equal(MenuType.Community, menu.Type);
         menu.NextStage(-1);
         Assert.Equal((MenuType.Essentials, Village), (menu.Type, menu.Stage));
         menu.NextStage(-1);

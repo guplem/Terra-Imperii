@@ -10,6 +10,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Diplomacy;
 using Terra.Sim.Work;
 using Xunit;
@@ -44,7 +45,7 @@ public sealed class ClearingTests
     public void The_builders_of_a_clearing_make_two_spears_from_the_wood_of_its_price()
     {
         var town = new SmallTown(stage: 0);
-        Assert.Equal(Refusal.None, Placement.Check(town.World, new(BuildingType.TrainingClearing, 20, 20, 0)));
+        Assert.Equal(Refusal.None, Placement.Check(town.World, new(BuildingType.TrainingClearing, 20, 20, 0), 0));
         var clearing = town.Site(BuildingType.TrainingClearing, 20, 20);
         town.World.Set(clearing, new Stock(Kind.Cost));
         Construction.Build(town.World, clearing, Kind.Work);
@@ -139,11 +140,11 @@ public sealed class ClearingTests
         Assert.Equal(Good.None, town.World.TryGet<Making>(ground, out var making) ? making.Good : Good.None);
     }
 
-    // One fight says little, so many of them show the rule. Two raiders come with the spears of a town.
+    // One fight says little, so many of them show the rule. Two raiders with as much practice come with the spears of a town.
     private static int Wins(Good weapon)
     {
         var wins = 0;
-        for (var i = 0; i < 16; i++)
+        for (var i = 0; i < 24; i++)
         {
             var arena = new Arena();
             for (var skip = 0; skip < i; skip++)
@@ -167,7 +168,7 @@ public sealed class ClearingTests
     public void Two_warriors_of_a_hamlet_sometimes_beat_two_raiders_and_with_bare_hands_less_often()
     {
         var (armed, bare) = (Wins(Good.HardenedSpear), Wins(Good.None));
-        Assert.InRange(armed, 3, 13);
+        Assert.InRange(armed, 4, 14);
         Assert.True(bare < armed, $"{armed} {bare}");
     }
 }

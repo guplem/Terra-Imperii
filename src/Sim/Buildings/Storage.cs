@@ -19,21 +19,16 @@ public static class Storage
     /// <summary>A workshop keeps the goods for this many batches.</summary>
     private const int Batches = 4;
 
-    /// <summary>The units of each weapon, and of the shield, that the city wants for each training ground.</summary>
-    internal const int Rack = 4;
-
-    /// <summary>The most units of each of them in a training ground. The player can ask for more than the city wants.</summary>
-    private const int ArmRoom = 12;
-
     /// <summary>The most tools of each kind in a store. All others are at the work, so more are only spare ones.</summary>
     public const int ToolsOnARack = 16;
 
-    /// <summary>What a new training ground has: the arms that the city lacks for all its training grounds.</summary>
-    internal static Stock NewRack(World world, int city)
-    {
-        var grounds = Ownership.All<Building>(world, city).Count(item => item.Component.Role == Role.Training && !world.Has<Site>(item.Entity));
-        return new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp((grounds * Rack) - Owned(world, city, good), 0, Rack)))]));
-    }
+    /// <summary>What a new place to train has: the arms of its kind that the city lacks for all such places.</summary>
+    internal static Stock NewRack(World world, int city, DrillKind drill) =>
+        new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp(ArmsWanted(world, city, good) - Owned(world, city, good), 0, drill.Made[good])))]));
+
+    /// <summary>The units of an arm that the city wants for all its places to train.</summary>
+    internal static int ArmsWanted(World world, int city, Good good) => Ownership.All<Building>(world, city)
+        .Sum(item => item.Component.Kind.Drill is { } drill && !world.Has<Site>(item.Entity) ? drill.Made[good] : 0);
 
     /// <summary>Every unit of a good that the city has: in its buildings, on the ground and in hands.</summary>
     internal static int Owned(World world, int city, Good good) => Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good])
@@ -73,7 +68,7 @@ public static class Storage
         }
         if (GoodKinds.IsArm(good))
         {
-            return world.Get<Building>(entity).Role == Role.Training ? ArmRoom : 0;
+            return kind.Drill?.Room[good] ?? 0;
         }
         if (kind.NeedsTool && GoodKinds.IsTool(good))
         {

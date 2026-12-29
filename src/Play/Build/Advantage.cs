@@ -2,6 +2,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -51,7 +52,12 @@ public static class Advantage
             mood > 0 ? texts["better.mood", mood] : joy > 0 ? texts["better.joy", joy] : null,
             beds > 0 ? texts["better.beds", beds] : null,
             visitors > 0 ? texts["better.visitors", visitors] : null,
+            BestArm(kind) > BestArm(before) ? texts["better.arms"] : null,
+            kind.Drill is not null && kind.Jobs > before.Jobs ? texts["better.jobs.Training", kind.Jobs - before.Jobs] : null,
         ];
+
+        static int BestArm(BuildingKind kind) => kind.Drill is not { } drill ? 0
+            : GoodKinds.Weapons.Where(arm => drill.Made[arm] > 0).Max(arm => Weapons.Of(new(arm, 1, Good.None)).Power);
     }
 
     // The words, and if they say how many times: "twice as much water" goes on with "as".

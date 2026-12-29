@@ -61,7 +61,7 @@ internal sealed partial class Planner
             var home = GoodKinds.Of(hands.Load).IsFresh && !IsForTheTable(person, hands.Load, job) ? null : Pantry.OwnHome(_world, person, hands.Load);
             // The family would pay for it, so it goes to the store where they buy.
             home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
-            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt ? own : Bring(person, hands.Load, hands, here, job, home);
+            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt or ErrandKind.Train ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)
         {

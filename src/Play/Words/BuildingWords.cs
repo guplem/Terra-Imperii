@@ -131,7 +131,7 @@ public static class BuildingWords
         {
             return new(StableKey(world, entity));
         }
-        if (building.Kind.Recipes.Count > 1)
+        if (building.Kind.HasChoice)
         {
             if (building.Role == Role.Tools && !AskRules.HasWork(world, entity))
             {
@@ -226,7 +226,7 @@ public static class BuildingWords
     /// <summary>What a workshop makes from what, or null when it makes nothing.</summary>
     public static string? Recipe(World world, Texts texts, BuildingKind kind)
     {
-        if (kind.Recipes.Count > 1)
+        if (kind.HasChoice)
         {
             return texts["recipe.gathers", string.Join(texts["and"], kind.Recipes.Select(recipe => texts[$"good.{recipe.Out}"]))];
         }

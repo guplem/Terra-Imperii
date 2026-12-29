@@ -263,7 +263,7 @@ public sealed class CityPlannerTests
     {
         // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet. Its free hands gather what a site waits for, so it needs no camp for it.
-        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingGround];
+        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingClearing, BuildingType.TrainingGround];
         foreach (var people in Enum.GetValues<Civilization>().Select(PeopleKinds.Of))
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
@@ -382,6 +382,24 @@ public sealed class CityPlannerTests
         town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, LastMessage: 0));
         town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(60, 55), 40, Talks.Failed, -24_000, 3));
         Assert.Equal(BuildingType.TrainingGround, Assert.IsType<PlaceBuilding>(Assert.Single(Decide(town, Plans(), city))).Type);
+    }
+
+    // A hamlet can only defend itself, and later its clearing is no reason to go without the better place.
+    [Theory]
+    [InlineData(0, false, BuildingType.TrainingClearing)]
+    [InlineData(0, true, null)]
+    [InlineData(1, true, BuildingType.TrainingGround)]
+    public void A_city_with_an_open_quarrel_builds_the_best_place_to_train_of_its_stage(int stage, bool hasClearing, BuildingType? wanted)
+    {
+        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 20), (Good.Straw, 20)]);
+        town.World.Set(new Entity(city), new StageReached(stage, 0));
+        if (hasClearing)
+        {
+            town.Building(BuildingType.TrainingClearing, 98, 60).For(town, city);
+        }
+        town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, LastMessage: 0));
+        town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(60, 55), 40, Talks.Failed, -24_000, 3));
+        Assert.Equal(wanted is { } type ? [type] : [], Decide(town, Plans(), city).OfType<PlaceBuilding>().Select(order => order.Type));
     }
 
     private static SmallTown Learned(SmallTown town)

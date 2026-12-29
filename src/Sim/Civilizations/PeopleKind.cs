@@ -155,9 +155,12 @@ public sealed class PeopleKind
 
     private int FirstStage(Func<BuildingType, bool> isWanted) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Any(isWanted)).Index;
 
-    /// <summary>The buildings that do the same work as this one, the simplest first: the same role and the same good.</summary>
+    /// <summary>
+    /// The buildings that do the same work as this one, the simplest first: the same role and the same good. All arms are one
+    /// kind of work, because a better place makes better ones.
+    /// </summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))
-        .Where(other => Of(other).Gathers == Of(type).Gathers && Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order()));
+        .Where(other => Of(other).Gathers == Of(type).Gathers && (Of(type).Drill is not null || Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order())));
 
     /// <summary>
     /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a

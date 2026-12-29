@@ -117,9 +117,9 @@ public static class Construction
         Open(world, site);
         GiveBack(world, site);
         // The builders make the arms too, from what is left of the wood and the stone.
-        if (world.Get<Building>(site).Role == Role.Training)
+        if (world.Get<Building>(site).Kind.Drill is { } drill)
         {
-            world.Set(site, Storage.NewRack(world, Ownership.Of(world, site)));
+            world.Set(site, Storage.NewRack(world, Ownership.Of(world, site), drill));
         }
         CityHistory.Built(world, Ownership.Of(world, site), world.Get<Building>(site));
 

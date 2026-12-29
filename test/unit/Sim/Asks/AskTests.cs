@@ -110,7 +110,7 @@ public sealed class AskTests
         town.World.Set(ground, new Stock(Amounts.Of((Good.Spear, 4), (Good.Sling, 3), (Good.Shield, 4), (Good.Sword, 4))));
         town.Until(() => town.Stored(ground, Good.Sling) == 4, Day);
         town.Run(Day / 2);
-        Assert.All(GoodKinds.All.Where(GoodKinds.IsArm), arm => Assert.Equal(4, town.Stored(ground, arm)));
+        Assert.Equal(Amounts.Of((Good.Spear, 4), (Good.Sling, 4), (Good.Shield, 4), (Good.Sword, 4)), town.World.Get<Stock>(ground).Held);
         Assert.Equal(40, town.Total(Good.Wood));
     }
 

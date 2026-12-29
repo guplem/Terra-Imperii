@@ -278,7 +278,8 @@ internal static class Duties
             : point.Center;
     }
 
-    // First the weapon and then the shield, from the nearest training ground. A city with none fights with what it has.
+    // First the weapon and then the shield: the best that is free, and of two equal ones the nearest. A city with none fights
+    // with what it has.
     private static Act? Arm(World world, Ways ways, Entity person)
     {
         var hands = world.Get<Hands>(person);
@@ -291,7 +292,7 @@ internal static class Duties
             return null;
         }
         var at = Cell.Of(world.Get<Position>(person));
-        var (best, nearest, good) = (default(Entity), int.MaxValue, Good.None);
+        var (best, nearest, good) = (default(Entity), (Rank: int.MaxValue, Way: int.MaxValue), Good.None);
         foreach (var (ground, stock) in Ownership.All<Stock>(world, Ownership.Of(world, person)))
         {
             if (world.Get<Building>(ground).Role != Role.Training || !Storage.IsReady(world, ground))
@@ -300,9 +301,15 @@ internal static class Duties
             }
             var found = hands.Weapon == Good.None ? GoodKinds.Weapons.FirstOrDefault(arm => stock.Held[arm] > 0) : Good.None;
             found = found == Good.None && !hands.HasShield ? GoodKinds.Shields.FirstOrDefault(arm => stock.Held[arm] > 0) : found;
-            if (found != Good.None && ways.Distance(world, at, Reach.Goal(world, ground)) is var way && way < nearest)
+            if (found == Good.None)
             {
-                (best, nearest, good) = (ground, way, found);
+                continue;
+            }
+            var way = ways.Distance(world, at, Reach.Goal(world, ground));
+            var rank = GoodKinds.IsShield(found) ? GoodKinds.Weapons.Length : GoodKinds.Weapons.IndexOf(found);
+            if (way < int.MaxValue && (rank, way).CompareTo(nearest) < 0)
+            {
+                (best, nearest, good) = (ground, (rank, way), found);
             }
         }
         if (best == default)

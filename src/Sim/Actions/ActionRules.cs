@@ -110,7 +110,8 @@ public static class ActionRules
         {
             return Refusal.NotOurs;
         }
-        if (act.Deed is Deed.Chop or Deed.Build or Deed.Sow or >= Deed.Dig && world.Get<Hands>(person).Load != Good.None)
+        if (act.Deed is Deed.Chop or Deed.Build or Deed.Sow or >= Deed.Dig && world.Get<Hands>(person) is { Load: not Good.None } hands
+            && !(act.Deed == Deed.Train && Drills.IsFor(world, hands.Weapon, target)))
         {
             return Refusal.HandsFull;
         }
@@ -130,7 +131,7 @@ public static class ActionRules
             Deed.Sow or Deed.Harvest => CheckPlot(world, person, act.Deed, target),
             Deed.Gather => WildRules.Check(world, person, target),
             Deed.Learn => Reach.Inside(world, from, target) && Schools.HasSeat(world, target, person) ? Refusal.None : Refusal.NotReady,
-            Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) ? Refusal.None : Refusal.NotReady,
+            Deed.Train => Reach.Inside(world, from, target) && Drills.HasPlace(world, target, person) && Drills.IsArmed(world, person, target) ? Refusal.None : Refusal.NotReady,
             Deed.Mourn => world.Has<Grave>(target) ? Refusal.None : Refusal.WrongPlace,
             _ => CheckCraft(world, from, act.Deed, target),
         };

@@ -23,6 +23,12 @@ public sealed record Weapon(int Reach, int Power, int Effort, params Attack[] At
 public static class Weapons
 {
     private static readonly Weapon Spear = new(2_300, 135, 110, Attack.ThrustSpear, Attack.CutRightSpear, Attack.CutLeftSpear, Attack.CutDownSpear) { Slides = 900 };
+
+    // A pole with a hard point and no head of iron. It is a little shorter.
+    private static readonly Weapon HardenedSpear = Spear with { Reach = 2_100, Power = 122, Shorter = 200, Slides = 750 };
+
+    // It is light, because it must fly.
+    private static readonly Weapon HuntingSpear = HardenedSpear with { Power = 105 };
     private static readonly Weapon Sword = new(1_700, 153, 100, Attack.CutRight, Attack.CutLeft, Attack.CutDown, Attack.Thrust);
 
     // Good pebbles lie everywhere, so a slinger never runs out of them.
@@ -38,6 +44,8 @@ public static class Weapons
         Good.Spear => Spear,
         Good.Sword => Sword,
         Good.Sling => Sling,
+        Good.HardenedSpear => HardenedSpear,
+        _ when GoodKinds.Of(hands.Tool).Tool is { Use: ToolUse.Spear } => HuntingSpear,
         _ => hands.HasTool ? Tool : Fists,
     };
 }
