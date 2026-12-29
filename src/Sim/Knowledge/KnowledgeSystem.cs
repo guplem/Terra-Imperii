@@ -49,16 +49,36 @@ public sealed class KnowledgeSystem : ISystem
         }
     }
 
+    /// <summary>
+    /// A new version can ask for a piece that opens an old building. A city that built one before knows how, so no save loses
+    /// a building from its menu. Only the opening of a save does it.
+    /// </summary>
+    public static void Remember(World world)
+    {
+        Begin(world);
+        foreach (var city in Ownership.Cities(world))
+        {
+            KnowledgeRules.Teach(world, Built(world, city), city);
+        }
+    }
+
     // A new city knows only the open buildings, also a neighbor: it learns with the rules of the player. A city from an old
     // save also knows all that it built.
     private static void Begin(World world, int city)
     {
-        var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
-            .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
-        var people = Culture.Of(world, city);
-        var known = Books.WithNeeds(people, built.SelectMany(building => Books.Openers(people, building.Type, building.Builders).Take(1)).Select(kind => kind.Piece));
+        var known = Books.WithNeeds(Culture.Of(world, city), Built(world, city));
         var holders = new Holders(Discovery.Youngest(world, city).Order());
         world.Set(world.Create(), new CityKnowledge(city, new([.. known.Select(piece =>
             new Learning(piece, Learning.Full, Way.Old, world.Now, null, holders))])));
+    }
+
+    // What the city had to know for its buildings. One piece is enough for each.
+    private static Piece[] Built(World world, int city)
+    {
+        var people = Culture.Of(world, city);
+        var built = Ownership.All<Building>(world, city).SelectMany(item => (Building[])[item.Component,
+            .. world.TryGet<Demolition>(item.Entity, out var demolition) && demolition.Next is { } next ? [next] : Array.Empty<Building>()]);
+        return [.. built.Select(building => Books.Openers(people, building.Type, building.Builders))
+            .Where(openers => openers.Count > 0 && !openers.Any(kind => KnowledgeRules.Knows(world, kind.Piece, city))).Select(openers => openers[0].Piece)];
     }
 }
