@@ -52,12 +52,15 @@ public sealed record SaveHeader
     /// <summary>The goods that the player keeps in the top bar, such as "Bread,Wool".</summary>
     public string Pins { get; init; } = "";
 
+    /// <summary>The notices that the player pinned or removed. <c>Play/Words/NoticeList</c> knows its form.</summary>
+    public string Notices { get; init; } = "";
+
     /// <summary>The stage that the menu of buildings shows. It is a number of <c>PeopleKind.Stages</c>.</summary>
     public int MenuStage { get; init; }
 
     /// <summary>What the player chose outside of the rules. The world does not change with it, but a save without it is old.</summary>
     [JsonIgnore]
-    public (string Wins, string Wish, string Pins, int MenuStage) Choices => (Wins, Wish, Pins, MenuStage);
+    public (string Wins, string Wish, string Pins, int MenuStage, string Notices) Choices => (Wins, Wish, Pins, MenuStage, Notices);
 
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
@@ -82,6 +85,7 @@ public sealed record SaveHeader
         Wins = Wins ?? "",
         Wish = Wish ?? "",
         Pins = Pins ?? "",
+        Notices = Notices ?? "",
         MenuStage = Math.Max(0, MenuStage),
         Speed = Math.Clamp(Speed, 0, FastestSpeed),
     };

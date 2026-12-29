@@ -53,9 +53,27 @@ public sealed record Notice(
     /// <summary>A building of ours waits for something. Many of these solve themselves.</summary>
     public bool IsRemark { get; init; }
 
+    /// <summary>The player keeps it.</summary>
+    public bool IsPinned { get; init; }
+
+    /// <summary>For news: the tick when the rules stop to offer it, because it is old. Else null.</summary>
+    public long? Until { get; init; }
+
+    /// <summary>The notice of the rules behind the words, or null. With it, the list says a kept row again.</summary>
+    public Sim.Notices.Notice? Source { get; init; }
+
+    /// <summary>How bad it is. A removed row comes back when this grows.</summary>
+    public int Weight { get; init; } = (int)Severity * 2;
+
+    /// <summary>Only a row with a time has a pin. The others stay by themselves.</summary>
+    public bool CanPin => Length != Length.Lasts;
+
+    /// <summary>A good is missing.</summary>
+    public bool IsLack => Key == "notice.site-waits";
+
     /// <summary>A click leads somewhere.</summary>
     public bool HasPlace => Target != 0 || At is not null;
 
     /// <summary>It never waits behind the others.</summary>
-    public bool IsAlwaysShown => Severity == Severity.Danger || IsFavorite || Key == "notice.MessengerWaits";
+    public bool IsAlwaysShown => Severity == Severity.Danger || IsFavorite || IsPinned || Key == "notice.MessengerWaits";
 }

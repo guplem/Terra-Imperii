@@ -70,7 +70,52 @@ internal static class RuleNotices
 
     private static IEnumerable<Notice> Say(World world, Texts texts, Func<RuleNotice, bool> isWanted) =>
         world.All<RuleNotice>().Where(item => isWanted(item.Component))
-            .OrderBy(item => item.Component.Kind).Select(item => Say(world, texts, item.Component, $"rule:{item.Entity.Id}"));
+            // Two notices of one problem are one row, and the worse one wins.
+            .OrderBy(item => item.Component.Kind).ThenByDescending(item => item.Component.Severity)
+            .Select(item => Say(world, texts, item.Component, IdOf(item.Entity, item.Component)));
+
+    // A problem that goes on keeps its name, also when the rules make its notice again. Each news is one of its own.
+    internal static string IdOf(Entity entity, RuleNotice notice)
+    {
+        if (notice.Until > 0)
+        {
+            return $"rule:{entity.Id}";
+        }
+
+        // The soldiers who gather are the ones who come. Each wood camp and quarry has its own end.
+        var kind = notice.Kind == NoticeKind.SoldiersCome ? NoticeKind.SoldiersGather : notice.Kind;
+        return kind is NoticeKind.FewTrees or NoticeKind.LittleLeftToDig ? $"problem:{kind}:{notice.Place}" : $"problem:{kind}";
+    }
+
+    /// <summary>
+    /// The words of a row that the list keeps are still true. A problem holds while the rules have its notice. News holds until
+    /// an event takes it back, or a newer count of the same loss takes its place.
+    /// </summary>
+    /// <param name="world">The world.</param>
+    /// <param name="notice">The notice of the rules behind the row.</param>
+    /// <param name="id">The name of the row.</param>
+    /// <param name="isPinned">A pinned row is history for the player, so closed doors stay told.</param>
+    internal static bool Holds(World world, RuleNotice notice, string id, bool isPinned)
+    {
+        var all = world.All<RuleNotice>();
+        if (notice.Until == 0)
+        {
+            return all.Any(item => item.Component.Until == 0 && IdOf(item.Entity, item.Component) == id);
+        }
+        if (NoticeRules.Joins(notice.Kind) == Calendar.TicksPerDay
+            && all.Any(item => item.Component is var other && other.Kind == notice.Kind && other.City == notice.City && other.Since > notice.Since
+                && $"rule:{item.Entity.Id}" != id))
+        {
+            return false;
+        }
+        if (!isPinned && notice.Kind == NoticeKind.DoorsClosed && !Relations.ClosedTo(world, Ownership.FirstCity).Contains(notice.City))
+        {
+            return false;
+        }
+
+        // The rules drop news after a day. Before that, only an event takes it away.
+        return world.Now >= notice.Until || all.Any(item => $"rule:{item.Entity.Id}" == id);
+    }
 
     public static RuleNotice? Find(World world, NoticeKind kind) =>
         world.All<RuleNotice>().FirstOrDefault(item => item.Component.Kind == kind).Component;
@@ -86,6 +131,15 @@ internal static class RuleNotices
     private static long ToldAt(RuleNotice notice) => notice.Until > 0 ? notice.Until - Sim.Notices.News.Lasts : notice.Since;
 
     private static bool IsFresh(World world, RuleNotice notice) => world.Now < ToldAt(notice) + Told;
+
+    // The tick when the screen stops to get it from the rules by its age, or null for a problem that lasts.
+    private static long? UntilOf(World world, RuleNotice notice) => notice.Kind switch
+    {
+        NoticeKind.LittleLeftToDig or NoticeKind.FewTrees => notice.Since + Told,
+        NoticeKind.ChestFull => world.Now - ((world.Now - notice.Since) % Calendar.TicksPerYear) + Told,
+        NoticeKind.HomesFull => world.Now - ((world.Now - notice.Since) % Calendar.TicksPerDay) + Advice,
+        _ => notice.Until > 0 ? ToldAt(notice) + Told : null,
+    };
 
     private static Length LengthOf(RuleNotice notice) => notice.Kind switch
     {
@@ -151,6 +205,7 @@ internal static class RuleNotices
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
         }
+        var isFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered);
         return new(
             help is null ? text : $"{text}. {texts[$"notice.help.{help}"]}",
             target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
@@ -158,10 +213,14 @@ internal static class RuleNotices
             Line = LineOf(world, texts, notice, name),
             Id = id,
             Since = ToldAt(notice),
-            Length = LengthOf(notice),
+            // All news of a favorite stays as long as other news.
+            Length = isFavorite && LengthOf(notice) == Length.Moment ? Length.News : LengthOf(notice),
+            Until = UntilOf(world, notice),
+            Source = notice,
+            Weight = ((int)notice.Severity * 2) + (notice is { Kind: NoticeKind.LittleFood, Count: > 0 } or { Kind: NoticeKind.SoldiersCome } ? 1 : 0),
             City = neighbor,
             Piece = notice.Piece,
-            IsFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered),
+            IsFavorite = isFavorite,
         };
     }
 

@@ -21,7 +21,7 @@ public static class NoticeRules
     /// For so many ticks, the same news again makes a higher number and no second notice. A loss needs one row for each cause, and
     /// several carriers bring one present or one load of a trade.
     /// </summary>
-    internal static int Joins(NoticeKind kind) => kind switch
+    public static int Joins(NoticeKind kind) => kind switch
     {
         >= NoticeKind.DiedOfAge and <= NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.TradeMissed or NoticeKind.TradeWaits or NoticeKind.GiftCame => Calendar.TicksPerDay,
         // Closed doors end all trades with a neighbor at once, and several parts of a deal can end together.
