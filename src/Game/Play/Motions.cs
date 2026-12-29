@@ -42,6 +42,8 @@ internal static class Motions
         _ => Move.Idle,
     };
 
+    private static readonly Dictionary<Good, Tool> ArmTool = new() { [Good.Sword] = Tool.Gladius, [Good.Spear] = Tool.Spear, [Good.HardenedSpear] = Tool.WoodSpear };
+
     /// <summary>The tool in the right hand at this motion.</summary>
     public static Tool ToolOf(SimWorld world, Entity person, Move motion)
     {
@@ -54,18 +56,14 @@ internal static class Motions
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
         }
-        if (hands.Weapon == Good.HardenedSpear)
+        if (ArmTool.TryGetValue(hands.Weapon, out var arm))
         {
-            // In a clearing, people practice with it too.
-            return Tool.WoodSpear;
+            return arm;
         }
         if (DeedOf(world, person) == Deed.Train)
         {
+            // Only who has no weapon in the hands takes a wooden one of the place.
             return Tool.TrainingSword;
-        }
-        if (hands.Weapon is Good.Sword or Good.Spear)
-        {
-            return hands.Weapon == Good.Sword ? Tool.Gladius : Tool.Spear;
         }
         if (motion == Move.Harvest && DeedOf(world, person) == Deed.Shear)
         {

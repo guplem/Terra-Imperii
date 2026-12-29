@@ -2,6 +2,7 @@ using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
@@ -138,8 +139,13 @@ public static class BuildingWords
             {
                 return IdleBench(world, texts, entity);
             }
+            var isEmpty = building.Kind.Drill is { With: not Good.None and var arm } && Storage.Held(world, entity, arm) == 0;
+            if (isEmpty && Drills.InUse(world, entity) > 0)
+            {
+                return new("state.arms-in-use");
+            }
             // What each line waits for stands at the line.
-            return AskRules.Now(world, entity) is { } now && HireSystem.Workers(world, entity).Count > 0 ? new("state.makes", texts[$"good.{now.Out}"]) : new($"state.{building.Type}");
+            return AskRules.Now(world, entity) is { } now && HireSystem.Workers(world, entity).Count > 0 ? new("state.makes", texts[$"good.{now.Out}"]) : new(isEmpty ? "state.no-arms" : $"state.{building.Type}");
         }
         if (building.Kind.Recipe is not { } recipe)
         {

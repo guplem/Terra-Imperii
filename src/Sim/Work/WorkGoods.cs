@@ -25,7 +25,7 @@ public static class WorkGoods
     {
         var kind = world.Get<Building>(place).Kind;
         // A flock needs its shepherd also when nobody can shear, and a place with several recipes looks at each of them.
-        return !IsNearlyFull(world, place) && (kind.Recipe is not { } recipe || kind.Role == Role.Herd || kind.Recipes.Count > 1
+        return !IsNearlyFull(world, place) && (kind.Recipe is not { } recipe || kind.Role == Role.Herd
             || GoodKinds.All.All(good => recipe.In[good] == 0 || Storage.Held(world, place, good) >= recipe.In[good] || goods.Has(good, place)));
     }
 
@@ -37,6 +37,6 @@ public static class WorkGoods
     public static Good Made(World world, Entity place)
     {
         var kind = world.Get<Building>(place).Kind;
-        return kind.Gathers != Good.None ? kind.Gathers : kind.Recipes.Count == 1 && kind.Role != Role.Herd ? kind.Recipe!.Out : Good.None;
+        return kind.Gathers != Good.None ? kind.Gathers : kind.Role != Role.Herd && kind.Recipe is { } made ? made.Out : Good.None;
     }
 }

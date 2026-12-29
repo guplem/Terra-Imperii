@@ -222,7 +222,7 @@ internal static class Duties
         {
             return null;
         }
-        if (Arm(world, ways, person) is { } act)
+        if (Armory.Next(world, ways, person) is { } act)
         {
             return act;
         }
@@ -276,48 +276,5 @@ internal static class Duties
         return land.Has(cell) && ways.Cost(world, cell) > 0 && ways.CanReach(world, point, cell)
             ? cell.Center
             : point.Center;
-    }
-
-    // First the weapon and then the shield: the best that is free, and of two equal ones the nearest. A city with none fights
-    // with what it has.
-    private static Act? Arm(World world, Ways ways, Entity person)
-    {
-        var hands = world.Get<Hands>(person);
-        if (hands.Load != Good.None && hands.Weapon == Good.None)
-        {
-            return Act.Drop(hands.Load, hands.Amount);
-        }
-        if (hands.Weapon != Good.None && hands.HasShield)
-        {
-            return null;
-        }
-        var at = Cell.Of(world.Get<Position>(person));
-        var (best, nearest, good) = (default(Entity), (Rank: int.MaxValue, Way: int.MaxValue), Good.None);
-        foreach (var (ground, stock) in Ownership.All<Stock>(world, Ownership.Of(world, person)))
-        {
-            if (world.Get<Building>(ground).Role != Role.Training || !Storage.IsReady(world, ground))
-            {
-                continue;
-            }
-            var found = hands.Weapon == Good.None ? GoodKinds.Weapons.FirstOrDefault(arm => stock.Held[arm] > 0) : Good.None;
-            found = found == Good.None && !hands.HasShield ? GoodKinds.Shields.FirstOrDefault(arm => stock.Held[arm] > 0) : found;
-            if (found == Good.None)
-            {
-                continue;
-            }
-            var way = ways.Distance(world, at, Reach.Goal(world, ground));
-            var rank = GoodKinds.IsShield(found) ? GoodKinds.Weapons.Length : GoodKinds.Weapons.IndexOf(found);
-            if (way < int.MaxValue && (rank, way).CompareTo(nearest) < 0)
-            {
-                (best, nearest, good) = (ground, (rank, way), found);
-            }
-        }
-        if (best == default)
-        {
-            return null;
-        }
-        // The tool leaves the hand for the shield, and the workers find it on the ground.
-        return GoodKinds.IsShield(good) && hands.HasTool ? Act.Drop(hands.Tool, 1)
-            : ErrandSteps.GoTo(world, ways, person, best) ?? Act.Take(best, good, 1);
     }
 }

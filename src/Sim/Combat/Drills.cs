@@ -1,5 +1,6 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -24,12 +25,15 @@ public static class Drills
         && world.All<Doing>().Count(item => item.Entity != person && item.Component.Act.Deed == Deed.Train && item.Component.Act.Target == ground.Id) < drill.Places;
 
     /// <summary>The weapon in the hands is the one of the practice there. Nobody lays it down for it.</summary>
-    internal static bool IsFor(World world, Good weapon, Entity ground) =>
+    public static bool IsFor(World world, Good weapon, Entity ground) =>
         weapon != Good.None && world.TryGet<Building>(ground, out var building) && building.Kind.Drill is { } drill && drill.With == weapon;
 
     /// <summary>The person has in the hands what the practice there needs.</summary>
-    internal static bool IsArmed(World world, Entity person, Entity ground) =>
+    public static bool IsArmed(World world, Entity person, Entity ground) =>
         world.Get<Building>(ground).Kind.Drill is { } drill && (drill.With == Good.None || world.Get<Hands>(person).Weapon == drill.With);
+
+    /// <summary>How many of our people have an arm of the practice there in the hands.</summary>
+    public static int InUse(World world, Entity ground) => Ownership.All<Hands>(world, Ownership.Of(world, ground)).Count(item => IsFor(world, item.Component.Weapon, ground));
 
     /// <summary>The next step to the arm of the rack, or null for a person who needs none.</summary>
     internal static Act? Arm(World world, Ways ways, Entity person, Entity ground)

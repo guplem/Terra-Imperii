@@ -62,7 +62,7 @@ internal sealed partial class Planner
             var home = GoodKinds.Of(hands.Load).IsFresh && !IsForTheTable(person, hands.Load, job) ? null : Pantry.OwnHome(_world, person, hands.Load);
             // The family would pay for it, so it goes to the store where they buy.
             home = home is { } family && _terms.Buys(family, hands.Load) && !Money.Sales.HasBought(_world, person) ? null : home;
-            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt or ErrandKind.Train ? own : Bring(person, hands.Load, hands, here, job, home);
+            return own?.Kind is ErrandKind.Harvest or ErrandKind.Gather or ErrandKind.Hunt || (own?.Kind == ErrandKind.Train && !IsCalledHome(person)) ? own : Bring(person, hands.Load, hands, here, job, home);
         }
         if (own != null)
         {
@@ -113,6 +113,10 @@ internal sealed partial class Planner
         }
         return ForTheWorkplace(person, job, hands);
     }
+
+    // Who practices has the spear in the hand. It goes back to the rack before the walk for the family.
+    private bool IsCalledHome(Entity person) => Keepers.HomeOf(_world, person) is { } home && Pantry.IsInNeed(_world, home)
+        && _homes.Find(person) is { } walk && !_walks.IsForNothing(person, walk);
 
     // The people of a store have an order of their own.
     private Errand? ForTheWorkplace(Entity person, Job job, Hands hands)

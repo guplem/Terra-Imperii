@@ -53,7 +53,6 @@ public static class Advantage
             beds > 0 ? texts["better.beds", beds] : null,
             visitors > 0 ? texts["better.visitors", visitors] : null,
             BestArm(kind) > BestArm(before) ? texts["better.arms"] : null,
-            kind.Drill is not null && kind.Jobs > before.Jobs ? texts["better.jobs.Training", kind.Jobs - before.Jobs] : null,
         ];
 
         static int BestArm(BuildingKind kind) => kind.Drill is not { } drill ? 0
