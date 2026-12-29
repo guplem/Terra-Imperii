@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -32,6 +33,8 @@ public sealed class PlainFoodTests
         }
         foreach (var person in town.World.All<Citizen>().Select(item => item.Entity).ToArray())
         {
+            // Also the deed of this moment, or somebody still takes the bread of before.
+            town.World.Remove<Doing>(person);
             town.World.Remove<Errand>(person);
             town.World.Remove<Basket>(person);
             town.World.Set(person, Hands.Empty);
