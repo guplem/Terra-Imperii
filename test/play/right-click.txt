@@ -7,7 +7,7 @@ click free-hands
 expect selected:1
 
 # Bare ground has only two feet, and a new target needs a moment.
-move ground:0,24
+move ground:20,8
 wait 0.7
 expect feet
 
@@ -159,7 +159,7 @@ speed 1
 key Space
 key Esc
 click free-hands
-look Road:3
-move Road:3
+look Road:6
+move Road:6
 wait 0.7
 expect tells:Go_to_the_road
