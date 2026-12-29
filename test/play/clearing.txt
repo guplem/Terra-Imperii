@@ -1,0 +1,44 @@
+# A new hamlet with no knowledge builds the clearing. It asks for one more spear, somebody makes it, and one person becomes a warrior with a spear.
+wait 1
+key B
+key Shift+Tab
+expect type:Military
+key Q
+expect mode:Placing
+look place:TrainingClearing:-14,14
+click place:TrainingClearing:-14,14
+key Esc
+key Esc
+# The panel stays open from the first post to the last spear, so nobody who walks there takes the click.
+until site:TrainingClearing 5
+key Space
+click newest-site
+expect is:Site
+key Space
+speed 12
+until ready:TrainingClearing 300
+# Two spears come from the wood of the building.
+expect arms:HardenedSpear:2
+speed 1
+expect part:AskNew
+click part:AskNew
+wait 0.3
+click part:NewMakeHardenedSpear
+wait 0.3
+expect part:AskMakeHardenedSpear
+speed 12
+until doing:Carve 300
+until arms:HardenedSpear:3 300
+until doing:Train 300
+speed 1
+key Esc
+recruit 1
+key Z
+until soldiers:1 5
+speed 6
+until armed:1 60
+speed 1
+army 1
+expect selected:1
+key X
+until soldiers:0 5

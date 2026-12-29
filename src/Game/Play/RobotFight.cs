@@ -7,6 +7,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
@@ -52,7 +53,7 @@ internal sealed partial class Robot
                 await Frames(4);
                 return true;
             case "army":
-                play.Selection.Set([.. play.World.Ours<Duty>().Where(item => words.Length == 1 || play.World.Get<Hands>(item.Entity).Weapon is Sim.Goods.Good.Sword or Sim.Goods.Good.Spear or Sim.Goods.Good.HardenedSpear)
+                play.Selection.Set([.. play.World.Ours<Duty>().Where(item => words.Length == 1 || play.World.Get<Hands>(item.Entity).Weapon is Good.Sword or Good.Spear or Good.HardenedSpear)
                     .OrderByDescending(item => FightWords.Health(play.World, item.Entity.Id)).Take(words.Length > 1 ? (int)Number(words[1]) : int.MaxValue).Select(item => item.Entity.Id)]);
                 await Frames(4);
                 return true;
@@ -76,7 +77,7 @@ internal sealed partial class Robot
         }
     }
 
-    // `raid:Gather`, `raid:0` (nobody comes), `soldiers:3`, `foes:1` (so many near our store), `hurt:1` (so many of theirs), `armed:1`, `target:1` `hits:1` (blows of the led body) and `clear` (a click can meet one of theirs).
+    // `raid:Gather`, `raid:0` (nobody comes), `soldiers:3`, `foes:1` (so many near our store), `hurt:1` (so many of theirs), `armed:1`, `arms:Spear:3` (in the places and in hands), `target:1` `hits:1` (blows of the led body) and `clear` (a click can meet one of theirs).
     private bool? War(string[] parts, int number)
     {
         var world = play.World;
@@ -85,7 +86,8 @@ internal sealed partial class Robot
         {
             "raid" => parts[1] == "0" ? raid is null : raid is not null && $"{raid.Stage}" == parts[1],
             "soldiers" => world.Ours<Duty>().Count >= number,
-            "armed" => world.Ours<Hands>().Count(item => item.Component.Weapon != Sim.Goods.Good.None) >= number,
+            "arms" => world.Ours<Stock>().Sum(item => item.Component.Held[Enum.Parse<Good>(parts[1])]) + world.Ours<Hands>().Count(item => $"{item.Component.Weapon}" == parts[1]) >= number,
+            "armed" => world.Ours<Hands>().Count(item => item.Component.Weapon != Good.None) >= number,
             "foes" => FoesNear(Ground("Store"), 90).Count() >= number,
             "hurt" => world.All<Wound>().Count(item => world.IsForeign(item.Entity.Id)) >= number,
             "hits" => _hits >= number,
@@ -96,7 +98,7 @@ internal sealed partial class Robot
         };
     }
 
-    private IEnumerable<int> FoesNear(Vector2 at, float most) => play.World.All<Hands>().Where(item => item.Component.Weapon != Sim.Goods.Good.None)
+    private IEnumerable<int> FoesNear(Vector2 at, float most) => play.World.All<Hands>().Where(item => item.Component.Weapon != Good.None)
         .Select(item => item.Entity.Id).Where(id => Foes.IsFoe(play.World, id) && !play.World.Has<Flight>(new(id)) && At(id).DistanceTo(at) < most).OrderBy(id => At(id).DistanceTo(at));
 
     // From above, one who is behind no tree.
