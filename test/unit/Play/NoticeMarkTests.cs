@@ -2,9 +2,12 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Lives;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Xunit;
 using Notice = Terra.Play.Words.Notice;
 using RuleNotice = Terra.Sim.Notices.Notice;
@@ -163,16 +166,92 @@ public sealed class NoticeMarkTests
         var mill = _town.Building(BuildingType.Mill, 30, 30);
         Notice[] lack = [new("Mill needs wood", mill.Id, Key: "notice.site-waits") { Id = "site:1", Line = "Mill needs wood" }];
         Assert.True(lack[0].IsLack);
-        _list.Merge(World, English, lack, 0);
+        _list.Merge(World, lack, 0);
         _list.Dismiss(lack[0]);
         for (var i = 0; i < 5; i++)
         {
-            _list.Merge(World, English, [], 90);
-            Assert.Empty(_list.Merge(World, English, lack, 1));
+            _list.Merge(World, [], 90);
+            Assert.Empty(_list.Merge(World, lack, 1));
         }
-        _list.Merge(World, English, [], 1);
-        _list.Merge(World, English, [], 200);
-        Assert.Single(_list.Merge(World, English, lack, 1));
+        _list.Merge(World, [], 1);
+        _list.Merge(World, [], 200);
+        Assert.Single(_list.Merge(World, lack, 1));
+    }
+
+    [Fact]
+    public void A_danger_comes_at_once_also_after_a_short_end()
+    {
+        var food = Tell(NoticeKind.LittleFood, Severity.Warning, count: 0);
+        _list.Update(World, English);
+        World.Destroy(food);
+        Play(1);
+        food = Tell(NoticeKind.LittleFood, Severity.Warning, count: 0);
+        Play(5);
+        Change(food, notice => notice with { Severity = Severity.Danger });
+        Assert.Single(Play(1));
+    }
+
+    [Fact]
+    public void A_removed_danger_comes_back_after_a_long_better_time()
+    {
+        var food = Tell(NoticeKind.LittleFood, Severity.Danger, count: 0);
+        _list.Dismiss(_list.Update(World, English)[0]);
+        Change(food, notice => notice with { Severity = Severity.Warning });
+        Assert.Empty(Play(100));
+        Change(food, notice => notice with { Severity = Severity.Danger });
+        Assert.Single(Play(1));
+    }
+
+    [Theory]
+    [InlineData(NoticeKind.HomesFull)]
+    [InlineData(NoticeKind.FewTrees)]
+    public void A_kept_row_goes_with_its_problem(NoticeKind kind)
+    {
+        var problem = Tell(kind);
+        _list.Update(World, English);
+        Assert.Single(Play(40, speed: 4));
+        World.Destroy(problem);
+        Assert.Empty(Play(1));
+    }
+
+    [Fact]
+    public void A_new_day_of_losses_takes_the_place_of_the_old_one()
+    {
+        var old = Tell(NoticeKind.DiedOfHunger, Severity.Danger, isNews: true);
+        _list.Update(World, English);
+        Play(240, speed: 4);
+        World.Destroy(old);
+        Tell(NoticeKind.DiedOfHunger, Severity.Danger, isNews: true);
+        Assert.Single(Play(1));
+    }
+
+    [Fact]
+    public void A_pinned_row_finds_the_grave_for_ever_and_after_a_load()
+    {
+        var child = _town.Settler(20, 20);
+        Tell(NoticeKind.Birth, isNews: true, place: child.Id);
+        _list.TogglePin(_list.Update(World, English)[0]);
+        var words = _list.All[0].Line;
+        var grave = World.Create();
+        World.Set(grave, new Grave(new Named(child.Id, default, 0), 0, World.Now, default, 0, 0, Civilization.Rome, false));
+        World.Destroy(new(child.Id));
+        Assert.Equal(grave.Id, Assert.Single(Play(1)).Target);
+        Assert.Equal(grave.Id, Assert.Single(Play(1_000)).Target);
+        _list = new(_list.Marks);
+        var row = Assert.Single(Play(1));
+        Assert.Equal((grave.Id, words), (row.Target, row.Line));
+    }
+
+    [Fact]
+    public void A_removed_lack_comes_back_after_ten_minutes_when_it_ended_before()
+    {
+        var mill = _town.Building(BuildingType.Mill, 30, 30);
+        Notice[] lack = [new("Mill needs wood", mill.Id, Key: "notice.site-waits") { Id = "site:1", Line = "Mill needs wood" }];
+        _list.Merge(World, lack, 0);
+        _list.Dismiss(lack[0]);
+        _list.Merge(World, [], 90);
+        Assert.Empty(_list.Merge(World, lack, 1));
+        Assert.Single(_list.Merge(World, lack, 600));
     }
 
     [Fact]

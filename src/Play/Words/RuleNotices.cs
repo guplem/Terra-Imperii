@@ -75,7 +75,7 @@ internal static class RuleNotices
             .Select(item => Say(world, texts, item.Component, IdOf(item.Entity, item.Component)));
 
     // A problem that goes on keeps its name, also when the rules make its notice again. Each news is one of its own.
-    private static string IdOf(Entity entity, RuleNotice notice)
+    internal static string IdOf(Entity entity, RuleNotice notice)
     {
         if (notice.Until > 0)
         {
@@ -85,6 +85,36 @@ internal static class RuleNotices
         // The soldiers who gather are the ones who come. Each wood camp and quarry has its own end.
         var kind = notice.Kind == NoticeKind.SoldiersCome ? NoticeKind.SoldiersGather : notice.Kind;
         return kind is NoticeKind.FewTrees or NoticeKind.LittleLeftToDig ? $"problem:{kind}:{notice.Place}" : $"problem:{kind}";
+    }
+
+    /// <summary>
+    /// The words of a row that the list keeps are still true. A problem holds while the rules have its notice. News holds until
+    /// an event takes it back, or a newer count of the same loss takes its place.
+    /// </summary>
+    /// <param name="world">The world.</param>
+    /// <param name="notice">The notice of the rules behind the row.</param>
+    /// <param name="id">The name of the row.</param>
+    /// <param name="isPinned">A pinned row is history for the player, so closed doors stay told.</param>
+    internal static bool Holds(World world, RuleNotice notice, string id, bool isPinned)
+    {
+        var all = world.All<RuleNotice>();
+        if (notice.Until == 0)
+        {
+            return all.Any(item => item.Component.Until == 0 && IdOf(item.Entity, item.Component) == id);
+        }
+        if (NoticeRules.Joins(notice.Kind) == Calendar.TicksPerDay
+            && all.Any(item => item.Component is var other && other.Kind == notice.Kind && other.City == notice.City && other.Since > notice.Since
+                && $"rule:{item.Entity.Id}" != id))
+        {
+            return false;
+        }
+        if (!isPinned && notice.Kind == NoticeKind.DoorsClosed && !Relations.ClosedTo(world, Ownership.FirstCity).Contains(notice.City))
+        {
+            return false;
+        }
+
+        // The rules drop news after a day. Before that, only an event takes it away.
+        return world.Now >= notice.Until || all.Any(item => $"rule:{item.Entity.Id}" == id);
     }
 
     public static RuleNotice? Find(World world, NoticeKind kind) =>

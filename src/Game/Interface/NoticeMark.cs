@@ -62,6 +62,8 @@ internal sealed partial class NoticeMark : Control
             _isDown = click.Pressed;
             if (isClick && !IsOff && Strength > 0)
             {
+                // Its words are about the row before the click.
+                TipLayer.Show(null, this);
                 _press();
             }
         }

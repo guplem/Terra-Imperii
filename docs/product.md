@@ -203,6 +203,7 @@ A job has a target. The target is a place or another entity. [P]
 - An ✕ removes a notice at once, a pin makes it stay, and not all notices last the same time. An event can remove one, such as a messenger who leaves. [P] (#544)
 - There are three lengths: a minute for small and nice things, five minutes for what matters and is over and for all news of a favorite, and as long as it is true for a problem or a messenger. The time is time of play: a pause takes none, and a higher speed makes it not shorter. No bar and no number shows it. [A] (#544)
 - Only a notice with a time has a pin. A pinned one stays until the player removes it, or its person or place does not exist any more. A person who died is there as a grave. [A] (#544)
+- A pinned row keeps the words that it had. A row that the list keeps goes at once when its words are no longer true. [A] (#544)
 - A removed problem comes back when it gets worse, or when it ended and happens again. A missing good comes back at most once in 10 minutes. The ✕ is no answer to a messenger. [A] (#544)
 - A problem that ended returns after a minute at the earliest, so it does not blink. A danger returns at once. [A] (#544)
 - The ✕ is always there, pale. The pin comes with the pointer and stays when it is set. A removed row stays pale under the pointer, so no other row comes below the click. [A] (#544)

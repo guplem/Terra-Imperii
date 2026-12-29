@@ -1,4 +1,3 @@
-using Terra.Play.Stories;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
@@ -45,19 +44,19 @@ public sealed partial class NoticeList
         var all = CityWords.Each(world, texts);
         _since = all.Where(notice => notice.Since is null).DistinctBy(notice => notice.Id)
             .ToDictionary(notice => notice.Id, notice => _since.GetValueOrDefault(notice.Id, world.Now));
-        return Merge(world, texts, Remarks.Joined(texts, [.. all.Select(notice => notice.Since is null ? notice with { Since = _since[notice.Id] } : notice)
+        return Merge(world, Remarks.Joined(texts, [.. all.Select(notice => notice.Since is null ? notice with { Since = _since[notice.Id] } : notice)
             .Where(notice => !notice.IsRemark || world.Now - _since[notice.Id] >= Patience)]), played);
     }
 
     /// <summary>Adds what the list keeps by itself, and leaves out what is over for the player.</summary>
-    internal IReadOnlyList<Notice> Merge(World world, Texts texts, IReadOnlyList<Notice> offered, double played)
+    internal IReadOnlyList<Notice> Merge(World world, IReadOnlyList<Notice> offered, double played)
     {
         _clock += played;
         var there = offered.Select(notice => notice.Id).ToHashSet();
         List<Notice> all = [.. offered];
         foreach (var (id, row) in _rows.ToArray())
         {
-            if (!there.Contains(id) && Kept(world, texts, id, row) is { } kept)
+            if (!there.Contains(id) && Kept(world, id, row) is { } kept)
             {
                 all.Add(kept);
                 there.Add(id);
@@ -66,21 +65,21 @@ public sealed partial class NoticeList
         List<Notice> shown = [];
         for (var i = 0; i < all.Count; i++)
         {
+            var row = Meet(all[i], played);
             var notice = all[i];
-            var row = Meet(notice, played);
-            if (row.IsPinned && row.Thing != 0 && !Exists(world, row.Thing))
+            if (row.IsPinned && row.Thing != 0)
             {
-                var grave = GraveOf(world, row.Thing);
-                if (grave == 0)
+                if (Pinned(world, row) is var thing && thing == 0)
                 {
-                    _rows.Remove(notice.Id);
-                    all.RemoveAt(i--);
-                    continue;
+                    // Its person or place does not exist any more.
+                    (row.IsPinned, row.IsGone, row.GoneAt) = (false, true, _clock);
                 }
-                row.Thing = grave;
-                notice = notice with { Target = grave };
+                else
+                {
+                    (row.Thing, notice) = (thing, notice with { Target = thing });
+                }
             }
-            all[i] = notice = notice with { IsPinned = row.IsPinned };
+            all[i] = row.Last = notice = notice with { IsPinned = row.IsPinned };
             if (!row.IsGone && _clock >= row.QuietUntil)
             {
                 shown.Add(notice);
@@ -96,7 +95,7 @@ public sealed partial class NoticeList
     {
         if (_rows.TryGetValue(notice.Id, out var row))
         {
-            (row.IsGone, row.IsPinned, row.Weight, row.GoneAt) = (true, false, notice.Weight, _clock);
+            (row.IsGone, row.IsPinned, row.Weight, row.GoneAt, row.HasEnded) = (true, false, notice.Weight, _clock, false);
         }
     }
 
@@ -120,25 +119,36 @@ public sealed partial class NoticeList
         }
         var again = notice.Until is not null && notice.Since > row!.Since;
         var isWorse = notice.Weight > row!.Weight;
-        if (again || (row.IsGone && isWorse))
-        {
-            (row.IsGone, row.Age) = (false, 0);
-        }
         if (row.MissedAt is { } missed)
         {
-            // Only a danger, or what got worse, comes back at once.
-            row.QuietUntil = again || isWorse || notice.Severity == Severity.Danger || notice.Length != Length.Lasts ? 0 : missed + Quiet;
-            row.MissedAt = null;
+            row.QuietUntil = notice.Length == Length.Lasts ? missed + Quiet : 0;
+            (row.MissedAt, row.HasEnded) = (null, true);
         }
         else if (!isNew)
         {
             row.Age += played;
         }
 
-        // The mark of the ✕ is the weight at that moment.
-        row.Weight = row.IsGone ? row.Weight : notice.Weight;
+        // Only a danger, or what got worse, comes back at once.
+        if (again || isWorse || notice.Severity == Severity.Danger)
+        {
+            row.QuietUntil = 0;
+        }
+
+        // A lack that ended comes back, but not before its time.
+        var isLackAgain = row.IsLack && row.HasEnded && _clock - row.GoneAt >= LackQuiet;
+        if (again || (row.IsGone && (isWorse || isLackAgain)))
+        {
+            (row.IsGone, row.Age) = (false, 0);
+        }
+
+        // The mark of the ✕ is the weight at that moment. After a long better time, the same is worse again.
+        row.BetterSince = row.IsGone && notice.Weight < row.Weight ? row.BetterSince ?? _clock : null;
+        if (!row.IsGone || _clock - row.BetterSince >= Quiet)
+        {
+            (row.Weight, row.BetterSince) = (notice.Weight, null);
+        }
         row.Since = notice.Since;
-        row.Last = notice;
         if (!row.IsGone && !row.IsPinned && notice.Length != Length.Lasts && row.Age >= (notice.Length == Length.Moment ? Moment : News))
         {
             (row.IsGone, row.GoneAt) = (true, _clock);
@@ -146,19 +156,22 @@ public sealed partial class NoticeList
         return row;
     }
 
-    // A row that the rules no longer offer. News stops to be offered by its age, and the player has not had all of its time
-    // then. What an event takes back goes at once.
-    private static Notice? Kept(World world, Texts texts, string id, Row row)
+    // A row that the rules no longer offer keeps its words. News stops to be offered by its age, and the player has not had all
+    // of its time then. What is no longer true goes at once.
+    private static Notice? Kept(World world, string id, Row row) =>
+        row.Last is { Until: { } until } last && (row.IsPinned || (!row.IsGone && world.Now >= until))
+        && (last.Source is not { } source || RuleNotices.Holds(world, source, id, row.IsPinned))
+            ? last : null;
+
+    // The thing of a pinned row: the same one, else the grave of the person, else the home of a family that left, else 0.
+    private static int Pinned(World world, Row row)
     {
-        var isWanted = row.IsPinned || (!row.IsGone && row.Last is { Until: { } until } && world.Now >= until);
-        if (!isWanted)
+        if (Exists(world, row.Thing))
         {
-            return null;
+            return row.Thing;
         }
-        var again = row.Source is { } source ? RuleNotices.Say(world, texts, source, id)
-            : id.StartsWith(StoryNews.IdStart, StringComparison.Ordinal) ? StoryNews.Find(world, texts, id)
-            : row.Last;
-        return again is null ? null : again with { Since = row.Since ?? again.Since };
+        var grave = GraveOf(world, row.Thing);
+        return grave != 0 ? grave : row.Source is { Then: var then } && then != 0 && Exists(world, then) ? then : 0;
     }
 
     // A record goes some time after its row, so that a short end of a problem is no end.

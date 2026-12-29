@@ -29,7 +29,8 @@ public sealed partial class NoticeList
                 Since = mark.Since,
                 Thing = mark.Thing,
                 IsLack = mark.Lack,
-                Source = mark.Source,
+                Source = mark.Words?.Source,
+                Last = mark.Words,
             };
         }
     }
@@ -43,7 +44,7 @@ public sealed partial class NoticeList
             [
                 .. _rows.Where(item => item.Value.IsPinned || item.Value.IsGone).OrderByDescending(item => item.Value.IsPinned)
                     .ThenByDescending(item => item.Value.Since).ThenBy(item => item.Key, StringComparer.Ordinal).Take(MostMarks)
-                    .Select(item => new Mark(item.Key, item.Value.IsPinned, item.Value.Weight, item.Value.Since, item.Value.Thing, item.Value.IsLack, item.Value.IsPinned ? item.Value.Source : null)),
+                    .Select(item => new Mark(item.Key, item.Value.IsPinned, item.Value.Weight, item.Value.Since, item.Value.Thing, item.Value.IsLack, item.Value.IsPinned ? item.Value.Last : null)),
             ];
             return marks.Length == 0 ? "" : JsonSerializer.Serialize(marks, Options);
         }
@@ -61,7 +62,8 @@ public sealed partial class NoticeList
         }
     }
 
-    private sealed record Mark(string Id, bool Pinned, int Weight, long? Since, int Thing, bool Lack, RuleNotice? Source);
+    // A pinned row keeps its words, because the world can say other ones later.
+    private sealed record Mark(string Id, bool Pinned, int Weight, long? Since, int Thing, bool Lack, Notice? Words);
 
     private sealed class Row
     {
@@ -99,5 +101,11 @@ public sealed partial class NoticeList
         public double? MissedAt { get; set; }
 
         public double QuietUntil { get; set; }
+
+        /// <summary>It was away since the player removed it.</summary>
+        public bool HasEnded { get; set; }
+
+        /// <summary>The clock of the list when a removed problem got better, or null.</summary>
+        public double? BetterSince { get; set; }
     }
 }

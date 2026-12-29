@@ -48,7 +48,8 @@ internal sealed partial class NoticePlate : PanelContainer
         (_text.SizeFlagsHorizontal, _text.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
         _sign = picture is null || severity != Severity.Info ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
         Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _text, _arrow];
-        Control[] marks = [.. ((Control?[])[_pin, _remove]).OfType<Control>()];
+        // A row with no pin keeps its room, so the arrows of all rows stand in one line.
+        Control[] marks = [(Control?)_pin ?? Style.Quiet(new Control { CustomMinimumSize = new(NoticeMark.Wide, 0) }), _remove];
         AddChild(Style.Row(0, Style.Row((int)Gap, parts), Style.Row(0, marks)));
         _around = (2 * Side) + (Gap * (parts.Length - 1)) + ArrowSize + (marks.Length * NoticeMark.Wide) + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
 
@@ -77,6 +78,9 @@ internal sealed partial class NoticePlate : PanelContainer
             _fade?.Kill();
             Modulate = value ? new Color(1, 1, 1, 0.45f) : Colors.White;
             MouseDefaultCursorShape = CanPress ? CursorShape.PointingHand : CursorShape.Arrow;
+
+            // It goes nowhere any more.
+            _arrow.Modulate = value ? Colors.Transparent : Colors.White;
 
             // What is over has nothing to remove, so a second click at the same place does nothing.
             _remove.IsOff = value;
