@@ -87,6 +87,9 @@ internal sealed partial class NoticePlate : PanelContainer
         }
     }
 
+    /// <summary>The pointer is on the row.</summary>
+    public bool IsNear { get; set; }
+
     /// <summary>The place of its ✕. The robot clicks it.</summary>
     public Vector2 RemoveAt => _remove.GetGlobalRect().GetCenter();
 
@@ -169,11 +172,10 @@ internal sealed partial class NoticePlate : PanelContainer
     // The pin comes with the pointer. It stays in sight when it is set, and its room is always there, so no word moves.
     public override void _Process(double delta)
     {
-        var isNear = GetGlobalRect().HasPoint(GetGlobalMousePosition());
-        _remove.Strength = _remove.IsNear ? 1 : isNear ? 0.75f : 0.4f;
+        _remove.Strength = _remove.IsNear ? 1 : IsNear ? 0.75f : 0.4f;
         if (_pin is not null)
         {
-            _pin.Strength = Notice?.IsPinned == true || _pin.IsNear ? 1 : isNear ? 0.75f : 0;
+            _pin.Strength = Notice?.IsPinned == true || _pin.IsNear ? 1 : IsNear ? 0.75f : 0;
         }
     }
 

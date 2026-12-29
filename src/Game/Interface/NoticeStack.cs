@@ -32,6 +32,9 @@ internal sealed partial class NoticeStack : Control
     private bool _hasAll;
     private bool _isAsked;
 
+    // Where the last event of the mouse was. A robot moves no real pointer, so the engine cannot say it.
+    private Vector2 _pointer = new(-1, -1);
+
     public NoticeStack()
         : this(null!, _ => { }, _ => null, _ => { }, _ => { })
     {
@@ -69,7 +72,23 @@ internal sealed partial class NoticeStack : Control
     }
 
     // The player wants to click on a row, so no other row may come below the mouse.
-    private bool IsUnderMouse => IsOpen && _plates.Count > 0 && GetGlobalRect().HasPoint(GetGlobalMousePosition());
+    private bool IsUnderMouse => IsOpen && _plates.Count > 0 && GetGlobalRect().HasPoint(_pointer);
+
+    public override void _Input(InputEvent @event)
+    {
+        if (@event is InputEventMouse mouse)
+        {
+            _pointer = mouse.Position;
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMMouseExit)
+        {
+            _pointer = new(-1, -1);
+        }
+    }
 
     /// <summary>The rows of this kind, such as <c>NoHome</c>. The robot clicks them.</summary>
     /// <param name="key">The end of the key of the notice.</param>
@@ -182,6 +201,7 @@ internal sealed partial class NoticeStack : Control
     {
         foreach (var plate in _plates)
         {
+            plate.IsNear = plate.GetGlobalRect().HasPoint(_pointer);
             plate.Position = new(0, Mathf.Lerp(plate.Position.Y, plate.Place, 1 - Mathf.Exp(-Swiftness * (float)delta)));
         }
     }
