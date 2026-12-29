@@ -46,7 +46,7 @@ public sealed class CommandLineTests
         var other = _town.Person(26, 25);
         Assert.Equal(Command.Fix, CommandLine.Of(_town.World, Commands.Shared(_town.World, [person.Id, other.Id]), [person.Id, other.Id]).Last);
         _town.World.Remove<Job>(person);
-        _town.World.Set(person, new Sim.Combat.Duty(Sim.Combat.DutyKind.Defend, 0, new([]), 0, 0));
+        _town.World.Set(person, new Sim.Combat.Duty(Sim.Combat.DutyKind.Defend, 0, new([]), 0, 0, 0));
         Assert.Equal(Command.Fix, Of(person.Id).Last);
     }
 
