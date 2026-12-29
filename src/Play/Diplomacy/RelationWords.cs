@@ -59,7 +59,7 @@ public static class RelationWords
     private const int Some = 10;
     private const int Much = 25;
 
-    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal"];
+    private static readonly string[] AboutDeals = ["notice.DealAgreed", "notice.DealRefused", "notice.DealLapsed", "notice.PartLapsed", "notice.WeBrokeADeal", "notice.TheyBrokeADeal", "notice.PeaceEnded"];
 
     // The page of the relation answers these.
     private static readonly string[] OnThePage = ["notice.TradeWaits", "notice.TradeStopped", "notice.TradeMissed", "notice.DoorsClosed", "notice.DoorsOpened", "notice.NoFamilies", "notice.ViewShared", "notice.ViewEnded", "notice.SoldiersGather", "notice.SoldiersCome", "notice.SoldiersLeft",
@@ -220,7 +220,7 @@ public static class RelationWords
 
     /// <summary>What the player can hope for when nothing goes on, or null.</summary>
     public static string? NextDeal(World world, Texts texts, int city, IReadOnlyList<TradeLine> deals) =>
-        deals.Count == 0 && DealRules.Between(world, Ownership.FirstCity, city).All(item => item.Deal.State != DealState.Agreed) ? texts["deal.none"]
+        deals.Count == 0 && DealRules.Between(world, Ownership.FirstCity, city).Count == 0 ? texts["deal.none"]
         : Vision.Of(world).IsAbsolute || deals.Any(deal => deal.IsView) ? null
         : texts["deal.view.none"];
 

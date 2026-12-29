@@ -135,7 +135,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         EndAgreement end => NeighborOrders.End(world, new(end.Agreement), city),
         ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
         EndDeal end => DealRules.End(world, new(end.Deal), city),
-        ChooseEffort choose => Choose(world, city, choose),
+        ChooseImportance choose => Choose(world, city, choose),
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),
         SellHere or ChooseCoins or HoldFeast => Money.CoinOrders.Do(world, order, city),
@@ -145,7 +145,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         _ => throw new NotSupportedException(order.ToString()),
     };
 
-    private static Refusal Choose(World world, int city, ChooseEffort choose)
+    private static Refusal Choose(World world, int city, ChooseImportance choose)
     {
         // The same building can have jobs in one people and none in another.
         var people = Culture.PeopleOf(world, city);
@@ -157,7 +157,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         // More work on the fields counts for each kind of farm. So a building that comes later follows the same choice.
         foreach (var type in people.All(BuildingKinds.RoleOf(choose.Type)).Append(choose.Type).Distinct())
         {
-            Efforts.Choose(world, city, type, choose.Effort);
+            Importances.Choose(world, city, type, choose.Importance);
         }
         return Refusal.None;
     }

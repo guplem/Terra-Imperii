@@ -36,7 +36,7 @@ public sealed partial class OneDoorTests
         ("Cities/Planning/Paving.cs", "Role.Road, cell.C, cell.R, 0, city), city) == Refusal.None", "A player also hears why an order fails."),
         ("Cities/Planning/Prospect.cs", "Pantry.FoodDays(world, Ahead - People, city)", "It is the own food. The first number is the people who will come."),
         ("Cities/Soil.cs", "world.TryGet<Field>(farm, out var field)", "The mayor counts the soil of the own farms."),
-        ("Deals/DealJudge.cs", "new(StoreNews.Look(world, judge, judge), Character.Of(world, judge).Greed)", "The judge looks at the own stores."),
+        ("Deals/DealJudge.cs", "new(StoreNews.Look(world, judge, judge), Character.Of(world, judge).Greed, null)", "The judge looks at the own stores."),
         ("Deals/DealJudge.cs", "new HomeList(world, judge).LargestRoom", "The judge asks about the own homes."),
         ("Deals/DealJudge.cs", "Ownership.All<Needs>(world, judge)", "The judge counts the own people."),
         ("Deals/DealJudge.cs", "(world.TryGet<Building>(new(building), out var place)", "The deal names this building, and it stands on the land of one of the two."),

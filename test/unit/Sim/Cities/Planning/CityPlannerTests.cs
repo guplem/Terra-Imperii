@@ -175,8 +175,8 @@ public sealed class CityPlannerTests
     public void A_city_with_little_food_puts_more_hands_to_the_food_until_there_is_enough()
     {
         var plans = With([], moreFood: 500);
-        var hungry = Decide(Town((Good.Bread, 1)), plans).Cast<ChooseEffort>().ToArray();
-        Assert.All(hungry, order => Assert.Equal(Effort.More, order.Effort));
+        var hungry = Decide(Town((Good.Bread, 1)), plans).Cast<ChooseImportance>().ToArray();
+        Assert.All(hungry, order => Assert.Equal(Importance.High, order.Importance));
         Assert.Contains(hungry, order => BuildingKinds.RoleOf(order.Type) == Role.Farm);
         Assert.Empty(Decide(Town((Good.Bread, 80)), plans));
     }

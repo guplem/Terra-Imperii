@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -6,13 +7,16 @@ using Terra.Sim.Orders;
 namespace Terra.Play.Diplomacy;
 
 /// <summary>The deal that the player puts together, before a messenger takes it away.</summary>
-public sealed class DealDraft(int city)
+public sealed class DealDraft(int city, int us = Ownership.FirstCity)
 {
     // An order becomes true in the next ticks. An older present with the same goods is not this one.
     private const int Sent = 100;
 
     /// <summary>The city that hears it.</summary>
     public int City => city;
+
+    /// <summary>The city that offers it.</summary>
+    public int Us => us;
 
     public DealParts Gives { get; private set; } = DealParts.None;
 
@@ -82,7 +86,6 @@ public sealed class DealDraft(int city)
     /// </summary>
     public bool IsOnTheWay(World world)
     {
-        const int us = Sim.Cities.Ownership.FirstCity;
         bool IsIt(Deal? deal) => deal?.From == us && deal.Gives.Equals(Gives) && deal.Gets.Equals(Gets);
         var isIt = !IsEmpty && (IsPresent
             ? DealRules.Between(world, us, City).Any(item => IsIt(item.Deal) && world.Now - item.Deal.Since < Sent)

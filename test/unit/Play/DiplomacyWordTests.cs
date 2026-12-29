@@ -235,7 +235,7 @@ public sealed class DiplomacyWordTests
         var (town, city, _, theirs) = Neighbors.Two(Full, Fed);
         town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
         string Summary() => RelationWords.Summary(town.World, English, city);
-        Assert.EndsWith("One present opens the doors.", Summary(), StringComparison.Ordinal);
+        Assert.EndsWith("One load as a present opens the doors.", Summary(), StringComparison.Ordinal);
         town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 24, Talks.Failed, 0, 2));
         Assert.EndsWith("About 2 presents pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
         var draft = new DealDraft(city);

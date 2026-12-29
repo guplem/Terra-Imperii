@@ -31,9 +31,18 @@ public static class OldWrongs
     internal static bool IsUnpaid(World world, Entity deal, int city) =>
         DealRules.PromisesOf(world, deal).Any(item => item.Promise.Giver == city && item.Promise.Part.Kind != DealKind.Peace);
 
-    /// <summary>The points of what only sleeps in a short peace. Who wants a longer one pays for it too.</summary>
-    internal static int Asleep(World world, int victim, int offender) => world.All<OldWrong>().Select(item => item.Component)
-        .Where(old => old.Before.Victim == victim && old.Before.Offender == offender && world.TryGet<Deal>(new(old.Deal), out var deal) && Peaces.IsShort(deal)).Sum(old => old.Before.Points);
+    /// <summary>What only sleeps in a short peace, as it would wake up now. Who wants a longer one pays for it too.</summary>
+    internal static IEnumerable<Grievance> Asleep(World world, int victim, int offender)
+    {
+        foreach (var (_, old) in world.All<OldWrong>())
+        {
+            if (old.Before.Victim == victim && old.Before.Offender == offender && world.TryGet<Deal>(new(old.Deal), out var deal) && Peaces.IsShort(deal)
+                && world.TryGet<Grievance>(new(old.Wrong), out var now))
+            {
+                yield return old.Before with { Place = now.Place, IsBuilt = now.IsBuilt };
+            }
+        }
+    }
 
     /// <summary>This wrong only sleeps until the end of a short peace.</summary>
     public static bool IsAsleep(World world, Entity wrong) =>

@@ -49,17 +49,17 @@ internal sealed partial class PlayState
         IsChestOpen = false;
     }
 
-    /// <summary>How much of this work the player wants, also when the order still waits.</summary>
-    public Effort EffortOf(BuildingType type) => EffortWords.Of(world, clock.Waiting, type);
+    /// <summary>How important this work is for the player, also when the order still waits.</summary>
+    public Importance ImportanceOf(BuildingType type) => ImportanceWords.Of(world, clock.Waiting, type);
 
-    public void Choose(BuildingType type, Effort effort)
+    public void Choose(BuildingType type, Importance importance)
     {
-        if (effort == EffortOf(type))
+        if (importance == ImportanceOf(type))
         {
             return;
         }
-        Give([new ChooseEffort(type, effort)]);
-        Say(texts[$"said.effort.{effort}", texts[$"building.{type}"]]);
+        Give([new ChooseImportance(type, importance)]);
+        Say(texts[$"said.importance.{importance}", texts[$"building.{type}"]]);
     }
 
     /// <summary>This store sells to families.</summary>

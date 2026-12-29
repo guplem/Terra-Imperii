@@ -340,27 +340,21 @@ internal static class SaveSteps
         // 44: goods between cities go one time. Before, a trade went on each day, and a deal could bring goods in each season.
         OneTimeDeals.End,
 
-        // 45: a peace has a length, and before it lasted one year. A no now keeps what we asked for, and no more the price of the neighbor,
-        // which comes as an offer of its own. And a present is a deal that asks for nothing.
+        // 45: how much of a work the player wants is now how important it is. It steers who goes there, and no stock.
         saved =>
         {
-            const string Part = "Terra.Sim.Deals.DealPart";
-            const string Deal = "Terra.Sim.Deals.Deal";
-            if (saved.Kinds.Any(kind => kind.Name == Part))
-            {
-                saved.AddField(Part, "Seasons", part => $"{part["Kind"]}" == "Peace" ? 4L : 0L);
-            }
-            Add(saved, Deal, "IsAnswer", 0L);
-            Add(saved, Deal, "LostGives", null);
-            Add(saved, Deal, "LostGets", null);
-            foreach (var old in (string[])["Terra.Sim.Deals.DealReply", "Terra.Sim.Orders.SendGift"])
-            {
-                if (saved.Kinds.Any(kind => kind.Name == old))
-                {
-                    saved.Drop(old);
-                }
-            }
+            const string Effort = "Terra.Sim.Work.Effort";
+            const string Choose = "Terra.Sim.Orders.ChooseEffort";
+            saved.RenameField("Terra.Sim.Work.WorkChoice", "Effort", "Importance");
+            saved.RenameField(Choose, "Effort", "Importance");
+            saved.RenameKind(Choose, "Terra.Sim.Orders.ChooseImportance");
+            saved.RenameValue(Effort, "Less", "Low");
+            saved.RenameValue(Effort, "More", "High");
+            saved.RenameKind(Effort, "Terra.Sim.Work.Importance");
         },
+
+        // 46: a peace has a length, one offer has one answer, and a present is a deal that asks for nothing.
+        OneWindow.Open,
     ];
 
     // Not each old save has the kind.

@@ -28,12 +28,16 @@ public static class DealTalks
     internal static bool IsOffered(World world, int a, int b) => Offered(world, a, b) != null || Offered(world, b, a) != null;
 
     /// <summary>Their messenger stands at our store with an offer and has no answer yet.</summary>
-    public static bool IsWaiting(World world, int city, int host) => world.All<Journey>().Any(item =>
-        item.Component is { Purpose: Purpose.Propose, Stage: Stage.Wait, Answer: Choice.None } && item.Component.Host == host && Ownership.Of(world, item.Entity) == city);
+    public static bool IsWaiting(World world, int city, int host) => WhoWaits(world, city, host) != null;
+
+    /// <summary>Their messenger with an offer who has no answer yet, or null. Another messenger of the same city can stand there too.</summary>
+    public static Entity? WhoWaits(World world, int city, int host) => world.All<Journey>().Where(item =>
+        item.Component is { Purpose: Purpose.Propose, Stage: Stage.Wait, Answer: Choice.None } && item.Component.Host == host && Ownership.Of(world, item.Entity) == city)
+        .Select(item => (Entity?)item.Entity).FirstOrDefault();
 
     /// <summary>The other city said no to exactly this a short time ago, so it says the same again.</summary>
     public static bool IsAnswered(World world, int city, int other, DealParts gives, DealParts gets) =>
-        LastReply(world, other, city) is { Why: not Objection.None } reply && world.Now - reply.At < Season && reply.Gives.Equals(gives) && reply.Gets.Equals(gets);
+        world.All<SaidNo>().Any(item => item.Component.From == city && item.Component.To == other && item.Component.Gives.Equals(gives) && item.Component.Gets.Equals(gets));
 
     /// <summary>Our side of a deal: why we cannot promise it, or None.</summary>
     public static Refusal Check(World world, int city, int other, DealParts gives)
@@ -59,18 +63,18 @@ public static class DealTalks
         {
             return Refusal.NotMet;
         }
-        if (DealRules.Running(world, city, other) >= DealRules.Most)
-        {
-            return Refusal.EnoughDeals;
-        }
         var refusal = Check(world, city, other, gives);
         if (refusal != Refusal.None)
         {
             return refusal;
         }
-        if (city == Ownership.FirstCity && DealRules.IsOnlyGoods(gives, gets))
+        if (Presents.AreCarried(city) && DealRules.IsOnlyGoods(gives, gets))
         {
             return Present(world, city, other, gives, gets);
+        }
+        if (DealRules.Running(world, city, other) >= DealRules.Most)
+        {
+            return Refusal.EnoughDeals;
         }
         if (Offered(world, city, other) != null)
         {
@@ -163,7 +167,7 @@ public static class DealTalks
         foreach (var (entity, offer) in world.All<OwnOffer>())
         {
             var isOver = world.Now - offer.At > OfferLasts || !Ownership.HasPeople(world, offer.From) || !Ownership.HasPeople(world, offer.To);
-            if (!isOver && Offer(world, offer.From, offer.To, offer.Gives, offer.Gets, true) is { } journey)
+            if (!isOver && !IsHeld(world, offer) && Offer(world, offer.From, offer.To, offer.Gives, offer.Gets, true) is { } journey)
             {
                 isOver = Envoys.Send(world, offer.From, journey);
                 if (!isOver)
@@ -183,6 +187,23 @@ public static class DealTalks
                 world.Destroy(entity);
             }
         }
+        foreach (var (entity, no) in world.All<SaidNo>())
+        {
+            if (world.Now >= no.Until)
+            {
+                world.Destroy(entity);
+            }
+        }
+    }
+
+    // One messenger of a city talks at a time. Soldiers and closed doors stop the talk, but not the one about peace.
+    private static bool IsHeld(World world, OwnOffer offer)
+    {
+        var city = offer.From;
+        return Ownership.All<Journey>(world, city).Any(item => item.Component.Host == offer.To && item.Component.Choices.Count > 0)
+            || DealRules.Running(world, city, offer.To) >= DealRules.Most
+            || (offer.Gives.Find(DealKind.Peace) is null && offer.Gets.Find(DealKind.Peace) is null
+                && (Relations.Of(world, city, offer.To).Stance == Stance.Closed || Raids.Of(world, city, offer.To) != null));
     }
 
     // They came with their own price for it, and we did not want it.
@@ -225,6 +246,10 @@ public static class DealTalks
             return;
         }
         world.Destroy(entity);
+        if (!IsAnswered(world, deal.From, deal.To, deal.Gives, deal.Gets))
+        {
+            world.Set(world.Create(), new SaidNo(deal.From, deal.To, deal.Gives, deal.Gets, world.Now + Season));
+        }
         if (deal.IsAnswer)
         {
             world.Set(world.Create(), new Silence(deal.From, deal.To, deal.Gives, world.Now + Season));

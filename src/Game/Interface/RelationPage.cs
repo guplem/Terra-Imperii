@@ -29,7 +29,7 @@ internal sealed partial class RelationPage : PageFrame
     private readonly IconStudio _studio;
     private string _shape = "";
     private int _asked;
-    private long _forgotten = -1;
+    private readonly HashSet<(int City, long At)> _forgotten = [];
 
     public RelationPage(PlayState play, IconStudio studio)
     {
@@ -63,7 +63,7 @@ internal sealed partial class RelationPage : PageFrame
         var place = NeighborNews.Place(World, city);
         var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
-        var deals = new DealsHere(DealRows.Waiting(World, city), DealRows.Ours(World, Texts, city) is { } line && line.At != _forgotten ? line : null, DealRows.Agreed(World, Texts, city), RelationWords.Deals(World, Texts, city));
+        var deals = new DealsHere(DealRows.Waiting(World, city), DealRows.Ours(World, Texts, city) is { } line && !_forgotten.Contains((city, line.At)) ? line : null, DealRows.Agreed(World, Texts, city), RelationWords.Deals(World, Texts, city));
         var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
             .Append($"{deals.Waiting}{deals.Ours}{_asked}").Concat(deals.Agreed.Select(deal => $"{deal.Id}{deal.Cost}{string.Join(',', deal.Gives.Concat(deal.Gets))}")).Concat(deals.Others.Select(deal => $"{deal}")).Append($"{now}{HasRest}")

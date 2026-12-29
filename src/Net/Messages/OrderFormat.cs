@@ -94,8 +94,8 @@ internal static class OrderFormat
             case EndDuty duty:
                 Start(to, 19, duty.Person);
                 break;
-            case ChooseEffort choose:
-                Start(to, 20, (int)choose.Type, (int)choose.Effort);
+            case ChooseImportance choose:
+                Start(to, 20, (int)choose.Type, (int)choose.Importance);
                 break;
             case PlaceCanal canal:
                 Start(to, 21);
@@ -178,7 +178,7 @@ internal static class OrderFormat
             17 => new Study(Known<Piece>(from)),
             18 => new StartDuty(from.Int(), Known<DutyKind>(from), from.Int(), Cells(from)),
             19 => new EndDuty(from.Int()),
-            20 => new ChooseEffort(Known<BuildingType>(from), Known<Effort>(from)),
+            20 => new ChooseImportance(Known<BuildingType>(from), Known<Importance>(from)),
             21 => new PlaceCanal(Cells(from)),
             22 => new PlaceBridge(Known<BuildingType>(from), new(from.Int(), from.Int()), from.Int(), People(from)),
             23 => new GoOut(from.Int(), from.Int()),

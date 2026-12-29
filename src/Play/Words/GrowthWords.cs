@@ -236,7 +236,7 @@ public static class GrowthWords
 
         // A place that has nobody because its field sleeps in winter is not weak.
         var idle = people.FoodChain.Select(role => BuildMenu.First(world, role)).Where(type => !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(type)
-            && Storage.IsReady(world, item.Entity) && !EffortWords.LacksPeople(world, item.Entity)));
+            && Storage.IsReady(world, item.Entity) && !ImportanceWords.LacksPeople(world, item.Entity)));
         foreach (var type in slow.Concat(idle))
         {
             return Workplace(world, texts, type);
@@ -252,8 +252,8 @@ public static class GrowthWords
     private static (string, BuildingType?, int, IReadOnlyList<int>) Workplace(World world, Texts texts, BuildingType type)
     {
         var ready = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(type) && Storage.IsReady(world, item.Entity)).ToArray();
-        var empty = ready.FirstOrDefault(item => EffortWords.LacksPeople(world, item.Entity));
-        var few = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && EffortWords.IsNeeded(world, item.Entity));
+        var empty = ready.FirstOrDefault(item => ImportanceWords.LacksPeople(world, item.Entity));
+        var few = ready.FirstOrDefault(item => HireSystem.Workers(world, item.Entity).Count < item.Component.Kind.Jobs && ImportanceWords.IsNeeded(world, item.Entity));
 
         // The words name the place that stands there. It can be a better one than the simplest.
         return empty.Component is not null ? (texts[$"growth.advice.{empty.Component.Type}.empty"], null, empty.Entity.Id, [])

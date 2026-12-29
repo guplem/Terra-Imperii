@@ -225,9 +225,13 @@ internal sealed partial class LifePanel : PageFrame
         }
         if (_play.LifePage == LifePage.Work)
         {
+            // The name stands once above all steps, as in the panel of the workplace.
+            var title = Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark);
+            (title.SizeFlagsHorizontal, title.HorizontalAlignment) = (SizeFlags.ExpandFill, HorizontalAlignment.Right);
+            all.AddChild(TipLayer.For(title, () => new(Texts["importance.title"], $"{Texts["importance.help"]} {Texts["importance.everywhere"]}")));
             for (var i = 0; i < sheet.Rows.Count; i++)
             {
-                all.AddChild(Effort(sheet.Rows[i], i));
+                all.AddChild(Importance(sheet.Rows[i], i));
             }
         }
         if (_play.LifePage == LifePage.People)
@@ -251,11 +255,11 @@ internal sealed partial class LifePanel : PageFrame
     }
 
     // The same choice as in the panel of the workplace.
-    private HBoxContainer Effort(LifeRow row, int place)
+    private HBoxContainer Importance(LifeRow row, int place)
     {
         var name = Style.Text("", Style.Small);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        var picker = new EffortPicker(_play, row.Work!.Value);
+        var picker = new ImportancePicker(_play, row.Work!.Value);
         _live.Add(sheet =>
         {
             picker.Refresh();

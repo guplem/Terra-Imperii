@@ -2,6 +2,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Notices;
 using Terra.Sim.Tests.Cities;
 using Xunit;
 
@@ -65,6 +66,62 @@ public sealed class PeaceLengthTests
         _town.Until(() => _town.World.All<Promise>().Count == 1, 3 * Day);
         _town.Until(() => !_town.World.Has<Deal>(second), 5 * Day);
         Assert.Equal(Talks.Settled, _town.World.Get<Grievance>(wrong).Talks);
+    }
+
+    [Fact]
+    public void A_frightened_city_pays_less_for_a_season_than_for_a_year()
+    {
+        Relations.Remember(_town.World, _town.City, 0, RelationPart.Fear, RelationCause.Defiance, 60, 20);
+        int Pays(int seasons) => Enumerable.Range(1, 12).TakeWhile(loads => DealJudge.Of(_town.World, _town.City, 0, new([DealPart.Goods(Good.Wood, loads)]), new([DealPart.PeaceFor(seasons)])).Why == Objection.None).Count();
+        Assert.True(Pays(Peaces.Season) < Pays(Peaces.Year));
+    }
+
+    // A player could buy a season for a quarter of the price and end it at once.
+    [Theory]
+    [InlineData("end")]
+    [InlineData("attack")]
+    [InlineData("doors")]
+    public void What_sleeps_wakes_up_too_when_the_short_peace_ends_early(string how)
+    {
+        var wrong = Wrong(40);
+        var deal = _town.Agree(0, [DealPart.Goods(Good.Stone, 1)], DealPart.PeaceFor(Peaces.Season));
+        DealRules.Keep(_town.World, _town.World.All<Promise>().First(item => item.Component.Part.Kind == DealKind.Goods).Entity);
+        switch (how)
+        {
+            case "end": Assert.Equal(Refusal.None, DealRules.End(_town.World, deal, 0)); break;
+            case "attack": DealRules.Attacked(_town.World, _town.City, 0); break;
+            default: DealRules.DropAll(_town.World, 0, _town.City); break;
+        }
+        Assert.Equal((40, Talks.Refused), (_town.World.Get<Grievance>(wrong).Points, _town.World.Get<Grievance>(wrong).Talks));
+        Assert.Empty(_town.World.All<OldWrong>());
+    }
+
+    // The price can come later than the end of a short peace.
+    [Fact]
+    public void Nobody_breaks_a_peace_that_is_over()
+    {
+        var deal = _town.Agree(0, [DealPart.Goods(Good.Stone, 1)], DealPart.PeaceFor(Peaces.Season));
+        var peace = _town.World.All<Promise>().First(item => item.Component.Part.Kind == DealKind.Peace).Entity;
+        DealRules.Keep(_town.World, peace);
+        Assert.True(_town.IsNews(NoticeKind.PeaceEnded));
+        DealRules.Attacked(_town.World, 0, _town.City);
+        Assert.True(_town.World.Has<Deal>(deal));
+        Assert.False(_town.IsNews(NoticeKind.WeBrokeADeal));
+        DealRules.End(_town.World, deal, 0);
+        Assert.Equal(Stance.Open, _town.Feels.Stance);
+    }
+
+    [Fact]
+    public void A_wrong_that_solved_itself_in_its_sleep_costs_nothing_more()
+    {
+        var house = _town.Guest(true);
+        var entity = _town.World.Create();
+        _town.World.Set(entity, new Grievance(_town.City, 0, GrievanceCause.Building, Zone.West, house.Id, SmallTown.At(78, 60), 40, Talks.Refused, 0, 2, true));
+        _town.Agree(0, [DealPart.PeaceFor(Peaces.Season)]);
+        Assert.True(Price(Peaces.Year) > 0);
+        _town.World.Destroy(house);
+        _town.World.Destroy(entity);
+        Assert.Equal(0, Price(Peaces.Year));
     }
 
     [Fact]

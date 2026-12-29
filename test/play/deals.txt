@@ -61,6 +61,8 @@ until promises:1 120
 speed 1
 wait 0.5
 expect part:StopDeal0
+# Both sides stand there.
+expect part:TheyTeachBricks
 key Esc
 expect relation:0
 speed 40

@@ -84,7 +84,7 @@ internal static class SignArt
             <path fill="{a}" d="M12 6.6 18 12.2H16.3V17H7.7V12.2H6Z"/><path fill="{b}" d="M12 9.2 14.7 11.7V15.4H9.3V11.7Z"/>
             """,
         [Sign.Demolish] = Without("""<path fill="none" stroke="black" stroke-width="2.2" stroke-linejoin="miter" d="M14.6 0 10.2 8 14.6 12.4 9.8 16.6 12.8 24"/><path fill="black" d="M12.2 2H18.5L11.6 9Z"/>""", House12),
-        [Sign.ChangeEffort] = Triangle(7, 6.6f, .82f, false) + Triangle(17, 17.4f, .82f, true),
+        [Sign.ChangeImportance] = Triangle(7, 6.6f, .82f, false) + Triangle(17, 17.4f, .82f, true),
         [Sign.Center] = """
             <path fill="{a}" d="M9.2 2.6A1.4 1.4 0 0 1 10.6 1.2H11.4A1.4 1.4 0 0 1 12.8 2.6V20.2H16V22.8H6V20.2H9.2Z"/><path fill="{a}" d="M2 5.2A1.4 1.4 0 0 1 3.4 3.8H17.2L22.9 9 17.2 14.2H3.4A1.4 1.4 0 0 1 2 12.8Z"/><path fill="{b}" d="M3.7 5.5H16.5L20.3 9H3.7Z"/>
             """,

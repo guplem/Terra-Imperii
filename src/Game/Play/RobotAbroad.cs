@@ -18,7 +18,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `offer:1` (their messenger waits with one), `peace`,
+    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `offer:1` (their messenger waits with one), `peace`, `peace:12` (one of so many seasons),
     // `answered:TooLittle` (what they said to our last deal), `exchanges:4` (what the loads of the deals are worth to them) and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -39,7 +39,8 @@ internal sealed partial class Robot
             "can-send" => DealGuess.Obstacle(play.Whole, play.Texts, play.Draft) is null == (number != 0),
             "promises" => DealRows.Agreed(play.Whole, play.Texts, city).Count == number,
             "offer" => DealRows.Waiting(world, city) is not null == (number != 0),
-            "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
+            "peace" => parts.Length > 1 && number != 0 ? DealRules.Between(world, city, Ownership.FirstCity).Any(item => DealRules.PromisesOf(world, item.Entity).Any(known => known.Promise.Part == DealPart.PeaceFor(number)))
+                : DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],
             // The patience of a neighbor grows with each load of a deal.
             "exchanges" => Relations.Of(world, city, Ownership.FirstCity).Trade >= number,
@@ -59,7 +60,7 @@ internal sealed partial class Robot
         };
     }
 
-    // `life:Food` (the page of our own city is open there), `life:0`, `effort:WoodCamp:More`, or `traveller` (one of them speaks at the store).
+    // `life:Food` (the page of our own city is open there), `life:0`, `importance:WoodCamp:High`, or `traveller` (one of them speaks at the store).
     // Also `flock:Herd` while the shepherd watches the sheep on the grass, and `flock:home`.
     private bool? Life(string[] parts, int number) => parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
         : parts[0] == "shelf" ? play.ShelvesOf(new(play.Selection.Items[0])).First(row => $"{row.Good}" == parts[1]) is var row && $"{row.Least}:{row.Most}:{(row.IsOwn ? "own" : "city")}".EndsWith(string.Join(':', parts[2..]), StringComparison.Ordinal)
@@ -67,7 +68,7 @@ internal sealed partial class Robot
         : parts[0] == "short" ? Terra.Play.Panels.GoodCounts.Site(play.World, play.Texts, new(play.Selection.Items[0])).Any(good => $"{good.Good}" == parts[1] && good.IsShort) == (number != 0)
         // The line below the name of the selected building, such as `now:site-people`.
         : parts[0] == "now" ? Terra.Play.Panels.BuildingNow.Of(play.World, play.Texts, play.Selection.Items[0]).Words == play.Texts[$"brief.{parts[1]}"]
-        : parts[0] == "effort" ? $"{play.EffortOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
+        : parts[0] == "importance" ? $"{play.ImportanceOf(Enum.Parse<Sim.Buildings.BuildingType>(parts[1]))}" == parts[2]
         : parts[0] == "flock" ? parts[1] == "home" ? Sim.Herding.Flocks.IsHome(play.World, play.World.All<Sim.Herding.Flock>()[0].Entity) : play.World.All<Sim.Actions.Doing>().Any(item => item.Component.Act.Deed == Sim.Actions.Deed.Herd)
         : parts[0] != "life" ? null : number == 0 ? !play.IsLifeOpen : play.IsLifeOpen && $"{play.LifePage}" == parts[1];
 

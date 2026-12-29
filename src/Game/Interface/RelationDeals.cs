@@ -36,7 +36,7 @@ internal sealed partial class RelationPage
         }
         if (deals.Ours is { } line)
         {
-            list.AddChild(Offer(line));
+            list.AddChild(Offer(line, city));
         }
         foreach (var (deal, number) in deals.Agreed.Select((deal, number) => (deal, number)))
         {
@@ -56,12 +56,12 @@ internal sealed partial class RelationPage
     }
 
     // What it was about, and below it the messenger or the answer.
-    private PanelContainer Offer(OfferLine line)
+    private PanelContainer Offer(OfferLine line, int city)
     {
         var about = Style.Row(6, Style.Paragraph(line.Text, Inside - (line.IsRefused ? 30 : 0), Style.Small, Style.SoftInk));
         if (line.IsRefused)
         {
-            about.AddChild(Cross("ForgetOffer", () => _forgotten = line.At, () => new(Texts["deal.row.forget"])));
+            about.AddChild(Cross("ForgetOffer", () => _forgotten.Add((city, line.At)), () => new(Texts["deal.row.forget"])));
         }
         var color = line.IsRefused ? Style.Bad : Style.Ink;
         var state = Style.Row(7, new Glyph(line.IsRefused ? Sign.Close : Sign.Feet, line.IsRefused ? 13 : 20, color) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Paragraph(line.State, Inside - 30, Style.Body, color));
@@ -82,16 +82,16 @@ internal sealed partial class RelationPage
             head.AddChild(Cross($"StopDeal{number}", () => Stop(deal.Id), () => new(Texts[key], $"{Texts[$"{key}.help"]} {(deal.IsBreach ? deal.Cost : "")}".TrimEnd())));
         }
         var all = Style.Column(4, head);
-        if (deal.Gives.Count > 0 && deal.Gets.Count > 0)
+        if (!deal.IsPresent)
         {
             var arrows = DealLook.Arrows();
             arrows.CustomMinimumSize = new(24, 24);
-            all.AddChild(Style.Row(6, Side("deal.title.we-give", deal.Gives, DealSide), arrows, Side("deal.title.they-give", deal.Gets, DealSide)));
+            all.AddChild(Style.Row(6, Side("deal.title.we-give", "We", deal.Gives, DealSide), arrows, Side("deal.title.they-give", "They", deal.Gets, DealSide)));
         }
         else
         {
             // A present has only one side.
-            all.AddChild(deal.Gives.Count > 0 ? Side("deal.title.we-give", deal.Gives, Inside) : Side("deal.title.they-give", deal.Gets, Inside));
+            all.AddChild(deal.Gives.Count > 0 ? Side("deal.title.we-give", "We", deal.Gives, Inside) : Side("deal.title.they-give", "They", deal.Gets, Inside));
         }
         if (isSure)
         {
@@ -102,14 +102,14 @@ internal sealed partial class RelationPage
         return DealLook.Box(all, Edge);
     }
 
-    private VBoxContainer Side(string title, IReadOnlyList<DealProgress> parts, float width)
+    private VBoxContainer Side(string title, string who, IReadOnlyList<DealProgress> parts, float width)
     {
-        var list = Style.Column(5, [Style.Text(Texts[title], Style.Small, Style.TerracottaDark), .. parts.Select(part => Part(part, width))]);
+        var list = Style.Column(5, [Style.Text(Texts[title], Style.Small, Style.TerracottaDark), .. parts.Count == 0 ? (Control[])[Style.Text(TopBar.Capital(Texts["deal.part.nothing"]), Style.Small, Style.SoftInk)] : [.. parts.Select(part => Part(part, who, width))]]);
         list.CustomMinimumSize = new(width, 0);
         return list;
     }
 
-    private HBoxContainer Part(DealProgress part, float width)
+    private HBoxContainer Part(DealProgress part, string who, float width)
     {
         var name = Style.Paragraph(part.Card.Name, width - PartSize - 6 - (part.Count.Length > 0 ? 62 : 0), Style.Small);
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -128,7 +128,9 @@ internal sealed partial class RelationPage
             words.AddChild(Style.Paragraph(part.Card.Line, width - PartSize - 6, Style.Mark, Style.SoftInk));
         }
         words.AddChild(Style.Paragraph(part.State, width - PartSize - 6, Style.Mark, color));
-        return TipLayer.For(Style.Row(6, DealLook.Picture(_studio, part.Card.Part, PartSize), words), () => new($"{part.Card.Name}: {part.State}", part.More.Length > 0 ? part.More : part.Card.Text));
+        var row = Style.Row(6, DealLook.Picture(_studio, part.Card.Part, PartSize), words);
+        row.Name = $"{who}{part.Card.Id}"; // A robot looks for both sides.
+        return TipLayer.For(row, () => new($"{part.Card.Name}: {part.State}", part.More.Length > 0 ? part.More : part.Card.Text));
     }
 
     private void Stop(int deal)

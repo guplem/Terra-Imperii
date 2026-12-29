@@ -39,6 +39,9 @@ public static class Peaces
         _ => wrongs,
     };
 
+    /// <summary>What a calm neighbor is worth in this time, from its worth in a year. Else a frightened city pays the same for each season.</summary>
+    internal static int Worth(DealPart peace, int year) => peace.Seasons switch { Season => year / 4, ThreeYears => year * 3 / 2, _ => year };
+
     /// <summary>The trust for a peace that both kept. So four short ones earn no more than a year.</summary>
     internal static int Praise(DealPart peace) => peace.Seasons switch { Season => 2, ThreeYears => 12, _ => 6 };
 
@@ -49,20 +52,23 @@ public static class Peaces
     internal static void Make(World world, Entity entity, Deal deal)
     {
         var (a, b) = (deal.From, deal.To);
-        foreach (var (promise, known) in Find(world, a, b))
+        var before = Find(world, a, b);
+        foreach (var (promise, known) in before)
         {
             Replace(world, promise, new(known.Deal));
         }
         foreach (var (victim, offender) in ((int, int)[])[(a, b), (b, a)])
         {
             OldWrongs.Settle(world, entity, victim, offender);
-            if (Relations.Of(world, victim, offender).Stance == Stance.Closed)
+            var wasClosed = Relations.Of(world, victim, offender).Stance == Stance.Closed;
+            if (wasClosed)
             {
                 Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
-                if (!IsShort(deal))
-                {
-                    Relations.Reconcile(world, victim, offender);
-                }
+            }
+            // A short one opened the doors before, and the longer one settles what is behind them.
+            if (!IsShort(deal) && (wasClosed || before.Length > 0))
+            {
+                Relations.Reconcile(world, victim, offender);
             }
             if (Raids.Find(world, victim, offender) is { } raid)
             {

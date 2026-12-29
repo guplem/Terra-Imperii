@@ -117,7 +117,7 @@ public sealed class DealWordTests
         Assert.Equal(Peaces.Year, Peace()!.Seasons);
         town.Agree(0, [DealPart.PeaceFor(Peaces.Year)]);
         Assert.Equal(Peaces.ThreeYears, Peace()!.Seasons);
-        Assert.False(DealBoard.IsPossible(town.World, town.City, Peaces.Season));
+        Assert.False(DealBoard.IsPossible(town.World, new(town.City), Peaces.Season));
         town.Agree(0, [DealPart.PeaceFor(Peaces.ThreeYears)]);
         Assert.Null(Peace());
     }
@@ -142,7 +142,7 @@ public sealed class DealWordTests
 
         // A present needs no messenger.
         Assert.Null(Obstacle(town, Draft(town, [Wood])));
-        Assert.Equal(("It is a present.", true), (Guess(town, Draft(town, [Wood])).Words, Guess(town, Draft(town, [Wood])).Reason.Contains("Trust +", StringComparison.Ordinal)));
+        Assert.Equal(("You ask for nothing: it is a present.", true), (Guess(town, Draft(town, [Wood])).Words, Guess(town, Draft(town, [Wood])).Reason.Contains("Trust +", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class DealWordTests
         Assert.Equal(("", "Stone", 6), (theirs.Words, Assert.Single(theirs.Gives).Name, theirs.Gives[0].Amount));
         Assert.Null(theirs.Obstacle);
         town.Town.Answer(Purpose.Propose, Choice.Refuse);
-        Assert.Equal("They already said no to this", Obstacle(town, again));
+        Assert.Equal("First change something", Obstacle(town, again));
         town.Until(() => DealRows.Ours(town.World, English, town.City) == null, 2 * DealTown.Day);
     }
 
@@ -321,7 +321,7 @@ public sealed class DealWordTests
     public void Two_deals_are_enough_and_empty_stores_promise_nothing()
     {
         var town = new DealTown([(Good.Bread, 90)]);
-        Assert.Equal("The stores have not enough", Obstacle(town, Draft(town, [Wood], Stone)));
+        Assert.Equal("The stores do not have so much", Obstacle(town, Draft(town, [Wood], Stone)));
         var draft = Draft(town, [DealPart.Goods(Good.Bread, 1)], Stone);
 
         // A peace and news only last, so they stop nothing.
@@ -388,6 +388,46 @@ public sealed class DealWordTests
 
         // It stands in the message too, so nobody must find the tip of the button.
         Assert.EndsWith(". Fired bricks: useful only from the stage Town on", MessengerWords.Says(town.World, English, person.Id), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_window_says_what_we_can_still_give_and_what_others_wait_for()
+    {
+        var town = new DealTown();
+        town.Agree(0, [DealPart.Goods(Good.Wood, 7)], DealPart.Goods(Good.Bread, 1));
+        var draft = new DealDraft(town.City);
+        draft.Change(true, DealPart.Goods(Good.Wood, 1), 11);
+        var guess = Guess(town, draft);
+        Assert.Equal(("We can give only 42 logs.", "Already promised: 28 logs.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
+        Assert.Equal("The stores do not have so much", Obstacle(town, draft));
+    }
+
+    [Fact]
+    public void An_empty_window_says_at_once_why_no_messenger_can_go()
+    {
+        var town = new DealTown();
+        Assert.Equal("First choose something", Obstacle(town, new(town.City)));
+        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Bread, 1));
+        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
+        Assert.Equal("Two deals go on already", Obstacle(town, new(town.City)));
+        Assert.Equal("Only a present can go now: goods for nothing.", Guess(town, new(town.City)).Reason);
+        var present = new DealDraft(town.City);
+        present.Add(true, DealPart.Goods(Good.Stone, 1));
+        town.Rest();
+        Assert.Null(Obstacle(town, present));
+    }
+
+    [Fact]
+    public void A_pause_takes_the_place_of_the_words_about_the_carriers()
+    {
+        var town = new DealTown();
+        town.Agree(0, [DealPart.Goods(Good.Wood, 2)], DealPart.Goods(Good.Bread, 1));
+        town.Until(() => town.World.All<Agreement>().Count > 0, DealTown.Day);
+        foreach (var (entity, debt) in town.World.All<Agreement>())
+        {
+            town.World.Set(entity, debt with { Pause = Pause.Winter });
+        }
+        Assert.StartsWith("The carriers rest in the winter", Assert.Single(Assert.Single(DealRows.Agreed(town.World, English, town.City)).Gives).State, StringComparison.Ordinal);
     }
 
     [Fact]

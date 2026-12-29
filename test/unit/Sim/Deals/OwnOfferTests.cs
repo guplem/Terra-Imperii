@@ -101,6 +101,42 @@ public sealed class OwnOfferTests
         Assert.Empty(_town.World.All<Deal>());
     }
 
+    [Fact]
+    public void Their_own_offer_waits_while_another_messenger_of_theirs_is_here_or_the_doors_are_closed()
+    {
+        var other = Ownership.All<Citizen>(_town.World, _town.City)[0].Entity;
+        _town.World.Set(other, new Journey(0, Purpose.Visit, 0, Stage.Wait, _town.World.Now, Load.None, Load.None));
+        _town.World.Set(_town.World.Create(), new OwnOffer(_town.City, 0, Stones, Log, _town.World.Now));
+        DealTalks.SendOwnOffers(_town.World);
+        Assert.Empty(_town.World.All<Deal>());
+        _town.World.Remove<Journey>(other);
+        Outcomes.Close(_town.World, _town.City, 0);
+        DealTalks.SendOwnOffers(_town.World);
+        Assert.Empty(_town.World.All<Deal>());
+        Relations.Change(_town.World, _town.City, 0, relation => relation with { Stance = Stance.Open });
+        DealTalks.SendOwnOffers(_town.World);
+        Assert.Single(_town.World.All<Deal>());
+    }
+
+    [Fact]
+    public void Each_offer_that_they_refused_stays_refused_for_a_season()
+    {
+        Ask();
+        _town.Town.Answer(Purpose.Propose, Choice.Refuse);
+        _town.Until(() => _town.World.All<Journey>().Count == 0, Day);
+        Ask(gives: new([DealPart.Goods(Good.Bread, 1)]));
+        Assert.Equal(Refusal.AlreadyAnswered, DealTalks.Propose(_town.World, 0, _town.City, Log, Stones));
+    }
+
+    // Nobody told us what they promised to a third city.
+    [Fact]
+    public void The_guess_does_not_know_their_promises_to_others()
+    {
+        _town.World.Set(_town.World.Create(), new Promise(0, _town.City, 77, DealPart.Goods(Good.Stone, 90), 90, _town.World.Now + Day));
+        Assert.Equal(Objection.WeCannot, DealJudge.Of(_town.World, _town.City, 0, Stones, Log).Why);
+        Assert.Equal(Objection.TooLittle, DealJudge.Guess(_town.World, _town.City, 0, Stones, Log)!.Why);
+    }
+
     // The guess counts with what our people saw, and never with the true stores.
     [Fact]
     public void In_the_fog_the_guess_knows_only_what_our_messenger_saw()

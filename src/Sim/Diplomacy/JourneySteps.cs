@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -140,7 +141,9 @@ internal static class JourneySteps
             return act;
         }
         var held = world.Get<Hands>(person).Holds(journey.Gives.Good);
-        if (held > 0 || journey.Gives.Amount == 0)
+        // A load of a present counts as a whole one, so a part of it stays at home. The usual work puts it away again.
+        var isEnough = journey.Purpose == Purpose.BringGift && world.Has<Promise>(new(journey.Subject)) ? held >= journey.Gives.Amount : held > 0;
+        if (isEnough || journey.Gives.Amount == 0)
         {
             return Turn(world, person, journey with { Stage = Stage.Go, Gives = journey.Gives with { Amount = held } });
         }

@@ -132,6 +132,8 @@ public static class KeyActions
             Command.FixWorkers => (KeyGroup.Building, KeyTime.Site | KeyTime.Demolition | KeyTime.House),
             _ => (KeyGroup.Building, KeyTime.House),
         };
-        return new($"{command}", command == Command.Center ? "keys.Center" : $"command.{command}", group, at, $"{Commands.Key(command)}");
+
+        // The name of the action is older than the word on the screen, and it stays because a player can have another key for it.
+        return new(command == Command.ChangeImportance ? "ChangeEffort" : $"{command}", command == Command.Center ? "keys.Center" : $"command.{command}", group, at, $"{Commands.Key(command)}");
     }
 }

@@ -288,7 +288,6 @@ record Terra.Sim.Core.Position
   X Number
   Z Number
 enum Terra.Sim.Core.Refusal
-  AlreadyAnswered
   BanksTooDifferent
   BlocksAnEntrance
   CanalNeedsWater
@@ -327,7 +326,6 @@ enum Terra.Sim.Core.Refusal
   NotSeen
   NothingThere
   NothingToCross
-  OfferWaits
   OnlyWayOver
   OutOfBreath
   OutsideTheMap
@@ -360,10 +358,7 @@ record Terra.Sim.Deals.Deal
   From Number
   Gets Thing Terra.Sim.Deals.DealParts
   Gives Thing Terra.Sim.Deals.DealParts
-  IsAnswer Number
   IsCut Number
-  LostGets Thing Terra.Sim.Deals.DealParts
-  LostGives Thing Terra.Sim.Deals.DealParts
   Since Number
   State Name Terra.Sim.Deals.DealState
   To Number
@@ -380,7 +375,6 @@ record Terra.Sim.Deals.DealPart
   Loads Number
   Piece Name Terra.Sim.Knowledge.Piece
   Place Number
-  Seasons Number
 record Terra.Sim.Deals.DealParts
   _items List Thing Terra.Sim.Deals.DealPart
 record Terra.Sim.Deals.DealReply
@@ -424,12 +418,6 @@ record Terra.Sim.Deals.OldWrong
   Before Thing Terra.Sim.Diplomacy.Grievance
   Deal Number
   Wrong Number
-record Terra.Sim.Deals.OwnOffer
-  At Number
-  From Number
-  Gets Thing Terra.Sim.Deals.DealParts
-  Gives Thing Terra.Sim.Deals.DealParts
-  To Number
 record Terra.Sim.Deals.Promise
   Deal Number
   Due Number
@@ -438,11 +426,6 @@ record Terra.Sim.Deals.Promise
   Left Number
   Part Thing Terra.Sim.Deals.DealPart
   Taker Number
-record Terra.Sim.Deals.Silence
-  About Thing Terra.Sim.Deals.DealParts
-  From Number
-  To Number
-  Until Number
 record Terra.Sim.Deposits.Deposit
   Good Name Terra.Sim.Goods.Good
   Heart Thing Terra.Sim.Core.Position
@@ -1248,8 +1231,8 @@ record Terra.Sim.Orders.CancelSite
 record Terra.Sim.Orders.ChooseCoins
   Lever Name Terra.Sim.Money.CoinLever
   Step Number
-record Terra.Sim.Orders.ChooseEffort
-  Effort Name Terra.Sim.Work.Effort
+record Terra.Sim.Orders.ChooseImportance
+  Importance Name Terra.Sim.Work.Importance
   Type Name Terra.Sim.Buildings.BuildingType
 record Terra.Sim.Orders.ChooseKeeper
   Home Number
@@ -1337,6 +1320,10 @@ record Terra.Sim.Orders.SellHere
 record Terra.Sim.Orders.Send
   Errand Thing Terra.Sim.Work.Errand
   Person Number
+record Terra.Sim.Orders.SendGift
+  Amount Number
+  City Number
+  Good Name Terra.Sim.Goods.Good
 record Terra.Sim.Orders.Sent
   Kind Name Terra.Sim.Work.ErrandKind
   To Number
@@ -1520,10 +1507,6 @@ enum Terra.Sim.Wilds.WildType
   Reeds
 record Terra.Sim.Work.BareCamp
 record Terra.Sim.Work.Controlled
-enum Terra.Sim.Work.Effort
-  Less
-  More
-  Normal
 record Terra.Sim.Work.Errand
   Amount Number
   By Number
@@ -1561,6 +1544,10 @@ record Terra.Sim.Work.Full
   Since Number
 record Terra.Sim.Work.Idled
   Until Number
+enum Terra.Sim.Work.Importance
+  High
+  Low
+  Normal
 record Terra.Sim.Work.Job
   IsFixed Number
   Until Number
@@ -1587,5 +1574,5 @@ record Terra.Sim.Work.Waits
   Since Number
   Site Number
 record Terra.Sim.Work.WorkChoice
-  Effort Name Terra.Sim.Work.Effort
+  Importance Name Terra.Sim.Work.Importance
   Type Name Terra.Sim.Buildings.BuildingType

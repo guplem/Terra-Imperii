@@ -151,7 +151,7 @@ public static class MessengerWords
         world.TryGet<Deal>(new(journey.Subject), out var deal) ? string.Concat(Sleeping(world, texts, deal).Select(text => $" {text}")) : "";
 
     // Who gives goods or a peace promises something, and the player knows it before the yes.
-    private static string Risk(World world, Texts texts, Journey journey) =>
+    internal static string Risk(World world, Texts texts, Journey journey) =>
         !world.TryGet<Deal>(new(journey.Subject), out var deal) || (!deal.Gets.Items.Any(part => part.Kind == DealKind.Goods) && !deal.Has(DealKind.Peace)) ? ""
         : $" {texts["deal.cost"]}{(deal.Has(DealKind.Peace) ? $" {texts["deal.cost.peace"]}" : "")}";
 

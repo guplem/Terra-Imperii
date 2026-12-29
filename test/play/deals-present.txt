@@ -48,7 +48,7 @@ speed 1
 wait 0.3
 click part:SendDeal
 speed 40
-until peace 200
+until peace:1 200
 speed 1
 wait 0.5
 expect promises:1
@@ -78,8 +78,7 @@ wait 0.3
 click part:SendDeal
 until part:SendDeal:0 5
 speed 40
-until answered:None 200
+until peace:12 200
 speed 1
 wait 0.5
-expect peace
 expect promises:1

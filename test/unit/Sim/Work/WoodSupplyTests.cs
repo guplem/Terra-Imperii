@@ -20,11 +20,11 @@ public sealed class WoodSupplyTests
     private const int Day = Calendar.TicksPerDay;
 
     [Fact]
-    public void Less_wood_means_fewer_logs_to_build_with_and_never_a_cold_home()
+    public void An_unimportant_camp_still_brings_the_wood_of_the_homes()
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 10, 10);
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
+        town.Order(new ChooseImportance(BuildingType.WoodCamp, Importance.Low));
         town.Run(1);
         void AddHomes(int count, int row)
         {
@@ -40,10 +40,10 @@ public sealed class WoodSupplyTests
         }
         AddHomes(10, 20);
         Assert.Equal(SupplyLevel.Fine, With(60));
-        Assert.Equal(Effort.Less, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+        Assert.Equal(Importance.Low, Supply.ImportanceNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
         _ = With(49);
-        Assert.Equal(Effort.Normal, Supply.EffortNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
-        Assert.Equal(SupplyLevel.Plenty, With(70));
+        Assert.Equal(Importance.Normal, Supply.ImportanceNow(town.World, Ownership.FirstCity, BuildingType.WoodCamp));
+        Assert.Equal(SupplyLevel.Plenty, With(90));
 
         // A full shelf is no excuse in autumn, while the homes still miss logs.
         while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
@@ -142,7 +142,7 @@ public sealed class WoodSupplyTests
     {
         var (town, _, store) = Forest(0);
         town.World.Destroy(store);
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.WoodCamp, Importance.High));
         town.Run(Day / 2);
         Assert.InRange(town.Total(Good.Wood), 26, 40);
     }

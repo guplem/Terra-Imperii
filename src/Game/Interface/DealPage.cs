@@ -27,11 +27,15 @@ internal sealed partial class DealPage : PageFrame
     private const float TileWide = (Wide - (2 * BoardEdge) - ((Columns - 1) * TileGap)) / Columns;
     private const int TicksBetweenLooks = 40;
 
+    // After so many ticks without the messenger, the rules refused the order.
+    private const int TicksToLeave = 60;
+
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (int, DealParts, DealParts, string?, bool?, int?) _seen;
+    private (int, DealParts, DealParts, string?, bool?, int?, string?, bool) _seen;
     private long _seenAt = long.MinValue;
     private DealDraft? _sent;
+    private long _sentAt;
     private string _shape = "";
 
     public DealPage(PlayState play, IconStudio studio)
@@ -62,6 +66,10 @@ internal sealed partial class DealPage : PageFrame
             _sent = null;
             _play.CloseDeals();
         }
+        else if (_sent is not null && World.Now - _sentAt > TicksToLeave)
+        {
+            _sent = null;
+        }
         var offer = _play is { IsOfferOpen: true, Neighbor: { } city } ? DealRows.Waiting(World, city) : null;
         if (_play.IsOfferOpen && offer is null)
         {
@@ -76,19 +84,19 @@ internal sealed partial class DealPage : PageFrame
         var draft = _play.Draft;
 
         // Somebody can be free at any moment. The player must not wait for that.
-        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer);
+        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
             (_seen, _seenAt) = (now, World.Now);
             if (offer is not null && DealRows.Theirs(World, Texts, draft.City) is { } theirs)
             {
-                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{theirs.Obstacle}", page => Theirs(page, theirs));
+                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{string.Join('|', theirs.Yes.Effects.Concat(theirs.No.Effects))};{theirs.Obstacle}", page => Theirs(page, theirs));
             }
             else
             {
                 var (guess, board) = (DealGuess.Of(World, Texts, draft), _play.Board is { } side ? DealBoard.Of(World, Texts, draft, side) : null);
-                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
+                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{_sent is not null};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
             }
         }
         Put();
@@ -119,7 +127,7 @@ internal sealed partial class DealPage : PageFrame
     {
         VBoxContainer Side(bool isOffer) => List(Texts[isOffer ? "deal.title.offer" : "deal.title.ask"],
         [
-            .. DealWords.Cards(World, Texts, draft.Side(isOffer), isOffer ? Sim.Cities.Ownership.FirstCity : draft.City).Select(card => OurCard(draft, card, isOffer)),
+            .. DealWords.Cards(World, Texts, draft.Side(isOffer), isOffer ? draft.Us : draft.City).Select(card => OurCard(draft, card, isOffer)),
             TipLayer.For(new AddPlace(Texts["deal.add"], SideWide, _play.Board == isOffer, () => _play.Board = _play.Board == isOffer ? null : isOffer) { Name = isOffer ? "AddGive" : "AddGet" }, () => new(Texts["deal.add"], Texts["deal.add.help"])),
         ]);
         page.AddChild(Style.Row(Gap, Side(true), DealLook.Arrows(), Side(false)));
@@ -131,7 +139,7 @@ internal sealed partial class DealPage : PageFrame
         page.AddChild(Guess(guess));
         page.AddChild(new PartLine());
         var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
-        var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null);
+        var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null || _sent is not null);
         var cancel = DealLook.Button("CancelDeal", Texts["deal.cancel"], "", ButtonWide, () =>
         {
             draft.Clear();
@@ -151,7 +159,7 @@ internal sealed partial class DealPage : PageFrame
             words.AddThemeFontOverride("font", Style.Title);
             page.AddChild(words);
         }
-        VBoxContainer Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], [.. cards.Select(card => Card(card, Amount(card)))]);
+        VBoxContainer Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], cards.Count == 0 ? [Style.Text(TopBar.Capital(Texts["deal.part.nothing"]), Style.Body, Style.SoftInk)] : [.. cards.Select(card => Card(card, Amount(card)))]);
         page.AddChild(Style.Row(Gap, Side("deal.title.they-offer", offer.Gives), DealLook.Arrows(), Side("deal.title.they-ask", offer.Gets)));
         foreach (var line in offer.Have)
         {
@@ -159,8 +167,14 @@ internal sealed partial class DealPage : PageFrame
             page.AddChild(Style.Row(Gap, sign, Style.Paragraph(line.Text, Wide - 34, Style.Body, line.IsShort ? Style.Care : null)));
         }
         page.AddChild(new PartLine());
+        if (offer.Risk.Length > 0)
+        {
+            page.AddChild(Style.Paragraph(offer.Risk, Wide, Style.Small, Style.SoftInk));
+        }
+
+        // The button itself says what the answer does. A tip alone comes too late.
         WordButton Answer(AnswerCard answer, string key, string? obstacle, bool isMain) => TipLayer.For(
-            DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? "", ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
+            DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? string.Join(", ", answer.Effects.Select(effect => effect.Text)), ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
             () => new(Texts[key], obstacle ?? answer.Result, string.Join('\n', answer.Effects.Select(effect => effect.Text))));
         page.AddChild(Style.Row(Gap, Answer(offer.Yes, "deal.accept", offer.Obstacle, true), Answer(offer.No, "deal.refuse", null, false)));
     }
@@ -231,7 +245,7 @@ internal sealed partial class DealPage : PageFrame
     [
         .. Peaces.Lengths.Select(length =>
         {
-            var isPossible = DealBoard.IsPossible(World, draft.City, length);
+            var isPossible = DealBoard.IsPossible(World, draft, length);
             return new Step(Texts[$"deal.length.{length}.short"], () => draft.SetPeace(length), $"Peace{length}", () => new(DealWords.Length(Texts, length), Texts[isPossible ? $"deal.length.{length}.help" : "deal.length.running"])) { IsLocked = !isPossible };
         }),
     ], Peaces.Lengths.ToList().IndexOf(chosen), Style.Mark) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
@@ -253,7 +267,7 @@ internal sealed partial class DealPage : PageFrame
             }));
         }
         var close = new SlotButton(StepSide, "", () => _play.Board = null, sign: Sign.Close) { Name = "CloseBoard", IsBare = true, Tip = () => new(Texts["command.close"], Key: "Esc") };
-        return DealLook.Box(Style.Column(6, Style.Row(6, title, close), all.Count > 0 ? tiles : Style.Paragraph(Texts["deal.board.empty"], Wide - (2 * BoardEdge), Style.Small, Style.SoftInk)), BoardEdge);
+        return DealLook.Box(Style.Column(6, [Style.Row(6, title, close), .. all.Count > 0 ? (Control[])[tiles] : [], .. all.Count == 0 || isOffer ? (Control[])[Style.Paragraph(Texts[all.Count == 0 ? "deal.board.empty" : "deal.board.offer.help"], Wide - (2 * BoardEdge), Style.Small, Style.SoftInk)] : []]), BoardEdge);
     }
 
     // Two lessons or two places have the same name, so their line says which one it is.
@@ -296,7 +310,12 @@ internal sealed partial class DealPage : PageFrame
     // The rules answer a moment later. The draft stays until a messenger has it.
     private void Send(DealDraft draft)
     {
+        // In a pause the order waits, and a second click must not send a second one.
+        if (_sent is not null)
+        {
+            return;
+        }
         _play.Give([draft.Order]);
-        _sent = draft;
+        (_sent, _sentAt) = (draft, World.Now);
     }
 }

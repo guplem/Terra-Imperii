@@ -37,6 +37,42 @@ public sealed class PresentTests
     }
 
     [Fact]
+    public void One_present_takes_three_people_and_leaves_in_the_morning()
+    {
+        _town.AddFamilies(true);
+        _town.Rest();
+        DealParts many = new([DealPart.Goods(Good.Wood, 3), DealPart.Goods(Good.Bread, 3), DealPart.Goods(Good.Stone, 3)]);
+        while (Clock.TimeOfDay(_town.World.Now) <= DiplomacySystem.LastStart)
+        {
+            _town.Run(50);
+        }
+        _town.Rest();
+        Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, many, DealParts.None));
+        Assert.Empty(_town.World.All<Journey>());
+        _town.Until(() => _town.World.All<Journey>().Count > 0, Day);
+        Assert.True(DealRules.IsTimeToGo(_town.World));
+        var most = 0;
+        _town.Until(() =>
+        {
+            most = Math.Max(most, _town.World.All<Journey>().Count(item => item.Component.Purpose == Purpose.BringGift && item.Component.Stage != Stage.Return));
+            return _town.World.All<Deal>().Count == 0;
+        }, 5 * Day);
+        Assert.Equal(3, most);
+    }
+
+    [Fact]
+    public void A_present_can_always_go_and_stops_no_deal()
+    {
+        _town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
+        _town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Bread, 1));
+        DealParts one = new([DealPart.Goods(Good.Stone, 1)]);
+        _town.Rest();
+        Assert.Equal(Refusal.EnoughDeals, DealTalks.Propose(_town.World, 0, _town.City, one, new([DealPart.Goods(Good.Bread, 1)])));
+        Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, one, DealParts.None));
+        Assert.Equal(2, DealRules.Running(_town.World, 0, _town.City));
+    }
+
+    [Fact]
     public void Nobody_owes_a_present()
     {
         _town.Town.Order(DealTown.Present(_town.City, Good.Stone, 6));

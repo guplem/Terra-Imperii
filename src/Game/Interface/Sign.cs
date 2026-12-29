@@ -30,7 +30,7 @@ internal enum Sign
     Replace,
     Demolish,
     KeepBuilding,
-    ChangeEffort,
+    ChangeImportance,
     /// <summary>A signpost: the camera goes there.</summary>
     Center,
 

@@ -205,5 +205,13 @@ public sealed record OwnOffer(int From, int To, DealParts Gives, DealParts Gets,
 /// <param name="Until">The tick of the end.</param>
 public sealed record Silence(int From, int To, DealParts About, long Until);
 
+/// <summary>We heard a no to exactly this offer, so nobody has to ask again for a season. It is the component of its own entity.</summary>
+/// <param name="From">The city that offered.</param>
+/// <param name="To">The city that said no.</param>
+/// <param name="Gives">What the first one would have given.</param>
+/// <param name="Gets">What it wanted for it.</param>
+/// <param name="Until">The tick of the end.</param>
+public sealed record SaidNo(int From, int To, DealParts Gives, DealParts Gets, long Until);
+
 /// <summary>When a neighbor last proposed a deal on its own. It is the component of its own entity.</summary>
 public sealed record LastProposal(int From, int To, long At);
