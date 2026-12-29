@@ -17,3 +17,7 @@
 | Before | After |
 | --- | --- |
 | ![The list of a long right click: always, or one day, before](the-list-of-a-long-right-click-always-or-one-day-my85biex-before.webp) | ![The list of a long right click: always, or one day, after](the-list-of-a-long-right-click-always-or-one-day-my85biex.webp) |
+
+**One click on the pin in the bar selects all**
+
+![One click on the pin in the bar selects all](one-click-on-the-pin-in-the-bar-selects-all-my85bns5.webp)
