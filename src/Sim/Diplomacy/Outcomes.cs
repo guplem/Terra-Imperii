@@ -44,6 +44,11 @@ internal static class Outcomes
         {
             return refusal;
         }
+        // Our own people must fetch what they give, and only a square has such people.
+        if (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var offer) && Squares.GoodsOf(offer).Any() && !Squares.Has(world, host))
+        {
+            return Refusal.NeedsSquare;
+        }
         if (choice == Choice.TakeAway && world.TryGet<Grievance>(new(journey.Subject), out var wrong) && Grievances.BuildingOf(world, wrong) is { } building)
         {
             Demolishing.Clear(world, building);
@@ -92,6 +97,11 @@ internal static class Outcomes
         if (journey.Purpose == Purpose.Propose)
         {
             DealTalks.Home(world, person, journey);
+        }
+        if (journey.Purpose == Purpose.Fetch && world.Get<Hands>(person).Holds(journey.Gets.Good) is > 0 and var units && world.Has<Promise>(new(journey.Subject)))
+        {
+            Exchanged(world, city, journey.Host);
+            Promises.Carried(world, new(journey.Subject), units);
         }
         StoreNews.Tell(world, person);
         if (city == Ownership.FirstCity)
@@ -181,7 +191,7 @@ internal static class Outcomes
                 Trust(RelationCause.RefusedPeace, -5);
                 break;
             case (Purpose.Trade, _):
-                Exchange(world, city, person, journey, Trust);
+                Exchange(world, city, journey, Trust);
                 break;
         }
     }
@@ -292,17 +302,12 @@ internal static class Outcomes
         });
 
     // A carrier is home. One load less is missing, or the goods were not there.
-    private static void Exchange(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
+    private static void Exchange(World world, int city, Journey journey, Action<RelationCause, int> trust)
     {
         var entity = new Entity(journey.Subject);
         if (!world.TryGet<Agreement>(entity, out var debt))
         {
             return; // It ended while the carrier was on the way.
-        }
-        var units = journey.Gives.Amount > 0 ? journey.Gives.Amount : world.Get<Hands>(person).Holds(journey.Gets.Good);
-        if (units == 0 && journey.Answer == Choice.Accept && world.Has<Promise>(new(debt.Reason)))
-        {
-            return; // Another carrier took the last of it a moment before. That is nobody's fault, and the goods can come again.
         }
         if (journey.Answer == Choice.Accept)
         {
@@ -314,11 +319,6 @@ internal static class Outcomes
             {
                 // While the goods come, nobody counts the days.
                 world.Set(entity, debt with { Owed = debt.Owed - 1, Missed = 0, Until = Math.Max(debt.Until, Promises.Deadline(world.Now)) });
-            }
-            if (world.Has<Promise>(new(debt.Reason)))
-            {
-                Exchanged(world, city, journey.Host);
-                Promises.Carried(world, new(debt.Reason), units);
             }
             return;
         }
@@ -340,7 +340,6 @@ internal static class Outcomes
             world.Set(new(debt.Reason), wrong with { Talks = Talks.Refused, Since = world.Now });
             trust(RelationCause.BrokenPromise, -10);
         }
-        Promises.Missed(world, new(debt.Reason));
     }
 
     // The load of a deal is there. The people of both cities talk and learn, and each city wants to keep such a neighbor.

@@ -102,10 +102,13 @@ internal static class Messages
             var isOver = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
         }
+        // Who builds a square wants to hear others. Before that, only a wrong or a real need is a reason to come.
+        var isWelcome = Outlook.HasSquare(world, city, other);
+
         // An open city that needs something starts with an offer.
         if (isFirst)
         {
-            return (character.Manner == Trait.Open ? Offer(true) ?? Offer(false) : null) ?? Say(Purpose.Greet);
+            return (character.Manner == Trait.Open || !isWelcome ? Offer(true) ?? Offer(false) : null) ?? (isWelcome ? Say(Purpose.Greet) : Help(world, city) is { } first ? Say(first) : null);
         }
         // Who can pay does not beg, and who can pay for our food gets much more of it than a present.
         if (Offer(true) is { } urgent)
@@ -136,7 +139,7 @@ internal static class Messages
         var canTalk = relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
             && Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
         // It comes one time in a year, and the peace of a frightened city must not wait for a load of stone.
-        if (canTalk && Proposals.Choose(world, city, other, relation) is { } proposal)
+        if (canTalk && isWelcome && Proposals.Choose(world, city, other, relation) is { } proposal)
         {
             return proposal;
         }
@@ -144,12 +147,12 @@ internal static class Messages
         {
             return offer;
         }
-        if (relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
+        if (isWelcome && relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
         {
             return Say(Purpose.OfferView);
         }
         // Something small, so that the neighbor is alive.
-        return canTalk ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None } : null;
+        return canTalk && isWelcome ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None } : null;
 
         Journey? Offer(bool isUrgent) => NeedOffers.Choose(world, city, other, relation, isUrgent);
     }

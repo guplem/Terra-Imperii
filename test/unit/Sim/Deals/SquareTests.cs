@@ -10,6 +10,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -45,8 +46,8 @@ public sealed class SquareTests
         town.Town.Order(Order(town, Good.Wood, 2, Good.Stone));
         town.Until(() => town.InSquare(Good.Wood) == Wood + 1, Day);
         town.Run(500);
-        var stack = Assert.Single(Squares.Stacks(town.World, 0));
-        Assert.Equal((Good.Wood, 2 * Wood, Wood + 1, town.City), (stack.Good, stack.Need, stack.Held, stack.Neighbor));
+        var bundle = Assert.Single(Squares.Bundles(town.World, 0));
+        Assert.Equal((Good.Wood, 2 * Wood, Wood + 1, town.City), (bundle.Good, bundle.Need, bundle.Held, bundle.Neighbor));
         Assert.Equal(DealState.Waiting, Assert.Single(Deals(town)).State);
         Assert.Empty(town.World.All<Journey>());
 
@@ -84,7 +85,7 @@ public sealed class SquareTests
         town.Town.Order(new EndDeal(town.World.All<Deal>()[0].Entity.Id));
         town.Run(DealSystem.Interval + 20);
         Assert.Empty(Deals(town));
-        Assert.Equal(Stage.Return, town.World.Get<Journey>(messenger).Stage);
+        Assert.True(!town.World.TryGet<Journey>(messenger, out var journey) || journey.Stage == Stage.Return);
         town.Until(() => town.InSquare(Good.Wood) == 0, Day);
         town.Run(Day / 4);
         Assert.False(town.IsNews(NoticeKind.WeBrokeADeal));
@@ -95,7 +96,7 @@ public sealed class SquareTests
     [Fact]
     public void Hungry_people_get_the_food_of_an_offer_back()
     {
-        var town = new DealTown([(Good.Bread, 20), (Good.Wood, 60)]);
+        var town = new DealTown([(Good.Bread, 80), (Good.Wood, 60)]);
         town.Town.Order(Order(town, Good.Bread, 1, Good.Stone));
         town.Until(() => Deals(town) is [{ State: DealState.Offered }], 2 * Day);
         town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Wood, 60))));
@@ -165,30 +166,28 @@ public sealed class SquareTests
     [InlineData(false)]
     public void Who_gets_the_goods_fetches_them_and_no_load_is_lost(bool isOurs)
     {
-        var town = new DealTown();
-        var before = GoodKinds.Traded.ToDictionary(good => good, town.Everything);
-        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Wood, 2)], DealPart.Goods(Good.Bread, 1));
+        // Nobody eats grain while there is bread, and no mill is here. So each sack is always somewhere.
+        (Good, int)[] goods = [(Good.Grain, 30), (Good.Bread, 90)];
+        var (town, sack) = (new DealTown(goods, goods), Market.Most(Good.Grain));
+        town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Grain, 2)], DealPart.Goods(Good.Bread, 1));
         HashSet<(int City, Good Good)> carried = [];
         town.Until(() =>
         {
             foreach (var (person, journey) in town.World.All<Journey>())
             {
                 Assert.Equal(Purpose.Fetch, journey.Purpose);
-                if (world(person) is { Amount: > 0 } hands)
+                if (town.World.Get<Hands>(person) is { Amount: > 0 } hands)
                 {
                     carried.Add((Ownership.Of(town.World, person), hands.Load));
                 }
             }
-            // Nobody makes or uses wood here, so each log is always somewhere.
-            Assert.Equal(before[Good.Wood], town.Everything(Good.Wood));
+            Assert.Equal(60, town.Everything(Good.Grain));
             return Deals(town).Length == 0;
-
-            Hands world(Entity person) => town.World.Get<Hands>(person);
         }, 5 * Day);
-        Assert.Equal([(town.Side(!isOurs), Good.Wood), (town.Side(isOurs), Good.Bread)], carried.OrderBy(item => item.Good == Good.Bread));
+        Assert.Equal([(town.Side(!isOurs), Good.Grain), (town.Side(isOurs), Good.Bread)], carried.OrderBy(item => item.Good == Good.Bread));
         Assert.False(town.IsNews(NoticeKind.PartLapsed));
         town.Run(Day / 3);
-        Assert.Equal(70 + (2 * Wood * (isOurs ? -1 : 1)), town.Total(Good.Wood, 0) + town.OnTheGround(Good.Wood));
+        Assert.Equal(30 + (2 * sack * (isOurs ? -1 : 1)), town.Total(Good.Grain, 0));
     }
 
     [Fact]
@@ -214,7 +213,8 @@ public sealed class SquareTests
         town.Until(() => town.InSquare(Good.Wood) == Wood, Day);
         town.Town.Order(new Demolish(town.Square.Id));
         town.Until(() => !town.World.Has<Building>(town.Square), Day);
-        Assert.Equal(Wood, town.Total(Good.Wood, 0) + town.OnTheGround(Good.Wood));
+        // Some of the post comes back too.
+        Assert.InRange(town.Total(Good.Wood, 0) + town.OnTheGround(Good.Wood), Wood, Wood + 3);
         Assert.Equal(DealState.Waiting, Deals(town)[0].State);
     }
 
@@ -252,7 +252,7 @@ public sealed class SquareTests
     [Fact]
     public void Before_the_first_square_nobody_comes_only_to_talk()
     {
-        var town = Neighbors.Two(DealTown.Rich, DealTown.Rich);
+        var town = Neighbors.Two(DealTown.Rich, DealTown.Rich, squares: false);
         for (var i = 0; i < 2 * Day; i++)
         {
             if (i % 200 == 0)

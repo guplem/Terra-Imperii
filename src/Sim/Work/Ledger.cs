@@ -152,7 +152,7 @@ internal sealed class Ledger
 
     /// <summary>The same for the family that these logs wait for.</summary>
     public int Left(Entity from, Good good) =>
-        Storage.Held(_world, from, good) - _leaving.GetValueOrDefault((from.Id, good));
+        Storage.Held(_world, from, good) - Deals.Squares.Kept(_world, from, good) - _leaving.GetValueOrDefault((from.Id, good));
 
     /// <summary>The room that nobody else fills. The tools of the workers at work keep their place.</summary>
     public int Room(Entity into, Good good)

@@ -31,6 +31,7 @@ internal static class PlanTable
         new(Role.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
         new(Role.School, 47) { From = schoolFrom },
         new(Role.Tools, 46) { From = 16 },
+        new(Role.Square, 48) { From = 10, Taste = Trait.Open },
         new(Role.Gather, 66), // It brings the straw of the huts. Only a people with such huts has it.
         new(Role.Hunt, 30) { From = 26 }, // Meat is a second food, so it comes after the fields and the mill.
         new(Good.Pot, 24) { From = 40 },

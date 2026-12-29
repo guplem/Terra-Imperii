@@ -156,7 +156,7 @@ public static class Pantry
         var food = 0L;
         foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
-            food += world.Has<Site>(entity) ? 0 : Needs.FoodIn(stock.Held);
+            food += world.Has<Site>(entity) ? 0 : Needs.FoodIn(stock.Held) - (world.TryGet<Deals.Gathered>(entity, out var kept) ? Needs.FoodIn(Promised(world, entity, kept)) : 0);
         }
         foreach (var (_, pile) in Ownership.All<Pile>(world, city))
         {
@@ -177,14 +177,18 @@ public static class Pantry
         return food;
     }
 
-    /// <summary>All units of the good in the city that are not part of a site.</summary>
+    private static Amounts Promised(World world, Entity square, Deals.Gathered kept) =>
+        Amounts.Of([.. GoodKinds.Foods.Where(food => kept.Calls[food] > 0).Select(food => (food, Deals.Squares.Kept(world, square, food)))]);
+
+    /// <summary>All units of the good in the city that are not part of a site or of a deal.</summary>
     internal static int Count(World world, int city, Good good)
     {
         var all = 0;
         foreach (var (entity, stock) in Ownership.All<Stock>(world, city))
         {
             // The logs of a site are already walls, and the grain in a mill is on its way to be bread.
-            all += world.Has<Site>(entity) ? 0 : stock.Held[good];
+            // What waits in a square is for a neighbor.
+            all += world.Has<Site>(entity) ? 0 : stock.Held[good] - Deals.Squares.Kept(world, entity, good);
         }
         foreach (var (_, pile) in Ownership.All<Pile>(world, city))
         {

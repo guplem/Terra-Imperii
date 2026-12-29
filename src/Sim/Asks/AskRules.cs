@@ -38,7 +38,7 @@ public static class AskRules
     /// <summary>The player can ask the carriers to bring the good here: to a store and to a workplace. A home cares for itself, and the people of a site bring its goods.</summary>
     public static bool CanBring(World world, Entity place, Good good) =>
         good != Good.None && GoodKinds.Of(good).Stored && world.TryGet<Building>(place, out var building) && world.Has<Stock>(place)
-            && !world.Has<Site>(place) && building.Kind.Home is null && Storage.Capacity(world, place, good) > 0 && !building.Kind.Makes(good);
+            && !world.Has<Site>(place) && building.Kind.Home is null && building.Role != Role.Square && Storage.Capacity(world, place, good) > 0 && !building.Kind.Makes(good);
 
     /// <summary>The player asked the workers here for something that is not ready, and the city has its materials.</summary>
     internal static bool IsAsked(World world, Entity place) => Of(world, place).Any(line => !line.IsBring && RoomToMake(world, place, line.Good) > 0

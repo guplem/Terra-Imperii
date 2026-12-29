@@ -45,6 +45,8 @@ internal static class Scouts
     /// <summary>The food that a person still has at home. It is the reserve for long detours and for a drink.</summary>
     private const int FoodAtHome = 220;
 
+    private const int LooksAgain = 2 * Day;
+
     /// <summary>After this time without a look, the news about a place are old.</summary>
     private const int Old = Day / 2;
 
@@ -68,6 +70,11 @@ internal static class Scouts
             {
                 Send(world, city, new(old.At));
             }
+        }
+        // Without a square, no messenger goes there and nobody hears of a new one. So somebody looks at the city from time to time.
+        else if (!Outlook.HasSquare(world, city, other) && Outlook.Door(world, city, other) is { } door && !(Outlook.Age(world, city, door.Building.Middle) < LooksAgain) && Out(world, city).Length == 0)
+        {
+            Send(world, city, new(door.Building.Middle));
         }
     }
 

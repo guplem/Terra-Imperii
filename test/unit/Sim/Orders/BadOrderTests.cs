@@ -153,6 +153,8 @@ public sealed class BadOrderTests
         { "deal about the land of nobody", new ProposeDeal(Far, new([DealPart.Land(-3)]), Peace) },
         { "lesson about an unknown piece", new ProposeDeal(Far, new([DealPart.Teach((Piece)200)]), Peace) },
         { "end of no deal", new EndDeal(Far) },
+        { "no deal off the list", new CloseDeal(Far) },
+        { "deal with more loads than people carry", new ProposeDeal(Far, new([DealPart.Goods(Good.Wood, DealPart.MostLoads + 1)]), Peace) },
         { "study of an unknown piece", new Study((Piece)200) },
         { "study of nothing", new Study(Piece.None) },
         { "lesson in a store", new Send(Person, new(ErrandKind.Learn, Store)) },

@@ -26,17 +26,27 @@ public static class Envoys
         {
             return false;
         }
-        world.Remove<Errand>(person);
-        world.Remove<Doing>(person);
-        world.Remove<Stay>(person);
-        world.Set(person, journey);
-        world.Remove<Lookout>(person);
+        Leave(world, person, journey);
         if (lookout != null)
         {
             world.Set(person, lookout);
         }
         return true;
     }
+
+    /// <summary>This person goes, and leaves everything else.</summary>
+    internal static void Leave(World world, Entity person, Journey journey)
+    {
+        world.Remove<Errand>(person);
+        world.Remove<Doing>(person);
+        world.Remove<Stay>(person);
+        world.Set(person, journey);
+        world.Remove<Lookout>(person);
+    }
+
+    /// <summary>Nothing in the hands and no other duty. Nobody takes a person from the player or out of a fight.</summary>
+    internal static bool IsFree(World world, Entity person) => world.Get<Hands>(person) == Hands.Empty && !world.Has<Homes.Basket>(person) && !world.Has<Journey>(person)
+        && !world.Has<Families.Leaving>(person) && !world.Has<Controlled>(person) && !world.Has<Duty>(person) && !world.Has<Flight>(person);
 
     private static Entity? Find(World world, int city, Journey? journey = null)
     {
@@ -50,8 +60,7 @@ public static class Envoys
         {
             var citizen = world.Get<Citizen>(person);
             if (needs.Food < food || needs is not { Water: >= 650, Sleep: >= 450, Health: >= 700 } || !Body.IsAdult(citizen, world.Now)
-                || Body.MostWeight(citizen, world.Now) < least || world.Get<Hands>(person) != Hands.Empty || world.Has<Homes.Basket>(person) || world.Has<Journey>(person)
-                || world.Has<Families.Leaving>(person) || world.Has<Controlled>(person) || world.Has<Duty>(person) || world.Has<Flight>(person))
+                || Body.MostWeight(citizen, world.Now) < least || !IsFree(world, person))
             {
                 continue;
             }

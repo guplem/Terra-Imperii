@@ -39,7 +39,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>For a store: goods wait for it for too long.</summary>
     public bool IsLate { get; init; }
 
-    /// <summary>For a store: the people that the city wants there.</summary>
+    /// <summary>For a store and a square: the people that the city wants there.</summary>
     public int Wanted { get; init; } = int.MaxValue;
 
     /// <summary>People build here or take the building down. It is not a workplace of its role yet.</summary>
@@ -55,8 +55,8 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
 
     public bool IsStore => Building.Role == Role.Store && !IsSite;
 
-    /// <summary>A tool bench. Its work ends with the tool, so somebody with no usual job does it, as at a site.</summary>
-    public bool IsBench => Building.Role == Role.Tools && !IsSite;
+    /// <summary>A tool bench or a square. Its work ends with the tool or the order, so somebody with no usual job does it, as at a site.</summary>
+    public bool IsBench => Building.Role is Role.Tools or Role.Square && !IsSite;
 
     public bool IsShort => Supply == SupplyLevel.Low;
 
@@ -145,7 +145,7 @@ internal sealed class Openings
             {
                 Places = building.Role != Role.Tools || AskRules.HasWork(world, entity) ? jobs : 0,
                 Importance = now.Importance,
-                Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : int.MaxValue,
+                Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : building.Role == Role.Square ? Deals.SquareWork.Wanted(world, entity) : int.MaxValue,
                 IsLate = building.Role == Role.Store && StoreWork.IsLate(world, entity),
                 Sellers = world.Has<Money.Selling>(entity) ? 1 : 0,
             });
@@ -177,7 +177,7 @@ internal sealed class Openings
     /// <summary>The people who work at the sites and at the tool benches.</summary>
     public int Builders => _all.Sum(place => place.IsSite || place.IsBench ? place.Workers.Count : 0);
 
-    /// <summary>The people who are too many: another store needs the carriers now, or no tool is missing any more.</summary>
+    /// <summary>The people who are too many: another store needs the carriers now, or no tool is missing and no order waits any more.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
         [.. _all.Where(place => (place.IsStore || place.IsBench || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
             .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))

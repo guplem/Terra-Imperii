@@ -121,6 +121,9 @@ internal static class OrderFormat
             case EndDeal end:
                 Start(to, 27, end.Deal);
                 break;
+            case CloseDeal close:
+                Start(to, 42, close.Deal);
+                break;
             case GoFirst first:
                 Start(to, 28, first.Site, first.IsOn ? 1 : 0);
                 break;
@@ -206,6 +209,7 @@ internal static class OrderFormat
             39 => new HoldFeast(),
             40 => new ChoosePay(Known<PaidWork>(from), Known<BuildingType>(from), Rate(from)),
             41 => new ChooseOwnPay(from.Int(), from.Count(1) == 1 ? Rate(from) : NoRate(from)),
+            42 => new CloseDeal(from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

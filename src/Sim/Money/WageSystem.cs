@@ -54,7 +54,7 @@ public sealed class WageSystem : ISystem
         {
             if (!world.Has<Stint>(person) && Of(world, person) is var (kind, to) && Ownership.Of(world, person) is var city && CoinRules.Pays(world, city))
             {
-                var place = world.Has<Errand>(person) ? Wages.PlaceOf(world, person, kind, to) : default;
+                var place = world.Has<Errand>(person) ? Wages.PlaceOf(world, person, kind, to) : world.Has<Journey>(person) ? Deals.SquareWork.PlaceOf(world, person) ?? default : default;
 
                 // To sell takes time, also in a store that pays its people for each load.
                 var rate = kind == ErrandKind.Sell && PayRules.Of(world, place, city) is { Way: PayWay.Thing } ? new(PayWay.Day, CoinRules.DayPay, 0) : PayRules.Of(world, place, city);

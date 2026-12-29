@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
@@ -60,7 +61,7 @@ internal static class JourneySteps
                 Stage.Go => Go(world, ways, springs, person, journey),
                 Stage.Wait => Wait(world, ways, person, journey),
                 Stage.Deliver => Drink(world, ways, springs, person, journey) ?? Deliver(world, ways, person, journey),
-                Stage.Collect => Collect(world, ways, person, journey),
+                Stage.Collect => journey.Purpose == Purpose.Fetch ? Fetch(world, ways, person, journey) : Collect(world, ways, person, journey),
                 _ => Return(world, ways, springs, person, journey),
             };
             if (act != null)
@@ -81,12 +82,13 @@ internal static class JourneySteps
         return Math.Max(LongestStage, (WholeMath.Root((across * across) + (down * down)) / Land.CellSize * TicksForEachCell) + Sleep);
     }
 
-    // The land became free while the messenger stood there, or while the payment went home.
+    // The land became free while the messenger stood there, or while the payment went home. Or the own city took its offer back.
     private static bool IsForNothing(World world, Journey journey) =>
         journey.Stage == Stage.Return
             // Far from the place, the messenger knows only what the own city knows.
             ? journey.Answer == Choice.Pay && Grievances.IsSolved(world, journey, true)
-            : ((journey.Stage == Stage.Wait && journey.Answer is Choice.None or Choice.Pay) || (journey.Answer == Choice.Pay && journey.Stage == Stage.Collect))
+            : (journey is { Purpose: Purpose.Propose, Stage: Stage.Go or Stage.Wait } && !(world.TryGet<Deal>(new(journey.Subject), out var deal) && deal.State == DealState.Offered))
+                || ((journey.Stage == Stage.Wait && journey.Answer is Choice.None or Choice.Pay) || (journey.Answer == Choice.Pay && journey.Stage == Stage.Collect))
                 && Grievances.IsSolved(world, journey);
 
     // The messenger brings a payment back to our store, and goes home with good news. Accept is no answer to a complaint:
@@ -109,7 +111,8 @@ internal static class JourneySteps
         world.TryGet<Journey>(person, out var journey) && journey.Host == owner && journey.Stage switch
         {
             Stage.Deliver => act.Deed == Deed.Put && act.Good == journey.Gives.Good,
-            Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount,
+            Stage.Collect => act.Deed == Deed.Take && act.Good == journey.Gets.Good && act.Amount <= journey.Gets.Amount
+                && (!world.TryGet<Gathered>(new(act.Target), out _) || (journey.Purpose == Purpose.Fetch && act.Amount <= HeldFor(world, journey))),
             _ => false,
         };
 
@@ -134,9 +137,14 @@ internal static class JourneySteps
     public static int InStores(World world, int city, Good good) =>
         Ownership.All<Stock>(world, city).Where(item => Storage.IsStore(world, item.Entity)).Sum(item => item.Component.Held[good]);
 
+    /// <summary>What lies in the squares of the host for this fetcher.</summary>
+    private static int HeldFor(World world, Journey journey) => Squares.Bundles(world, journey.Host).Where(bundle => bundle.Promise == journey.Subject).Sum(bundle => bundle.Held);
+
+    // The goods of a promise lie in a square. A city with no square still has them in a store.
     private static Act? Load(World world, Ways ways, Entity person, Journey journey)
     {
-        if (Take(world, ways, person, Ownership.Of(world, person), journey.Gives) is { } act)
+        var city = Ownership.Of(world, person);
+        if ((world.Has<Promise>(new(journey.Subject)) ? TakePromised(world, ways, person, city, journey.Subject, journey.Gives) : Take(world, ways, person, city, journey.Gives)) is { } act)
         {
             return act;
         }
@@ -161,6 +169,45 @@ internal static class JourneySteps
             : null;
     }
 
+    private static Act? TakePromised(World world, Ways ways, Entity person, int city, int promise, Load load)
+    {
+        var missing = Math.Min(load.Amount - world.Get<Hands>(person).Holds(load.Good), Carriers.Room(world, person, load.Good));
+        if (missing <= 0)
+        {
+            return null;
+        }
+        if (!Squares.Has(world, city))
+        {
+            return Take(world, ways, person, city, load);
+        }
+        var held = Squares.Bundles(world, city).Where(bundle => bundle.Promise == promise).Sum(bundle => bundle.Held);
+        foreach (var square in Squares.Of(world, city))
+        {
+            var units = Math.Min(Math.Min(missing, held), world.Get<Stock>(square).Held[load.Good]);
+            if (units > 0)
+            {
+                return ErrandSteps.GoTo(world, ways, person, square) ?? Act.Take(square, load.Good, units);
+            }
+        }
+        return null;
+    }
+
+    // The people of the other square can still be busy with the goods. Who came so far waits a while for them.
+    private static Act? Fetch(World world, Ways ways, Entity person, Journey journey)
+    {
+        var isOpen = world.Has<Promise>(new(journey.Subject));
+        if (isOpen && TakePromised(world, ways, person, journey.Host, journey.Subject, journey.Gets) is { } act)
+        {
+            return act;
+        }
+        var units = world.Get<Hands>(person).Holds(journey.Gets.Good);
+        if (isOpen && units == 0 && world.Now - journey.Since <= Patience && !Clock.IsNight(world.Now))
+        {
+            return (Center(world, journey.Host) is { } place ? ErrandSteps.GoTo(world, ways, person, place) : null) ?? Act.Wait(Rest);
+        }
+        return Turn(world, person, journey with { Stage = Stage.Return, Answer = units > 0 ? Choice.Accept : Choice.Refuse });
+    }
+
     private static Act? Go(World world, Ways ways, Springs springs, Entity person, Journey journey)
     {
         if (ToTheKnownDoor(world, ways, person, journey.Host) is { } way)
@@ -178,7 +225,7 @@ internal static class JourneySteps
         // reason to go to the water of the others.
         return (hasWords && walk is not { Target: 0 } ? Drink(world, ways, springs, person, journey) : null)
             ?? walk
-            ?? Turn(world, person, (hasWords ? Messages.AtTheDoor(world, Ownership.Of(world, person), journey) : journey) with { Stage = hasWords ? Stage.Wait : Stage.Deliver });
+            ?? Turn(world, person, (hasWords ? Messages.AtTheDoor(world, Ownership.Of(world, person), journey) : journey) with { Stage = hasWords ? Stage.Wait : journey.Purpose == Purpose.Fetch ? Stage.Collect : Stage.Deliver });
     }
 
     // The city can have a new store that the messenger never saw. Then the way goes to the last place that the own people
@@ -261,6 +308,7 @@ internal static class JourneySteps
             var toHome = walk.Target == 0 ? 0 : ways.Distance(world, Cell.Of(world.Get<Position>(person)), Reach.Goal(world, home));
             return Drink(world, ways, springs, person, journey, toHome) ?? walk;
         }
+        Money.Wages.Trip(world, person);
         world.Remove<Journey>(person);
         world.Remove<Lookout>(person);
         Outcomes.Home(world, city, person, journey);
@@ -277,9 +325,13 @@ internal static class JourneySteps
         return null;
     }
 
-    /// <summary>Where a visitor goes: to the first store, or to any building.</summary>
+    /// <summary>Where a visitor goes: to the first square, then to the first store, or to any building.</summary>
     internal static Entity? Center(World world, int city)
     {
+        foreach (var square in Squares.Of(world, city))
+        {
+            return square;
+        }
         if (Store(world, city, _ => true) is { } store)
         {
             return store;

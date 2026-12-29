@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
+using Terra.Sim.Work;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -21,12 +22,8 @@ internal sealed class DealTown
 
     public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null, bool squares = true)
     {
-        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich);
-        if (squares)
-        {
-            Square = Town.Building(BuildingType.Square, 7, 50);
-            Town.Building(BuildingType.Square, 100, 50).For(Town, City);
-        }
+        (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich, squares: squares);
+        Square = Squares.Of(World, 0).FirstOrDefault();
         Town.Meet(City);
         // The neighbor has things to teach.
         Town.KnowsAll(City);
@@ -145,7 +142,7 @@ internal sealed class DealTown
         {
             if (workers-- > 0)
             {
-                World.Set(person, new Terra.Sim.Work.Job(Square.Id, true));
+                World.Set(person, new Job(Square.Id, true));
             }
             else
             {

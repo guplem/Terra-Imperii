@@ -50,11 +50,14 @@ internal static class Outlook
         ? Ownership.Middle(world, other)
         : Door(world, city, other)?.Building.Middle ?? Ownership.Middle(world, city);
 
-    /// <summary>The store or the first building of the other city that somebody saw, or null.</summary>
+    /// <summary>Somebody saw an open square there, so the other city wants to talk.</summary>
+    public static bool HasSquare(World world, int city, int other) => Buildings(world, city, other).Any(item => item.IsReady && item.Building.Role == Role.Square);
+
+    /// <summary>The square, the store or the first building of the other city that somebody saw, or null.</summary>
     public static KnownBuilding? Door(World world, int city, int other)
     {
         var closed = Buildings(world, city, other).Where(item => !item.Building.Kind.Open).ToArray();
-        return closed.FirstOrDefault(item => item.IsReady && item.Building.Role == Role.Store) ?? closed.FirstOrDefault();
+        return closed.FirstOrDefault(item => item.IsReady && item.Building.Role == Role.Square) ?? closed.FirstOrDefault(item => item.IsReady && item.Building.Role == Role.Store) ?? closed.FirstOrDefault();
     }
 
     /// <summary>

@@ -145,16 +145,19 @@ public sealed record AnswerMessenger(int Messenger, Choice Choice) : Order;
 public sealed record EndAgreement(int Agreement) : Order;
 
 /// <summary>
-/// One of our people brings a deal to another city. The answer comes home with that person. Goods for nothing are a present: our people carry
-/// them there at once.
+/// An order for a square: its people bring the goods together, and one of them walks to the other city and brings the answer home.
+/// Goods for nothing are a present: our people carry them there with no question.
 /// </summary>
 /// <param name="City">The other city.</param>
 /// <param name="Gives">What we give.</param>
 /// <param name="Gets">What we want.</param>
 public sealed record ProposeDeal(int City, DealParts Gives, DealParts Gets) : Order;
 
-/// <summary>Ends an agreed deal before its time. The other side remembers it.</summary>
+/// <summary>Takes an own order back, or ends an agreed deal before its time. The other side remembers only the second one.</summary>
 public sealed record EndDeal(int Deal) : Order;
+
+/// <summary>Takes an order with a yes off the list of the squares. The deal goes on.</summary>
+public sealed record CloseDeal(int Deal) : Order;
 
 /// <summary>The schools of the city work toward this piece. They first teach what it needs.</summary>
 public sealed record Study(Piece Piece) : Order;

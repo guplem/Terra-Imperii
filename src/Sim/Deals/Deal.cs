@@ -40,8 +40,8 @@ public sealed record DealPart(DealKind Kind, Load Load, int Loads = 0, int Place
     /// <summary>All the loads together.</summary>
     public Load Whole => Load with { Amount = Load.Amount * Loads };
 
-    /// <summary>More loads would not fit in a year.</summary>
-    public const int MostLoads = 12;
+    /// <summary>People carry each load on their back over a long way. More loads need carts on such a journey.</summary>
+    public const int MostLoads = 6;
 
     /// <summary>The usual peace, for one year.</summary>
     public static DealPart Peace { get; } = PeaceFor(Peaces.Year);
@@ -91,6 +91,12 @@ public enum DealState : byte
 
     /// <summary>Both sides said yes, and each part is a <see cref="Promise"/> now.</summary>
     Agreed,
+
+    /// <summary>An order in the list of a square. Its goods come together, and nobody left with it yet.</summary>
+    Waiting,
+
+    /// <summary>The other city said no, or the offer ended before an answer. It stays in the list until the player closes it.</summary>
+    Refused,
 }
 
 /// <summary>What two cities give each other. It is the component of its own entity.</summary>
@@ -104,8 +110,12 @@ public enum DealState : byte
 /// <param name="IsAnswer">The first city said no to an offer, and this is what it would want. Nobody answers it with one more offer.</param>
 /// <param name="LostGives">What the first city promised and could not give, with the loads that never came. Null is the same as nothing.</param>
 /// <param name="LostGets">The same for the other city.</param>
+/// <param name="Topic">The need of a computer city behind it, or None.</param>
+/// <param name="Why">Why it is refused, or None.</param>
+/// <param name="IsClosed">The player read the yes and took the order off the list. The deal goes on.</param>
 public sealed record Deal(
-    int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, bool IsCut = false, bool IsAnswer = false, DealParts? LostGives = null, DealParts? LostGets = null)
+    int From, int To, DealParts Gives, DealParts Gets, DealState State, long Since, bool IsCut = false, bool IsAnswer = false, DealParts? LostGives = null, DealParts? LostGets = null,
+    Topic Topic = Topic.None, Objection Why = Objection.None, bool IsClosed = false)
 {
     public bool IsBetween(int a, int b) => (From == a && To == b) || (From == b && To == a);
 
@@ -177,6 +187,9 @@ public enum Objection : byte
 
     /// <summary>It has no free home for a family.</summary>
     NoHome,
+
+    /// <summary>Our own people need the food of the offer, so we took it back before an answer.</summary>
+    Hungry,
 }
 
 /// <summary>What the last answer of a neighbor was. It is the component of its own entity.</summary>

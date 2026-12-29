@@ -31,10 +31,10 @@ internal static class Neighbors
 
     /// <summary>
     /// Our store with two people, and theirs with three people who want nothing. They have no trees, so their mayor
-    /// can only build with what is in the store.
+    /// can only build with what is in the store. Each city has a square, so messengers come and go.
     /// </summary>
     public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs,
-        Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null)
+        Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool squares = true)
     {
         var town = new SmallTown(110, ground, height);
         var city = town.City(90, 55);
@@ -42,6 +42,11 @@ internal static class Neighbors
         var other = town.Building(BuildingType.Store, 88, 50, 0, theirs).For(town, city);
         town.Building(BuildingType.Well, 20, 50);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
+        if (squares)
+        {
+            town.Building(BuildingType.Square, 7, 50);
+            town.Building(BuildingType.Square, 100, 50).For(town, city);
+        }
         for (var i = 0; i < 2; i++)
         {
             town.Settler(14 + i, 58);

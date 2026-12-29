@@ -112,38 +112,26 @@ public sealed class JudgeTests
     }
 
     [Fact]
-    public void Only_one_messenger_and_two_deals_at_a_time()
+    public void Only_deals_with_something_to_do_run()
     {
         var town = new DealTown();
-        var offer = new ProposeDeal(town.City, Parts(DealPart.Goods(Good.Wood, 1)), Parts(DealPart.Peace));
-        town.Town.Order(offer);
-        town.Town.Order(offer);
-        town.Run(2);
-        Assert.Equal(Refusal.MessengerOnTheWay, Assert.Single(town.World.All<RefusedOrder>()).Component.Reason);
-        town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
-        foreach (var (entity, _) in town.World.All<Deal>())
-        {
-            DealRules.Drop(town.World, entity);
-        }
         // A peace only lasts, so it stops nothing.
         town.Agree(0, [DealPart.Peace]);
+        Assert.Equal(0, DealRules.Running(town.World, 0, town.City));
         town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
         Assert.Equal(1, DealRules.Running(town.World, 0, town.City));
-        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
-        town.Town.Order(offer);
-        town.Run(2);
-        Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Reason == Refusal.EnoughDeals);
     }
 
     [Fact]
-    public void A_proposal_whose_messenger_is_gone_is_forgotten()
+    public void An_order_whose_messenger_is_gone_waits_for_another_one()
     {
         var town = new DealTown();
-        town.Town.Order(new ProposeDeal(town.City, Parts(DealPart.Goods(Good.Wood, 1)), Parts(DealPart.Peace)));
-        town.Run(2);
+        town.Town.Order(new ProposeDeal(town.City, Parts(DealPart.Peace), None));
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Propose), Day);
         OrderSystem.Stop(town.World, town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.Propose).Entity);
-        town.Run(100);
-        Assert.Empty(town.World.All<Deal>());
+        town.Run(DealSystem.Interval);
+        Assert.Contains(Assert.Single(town.World.All<Deal>()).Component.State, (DealState[])[DealState.Waiting, DealState.Offered]);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Propose), Day);
     }
 
     [Fact]
