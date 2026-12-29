@@ -26,12 +26,12 @@ internal static class PayNumbers
         if (row.HasBring && (hasBring || row.ShowsBring))
         {
             var words = texts["pay.number.bring"];
-            var bring = Tip(new($"{name}Bring", !row.HasCoins && title is not null ? title : Words(words), row.Rate.Bring, row.MostToBring, load => play.Pay(now() is var old ? old with { Rate = old.Rate with { Bring = load } } : row)), words, row.MostToBring);
+            var bring = Tip(new($"{name}Bring", !row.HasCoins && title is not null ? title : Words(words), row.Rate.Bring, row.MostToBring, load => play.Pay(now() is var old ? old with { Rate = old.Rate with { Bring = load } } : row)), words, row.MostToBring, row.HasCoins && row.Work == PaidWork.Place ? texts["pay.number.bring.help"] : "");
             bring.SetMeta("bring", true);
             yield return bring;
         }
 
-        NumberSlider Tip(NumberSlider number, string words, int most) => TipLayer.For(number, () => new(words, texts["pay.write", most]));
+        NumberSlider Tip(NumberSlider number, string words, int most, string help = "") => TipLayer.For(number, () => new(words, $"{help}\n{texts["pay.write", most]}".TrimStart()));
     }
 
     private static Label Words(string text) => Style.Text(text, Style.Small, Style.SoftInk);
