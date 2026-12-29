@@ -80,9 +80,12 @@ public static class CoinWords
         return string.Join('\n', lines);
     }
 
-    /// <summary>A warning before the click, when the work costs more than the chest has. It is null when all is well.</summary>
+    /// <summary>
+    /// A warning before the click, when the work costs more than the chest has. It is null when all is well. A very full chest pays more
+    /// only while it is full, so the warning takes the usual pay.
+    /// </summary>
     public static string? TooDear(World world, Texts texts, long? cost) =>
-        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is { } price && Cost(world, price) > chest.Coins
+        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is { } price && price * Math.Min(100, chest.Percent) / 100 > chest.Coins
             ? texts["coins.too-dear", Name(world, texts, chest.Coins)] : null;
 
     /// <summary>What a site cost until now and what is still to go, or the true cost of a ready building, as a number and as words. Both are empty when nobody paid for it.</summary>
@@ -127,7 +130,7 @@ public static class CoinWords
     /// <summary>What the work costs, such as "about 48 coins", or null in a city that does not pay.</summary>
     public static string? Work(World world, Texts texts, long cost) => HasCoins(world) ? texts["work.about", Name(world, texts, Cost(world, cost))] : null;
 
-    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too.</summary>
+    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too, and while it is very full, more.</summary>
     internal static long Cost(World world, long full) => full * CoinRules.PayPercent(world) / 100;
 
     /// <summary>A home shows so many purses. Its other families show theirs at their people.</summary>

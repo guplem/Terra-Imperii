@@ -3263,7 +3263,7 @@
   "chest.help": "La ciudad paga a su gente con este cofre. Lo que compran las familias devuelve las monedas. Cuando llega una familia nueva, la ciudad hace monedas nuevas.",
   "chest.day": "Ayer: {0} pagadas, {1} de ventas",
   "chest.less": "El cofre está casi vacío: todos cobran el {0} % de su paga.",
-  "chest.more": "El cofre tiene paga para más de un año: todos cobran el {0} % de su paga.",
+  "chest.more": "El cofre está bien lleno: todos cobran el {0} % de su paga.",
   "chest.sale-soon": "Las familias empiezan a pagar en las tiendas un día después de la primera paga.",
   "chest.far": "{0} casas no tienen cerca una tienda que venda. La ciudad las alimenta gratis.",
   "chest.far.one": "{0} casa no tiene cerca una tienda que venda. La ciudad la alimenta gratis.",
