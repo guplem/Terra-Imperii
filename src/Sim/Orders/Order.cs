@@ -79,7 +79,7 @@ public sealed record FixJob(int Person, bool IsFixed) : Order;
 /// <summary>Chooses who keeps a home: an adult who lives there. With no person, the family chooses again.</summary>
 public sealed record ChooseKeeper(int Home, int Person) : Order;
 
-/// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
+/// <summary>How important this work is for the city. It counts for all workplaces of the type, also for later ones.</summary>
 public sealed record ChooseImportance(BuildingType Type, Importance Importance) : Order;
 
 /// <summary>Fixes the least and the most of a good in one place. Carriers fill it to the least, and it takes no more than the most.</summary>

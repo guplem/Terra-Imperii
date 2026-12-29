@@ -52,7 +52,7 @@ public static class ImportanceWords
         return IsNeeded(world, workplace) ? Math.Max(0, all - HireSystem.Workers(world, workplace).Count) : 0;
     }
 
-    /// <summary>A workplace with nobody, although the city could use its work. When the player calls the work unimportant, it is no lack.</summary>
+    /// <summary>A workplace with nobody, although the city could use its work. When the player calls the work unimportant and nothing is short, it is no lack.</summary>
     public static bool LacksPeople(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
@@ -60,7 +60,8 @@ public static class ImportanceWords
             && IsNeeded(world, workplace) && !IsUnimportant(world, workplace);
     }
 
-    private static bool IsUnimportant(World world, Entity workplace) => Supply.ImportanceNow(world, Ownership.FirstCity, world.Get<Building>(workplace).Type) == Importance.Low;
+    private static bool IsUnimportant(World world, Entity workplace) => Supply.ImportanceNow(world, Ownership.FirstCity, world.Get<Building>(workplace).Type) == Importance.Low
+        && Supply.Of(world, Ownership.FirstCity, world.Get<Building>(workplace).Type) != SupplyLevel.Low;
 
     /// <summary>Why it is fine that nobody works in this place now, or null when it has people or lacks them.</summary>
     internal static Saying? WhyEmpty(World world, Texts texts, Entity workplace)

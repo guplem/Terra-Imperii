@@ -49,7 +49,7 @@ internal sealed partial class PlayState
         IsChestOpen = false;
     }
 
-    /// <summary>How much of this work the player wants, also when the order still waits.</summary>
+    /// <summary>How important this work is for the player, also when the order still waits.</summary>
     public Importance ImportanceOf(BuildingType type) => ImportanceWords.Of(world, clock.Waiting, type);
 
     public void Choose(BuildingType type, Importance importance)

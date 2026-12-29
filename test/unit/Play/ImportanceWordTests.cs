@@ -236,7 +236,7 @@ public sealed class ImportanceWordTests
     [Fact]
     public void The_help_says_when_nobody_comes_to_a_work_with_a_stock()
     {
-        Assert.EndsWith("With enough stone in the city, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough stone, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
         Assert.Equal(English["importance.High.help"], ImportanceWords.Help(English, BuildingType.Potter, Importance.High));
         Assert.Equal(English["importance.Low.help"], ImportanceWords.Help(English, BuildingType.WoodCamp, Importance.Low));
     }
@@ -251,6 +251,6 @@ public sealed class ImportanceWordTests
         _town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.Low));
         _town.Run(1);
         Assert.Equal((true, false), (before, ImportanceWords.LacksPeople(_town.World, quarry)));
-        Assert.Equal("Waits for somebody with nothing else to do", BuildingWords.State(_town.World, English, quarry.Id));
+        Assert.Equal("Low importance: waits for somebody with nothing else to do", BuildingWords.State(_town.World, English, quarry.Id));
     }
 }

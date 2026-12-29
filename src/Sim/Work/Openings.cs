@@ -25,7 +25,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
-    public int Jobs => Math.Min(Places, Importance == Importance.High ? Places : Wanted);
+    public int Jobs => Math.Min(Places, Wanted);
 
     /// <summary>For a store that sells: its first worker does not carry.</summary>
     public int Sellers { get; init; }
@@ -58,7 +58,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>A tool bench. Its work ends with the tool, so somebody with no usual job does it, as at a site.</summary>
     public bool IsBench => Building.Role == Role.Tools && !IsSite;
 
-    public bool IsShort => Supply == SupplyLevel.Low && Importance != Importance.Low;
+    public bool IsShort => Supply == SupplyLevel.Low;
 
     public bool IsUrgent => !IsSite && IsShort && Work.Supply.UrgencyOf(Building.Role) != Urgency.None;
 }
@@ -75,12 +75,18 @@ internal sealed class Openings
         FirstOfShort,
         Food,
 
-        /// <summary>The player said that it matters most. Only hunger and cold come before it.</summary>
-        Chosen,
+        /// <summary>For somebody who is free: the player said that this work matters most. Only hunger and cold come before it.</summary>
+        First,
 
         /// <summary>A place is full, or goods lie on the ground for long, and nobody works in a store.</summary>
         FirstCarrier,
         FirstHand,
+
+        /// <summary>More cutters while the homes have no wood for the winter.</summary>
+        Cold,
+
+        /// <summary>For a move from another job: the later people of a work that matters most. Each other work keeps its first person.</summary>
+        Chosen,
         Wanted,
         Usual,
 
@@ -88,7 +94,7 @@ internal sealed class Openings
         Site,
         Last,
 
-        /// <summary>The player said that it matters least. It gets the hands that nobody else wants, and gives them back first.</summary>
+        /// <summary>The player said that it matters least, so it gets the hands that nobody else wants.</summary>
         Least,
     }
 
@@ -177,7 +183,7 @@ internal sealed class Openings
     /// </summary>
     public Workplace? Best(bool isFromJob, bool withOthers, bool withSites, bool fromSites = false) => _all
         .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || IsAsked(place) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers || (!isFromJob && IsAsked(place))))
-        .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+        .OrderBy(place => isFromJob ? RankOf(place, place.Workers.Count) : FreeRankOf(place)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
 
     // The player asked for goods there. Also in a busy city, a free person goes.
     private bool IsAsked(Workplace place) => !_world.Has<Idled>(place.Entity) && AskRules.IsAskedToBring(_world, place.Entity);
@@ -197,14 +203,15 @@ internal sealed class Openings
         return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            // A choice of the player empties no other place that the city needs. Only the hands after the first one go.
-            .Where(item => (rank != Rank.Chosen || item.Rank != Rank.FirstHand) && (rank != Rank.Chosen || item.Rank != Rank.FirstCarrier))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }
 
-    /// <summary>How useful the job is that comes after this number of people.</summary>
+    /// <summary>
+    /// How useful the job is that comes after this number of people. A move from one job to another compares only these, and
+    /// nothing in it changes with the move itself. Else somebody would go to and fro for ever.
+    /// </summary>
     private Rank RankOf(Workplace place, int before)
     {
         if (place.IsSite)
@@ -212,14 +219,26 @@ internal sealed class Openings
             return Rank.Site;
         }
         var usual = UsualRankOf(place, before);
-        return usual <= Rank.Food || (place.IsStore && usual == Rank.FirstCarrier && IsFirstCarrier(place)) ? usual
-            : place.Importance == Importance.Low ? Rank.Least
-            : place.Importance == Importance.High && IsUseful(place) ? (_lacksCutters.Value && place.Building.Role != Role.Wood ? Rank.Wanted : Rank.Chosen)
-            : usual;
+        return place.Importance switch
+        {
+            // The first drink, the first load that waits for long and the first hand for a good that is short are no choice.
+            Importance.Low => usual == Rank.FirstOfShort || (before == 0 && place.Building.Role == Role.Water) || (usual == Rank.FirstCarrier && IsFirstCarrier(place)) ? usual : Rank.Last,
+            Importance.High when usual > Rank.Chosen && IsUseful(place) => Rank.Chosen,
+            _ => usual,
+        };
     }
 
+    /// <summary>
+    /// The same for somebody who is free. An important work comes even before the first person of all others, except when the
+    /// homes are cold. An unimportant one comes after all others.
+    /// </summary>
+    private Rank FreeRankOf(Workplace place) => RankOf(place, place.Workers.Count) is var rank && place.Importance == Importance.High && !place.IsSite
+            && rank is > Rank.First and <= Rank.Chosen && IsUseful(place) && !_lacksCutters.Value ? Rank.First
+        : place.Importance == Importance.Low && rank == Rank.Last ? Rank.Least
+        : rank;
+
     // The city has no use for more of its good, or its people would only stand there.
-    private bool IsUseful(Workplace place) => place.IsStore || (HasWork(place) && !(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty));
+    private bool IsUseful(Workplace place) => place.IsStore || (HasWork(place) && place.Supply != SupplyLevel.Plenty);
 
     private Rank UsualRankOf(Workplace place, int before)
     {
@@ -233,7 +252,7 @@ internal sealed class Openings
             return Rank.Last;
         }
         // Practice feeds and warms nobody. So it gets only free hands, except when the player wants more of it.
-        if (place.Building.Role == Role.Training && !AskRules.IsAsked(_world, place.Entity))
+        if (place.Building.Role == Role.Training && place.Importance != Importance.High && !AskRules.IsAsked(_world, place.Entity))
         {
             return Rank.Last;
         }
@@ -249,7 +268,7 @@ internal sealed class Openings
         }
         return place.IsShort && Supply.MakesFood(_world, _city, place.Building.Type) ? Rank.Food
             : isFirst ? Rank.FirstHand
-            : place.IsShort ? Rank.Wanted
+            : place.IsShort ? (place.Building.Role == Role.Wood && _lacksFuel.Value ? Rank.Cold : Rank.Wanted)
             : Rank.Usual;
     }
 

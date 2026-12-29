@@ -27,7 +27,7 @@ public enum Command
     Replace,
     Demolish,
 
-    /// <summary>More, less or normal work for all workplaces of this type.</summary>
+    /// <summary>The importance of the work, for all workplaces of this type.</summary>
     ChangeImportance,
     KeepBuilding,
     CancelSite,
