@@ -1,4 +1,5 @@
 using Terra.Play.Goods;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -148,6 +149,23 @@ public static class CoinWords
         }
         return new($"{Whole(purse.Coins)}", Day(day.Earned, day.Spent + day.Tax), day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
     }
+
+    /// <summary>What this person saves for, with the bar "48/80", or null for a person with no dream.</summary>
+    public static (MeterState Way, string Words, string More)? Dream(World world, Texts texts, Entity person)
+    {
+        if (!HasCoins(world) || !world.TryGet<Dream>(person, out var dream) || Comforts.SavedFor(world, person) is not var (saved, price))
+        {
+            return null;
+        }
+        var way = new MeterState(Whole(saved), Whole(price));
+        var isThere = world.TryGet<Resident>(person, out var home) && Shops.For(world, new(home.Home), dream.Good) is not null;
+        return (way, texts[$"dream.{dream.Good}"], $"{texts["dream.help", Own(world, texts)["coins", way.Held], way.Most, Comforts.DaysLeft]}{(isThere ? "" : $"\n{texts["dream.gone"]}")}");
+    }
+
+    /// <summary>Why no family moves to this free home, or null. It needs savings when it is better than a hut.</summary>
+    public static string? FreeHome(World world, Texts texts, Entity home) =>
+        CoinRules.Sells(world) && world.TryGet<Building>(home, out var building) && building.Kind.Home is { Comfort: > 0 and var comfort } && Storage.IsReady(world, home) && !world.Has<Household>(home)
+            ? texts["home.saves", Name(world, texts, Comforts.HomePrice(world, Ownership.FirstCity, comfort))] : null;
 
     /// <summary>Why a home pays nothing, in few words and in one sentence. It is null when it can buy near it.</summary>
     public static (string Words, string More)? Far(World world, Texts texts, int home) =>

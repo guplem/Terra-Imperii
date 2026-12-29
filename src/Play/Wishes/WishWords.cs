@@ -8,11 +8,21 @@ namespace Terra.Play.Wishes;
 public static class WishWords
 {
     /// <summary>Such as "Water near home".</summary>
-    public static string Title(Texts texts, Wish wish) => wish is AchievementWish achievement ? achievement.Line.Name : texts[$"wish.{Build(wish)}"];
+    public static string Title(Texts texts, Wish wish) => wish switch
+    {
+        AchievementWish achievement => achievement.Line.Name,
+        ComfortWish comfort => texts[$"wish.comfort.{comfort.Good}"],
+        _ => texts[$"wish.{Build(wish)}"],
+    };
 
     /// <summary>What it is, why, and what the player can do.</summary>
     public static string Words(World world, Texts texts, Wish wish)
     {
+        if (wish is ComfortWish comfort)
+        {
+            var good = texts[$"wish.good.{comfort.Good}"];
+            return comfort.Missing is { } missing ? texts["wish.comfort.make", comfort.Homes.Count, good, texts[$"building.{missing}"]] : texts["wish.comfort.sell", comfort.Homes.Count, good];
+        }
         if (wish is not PeopleWish people)
         {
             return wish is AchievementWish { Line: var line } ? line.State.Length > 0 ? $"{line.Text} {line.State}." : line.Text : "";

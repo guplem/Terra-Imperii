@@ -245,6 +245,6 @@ public sealed record CoinSheet(
     }
 
     private static bool HasComforts(World world) =>
-        world.Ours<Stock>().Any(item => GoodKinds.All.Any(good => GoodKinds.Of(good).Home == HomeUse.Kept && GoodKinds.Of(good).HomePrice > 0 && item.Component.Held[good] > 0))
-        || world.Ours<Building>().Any(item => item.Component.Kind.Recipe is { Out: not Good.None and var made } && GoodKinds.Of(made).Home == HomeUse.Kept && Storage.IsReady(world, item.Entity));
+        world.Ours<Stock>().Any(item => GoodKinds.All.Any(good => GoodKinds.Of(good).IsComfort && item.Component.Held[good] > 0))
+        || world.Ours<Building>().Any(item => Storage.IsReady(world, item.Entity) && Comforts.Of(world).Any(good => Storage.IsMade(world, item.Entity, good)));
 }
