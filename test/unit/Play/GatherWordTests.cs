@@ -150,7 +150,7 @@ public sealed class GatherWordTests
         var camp = _town.Building(BuildingType.GatherersCamp, 40, 40);
         Assert.Equal("There is nothing to gather near it now", BuildingWords.Waits(World, English, camp));
         _town.Wild(WildType.HighGrass, 46, 40);
-        Assert.Equal("There is enough of all that they gather", BuildingWords.Waits(World, English, camp));
+        Assert.Equal("You have enough of all that they gather", BuildingWords.Waits(World, English, camp));
         _town.Building(BuildingType.Store, 20, 20);
         Assert.Equal("They gather what is needed most", BuildingWords.Waits(World, English, camp));
     }
