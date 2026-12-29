@@ -3486,6 +3486,8 @@
   "deal.cancel.help": "It empties both sides. Nobody leaves.",
   "deal.accept": "Accept",
   "deal.refuse": "Refuse",
+  "deal.accept.line": "The messenger takes the yes home",
+  "deal.refuse.line": "Nothing bad happens",
   "deal.have": "We have {0}.",
   "deal.have.none": "The stores have no {0}.",
   "deal.new.help": "Offer and ask for goods, peace, land, lessons or a family. Goods for nothing are a present.",
@@ -3533,7 +3535,7 @@
   "deal.see": "See",
   "deal.see.offer": "See the offer",
   "deal.see.help": "It shows what they offer and what they ask for.",
-  "deal.length.1.short": "One season",
-  "deal.length.4.short": "One year",
-  "deal.length.12.short": "Three years"
+  "deal.length.1.short": "Season",
+  "deal.length.4.short": "1 year",
+  "deal.length.12.short": "3 years"
 }

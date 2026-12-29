@@ -3486,6 +3486,8 @@
   "deal.cancel.help": "Vacía los dos lados. No sale nadie.",
   "deal.accept": "Aceptar",
   "deal.refuse": "Rechazar",
+  "deal.accept.line": "El mensajero lleva el sí a casa",
+  "deal.refuse.line": "No pasa nada malo",
   "deal.have": "Tenemos {0}.",
   "deal.have.none": "En los almacenes no hay {0}.",
   "deal.new.help": "Ofrece y pide bienes, paz, tierra, lecciones o una familia. Los bienes sin pedir nada son un regalo.",
@@ -3533,7 +3535,7 @@
   "deal.see": "Ver",
   "deal.see.offer": "Ver la oferta",
   "deal.see.help": "Muestra lo que ofrecen y lo que piden.",
-  "deal.length.1.short": "Una estación",
-  "deal.length.4.short": "Un año",
-  "deal.length.12.short": "Tres años"
+  "deal.length.1.short": "Estación",
+  "deal.length.4.short": "1 año",
+  "deal.length.12.short": "3 años"
 }

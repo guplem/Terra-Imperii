@@ -69,7 +69,7 @@ public static class DealRows
         }),
     ];
 
-    /// <summary>Our messenger with the last offer, or their no. After a season, nobody speaks about it any more.</summary>
+    /// <summary>Our messenger with the last offer, or their no. After a season or a yes, nobody speaks about it any more.</summary>
     public static OfferLine? Ours(World world, Texts texts, int city, int us = Ownership.FirstCity)
     {
         if (DealTalks.Offered(world, us, city) is { } deal)
@@ -77,7 +77,9 @@ public static class DealRows
             var isBack = world.All<Journey>().Any(item => item.Component.Stage == Stage.Return && item.Component.Purpose == Purpose.Propose && Ownership.Of(world, item.Entity) == us && item.Component.Host == city);
             return new(DealWords.Both(world, texts, deal.Gives, deal.Gets, city), texts[isBack ? "deal.row.back" : "deal.row.going"], false, deal.Since);
         }
+        // After a yes to another offer, nobody thinks of the old no.
         return DealTalks.LastReply(world, city, us) is { Why: not Objection.None } reply && world.Now - reply.At < DealTalks.Season
+            && !DealRules.Between(world, us, city).Any(item => item.Deal.State == DealState.Agreed && item.Deal.Since > reply.At && !item.Deal.IsPresentOf(us))
             ? new(DealWords.Both(world, texts, reply.Gives, reply.Gets, city), texts["deal.row.no", DealWords.Why(texts, reply.Why, reply.Gets, reply.About.Items is [var part, ..] ? part : null)], true, reply.At)
             : null;
     }

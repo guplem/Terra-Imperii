@@ -174,7 +174,7 @@ internal sealed partial class DealPage : PageFrame
 
         // The button itself says what the answer does. A tip alone comes too late.
         WordButton Answer(AnswerCard answer, string key, string? obstacle, bool isMain) => TipLayer.For(
-            DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? string.Join(", ", answer.Effects.Select(effect => effect.Text)), ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
+            DealLook.Button($"Answer{answer.Choice}", Texts[key], obstacle ?? (answer.Effects.Count > 0 ? string.Join(", ", answer.Effects.Select(effect => effect.Text)) : Texts[$"{key}.line"]), ButtonWide, () => Reply(offer.Person, answer.Choice), isMain, obstacle is not null),
             () => new(Texts[key], obstacle ?? answer.Result, string.Join('\n', answer.Effects.Select(effect => effect.Text))));
         page.AddChild(Style.Row(Gap, Answer(offer.Yes, "deal.accept", offer.Obstacle, true), Answer(offer.No, "deal.refuse", null, false)));
     }
@@ -248,7 +248,8 @@ internal sealed partial class DealPage : PageFrame
             var isPossible = DealBoard.IsPossible(World, draft, length);
             return new Step(Texts[$"deal.length.{length}.short"], () => draft.SetPeace(length), $"Peace{length}", () => new(DealWords.Length(Texts, length), Texts[isPossible ? $"deal.length.{length}.help" : "deal.length.running"])) { IsLocked = !isPossible };
         }),
-    ], Peaces.Lengths.ToList().IndexOf(chosen), Style.Mark) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+    ], Peaces.Lengths.ToList().IndexOf(chosen), Style.Mark)
+    { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
 
     // Below both sides, so its tiles are large enough and nothing covers the city.
     private PanelContainer Board(DealDraft draft, IReadOnlyList<DealCard> all, bool isOffer)
