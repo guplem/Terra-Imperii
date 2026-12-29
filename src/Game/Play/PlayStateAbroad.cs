@@ -191,9 +191,12 @@ internal sealed partial class PlayState
         Give([MessengerWords.Answer(person, choice)]);
         Say(texts["said.answer"]);
 
-        // The messenger goes home now, and the camera stays here.
+        // The messenger goes home now, and the camera stays here. The square stays selected, because its panel shows what goes on.
         StopFollowing();
-        Selection.Click(0, false);
+        if (Selection.Items.Contains(person))
+        {
+            Selection.Click(0, false);
+        }
     }
 
     /// <summary>Moves the camera to another city, where we last saw it.</summary>

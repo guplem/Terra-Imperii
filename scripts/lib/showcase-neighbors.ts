@@ -27,8 +27,8 @@ export const neighbors: readonly Item[] = [
   {
     ...loop,
     name: "neighbor",
-    // The first messenger of the neighbor waits near our store. A click opens the page with the answers. The small window makes the words larger.
-    options: ["--scene=town", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1440x810"],
+    // The first messenger of the neighbor waits at our square. A click opens the page with the answers. The small window makes the words larger.
+    options: ["--scene=town", "--also=Square", "--citizens=60", "--play-for=60", "--time=16.8", "--size=1440x810"],
     steps: [
       "speed 40",
       "until coming:30 200",
@@ -45,7 +45,7 @@ export const neighbors: readonly Item[] = [
       "wait 4",
       "move messenger",
       "click messenger",
-      // Else a ring around the store shows that the mouse is on it.
+      // Else a ring around the square shows that the mouse is on it.
       "move 800,740",
       "expect part:AnswerWelcome",
       "wait 8",
@@ -57,7 +57,7 @@ export const neighbors: readonly Item[] = [
     ...picture,
     name: "deal",
     // Wood for peace. The window says before the click what they will answer.
-    options: ["--scene=hamlet", "--citizens=30", "--play-for=60", "--time=16.5", "--size=1280x720"],
+    options: ["--scene=hamlet", "--also=Square", "--citizens=30", "--play-for=60", "--time=16.5", "--size=1280x720"],
     steps: [
       ...quiet,
       "click part:GoalClose",

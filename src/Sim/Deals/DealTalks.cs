@@ -126,11 +126,16 @@ public static class DealTalks
 
     /// <summary>
     /// A computer city sends an offer. With a square, it is an order there as for a player. Without one, only words can go, such as a
-    /// peace. It is false when nobody can go now.
+    /// peace. The offer after a no goes at once with anybody who is free, so it comes with the no. Its goods come together meanwhile.
+    /// It is false when nobody can go now.
     /// </summary>
     internal static bool Send(World world, int city, Journey journey)
     {
         var entity = new Entity(journey.Subject);
+        if (world.Get<Deal>(entity).IsAnswer && Envoys.Send(world, city, journey))
+        {
+            return true;
+        }
         if (Squares.Has(world, city))
         {
             world.Set(entity, world.Get<Deal>(entity) with { State = DealState.Waiting, Topic = journey.Topic });
