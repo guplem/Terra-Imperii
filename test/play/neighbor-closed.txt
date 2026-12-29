@@ -35,11 +35,21 @@ until down:Hut 5
 speed 20
 until down:Hut:0 90
 # At night nobody can go.
-until gift 90
+until day 90
 speed 1
 key N
 wait 1
-click part:GiftGrain
+click part:DealsButton
+wait 0.3
+click part:AddGive
+wait 0.3
+click part:PutGrain
+speed 20
+until can-send 90
+speed 1
+wait 0.3
+click part:SendDeal
+until part:SendDeal:0 5
 key Esc
 speed 20
 until closed:0 90

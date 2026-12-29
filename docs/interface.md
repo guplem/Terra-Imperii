@@ -92,6 +92,17 @@ A demolition has the same panel. Its counts are what comes back.
 - **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
 - **All notices stand in one list, with no groups** (`NoticeList`, `NoticeStack`). The dangers come first and are red, and then the newest. At most six rows are in sight, and the others wait behind "and 4 more". What is no warning goes there first, and of that what matters for a shorter time. A danger, a messenger and somebody whom the player remembers never go there. Each row is about one thing. A click selects it, the camera goes there, and it follows a person. A row with no true thing has no arrow. Below the mouse, the list stands still.
 
+## The window of a deal
+
+Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ours, a present, a peace and an offer of theirs. The person liked its mockup (#537), so a later part goes into this window and gets no page of its own.
+
+- **Two sides with simple verbs:** "You offer" and "You ask for", or "They offer" and "They ask for". What we give stands at the left in our window, and what they give stands at the left in theirs. An agreed deal says "We give" and "They give". The two arrows stand between the sides.
+- **Each thing is a card:** a picture, one or two words, and which one it is below them. A good has "−", its number and "+". All others have a small cross. A peace has its length as steps below its card.
+- **"+ Add" is an empty place with dashes.** A click opens the board below both sides, and the place is gold. The board has the question "What do you offer?" and a tile for each thing that can go on this side now. A click on a tile puts it in and closes the board. While the board is open, the buttons are away. Esc closes the board first and then the window.
+- **One line says the probable answer,** with a face, and below it what our people saw.
+- **Two large buttons end the window.** The gold one does it, and its second line says what happens then or why it is not possible: "A messenger leaves", "Nobody is free now". A panel has one gold button for each deal.
+- **On the page of the neighbor,** each thing that goes on is a box: their messenger with "See", our last offer with its messenger or its answer, and each agreed deal with both sides. A box with a cross can go away.
+
 ## The words
 
 - **A sentence may be only** a first lesson, the sentence of a tip, a question of a messenger, the story of a life, the purpose on the card of a building, or the result at the pointer.

@@ -1,5 +1,6 @@
 # options: --neighbors=20 --knows=Mortar --neighbors-know=Mortar,Bricks --size=1280x720 --quality=low
-# The neighbor teaches a hamlet how to burn bricks, for the price that it names. The lesson sleeps until the city is a town. `deals-peace.txt` buys a peace.
+# We offer grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
+# The lesson sleeps until the city is a town. `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
 wait 1.5
 speed 40
 until messenger:Greet 90
@@ -11,37 +12,55 @@ wait 1
 click part:AnswerWelcome
 speed 40
 until trust:4 60
-# It is evening now. A tired person takes no message, so the deal goes in the morning.
-until day:0 60
-until day 60
 speed 1
 key N
 wait 0.3
 click part:DealsButton
 wait 0.5
 expect knows:Bricks:0
-click part:GetTeachBricks
+expect can-send:0
+click part:AddGive
+wait 0.3
+# Esc closes only the board.
+key Esc
+wait 0.3
+expect part:PutGrain:0
+expect part:SendDeal
+click part:AddGive
+wait 0.3
+click part:PutGrain
+wait 0.3
+click part:AddGet
+wait 0.3
+click part:PutTeachBricks
+wait 0.3
+# It is evening now. A tired person takes no message, so the deal goes in the morning.
 speed 40
+until day:0 60
+until day 60
 until can-send 90
 speed 1
 wait 0.3
 click part:SendDeal
+until part:SendDeal:0 5
+expect relation:1
 speed 40
 until answered:TooLittle 120
+until offer 60
 speed 1
 wait 0.5
-click part:TakePrice
-speed 40
-until can-send 90
-speed 1
-wait 0.3
-click part:SendDeal
+expect part:ForgetOffer
+click part:SeeOffer
+wait 0.5
+expect part:AnswerRefuse
+click part:AnswerAccept
+wait 0.5
+expect relation:1
 speed 40
 until promises:1 120
 speed 1
 wait 0.5
-key Esc
-expect relation:1
+expect part:StopDeal0
 key Esc
 expect relation:0
 speed 40
