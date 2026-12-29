@@ -100,7 +100,7 @@ public static class PayRules
     /// <summary>Two places that differ by less coins in a day are the same for a person.</summary>
     private const int Same = 5;
 
-    private static readonly PayKind Sites = new(5, 25) { Bring = 6 };
+    private static readonly PayKind Sites = new(5, 25) { Bring = 5 };
 
     public static PayKind KindOf(PaidWork work, BuildingType type) => work switch
     {

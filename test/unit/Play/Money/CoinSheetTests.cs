@@ -139,7 +139,7 @@ public sealed class CoinSheetTests
     public void A_site_says_both_numbers()
     {
         var town = Selling();
-        Assert.Equal("Pays 25 coins for 5 h of building, and 6 to bring a full load", CoinWords.Job(town.World, English, town.Town.Site(BuildingType.Hut, 60, 70)));
+        Assert.Equal("Pays 25 coins for 5 h of building, and 5 to bring a full load", CoinWords.Job(town.World, English, town.Town.Site(BuildingType.Hut, 60, 70)));
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class CoinSheetTests
 
         // It looks at a few in each look, and the others count as these.
         sites.Look(town.World, _ => CostEstimate.Nothing);
-        Assert.Contains("210", sites.Say(town.World, English), StringComparison.Ordinal);
+        Assert.Contains("183", sites.Say(town.World, English), StringComparison.Ordinal);
         sites.Look(town.World, _ => null);
         sites.Look(town.World, _ => null);
         sites.Look(town.World, _ => null);

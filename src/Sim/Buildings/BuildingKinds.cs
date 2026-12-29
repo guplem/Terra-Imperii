@@ -100,7 +100,7 @@ public static class BuildingKinds
             Role = Role.Farm,
             Stage = 2,
             Jobs = 3,
-            Pay = new(3, 7) { ForSeed = 25 },
+            Pay = new(3, 6) { ForSeed = 25 },
             Skill = Skill.Farming,
             Tool = ToolUse.Field,
             Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
@@ -216,7 +216,7 @@ public static class BuildingKinds
             Down = 1_200,
         },
         // GatherersCamp: a roof of straw on posts, with baskets
-        new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2, Pay = new(1, 5) { IsForLoads = true } },
+        new(3, 3, Amounts.Of((Good.Wood, 2), (Good.Straw, 2)), 15_000, 2_500) { Role = Role.Gather, Stage = 1, Jobs = 2, Pay = new(1, 7) { IsForLoads = true } },
         // ToolBench: a thick log to work on, below a roof of straw. Somebody works here only while a tool is missing.
         new(3, 3, Amounts.Of((Good.Wood, 4), (Good.Straw, 2)), 25_000, 2_500)
         {

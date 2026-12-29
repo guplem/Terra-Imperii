@@ -90,12 +90,12 @@ public sealed class PayTests
         var logs = _town.Logs(32, 42, 8);
         for (var i = 0; i < 3; i++)
         {
-            Assert.Equal(600, _town.Carry(one, logs, site, Good.Wood, 2));
+            Assert.Equal(500, _town.Carry(one, logs, site, Good.Wood, 2));
         }
         var straw = Piles.Drop(World, SmallTown.At(32, 43), Good.Straw, 6);
         while (Storage.Room(World, site, Good.Straw) > 0)
         {
-            Assert.InRange(_town.Carry(one, straw, site, Good.Straw, 9), 1, 600);
+            Assert.InRange(_town.Carry(one, straw, site, Good.Straw, 9), 1, 500);
         }
         Enter(one, site);
         Enter(two, site);
