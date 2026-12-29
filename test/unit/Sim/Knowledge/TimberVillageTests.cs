@@ -28,8 +28,8 @@ public sealed class TimberVillageTests
     private static Building Place(World world, BuildingType type)
     {
         var middle = Cell.Of(Placement.TheLand(world).Start);
-        var place = (from r in Enumerable.Range(-20, 40)
-                     from c in Enumerable.Range(-20, 40)
+        var place = (from r in Enumerable.Range(-90, 180)
+                     from c in Enumerable.Range(-90, 180)
                      orderby Math.Max(Math.Abs(r), Math.Abs(c))
                      select new Building(type, middle.C + c, middle.R + r, 0)).First(item => Placement.Check(world, item, Ownership.FirstCity) == Refusal.None);
         OrderSystem.Give(world, new PlaceBuilding(type, place.Column, place.Row, place.Turn));
@@ -44,11 +44,17 @@ public sealed class TimberVillageTests
         var world = Town();
         Place(world, BuildingType.ChoppingPlace);
         Place(world, BuildingType.WoodCamp);
+        Place(world, BuildingType.Quarry);
+        Place(world, BuildingType.ClayPit);
 
-        // Only 14 people live here, so it takes longer than in a town of twenty.
+        // A player builds on, and each hut needs logs. A full heap teaches nobody.
         while (!KnowledgeRules.Knows(world, Piece.Carpentry))
         {
-            Assert.True(world.Now < 3 * Year, "Nobody learned carpentry.");
+            Assert.True(world.Now < 2 * Year, "Nobody learned carpentry.");
+            if (world.Now % 100 == 0 && world.All<Site>().Count == 0)
+            {
+                Place(world, BuildingType.Hut);
+            }
             world.Tick();
         }
         Place(world, BuildingType.TimberTemple);
