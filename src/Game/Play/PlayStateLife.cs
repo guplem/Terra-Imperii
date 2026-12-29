@@ -83,22 +83,29 @@ internal sealed partial class PlayState
     public void TurnHold(IReadOnlyList<int> selected)
     {
         var isOn = IsFixed(selected);
-        Give(Holds.Turn(world, clock.Waiting, selected));
-        if (selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
+        var orders = Holds.Turn(world, clock.Waiting, selected);
+        Give(orders);
+        if (orders.Count > 0 && selected.FirstOrDefault(id => world.Has<Position>(new(id))) is var first and not 0)
         {
             Tell(Terra.Play.Orders.Answer.Build, isOn ? "done.Release" : "done.Fix", PlaceOf(first));
         }
     }
 
+    /// <summary>All people whom the player sent, wherever they work.</summary>
+    public IReadOnlyList<int> AllFixed() => Holds.All(world, clock.Waiting);
+
     /// <summary>Selects all people whom the player sent, wherever they work.</summary>
     public void ShowFixed()
     {
         SetMode(Mode.Normal);
-        Selection.Set(Holds.All(world));
+        Selection.Set(AllFixed());
     }
 
+    /// <summary>The player chose the keeper of this home.</summary>
+    public bool IsKeeperFixed(int home) => KeeperWords.IsChosen(world, clock.Waiting, home);
+
     /// <summary>Fixes the keeper of a home, or lets the family choose again.</summary>
-    public void TurnKeeper(int home) => Give([new ChooseKeeper(home, KeeperWords.IsChosen(world, home) ? 0 : KeeperWords.Of(world, home))]);
+    public void TurnKeeper(int home) => Give([new ChooseKeeper(home, IsKeeperFixed(home) ? 0 : KeeperWords.Of(world, home))]);
 
     /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
     public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);

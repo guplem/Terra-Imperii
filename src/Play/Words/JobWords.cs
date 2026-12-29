@@ -30,18 +30,14 @@ public static class JobWords
     /// <summary>The hold of now. A click counts at once, also when its order still waits.</summary>
     public static JobHold Of(World world, IEnumerable<Order> waiting, int person)
     {
-        if (!world.TryGet<Job>(new(person), out var job) || !world.Has<Building>(new(job.Workplace)))
-        {
-            return JobHold.None;
-        }
         // The same steps as the rules take later.
-        job = waiting.Aggregate(job, (now, order) => order switch
+        var job = waiting.Aggregate(world.TryGet<Job>(new(person), out var own) ? own : new(0), (now, order) => order switch
         {
             FixJob fix when fix.Person == person => new(now.Workplace, fix.IsFixed),
             AssignJob assign when assign.Person == person => new(assign.Workplace, true, assign.IsForADay ? 1 : 0),
             _ => now,
         });
-        return !job.IsFixed ? JobHold.Alone : job.Until == 0 ? JobHold.Fixed : JobHold.Day;
+        return !world.Has<Building>(new(job.Workplace)) ? JobHold.None : !job.IsFixed ? JobHold.Alone : job.Until == 0 ? JobHold.Fixed : JobHold.Day;
     }
 
     /// <summary>The player sent the person, so the pin shows.</summary>
@@ -63,8 +59,13 @@ public static class JobWords
     public static string RightClick(Texts texts, JobHold hold) =>
         hold == JobHold.None ? "" : texts[hold == JobHold.Alone ? "work.right.fix" : "work.right.release"];
 
-    /// <summary>The fixed people whose work brings no food. In a hunger the player hears of them, because they do not go alone.</summary>
-    public static int FixedBesideFood(World world) => world.Ours<Job>().Count(item => item.Component.IsFixed
+    /// <summary>
+    /// The fixed people who do nothing against a lack of food, or of wood. The player hears of them, because they do not go
+    /// alone. Who waits at the right place, such as a miller with no grain, also counts.
+    /// </summary>
+    public static int FixedBeside(World world, bool isFood) => world.Ours<Job>().Count(item => item.Component.IsFixed
         && world.TryGet<Building>(new(item.Component.Workplace), out var place)
-        && (world.Has<Site>(new(item.Component.Workplace)) || !(place.Role is Role.Gather or Role.Hunt || Supply.MakesFood(world, Ownership.FirstCity, place.Type))));
+        && (world.Has<Waits>(item.Entity) || Crews.IsSite(world, new(item.Component.Workplace)) || !(isFood
+            ? place.Role is Role.Gather or Role.Hunt || Supply.MakesFood(world, Ownership.FirstCity, place.Type)
+            : place.Type == BuildingType.WoodCamp)));
 }

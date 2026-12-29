@@ -14,8 +14,10 @@ namespace Terra.Play.Orders;
 public static class Holds
 {
     /// <summary>All people of the city whom the player sent.</summary>
-    public static IReadOnlyList<int> All(World world) =>
-        [.. world.Ours<Job>().Where(item => item.Component.IsFixed && world.Has<Sim.Buildings.Building>(new(item.Component.Workplace))).Select(item => item.Entity.Id)];
+    public static IReadOnlyList<int> All(World world, IReadOnlyList<Order> waiting) =>
+        [.. world.Ours<Job>().Where(item => item.Component.IsFixed).Select(item => item.Entity.Id)
+            .Union(waiting.OfType<AssignJob>().Select(order => order.Person)).Union(waiting.OfType<FixJob>().Select(order => order.Person))
+            .Where(id => JobWords.IsFixed(world, waiting, id))];
 
     /// <summary>The people of the selection: the selected ones, and who works in a selected place.</summary>
     public static IReadOnlyList<int> People(World world, IReadOnlyList<int> selected) =>
@@ -23,7 +25,7 @@ public static class Holds
 
     /// <summary>Somebody of them stays because of the player, so the button releases.</summary>
     public static bool IsOn(World world, IReadOnlyList<Order> waiting, IReadOnlyList<int> selected) =>
-        People(world, selected).Any(id => world.Has<Duty>(new(id)) || JobWords.IsFixed(world, waiting, id));
+        People(world, selected).Any(id => IsSoldier(world, waiting, id) || JobWords.IsFixed(world, waiting, id));
 
     /// <summary>Releases all who are fixed. When nobody is, it fixes each one who has work.</summary>
     public static IReadOnlyList<Order> Turn(World world, IReadOnlyList<Order> waiting, IReadOnlyList<int> selected)
@@ -33,8 +35,11 @@ public static class Holds
             ? [.. people.Where(id => JobWords.Of(world, waiting, id) == JobHold.Alone).Select(id => new FixJob(id, true))]
             :
             [
-                .. people.Where(id => world.Has<Duty>(new(id))).Select(id => new EndDuty(id)),
+                .. people.Where(id => IsSoldier(world, waiting, id)).Select(id => new EndDuty(id)),
                 .. people.Where(id => JobWords.IsFixed(world, waiting, id)).Select(id => new FixJob(id, false)),
             ];
     }
+
+    private static bool IsSoldier(World world, IReadOnlyList<Order> waiting, int id) =>
+        world.Has<Duty>(new(id)) && !waiting.OfType<EndDuty>().Any(order => order.Person == id);
 }

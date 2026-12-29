@@ -94,6 +94,7 @@ internal sealed partial class SelectionPanel
             {
                 Name = "Workplace",
                 HasPin = now.Item2 is JobHold.Fixed or JobHold.Day,
+                Turn = now.Item2 == JobHold.None ? null : () => _play.TurnHold([id]),
 
                 // The small picture is the own job, which waits.
                 Corner = site != 0 && World.TryGet<Job>(entity, out var own) && World.TryGet<Building>(new(own.Workplace), out var usual) ? _studio.Of(usual) : null,

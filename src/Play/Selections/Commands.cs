@@ -60,10 +60,13 @@ public static class Commands
         Command.GiveWork => 'R',
         Command.ShowWorkers or Command.First => 'R',
         Command.Center => 'F',
-        Command.Remember => 'G',
+        Command.Remember => 'X',
         Command.TakeControl or Command.ChangeEffort => 'T',
-        Command.Fix or Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
-        Command.Hold or Command.FixWorkers => 'Z',
+        Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
+        Command.Hold => 'Z',
+
+        // The same key for a person and for a place, and beside no key that takes something away.
+        Command.Fix or Command.FixWorkers => 'G',
         Command.PutDown or Command.Replace => 'C',
         _ => 'V',
     };

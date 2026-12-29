@@ -4,6 +4,7 @@
 wait 1
 key Space
 expect part:Fixed:0
+expect pinned:0
 
 # A right click sends the selected person, and the pin shows in the panel of the person and of the building.
 click free-hands
@@ -28,10 +29,13 @@ shot pin-face-tip.png
 
 # The button of the building releases its people, and the next click takes it back, also in a pause. A right click on a face
 # does the same.
-key Z
+key G
 wait 0.5
+expect pinned:0
 shot pin-released.png
-key Z
+key G
+wait 0.5
+expect pinned:1
 key Space
 wait 1
 key Space
@@ -39,7 +43,10 @@ expect part:Fixed
 expect workers:WoodCamp:1
 right part:Worker0
 wait 0.5
+expect pinned:0
 right part:Worker0
+wait 0.5
+expect pinned:1
 key Space
 wait 1
 key Space
@@ -64,9 +71,9 @@ key Esc
 click part:Fixed
 expect some:2
 shot pin-all.png
-key X
+key G
 key Space
 wait 1
 key Space
-expect part:Fixed:0
+expect pinned:0
 shot pin-all-released.png

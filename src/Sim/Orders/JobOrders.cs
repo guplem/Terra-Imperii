@@ -54,6 +54,9 @@ internal static class JobOrders
             return Refusal.UnderControl;
         }
         world.Set(person, new Job(job.Workplace, isFixed));
+
+        // Who had nothing to do for days would lose the work in the same moment, and the next click could not give it back.
+        world.Remove<Waits>(person);
         return Refusal.None;
     }
 }

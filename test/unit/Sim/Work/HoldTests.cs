@@ -122,6 +122,28 @@ public sealed class HoldTests
         Assert.Equal(new Job(mill.Id, true), JobOf(_cutters[0]));
     }
 
+    // Else the release takes the work away in the same moment, and one more click cannot give it back.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Who_waited_long_with_a_pin_keeps_the_work_for_some_time_after_it(bool isReleased)
+    {
+        var mill = _town.Building(BuildingType.Mill, 20, 44);
+        Order(new AssignJob(_cutters[0].Id, mill.Id, !isReleased));
+        _town.Run(Day / 2);
+        World.Set(_cutters[0], new Waits(mill.Id, 0));
+        if (isReleased)
+        {
+            Order(new FixJob(_cutters[0].Id, false));
+        }
+        else
+        {
+            _town.Until(() => !JobOf(_cutters[0]).IsFixed, Day);
+        }
+        _town.Run(30);
+        Assert.Equal(new Job(mill.Id), JobOf(_cutters[0]));
+    }
+
     [Fact]
     public void The_pin_of_a_site_goes_away_with_the_site_and_the_player_can_release_before()
     {

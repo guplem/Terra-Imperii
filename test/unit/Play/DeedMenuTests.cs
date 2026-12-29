@@ -89,7 +89,7 @@ public sealed class DeedMenuTests
     {
         var mill = _town.Building(BuildingType.Mill, 30, 30);
         Open(mill);
-        Assert.Equal(("Mill: work here, pinned", true), (_menu.Rows[0].Title, _menu.Rows[0].HasPin));
+        Assert.Equal(("Mill: always work here", true), (_menu.Rows[0].Title, _menu.Rows[0].HasPin));
         Assert.Equal(("day", "Mill: work here for a day", "Stays for a day. Then chooses again", false), (_menu.Rows[1].Key, _menu.Rows[1].Title, _menu.Rows[1].Result, _menu.Rows[1].HasPin));
         _town.Order(Assert.Single(Choose("day")!.Response!.Orders));
         _town.Run(1);

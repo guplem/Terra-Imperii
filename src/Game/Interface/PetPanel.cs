@@ -15,7 +15,7 @@ internal sealed partial class SelectionPanel
         var faces = Style.Row(5);
         foreach (var owner in first.Owners.Where(World.Has<Citizen>).Take(MostRelatives))
         {
-            faces.AddChild(Face(owner.Id, Tile.Side));
+            faces.AddChild(Face(owner.Id, Tile.Side, isAtWork: false));
         }
         return Card(
             id, _studio.Of(first.Kind), () => first.Name,

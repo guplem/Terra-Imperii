@@ -66,7 +66,7 @@ public sealed class DeedWordTests
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 300), (Good.Wood, 90));
         _town.Settler(50, 50);
         var deed = Ask([people[0]], mill);
-        Assert.Equal(("Mill: work here, pinned", "Stays until you press \"Release\"", Lasts.FromNowOn), (deed.Title, deed.Result, deed.Lasts));
+        Assert.Equal(("Mill: always work here", "Stays until you press \"Release\"", Lasts.FromNowOn), (deed.Title, deed.Result, deed.Lasts));
         _town.World.Set(new(people[0]), new Job(camp.Id, false));
         _town.World.Set(new(people[1]), new Job(mill.Id, false));
         var name = PersonWords.Name(_town.World, English, people[1]);

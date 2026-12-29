@@ -46,6 +46,7 @@ public sealed class HireSystem(Ways ways) : ISystem
             {
                 // The day of the player is over. The person goes on here until other work is more important.
                 world.Set(person, new Job(job.Workplace));
+                world.Remove<Waits>(person);
             }
         }
         foreach (var (person, waits) in world.All<Waits>())

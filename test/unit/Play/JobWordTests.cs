@@ -50,12 +50,15 @@ public sealed class JobWordTests
         int[] people = [.. Enumerable.Range(0, 3).Select(i => _town.Person(20 + i, 20).Id)];
         _town.World.Set(new(people[0]), new Job(camp.Id));
         _town.World.Set(new(people[1]), new Job(camp.Id, true));
-        Assert.Equal([people[1]], Holds.All(_town.World));
+        Assert.Equal([people[1]], Holds.All(_town.World, []));
 
         // A mixed group releases first. Who has no work stays free.
         var release = Holds.Turn(_town.World, [], people);
         Assert.Equal([new FixJob(people[1], false)], release);
         Assert.Equal([new FixJob(people[0], true), new FixJob(people[1], true)], Holds.Turn(_town.World, release, people));
+
+        Assert.Empty(Holds.All(_town.World, release));
+        Assert.Equal([people[2]], Holds.All(_town.World, [.. release, new AssignJob(people[2], camp.Id)]));
 
         // The building does the same for its people.
         Assert.Equal(release, Holds.Turn(_town.World, [], [camp.Id]));
@@ -64,14 +67,19 @@ public sealed class JobWordTests
 
     // Nobody goes from a pin alone, so the player must hear of it when food is short.
     [Fact]
-    public void The_notice_about_food_counts_the_pinned_people_with_other_work()
+    public void The_notices_count_the_pinned_people_who_do_not_help()
     {
         var (camp, farm) = (_town.Building(BuildingType.WoodCamp, 30, 30), _town.Farm(20, 40, 10));
         _town.World.Set(_town.Person(20, 20), new Job(camp.Id, true));
-        _town.World.Set(_town.Person(21, 20), new Job(farm.Id, true));
+        var farmer = _town.Person(21, 20);
+        _town.World.Set(farmer, new Job(farm.Id, true));
         _town.World.Set(_town.Person(22, 20), new Job(camp.Id));
-        Assert.Equal(1, JobWords.FixedBesideFood(_town.World));
-        var said = RuleNotices.Say(_town.World, _english, new Sim.Notices.Notice(NoticeKind.LittleFood, Severity.Warning, new(0, 0), 0, 0, 0, 0), "food");
-        Assert.EndsWith("1 pinned person does other work. When you release them, they can go to get food", said.Text, StringComparison.Ordinal);
+        string Say(NoticeKind kind) => RuleNotices.Say(_town.World, _english, new Sim.Notices.Notice(kind, Severity.Warning, new(0, 0), 0, 0, 0, 0), "notice").Text;
+        Assert.EndsWith("1 pinned person is busy elsewhere. Release them, and they can help", Say(NoticeKind.LittleFood), StringComparison.Ordinal);
+        Assert.Contains("1 pinned person", Say(NoticeKind.LittleFuel), StringComparison.Ordinal);
+
+        // Who has nothing to do on the farm does not help either.
+        _town.World.Set(farmer, new Waits(farm.Id, 0));
+        Assert.Contains("2 pinned people", Say(NoticeKind.LittleFood), StringComparison.Ordinal);
     }
 }

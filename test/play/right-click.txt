@@ -33,7 +33,7 @@ key Space
 look WoodCamp
 move WoodCamp
 wait 0.7
-expect tells:Wood_camp:_work_here,_pinned
+expect tells:Wood_camp:_always_work_here
 right WoodCamp
 key Space
 until job:WoodCamp 5

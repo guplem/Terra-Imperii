@@ -146,7 +146,7 @@ internal static class RuleNotices
         {
             (help, text) = (null, $"{text}. {texts["notice.help.no-water"]}");
         }
-        if (notice.Kind == NoticeKind.LittleFood && JobWords.FixedBesideFood(world) is > 0 and var others)
+        if (notice.Kind is NoticeKind.LittleFood or NoticeKind.LittleFuel or NoticeKind.Freezing && JobWords.FixedBeside(world, notice.Kind == NoticeKind.LittleFood) is > 0 and var others)
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
         }

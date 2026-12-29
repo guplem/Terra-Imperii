@@ -1,10 +1,11 @@
 using Godot;
 using Terra.Game.Play;
+using Terra.Play.Diplomacy;
 using Terra.Play.Keys;
 using Terra.Play.Orders;
 using Terra.Play.Selections;
-using Terra.Play.Diplomacy;
 using Terra.Play.Words;
+using Terra.Sim.Combat;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 
@@ -129,7 +130,7 @@ internal sealed partial class SelectionPanel
         if (command is Command.Fix or Command.FixWorkers && _play.IsFixed(_play.Selection.Active(World)))
         {
             var release = command == Command.Fix ? "command.Release" : "command.ReleaseWorkers";
-            return new(Texts[release], Texts[$"{release}.help"], Key: KeyOf(command));
+            return new(Texts[release], Texts[_play.Selection.Active(World).Any(id => World.Has<Duty>(new(id))) ? "command.Release.soldier" : $"{release}.help"], Key: KeyOf(command));
         }
         var (title, body) = command == Command.Center
             ? _play.Following.Words(World, Texts, _play.Selection.Active(World))

@@ -59,6 +59,7 @@ internal sealed partial class Robot
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
         "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.IsFixed && play.World.Get<Building>(new(job.Workplace)).Type == Meant(parts[1]),
         "fixed" => play.Selection.Items.Count(id => play.HoldOf(id) is JobHold.Fixed or JobHold.Day) == number,
+        "pinned" => play.AllFixed().Count == number,
         _ => null,
     };
 
