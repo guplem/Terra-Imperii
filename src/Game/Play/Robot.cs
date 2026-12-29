@@ -210,7 +210,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
             "speed" => play.Clock.Speed == number && !play.Clock.IsPaused,
             "is" => play.Selection.Items is [var only] && Kind.Of(world, only).Thing == Enum.Parse<Thing>(parts[1]),
             "part" => (Part(parts[1]) is not null) == (number != 0),
-            "doing" => At(parts[1]).Any(),
+            "doing" => At(parts[1]).Count() >= number,
             "does" => play.Selection.Items is [var one] && At(parts[1]).Any(entity => entity.Id == one), // `does:Eat`: the selected person
             // So many people look at the goods of a market now.
             "guests" => At(nameof(Deed.Browse)).Count() >= number,

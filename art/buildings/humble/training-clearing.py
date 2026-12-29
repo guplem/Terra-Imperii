@@ -71,12 +71,12 @@ def _post(b, wraps=True):
     sticks.stones(b, [(x + 0.24, y - 0.08), (x - 0.2, y + 0.17), (x - 0.05, y + 0.27), (x - 0.24, y - 0.12, 0.2), (x + 0.16, y + 0.2, 0.22)], 0.3)
     if not wraps:
         return
-    b.lathe(x, y, 0.78, [(0.13, 0), (0.215, 0.05), (0.235, 0.28), (0.21, 0.5), (0.13, 0.56)], p.OLD, sides=11, wobble=0.05, smooth=False)
+    b.lathe(x, y, 0.78, [(0.13, 0), (0.215, 0.05), (0.235, 0.28), (0.21, 0.5), (0.13, 0.56)], c.STRAW, sides=11, wobble=0.05)
     for z in (0.92, 1.2):
         sticks.tie(b, (x, y, z), (0, 0, 1), 0.238, turns=2)
     for dx, z in ((-0.05, 0.6), (0.06, 1.46)):
         b.beam((x + dx - 0.06, y - 0.118, z), (x + dx + 0.06, y - 0.116, z + 0.05), 0.02, 0.035, c.PALE_WOOD)
-    b.lump(x + 0.1, y - 0.42, 0.015, (0.42, 0.3, 0.06), p.OLD, sides=7, small=True)
+    b.lump(x + 0.1, y - 0.42, 0.015, (0.42, 0.3, 0.06), c.STRAW, sides=7, small=True)
 
 
 def _bones(b):
@@ -93,17 +93,17 @@ def _man(b):
     _bones(b)
     with b.placed(x, y, 0, roll=2.5):
         # The straw hangs out below the belt like a skirt.
-        b.lathe(0, 0, 0.52, [(0.27, 0), (0.24, 0.12), (0.165, 0.33), (0.215, 0.52), (0.245, 0.74), (0.19, 0.9), (0.08, 0.95)], p.NEW, sides=12, wobble=0.07, smooth=False)
+        b.lathe(0, 0, 0.52, [(0.27, 0), (0.24, 0.12), (0.165, 0.33), (0.215, 0.52), (0.245, 0.74), (0.19, 0.9), (0.08, 0.95)], c.STRAW, sides=14, wobble=0.05)
         sticks.tie(b, (0, 0, 0.86), (0, 0, 1), 0.178, turns=3)
-        b.lathe(0, 0, 1.5, [(0.07, 0), (0.135, 0.06), (0.15, 0.17), (0.12, 0.28), (0.05, 0.34)], p.NEW, sides=10, wobble=0.05, smooth=False)
+        b.lathe(0, 0, 1.5, [(0.07, 0), (0.135, 0.06), (0.15, 0.17), (0.12, 0.28), (0.05, 0.34)], c.STRAW, sides=12, wobble=0.04)
         sticks.tie(b, (0, 0, 1.5), (0, 0, 1), 0.085, turns=2)
         # A strip of hide shows where the heart is.
         b.bar([(-0.2, -0.13, 1.33), (-0.05, -0.245, 1.17), (0.12, -0.225, 1.0), (0.185, -0.09, 0.9)], (0.02, 0.075), p.HIDE[0], up=(0, -1, 0))
         for side in (-1, 1):
             arm = [(side * 0.17, 0, 1.3), (side * 0.36, 0, 1.31), (side * 0.52, 0, 1.31 + side * 0.012), (side * 0.66, 0, 1.31 + side * 0.012)]
-            b.bar(arm, [0.085, 0.09, 0.075, 0.115], p.NEW[1], sides=8)
+            b.bar(arm, [0.085, 0.09, 0.075, 0.115], c.STRAW[1], sides=9)
             sticks.tie(b, (side * 0.53, 0, 1.31 + side * 0.012), (1, 0, 0), 0.084, turns=2)
-    b.lump(x - 0.15, y - 0.4, 0.015, (0.5, 0.32, 0.07), p.NEW, sides=7, small=True)
+    b.lump(x - 0.15, y - 0.4, 0.015, (0.5, 0.32, 0.07), c.STRAW, sides=7, small=True)
 
 
 def _corners():
