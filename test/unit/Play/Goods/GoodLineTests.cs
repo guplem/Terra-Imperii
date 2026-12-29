@@ -156,8 +156,8 @@ public sealed class GoodLineTests
     public void A_trade_shows_both_sides()
     {
         Assert.Equal(
-            ["Each carrier brings: Bread 3", "Each carrier takes: Wood 1"],
+            ["They bring: Bread 3", "They take: Wood 1"],
             GoodLines.Trade(English, new(Good.Bread, 3), new(Good.Wood, 1)).Select(Read));
-        Assert.Equal(["Each carrier brings: Bread 3"], GoodLines.Trade(English, new(Good.Bread, 3), Load.None).Select(Read));
+        Assert.Equal(["They bring: Bread 3"], GoodLines.Trade(English, new(Good.Bread, 3), Load.None).Select(Read));
     }
 }
