@@ -46,7 +46,7 @@ internal static class SquareDeals
         {
             return;
         }
-        var ends = new HashSet<long>();
+        var ends = new SortedSet<long>();
         foreach (var (person, walk) in All(saved, Walk).Where(item => $"{item.Thing["Purpose"]}" == "Trade" && debts.ContainsKey((long)item.Thing["Subject"]!)))
         {
             if ((long)((SavedThing)walk["Gets"]!)["Amount"]! == 0)

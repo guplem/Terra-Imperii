@@ -11,7 +11,7 @@ namespace Terra.Sim.Diplomacy;
 
 /// <summary>Where a person goes who only looks. It is a component of the person, beside the <see cref="Journey"/>.</summary>
 /// <param name="Place">The person turns back as soon as this place is in view.</param>
-/// <param name="City">For a search: the city. The person also turns back at its first building.</param>
+/// <param name="City">The city that the person looks for, or 0. Who finds its houses hears there where the square is, and goes on to it.</param>
 /// <param name="IsSearch">Nobody knows yet where the city lives.</param>
 public sealed record Lookout(Position Place, int City = 0, bool IsSearch = false);
 
@@ -45,6 +45,7 @@ internal static class Scouts
     /// <summary>The food that a person still has at home. It is the reserve for long detours and for a drink.</summary>
     private const int FoodAtHome = 220;
 
+    /// <summary>So often somebody looks if a city without a square has one now.</summary>
     private const int LooksAgain = 2 * Day;
 
     /// <summary>After this time without a look, the news about a place are old.</summary>
@@ -74,7 +75,7 @@ internal static class Scouts
         // Without a square, no messenger goes there and nobody hears of a new one. So somebody looks at the city from time to time.
         else if (!Outlook.HasSquare(world, city, other) && Outlook.Door(world, city, other) is { } door && !(Outlook.Age(world, city, door.Building.Middle) < LooksAgain) && Out(world, city).Length == 0)
         {
-            Send(world, city, new(door.Building.Middle));
+            Send(world, city, new(door.Building.Middle, other));
         }
     }
 
@@ -165,6 +166,11 @@ internal static class Scouts
         {
             return way;
         }
+        if (SquareToSee(world, person, lookout) is { } square)
+        {
+            world.Set(person, new Lookout(square));
+            return Toward(world, ways, person, square);
+        }
         if (!lookout.IsSearch || IsFound(world, person, lookout) || world.Now - world.Get<Journey>(person).Since > LongSearch)
         {
             return null;
@@ -205,6 +211,21 @@ internal static class Scouts
                     return at == cell ? null : Act.WalkTo(cell.Center);
                 }
             }
+        }
+        return null;
+    }
+
+    // The people of the city show the way to their square, as they do for a messenger. From the first houses, nobody sees it.
+    private static Position? SquareToSee(World world, Entity person, Lookout lookout)
+    {
+        if (lookout.City == 0 && !lookout.IsSearch || !Sights.Knows(world, person.Id, lookout.City))
+        {
+            return null;
+        }
+        foreach (var square in Deals.Squares.Of(world, lookout.City))
+        {
+            var middle = world.Get<Building>(square).Middle;
+            return Sights.Of(world, person.Id, middle) == View.Seen ? null : middle;
         }
         return null;
     }

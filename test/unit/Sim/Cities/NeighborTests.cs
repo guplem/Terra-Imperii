@@ -132,7 +132,7 @@ public sealed class NeighborTests
             return Has(town, city, BuildingType.Farm);
         }, 9 * Mayors.Now.Interval);
         Assert.Equal(1, most);
-        Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count + 1);
+        Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count);
         Assert.Equal((40, 40), (town.Stored(ours, Good.Wood), town.Stored(ours, Good.Stone)));
     }
 
@@ -353,6 +353,11 @@ public sealed class NeighborTests
         var world = NewGame.Create(GameChoices.Land(13) with { Neighbors = [Civilization.Rome], Vision = new(IsMapKnown: true, HasFog: true) }, GameRules.Systems());
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
+        // The player wants to talk with them. Without a square, nobody comes only to greet.
+        var middle = Cell.Of(Ownership.Middle(world, Ownership.FirstCity));
+        var place = Enumerable.Range(8, 30).SelectMany(far => new Building[] { new(BuildingType.Square, middle.C + far, middle.R, 0), new(BuildingType.Square, middle.C - far, middle.R, 0) })
+            .First(square => Placement.Check(world, square, Ownership.FirstCity) == Refusal.None);
+        Construction.Found(world, place, true);
         List<int> messengers = [];
         Dictionary<int, int> asked = [];
         for (var i = 0; i < Calendar.TicksPerYear; i++)

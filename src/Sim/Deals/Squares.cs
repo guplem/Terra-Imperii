@@ -53,7 +53,8 @@ public static class Squares
     /// <summary>The next order for each neighbor. Another messenger to the same neighbor must be home first.</summary>
     internal static IEnumerable<(Entity Entity, Deal Deal)> Next(World world, int city)
     {
-        HashSet<int> busy = [.. world.All<Deal>().Where(item => item.Component.From == city && item.Component.State == DealState.Offered).Select(item => item.Component.To)];
+        SortedSet<int> busy = [.. world.All<Deal>().Where(item => item.Component.From == city && item.Component.State == DealState.Offered).Select(item => item.Component.To)
+            .Concat(Ownership.All<Journey>(world, city).Where(item => item.Component.Choices.Count > 0).Select(item => item.Component.Host))];
         foreach (var (entity, deal) in world.All<Deal>())
         {
             if (deal.From == city && deal.State == DealState.Waiting && busy.Add(deal.To))

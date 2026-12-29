@@ -285,8 +285,6 @@ record Terra.Sim.Combat.Shot
   Z Number
 record Terra.Sim.Combat.Wound
   Since Number
-record Terra.Sim.Core.Entity
-  Id Number
 record Terra.Sim.Core.Position
   X Number
   Z Number
@@ -466,10 +464,6 @@ record Terra.Sim.Deals.Silence
   From Number
   To Number
   Until Number
-record Terra.Sim.Deals.SquareWork+Trip
-  IsFetch Number
-  Order Thing Terra.Sim.Core.Entity
-  Promise Thing Terra.Sim.Core.Entity
 record Terra.Sim.Deposits.Deposit
   Good Name Terra.Sim.Goods.Good
   Heart Thing Terra.Sim.Core.Position

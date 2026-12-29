@@ -42,6 +42,8 @@ public sealed class PresentTests
     public void One_present_takes_three_people_and_leaves_in_the_morning()
     {
         _town.AddFamilies(true);
+        // Else the families need the bread.
+        _town.World.Set(_town.Ours, new Stock(Amounts.Of((Good.Wood, 70), (Good.Bread, 200), (Good.Stone, 40))));
         DealParts many = new([DealPart.Goods(Good.Wood, 3), DealPart.Goods(Good.Bread, 3), DealPart.Goods(Good.Stone, 3)]);
         while (Clock.TimeOfDay(_town.World.Now) <= DiplomacySystem.LastStart)
         {

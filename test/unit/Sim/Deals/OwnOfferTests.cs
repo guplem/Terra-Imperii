@@ -109,6 +109,9 @@ public sealed class OwnOfferTests
         }
         _town.Run(Day * 3 / 4);
         Assert.Empty(_town.World.All<OwnOffer>());
+        // It waits in their square for a while, as an order of the player.
+        Assert.Equal(DealState.Waiting, Assert.Single(_town.World.All<Deal>()).Component.State);
+        _town.Run(2 * Day);
         Assert.Empty(_town.World.All<Deal>());
     }
 

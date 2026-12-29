@@ -27,7 +27,7 @@ internal static class SquareWork
     private const int OrderLasts = 2 * Calendar.TicksPerDay;
 
     /// <summary>One walk that somebody can begin now: with an order, or for a promise.</summary>
-    private sealed record Trip(Entity Order, Entity Promise, bool IsFetch);
+    private readonly record struct Trip(Entity Order, Entity Promise, bool IsFetch);
 
     public static void Tick(World world)
     {
@@ -47,7 +47,7 @@ internal static class SquareWork
             }
             foreach (var person in squares.SelectMany(square => HireSystem.Workers(world, square)).Where(person => IsReady(world, person)).ToArray())
             {
-                if (Trips(world, city, bundles).FirstOrDefault() is not { } trip)
+                if (Trips(world, city, bundles).Cast<Trip?>().FirstOrDefault() is not { } trip)
                 {
                     break;
                 }

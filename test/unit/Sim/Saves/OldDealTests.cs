@@ -7,6 +7,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Saves;
+using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Deals;
 using Xunit;
 
@@ -27,9 +28,11 @@ public sealed class OldDealTests
 
         // Before, the answer was their price. That is an offer of their own now, so nobody reads it as ours.
         Assert.DoesNotContain(world.All<DealReply>(), item => item.Component.Why != Objection.None);
+        // Only the people of a square fetch and bring what the deals say. Until the player builds one, the deals wait and nobody is to blame.
+        Neighbors.AddSquares(world);
         for (var i = 0; world.All<Promise>().Any(item => item.Component.Part.Kind == DealKind.Goods); i++)
         {
-            Assert.True(i < 6 * DealTown.Day);
+            Assert.True(i < 12 * DealTown.Day);
             if (i % 200 == 0)
             {
                 foreach (var (person, _) in world.All<Needs>())
@@ -48,8 +51,8 @@ public sealed class OldDealTests
     {
         var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(SaveTests.Here(), "old-deal.terra")), GameRules.Systems());
         var wood = Assert.Single(world.All<Promise>(), item => item.Component.Part.Load.Good == Good.Wood).Entity;
-        Assert.DoesNotContain(world.All<Agreement>(), item => item.Component.Reason == wood.Id);
-        Assert.Contains(world.All<Agreement>(), item => item.Component.Takes.Good == Good.Stone);
+        // Since the square, no agreement carries a promise: who gets the goods fetches them.
+        Assert.DoesNotContain(world.All<Agreement>(), item => world.Has<Promise>(new(item.Component.Reason)));
         Assert.Empty(world.All<PendingOrder>());
         Assert.Empty(world.All<RefusedOrder>());
     }

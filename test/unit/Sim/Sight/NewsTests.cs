@@ -55,6 +55,13 @@ public sealed class NewsTests
         Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, SmallTown.At(88, 100)));
     }
 
+    // One of our people brings a present to the other city.
+    private static void Leaves(SmallTown town, int city)
+    {
+        Assert.Null(Refused(town, DealTown.Present(city, Good.Wood)));
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.BringGift), 2 * Day);
+    }
+
     [Fact]
     public void A_traveller_tells_what_was_on_the_way_only_at_home()
     {
@@ -64,8 +71,8 @@ public sealed class NewsTests
         // We heard of their store, and of nothing else.
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
         var well = town.World.All<Building>().Single(item => item.Component is { Type: BuildingType.Well, Column: > 60 }).Entity;
-        Assert.Null(Refused(town, DealTown.Present(city, Good.Wood)));
-        var person = town.World.All<Journey>().Single(item => item.Component.Host == city).Entity;
+        Leaves(town, city);
+        var person = town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.BringGift).Entity;
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
         Assert.Equal(View.Unknown, Sights.Of(town.World, Ours, middle));
         Assert.Equal(View.Seen, Sights.Of(town.World, person.Id, theirs));
@@ -86,8 +93,8 @@ public sealed class NewsTests
         town.Meet(city);
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
         var way = BesideTheWay;
-        Assert.Null(Refused(town, DealTown.Present(city, Good.Wood)));
-        var (person, _) = town.World.All<Journey>().Single(item => item.Component.Host == city);
+        Leaves(town, city);
+        var (person, _) = town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.BringGift);
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
         Assert.Equal((View.Unknown, View.Remembered), (Sights.Of(town.World, Ours, way), Sights.Of(town.World, person.Id, way)));
         var left = town.World.Now;
@@ -126,8 +133,8 @@ public sealed class NewsTests
         town.Meet(city);
         town.World.Set(town.World.All<Land>()[0].Entity, new SightSystem().Story(town.World, city, Ours));
         var way = BesideTheWay;
-        Assert.Null(Refused(town, DealTown.Present(city, Good.Wood)));
-        var (person, first) = town.World.All<Journey>().Single(item => item.Component.Host == city);
+        Leaves(town, city);
+        var (person, first) = town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.BringGift);
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Return, Day);
         if (isStopped)
         {

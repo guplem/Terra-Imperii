@@ -32,6 +32,7 @@ public sealed partial class ManyCityTests
         var two = town.City(55, 15, "Caere");
         town.Building(BuildingType.Store, 53, 10, 0, caere).For(town, two);
         town.Building(BuildingType.Well, 59, 10).For(town, two);
+        town.Building(BuildingType.Square, 46, 10).For(town, two);
         for (var i = 0; i < 3; i++)
         {
             town.Settler(53 + i, 18).For(town, two);

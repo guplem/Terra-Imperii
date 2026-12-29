@@ -43,15 +43,18 @@ public sealed class ScoutTests
         Assert.Equal(isSame, Places(Ground.Grass).SequenceEqual(Places(Ground.Stone)));
     }
 
-    // Our first store is gone, and the new one stands where nobody of them ever was.
+    // Our first store and square are gone, and the new ones stand where nobody of them ever was.
     [Fact]
-    public void A_messenger_goes_to_the_place_that_the_own_city_knows_and_finds_the_new_store_from_there()
+    public void A_messenger_goes_to_the_place_that_the_own_city_knows_and_finds_the_new_square_from_there()
     {
         var (town, city, store, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 60)]);
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         town.World.Set(new Entity(city), new SightSystem().Story(town.World, Ours, city));
         town.World.Destroy(store);
+        town.World.Destroy(Terra.Sim.Deals.Squares.Of(town.World, Ours).Single());
         town.Building(BuildingType.Store, 14, 98, 0, (Good.Bread, 60));
+        town.Building(BuildingType.Square, 7, 98);
+        Assert.True(Envoys.Send(town.World, city, new(Ours, Purpose.Greet, 0, Stage.Go, town.World.Now, Load.None, Load.None)));
         var old = SmallTown.At(16, 50);
         var nearest = int.MaxValue;
         town.Until(() =>

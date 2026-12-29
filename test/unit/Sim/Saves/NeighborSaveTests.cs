@@ -89,12 +89,12 @@ public sealed class NeighborSaveTests
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 40), (Good.Bread, 60)], [(Good.Bread, 90)]);
         town.Meet(city);
         town.Order(new ProposeDeal(city, new([DealPart.Goods(Good.Stone, 3)]), new([DealPart.Peace])));
-        town.Run(20);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Purpose == Purpose.Propose), 2 * Day);
         Assert.Equal(DealState.Offered, Assert.Single(town.World.All<Deal>()).Component.State);
         var loaded = Same(town.World, Day);
-        Assert.Equal(2, loaded.All<Promise>().Count);
+        Assert.Equal(DealState.Agreed, Assert.Single(loaded.All<Deal>()).Component.State);
         loaded = Same(loaded, Day);
-        Assert.True(loaded.All<Promise>().Max(item => item.Component.Left) < 3);
+        Assert.Equal(DealKind.Peace, Assert.Single(loaded.All<Promise>()).Component.Part.Kind);
     }
 
     // A real land, with all rules and all bad luck. The player builds on their land, answers and trades.

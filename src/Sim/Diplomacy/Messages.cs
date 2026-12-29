@@ -102,6 +102,11 @@ internal static class Messages
             var isOver = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
         }
+        // Its people still bring the goods for an offer together. That offer is the next word.
+        if (DealRules.Between(world, city, other).Any(item => item.Deal.From == city && item.Deal.State == DealState.Waiting))
+        {
+            return null;
+        }
         // Who builds a square wants to hear others. Before that, only a wrong or a real need is a reason to come.
         var isWelcome = Outlook.HasSquare(world, city, other);
 

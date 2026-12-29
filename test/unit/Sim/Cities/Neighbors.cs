@@ -58,6 +58,18 @@ internal static class Neighbors
         return (town, city, store, other);
     }
 
+    /// <summary>A square for each city of an old game, near its store.</summary>
+    public static void AddSquares(World world)
+    {
+        foreach (var city in Ownership.Cities(world))
+        {
+            var store = Ownership.All<Building>(world, city).First(item => item.Component.Role == Role.Store).Component;
+            var place = Enumerable.Range(12, 40).SelectMany(far => new Building[] { new(BuildingType.Square, store.Column, store.Row + far, 0), new(BuildingType.Square, store.Column, store.Row - far, 0) })
+                .First(square => Placement.Check(world, square, city) == Refusal.None);
+            Ownership.Give(world, Construction.Found(world, place, true), city);
+        }
+    }
+
     /// <summary>A home with a fire for each city. Else nobody lives through the first winter.</summary>
     public static void Warm(this SmallTown town, int city)
     {
