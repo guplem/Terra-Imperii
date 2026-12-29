@@ -73,6 +73,7 @@ const people: Record<string, number> = {
   ...{ "training-ground": 14, "humble/training-clearing": 4 },
   // Four sellers and eight guests, and the people who pray: more in a temple than at a shrine. `BuildingKinds` in the rules has the same numbers.
   ...{ "market-stalls": 12, "egypt/market": 12, temple: 16, "egypt/temple": 16, "humble/shrine": 9 },
+  "humble/square": 3,
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
@@ -173,12 +174,13 @@ test.each(names)("%s fits the game", (name) => {
   expect(model.sources).toBe(sourcesMark(sourcesOf(name)));
 });
 
-// The person asked for few banners, where a real city had them, and none that is higher than its house. (#360)
-test("only the store, the temple, the market and the training ground have a banner", () => {
+// The person asked for few banners, where a real city had them, and none that is higher than its house. (#360) They also asked for
+// the one of the square: it says where the city deals with its neighbors. (#538)
+test("only the store, the temple, the market, the training ground and the square have a banner", () => {
   const longest = 1.2;
   const withBanner = names.filter((name) => "Banner1" in markersOf(name));
   expect(withBanner.sort()).toEqual([
-    ...["egypt/granary", "egypt/market", "egypt/temple"],
+    ...["egypt/granary", "egypt/market", "egypt/temple", "humble/square"],
     ...["market-stalls", "store", "temple", "training-ground"],
   ]);
   for (const name of withBanner) {

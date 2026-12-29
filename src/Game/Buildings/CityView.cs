@@ -185,8 +185,8 @@ internal sealed partial class CityView(SimWorld world, LandView land, Paints pai
         var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
         foreach (var (id, view) in _views)
         {
-            // The stalls of a market and the rack of a clearing have no walls, so their roofs hide nothing and stay.
-            var hasWalls = view.Building is not ({ Role: Role.Market } or { Type: BuildingType.TrainingClearing });
+            // The stalls of a market, the rack of a clearing and the post of a square have no walls, so they hide nothing and stay.
+            var hasWalls = view.Building is not ({ Role: Role.Market or Role.Square } or { Type: BuildingType.TrainingClearing });
             var apart = eye.DistanceTo(view.Position + (Vector3.Up * 2));
             view.IsOpen = OnlyOpen is { } only ? id == only : hasWalls && (IsSelected(id) || apart < (view.IsOpen ? CloseFrom : OpenFrom));
             view.IsHovered = id == Hovered;

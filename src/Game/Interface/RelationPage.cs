@@ -29,7 +29,6 @@ internal sealed partial class RelationPage : PageFrame
     private readonly IconStudio _studio;
     private string _shape = "";
     private int _asked;
-    private readonly HashSet<(int City, long At)> _forgotten = [];
 
     public RelationPage(PlayState play, IconStudio studio)
     {
@@ -63,10 +62,10 @@ internal sealed partial class RelationPage : PageFrame
         var place = NeighborNews.Place(World, city);
         var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
-        var deals = new DealsHere(DealRows.Waiting(World, city), DealRows.Ours(World, Texts, city) is { } line && !_forgotten.Contains((city, line.At)) ? line : null, DealRows.Agreed(World, Texts, city), RelationWords.Deals(World, Texts, city));
+        var deals = new DealsHere(DealRows.Waiting(World, city), [.. SquareRows.Orders(World, Texts).Where(order => order.City == city && order.Step != OrderStep.Yes)], DealRows.Agreed(World, Texts, city), RelationWords.Deals(World, Texts, city));
         var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Append($"{deals.Waiting}{deals.Ours}{_asked}").Concat(deals.Agreed.Select(deal => $"{deal.Id}{deal.Cost}{string.Join(',', deal.Gives.Concat(deal.Gets))}")).Concat(deals.Others.Select(deal => $"{deal}")).Append($"{now}{HasRest}")
+            .Append($"{deals.Waiting}{string.Join(',', deals.Ours)}{_asked}{DealGuess.NoOrder(World, Texts, city)}{_play.CanBuildSquare}").Concat(deals.Agreed.Select(deal => $"{deal.Id}{deal.Cost}{string.Join(',', deal.Gives.Concat(deal.Gets))}")).Concat(deals.Others.Select(deal => $"{deal}")).Append($"{now}{HasRest}")
             .Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}")
             .Concat(RelationWords.Character(World, Texts, city)));
 

@@ -31,6 +31,13 @@ internal static class DealLook
         return plate;
     }
 
+    /// <summary>The gold button of a deal, with a sign before its word.</summary>
+    public static WordButton Gold(string name, string words, Sign sign, Action press, Tip tip, bool isOff = false)
+    {
+        Control[] parts = [.. sign == Sign.None ? (Control[])[] : [new Glyph(sign, 13, Style.Ink) { SizeFlagsVertical = Control.SizeFlags.ShrinkCenter }], Style.Text(words)];
+        return TipLayer.For(new WordButton(Style.Row(5, parts), press, isOff) { Name = name, IsMain = true, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, AccessibilityName = tip.Title }, () => tip);
+    }
+
     /// <summary>A large button at the end of the window, with its verb and what happens then.</summary>
     public static WordButton Button(string name, string verb, string line, float width, Action press, bool isMain = false, bool isOff = false)
     {
@@ -116,5 +123,36 @@ internal sealed partial class AddPlace : Control
     {
         (_isHovered, _isDown) = (on, _isDown && on);
         QueueRedraw();
+    }
+}
+
+/// <summary>An empty place of a list with dashes and a word on how to fill it. It takes no click.</summary>
+internal sealed partial class EmptyPlace : Control
+{
+    private const float High = 34;
+    private const float Dash = 5;
+    private readonly string _text = "";
+
+    public EmptyPlace()
+    {
+    }
+
+    public EmptyPlace(string text, float width)
+    {
+        (_text, AccessibilityName) = (text, text);
+        CustomMinimumSize = new(width, High);
+        Style.Quiet(this);
+    }
+
+    public override void _Draw()
+    {
+        var place = new Rect2(Vector2.Zero, Size).Grow(-1);
+        DrawRect(place, new Color(Style.MarbleShade, 0.25f));
+        Vector2[] corners = [place.Position, new(place.End.X, place.Position.Y), place.End, new(place.Position.X, place.End.Y)];
+        for (var i = 0; i < corners.Length; i++)
+        {
+            DrawDashedLine(corners[i], corners[(i + 1) % corners.Length], new Color(Style.BronzeDark, 0.55f), 1.2f, Dash);
+        }
+        DrawString(GetThemeDefaultFont(), new(0, (Size.Y / 2) + (Style.Small * 0.34f)), _text, HorizontalAlignment.Center, Size.X, Style.Small, Style.SoftInk);
     }
 }
