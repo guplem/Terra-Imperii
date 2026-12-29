@@ -195,8 +195,7 @@ internal sealed partial class DealPage : PageFrame
         for (var i = 0; i < Math.Max(left.Length, right.Length); i++)
         {
             var arrows = DealLook.Arrows();
-            arrows.Modulate = i == 1 ? Colors.White : Colors.Transparent;
-            all.AddChild(Style.Row(Gap, Cell(left, i), arrows, Cell(right, i)));
+            all.AddChild(Style.Row(Gap, Cell(left, i), i == 1 ? arrows : Style.Quiet(new Control { CustomMinimumSize = new(arrows.CustomMinimumSize.X, 0) }), Cell(right, i)));
         }
         return all;
     }
