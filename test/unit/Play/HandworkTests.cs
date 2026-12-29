@@ -87,7 +87,7 @@ public sealed class HandworkTests
             var other = _town.Puppet(21 + i, 21);
             Give(other, Good.HardenedSpear, 1);
             _town.World.Set(other, new Doing(Act.Work(Deed.Train, clearing), 0, 10_000));
-            _town.World.Set(other, new Job(clearing.Id, true, true));
+            _town.World.Set(other, new Job(clearing.Id, true));
         }
         var me = _town.Puppet(22, 22);
         Assert.Equal(why, Look(me).Why);
