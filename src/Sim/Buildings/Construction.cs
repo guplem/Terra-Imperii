@@ -127,6 +127,7 @@ public static class Construction
 
         // Else the builders of a mill would all be millers.
         Crews.Finish(world, site);
+        Farming.FarmChange.Open(world, site);
     }
 
     // The goods lie where the builders put them.
@@ -146,6 +147,10 @@ public static class Construction
     {
         if (world.Has<Demolition>(site))
         {
+            if (Farming.FarmChange.IsReplaced(world, site))
+            {
+                return Refusal.NotReady;
+            }
             Demolishing.Stop(world, site);
             return Refusal.None;
         }

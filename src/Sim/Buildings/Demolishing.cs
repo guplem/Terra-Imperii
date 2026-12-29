@@ -27,9 +27,7 @@ public static class Demolishing
     public static Building Successor(World world, Building old, Design design, int city = Ownership.FirstCity)
     {
         var next = Culture.Plan(world, design, 0, 0, old.Turn, city);
-        return next.Role == Role.Farm && Standing(world, old) is var farm && world.TryGet<Field>(farm, out var field)
-            ? FarmChange.PlaceFor(world, farm, field, InPlaceOf(world, old, next, city), city)
-            : InPlaceOf(world, old, next, city);
+        return next.Role == Role.Farm ? FarmChange.PlaceFor(world, Standing(world, old), InPlaceOf(world, old, next, city), city) : InPlaceOf(world, old, next, city);
     }
 
     private static Entity Standing(World world, Building building) => world.All<Building>().FirstOrDefault(item => item.Component == building).Entity;
@@ -89,6 +87,19 @@ public static class Demolishing
         }
         // A farm needs a field, and only another farm has one.
         return next.Role == Role.Farm ? FarmChange.Check(world, old, next, city) : Placement.Check(world, next, city, old);
+    }
+
+    /// <summary>The order of the player: the old building goes, and the new one comes. The caller checks it first.</summary>
+    internal static Refusal Replace(World world, Entity old, Design design)
+    {
+        var city = Ownership.Of(world, old);
+        var next = Successor(world, world.Get<Building>(old), design, city);
+        if (next.Role != Role.Farm)
+        {
+            return Start(world, old, next);
+        }
+        FarmChange.Begin(world, old, next, city);
+        return Refusal.None;
     }
 
     internal static Refusal Start(World world, Entity entity, Building? next)
@@ -161,21 +172,22 @@ public static class Demolishing
         var building = world.Get<Building>(entity);
         var city = Ownership.Of(world, entity);
         var next = world.Get<Demolition>(entity).Next;
-        // A field with no farm is lost. So the old farm opens again when the place of the new one is taken.
-        if (next is { Role: Role.Farm } && FarmChange.Check(world, entity, next, city) is not Refusal.None and var problem)
-        {
-            Stop(world, entity);
-            Report(world, entity, next, problem, city);
-            return;
-        }
         var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
-        world.TryGet<Field>(entity, out var field);
-        var plots = field?.Take(world) ?? [];
+        var farm = FarmChange.After(world, entity);
+        FarmChange.Leave(world, entity);
+        if (world.TryGet<Field>(entity, out var field))
+        {
+            field.Clear(world);
+        }
         var age = Borders.Territory.Age(world, entity);
         var people = world.All<Job>().Where(item => item.Component.Workplace == entity.Id).ToArray();
         Crews.Finish(world, entity);
         var paid = GoodKinds.All.ToDictionary(good => good, good => Money.LoadPasts.PaidOf(world, entity, good, held[good]));
         world.Destroy(entity);
+        if (farm is { } larger && !world.Has<Site>(larger))
+        {
+            FarmChange.Widen(world, larger);
+        }
         foreach (var good in GoodKinds.All)
         {
             var amount = held[good] + building.Kind.Rest(good);
@@ -197,22 +209,10 @@ public static class Demolishing
             var site = Construction.Found(world, next, false, city);
             world.Set(site, new Borders.Heir(age));
             Crews.Hand(world, people, site);
-            if (next.Role == Role.Farm)
-            {
-                FarmChange.HandOver(world, site, field!.Cells, plots, city);
-            }
         }
-        else
+        else if (city == Ownership.FirstCity)
         {
-            Report(world, entity, next, refusal, city);
-        }
-    }
-
-    private static void Report(World world, Entity old, Building next, Refusal refusal, int city)
-    {
-        if (city == Ownership.FirstCity)
-        {
-            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(old.Id, next.Type, next.Builders), refusal));
+            world.Set(world.Create(), new RefusedOrder(world.Now, new Replace(entity.Id, next.Type, next.Builders), refusal));
         }
     }
 
