@@ -36,7 +36,7 @@ window.spanish = {
   "land.title": "La tierra te da lo que necesitas",
   "land.text":
     "Fruta, animales salvajes, madera, piedra y agua: cada lugar es rico en algo. Mira bien antes de elegir dónde construir.",
-  "places.text": "Funda tu imperio en un lugar real: Lacio, Atenas, Alejandría, Barcelona, Cartago, Nápoles.",
+  "places.text": "Empieza en un lugar real: Lacio, Atenas, Alejandría, Barcelona, Cartago o Nápoles.",
   "places.alt":
     "La página de una partida nueva con su lista de tierras. Un mapa dibujado de Atenas enseña con banderas dónde empezáis tú y tus vecinos.",
   "neighbors.title": "Tus vecinos tienen memoria",
