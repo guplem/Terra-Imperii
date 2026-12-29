@@ -111,6 +111,7 @@ public static class BuildingKinds
             Skill = Skill.Farming,
             Tool = ToolUse.Field,
             Gathers = Good.Grain, // A people can have its own crop: see PeopleKind.Grow.
+            MostPlots = 80, // Three people cannot work more. A larger field of an old save stays.
             OutputLimit = 40,
         },
         // Mill

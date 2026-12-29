@@ -253,6 +253,19 @@ public sealed class WishListTests
         Assert.Equal(wish.Key, list.Followed?.Key);
     }
 
+    // A save from before the houses of timber.
+    [Fact]
+    public void An_old_wish_for_a_brick_house_does_not_stand_beside_the_same_wish_for_timber()
+    {
+        var town = PeopleWishTests.Quarter(4);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse) with { Build = BuildingType.BrickHouse };
+        var list = List(wish.State);
+        Look(town, list);
+        Look(town, list);
+        Assert.Equal(wish.Key, list.Followed?.Key);
+        Assert.Single(list.Offers.Select(offer => WishWords.Title(English, offer)), WishWords.Title(English, wish));
+    }
+
     // A family can come long after the house is ready.
     [Fact]
     public void A_late_family_still_says_thank_you()

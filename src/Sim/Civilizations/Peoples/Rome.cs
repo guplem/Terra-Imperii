@@ -22,8 +22,8 @@ internal static class Rome
             BuildingType.WoodCamp,
             BuildingType.Quarry,
 
-            // A house of timber and clay. Three people cannot work more land.
-            { BuildingType.Farm, shared => shared with { Cost = Amounts.Of((Good.Wood, 10), (Good.Clay, 6)), MostPlots = 80 } },
+            // A house of timber and clay.
+            { BuildingType.Farm, shared => shared with { Cost = Amounts.Of((Good.Wood, 10), (Good.Clay, 6)) } },
 
             // Posts, walls of mud and a roof of straw. Only the stones that grind are of stone.
             { BuildingType.Mill, shared => shared with { Cost = Amounts.Of((Good.Wood, 8), (Good.Straw, 4), (Good.Stone, 4)) } },

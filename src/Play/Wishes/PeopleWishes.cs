@@ -53,7 +53,13 @@ public static class PeopleWishes
     private static BuildingType BuildingFor(World world, Role role)
     {
         var people = Culture.PeopleOf(world);
-        return role == Role.Home ? people.All(role).FirstOrDefault(type => people.Of(type).Home is { Comfort: > 0 }, people.First(role)) : people.First(role);
+        if (role != Role.Home)
+        {
+            return people.First(role);
+        }
+        // A city can know bricks and no beams, so the first one that it can build comes first.
+        BuildingType[] comfortable = [.. people.All(role).Where(type => people.Of(type).Home is { Comfort: > 0 })];
+        return comfortable.FirstOrDefault(type => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.None, comfortable.FirstOrDefault(people.First(role)));
     }
 
     /// <summary>The people can wish for this building.</summary>

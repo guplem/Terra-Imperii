@@ -84,7 +84,8 @@ public sealed class OwnOfferTests
 
         // About another thing they talk.
         Ask(gets: new([DealPart.Goods(Good.Stone, 2), DealPart.Goods(Good.Bread, 1)]));
-        // Their people also build now, so the messenger can wait for the next morning.
+        // They bring the bread on the last afternoon of autumn, after the harvest. In winter nobody walks for a deal, so the
+        // messenger leaves on the first morning of spring.
         _town.Until(() => IsWaiting, 2 * Day);
         _town.Until(() => _town.World.All<Silence>().Count == 0, 3 * Day);
     }

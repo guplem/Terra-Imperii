@@ -766,6 +766,8 @@ record Terra.Sim.Farming.Plot
   Kept Number
   SownAt Number
   Water Number
+record Terra.Sim.Farming.TakesOver
+  Old Number
 record Terra.Sim.Forests.Falling
   AlongX Number
   AlongZ Number
@@ -931,6 +933,8 @@ record Terra.Sim.Hunting.Prey
   Herd Number
   IsYoung Number
   Type Name Terra.Sim.Herding.HerdType
+record Terra.Sim.Knowledge.BuildingsKnown
+  Newest Name Terra.Sim.Knowledge.Piece
 record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings

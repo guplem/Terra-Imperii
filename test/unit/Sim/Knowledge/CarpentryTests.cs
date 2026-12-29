@@ -33,17 +33,23 @@ public sealed class CarpentryTests
     }
 
     // The store and the farm needed no knowledge in an older version.
-    [Fact]
-    public void An_old_city_with_a_store_still_knows_how_to_build_one()
+    [Theory]
+    [InlineData(true, false, Refusal.None)]
+    [InlineData(true, true, Refusal.NotKnown)] // A site is only a plan.
+    [InlineData(false, false, Refusal.NotKnown)] // This version began the city, so it learns or forgets as all others.
+    public void Only_a_city_of_an_older_game_knows_how_to_build_the_store_that_stands(bool isOld, bool isSite, Refusal answer)
     {
         var town = new SmallTown();
         town.Person(30, 30);
         town.Run(1);
+        _ = isSite ? town.Site(BuildingType.Store, 40, 40) : town.Building(BuildingType.Store, 40, 40);
+        foreach (var (mark, _) in isOld ? [.. town.World.All<BuildingsKnown>()] : Array.Empty<(Entity, BuildingsKnown)>())
+        {
+            town.World.Destroy(mark);
+        }
         KnowledgeSystem.Remember(town.World);
-        Assert.Equal([Refusal.NotKnown], Answers(town.World));
-        town.Building(BuildingType.Store, 40, 40);
-        KnowledgeSystem.Remember(town.World);
-        Assert.Equal([Refusal.None], Answers(town.World));
+        Assert.Equal([answer], Answers(town.World));
+        Assert.Single(town.World.All<BuildingsKnown>());
     }
 
     // Egypt builds its granary and its farm of mud bricks from the first day. From Rome it hears only what it does not have.

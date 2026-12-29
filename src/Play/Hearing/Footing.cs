@@ -42,7 +42,7 @@ public static class Footings
     // As the models show it: the Roman store has boards, and the rich houses have tiles.
     private static Footing Floor(Building building) => building switch
     {
-        { Role: Role.Store } when ModelNames.Of(building.Type, building.Builders) is "store" or "timber/store" => Footing.Wood,
+        { Role: Role.Store } when ModelNames.HasBoards(building.Type, building.Builders) => Footing.Wood,
         { Kind.Deck.Style: DeckStyle.Arches } => Footing.Paved,
         { Role: Role.Bridge } => Footing.Wood,
         { Role: Role.Road } or { Role: Role.Temple, Kind.Stage: > 1 } or { Role: Role.Home, Kind.Stage: >= 3 } => Footing.Paved,

@@ -346,6 +346,14 @@ public sealed class PeopleWishTests
         return town;
     }
 
+    [Fact]
+    public void A_city_with_bricks_and_no_carpentry_wishes_for_a_brick_house()
+    {
+        var town = Quarter(4, isSkilled: false);
+        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
+        Assert.Contains(BuildingType.BrickHouse, PeopleWishes.Find(town.World).Select(wish => wish.Build));
+    }
+
     private static void Learn(SmallTown town) => KnowledgeRules.Teach(town.World, Enum.GetValues<BuildingType>()
         .Select(type => KnowledgeRules.Lacks(town.World, type)).OfType<PieceKind>().Select(kind => kind.Piece));
 

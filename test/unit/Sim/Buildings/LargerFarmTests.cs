@@ -199,6 +199,17 @@ public sealed class LargerFarmTests
         Assert.Equal(Refusal.TooLarge, Demolishing.CheckReplace(World, farm, BuildingType.FieldChest));
     }
 
+    // Rome's farm once had room for 120 plots.
+    [Fact]
+    public void A_farm_of_an_old_save_keeps_a_field_that_is_larger_than_the_limit()
+    {
+        var farm = _town.Building(BuildingType.Farm, 60, 60);
+        Farms.AddField(World, farm, new([.. Enumerable.Range(0, 120).Select(i => new Cell(70 + (i % 12), 60 + (i / 12)))]));
+        Assert.InRange(BuildingKinds.Of(BuildingType.Farm, Terra.Sim.Civilizations.Civilization.Rome).MostPlots, 1, 119);
+        _town.Run(Calendar.TicksPerDay);
+        Assert.Equal((120, 120), (World.Get<Field>(farm).Cells.Count, World.All<Plot>().Count(item => item.Component.Farm == farm.Id)));
+    }
+
     [Fact]
     public void With_no_free_place_beside_the_field_the_answer_is_no()
     {
