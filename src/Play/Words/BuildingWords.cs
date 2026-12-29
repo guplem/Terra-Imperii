@@ -89,8 +89,8 @@ public static class BuildingWords
         {
             return new($"state.{building.Type}");
         }
-        return EffortWords.LacksPeople(world, entity) ? new("state.no-workers")
-            : EffortWords.WhyEmpty(world, texts, entity) ?? WaitOf(world, texts, entity);
+        return ImportanceWords.LacksPeople(world, entity) ? new("state.no-workers")
+            : ImportanceWords.WhyEmpty(world, texts, entity) ?? WaitOf(world, texts, entity);
     }
 
     /// <summary>The state for a panel that shows the goods as signs, so the words do not repeat them.</summary>
@@ -118,9 +118,9 @@ public static class BuildingWords
         {
             return new("state.dug-out");
         }
-        if (EffortWords.Enough(world, building.Type) is { } enough)
+        if (ImportanceWords.Enough(world, building.Type) is { } enough)
         {
-            return EffortWords.EnoughOf(world, texts, enough, "state.enough");
+            return ImportanceWords.EnoughOf(world, texts, enough, "state.enough");
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
@@ -147,7 +147,7 @@ public static class BuildingWords
             {
                 return new("state.output-full", texts[$"good.{stack}"]);
             }
-            if (EffortWords.HasNoTrees(world, entity))
+            if (ImportanceWords.HasNoTrees(world, entity))
             {
                 return new("state.no-trees");
             }

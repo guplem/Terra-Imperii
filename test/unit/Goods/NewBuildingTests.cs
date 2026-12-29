@@ -79,10 +79,10 @@ public sealed class NewBuildingTests
     {
         var town = new SmallTown();
         Culture.Settle(town.World, Builders);
-        town.Order(new ChooseEffort(BuildingType.Farm, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.Farm, Importance.High));
         town.Run(1);
-        Assert.Equal(Effort.More, Efforts.Of(town.World, Ownership.FirstCity, BuildingType.SmallFarm));
-        Assert.Equal(Effort.Normal, Efforts.Of(town.World, Ownership.FirstCity, BuildingType.Mill));
+        Assert.Equal(Importance.High, Importances.Of(town.World, Ownership.FirstCity, BuildingType.SmallFarm));
+        Assert.Equal(Importance.Normal, Importances.Of(town.World, Ownership.FirstCity, BuildingType.Mill));
     }
 
     [Fact]

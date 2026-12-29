@@ -33,7 +33,7 @@ internal sealed partial class SelectionPanel
     /// <param name="part">Which people.</param>
     /// <param name="room">The width for the faces.</param>
     /// <param name="link">What stands at the right end of the title, such as the way to a new order.</param>
-    /// <param name="beside">What stands at the right of the faces, such as the choice of more or less work.</param>
+    /// <param name="beside">What stands at the right of the faces, such as the importance of the work.</param>
     private VBoxContainer People(Entity place, PeoplePart part, float room, Control? link = null, params Control[] beside)
     {
         var title = Style.Text("", Style.Small, Style.TerracottaDark);

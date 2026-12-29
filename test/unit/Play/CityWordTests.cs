@@ -82,7 +82,7 @@ public sealed class CityWordTests
         var town = new SmallTown();
         var bench = town.Building(BuildingType.ToolBench, 20, 20);
         town.Run(1);
-        Assert.Equal((false, "The city has all the tools that it needs"), (EffortWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
+        Assert.Equal((false, "The city has all the tools that it needs"), (ImportanceWords.LacksPeople(town.World, bench), BuildingWords.State(town.World, English, bench.Id)));
         var maker = town.Settler(22, 25);
         town.World.Set(maker, new Job(bench.Id, true));
         Assert.Equal("The city has all the tools that it needs", PersonWhy.Of(town.World, English, maker.Id));

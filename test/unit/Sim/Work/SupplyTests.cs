@@ -59,26 +59,27 @@ public sealed class SupplyTests
         town.Until(() => town.World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Chop), 600);
     }
 
+    // Only a number of a store does that. See StoreGoalTests.
     [Fact]
-    public void The_choice_of_the_player_changes_how_much_wood_the_city_keeps()
+    public void The_importance_changes_no_stock()
     {
-        int Logs(Effort effort)
+        int Logs(Importance importance)
         {
             var (town, _, _) = Forest(0);
-            town.Order(new ChooseEffort(BuildingType.WoodCamp, effort));
+            town.Order(new ChooseImportance(BuildingType.WoodCamp, importance));
             town.Run(Day);
             Assert.Empty(town.World.All<RefusedOrder>());
             return town.Total(Good.Wood);
         }
-        Assert.InRange(Logs(Effort.Less), 20, 26);
-        Assert.InRange(Logs(Effort.More), 70, 87);
+        Assert.InRange(Logs(Importance.Low), 40, 47);
+        Assert.InRange(Logs(Importance.High), 40, 47);
     }
 
     [Fact]
     public void Nobody_cuts_a_tree_for_a_log_that_finds_no_shelf()
     {
         var (town, _, _) = Forest(80);
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.WoodCamp, Importance.High));
         town.Run(1_000);
         Assert.Equal(80, town.Total(Good.Wood));
     }
@@ -95,9 +96,6 @@ public sealed class SupplyTests
         }
         town.Run(1_500);
         Assert.Equal(60, town.Total(Good.Stone));
-        town.Order(new ChooseEffort(BuildingType.Quarry, Effort.More));
-        town.Run(1_500);
-        Assert.True(town.Total(Good.Stone) > 60);
     }
 
     /// <summary>Eight people, so six of them have a job. Without hunger, the farm and the camp share them.</summary>
@@ -141,7 +139,7 @@ public sealed class SupplyTests
         Assert.Equal(0, Workers(town, ground));
 
         // The player can want it all the same.
-        town.Order(new ChooseEffort(BuildingType.TrainingGround, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.TrainingGround, Importance.High));
         town.Run(600);
         Assert.InRange(Workers(town, ground), 1, 4);
     }
@@ -169,25 +167,10 @@ public sealed class SupplyTests
     }
 
     [Fact]
-    public void Less_of_a_work_leaves_one_person_there_and_the_others_do_something_else()
-    {
-        var (town, camp, _) = Forest(0);
-        town.Run(20);
-        Assert.Equal(3, Workers(town, camp));
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Less));
-        town.Run(20);
-        Assert.Equal(1, Workers(town, camp));
-        town.Order(new ChooseEffort(BuildingType.WoodCamp, Effort.Normal));
-        town.Run(20);
-        Assert.Equal(3, Workers(town, camp));
-        Assert.Empty(town.World.All<WorkChoice>());
-    }
-
-    [Fact]
-    public void More_of_a_work_takes_the_hands_before_the_other_places()
+    public void An_important_work_takes_the_hands_before_the_other_places()
     {
         // Stone and lessons are not short, so both places are equal without a choice.
-        int Diggers(Effort effort)
+        int Diggers(Importance importance)
         {
             var town = new SmallTown(ground: (c, r) => c > 40 && r > 40 ? Ground.Stone : Ground.Grass);
             town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 10), (Good.Wood, 20));
@@ -198,12 +181,12 @@ public sealed class SupplyTests
             {
                 town.Person(20 + i, 30);
             }
-            town.Order(new ChooseEffort(BuildingType.Quarry, effort));
+            town.Order(new ChooseImportance(BuildingType.Quarry, importance));
             town.Run(20);
             return Workers(town, quarry);
         }
-        Assert.Equal(2, Diggers(Effort.Normal));
-        Assert.Equal(3, Diggers(Effort.More));
+        Assert.Equal(2, Diggers(Importance.Normal));
+        Assert.Equal(3, Diggers(Importance.High));
     }
 
     [Fact]
@@ -308,7 +291,7 @@ public sealed class SupplyTests
         }
         Assert.Equal(SupplyLevel.Low, Supply.Of(town.World, Ownership.FirstCity, BuildingType.Market));
         Assert.Equal(SupplyLevel.Fine, Supply.Of(town.World, Ownership.FirstCity, BuildingType.Mill));
-        town.Order(new ChooseEffort(BuildingType.Market, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.Market, Importance.High));
         town.Run(20);
         Assert.Empty(town.World.All<RefusedOrder>());
         Assert.Equal(1, Workers(town, market));

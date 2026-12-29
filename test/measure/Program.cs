@@ -34,7 +34,7 @@ if (args.Contains("--player=none"))
 }
 if (Option("seeds", 0) is var seeds and > 0)
 {
-    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Effort)Option("wood", (int)Terra.Sim.Work.Effort.Normal),
+    Lives.Print(seeds, Option("years", 4), args.Contains("--all"), (Terra.Sim.Work.Importance)Option("wood", (int)Terra.Sim.Work.Importance.Normal),
         (Terra.Sim.Deposits.Materials)Option("materials", 0), Option("neighbors", 1), (Terra.Sim.Terrain.LandScale)Option("land", 0), Option("first", 1));
     return;
 }

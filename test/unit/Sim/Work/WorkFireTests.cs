@@ -124,9 +124,9 @@ public sealed class WorkFireTests
         Assert.Equal((2, 0, 0), (Workers(camp), Workers(pit), Workers(oven)));
 
         // Who asks for more clay gets it, as with each other work.
-        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.More));
+        town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.High));
         town.Until(() => Workers(pit) > 0, 200);
-        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.Normal));
+        town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.Normal));
         town.Until(() => Workers(pit) == 0, 200);
 
         // With enough wood, each place gets its first person again.

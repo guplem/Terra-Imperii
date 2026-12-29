@@ -69,9 +69,9 @@ public sealed class CommandLineTests
     {
         var camp = _town.Building(BuildingType.WoodCamp, 40, 40).Id;
         var offered = Commands.Shared(_town.World, [camp]);
-        Assert.DoesNotContain(Command.ChangeEffort, CommandLine.Of(_town.World, offered, [camp]).Commands);
+        Assert.DoesNotContain(Command.ChangeImportance, CommandLine.Of(_town.World, offered, [camp]).Commands);
         var other = _town.Building(BuildingType.WoodCamp, 60, 60).Id;
-        Assert.Contains(Command.ChangeEffort, CommandLine.Of(_town.World, Commands.Shared(_town.World, [camp, other]), [camp, other]).Commands);
+        Assert.Contains(Command.ChangeImportance, CommandLine.Of(_town.World, Commands.Shared(_town.World, [camp, other]), [camp, other]).Commands);
     }
 
     [Theory]

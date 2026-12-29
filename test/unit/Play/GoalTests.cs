@@ -221,7 +221,7 @@ public sealed class GoalTests
             World.Remove<Job>(person);
         }
         Assert.Equal("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id));
-        Assert.False(EffortWords.LacksPeople(World, oven));
+        Assert.False(ImportanceWords.LacksPeople(World, oven));
 
         string Words() => Goals.Words(World, Texts.Load("en"), _goals.Current);
     }

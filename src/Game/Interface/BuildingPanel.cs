@@ -14,7 +14,7 @@ using Terra.Sim.Work;
 
 namespace Terra.Game.Interface;
 
-/// <summary>The part for a building, a site and a demolition: the meters, its people, and how much of this work.</summary>
+/// <summary>The part for a building, a site and a demolition: the meters, its people, and how important the work is.</summary>
 internal sealed partial class SelectionPanel
 {
     // The steps of the work stand at the right of the workers.
@@ -48,14 +48,14 @@ internal sealed partial class SelectionPanel
             parts.Add(Coins(entity));
             if (building.Kind.Jobs > 0 && building.Role != Role.Tools)
             {
-                var effort = new EffortPicker(_play, kind.Type);
-                _live.Add(effort.Refresh);
-                var hammer = TipLayer.For(new Glyph(Sign.Build, 20, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts["effort.title"]));
-                parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), hammer, effort));
+                var importance = new ImportancePicker(_play, kind.Type);
+                _live.Add(importance.Refresh);
+                var title = TipLayer.For(Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark), () => new(Texts["importance.title"], $"{Texts["importance.help"]} {Texts["importance.everywhere"]}"));
+                parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), Style.Column(1, title, importance)));
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
-                // A market needs only its seller, and a bench opens only for a missing tool. So there is no choice of more or less work.
+                // A market needs only its seller, and a bench opens only for a missing tool. So their importance is no choice.
                 parts.Add(People(entity, PeoplePart.Work, Wide, order));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)

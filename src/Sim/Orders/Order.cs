@@ -80,7 +80,7 @@ public sealed record FixJob(int Person, bool IsFixed) : Order;
 public sealed record ChooseKeeper(int Home, int Person) : Order;
 
 /// <summary>How much of this work the city wants. It counts for all workplaces of the type, also for later ones.</summary>
-public sealed record ChooseEffort(BuildingType Type, Effort Effort) : Order;
+public sealed record ChooseImportance(BuildingType Type, Importance Importance) : Order;
 
 /// <summary>Fixes the least and the most of a good in one place. Carriers fill it to the least, and it takes no more than the most.</summary>
 /// <param name="Place">A store or a workplace.</param>

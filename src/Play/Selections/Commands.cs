@@ -28,7 +28,7 @@ public enum Command
     Demolish,
 
     /// <summary>More, less or normal work for all workplaces of this type.</summary>
-    ChangeEffort,
+    ChangeImportance,
     KeepBuilding,
     CancelSite,
 
@@ -61,7 +61,7 @@ public static class Commands
         Command.ShowWorkers or Command.First => 'R',
         Command.Center => 'F',
         Command.Remember => 'X',
-        Command.TakeControl or Command.ChangeEffort => 'T',
+        Command.TakeControl or Command.ChangeImportance => 'T',
         Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
         Command.Hold => 'Z',
 
@@ -91,7 +91,7 @@ public static class Commands
         Thing.Demolition => [Command.FixWorkers, Command.KeepBuilding, Command.Center],
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
-            [Command.ShowWorkers, Command.FixWorkers, Command.ChangeEffort, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+            [Command.ShowWorkers, Command.FixWorkers, Command.ChangeImportance, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
@@ -104,7 +104,7 @@ public static class Commands
         Command.PutDown => selected.Any(id => world.TryGet<Hands>(new(id), out var hands) && hands.Load != Good.None),
         Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
-        Command.ChangeEffort => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
+        Command.ChangeImportance => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
         _ => true,
     };
 }

@@ -48,7 +48,7 @@ internal static class OrderCheck
         AskFor ask => IsGood(ask.Good) && Known(ask.Form) && ask.Amount >= (ask.Form == AskForm.Always ? 0 : 1) && ask.Amount <= AskRules.MostUnits ? Refusal.None : Refusal.Malformed,
         StopAsking stop => IsGood(stop.Good) ? Refusal.None : Refusal.Malformed,
         FreeShelf free => IsGood(free.Good) ? Refusal.None : Refusal.Malformed,
-        ChooseEffort choose => Known(choose.Type) && Known(choose.Effort) ? Refusal.None : Refusal.Malformed,
+        ChooseImportance choose => Known(choose.Type) && Known(choose.Importance) ? Refusal.None : Refusal.Malformed,
         ChooseCoins choose => Known(choose.Lever) && Money.Levers.Has(choose.Lever, choose.Step) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,

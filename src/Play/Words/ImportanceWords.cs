@@ -13,26 +13,24 @@ using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
-/// <summary>The one calm choice for a kind of work: less, normal or more.</summary>
-public static class EffortWords
+/// <summary>The one calm choice for a kind of work: how important it is for the city.</summary>
+public static class ImportanceWords
 {
     /// <summary>In the order of the buttons.</summary>
-    public static readonly IReadOnlyList<Effort> All = [Effort.Less, Effort.Normal, Effort.More];
+    public static readonly IReadOnlyList<Importance> All = [Importance.Low, Importance.Normal, Importance.High];
 
     /// <summary>The choice of now. An order that waits counts too: else a click during a pause shows nothing.</summary>
-    public static Effort Of(World world, IReadOnlyList<Order> waiting, BuildingType type) =>
-        waiting.OfType<ChooseEffort>().LastOrDefault(order => BuildingKinds.RoleOf(order.Type) == BuildingKinds.RoleOf(type))?.Effort ?? Efforts.Of(world, Ownership.FirstCity, type);
+    public static Importance Of(World world, IReadOnlyList<Order> waiting, BuildingType type) =>
+        waiting.OfType<ChooseImportance>().LastOrDefault(order => BuildingKinds.RoleOf(order.Type) == BuildingKinds.RoleOf(type))?.Importance ?? Importances.Of(world, Ownership.FirstCity, type);
 
-    /// <summary>The one that a key gives: more, then less, then normal again.</summary>
-    public static Effort After(Effort now) => now switch { Effort.Normal => Effort.More, Effort.More => Effort.Less, _ => Effort.Normal };
+    /// <summary>The one that a key gives: high, then low, then normal again.</summary>
+    public static Importance After(Importance now) => now switch { Importance.Normal => Importance.High, Importance.High => Importance.Low, _ => Importance.Normal };
 
-    /// <summary>What the choice does. Wood and stone also have a stock that follows it.</summary>
-    public static string Help(Texts texts, BuildingType type, Effort effort)
+    /// <summary>What the choice does. For wood and stone it also says when nobody comes.</summary>
+    public static string Help(Texts texts, BuildingType type, Importance importance)
     {
-        var help = texts[$"effort.{effort}.help"];
-        return Supply.GoodOf(type) is not { } good || effort == Effort.Normal ? help
-            : good == Good.Wood && effort == Effort.Less ? $"{help} {texts["effort.Less.wood"]}"
-            : $"{help} {texts[$"effort.{effort}.stock", texts[$"good.{good}"]]}";
+        var help = texts[$"importance.{importance}.help"];
+        return Supply.GoodOf(type) is { } good && importance == Importance.High ? $"{help} {texts["importance.High.stock", texts[$"good.{good}"]]}" : help;
     }
 
     /// <summary>
@@ -42,7 +40,7 @@ public static class EffortWords
     public static Good? Enough(World world, BuildingType type) =>
         Made(type) is { } good && Supply.Of(world, Ownership.FirstCity, type) == SupplyLevel.Plenty ? good : null;
 
-    /// <summary>The jobs that wait for somebody. A place whose work nobody needs has none, and less work means one job.</summary>
+    /// <summary>The jobs that wait for somebody. A place whose work nobody needs has none.</summary>
     public static int OpenJobs(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
@@ -51,24 +49,25 @@ public static class EffortWords
             return Math.Max(0, StoreWork.Wanted(world, workplace) - HireSystem.Workers(world, workplace).Count);
         }
         var all = Sim.Money.Shops.Jobs(world, workplace);
-        var jobs = Supply.EffortNow(world, Ownership.FirstCity, building.Type) == Effort.Less ? Math.Min(1, all) : all;
-        return IsNeeded(world, workplace) ? Math.Max(0, jobs - HireSystem.Workers(world, workplace).Count) : 0;
+        return IsNeeded(world, workplace) ? Math.Max(0, all - HireSystem.Workers(world, workplace).Count) : 0;
     }
 
-    /// <summary>A workplace with nobody, although the city could use its work.</summary>
+    /// <summary>A workplace with nobody, although the city could use its work. When the player calls the work unimportant, it is no lack.</summary>
     public static bool LacksPeople(World world, Entity workplace)
     {
         var building = world.Get<Building>(workplace);
         return Sim.Money.Shops.Jobs(world, workplace) > 0 && Storage.IsReady(world, workplace) && HireSystem.Workers(world, workplace).Count == 0
-            && IsNeeded(world, workplace);
+            && IsNeeded(world, workplace) && !IsUnimportant(world, workplace);
     }
+
+    private static bool IsUnimportant(World world, Entity workplace) => Supply.ImportanceNow(world, Ownership.FirstCity, world.Get<Building>(workplace).Type) == Importance.Low;
 
     /// <summary>Why it is fine that nobody works in this place now, or null when it has people or lacks them.</summary>
     internal static Saying? WhyEmpty(World world, Texts texts, Entity workplace)
     {
         if (HireSystem.Workers(world, workplace).Count > 0 || IsNeeded(world, workplace))
         {
-            return null;
+            return HireSystem.Workers(world, workplace).Count == 0 && IsUnimportant(world, workplace) ? new Saying("state.unimportant") : null;
         }
         var type = world.Get<Building>(workplace).Type;
         return !Digging.HasLeft(world, world.Get<Building>(workplace)) ? new Saying("state.dug-out")

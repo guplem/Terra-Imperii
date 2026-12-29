@@ -19,13 +19,13 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
 
     public List<Entity> Workers => workers;
 
-    public Effort Effort { get; init; }
+    public Importance Importance { get; init; }
 
     /// <summary>To count what the city has takes time, and most of the time all jobs are full and nobody asks.</summary>
     public SupplyLevel Supply => supply.Value;
 
     /// <summary>The jobs that people take on their own.</summary>
-    public int Jobs => Math.Min(Effort == Effort.Less ? Math.Min(1, Places) : Places, Effort == Effort.More ? Places : Wanted);
+    public int Jobs => Math.Min(Places, Importance == Importance.High ? Places : Wanted);
 
     /// <summary>For a store that sells: its first worker does not carry.</summary>
     public int Sellers { get; init; }
@@ -58,7 +58,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
     /// <summary>A tool bench. Its work ends with the tool, so somebody with no usual job does it, as at a site.</summary>
     public bool IsBench => Building.Role == Role.Tools && !IsSite;
 
-    public bool IsShort => Supply == SupplyLevel.Low && Effort != Effort.Less;
+    public bool IsShort => Supply == SupplyLevel.Low && Importance != Importance.Low;
 
     public bool IsUrgent => !IsSite && IsShort && Work.Supply.UrgencyOf(Building.Role) != Urgency.None;
 }
@@ -75,6 +75,9 @@ internal sealed class Openings
         FirstOfShort,
         Food,
 
+        /// <summary>The player said that it matters most. Only hunger and cold come before it.</summary>
+        Chosen,
+
         /// <summary>A place is full, or goods lie on the ground for long, and nobody works in a store.</summary>
         FirstCarrier,
         FirstHand,
@@ -84,6 +87,9 @@ internal sealed class Openings
         /// <summary>To build. Its people have no other work.</summary>
         Site,
         Last,
+
+        /// <summary>The player said that it matters least. It gets the hands that nobody else wants, and gives them back first.</summary>
+        Least,
     }
 
     private readonly World _world;
@@ -95,11 +101,13 @@ internal sealed class Openings
     private readonly Dictionary<int, bool> _hasWork = [];
     private readonly FreeGoods _goods;
     private readonly Lazy<bool> _lacksFuel;
+    private readonly Lazy<bool> _lacksCutters;
 
     public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, IReadOnlyList<(Entity Site, int People)> sites)
     {
         (_world, _city, _woods, _foraging, _hunting, _goods) = (world, city, woods, foraging, hunting, new(world, city));
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
+        _lacksCutters = new(() => _lacksFuel.Value && _all.Any(place => place.Building.Role == Role.Wood && place.IsUrgent && place.Workers.Count < place.Jobs && HasWork(place)));
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
         {
@@ -109,7 +117,7 @@ internal sealed class Openings
             }
             all.Add(person);
         }
-        var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Effort Effort)>();
+        var known = new Dictionary<BuildingType, (Lazy<SupplyLevel> Supply, Importance Importance)>();
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             var jobs = Money.Shops.Jobs(world, entity);
@@ -119,12 +127,12 @@ internal sealed class Openings
             }
             if (!known.TryGetValue(building.Type, out var now))
             {
-                known[building.Type] = now = (new(() => Supply.Of(world, city, building.Type)), Supply.EffortNow(world, city, building.Type));
+                known[building.Type] = now = (new(() => Supply.Of(world, city, building.Type)), Supply.ImportanceNow(world, city, building.Type));
             }
             _all.Add(new(entity, building, workers.GetValueOrDefault(entity.Id) ?? [], now.Supply)
             {
                 Places = building.Role != Role.Tools || AskRules.HasWork(world, entity) ? jobs : 0,
-                Effort = now.Effort,
+                Importance = now.Importance,
                 Wanted = building.Role == Role.Store ? StoreWork.Wanted(world, entity) : int.MaxValue,
                 IsLate = building.Role == Role.Store && StoreWork.IsLate(world, entity),
                 Sellers = world.Has<Money.Selling>(entity) ? 1 : 0,
@@ -138,7 +146,7 @@ internal sealed class Openings
             _all.Add(new(site, world.Get<Building>(site), workers.GetValueOrDefault(site.Id) ?? [], new(SupplyLevel.Fine))
             {
                 Places = Crews.Places(world, site),
-                Effort = Effort.Normal,
+                Importance = Importance.Normal,
                 Wanted = Math.Min(most, wanted),
                 IsSite = true,
                 IsShortOfPay = most == 1,
@@ -157,9 +165,9 @@ internal sealed class Openings
     /// <summary>The people who work at the sites and at the tool benches.</summary>
     public int Builders => _all.Sum(place => place.IsSite || place.IsBench ? place.Workers.Count : 0);
 
-    /// <summary>The people who are too many: the player chose less of this work, another store needs the carriers now, or no tool is missing any more.</summary>
+    /// <summary>The people who are too many: another store needs the carriers now, or no tool is missing any more.</summary>
     public IEnumerable<(Entity Person, Workplace Place)> TooMany() =>
-        [.. _all.Where(place => (place.Effort == Effort.Less || place.IsStore || place.IsBench || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
+        [.. _all.Where(place => (place.IsStore || place.IsBench || (place.IsShortOfPay && place.Jobs > 0)) && place.Workers.Count > place.Jobs)
             .SelectMany(place => place.Workers.Where(person => !HireSystem.Stays(_world, person))
                 .TakeLast(place.Workers.Count - place.Jobs).Select(person => (person, place)))];
 
@@ -189,6 +197,8 @@ internal sealed class Openings
         return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
+            // A choice of the player empties no other place that the city needs. Only the hands after the first one go.
+            .Where(item => (rank != Rank.Chosen || item.Rank != Rank.FirstHand) && (rank != Rank.Chosen || item.Rank != Rank.FirstCarrier))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
@@ -201,6 +211,18 @@ internal sealed class Openings
         {
             return Rank.Site;
         }
+        var usual = UsualRankOf(place, before);
+        return usual <= Rank.Food || (place.IsStore && usual == Rank.FirstCarrier && IsFirstCarrier(place)) ? usual
+            : place.Importance == Importance.Low ? Rank.Least
+            : place.Importance == Importance.High && IsUseful(place) ? (_lacksCutters.Value && place.Building.Role != Role.Wood ? Rank.Wanted : Rank.Chosen)
+            : usual;
+    }
+
+    // The city has no use for more of its good, or its people would only stand there.
+    private bool IsUseful(Workplace place) => place.IsStore || (HasWork(place) && !(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty));
+
+    private Rank UsualRankOf(Workplace place, int before)
+    {
         if (place.IsStore)
         {
             // The second one comes after the builders, because a site has nobody else.
@@ -211,7 +233,7 @@ internal sealed class Openings
             return Rank.Last;
         }
         // Practice feeds and warms nobody. So it gets only free hands, except when the player wants more of it.
-        if (place.Building.Role == Role.Training && place.Effort != Effort.More && !AskRules.IsAsked(_world, place.Entity))
+        if (place.Building.Role == Role.Training && !AskRules.IsAsked(_world, place.Entity))
         {
             return Rank.Last;
         }
@@ -220,14 +242,14 @@ internal sealed class Openings
         {
             return Rank.FirstOfShort;
         }
-        // A wall, a pot and the hunt can wait, and a cold home cannot. So all cutters come before the first digger, but the player decides.
-        if (isFirst && !place.IsShort && place.Effort != Effort.More && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter or Role.Hunt) && _lacksFuel.Value)
+        // A wall, a pot and the hunt can wait, and a cold home cannot. So all cutters come before the first digger.
+        if (isFirst && !place.IsShort && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter or Role.Hunt) && _lacksFuel.Value)
         {
             return Rank.Usual;
         }
         return place.IsShort && Supply.MakesFood(_world, _city, place.Building.Type) ? Rank.Food
             : isFirst ? Rank.FirstHand
-            : place.IsShort || place.Effort == Effort.More ? Rank.Wanted
+            : place.IsShort ? Rank.Wanted
             : Rank.Usual;
     }
 

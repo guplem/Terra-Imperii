@@ -54,7 +54,7 @@ internal static class RuleNotices
 
         // Both say the same, and the empty chest is the worse one.
         NoticeKind.ChestFalls => Money.CoinWords.IsShort(world) || (Find(world, NoticeKind.LessPay) is { } less && IsFresh(world, less)),
-        NoticeKind.NoTrees => !EffortWords.NeedsCamp(world),
+        NoticeKind.NoTrees => !ImportanceWords.NeedsCamp(world),
 
         // The end of a place is far away, so the city hears of it once. A full chest is no need, and full homes are only advice.
         NoticeKind.LittleLeftToDig or NoticeKind.FewTrees => world.Now - notice.Since >= Told,
@@ -80,7 +80,7 @@ internal static class RuleNotices
     /// So it is quiet while the camps say that the wood is enough.
     /// </summary>
     public static RuleNotice? MissingLogs(World world) =>
-        Find(world, NoticeKind.LittleFuel) is { } notice && EffortWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
+        Find(world, NoticeKind.LittleFuel) is { } notice && ImportanceWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
 
     // The rules keep the news longer than the screen shows it.
     private static long ToldAt(RuleNotice notice) => notice.Until > 0 ? notice.Until - Sim.Notices.News.Lasts : notice.Since;
@@ -214,7 +214,7 @@ internal static class RuleNotices
             // One hut that is being built does not end the problem of forty people.
             NoticeKind.NoHome => world.Ours<Site>().Sum(item => world.Get<Building>(item.Entity).Kind.Home?.Beds ?? 0) >= notice.Count ? null : people.First(Role.Home),
             NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
-            NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || EffortWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
+            NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || ImportanceWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }

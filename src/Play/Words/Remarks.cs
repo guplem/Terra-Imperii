@@ -79,7 +79,7 @@ internal static class Remarks
         }
         foreach (var (entity, building) in world.Ours<Building>().OrderBy(item => NeedOf(world, item.Component)))
         {
-            if (EffortWords.LacksPeople(world, entity))
+            if (ImportanceWords.LacksPeople(world, entity))
             {
                 notices.Add(new(texts["notice.no-workers", BuildingWords.Name(world, texts, building)], entity.Id, Key: NoWorkers)
                 {
@@ -107,7 +107,7 @@ internal static class Remarks
 
     private static bool NeedsRoom(World world, Good good) =>
         !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
-        && (Maker(world, good) is not { } maker || EffortWords.Enough(world, maker) is null);
+        && (Maker(world, good) is not { } maker || ImportanceWords.Enough(world, maker) is null);
 
     // Where the material for a site comes from.
     private static BuildingType? Maker(World world, Good good) => good switch

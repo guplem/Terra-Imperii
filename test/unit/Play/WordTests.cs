@@ -50,7 +50,7 @@ public sealed partial class WordTests
             .Concat(GoodKinds.Foods.Select(food => $"life.chart.{food}"))
             .Concat(Enum.GetValues<BuildingType>().SelectMany(type => (string[])[$"building.{type}", $"to.{type}", $"about.{type}", $"state.{type}", $"job.{type}", $"goes.Build.{type}", $"does.Build.{type}"]))
             .Concat(Enum.GetValues<Command>().SelectMany(command => (string[])[$"command.{command}", $"command.{command}.help"]))
-            .Concat(EffortWords.All.SelectMany(effort => (string[])[$"effort.{effort}", $"effort.{effort}.help", $"said.effort.{effort}"]))
+            .Concat(ImportanceWords.All.SelectMany(importance => (string[])[$"importance.{importance}", $"importance.{importance}.help", $"said.importance.{importance}"]))
             .Concat(Enum.GetValues<Skill>().Where(skill => skill != Skill.None).Select(skill => $"skill.{skill}"))
             .Concat(Enum.GetValues<NoticeKind>().Select(kind => $"notice.{kind}"))
             .Concat(Enum.GetValues<MoodCause>().Select(cause => new MoodReason(cause, 0).Key))
