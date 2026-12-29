@@ -145,7 +145,6 @@ enum Terra.Sim.Buildings.BuildingType
   Store
   Temple
   ToolBench
-  TrainingClearing
   TrainingGround
   Weaver
   Well
@@ -746,7 +745,6 @@ enum Terra.Sim.Goods.Good
   Flour
   Grain
   Greens
-  HardenedSpear
   Meat
   None
   Pot
