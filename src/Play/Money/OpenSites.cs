@@ -30,7 +30,7 @@ public sealed class OpenSites
         }
         foreach (var site in open.OrderBy(site => _known.TryGetValue(site.Id, out var last) ? last.Look : 0).Take(EachLook))
         {
-            _known[site.Id] = (left(site) is { } cost ? CoinWords.Cost(world, cost, world.Has<FirstSite>(site)) : 0, _look);
+            _known[site.Id] = (left(site) is { } cost ? CoinWords.Cost(world, SitePrices.Left(world, site, cost)) : 0, _look);
         }
     }
 

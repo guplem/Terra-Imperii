@@ -90,17 +90,18 @@ internal static class LoadPasts
         {
             return (units, part.Old == 0);
         }
+
+        // What came from a store has its last pay with this way.
+        var isBack = part.Place == to.Id;
+        var paid = !isBack && Storage.IsStore(world, new(part.Place)) ? part.Old : part.Paid;
         if (Storage.IsStore(world, to))
         {
-            var isBack = part.Place == to.Id;
-
-            // From another store, this was the second and last pay.
-            Pay(world, to, good, !isBack && Storage.IsStore(world, new(part.Place)) ? part.Old : part.Paid);
+            Pay(world, to, good, paid);
             return (units - (isBack ? part.Old : part.Paid), part.Old == 0);
         }
         if (building.Kind.Makes(good) && Storage.IsReady(world, to))
         {
-            Pay(world, to, good, part.Old);
+            Pay(world, to, good, paid);
             return (units - part.Old, part.Old == 0);
         }
         var free = Math.Min(PaidIn(world, to, good), units);

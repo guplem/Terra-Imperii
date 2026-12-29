@@ -189,7 +189,7 @@ public static class Demolishing
     }
 
     /// <summary>The work until the building is gone.</summary>
-    internal static int Left(World world, Entity entity) => Math.Max(0, Work(world, entity) - Done(world, entity));
+    public static int Left(World world, Entity entity) => Math.Max(0, Work(world, entity) - Done(world, entity));
 
     private static int Work(World world, Entity entity)
     {

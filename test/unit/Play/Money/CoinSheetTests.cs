@@ -35,9 +35,7 @@ public sealed class CoinSheetTests
         var sheet = Look(Selling());
         Assert.Equal(["3", "4", "5"], Steps(CoinLever.Food));
         Assert.Equal(["6", "8", "10"], Steps(CoinLever.Fuel));
-        Assert.Equal(["32", "40", "48"], Steps(CoinLever.Pay));
         Assert.Equal(["None", "2 %", "5 %", "10 %"], Steps(CoinLever.Tax));
-        Assert.Equal(["None", "Gather", "Carry", "Build"], Steps(CoinLever.First));
 
         string[] Steps(CoinLever lever) => [.. sheet.Levers.Single(row => row.Lever == lever).Steps];
     }
@@ -84,15 +82,12 @@ public sealed class CoinSheetTests
         Assert.Contains(texts["budget.mood.-2"], high, StringComparison.Ordinal);
     }
 
-    // The step shows what the player chose, and a short chest gives less than that.
     [Fact]
-    public void The_step_of_the_pay_says_what_a_short_chest_can_give()
+    public void A_short_chest_says_the_part_of_the_pay_that_it_gives()
     {
         var town = Selling();
         town.Days(2);
-        Assert.DoesNotContain("can give only", CoinSheet.StepMore(town.World, English, [], CoinLever.Pay, 1), StringComparison.Ordinal);
         CoinRules.Change(town.World, 0, chest => chest with { Percent = 20 });
-        Assert.Contains("can give only 20 %", CoinSheet.StepMore(town.World, English, [], CoinLever.Pay, 1), StringComparison.Ordinal);
         Assert.Equal("Pay is at 20 %", Look(town).Now.Words);
     }
 
@@ -127,13 +122,24 @@ public sealed class CoinSheetTests
         Assert.Contains(English["budget.far.seller"], far.More, StringComparison.Ordinal);
     }
 
-    [Fact, Trait("Time", "Long")]
-    public void A_job_says_the_pay_that_the_player_chose()
+    [Theory]
+    [InlineData(BuildingType.WoodCamp, "Pays 7 coins for 2 logs", "Paga 7 monedas por 2 troncos")]
+    [InlineData(BuildingType.Store, "Pays 6 coins to bring a full load", "Paga 6 monedas por traer una carga completa")]
+    [InlineData(BuildingType.School, "Pays 40 coins for a full day", "Paga 40 monedas por un día entero")]
+    [InlineData(BuildingType.ToolBench, "Pays 7 coins for 2 tools", "Paga 7 monedas por 2 herramientas")]
+    public void A_job_says_what_it_pays_for(BuildingType type, string english, string spanish)
     {
         var town = Selling();
-        town.Town.Order(new ChooseCoins(CoinLever.Pay, 2));
-        town.Town.Run(1);
-        Assert.Contains("48", CoinWords.Job(town.World, English), StringComparison.Ordinal);
+        var place = town.Town.Building(type, 60, 70);
+        Assert.Equal(english, CoinWords.Job(town.World, English, place));
+        Assert.Equal(spanish, CoinWords.Job(town.World, Texts.Load("es"), place));
+    }
+
+    [Fact]
+    public void A_site_says_both_numbers()
+    {
+        var town = Selling();
+        Assert.Equal("Pays 25 coins for 5 h of building, and 6 to bring a full load", CoinWords.Job(town.World, English, town.Town.Site(BuildingType.Hut, 60, 70)));
     }
 
     [Fact]
@@ -161,8 +167,8 @@ public sealed class CoinSheetTests
         }
 
         // It looks at a few in each look, and the others count as these.
-        sites.Look(town.World, _ => new CostEstimate(Amounts.Empty, CoinRules.FullDay, 0));
-        Assert.Contains("240", sites.Say(town.World, English), StringComparison.Ordinal);
+        sites.Look(town.World, _ => CostEstimate.Nothing);
+        Assert.Contains("210", sites.Say(town.World, English), StringComparison.Ordinal);
         sites.Look(town.World, _ => null);
         sites.Look(town.World, _ => null);
         sites.Look(town.World, _ => null);

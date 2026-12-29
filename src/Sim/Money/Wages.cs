@@ -84,8 +84,9 @@ internal static class Wages
     {
         var city = Ownership.Of(world, person);
         var place = new Entity(world.TryGet<Errand>(person, out var errand) ? errand.To : 0);
-        var kind = PayRules.KindOf(PaidWork.Place, BuildingType.ToolBench);
-        if (CoinRules.Pays(world, city) && PayRules.Base(world, city, PaidWork.Place, BuildingType.ToolBench) is { Way: PayWay.Thing } rate && !IsForTheDay(world, person))
+        var bench = BuildingKinds.Simplest(Role.Tools);
+        var kind = PayRules.KindOf(PaidWork.Place, bench);
+        if (CoinRules.Pays(world, city) && PayRules.Base(world, city, PaidWork.Place, bench) is { Way: PayWay.Thing } rate && !IsForTheDay(world, person))
         {
             Owe(world, person, place, WorkPart.Gather, rate, rate.Coins * Coin / kind.Units, kind.Coins * Coin / kind.Units);
         }
