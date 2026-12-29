@@ -16,9 +16,6 @@ namespace Terra.Sim.Buildings;
 /// <summary>What fits in a building, what it still wants, and what others can take from it.</summary>
 public static class Storage
 {
-    /// <summary>A workshop keeps the goods for this many batches.</summary>
-    private const int Batches = 4;
-
     /// <summary>The most tools of each kind in a store. All others are at the work, so more are only spare ones.</summary>
     public const int ToolsOnARack = 16;
 
@@ -79,7 +76,7 @@ public static class Storage
         {
             return GoodKinds.Of(good).Crop is null ? kind.OutputLimit : Gains.Of(world, entity, Gain.Barn, kind.OutputLimit);
         }
-        return IsOutput(kind, good) ? kind.OutputLimit : (kind.In[good] * Batches) + kind.Fodder[good] + (good == Good.Wood && WorkFire.IsNeeded(kind) ? WorkFire.Logs : 0);
+        return IsOutput(kind, good) ? kind.OutputLimit : (kind.In[good] * kind.Batches) + kind.Fodder[good] + (good == Good.Wood && WorkFire.IsNeeded(kind) ? WorkFire.Logs : 0);
     }
 
     public static int Room(World world, Entity entity, Good good) =>

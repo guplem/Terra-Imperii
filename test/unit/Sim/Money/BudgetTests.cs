@@ -1,3 +1,4 @@
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
@@ -85,8 +86,13 @@ public sealed class BudgetTests
     [Fact]
     public void With_no_tax_and_no_comforts_the_purses_grow_until_the_pay_is_short()
     {
-        var town = Town();
-        var (before, foretold, hasNotice) = (Purses(town), 0, false);
+        var town = Town((CoinLever.Pay, 3));
+        var before = Purses(town);
+
+        // Each new family brings new coins, so the homes are full first.
+        town.Days(8);
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 50_000 });
+        var (foretold, hasNotice) = (0, false);
         for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
         {
             foretold = Math.Max(foretold, town.Chest.ShortIn);
@@ -223,7 +229,7 @@ public sealed class BudgetTests
         var (normal, gather) = (Town(), Town((CoinLever.First, (int)WorkPart.Gather)));
         normal.Days(4);
         gather.Days(4);
-        Assert.True(Share(gather) > Share(normal) * 11 / 10, $"{Share(gather)} against {Share(normal)}");
+        Assert.True(Share(gather) > Share(normal) * 21 / 20, $"{Share(gather)} against {Share(normal)}");
 
         static long Share(CoinTown town) => town.Chest.Past.Items.TakeLast(3).Sum(day => day.Made) * 1_000 / town.Chest.Past.Items.TakeLast(3).Sum(day => day.Paid);
     }
@@ -238,7 +244,7 @@ public sealed class BudgetTests
         Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Gather) < usual);
         Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Build) > usual);
         Assert.Equal(usual, StoreWork.LeastFree(people, adults, 0, WorkPart.Carry));
-        var waiting = new StoreWait { Ticks = people * 100, IsFar = true };
+        var waiting = new StoreWait { Ticks = people * 20, HasLoad = true };
         Assert.True(StoreWork.People(waiting, 8, WorkPart.Carry) > StoreWork.People(waiting, 8));
     }
 

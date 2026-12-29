@@ -101,6 +101,10 @@ public sealed class HistoryTests
     {
         var town = new SmallTown();
         town.Building(BuildingType.WoodCamp, 10, 10);
+        for (var i = 0; i < 40; i++)
+        {
+            town.Tree(4 + (i % 20 * 2), 24 + (i / 20 * 2));
+        }
         for (var i = 0; i < 4; i++)
         {
             town.Settler(20 + i, 20);

@@ -64,7 +64,7 @@ public sealed class DeedWordTests
         var (camp, mill) = (_town.Building(BuildingType.WoodCamp, 30, 30), _town.Building(BuildingType.Mill, 20, 30));
         var people = People(3);
         Assert.Equal("Food is short, and this work helps", Ask([people[0]], mill).Result);
-        Assert.Equal("Food is short: works here for one day, then can go to help", Ask([people[0]], camp).Result);
+        Assert.Equal("Food is short: works here for one day, then can go to get it", Ask([people[0]], camp).Result);
         _town.Building(BuildingType.Store, 10, 10, 0, (Good.Bread, 300), (Good.Wood, 90));
         _town.Settler(50, 50);
         var deed = Ask([people[0]], mill);

@@ -197,7 +197,10 @@ public sealed class GoalTests
         Assert.Equal(("Oven", "ClayPit"), Next());
         var oven = _town.Building(BuildingType.Oven, 4, 20);
         Assert.Equal(("FirstBread", "Oven"), Next());
+        Assert.EndsWith("Waits for flour and water.", Words(), StringComparison.Ordinal);
+        World.Set(oven, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1), (Good.Wood, 1))));
         Assert.EndsWith("Nobody works here yet.", Words(), StringComparison.Ordinal);
+        World.Set(oven, Stock.Empty);
         World.Set(_town.Person(20, 20), new Job(oven.Id, true));
         Assert.EndsWith("Waits for flour and water.", Words(), StringComparison.Ordinal);
         World.Set(oven, new Stock(Amounts.Of((Good.Flour, 1), (Good.Water, 1))));

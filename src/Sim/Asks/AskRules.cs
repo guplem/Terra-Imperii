@@ -45,6 +45,10 @@ public static class AskRules
         && world.Get<Building>(place).Kind.RecipeFor(line.Good) is { } recipe
         && GoodKinds.All.All(good => Storage.Held(world, place, good) >= recipe.In[good] || HasSource(world, place, good)));
 
+    /// <summary>The player asked for goods here, and somebody can fetch them.</summary>
+    internal static bool IsAskedToBring(World world, Entity place) =>
+        Of(world, place).Any(line => line.IsBring && LeftToBring(world, place, line.Good) > 0 && Storage.Room(world, place, line.Good) > 0 && HasSource(world, place, line.Good));
+
     /// <summary>A material for the work of now is not here, and somebody can fetch it.</summary>
     internal static bool WaitsForCarriers(World world, Entity place) => world.TryGet<Making>(place, out var making) && making.Calls.Total > 0
         && GoodKinds.All.Any(good => making.Calls[good] > 0 && Storage.Held(world, place, good) == 0 && HasSource(world, place, good));

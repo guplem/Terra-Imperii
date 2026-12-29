@@ -67,7 +67,7 @@ public static class Supply
     /// <summary>It is a step between the field and the meal of these people.</summary>
     public static bool MakesFood(World world, int city, BuildingType type) => Culture.PeopleOf(world, city).MakesFood(type);
 
-    /// <summary>The city can use more work in this workplace. A field sleeps in winter, but ripe grain still waits there.</summary>
+    /// <summary>The city can use more work in this workplace. A field that grows needs nobody.</summary>
     public static bool IsNeeded(World world, Entity workplace)
     {
         var type = world.Get<Building>(workplace).Type;
@@ -75,9 +75,13 @@ public static class Supply
             && Digging.HasLeft(world, world.Get<Building>(workplace));
     }
 
-    /// <summary>In winter nothing grows, but ripe grain still waits.</summary>
-    public static bool HasFieldWork(World world, Entity farm) => !Clock.IsWinter(world.Now) || (world.TryGet<Field>(farm, out var field)
-        && Enumerable.Range(0, field.Cells.Count).Any(i => world.Get<Plot>(field.Plot(i)).Stage(world) == PlotStage.Ripe));
+    /// <summary>Nobody makes more of it when the city has plenty. The fields and the kitchens go on, because the food of the next year begins now.</summary>
+    internal static bool StopsAtPlenty(BuildingType type) => GoodOf(type) is not null || BuildingKinds.RoleOf(type) == Role.Potter;
+
+    /// <summary>Ripe grain waits, or an empty plot in the warm half of the year. While the grain grows, the farmers do other work.</summary>
+    public static bool HasFieldWork(World world, Entity farm) => world.TryGet<Field>(farm, out var field)
+        && Enumerable.Range(0, field.Cells.Count).Select(i => world.TryGet<Plot>(field.Plot(i), out var plot) ? plot.Stage(world) : PlotStage.Bare)
+            .Any(stage => stage == PlotStage.Ripe || (stage == PlotStage.Bare && !Clock.IsWinter(world.Now)));
 
     /// <summary>
     /// The choice that counts now. Less wood begins when the homes have their logs for the winter: the player wants fewer
@@ -219,9 +223,7 @@ public static class Supply
             : SupplyLevel.Fine;
     }
 
-    /// <summary>The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.</summary>
-    internal static bool HasWinterLogs(World world, int city) => HasWinterLogs(world, city, Spare(world, city, Good.Wood), Coming(world, city));
-
+    // The homes and the sites have their logs, so no more of them must lie outside. In spring there is still much time.
     private static bool HasWinterLogs(World world, int city, int spare, int coming) =>
         Clock.SeasonOf(world.Now) == Season.Spring || Pantry.MissingFuel(world, city) + Pantry.Wood(world, city) <= spare + coming;
 
@@ -237,7 +239,7 @@ public static class Supply
         return spare < 0 ? SupplyLevel.Low : spare >= Goal(world, city, good) ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }
 
-    // Pots do not break. When each home and each store has its own, the potter helps to carry.
+    // Pots do not break. When each home and each store has its own, the potter stops.
     private static SupplyLevel OfPots(World world, int city)
     {
         var wanted = Ownership.All<Household>(world, city).Count;

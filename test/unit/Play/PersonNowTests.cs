@@ -110,12 +110,13 @@ public sealed partial class PersonNowTests
             return pile;
         }).ToArray();
         var me = _town.Person(40, 42);
+        World.Set(me, new Job(store.Id, true, true));
         _town.Order(new Send(me.Id, new(ErrandKind.Haul, store.Id, piles[1].Id, Good.Stone, 1)));
         _town.Run(2);
         Assert.Equal("You gave this order", Now(me).Why);
         _town.Until(() => _town.Stored(store, Good.Stone) == 1, 2_000);
         _town.Until(() => World.TryGet<Errand>(me, out var errand) && errand.From == piles[0].Id, 100);
-        Assert.Equal("It lies on the ground. The store keeps it for everybody", Now(me).Why);
+        Assert.Equal("The goal of the store is 80 stones. It has 1", Now(me).Why);
     }
 
     [Fact]
@@ -210,7 +211,7 @@ public sealed partial class PersonNowTests
         var market = _town.Building(BuildingType.Market, 30, 30);
         var (child, guest) = (_town.Settler(20, 20, 5), _town.Settler(20, 22));
         World.Set(child, new Doing(Act.Wait(20), 0, 20));
-        Assert.Equal("Children play while nobody needs their help", Now(child).Why);
+        Assert.Equal("Children play, and sometimes they bring something home", Now(child).Why);
         _town.Order(new GoOut(guest.Id, market.Id));
         _town.Run(2);
         Assert.Equal("You gave this order", Now(guest).Why);

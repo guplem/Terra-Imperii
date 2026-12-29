@@ -118,6 +118,14 @@ internal sealed class SmallTown
         return person;
     }
 
+    /// <summary>Somebody whom the player sent to a store. The people of a store carry, and nobody else does it for others.</summary>
+    public Entity Carrier(Entity store, int c, int r)
+    {
+        var person = Person(c, r);
+        World.Set(person, new Job(store.Id, true, true));
+        return person;
+    }
+
     public Entity Puppet(int c, int r, int strength = 50)
     {
         var person = Person(c, r, strength: strength);

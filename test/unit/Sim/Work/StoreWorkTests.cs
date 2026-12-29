@@ -61,10 +61,7 @@ public sealed class StoreWorkTests
         town.Run(1_500);
         Assert.Equal((30, 1), (town.Stored(camp, Good.Wood), town.World.All<Tree>().Count));
 
-        // With some logs there and no lack of wood, the cutters carry for others.
-        town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 14))));
-        town.Run(1_500);
-        Assert.Single(town.World.All<Tree>());
+        // With room for more logs again, the cutters go on.
         town.World.Set(camp, new Stock(Amounts.Of((Good.StoneAxe, 3), (Good.Wood, 4))));
         town.Until(() => town.World.All<Tree>().Count == 0, 3_000);
     }
@@ -79,7 +76,7 @@ public sealed class StoreWorkTests
     }
 
     [Fact]
-    public void One_adult_in_four_stays_free_in_a_village_and_the_people_of_a_store_count_as_helpers_in_a_city()
+    public void One_adult_in_four_takes_no_usual_job_and_the_people_of_a_store_are_a_part_of_them()
     {
         static (int Free, int Stores) With(int people)
         {
@@ -95,7 +92,7 @@ public sealed class StoreWorkTests
             town.Run(400);
             return (people - town.World.All<Job>().Count, InStore(town, store));
         }
-        Assert.Equal((6, 4), With(24));
+        Assert.Equal((4, 4), With(24));
         Assert.Equal((6, 4), With(40));
     }
 
@@ -109,10 +106,7 @@ public sealed class StoreWorkTests
             for (var i = 0; i < 16; i++)
             {
                 var person = town.Person(4 + (i * 2), 40);
-                if (i < 12)
-                {
-                    town.World.Set(person, new Job(ground.Id, false));
-                }
+                town.World.Set(person, new Job(ground.Id, false));
             }
             var store = town.Building(BuildingType.Store, 20, 20);
             var pit = town.Building(BuildingType.ClayPit, 50, 50);
@@ -129,7 +123,7 @@ public sealed class StoreWorkTests
     }
 
     [Fact]
-    public void A_place_that_is_full_for_half_a_day_calls_for_help_and_an_empty_one_does_not()
+    public void A_place_that_is_full_for_half_a_day_calls_for_help_when_the_city_lacks_the_goods()
     {
         var town = new SmallTown();
         town.World.Set(town.Puppet(40, 40), Needs.Fresh);
@@ -139,6 +133,11 @@ public sealed class StoreWorkTests
         town.Run(Calendar.TicksPerDay / 4);
         Assert.False(Calls());
         town.Run(Calendar.TicksPerDay / 2);
+        Assert.False(Calls());
+
+        // A temple needs more stone than the city has, and nobody takes these stones there.
+        town.Site(BuildingType.Temple, 44, 10);
+        town.Run(200);
         Assert.True(Calls());
         town.Order(new FixShelf(quarry.Id, Good.Stone, 0, 0));
         town.World.Set(quarry, new Stock(Amounts.Empty));

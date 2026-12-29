@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
@@ -73,8 +74,8 @@ public sealed class NoticeListTests
     [Fact]
     public void The_page_of_the_city_says_the_worst_first_and_each_sentence_once()
     {
-        _town.Building(BuildingType.Mill, 10, 10);
-        _town.Building(BuildingType.Mill, 10, 40);
+        _town.Building(BuildingType.Mill, 10, 10, 0, (Good.Grain, 1));
+        _town.Building(BuildingType.Mill, 10, 40, 0, (Good.Grain, 1));
         World.Set(World.Create(), new RuleNotice(NoticeKind.LittleFood, Severity.Warning, SmallTown.At(9, 9), 0, 0, World.Now - 200, 0));
         Tell(NoticeKind.FewTrees, Severity.Info);
         var rows = LifeWords.Problems(World, English, LifePage.Food);
@@ -157,7 +158,7 @@ public sealed class NoticeListTests
     public void All_places_with_nobody_to_work_are_one_row_that_finds_the_food_first()
     {
         _town.Building(BuildingType.Quarry, 10, 10);
-        var mill = _town.Building(BuildingType.Mill, 30, 30);
+        var mill = _town.Building(BuildingType.Mill, 30, 30, 0, (Good.Grain, 1));
         var row = Assert.Single(All, notice => notice.Key == "notice.no-workers");
         Assert.Equal((mill.Id, "2 places without workers"), (row.Target, row.Line));
         Assert.Contains("Mill: nobody works here", row.Text, StringComparison.Ordinal);

@@ -52,6 +52,7 @@ internal sealed partial class Planner
         }
         if (hasJob && !isAtSite && hands.Load == Good.None && BeforeTheWork(person, job!, hands, here) is { } goods)
         {
+            _world.Remove<Waits>(person);
             return goods;
         }
         var own = hasJob && !isAtSite && (SellWork.Find(_world, person, job!, hands) ?? _own.Find(person, job!)) is { } found && !_walks.IsForNothing(person, found) ? found : null;
@@ -65,9 +66,37 @@ internal sealed partial class Planner
         }
         if (own != null)
         {
+            _world.Remove<Waits>(person);
             return own;
         }
-        return HomeWith(person, hands, here, job) ?? Board(person).Best(person, at, job);
+        if (HomeWith(person, hands, here, job) is { } walk)
+        {
+            return walk;
+        }
+        if (!hasJob)
+        {
+            // Nobody carries for a place where they do not work. A new city has no pick, and somebody makes the first one.
+            return Board(person).FirstPick(person);
+        }
+        if (Storage.IsStore(_world, new(job!.Workplace)))
+        {
+            return Board(person).Best(person, at, job);
+        }
+        if (!_world.TryGet<Waits>(person, out var waits) || waits.Site != job.Workplace)
+        {
+            // Who came alone goes to other work after a while: see `HireSystem`.
+            _world.Set(person, new Waits(job.Workplace, _world.Now));
+        }
+        return null;
+    }
+
+    // A child carries only for the own home. A load that stays in the hands goes to a store, as for everybody.
+    private Errand? ChildErrand(Entity person)
+    {
+        var hands = _world.Get<Hands>(person);
+        return hands.Load != Good.None || hands.Tool != Good.None ? Choose(person)
+            : _world.TryGet<Resident>(person, out var home) && _world.Has<Household>(new(home.Home)) ? Board(person).ForOwnHome(person, new(home.Home), ChildWork.Range)
+            : null;
     }
 
     // The own home comes first while somebody there has no meal, or no wood in the winter. Then who works at a place brings what

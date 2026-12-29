@@ -33,7 +33,8 @@ public sealed class ForecastTests
     [Fact]
     public void The_forecast_tells_when_a_refusal_closes_the_doors()
     {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var (town, city, _, _) = Neighbors.Two(Full, [(Good.Bread, 300)]);
+        town.Warm(city);
         town.Meet(city);
         town.Building(BuildingType.Quarry, 78, 60);
         town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);

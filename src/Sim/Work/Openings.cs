@@ -3,7 +3,9 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
+using Terra.Sim.Goods;
 using Terra.Sim.Hunting;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
@@ -53,7 +55,7 @@ internal sealed class Workplace(Entity entity, Building building, List<Entity> w
 
     public bool IsStore => Building.Role == Role.Store && !IsSite;
 
-    /// <summary>A tool bench. Its work ends with the tool, so a helper does it, as at a site.</summary>
+    /// <summary>A tool bench. Its work ends with the tool, so somebody with no usual job does it, as at a site.</summary>
     public bool IsBench => Building.Role == Role.Tools && !IsSite;
 
     public bool IsShort => Supply == SupplyLevel.Low && Effort != Effort.Less;
@@ -79,7 +81,7 @@ internal sealed class Openings
         Wanted,
         Usual,
 
-        /// <summary>To build. Its people are the helpers, who have no other work.</summary>
+        /// <summary>To build. Its people have no other work.</summary>
         Site,
         Last,
     }
@@ -91,11 +93,12 @@ internal sealed class Openings
     private readonly HuntPlan _hunting;
     private readonly List<Workplace> _all = [];
     private readonly Dictionary<int, bool> _hasWork = [];
+    private readonly FreeGoods _goods;
     private readonly Lazy<bool> _lacksFuel;
 
     public Openings(World world, int city, Woods woods, Foraging foraging, HuntPlan hunting, IReadOnlyList<(Entity Site, int People)> sites)
     {
-        (_world, _city, _woods, _foraging, _hunting) = (world, city, woods, foraging, hunting);
+        (_world, _city, _woods, _foraging, _hunting, _goods) = (world, city, woods, foraging, hunting, new(world, city));
         _lacksFuel = new(() => Homes.Pantry.MissingFuel(world, city) > 0);
         var workers = new Dictionary<int, List<Entity>>();
         foreach (var (person, job) in world.All<Job>())
@@ -162,11 +165,14 @@ internal sealed class Openings
 
     /// <summary>
     /// The workplace that needs the next person most, or null when all are full. Only the first person of all stores may come
-    /// from each other job, when goods wait for too long. All others are helpers, so they come from a site.
+    /// from each other job, when goods wait for too long. All others come from a site.
     /// </summary>
-    public Workplace? Best(bool isFromJob, bool withStores, bool withOthers, bool withSites, bool fromSites = false) => _all
-        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsBench ? withSites : place.IsStore ? withStores && (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers))
+    public Workplace? Best(bool isFromJob, bool withOthers, bool withSites, bool fromSites = false) => _all
+        .Where(place => place.Workers.Count < place.Jobs && (place.IsSite || place.IsStore || IsAsked(place) || (!(Supply.StopsAtPlenty(place.Building.Type) && place.Supply == SupplyLevel.Plenty) && HasWork(place))) && (place.IsSite || place.IsBench ? withSites : place.IsStore ? (!isFromJob || CallsFromJobs(place) || (fromSites && Builders > 0)) : withOthers || (!isFromJob && IsAsked(place))))
         .OrderBy(place => RankOf(place, place.Workers.Count)).ThenBy(place => place.Turn).ThenBy(place => place.Workers.Count).ThenBy(place => place.Entity.Id).FirstOrDefault();
+
+    // The player asked for goods there. Also in a busy city, a free person goes.
+    private bool IsAsked(Workplace place) => !_world.Has<Idled>(place.Entity) && AskRules.IsAskedToBring(_world, place.Entity);
 
     /// <summary>Nobody can come to this place now.</summary>
     public void Drop(Workplace place) => _all.Remove(place);
@@ -181,7 +187,7 @@ internal sealed class Openings
     public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
-        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
+        return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
             .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
@@ -198,7 +204,8 @@ internal sealed class Openings
         }
         if (place.IsStore)
         {
-            return IsFirstCarrier(place) && before <= place.Sellers ? Rank.FirstCarrier : Rank.Usual;
+            // The second one comes after the builders, because a site has nobody else.
+            return before <= place.Sellers ? Rank.FirstCarrier : Rank.Last;
         }
         if (place.Supply == SupplyLevel.Plenty || !HasWork(place))
         {
@@ -230,15 +237,16 @@ internal sealed class Openings
 
     private bool IsFirstCarrier(Workplace store) => store.IsLate && _all.All(other => other == store || other.Carriers == 0);
 
-    // The look at the trees and the plots takes time, and most of the time all jobs are full.
+    // The look at the trees, the plots and the goods takes time, and most of the time all jobs are full.
     private bool HasWork(Workplace place) => _hasWork.TryGetValue(place.Entity.Id, out var known)
         ? known
-        : _hasWork[place.Entity.Id] = place.Building.Role switch
+        : _hasWork[place.Entity.Id] = !_world.Has<Idled>(place.Entity) && WorkGoods.AreThere(_world, place.Entity, _goods) && place.Building.Role switch
         {
             Role.Wood => _woods.HasTree(_world, place.Entity),
             Role.Gather => _foraging.HasSource(_world, place.Entity, WildNeeds.Of(_world, _city)),
             Role.Hunt => _hunting.HasGame(_world, place.Entity),
             Role.Farm => Supply.HasFieldWork(_world, place.Entity),
+            Role.School => Schools.HasLessons(_world, place.Entity),
 
             // While the homes get all the wood, nobody can work at a fire that is out.
             _ => Digging.HasLeft(_world, place.Building) && !WorkFire.WaitsForHomes(_world, place.Entity),

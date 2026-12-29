@@ -851,6 +851,8 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.NoTree
+  Until Number
 record Terra.Sim.Homes.OwnLogs
   Home Number
   Since Number
@@ -1542,6 +1544,8 @@ enum Terra.Sim.Work.ErrandKind
   Warm
 record Terra.Sim.Work.Full
   Since Number
+record Terra.Sim.Work.Idled
+  Until Number
 record Terra.Sim.Work.Job
   ByOrder Number
   IsFixed Number
@@ -1561,6 +1565,7 @@ record Terra.Sim.Work.StoreCall
 enum Terra.Sim.Work.StoreState
   Idle
   NoRoom
+  Serves
   Waits
 record Terra.Sim.Work.ToolWear
   Ticks Thing Terra.Sim.Goods.Amounts

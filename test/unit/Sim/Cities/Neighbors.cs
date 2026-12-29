@@ -53,6 +53,13 @@ internal static class Neighbors
         return (town, city, store, other);
     }
 
+    /// <summary>A home with a fire for each city. Else nobody lives through the first winter.</summary>
+    public static void Warm(this SmallTown town, int city)
+    {
+        town.Building(BuildingType.Hut, 14, 62, 0, (Good.Wood, 10));
+        town.Building(BuildingType.Hut, 88, 62, 0, (Good.Wood, 10)).For(town, city);
+    }
+
     public static Journey? Visitor(this SmallTown town, Stage stage = Stage.Wait) => town.World.All<Journey>()
         .Select(item => item.Component).FirstOrDefault(journey => journey.Host == Ownership.FirstCity && journey.Stage == stage);
 

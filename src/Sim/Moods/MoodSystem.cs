@@ -191,14 +191,15 @@ public sealed class MoodSystem : ISystem
         }
         else if (idle >= 0 && world.Now - idle >= IdleTime)
         {
-            add(MoodCause.NoWork, -6);
+            // The city keeps some people free on purpose. So this alone, with plain food, makes nobody leave.
+            add(MoodCause.NoWork, -4);
         }
     }
 
-    // Nobody works at night, so the night changes nothing. The player gives work to a led person with each key.
+    // To keep the home is work too. Nobody works at night, so the night changes nothing. The player gives work to a led person with each key.
     private static long IdleSince(World world, Entity person, long before)
     {
-        var hasWork = world.Has<Job>(person) || world.Has<Controlled>(person) || world.Has<Duty>(person)
+        var hasWork = world.Has<Job>(person) || Keepers.HomeOf(world, person) != null || world.Has<Controlled>(person) || world.Has<Duty>(person)
             || (world.TryGet<Errand>(person, out var errand) && errand.Kind < ErrandKind.Eat);
         return hasWork || !Body.IsAdult(world.Get<Citizen>(person), world.Now) ? -1
             : before < 0 && !Clock.IsNight(world.Now) ? world.Now

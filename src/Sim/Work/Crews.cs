@@ -87,7 +87,7 @@ public static class Crews
     private static int Apart(Building a, Building b) => Math.Max(Math.Abs(a.Column - b.Column), Math.Abs(a.Row - b.Row));
 }
 
-/// <summary>The person found nothing to do at the site, because the city lacks a good. Who came alone leaves after a while.</summary>
-/// <param name="Site">The site. At another one, the time begins again.</param>
+/// <summary>The person found nothing to do at the own place, because the city lacks a good or has enough. Who came alone leaves after a while.</summary>
+/// <param name="Site">The site or the workplace. At another one, the time begins again.</param>
 /// <param name="Since">The tick of the first look.</param>
 public sealed record Waits(int Site, long Since);

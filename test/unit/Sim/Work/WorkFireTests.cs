@@ -29,13 +29,13 @@ public sealed class WorkFireTests
         var baker = town.Puppet(20, 20);
         town.Do(baker, new Act(Deed.Enter, oven.Id));
         town.Do(baker, Act.Work(Deed.Bake, oven));
-        Assert.Equal((0, 6), (town.Stored(oven, Good.Wood), town.Stored(oven, Good.Bread)));
+        Assert.Equal((0, 8), (town.Stored(oven, Good.Wood), town.Stored(oven, Good.Bread)));
         Assert.True(Hearth.IsLit(town.World, oven));
         Assert.Equal(1, GoodsLog.Of(town.World).Used[Good.Wood]);
 
         // The same log still burns, so the next loaves need no other one.
         town.Do(baker, Act.Work(Deed.Bake, oven));
-        Assert.Equal(12, town.Stored(oven, Good.Bread));
+        Assert.Equal(16, town.Stored(oven, Good.Bread));
         town.Run(town.World.Get<Building>(oven).Kind.LogTicks);
         Assert.Equal(Refusal.NotReady, ActionRules.Check(town.World, baker, Act.Work(Deed.Bake, oven)));
     }
