@@ -90,7 +90,7 @@ public sealed class KnowledgeTests
         int Ticks(int pupils)
         {
             var (town, _) = Class(pupils);
-            return town.Until(() => KnowledgeRules.Of(town.World) ?.Pieces.Items.Any(item => item.By == Way.School) == true, Day);
+            return town.Until(() => KnowledgeRules.Of(town.World)?.Pieces.Items.Any(item => item.By == Way.School) == true, Day);
         }
         Assert.True(Ticks(1) > Ticks(6) * 3 / 2);
         var (empty, school) = Class(0);

@@ -47,7 +47,15 @@ const markersOf = (name: string): Model["markers"] =>
   readModel(readFileSync(join(models, `${name}.glb`))).markers;
 const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)).join()));
 const sleepers: Record<string, number> = {
-  ...{ hut: 2, "brick-house": 2, domus: 3, "farm-house": 2, "humble/hut": 2, "timber/house": 2, "timber/farm-house": 2 },
+  ...{
+    hut: 2,
+    "brick-house": 2,
+    domus: 3,
+    "farm-house": 2,
+    "humble/hut": 2,
+    "timber/house": 2,
+    "timber/farm-house": 2,
+  },
   ...{ "egypt/house": 2, "egypt/villa": 3 },
   ...{ "carthage/house": 2, "carthage/mansion": 3 },
   ...{ "greece/house": 2, "greece/porch-house": 3 },

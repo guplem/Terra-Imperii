@@ -12,7 +12,7 @@ HOUSE = Room(-5.4, -0.2, 1.85, 5.0, 2.5, [
     [frame.window(1.9), frame.window(5.4)],
     [frame.window(2.6)],
 ])
-BARN = Room(2.05, -3.4, 6.4, 5.0, 2.95, [
+BARN = Room(2.08, -3.4, 6.4, 5.0, 2.95, [
     [walls.gap(2.15, 2.6, 2.6, 0.0)],
     [walls.slit(1.6, z=1.9, h=0.6), walls.gap(4.2, 1.3, 1.1, 1.3), walls.slit(6.8, z=1.9, h=0.6)],
     [walls.slit(2.2, z=1.9, h=0.6)],
@@ -44,7 +44,7 @@ def build(m):
     m.work((-2.3, -4.0, 0.02, -90), (4.2, -1.6, 0.06, 0), (-4.4, 3.3, F, 180), (5.1, 1.2, 0.06, 90))
     m.beds((0.05, 3.65, 0.59), (1.05, 3.65, 0.59))
     m.marker("Store", 4.2, 2.6, 0.06)
-    m.marker("StockGrain_5x2x2_each3", 2.95, 0.3, 0.06, 90)
+    m.marker("StockGrain_5x2x2_each3", 2.99, 0.3, 0.06, 90)
     m.marker("StockStoneFieldTools_1x1x3", 2.75, -2.2, 0.06, 90)
     m.marker("StockWoodFieldTools_1x1x3", 3.27, -2.2, 0.06, 90)
     m.marker("SiteWood_4x1x4", 4.2, -7.3, 0)
