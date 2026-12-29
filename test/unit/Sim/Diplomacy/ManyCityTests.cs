@@ -127,7 +127,8 @@ public sealed partial class ManyCityTests
     [Fact, Trait("Time", "Long")]
     public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
     {
-        var world = NewGame.Create(GameChoices.Land(4) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
+        // On this land each city has a reason to think about each other one in the first year.
+        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
         Neighbors.AddSquareOfTheFirst(world);
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
