@@ -223,7 +223,7 @@ A job has a target. The target is a place or another entity. [P]
 - Clay lies only in some places. It gives pots, bricks and roof tiles. [P] (#342, #352)
 - Clay is red ground on flat land near a river. Each land has a small place of it a short walk from the start. It is soft, so people dig it faster than stone. [A] (#342)
 - A potter makes pots from clay and fire. One pot in a store keeps three more units of fresh food, up to four times as much as without pots. A home with a pot is a little more comfortable. A pot never breaks. [A] (#342)
-- Only the material opens clay, pots and the oven, and no knowledge. Until the city has clay, these buildings are pale in the menu, and say where to look. Clay can also come by trade. [A] (#342)
+- Only the material opens clay, pots and the oven, and no knowledge. Until the city has clay, these buildings are pale in the menu, and say where to look. Clay can also come by a deal. [A] (#342)
 - Food never rots. A store takes only a little fresh food, and more with pots. [A] (#330, #342)
 - Different foods and a warm meal make people a little happier. A home gets 4 points of mood for each kind of food after the first one, up to three kinds, for two days. No food is a duty. [A] (#330, #349)
 
@@ -367,18 +367,18 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Buildings create borders around them. [P]
 - A player can build on foreign land. This starts an incident, not an automatic war. [P]
 - A relation has several parts: trust, fear, trade, and grievances for each zone. [P]
-- Deals can include peace, tribute, trade routes, land, goods, knowledge and people. [P]
+- Deals can include peace, tribute, trade routes, land, goods, knowledge and people. [P] The person then decided that no goods repeat, neither each day nor each season: tribute and trade routes wait for the markets, which bring regular trade back. [P] (#536)
 - Any civilization can attack any other. A complaint, a messenger or an ultimatum comes first in most cases, but not always. [P]
 - A rival acts to reach its own goals. It attacks only when that helps the goals, or when a provocation is too large. Difficulty never means "attacks more". [P]
 - The first building on free land holds the land around it: 32 m for most buildings, 40 m for a farm, 52 m for a store or a temple. A later building is a guest there. A road disturbs nobody. A building that replaces another one keeps its claim. [A]
 - A guest building makes a grievance that grows, and trees that a guest cuts count too. After the building is gone, the grievance fades in some days. [A]
 - Each reason of the relation has its own value. A memory loses half of its value in about 11 days. A fact, such as "your city is larger", lasts as long as it is true. [A]
 - The neighbor learns an answer only when its messenger is home again. With no answer in half a day, the messenger goes home, and that costs a little trust. [A]
-- The steps are complaint, warning, closed doors. A neighbor that fears the city, or earns from the trade, keeps to complaints. Fear does not make trust. [A]
-- Closed doors are the usual threat: no trade, no gifts and no help. No new family comes to a city when half of its neighbors or more keep their doors closed, because travellers hear of it. We chose this and not a neighbor that takes our buildings down: the game stays calm. [A]
+- The steps are complaint, warning, closed doors. A neighbor that fears the city, or earns from our goods, keeps to complaints. Fear does not make trust. [A]
+- Closed doors are the usual threat: no deals, no gifts and no help. No new family comes to a city when half of its neighbors or more keep their doors closed, because travellers hear of it. We chose this and not a neighbor that takes our buildings down: the game stays calm. [A]
 - The player can open closed doors at any time, and waits for no messenger: first take the buildings off their land, then send presents. Presents pay for the cut trees at the price of the neighbor, and the last one opens the doors. When the land is free, the neighbor also offers peace on its own. A deal about peace opens the doors too. [A]
 - A deal has two lists: what we give and what we get. Both cities can propose one. A messenger walks with it, and the answer comes home with the messenger. A neighbor that says no names its reason, and its price when it has one. [A]
-- Goods come one time, or in each season but winter for one year. Peace and the news of what a city sees last one year too. Peace binds both cities, whoever gives it, so it costs the same on both sides, and it opens the doors. Land is about one building on foreign land: its owner takes it away, or it can stay for ever. A lesson and a family walk there. At most two deals go on with one neighbor. [A]
+- Goods go one time. [P] (#536) The carriers bring them load by load. Peace and the news of what a city sees last one year. Peace binds both cities, whoever gives it, so it costs the same on both sides, and it opens the doors. Land is about one building on foreign land: its owner takes it away, or it can stay for ever. A lesson and a family walk there. At most two deals go on with one neighbor. [A]
 - A broken deal is a grievance, and the other side owes nothing any more. All cities hear of it and trust the breaker less. A broken peace closes the doors. Nobody is guilty when the carriers of the other city did not come, or when it has no home for the family. Who did all and only waits for the other side can let the deal go with no blame. [A]
 - A peace settles the old wrongs, but only a paid price keeps them settled. When somebody breaks the deal before that, or when nobody comes for the price, each wrong comes back as it was. A new wrong during the peace stays. [A]
 - A deal about peace sends the soldiers of a neighbor home and ends the war. The soldiers of both cities stop their attacks at once, also with no war. A smaller deal does not. [A]
@@ -386,31 +386,31 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - With fog, an attack on a neighbor breaks the peace when somebody of that city saw it, or hears of it at home. [A]
 - Each part of a deal has its own last day. When one part cannot happen and it is nobody's fault, the player hears it, and the deal brings no trust. [A]
 - A deal begins when the messenger is home, and only if both cities still have what they said. Else nobody broke a word. [A]
-- A neighbor sends more people for a deal than for a trade, and the last day waits while the goods still come. In a deal for each season, up to 4 loads come each time, because a small city carries no more. [A]
-- A trade of each day in a deal ends when the deal breaks. It counts for the limit of three trades. A site that is not ready pays for nothing, because the next one costs nothing. [A]
+- Many carriers walk for a deal, and the last day waits while the goods still come. When nobody comes today, the deal says why. The carriers of a payment or of help also come only for some days, so nothing stays open for ever. [A]
+- A site that is not ready pays for nothing, because the next one costs nothing. [A]
 - The ultimatum of a neighbor is not a deal: its messenger threatens, and then its soldiers gather. The player ends that with a deal about peace, or gives at once what they came for. [A] (#186)
 - With fog, the page of the deals tells no secret: it does not say what lies in their stores, or what they will probably answer. The messenger brings it home. [A]
 - With fog, a neighbor that proposes a deal asks only for goods that somebody of it saw. When our messenger comes, it says what we have. It offers a lesson or a family only when it shares its view with us, because nobody sees from far what our people know and who has a free home. [A]
 - In a deal, news of what a city sees goes one way, once a day. The shared view of friends is more: each one sees all at once, and the neighbor offers it. Friends who share their view have no news to deal with. [A]
-- A neighbor proposes a deal at most once a year, in place of a visit. So the deals bring no more messengers. [A]
+- A neighbor proposes a lesson, a family or a peace at most once a year, in place of a visit. So the deals bring few messengers. [A] A frightened city pays for its peace one time, with a few loads of what it has most of. [A] (#536)
 - The computer cities also make deals with each other, and the player hears nothing of them. The player puts together one new deal for each neighbor, and the news name the city. [A]
 - Nobody pays for nothing. When the building goes away before the messenger is home, the messenger brings the payment back. With fog, a messenger on the way home knows only what its own city knows. When that city still believes in the building, it keeps the payment. [A]
 - A city with no people left has no opinion: its closed doors stop nobody. [A]
-- The first excuse helps, the second one is only words, and the third one is an insult. Good trade makes the neighbor patient, but each visit takes some patience away. [A]
+- The first excuse helps, the second one is only words, and the third one is an insult. Goods that a deal brought make the neighbor patient, but each visit takes some patience away. [A]
 - An honest act (the land is free again, or a payment) repairs more than words, and old insults lose half of their weight. A broken promise costs the most. [A]
 - A payment follows the size of the wrong and the value of the place. The messenger takes the first load, and carriers come for the rest. [A]
 - Each neighbor has a character from the seed: patient or hot, greedy or proud, open or careful. It changes the delays, the prices, the trust and the words. The player learns it one trait after another. [A]
-- A trade goes on each day, except in winter. A larger city sends more carriers, up to 7, with full hands on both ways. They leave in each store what its city needs. When nobody comes, the agreement says why. After four days without a trip, it ends with no blame. [A]
-- The neighbor offers what we lack for what it can use, and only a trade that both cities can keep up for some days. When our people are hungry, it sends up to 16 carriers with food, and it takes no food from us. Only then do the carriers also take a part of the wood and stone that we need. [A]
+- A neighbor that needs something offers a deal for it: food when it is hungry, firewood before the winter, and stone or clay for its next building when it has no place to dig. It pays with goods that it can miss, and best with what we lack. Hungry people hear such an offer too, from a neighbor with full stores. [A] (#536)
+- Each neighbor makes at most one such offer in a season, and it does not count for the yearly limit below, because the need is a true cause. A city that can pay does not beg. It asks for help when it has nothing to pay with, or when the answer was no. [A] (#536)
 - A neighbor comes on its own only rarely, so the player feels a wish to begin the contact. [P] The first greeting comes between minute 12 and 20 and asks for nothing. Then all neighbors together come at most once a year without a cause, with true news, advice or an offer. A wrong, a hunger or an attack brings a messenger at once. People who never answer get fewer visits, and no blame. [A] (#308)
-- Trust grows from visits, kept trades, help and presents. A present counts by its value, and the next one counts less. No single act is enough for a warm friend. [A]
+- Trust grows from visits, kept deals, help and presents. A present counts by its value, and the next one counts less. No single act is enough for a warm friend. [A]
 - A friend helps when our food is short. A warm friend also has more patience, gives better prices and brings a present each autumn. [A]
-- An open neighbor comes first with an offer. Without an answer, the offers come less and less often. Hungry people who can pay get the offer of a food trade before a present. [A]
+- An open neighbor that needs something comes first with an offer. Without an answer, the offers come less and less often. Hungry people who can pay get an offer of food before a present. [A]
 - Sometimes a neighbor has a bad harvest, or a storm takes its wood. It asks for help, and remembers for years who helped and who refused. A city with empty stores has a good excuse. The player's own city has no such bad luck yet. [A]
 - Nobody takes or works in another city. A guest may drink at a well. [A]
 - The neighbor has a mayor who gives the orders of a player. The town stops growing at about 70 people, because it wants to live well and not to win. [A]
 - The mayor plans: it gives points to each wish, looks some days ahead, and saves its goods for the wish on top. Its homes stand in rows near the wells, and roads grow where people walk. [A]
-- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and the same way to forget. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and a trade teaches both. A neighbor with no stone in reach stays a village of huts until somebody trades stone with it. [A, from the wish of the person for fair rivals]
+- A computer city lives by the rules of the player: the same goods at the start, no knowledge as a gift, and the same way to forget. It builds a school, learns what its next building needs, and then what its character likes. So the two cities learn different things, and the carriers of a deal teach both. A neighbor with no stone in reach stays a village of huts until somebody sells it stone. [A, from the wish of the person for fair rivals]
 - The player chooses the skill of each neighbor: easy, normal, hard or very hard. The skill says only how well it plans: how often it thinks, how far it looks ahead, how much it forgets and how much it builds at once. No skill gets goods for free, knows a secret or attacks more. Normal is the first choice. [A, from the wish of the person for a good intelligence]
 - The character also changes what a neighbor builds first. A proud one wants its temple early, an open one its market, a greedy one its stores and its quarry, and a careful one its fields. It is a surprise, and the player can choose the clearest trait behind the arrow on the card of the neighbor. [A]
 - On thin soil, the mayor plants more fields: he counts the people that the soil feeds. He stops at two times the usual farms, because more fields take too many hands. [A] (#287)
@@ -420,7 +420,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - The player chooses the number of the neighbors and their civilizations. [P] Each neighbor has its own skill and its own character. [A] (#496) The computer leads up to five cities, as far as the land has room. [A] One neighbor stays the usual choice, because it is the calm start that we know best. [A]
 - Each neighbor starts on flat grass near fresh water, at least 160 m from every other city. Places with good soil, stone near them and few trees come first. A land with less room says how many cities fit, and takes no more. [A]
 - More neighbors do not mean more noise. The cities share the time of the player, so about two to four messengers come in a year, whatever the number of the neighbors. The one that waited the longest comes first. [A]
-- The neighbors also visit each other. They trade, help, complain and close their doors with the same rules, and the page of the relation shows it. Two carriers walk for such a trade, so their people have time for home. Only for hungry people more of them bring food. [A]
+- The neighbors also visit each other. They sell, help, complain and close their doors with the same rules, and the page of the relation shows it. [A]
 - They also ask each other for stone, or for the right to dig. An angry neighbor refuses. [A]
 - Each neighbor has a flag with its own color, form and figure, on its few banners, on the map and on the panels. Its people wear that color. So a player who sees colors badly still knows whom it is. [A] The first neighbor is blue, as before. [A]
 - The borders are visible while the player holds a building, looks at the relation, or selects a foreign thing. They are faint from far. A building on foreign land is yellow, and the text beside the pointer says that they will complain. [A]
@@ -447,7 +447,7 @@ The person wants to explore this part. [P] The coins come with #408, #353, #354 
 - Before the mayor builds on land that nobody saw for half a day, somebody goes to look. Until then, no work begins at another place that nobody saw. When nobody can go, as in winter, the mayor trusts the old picture. [A]
 - When the doors close before the messenger is home with the payment for a shared view, the payment counts as a present. [A]
 - The neighbor can be wrong. A building that is gone stays a wrong until somebody looks, and it is afraid of the homes that it saw, also of empty ones. The page of the relation says who told them. [A]
-- The neighbor trades by what its last traveller saw in the stores. The price is fixed at the store, where the messenger sees the goods. When a trade waits, a carrier goes to look again, and an empty store then costs no trust. [A]
+- The neighbor offers a deal by what its last traveller saw in the stores. When a payment waits, a carrier goes to look again, and an empty store then costs no trust. [A]
 - A friend offers to share the view for goods and for one year, and a warm friend asks half the price. Then each city sees what the other one sees. It ends after the year, when a city ends it, or with closed doors. Without fog nobody offers it. A present alone does not open the view. [A]
 
 ## Civilizations

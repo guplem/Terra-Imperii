@@ -1,0 +1,15 @@
+# options: --scene=hamlet --messengers=1 --offer=Material --size=1280x720 --quality=low
+# A neighbor needs stone, and pays with wood. The goods go one time, and then nothing more comes.
+wait 1.5
+expect messenger:Propose
+key N
+wait 0.3
+click part:TalkButton
+wait 1
+click part:AnswerAccept
+speed 40
+until promises:1 60
+until exchanges:4 200
+until promises:0 300
+expect trust:4
+speed 1

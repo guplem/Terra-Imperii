@@ -211,7 +211,7 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## The deals
 
-`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
+`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor for a lesson, a family or a peace, and `NeedOffers` has the deals of goods for goods when a city needs something. An `Agreement` is a debt: the loads that carriers still bring or fetch for a promise, a payment or help. Nothing repeats: a debt ends with its last load or its last day. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
 
 To add a kind of part:
 

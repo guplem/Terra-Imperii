@@ -1,5 +1,5 @@
 # options: --scene=hamlet
-# The neighbor: the messengers, the relation, one trade with real goods, and then a house on their land.
+# The neighbor: the messengers, the relation, and then a house on their land.
 wait 1.5
 key N
 wait 0.3
@@ -17,24 +17,7 @@ expect is:Adult
 click part:AnswerWelcome
 speed 40
 until trust:4 60
-# The hamlet has full stores, so the goods of the trade are there.
-# They offer a trade only when both stores have something that the other city needs. So a change of the work moves this day.
-until messenger:OfferTrade 300
 speed 1
-key N
-wait 0.3
-click part:TalkButton
-wait 1
-click part:AnswerAccept
-speed 40
-until deals:1 60
-until trades:1 120
-speed 1
-key N
-wait 0.3
-click part:EndDeal0
-until deals:0 5
-key Esc
 
 look theirs:0,6
 wait 1

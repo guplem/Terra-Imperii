@@ -15,6 +15,7 @@ namespace Terra.Game.Play;
 internal static partial class Demo
 {
     private const int Asked = 1;
+    private const int Needed = 3;
 
     // Two metres, so nobody stands in another one.
     private const int Beside = 2_000;
@@ -31,7 +32,7 @@ internal static partial class Demo
         }
     }
 
-    // The messenger who waits here now brings a lesson, and asks a little stone for it.
+    // The messenger who waits here now brings a lesson, and asks a little stone for it. Or the people of the messenger need stone, and pay with wood.
     private static void Offer(SimWorld rules)
     {
         if (Arguments.Value("offer") is not { } piece)
@@ -39,8 +40,10 @@ internal static partial class Demo
             return;
         }
         var (person, journey) = rules.All<Journey>().First(item => item.Component is { Host: Ownership.FirstCity, Stage: Stage.Wait });
+        var isNeed = Enum.TryParse<Topic>(piece, out var topic);
+        var gives = isNeed ? DealPart.Goods(Good.Wood, 2) : DealPart.Teach(Enum.Parse<Piece>(piece));
         var deal = rules.Create();
-        rules.Set(deal, new Deal(Ownership.Of(rules, person), journey.Host, new([DealPart.Teach(Enum.Parse<Piece>(piece))]), new([DealPart.Goods(Good.Stone, Asked)]), DealState.Offered, rules.Now));
-        rules.Set(person, journey with { Purpose = Purpose.Propose, Subject = deal.Id, Gives = Load.None, Gets = Load.None, Tone = Trait.None });
+        rules.Set(deal, new Deal(Ownership.Of(rules, person), journey.Host, new([gives]), new([DealPart.Goods(Good.Stone, isNeed ? Needed : Asked)]), DealState.Offered, rules.Now));
+        rules.Set(person, journey with { Purpose = Purpose.Propose, Subject = deal.Id, Gives = Load.None, Gets = Load.None, Tone = Trait.None, Topic = topic });
     }
 }
