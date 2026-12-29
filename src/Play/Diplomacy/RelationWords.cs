@@ -218,8 +218,8 @@ public static class RelationWords
     ];
 
     /// <summary>What the player can hope for when nothing goes on, or null.</summary>
-    public static string? NextDeal(World world, Texts texts, IReadOnlyList<TradeLine> deals) =>
-        deals.Count == 0 ? texts["deal.none"]
+    public static string? NextDeal(World world, Texts texts, int city, IReadOnlyList<TradeLine> deals) =>
+        deals.Count == 0 && DealRules.Between(world, Ownership.FirstCity, city).All(item => item.Deal.State != DealState.Agreed) ? texts["deal.none"]
         : Vision.Of(world).IsAbsolute || deals.Any(deal => deal.IsView) ? null
         : texts["deal.view.none"];
 

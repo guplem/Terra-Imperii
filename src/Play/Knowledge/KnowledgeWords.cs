@@ -213,7 +213,7 @@ public static class KnowledgeWords
         }
         if (row.TradeDays > 0)
         {
-            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, row.TradeDays)]);
+            ways.Add(texts["way.Trade", Learning.StepsLeft(progress, row.TradeLoads)]);
         }
         return [.. ways];
     }

@@ -647,6 +647,7 @@ enum Terra.Sim.Diplomacy.Topic
   Border
   Cold
   Daily
+  FoodToSpare
   Friends
   Growth
   Harvest
@@ -889,7 +890,6 @@ record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings
   Study Name Terra.Sim.Knowledge.Piece
-  TradeAt Number
 record Terra.Sim.Knowledge.Finder
   Father Number
   Person Number

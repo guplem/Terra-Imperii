@@ -5,6 +5,7 @@ using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Notices;
 using Terra.Sim.Saves;
 using Terra.Sim.Tests.Cities;
 using Xunit;
@@ -38,6 +39,18 @@ public sealed class OldTradeTests
         Assert.True(feels.Points(RelationCause.KeptDeal) > 6);
         Assert.Equal(feels.Points(RelationCause.KeptDeal), feels.Trust);
         Assert.InRange(feels.Trade, 0, 1);
+
+        // The goods do not stop with no word.
+        var news = Assert.Single(world.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeStopped).Component;
+        Assert.Equal((Veii, world.Get<City>(new(Veii)).Middle, true), (news.City, news.At, news.Until > world.Now));
+    }
+
+    [Fact]
+    public void The_step_itself_moves_no_goods()
+    {
+        // The numbers of the old game, in stores, on the ground and in hands.
+        var world = Open();
+        Assert.Equal((104, 180, 335), (All(world, Good.Stone), All(world, Good.Wood), All(world, Good.Bread)));
     }
 
     [Fact]

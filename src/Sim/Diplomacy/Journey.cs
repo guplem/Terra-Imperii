@@ -108,6 +108,9 @@ public enum Topic : byte
 
     /// <summary>You have too little food, and we sell some.</summary>
     YourHunger,
+
+    /// <summary>They thought that our people are hungry, and see at the door that it is not so.</summary>
+    FoodToSpare,
 }
 
 /// <summary>Why no carrier goes today. The screen says it beside the debt or the deal.</summary>

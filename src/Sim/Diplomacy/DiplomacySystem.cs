@@ -91,8 +91,16 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         var isOnTheWay = Ownership.All<Journey>(world, city).Any(item => item.Component.Choices.Count > 0);
         var relation = Relations.Of(world, city, other);
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
-            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey && Envoys.Send(world, city, journey))
+            && Messages.Next(world, city, other, relation, _land.Borders) is { } journey)
         {
+            if (!Envoys.Send(world, city, journey))
+            {
+                if (journey.Purpose == Purpose.Propose)
+                {
+                    world.Destroy(new(journey.Subject)); // Nobody carries it.
+                }
+                return;
+            }
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
             {
                 Envoys.Send(world, city, journey);
@@ -136,12 +144,10 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
 
     private static void SendCarriers(World world, int city, int other)
     {
-        foreach (var (entity, debt) in world.All<Agreement>())
+        // Few people can go on one day. Food and firewood go first, because hungry and cold people cannot wait for the rest of the deal.
+        var debts = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == other && item.Component.Next <= world.Now);
+        foreach (var (entity, debt) in debts.OrderBy(item => Rank(item.Component)).ToArray())
         {
-            if (debt.Carrier != city || debt.Partner != other || debt.Next > world.Now)
-            {
-                continue;
-            }
             // Nothing stays open for ever, also when each carrier gets lost on the way. A promise ends by its own last day.
             if (world.Now > debt.Until && !world.Has<Promise>(new(debt.Reason)))
             {
@@ -174,4 +180,11 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
             }
         }
     }
+
+    private static int Rank(Agreement debt) => (debt.Brings.Amount > 0 ? debt.Brings : debt.Takes).Good switch
+    {
+        var good when Market.IsFood(good) => 0,
+        Good.Wood => 1,
+        _ => 2,
+    };
 }

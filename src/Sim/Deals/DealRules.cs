@@ -298,7 +298,7 @@ public static class DealRules
         {
             if (city != Ownership.FirstCity)
             {
-                Relations.Remember(world, city, other, RelationPart.Trust, RelationCause.KeptDeal, Character.Of(world, city).Good(6), 24);
+                Relations.Remember(world, city, other, RelationPart.Trust, RelationCause.KeptDeal, Character.Of(world, city).Good(6), 30);
             }
         }
     }

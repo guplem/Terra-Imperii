@@ -11,6 +11,8 @@ namespace Terra.Sim.Knowledge;
 /// <param name="needs">The pieces that the city must know first.</param>
 public sealed class BookRow(Piece piece, int lessons, params Piece[] needs)
 {
+    private const int LoadsOfDay = 4;
+
     public Piece Piece => piece;
 
     public PieceKind Kind => PieceKinds.Of(piece);
@@ -27,4 +29,7 @@ public sealed class BookRow(Piece piece, int lessons, params Piece[] needs)
 
     /// <summary>The days of trade with a city that knows it, or 0 when nobody speaks about it.</summary>
     public int TradeDays { get; init; }
+
+    /// <summary>The same in loads, because the carriers of a deal come many together. Each load brings its news.</summary>
+    public int TradeLoads => TradeDays * LoadsOfDay;
 }

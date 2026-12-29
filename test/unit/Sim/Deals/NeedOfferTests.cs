@@ -4,6 +4,9 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Xunit;
@@ -88,6 +91,103 @@ public sealed class NeedOfferTests
         town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Helped, 400));
         town.Until(() => town.World.All<Journey>().Count > 0, 4 * Day);
         Assert.Equal((purpose, topic), First(town));
+    }
+
+    // A silence makes the pause longer each time. After a no, the pause is the same.
+    [Theory]
+    [InlineData(Choice.None)]
+    [InlineData(Choice.Refuse)]
+    public void A_no_to_food_and_a_silence_quiet_the_neighbor(Choice answer)
+    {
+        var (town, city, ours, theirs) = Neighbors.Two([], []);
+        town.Meet(city);
+        long Pause()
+        {
+            Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0, NextAsk = 90 * Day, LastMessage = town.World.Now - Day });
+            town.World.Set(ours, new Stock(Amounts.Of((Good.Bread, 2), (Good.Stone, 80))));
+            town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 90), (Good.Grain, 90), (Good.Stone, 60), (Good.Wood, 60))));
+            town.Refresh(city);
+            town.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
+            Assert.Equal(Topic.YourHunger, town.Visitor()!.Topic);
+            if (answer != Choice.None)
+            {
+                town.Answer(Purpose.Propose, answer);
+            }
+            town.Until(() => town.World.All<Journey>().Count == 0, Day);
+            return town.Feels(city).NextOffer - town.World.Now;
+        }
+        var first = Pause();
+        Assert.True(first > 2 * Day);
+        Assert.True(answer != Choice.None || Pause() > first);
+    }
+
+    // After a no, the present of a friend still comes, also to people who could pay.
+    [Fact]
+    public void A_friend_brings_a_present_while_its_offers_wait()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 4), (Good.Stone, 80)], [(Good.Bread, 80), (Good.Grain, 80), (Good.Stone, 60)]);
+        town.Meet(city, new RelationReason(RelationPart.Trust, RelationCause.Helped, 400));
+        Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 10 * Day });
+        town.Until(() => town.World.All<Journey>().Count > 0, 4 * Day);
+        Assert.Equal((Purpose.BringGift, Topic.None), First(town));
+    }
+
+    // The offer, the answer and the carriers all need time, and nobody walks in the snow.
+    [Fact]
+    public void The_firewood_that_a_neighbor_buys_is_there_before_the_winter()
+    {
+        var deals = new DealTown([(Good.Wood, 90), (Good.Bread, 90)], [(Good.Bread, 120), (Good.Stone, 60)]);
+        var town = deals.Town;
+        town.World.Set(town.Building(BuildingType.Hut, 80, 66).For(town, deals.City), new Household(4, false, 0, false, false));
+        town.World.Set(town.Building(BuildingType.Hut, 86, 66).For(town, deals.City), new Household(4, false, 0, false, false));
+        deals.Run(200);
+        Relations.Change(town.World, deals.City, Ownership.FirstCity, relation => relation with { NextOffer = 0 });
+        deals.Until(() => town.Messenger(Purpose.Propose) != 0, 3 * Day);
+        Assert.Equal(Topic.Cold, town.Visitor()!.Topic);
+        town.Answer(Purpose.Propose, Choice.Accept);
+        deals.Until(() => Clock.IsWinter(town.World.Now), 3 * Day);
+        // Three people walk two times. That is a winter day for both homes.
+        Assert.InRange(90 - town.Stored(deals.Ours, Good.Wood), 2 * Pantry.LogsPerWinterDay, 24);
+    }
+
+    [Fact]
+    public void A_hungry_city_does_not_beg_while_the_bread_that_it_bought_is_on_the_way()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 90)], [(Good.Bread, 5)]);
+        town.Meet(city);
+        town.Run(Day);
+        town.World.Set(town.World.Create(), new Promise(town.World.Create().Id, 0, city, DealPart.Goods(Good.Bread, 2), 2, 90 * Day));
+        for (var i = 0; i < Day; i++)
+        {
+            town.Run(1);
+            Assert.DoesNotContain(town.World.All<Journey>(), item => item.Component.Purpose == Purpose.AskForFood);
+        }
+    }
+
+    [Fact]
+    public void An_offer_that_nobody_can_carry_leaves_no_deal_behind()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 90)]);
+        town.Meet(city);
+        for (var i = 0; i < Day / 2; i++)
+        {
+            foreach (var (person, _) in Ownership.All<Needs>(town.World, city))
+            {
+                town.World.Set(person, Needs.Fresh with { Sleep = 440 });
+            }
+            town.Run(1);
+            Assert.Empty(town.World.All<Deal>());
+        }
+    }
+
+    [Fact]
+    public void The_messenger_who_sees_a_full_store_does_not_speak_of_our_hunger()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 90)], [(Good.Bread, 90)]);
+        Sights.Begin(town.World, new Vision(true, true));
+        var journey = new Journey(0, Purpose.Propose, 0, Stage.Wait, 0, Load.None, Load.None, Topic: Topic.YourHunger);
+        var there = Messages.AtTheDoor(town.World, city, journey);
+        Assert.Equal((Topic.FoodToSpare, true), (there.Topic, NeedOffers.IsNeed(there)));
     }
 
     [Fact]

@@ -38,8 +38,15 @@ internal static class Messages
             return journey;
         }
         var stores = StoreNews.Look(world, city, journey.Host);
-        var isWrong = journey.Topic == Topic.Winter && stores.FuelDays >= Topics.EnoughFuel;
-        return WithPrice(world, city, journey, stores) with { Topic = isWrong ? Topic.Daily : journey.Topic };
+        return WithPrice(world, city, journey, stores) with
+        {
+            Topic = journey.Topic switch
+            {
+                Topic.Winter when stores.FuelDays >= Topics.EnoughFuel => Topic.Daily,
+                Topic.YourHunger when !Market.IsHungry(stores) => Topic.FoodToSpare,
+                var topic => topic,
+            },
+        };
     }
 
     private static Journey WithPrice(World world, int city, Journey journey, StoreNews? stores)
@@ -148,8 +155,8 @@ internal static class Messages
     }
 
     private static Purpose? Help(World world, int city) =>
-        Pantry.FoodDays(world, 0, city) < NeedOffers.HungryCity && world.Now > Day ? Purpose.AskForFood
-        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < NeedOffers.ColdCity
+        Pantry.FoodDays(world, 0, city) < NeedOffers.HungryCity && world.Now > Day && !NeedOffers.IsFoodComing(world, city) ? Purpose.AskForFood
+        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < NeedOffers.ColdCity && !NeedOffers.IsWoodComing(world, city)
             ? Purpose.AskForWood
         : null;
 

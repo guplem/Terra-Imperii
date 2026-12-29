@@ -141,7 +141,7 @@ internal sealed partial class RelationPage : PageFrame
         if (HasRest)
         {
             page.AddChild(new PartLine());
-            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, deals))));
+            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, city, deals))));
         }
     }
 

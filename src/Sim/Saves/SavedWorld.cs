@@ -54,6 +54,9 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
 {
     private readonly List<string> _unknown = [];
 
+    /// <summary>The number of the next entity. A step that adds one takes it.</summary>
+    public int NextId { get; set; } = NextId;
+
     /// <summary>The tick. A step can move it when the calendar changes.</summary>
     public long Now { get; set; } = Now;
 

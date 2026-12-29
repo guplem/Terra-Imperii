@@ -8,6 +8,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
+using Terra.Sim.Sight;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 using Xunit;
@@ -99,6 +100,17 @@ public sealed class TradeTests
         Assert.Equal(30, town.Total(Good.Grain));
         Assert.Equal(goesOn, town.World.TryGet<Agreement>(debt, out var left));
         Assert.Equal(goesOn ? 1 : 0, left?.Missed ?? 0);
+    }
+
+    // With fog, only somebody who goes there knows if the goods are there.
+    [Fact]
+    public void A_payment_for_which_nobody_knows_our_store_waits_and_says_why()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60), (Good.Stone, 35)], [(Good.Bread, 90)]);
+        Sights.Begin(town.World, new Vision(true, true));
+        var debt = Owe(town, city, Load.None, new(Good.Stone, 2));
+        town.Until(() => town.World.TryGet<Agreement>(debt, out var left) && left.Pause == Pause.WeNeedOurs, Day);
+        Assert.Contains(town.World.All<Notice>(), item => item.Component.Kind == NoticeKind.TradeWaits);
     }
 
     [Fact]

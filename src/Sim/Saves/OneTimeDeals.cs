@@ -10,6 +10,8 @@ internal static class OneTimeDeals
     private const string Walk = "Terra.Sim.Diplomacy.Journey";
     private const string Bond = "Terra.Sim.Deals.Deal";
     private const string Word = "Terra.Sim.Deals.Promise";
+    private const string Mind = "Terra.Sim.Knowledge.CityKnowledge";
+    private const string News = "Terra.Sim.Notices.Notice";
     private const string Reply = "Terra.Sim.Deals.DealReply";
 
     /// <summary>A day of 9,000 ticks. It is written here, because the calendar can change again.</summary>
@@ -19,9 +21,12 @@ internal static class OneTimeDeals
 
     public static void End(SavedWorld saved)
     {
+        // Before the things go: who traded with the player each day or in each season.
+        long[] partners = [.. All(saved, Debt).Where(item => (long)item.Thing["Owed"]! == 0 && (long)item.Thing["IsAgreed"]! != 0).Select(item => Partner(item.Thing, "Carrier", "Partner"))
+            .Concat(All(saved, Word).Where(item => IsRepeating(item.Thing["Part"])).Select(item => Partner(item.Thing, "Giver", "Taker"))).Where(city => city != 0).Distinct().Order()];
         // The deals first: a payment of each season has its own debt for the carriers.
         var gone = Remove(saved, Bond, deal => Is(deal, "State", "Offered") && (Repeats(deal["Gives"]) || Repeats(deal["Gets"])));
-        var paid = Remove(saved, Word, promise => Repeating.Contains($"{((SavedThing)promise["Part"]!)["Kind"]}"));
+        var paid = Remove(saved, Word, promise => IsRepeating(promise["Part"]));
         gone.UnionWith(Remove(saved, Debt, debt => (long)debt["Owed"]! == 0 || paid.Contains((long)debt["Reason"]!)));
         Remove(saved, Reply, reply => Repeats(reply["Gives"]) || Repeats(reply["Gets"]) || Repeats(reply["About"]));
         foreach (var (_, deal) in All(saved, Bond))
@@ -48,10 +53,55 @@ internal static class OneTimeDeals
         {
             saved.DropField(Word, "Next");
         }
+        if (saved.Kinds.Any(kind => kind.Name == Mind))
+        {
+            saved.DropField(Mind, "TradeAt"); // Each load teaches now, and not each day.
+        }
+        foreach (var city in partners)
+        {
+            Tell(saved, city);
+        }
         // Nothing has these values any more. A save names each value of an enum, so the names must go too.
         Rename(saved, "Terra.Sim.Deals.DealKind", "Goods", Repeating);
         Rename(saved, "Terra.Sim.Diplomacy.Purpose", "Trade", "OfferTrade");
         Rename(saved, "Terra.Sim.Diplomacy.RelationCause", "Exchanges", "KeptAgreement", "BrokenAgreement", "Agreements");
+    }
+
+    // The neighbor of the player, or 0 when the player has no part in it.
+    private static long Partner(SavedThing thing, string one, string two) => (long)thing[one]! == 0 ? (long)thing[two]! : (long)thing[two]! == 0 ? (long)thing[one]! : 0;
+
+    // Goods that stop with no word would look like a fault. The notice stands at the neighbor, and its click opens the page.
+    private static void Tell(SavedWorld saved, long city)
+    {
+        if (All(saved, "Terra.Sim.Cities.City").FirstOrDefault(item => item.Id == city).Thing is not { } neighbor)
+        {
+            return;
+        }
+        (string Name, object? Value)[] fields =
+        [
+            ("Kind", Value(saved, "Terra.Sim.Notices.NoticeKind", "TradeStopped")), ("Severity", Value(saved, "Terra.Sim.Notices.Severity", "Info")), ("At", neighbor["Middle"]),
+            ("Place", 0L), ("Count", 1L), ("Since", saved.Now), ("Until", saved.Now + Day), ("City", city), ("Piece", Value(saved, "Terra.Sim.Knowledge.Piece", "None")), ("Then", 0L),
+        ];
+        var order = saved.Kinds.FirstOrDefault(kind => kind.Name == News)?.Fields;
+        var notice = saved.Make(News, order is null ? fields : [.. order.Select(name => fields.Single(field => field.Name == name))]);
+        var store = saved.Stores.Find(item => item.Things[0].Kind.Name == News);
+        if (store.Ids is null)
+        {
+            saved.Stores.Add(store = ([], []));
+        }
+        store.Ids.Add(saved.NextId++);
+        store.Things.Add(notice);
+    }
+
+    private static SavedName Value(SavedWorld saved, string type, string value)
+    {
+        var kind = saved.Kinds.FirstOrDefault(kind => kind.Name == type);
+        if (kind is null)
+        {
+            saved.Kinds.Add(kind = new(type, true));
+            saved.Things[kind] = [];
+        }
+        return Named(kind, value);
     }
 
     // Whoever walks for something that is over turns around. A carrier can have goods in the hands, and brings them home.
@@ -106,13 +156,17 @@ internal static class OneTimeDeals
 
     private static void Set(SavedThing thing, string field, string value)
     {
-        var kind = ((SavedName)thing[field]!).Kind;
+        thing[field] = Named(((SavedName)thing[field]!).Kind, value);
+    }
+
+    private static SavedName Named(SavedKind kind, string value)
+    {
         // An older game did not know this name.
         if (!kind.Fields.Contains(value))
         {
             kind.Fields.Add(value);
         }
-        thing[field] = new SavedName(kind, SavedWorld.Find(kind, value));
+        return new(kind, SavedWorld.Find(kind, value));
     }
 
     private static (long Id, SavedThing Thing)[] All(SavedWorld saved, string kind) =>

@@ -215,6 +215,7 @@ public sealed class DealWordTests
 
         // The page of the neighbor lists only payments.
         Assert.Empty(RelationWords.Deals(town.World, English, town.City));
+        Assert.NotEqual(English["deal.none"], RelationWords.NextDeal(town.World, English, town.City, []));
     }
 
     [Fact]
