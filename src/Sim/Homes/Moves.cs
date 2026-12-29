@@ -2,9 +2,6 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
-using Terra.Sim.Paths;
-using Terra.Sim.Settlements;
-using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
@@ -38,29 +35,17 @@ public static class Moves
         return family.Count == 0 ? Refusal.WrongPlace : others + family.Count > kind.Beds ? Refusal.NoRoom : Refusal.None;
     }
 
-    internal static Refusal Go(World world, Ways ways, Entity person, Entity home)
+    internal static Refusal Go(World world, Entity person, Entity home)
     {
         var refusal = Check(world, person, home);
-        if (refusal != Refusal.None)
+        if (refusal == Refusal.None)
         {
-            return refusal;
-        }
-        var family = Family(world, person);
-        foreach (var one in family)
-        {
-            world.Set(one, new Resident(home.Id));
-            world.Set(one, new ChosenHome(home.Id));
-        }
-        SettlementSystem.Look(world, ways);
-        foreach (var one in family)
-        {
-            // Else a family in a new village walks back to its old work, or to its old home, each day.
-            if (world.TryGet<Job>(one, out var job) && world.TryGet<Building>(new(job.Workplace), out var work)
-                && (SettlementRules.Of(world, new(job.Workplace)) != SettlementRules.Of(world, home) || !Actions.Reach.Near(work.Middle, world.Get<Building>(home).Middle, SettlementSystem.LeastApart)))
+            foreach (var one in Family(world, person))
             {
-                world.Remove<Job>(one);
+                world.Set(one, new Resident(home.Id));
+                world.Set(one, new ChosenHome(home.Id));
             }
         }
-        return Refusal.None;
+        return refusal;
     }
 }

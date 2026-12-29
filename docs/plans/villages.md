@@ -2,6 +2,8 @@
 
 The person, on 29 December 2026: "To me a new city/village should not be a new entity or nothing like that". So nothing in the rules, the saves, the orders or the panels is a village. A second place to live is only what the player sees after they build homes and a store beside a far quarry.
 
+The person confirmed this reading on the same day. They also want the word "imperium" for what the player leads. Another issue renames it. The new texts here need neither "city" nor "village".
+
 The wish stays: people live, work and eat beside a far quarry, stone comes home, nobody walks across the land each day, and the player reads a true warning before somebody starves there.
 
 ## General rules (an agent chose them). They hold everywhere, also inside one town
