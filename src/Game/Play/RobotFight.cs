@@ -52,7 +52,7 @@ internal sealed partial class Robot
                 await Frames(4);
                 return true;
             case "army":
-                play.Selection.Set([.. play.World.Ours<Duty>().Where(item => words.Length == 1 || play.World.Get<Hands>(item.Entity).Weapon is Sim.Goods.Good.Sword or Sim.Goods.Good.Spear)
+                play.Selection.Set([.. play.World.Ours<Duty>().Where(item => words.Length == 1 || play.World.Get<Hands>(item.Entity).Weapon is Sim.Goods.Good.Sword or Sim.Goods.Good.Spear or Sim.Goods.Good.HardenedSpear)
                     .OrderByDescending(item => FightWords.Health(play.World, item.Entity.Id)).Take(words.Length > 1 ? (int)Number(words[1]) : int.MaxValue).Select(item => item.Entity.Id)]);
                 await Frames(4);
                 return true;

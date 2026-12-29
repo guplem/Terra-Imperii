@@ -49,7 +49,7 @@ expect followed:0
 key Esc
 key Esc
 
-# Tab goes through the types and past the empty one. The menu opens again in the same stage and at the first type.
+# Tab goes through the seven types. The menu opens again in the same stage and at the first type.
 key B
 expect type:Essentials
 expect stage:0
@@ -59,6 +59,8 @@ key Tab
 key Tab
 key Tab
 expect type:Community
+key Tab
+expect type:Military
 key Tab
 expect type:Essentials
 key T
@@ -80,7 +82,7 @@ key Esc
 click button:B
 click part:Stage0
 click part:TypeMilitary
-expect type:Essentials
+expect type:Military
 click part:Stage1
 click part:TypeWays
 click button:Q

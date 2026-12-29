@@ -54,6 +54,11 @@ internal static class Motions
         {
             return HasStone(world, person) ? Tool.Stone : Tool.Hammer;
         }
+        if (hands.Weapon == Good.HardenedSpear)
+        {
+            // In a clearing, people practice with it too.
+            return Tool.WoodSpear;
+        }
         if (DeedOf(world, person) == Deed.Train)
         {
             return Tool.TrainingSword;

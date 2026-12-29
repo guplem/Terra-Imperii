@@ -11,6 +11,7 @@ ARM = (3.6, 3.5)  # the post with the arm that turns
 RING = (0.0, -1.45, 2.05)  # where two people fight
 HORSE = (-2.75, 1.6)  # the wooden horse
 BENCH = (-3.55, -4.37)  # the table where people make spears, shields and slings
+OLD_SPEARS = (2.88, 4.6)  # the simple spears that came from a clearing
 GATE = 1.35
 SAND = c.rgb("D9BD8A")
 
@@ -27,6 +28,8 @@ def build(m):
     _horse(b)
     _target(b)
     _workbench(b)
+    for side in (-0.6, 0.6):  # two poles keep the simple spears off the ground
+        b.rod((OLD_SPEARS[0] + side, OLD_SPEARS[1] - 0.45, 0.045), (OLD_SPEARS[0] + side, OLD_SPEARS[1] + 0.45, 0.045), 0.04, c.WOOD, sides=6, end_color=c.PALE_WOOD[1])
     for x, y, size in ((-5.95, -1.3, 0.6), (5.9, 4.85, 0.75), (5.2, 5.0, 0.5)):
         props.bush(b, x, y, 0, size)
     _shed(m)
@@ -45,6 +48,7 @@ def build(m):
     for n, side in enumerate((-1, 1), 1):
         m.marker(f"Banner{n}", side * (GATE + 0.05), -Y - 0.28, 2.6)
     m.marker("StockSpear_1x6x1_blocks2", -4.0, 3.35, 0.05)  # a shaft rolls away from the top of another one, so they lie side by side
+    m.marker("StockHardenedSpear_1x4x2", *OLD_SPEARS, 0.09)
     m.marker("StockShield_1x1x12", -0.4, 3.12, 0.05)
     m.marker("StockSword_1x1x12", 0.5, 2.95, 0.05)
     m.marker("StockSling_1x1x12", 0.35, 3.4, 0.05)

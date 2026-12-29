@@ -77,7 +77,7 @@ public sealed partial class OneDoorTests
         ("Diplomacy/Raid.cs", "if (Grievances.BuildingOf(world, wrong) is { } building)", "The host gives in, and takes down the own building."),
         ("Diplomacy/Raid.cs", "Ownership.All<Duty>(world, raid.City)", "The city of the raid looks at its own soldiers."),
         ("Diplomacy/Raid.cs", "NoticeKind.SoldiersLeft, Severity.Info, Ownership.Middle(world, raid.City)", "The place of a notice for the host."),
-        ("Diplomacy/Raid.cs", "world.Get<Building>(item.Entity).Role == Role.Training", "It is a building of the own city."),
+        ("Diplomacy/Raid.cs", "world.Get<Building>(item.Entity).Kind.Drill is { SendsSoldiers: true }", "It is a building of the own city."),
         ("Diplomacy/RaidSystem.cs", "Ownership.HasPeople(world, raid.Victim)", "An empty city ends the war. Nobody decides anything with it."),
         ("Diplomacy/RaidSystem.cs", "Ownership.Middle(world, raid.City), Outlook.Middle(", "The city of the raid knows its own place."),
         ("Diplomacy/RaidSystem.cs", "Ownership.All<Duty>(world, raid.City)", "The city of the raid looks at its own soldiers."),
