@@ -141,7 +141,7 @@ internal sealed partial class RelationPage : PageFrame
         if (HasRest)
         {
             page.AddChild(new PartLine());
-            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, deals))));
+            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, city, deals))));
         }
     }
 
@@ -226,7 +226,7 @@ internal sealed partial class RelationPage : PageFrame
         {
             var row = Style.Row(6, deal.IsView
                 ? [new Glyph(Sign.TakeControl, SignSize, Style.SoftInk), Style.Text(TopBar.Capital(deal.State), Style.Small)]
-                : [Count(deal.Takes), .. deal.CanEnd ? (Control[])[new Glyph(Sign.Into, 16, Style.SoftInk), Count(deal.Brings)] : []]);
+                : [Count(deal.Owed)]);
             if (deal.IsWaiting)
             {
                 row.AddChild(new Glyph(Sign.Warning, 16, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
@@ -234,14 +234,14 @@ internal sealed partial class RelationPage : PageFrame
             row.AccessibilityName = $"{deal.Text}. {deal.State}";
             TipLayer.For(row, () => new(deal.Text, deal.State));
             row.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
-            if (deal.CanEnd)
+            if (deal.IsView)
             {
                 row.AddChild(new SlotButton(22, "", () => _play.Give([new EndAgreement(deal.Id)]), sign: Sign.Close)
                 {
                     Name = $"EndDeal{number}",
                     IsBare = true,
                     SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                    Tip = () => new(Texts[deal.IsView ? "deal.end-view" : "deal.end"], Texts[deal.IsView ? "deal.end-view.help" : "deal.end.help"]),
+                    Tip = () => new(Texts["deal.end-view"], Texts["deal.end-view.help"]),
                 });
             }
             list.AddChild(row);

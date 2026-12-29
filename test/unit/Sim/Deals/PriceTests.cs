@@ -91,12 +91,6 @@ public sealed class PriceTests
         bool Can(params DealPart[] gives) => DealJudge.Of(town.World, town.City, 0, Parts(gives), DealParts.None).Why != Objection.WeCannot;
         var most = Enumerable.Range(1, DealPart.MostLoads).Last(loads => Can(DealPart.Goods(Good.Stone, loads)));
 
-        // A tribute comes three times, and it comes from the same store as the other goods.
-        Assert.False(Can(DealPart.Tribute(Good.Stone, (most / 3) + 1)));
-        Assert.True(Can(DealPart.Tribute(Good.Stone, 1)));
-        Assert.False(Can(DealPart.Tribute(Good.Stone, 1), DealPart.Goods(Good.Stone, most - 2)));
-        Assert.True(Can(DealPart.Tribute(Good.Stone, 1), DealPart.Goods(Good.Stone, most - 3)));
-
         // What it owes already is not free.
         town.Agree(town.City, [DealPart.Goods(Good.Stone, 2)]);
         Assert.False(Can(DealPart.Goods(Good.Stone, most - 1)));
@@ -105,13 +99,12 @@ public sealed class PriceTests
 
     // The mayor builds with wood. It must not build with the wood of the others.
     [Theory]
-    [InlineData(8, 0)]
-    [InlineData(4, 2)]
-    [InlineData(0, 4)]
-    public void A_neighbor_keeps_each_deal_that_it_agrees_to(int once, int eachSeason)
+    [InlineData(4)]
+    [InlineData(12)]
+    public void A_neighbor_keeps_each_deal_that_it_agrees_to(int loads)
     {
         var town = new DealTown(theirs: [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 60)]);
-        DealPart[] gives = [.. once > 0 ? [DealPart.Goods(Good.Wood, once)] : Array.Empty<DealPart>(), .. eachSeason > 0 ? [DealPart.Tribute(Good.Wood, eachSeason)] : Array.Empty<DealPart>()];
+        DealPart[] gives = [DealPart.Goods(Good.Wood, loads)];
         Assert.NotEqual(Objection.WeCannot, DealJudge.Of(town.World, town.City, 0, Parts(gives), DealParts.None).Why);
         town.Agree(town.City, gives);
         town.Until(() => town.World.All<Deal>().Count == 0, 10 * Day);

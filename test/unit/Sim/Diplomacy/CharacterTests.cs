@@ -70,7 +70,7 @@ public sealed class CharacterTests
         var (town, city, _, _) = Neighbors.Two([(Good.Stone, 60), (Good.Bread, 60)], [(Good.Bread, 60), (Good.Wood, 80)]);
         town.World.Set(new Entity(city), new Character(50, 50, 0));
         town.Until(() => town.World.All<Journey>().Count > 0, Day);
-        Assert.Equal((Purpose.OfferTrade, Trait.Open), (town.World.All<Journey>()[0].Component.Purpose, town.World.All<Journey>()[0].Component.Tone));
+        Assert.Equal((Purpose.Propose, Topic.Material), (town.World.All<Journey>()[0].Component.Purpose, town.World.All<Journey>()[0].Component.Topic));
     }
 
     // One minute is 600 ticks.

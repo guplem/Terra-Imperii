@@ -9,12 +9,15 @@ namespace Terra.Sim.Deals;
 
 /// <summary>
 /// What a neighbor proposes on its own. It comes in place of a visit, at most once in a year, so the player hears no more
-/// messengers than without it.
+/// messengers than without it. What a city really needs has its own offer: see <see cref="NeedOffers"/>.
 /// </summary>
 internal static class Proposals
 {
     private const int Afraid = 40;
     private const int Kind = 10;
+
+    /// <summary>The loads that a frightened city pays for a year of peace.</summary>
+    private const int PriceOfPeace = 3;
 
     /// <summary>The messenger with a deal, or null when the city wants nothing.</summary>
     public static Journey? Choose(World world, int city, int other, Relation relation)
@@ -40,9 +43,9 @@ internal static class Proposals
         if (relation.Fear >= Afraid && relation.Trust < 0 && !DealRules.HavePeace(world, city, other))
         {
             // It pays for its sleep with what it has most of.
-            var good = GoodKinds.Traded.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item) * DealKinds.Payments)
+            var good = GoodKinds.Traded.Where(item => Market.Spare(world, city, item, 100) >= Market.Most(item) * PriceOfPeace)
                 .OrderByDescending(item => Market.Share(world, city, item)).ThenBy(item => item).FirstOrDefault();
-            return good == Good.None ? null : (new([DealPart.Tribute(good, 1)]), new([DealPart.Peace]));
+            return good == Good.None ? null : (new([DealPart.Goods(good, PriceOfPeace)]), new([DealPart.Peace]));
         }
         if (relation.Trust < Kind || !Outlook.KnowsLife(world, city, other))
         {

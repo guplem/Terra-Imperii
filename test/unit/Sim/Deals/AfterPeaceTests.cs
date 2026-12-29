@@ -18,7 +18,7 @@ public sealed class AfterPeaceTests
 {
     private const int Day = DealTown.Day;
 
-    // A tribute of one load is small, so the city still grows.
+    // The payment is small, so the city still grows.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -28,7 +28,7 @@ public sealed class AfterPeaceTests
         var before = Ownership.All<Building>(town.World, town.City).Count;
         if (hasDeal)
         {
-            town.Agree(town.City, [DealPart.Tribute(Good.Wood, 1)]);
+            town.Agree(town.City, [DealPart.Goods(Good.Wood, 3)]);
         }
         town.Run(2 * Day);
         Assert.InRange(Ownership.All<Building>(town.World, town.City).Count, before + 3, 20);

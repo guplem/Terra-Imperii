@@ -324,14 +324,14 @@ internal sealed partial class CityPlanner
     // Nobody makes straw. When a site waits for it, the free hands gather it from the land. So the city does not wait before.
     // What it promised to another city must stay.
     private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0
-        && DealRules.Owed(_world, _city, good, DealParts.None, true) == 0;
+        && DealRules.Owed(_world, _city, good, DealParts.None) == 0;
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
     private bool IsLow(Building building) => Digging.Under(_world, building) is (_, { IsLow: true });
 
     // The goods that a deal gives to another city are not for the own houses. Then the winter wood of the homes stays too, and
     // the one of a home that comes next.
-    private int Spare(Good good) => Supply.Spare(_world, _city, good) - InWorkshops(good) - (DealRules.Owed(_world, _city, good, DealParts.None, true) is > 0 and var promised
+    private int Spare(Good good) => Supply.Spare(_world, _city, good) - InWorkshops(good) - (DealRules.Owed(_world, _city, good, DealParts.None) is > 0 and var promised
         ? promised + (good == Good.Wood ? (_prospect.Homes + 1) * Pantry.LogsPerWinterDay : 0) : 0);
 
     // Nobody takes them out again: a well that counted on the stones of the bench waited for years.

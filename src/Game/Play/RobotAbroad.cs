@@ -19,7 +19,7 @@ internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
     // `gift` (somebody can carry one), `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `peace`,
-    // `answered:TooLittle` (what they said to our last deal), `trades:2` and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
+    // `answered:TooLittle` (what they said to our last deal), `exchanges:4` (what the loads of the deals are worth to them) and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
         var world = play.World;
@@ -41,7 +41,8 @@ internal sealed partial class Robot
             "promises" => DealWords.Rows(world, play.Texts, city).Count == number,
             "peace" => DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],
-            "trades" => world.All<Agreement>().Sum(item => item.Component.Done) >= number,
+            // The patience of a neighbor grows with each load of a deal.
+            "exchanges" => Relations.Of(world, city, Ownership.FirstCity).Trade >= number,
             // The selected person is so many metres from the middle of their city.
             "beside" => play.Selection.Items is [var only] && world.Get<Sim.Core.Position>(new(only)) is var at
                 && new Vector2(at.X / 1000f, at.Z / 1000f).DistanceTo(Abroad(["theirs", "0,14"])) < number,

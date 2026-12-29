@@ -54,6 +54,9 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
 {
     private readonly List<string> _unknown = [];
 
+    /// <summary>The number of the next entity. A step that adds one takes it.</summary>
+    public int NextId { get; set; } = NextId;
+
     /// <summary>The tick. A step can move it when the calendar changes.</summary>
     public long Now { get; set; } = Now;
 
@@ -165,6 +168,23 @@ internal sealed record SavedWorld(long Now, int NextId, ulong Random)
             Stores.RemoveAll(store => store.Things[0].Kind == known);
             Kinds.Remove(known);
         }
+    }
+
+    /// <summary>Takes a component away from some entities.</summary>
+    public void Remove(string kind, IReadOnlySet<long> ids)
+    {
+        foreach (var (known, things) in Stores.Where(store => store.Things[0].Kind.Name == kind))
+        {
+            for (var i = known.Count - 1; i >= 0; i--)
+            {
+                if (ids.Contains(known[i]))
+                {
+                    known.RemoveAt(i);
+                    things.RemoveAt(i);
+                }
+            }
+        }
+        Stores.RemoveAll(store => store.Things.Count == 0);
     }
 
     /// <summary>The world. A name that the rules do not know throws an <see cref="UnknownNameException"/>.</summary>

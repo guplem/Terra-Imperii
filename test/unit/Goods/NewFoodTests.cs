@@ -5,6 +5,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -85,7 +86,7 @@ public sealed class NewFoodTests
     }
 
     [Fact]
-    public void Two_cities_trade_a_new_food()
+    public void A_new_food_pays_for_a_material()
     {
         var (town, city, ours, _) = Neighbors.Two([(Good.Stone, 80)], [(Good.Barley, 80)]);
 
@@ -95,10 +96,10 @@ public sealed class NewFoodTests
             town.World.Set(person, needs with { Water = 500 + (i * 200) });
         }
         town.Meet(city);
-        var offer = Market.Offer(town.World, city, Ownership.FirstCity, 0);
-        Assert.Equal((Good.Barley, Good.Stone), (offer?.Brings.Good, offer?.Takes.Good));
-        town.Until(() => town.Messenger(Purpose.OfferTrade) != 0, 3 * Day);
-        town.Answer(Purpose.OfferTrade, Choice.Accept);
+        town.Until(() => town.Messenger(Purpose.Propose) != 0, 3 * Day);
+        var offer = town.World.All<Deal>().Single().Component;
+        Assert.Equal((Good.Barley, Good.Stone), (offer.Gives.Items[0].Load.Good, offer.Gets.Items[0].Load.Good));
+        town.Answer(Purpose.Propose, Choice.Accept);
         town.Until(() => town.Stored(ours, Good.Barley) > 0, 2 * Day);
     }
 

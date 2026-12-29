@@ -151,14 +151,14 @@ public sealed class JudgeTests
     }
 
     [Fact]
-    public void A_city_that_is_afraid_offers_a_tribute_for_peace()
+    public void A_city_that_is_afraid_offers_goods_for_peace()
     {
         var town = new DealTown();
         Relations.Remember(town.World, town.City, 0, RelationPart.Fear, RelationCause.Threat, 60, 60);
         Relations.Remember(town.World, town.City, 0, RelationPart.Trust, RelationCause.Insult, -5);
         town.Until(() => town.Town.Messenger(Purpose.Propose) != 0, 3 * Day);
         var deal = Assert.Single(town.World.All<Deal>()).Component;
-        Assert.Equal((town.City, DealKind.Tribute, DealKind.Peace), (deal.From, deal.Gives.Items[0].Kind, deal.Gets.Items[0].Kind));
+        Assert.Equal((town.City, DealKind.Goods, DealKind.Peace), (deal.From, deal.Gives.Items[0].Kind, deal.Gets.Items[0].Kind));
         town.Town.Answer(Purpose.Propose, Choice.Refuse);
         // It asks again only after a year, and until then it visits as before.
         town.Until(() => town.Town.Messenger(Purpose.Visit) != 0, 3 * Day);

@@ -21,9 +21,6 @@ internal static class Messages
     private const int TicksForEachCell = 11;
     private const int Day = Calendar.TicksPerDay;
 
-    /// <summary>In hundredths of a day. After a bad harvest, a city asks before its people starve.</summary>
-    private const int HungryCity = 220;
-    private const int ColdCity = 150;
     internal const int Helpers = 3;
 
     /// <summary>A hot city with such a bad opinion does not lose time with a complaint.</summary>
@@ -41,8 +38,15 @@ internal static class Messages
             return journey;
         }
         var stores = StoreNews.Look(world, city, journey.Host);
-        var isWrong = journey.Topic == Topic.Winter && stores.FuelDays >= Topics.EnoughFuel;
-        return WithPrice(world, city, journey, stores) with { Topic = isWrong ? Topic.Daily : journey.Topic };
+        return WithPrice(world, city, journey, stores) with
+        {
+            Topic = journey.Topic switch
+            {
+                Topic.Winter when stores.FuelDays >= Topics.EnoughFuel => Topic.Daily,
+                Topic.YourHunger when !Market.IsHungry(stores) => Topic.FoodToSpare,
+                var topic => topic,
+            },
+        };
     }
 
     private static Journey WithPrice(World world, int city, Journey journey, StoreNews? stores)
@@ -68,7 +72,7 @@ internal static class Messages
         return ask is { } goods ? journey with { Gets = goods.Load, Loads = goods.Loads } : journey;
     }
 
-    // The most important word first. The land comes before food, and food before trade.
+    // The most important word first. The land comes before food, and food before the other goods.
     public static Journey? Next(World world, int city, int other, Relation relation, KnownBorders borders)
     {
         var character = Character.Of(world, city);
@@ -98,23 +102,26 @@ internal static class Messages
             var isOver = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
             return isOver && world.Now - Math.Max(relation.Since, relation.LastMessage) >= character.Delay(Day) ? Say(Purpose.OfferPeace) : null;
         }
-        // An open city starts with an offer.
-        if (isFirst && (character.Manner != Trait.Open || Offer() is null))
+        // An open city that needs something starts with an offer.
+        if (isFirst)
         {
-            return Say(Purpose.Greet);
+            return (character.Manner == Trait.Open ? Offer(true) ?? Offer(false) : null) ?? Say(Purpose.Greet);
+        }
+        // Who can pay does not beg, and who can pay for our food gets much more of it than a present.
+        if (Offer(true) is { } urgent)
+        {
+            return urgent;
         }
         if (relation.Trust > -20 && relation.NextAsk <= world.Now && Help(world, city) is { } help)
         {
             return Say(help);
         }
-        if (!isFirst && DigTalks.Choose(world, city, other, relation, borders) is { } wish)
+        if (DigTalks.Choose(world, city, other, relation, borders) is { } wish)
         {
             return Say(wish.Purpose, wish.Subject);
         }
-        // A trade feeds more people than a present, so a present comes only when no offer can.
-        var offered = Offer();
         var isGrateful = relation.Reasons.Items.Any(reason => reason.Cause == RelationCause.Helped);
-        if ((offered is null || relation.NextOffer > world.Now) && (relation.Trust >= Relation.Friend || isGrateful) && Outlook.IsHungry(world, city, other) && Pantry.FoodDays(world, 0, city) > 2 * HungryCity
+        if ((relation.Trust >= Relation.Friend || isGrateful) && Outlook.IsHungry(world, city, other) && Pantry.FoodDays(world, 0, city) > 2 * NeedOffers.HungryCity
             && world.Now - relation.LastMessage >= Day)
         {
             return Say(Purpose.BringGift, gives: Market.Meals(world, city));
@@ -125,32 +132,31 @@ internal static class Messages
         {
             return Say(Purpose.BringGift, gives: present);
         }
-        if (offered is not { } offer)
+        // Nobody walks each day to people who do not answer.
+        var canTalk = relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
+            && Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
+        // It comes one time in a year, and the peace of a frightened city must not wait for a load of stone.
+        if (canTalk && Proposals.Choose(world, city, other, relation) is { } proposal)
         {
-            // Something small, so that the neighbor is alive. Nobody walks each day to people who do not answer.
-            var isQuiet = Grievances.Of(world, city, other).All(item => !Grievances.IsOpen(world, item.Grievance));
-            if (relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
-            {
-                return Say(Purpose.OfferView);
-            }
-            return isQuiet && relation.Trust > character.LeastTrust && world.Now - relation.LastMessage >= (Day - DiplomacySystem.LastStart) << Math.Min(relation.Ignored, 3)
-                ? Proposals.Choose(world, city, other, relation) ?? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None }
-                : null;
+            return proposal;
         }
-        var entity = world.Create();
-        world.Set(entity, offer);
-        return Say(Purpose.OfferTrade, entity.Id) with { Tone = isFirst ? Trait.Open : character.Desire };
+        if (Offer(false) is { } offer)
+        {
+            return offer;
+        }
+        if (relation.Trust >= Relation.Friend && relation.NextOffer <= world.Now && SharedViews.CanOffer(world, city, other))
+        {
+            return Say(Purpose.OfferView);
+        }
+        // Something small, so that the neighbor is alive.
+        return canTalk ? Say(Purpose.Visit) with { Topic = Topics.Choose(world, city, other, relation), Tone = Trait.None } : null;
 
-        Agreement? Offer() =>
-            relation.Trust > character.LeastTrust && (relation.NextOffer <= world.Now || Outlook.IsHungry(world, city, other))
-            && Market.HasRoom(world, city, other)
-                ? Market.Offer(world, city, other, relation.Trust)
-                : null;
+        Journey? Offer(bool isUrgent) => NeedOffers.Choose(world, city, other, relation, isUrgent);
     }
 
     private static Purpose? Help(World world, int city) =>
-        Pantry.FoodDays(world, 0, city) < HungryCity && world.Now > Day ? Purpose.AskForFood
-        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < ColdCity
+        Pantry.FoodDays(world, 0, city) < NeedOffers.HungryCity && world.Now > Day && !NeedOffers.IsFoodComing(world, city) ? Purpose.AskForFood
+        : Clock.SeasonOf(world.Now) == Season.Autumn && Pantry.FuelDays(world, city) < NeedOffers.ColdCity && !NeedOffers.IsWoodComing(world, city)
             ? Purpose.AskForWood
         : null;
 

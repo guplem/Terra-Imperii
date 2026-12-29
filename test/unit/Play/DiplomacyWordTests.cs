@@ -5,6 +5,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
@@ -105,19 +106,14 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
-    public void Agreements_and_gifts_say_what_goes_and_what_comes()
+    public void Payments_and_gifts_say_how_much_it_is()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var agreement = town.World.Create();
-        town.World.Set(agreement, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0));
-        var deal = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal((agreement.Id, "Each carrier brings 3 loaves and takes 1 log", "4 exchanges done"), (deal.Id, deal.Text, deal.State));
-        Assert.True(deal.CanEnd);
-        Assert.Equal([("Each carrier brings", "3"), ("Each carrier takes", "1")], deal.Goods.Select(line => (line.Title, line.Signs[0].Number)));
-        town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 1, true, 90 * Day, 0, 0, 3, 0));
+        town.World.Set(agreement, new Agreement(city, 0, Load.None, new(Good.Wood, 2), 3, 90 * Day, 90 * Day));
         var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
-        Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.CanEnd));
+        Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.IsView));
         Assert.Equal([("You owe", "6")], debt.Goods.Select(line => (line.Title, line.Signs[0].Number)));
         var gifts = RelationWords.Gifts(town.World, English, city);
         Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
@@ -129,17 +125,18 @@ public sealed class DiplomacyWordTests
 
     // The goods stand below the words as signs, so the words do not repeat them.
     [Fact]
-    public void A_messenger_with_a_trade_shows_what_goes_and_what_comes()
+    public void A_messenger_with_a_need_shows_what_goes_and_what_comes()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var offer = town.World.Create();
-        town.World.Set(offer, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, false, 0, 0, 0));
+        town.World.Set(offer, new Deal(city, 0, new([DealPart.Goods(Good.Wood, 3)]), new([DealPart.Goods(Good.Stone, 4)]), DealState.Offered, 0));
         var person = town.World.Create();
         town.World.Set(person, new Owner(city));
-        town.World.Set(person, new Journey(0, Purpose.OfferTrade, offer.Id, Stage.Wait, town.World.Now, Load.None, Load.None, Tone: Trait.Proud));
-        Assert.Equal("Veii offers a fair trade, every day until one of us ends it", MessengerWords.Says(town.World, English, person.Id));
-        Assert.Equal([(Good.Bread, "3"), (Good.Wood, "1")], MessengerWords.Goods(town.World, English, person.Id).Select(line => (line.Signs[0].Good, line.Signs[0].Number)));
+        town.World.Set(person, new Journey(0, Purpose.Propose, offer.Id, Stage.Wait, town.World.Now, Load.None, Load.None, Tone: Trait.Proud, Topic: Topic.Material));
+        Assert.Equal("Veii wants to build, and we have no place to dig stone. Can you sell us some?", MessengerWords.Says(town.World, English, person.Id));
+        Assert.Equal([(Good.Wood, "6"), (Good.Stone, "8")], MessengerWords.Goods(town.World, English, person.Id).Select(line => (line.Signs[0].Good, line.Signs[0].Number)));
+        Assert.EndsWith(English["deal.cost"], MessengerWords.Answers(town.World, English, person.Id)[0].Result, StringComparison.Ordinal);
         town.World.Set(person, new Journey(0, Purpose.Greet, 0, Stage.Wait, town.World.Now, Load.None, new(Good.Wood, 1), Tone: Trait.Open));
         Assert.Empty(MessengerWords.Goods(town.World, English, person.Id));
     }
@@ -194,12 +191,12 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
-    public void A_trade_that_waits_says_why_and_the_summary_does_not_call_it_a_running_trade()
+    public void Goods_that_wait_say_why_and_the_summary_does_not_call_them_on_the_way()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var agreement = town.World.Create();
-        var trade = new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0);
+        var trade = new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 3, 90 * Day, 90 * Day, Carriers: 2);
         town.World.Set(agreement, trade);
         var running = RelationWords.Summary(town.World, English, city);
         town.World.Set(agreement, trade with { Pause = Pause.WeNeedOurs });
@@ -309,16 +306,16 @@ public sealed class DiplomacyWordTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         IReadOnlyList<TradeLine> Deals() => RelationWords.Deals(town.World, English, city);
-        Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, Deals()));
+        Assert.Equal(English["deal.none"], RelationWords.NextDeal(town.World, English, city, Deals()));
         Sights.Begin(town.World, new(IsMapKnown: true, HasFog: true));
         var trade = town.World.Create();
-        town.World.Set(trade, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 2, true, 90 * Day, 4, 0));
-        Assert.Equal(English["deal.view.none"], RelationWords.NextDeal(town.World, English, Deals()));
+        town.World.Set(trade, new Agreement(city, 0, new(Good.Bread, 3), new(Good.Wood, 1), 3, 90 * Day, 90 * Day, Carriers: 2));
+        Assert.Equal(English["deal.view.none"], RelationWords.NextDeal(town.World, English, city, Deals()));
         town.World.Destroy(trade);
         town.World.Set(town.World.Create(), new SharedView(city, 0, Calendar.TicksPerYear));
         var deal = Assert.Single(Deals());
-        Assert.Equal(("It ends in Spring, year 2", true, true), (deal.State, deal.CanEnd, deal.IsView));
-        Assert.Null(RelationWords.NextDeal(town.World, English, Deals()));
+        Assert.Equal(("It ends in Spring, year 2", false, true), (deal.State, deal.IsWaiting, deal.IsView));
+        Assert.Null(RelationWords.NextDeal(town.World, English, city, Deals()));
         Assert.Equal("All is quiet.", RelationWords.Summary(town.World, English, city));
     }
 

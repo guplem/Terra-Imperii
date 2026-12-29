@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
@@ -183,12 +184,14 @@ public sealed class OutlookTests
     }
 
     [Fact]
-    public void Nobody_offers_a_trade_before_somebody_saw_our_stores_and_the_messenger_names_the_price_there()
+    public void Nobody_offers_a_deal_before_somebody_saw_our_stores_and_the_messenger_names_the_price_there()
     {
-        var (town, city) = Two(Fog, [(Good.Stone, 90), (Good.Bread, 60)], hasMet: false);
+        var (town, city) = Two(Fog, [(Good.Wood, 90), (Good.Bread, 60)], hasMet: false);
+        town.World.Set(Ownership.All<Stock>(town.World, Ours).First(item => item.Component.Held[Good.Bread] > 0).Entity, new Stock(Amounts.Of((Good.Wood, 60), (Good.Bread, 60), (Good.Stone, 80))));
         KnowEachOther(town, city);
         town.World.Set(new Entity(city), new Character(50, 50, 0));
-        Assert.Null(Market.Offer(town.World, city, Ours, 0));
+        Journey? Offer() => NeedOffers.Choose(town.World, city, Ours, town.Feels(city), isUrgent: false);
+        Assert.Null(Offer());
         town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Greet, Stage: Stage.Go }), Day);
         Assert.Equal(Load.None, town.World.All<Journey>().Single(item => item.Component.Purpose == Purpose.Greet).Component.Gets);
         town.Until(() => town.Messenger(Purpose.Greet) != 0, Day);
@@ -196,7 +199,7 @@ public sealed class OutlookTests
         Assert.Null(StoreNews.Last(town.World, city, Ours));
         town.Answer(Purpose.Greet, Choice.Welcome);
         Assert.Equal(60, StoreNews.Last(town.World, city, Ours)!.Held[Good.Wood]);
-        Assert.NotNull(Market.Offer(town.World, city, Ours, 0));
+        Assert.NotNull(Offer());
     }
 
     [Fact]
@@ -274,11 +277,11 @@ public sealed class OutlookTests
     }
 
     [Fact]
-    public void A_waiting_trade_sends_a_carrier_to_look_and_an_empty_store_is_no_broken_promise()
+    public void A_waiting_payment_sends_a_carrier_to_look_and_an_empty_store_is_no_broken_promise()
     {
         var (town, city) = Two(Fog, Full);
         var deal = town.World.Create();
-        town.World.Set(deal, new Agreement(city, Ours, new(Good.Bread, 3), new(Good.Stone, 2), 1, true, 0, 0, 0));
+        town.World.Set(deal, new Agreement(city, Ours, new(Good.Bread, 3), new(Good.Stone, 2), 3, 0, 90 * Day));
         var trust = town.Feels(city).Trust;
         town.Until(() => town.Messenger(Purpose.Trade) != 0 || town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Trade, Stage: Stage.Return }), 2 * Day);
         town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Trade), Day);

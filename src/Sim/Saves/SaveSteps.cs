@@ -337,7 +337,10 @@ internal static class SaveSteps
             }
         },
 
-        // 44: how much of a work the player wants is now how important it is. It steers who goes there, and no stock.
+        // 44: goods between cities go one time. Before, a trade went on each day, and a deal could bring goods in each season.
+        OneTimeDeals.End,
+
+        // 45: how much of a work the player wants is now how important it is. It steers who goes there, and no stock.
         saved =>
         {
             const string Effort = "Terra.Sim.Work.Effort";

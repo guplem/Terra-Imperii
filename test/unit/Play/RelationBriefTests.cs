@@ -51,7 +51,7 @@ public sealed class RelationBriefTests
         RelationCause[] bad =
         [
             RelationCause.SentAway, RelationCause.RefusedHelp, RelationCause.EmptyApology, RelationCause.Insult, RelationCause.BrokenPromise, RelationCause.RefusedToTalk, RelationCause.IgnoredMessenger,
-            RelationCause.BrokenAgreement, RelationCause.RefusedPeace, RelationCause.EndedAgreement, RelationCause.Attacked, RelationCause.Killed, RelationCause.BrokenDeal, RelationCause.HeardOfBrokenDeal,
+            RelationCause.RefusedPeace, RelationCause.EndedAgreement, RelationCause.Attacked, RelationCause.Killed, RelationCause.BrokenDeal, RelationCause.HeardOfBrokenDeal,
         ];
         Assert.All(bad.Select(cause => $"brief.reason.{cause}").Concat(Enum.GetValues<Objection>().Select(why => $"brief.deal.{why}")), key => Assert.True(texts.Has(key), key));
         Assert.All(((string[])["Deals", "Talk", "GiveIn", "Send", "Back", "Teach"]).Select(verb => texts[$"verb.{verb}"]), verb => Assert.InRange(verb.Length, 1, 9));

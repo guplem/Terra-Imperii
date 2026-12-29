@@ -33,8 +33,6 @@ public enum RelationCause : byte
     BrokenPromise,
     RefusedToTalk,
     IgnoredMessenger,
-    KeptAgreement,
-    BrokenAgreement,
     RefusedPeace,
     EndedAgreement,
 
@@ -44,7 +42,6 @@ public enum RelationCause : byte
     Defiance,
 
     // Trade.
-    Agreements,
     Exchanges,
 
     /// <summary>Trust: their visitors were welcome.</summary>
@@ -77,7 +74,7 @@ public sealed record RelationReason(RelationPart Part, RelationCause Cause, int 
     public string Key => $"relation.{Cause}";
 
     /// <summary>It lasts as long as the fact. The others are memories, and they fade.</summary>
-    internal bool IsFact => Cause is RelationCause.Larger or RelationCause.BuildsClose or RelationCause.Agreements;
+    internal bool IsFact => Cause is RelationCause.Larger or RelationCause.BuildsClose;
 }
 
 /// <summary>A list of reasons with a text of its own, so that the state hash sees them.</summary>
@@ -109,7 +106,7 @@ public enum Stance : byte
 /// <param name="Stance">What it does about it.</param>
 /// <param name="Since">The tick of the last change of the stance.</param>
 /// <param name="LastMessage">The tick when the last messenger left, or -1.</param>
-/// <param name="NextOffer">The city offers no trade before this tick.</param>
+/// <param name="NextOffer">The city offers nothing before this tick.</param>
 /// <param name="NextAsk">The city asks for no help before this tick.</param>
 /// <param name="Excuses">The excuses since the last honest act. Only the first one helps.</param>
 /// <param name="Unanswered">The offers in a row that nobody answered.</param>
@@ -230,7 +227,7 @@ public static class Relations
         var fading = reason.Cause switch
         {
             RelationCause.Helped or RelationCause.RefusedHelp => SlowFading,
-            RelationCause.Visits or RelationCause.KeptAgreement or RelationCause.KeptDeal => HabitFading,
+            RelationCause.Visits or RelationCause.KeptDeal or RelationCause.Exchanges => HabitFading,
             _ => Fading,
         };
         return Math.Sign(reason.Tenths) * Math.Max(1, Math.Abs(reason.Tenths) / fading);

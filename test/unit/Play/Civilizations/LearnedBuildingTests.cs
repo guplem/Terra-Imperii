@@ -175,7 +175,7 @@ public sealed class LearnedBuildingTests
         Assert.DoesNotContain(KnowledgeWords.Page(World, English), card => card.Piece == Piece.WalledGarden);
         KnowledgeRules.Change(World, 0, known => known.With(new(Piece.WalledGarden, Learning.Full / 2, Way.Trade, -1, null, Holders.None)));
         var card = Card(Piece.WalledGarden);
-        Assert.StartsWith("Trade: 3 days", Assert.Single(card.Ways));
+        Assert.StartsWith("Deals: 12 loads", Assert.Single(card.Ways));
         Assert.Equal(["The shaduf"], card.Needs);
         Assert.Equal("It opens: Egyptian villa", card.Gives);
         Assert.Equal("Not known yet: the walled garden", KnowledgeWords.Missing(World, English, Villa));

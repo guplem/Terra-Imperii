@@ -32,10 +32,14 @@ public sealed record Reason(string Text, int Points, Position? At = null, string
 public sealed record RelationMeter(
     string Name, int Value, int Least, string Word, Level Level, int Change, IReadOnlyList<int> Past, IReadOnlyList<Reason> Reasons);
 
-/// <summary>A trade that goes on, or a payment in some trips.</summary>
+/// <summary>A payment in some trips, or the view that two cities share.</summary>
+/// <param name="Id">The number of the debt or of the view.</param>
+/// <param name="Owed">All that is still missing.</param>
+/// <param name="Text">What it is.</param>
+/// <param name="State">What happens next, or why nothing happens today.</param>
 /// <param name="IsWaiting">No carrier comes today. The state says why.</param>
-/// <param name="IsView">It is no trade: the two cities share what they see.</param>
-public sealed record TradeLine(int Id, Load Brings, Load Takes, string Text, string State, bool CanEnd, bool IsWaiting = false, bool IsView = false)
+/// <param name="IsView">The two cities share what they see. The player can end it.</param>
+public sealed record TradeLine(int Id, Load Owed, string Text, string State, bool IsWaiting = false, bool IsView = false)
 {
     /// <summary>The goods as signs. The text is the same as a sentence.</summary>
     public IReadOnlyList<GoodLine> Goods { get; init; } = [];
@@ -105,16 +109,16 @@ public static class RelationWords
             : OnTheirLand(world, city) > 0 ? "land"
             : relation.Trust >= Friend ? "friend"
             : relation.Trust <= Doubt ? "doubt"
-            : TradesWith(world, city).ToArray() is { Length: > 0 } trades ? trades.All(trade => trade.Pause != Pause.None) ? "trade-waits" : "trade"
+            : GoodsWith(world, city).ToArray() is { Length: > 0 } goods ? goods.All(debt => debt.Pause != Pause.None) ? "trade-waits" : "trade"
             : "calm";
     }
 
     private static int OnTheirLand(World world, int city) =>
         Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
 
-    // The trades that go on until somebody ends them. A payment in some trips and a part of a deal are none.
-    private static IEnumerable<Agreement> TradesWith(World world, int city) => world.All<Agreement>().Select(item => item.Component)
-        .Where(trade => trade is { IsAgreed: true, Partner: Ownership.FirstCity, Owed: <= 0 } && trade.Carrier == city && !world.Has<Promise>(new(trade.Reason)));
+    // The goods that one of the two still owes, for a deal or a payment.
+    private static IEnumerable<Agreement> GoodsWith(World world, int city) =>
+        world.All<Agreement>().Select(item => item.Component).Where(debt => debt.IsBetween(city, Ownership.FirstCity));
 
     /// <summary>
     /// The button that ends a raid at once: what the player gives for it, or null when no soldiers come. It is always
@@ -150,7 +154,7 @@ public static class RelationWords
     public static IReadOnlyList<string> Character(World world, Texts texts, int city) =>
         [.. Terra.Sim.Diplomacy.Character.Known(world, city).Select(trait => texts[Terra.Sim.Diplomacy.Character.Key(trait)])];
 
-    /// <summary>What they feel about the other neighbors: friends, a trade or closed doors. Without a second one there is nothing.</summary>
+    /// <summary>What they feel about the other neighbors: friends, goods on the way or closed doors. Without a second one there is nothing.</summary>
     public static IReadOnlyList<Tie> Ties(World world, Texts texts, int city) =>
     [
         .. NeighborNews.Known(world).Where(other => other != city && NeighborNews.IsMet(world, other) && Ownership.HasPeople(world, other) && Ownership.HasPeople(world, city)).Select(other =>
@@ -158,7 +162,7 @@ public static class RelationWords
             // Each one has its own opinion. But both sides know a closed door, and that they met.
             var (relation, back) = (Relations.Of(world, city, other), Relations.Of(world, other, city));
             var word = relation.Stance == Stance.Closed || back.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
-                : world.All<Agreement>().Any(item => item.Component.IsAgreed && item.Component.IsBetween(city, other)) ? "trade"
+                : world.All<Agreement>().Any(item => item.Component.IsBetween(city, other)) ? "trade"
                 : Math.Max(relation.LastMessage, back.LastMessage) < 0 ? "unknown" : "calm";
             return new Tie(other, texts[$"tie.{word}", Name(world, other)], word switch { "closed" or "doubt" => Level.Bad, "friend" or "trade" => Level.Good, _ => Level.Low });
         }),
@@ -205,17 +209,17 @@ public static class RelationWords
 
     public static IReadOnlyList<TradeLine> Deals(World world, Texts texts, int city) =>
     [
-        .. world.All<Agreement>().Where(item => item.Component is { IsAgreed: true, Partner: Ownership.FirstCity } && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city)
+        .. world.All<Agreement>().Where(item => item.Component.Partner == Ownership.FirstCity && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city)
                 // The page of the deals shows what belongs to one.
                 && !world.Has<Promise>(new(item.Component.Reason)))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
         .. world.All<SharedView>().Where(item => item.Component is { To: Ownership.FirstCity } && item.Component.From == city)
-            .Select(item => new TradeLine(item.Entity.Id, Load.None, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], true, IsView: true)),
+            .Select(item => new TradeLine(item.Entity.Id, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], IsView: true)),
     ];
 
-    /// <summary>What the player can hope for when there is no agreement, or null.</summary>
-    public static string? NextDeal(World world, Texts texts, IReadOnlyList<TradeLine> deals) =>
-        deals.Count == 0 ? texts["deal.none"]
+    /// <summary>What the player can hope for when nothing goes on, or null.</summary>
+    public static string? NextDeal(World world, Texts texts, int city, IReadOnlyList<TradeLine> deals) =>
+        deals.Count == 0 && DealRules.Between(world, Ownership.FirstCity, city).All(item => item.Deal.State != DealState.Agreed) ? texts["deal.none"]
         : Vision.Of(world).IsAbsolute || deals.Any(deal => deal.IsView) ? null
         : texts["deal.view.none"];
 
@@ -233,22 +237,15 @@ public static class RelationWords
     public static string? GiftObstacle(World world, Texts texts, int city) =>
         !Sights.Knows(world, Ownership.FirstCity, city) ? texts["refusal.NotMet"] : Envoys.CanGo(world, Ownership.FirstCity) ? null : texts["page.gifts.nobody"];
 
-    // A payment in some trips is no trade. The player cannot end it here, because half a payment settles nothing.
-    private static TradeLine DealOf(Texts texts, int id, Agreement deal) => deal.Owed > 0
-        ? new(id, deal.Brings, deal.Takes, texts["deal.owed", MessengerWords.Units(texts, deal.Takes with { Amount = deal.Takes.Amount * deal.Owed })], texts["deal.loads", deal.Owed], false)
+    // The player cannot end a payment here, because half of it settles nothing.
+    private static TradeLine DealOf(Texts texts, int id, Agreement debt)
+    {
+        var owed = debt.Takes with { Amount = debt.Takes.Amount * debt.Owed };
+        return new(id, owed, texts["deal.owed", MessengerWords.Units(texts, owed)], debt.Pause != Pause.None ? texts[debt.PauseKey] : texts["deal.loads", debt.Owed], debt.Pause != Pause.None)
         {
-            Goods = [.. new[] { GoodLines.Of(texts, "goods.owed", deal.Takes with { Amount = deal.Takes.Amount * deal.Owed }) }.OfType<GoodLine>()],
-        }
-        : new(
-            id, deal.Brings, deal.Takes,
-            texts["deal", MessengerWords.Units(texts, deal.Brings), MessengerWords.Units(texts, deal.Takes)],
-            deal.Pause != Pause.None ? texts[deal.PauseKey]
-                : deal.Missed > 0 ? texts["deal.missed", deal.Missed]
-                : texts["deal.done", deal.Done],
-            true, deal.Pause != Pause.None)
-        {
-            Goods = GoodLines.Trade(texts, deal.Brings, deal.Takes),
+            Goods = [.. new[] { GoodLines.Of(texts, "goods.owed", owed) }.OfType<GoodLine>()],
         };
+    }
 
     private static int Step(int value) => value < Some ? 0 : value < Much ? 1 : 2;
 

@@ -24,7 +24,7 @@ internal sealed partial class DealPage : PageFrame
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (int, DealParts, DealParts, bool, string?, int, string?) _seen;
+    private (int, DealParts, DealParts, string?, int, string?) _seen;
     private long _seenAt = long.MinValue;
     private int _asked;
     private DealDraft? _sent;
@@ -66,12 +66,12 @@ internal sealed partial class DealPage : PageFrame
         var draft = _play.Draft;
 
         // Somebody can be free at any moment, and a deal can end. The player must not wait for these two.
-        var now = (draft.City, draft.Gives, draft.Gets, draft.IsEachSeason, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
+        var now = (draft.City, draft.Gives, draft.Gets, DealWords.Obstacle(World, Texts, draft), DealWords.Rows(World, Texts, draft.City).Count, draft.Limit);
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
             (_seen, _seenAt) = (now, World.Now);
-            Look(draft, now.Item5);
+            Look(draft, now.Item4);
         }
         Put();
     }
@@ -86,7 +86,7 @@ internal sealed partial class DealPage : PageFrame
         var (reply, now) = (DealWords.Reply(World, Texts, city), DealWords.Now(World, Texts, draft));
         var shape = string.Join('|', rows.Select(row => $"{row.Id},{string.Join(',', row.Gives)},{string.Join(',', row.Gets)},{row.Cost}")
             .Concat(ours.Concat(theirs).Select(option => $"{option.Id},{option.Name}"))
-            .Append($"{city};{draft.Gives};{draft.Gets};{draft.IsEachSeason};{reply};{now};{obstacle};{_asked}"));
+            .Append($"{city};{draft.Gives};{draft.Gets};{reply};{now};{obstacle};{_asked}"));
         if (shape == _shape)
         {
             return;
@@ -109,7 +109,6 @@ internal sealed partial class DealPage : PageFrame
             page.AddChild(Answer(draft, city, reply));
         }
         page.AddChild(Style.Row(Gap, List(draft, ours, true), List(draft, theirs, false)));
-        page.AddChild(Rhythm(draft));
         page.AddChild(new PartLine());
         page.AddChild(End(draft, obstacle));
         AddChild(page);
@@ -149,18 +148,6 @@ internal sealed partial class DealPage : PageFrame
             _play.Give([new EndDeal(deal)]);
         }
         (_asked, _seenAt) = (_asked == deal ? 0 : deal, long.MinValue);
-    }
-
-    private Steps Rhythm(DealDraft draft)
-    {
-        Step Of(string name, bool isOn) => new(Texts[$"deal.{name}"], () =>
-        {
-            if (!isOn)
-            {
-                draft.ChangeRhythm();
-            }
-        }, $"Deal{TopBar.Capital(name)}", () => new(Texts[$"deal.{name}"], Texts[$"deal.{name}.help"]));
-        return new([Of("once", !draft.IsEachSeason), Of("season", draft.IsEachSeason)], draft.IsEachSeason ? 1 : 0) { SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
     }
 
     // The words of the messenger who came back.
@@ -222,14 +209,7 @@ internal sealed partial class DealPage : PageFrame
         var isIn = draft.Chosen(isGift, option.Part) is not null;
         var button = new WordButton(Style.Row(6, new Glyph(isIn ? Sign.Done : Sign.None, 15, Style.Good), Style.Paragraph(option.Name, ListWide - 42, Style.Small)), () =>
         {
-            if (option.Trade is { } trade)
-            {
-                draft.Toggle(trade);
-            }
-            else
-            {
-                draft.Toggle(isGift, option.Part);
-            }
+            draft.Toggle(isGift, option.Part);
         })
         { Name = option.Id, IsBare = !isIn };
         return TipLayer.For(button, () => new(option.Name, option.Text));
