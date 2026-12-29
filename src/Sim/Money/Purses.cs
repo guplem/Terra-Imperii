@@ -44,9 +44,10 @@ public static class Purses
     /// <param name="price">The coins that the city wants.</param>
     /// <param name="usual">The same at the normal price.</param>
     /// <param name="lever">The price that the player moves.</param>
-    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever)
+    /// <param name="isGiven">The family is too poor to pay, also when its coins are enough for this one load.</param>
+    internal static long Spend(World world, Entity person, long price, long usual, CoinLever lever, bool isGiven)
     {
-        var paid = (Of(world, person)?.Coins ?? 0) >= price ? price : 0;
+        var paid = !isGiven && (Of(world, person)?.Coins ?? 0) >= price ? price : 0;
         Change(world, person, -paid, day => day with
         {
             Spent = day.Spent + paid,

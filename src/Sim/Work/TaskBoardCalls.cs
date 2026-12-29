@@ -1,6 +1,7 @@
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
@@ -12,6 +13,12 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
+    private Errand Promise(Errand errand, Entity person)
+    {
+        _ledger.Add(errand, _world.Get<Hands>(person));
+        return errand;
+    }
+
     // The cutters bring these logs to the stack of their camp, and the carriers find them there. What has no room in the
     // stack is for everybody.
     private bool GoesToCamp(Position logs, int amount)
@@ -47,7 +54,7 @@ internal sealed partial class TaskBoard
     // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
     // A home gets what it can pay, or what the city gives it. The tables of a market are for families, so no other place takes
     // from them, and two markets never exchange their bread.
-    private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? Math.Min(_ledger.Available(from, offer.Good), _wishes(offer.To, offer.Good))
+    private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? _ledger.Available(from, offer.Good) is > 0 and var left ? Math.Min(left, _wishes(offer.To, offer.Good)) : 0
         : IsTable(from, offer.Good) ? 0 : _ledger.Available(from, offer.Good)
         - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
 

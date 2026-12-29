@@ -24,7 +24,7 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     private static readonly Good[] ForHomes = [.. GoodKinds.All.Where(good => GoodKinds.Of(good).Home != HomeUse.None)
         .OrderByDescending(good => GoodKinds.Of(good).Meal?.Mood ?? int.MinValue)];
 
-    private readonly Dictionary<int, Good> _plain = [];
+    private readonly Dictionary<int, Good?> _plain = [];
 
     /// <summary>
     /// The next walk for the own home, or null. It promises nothing yet. A keeper with a job asks only while the own
@@ -59,13 +59,17 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         }
         var places = needs.Places(Cities.Ownership.Of(world, person));
         var call = Loudest(here, home, household, held);
-        // A family that cannot pay looks at the land some time before it goes for the food of the city.
-        var wish = call ?? (plain is { } food && Missing(home, household, held, food) > 0 ? food : null);
-        var store = wish is { } wanted ? Place(here, home, household, held, wanted, places) : null;
-        if ((wish ?? (logs >= FewLogs ? Good.Wood : null)) is { } need && (need == Good.Wood || GoodKinds.Of(need).Meal != null)
+        var store = call is { } wanted ? Place(here, home, household, held, wanted, places) : null;
+        if ((call ?? (logs >= FewLogs ? Good.Wood : null)) is { } need && (need == Good.Wood || GoodKinds.Of(need).Meal != null)
             && land.Instead(person, home, need, Missing(home, household, held, need), store) is { } own)
         {
             return own;
+        }
+        // A family that cannot pay looks at the land some time before it goes for the food of the city.
+        if (call is null && plain is { } food && Missing(home, household, held, food) is > 0 and var meals
+            && land.Instead(person, home, food, meals, Place(here, home, household, held, food, places)) is { } early)
+        {
+            return early;
         }
         if (call is not { } loud || store is not { } from)
         {
@@ -206,19 +210,19 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     private int Missing(Entity home, Household household, Amounts held, Good good)
     {
         var has = held[good] + ledger.Coming(home, good);
-        if (GoodKinds.Of(good).Meal is not null && _plain.TryGetValue(home.Id, out var plain))
+        if (GoodKinds.Of(good).Meal is not null && PlainOf(home) is { } plain)
         {
-            return good != plain ? 0 : (int)((MealsLeft(home, household, held) + Needs.FoodIn(good) - 1) / Needs.FoodIn(good));
+            return good != plain ? 0 : (int)Math.Min(Pantry.Limit(household, good, world.Now) - has, (MealsLeft(home, household, held) + Needs.FoodIn(good) - 1) / Needs.FoodIn(good));
         }
         return !terms.IsGiven(home, good) ? Pantry.Limit(household, good, world.Now) - has
-            : good == Good.Wood ? Math.Min(Pantry.Limit(household, good, world.Now), Pantry.WinterNeed(world.Now)) - has
+            : good == Good.Wood ? (Clock.IsWinter(world.Now) ? Pantry.WinterNeed(world.Now) : Pantry.Limit(household, good, world.Now)) - has
             : 0;
     }
 
     // The same, but not more than the family can pay with what is left in the purse.
     private int Payable(Entity home, Household household, Amounts held, Good good, long spent = 0)
     {
-        var isGiven = GoodKinds.Of(good).Meal is not null ? _plain.ContainsKey(home.Id) : terms.IsGiven(home, good);
+        var isGiven = GoodKinds.Of(good).Meal is not null ? PlainOf(home) is not null : terms.IsGiven(home, good);
         var missing = Missing(home, household, held, good);
         return isGiven ? missing : Math.Min(missing, terms.Affords(home, good, spent));
     }
@@ -234,9 +238,11 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         return Math.Max(0, left);
     }
 
-    private bool IsLow(Entity home, Household household, Amounts held, Good good) => _plain.ContainsKey(home.Id)
+    private bool IsLow(Entity home, Household household, Amounts held, Good good) => PlainOf(home) is not null
         ? IsHungry(home, household, held) || MealsLeft(home, household, held) * 2 >= (long)household.People * Needs.FoodPerDay
         : Pantry.Wants(household, good, held[good] + ledger.Coming(home, good), world.Now);
+
+    private Good? PlainOf(Entity home) => _plain.GetValueOrDefault(home.Id);
 
     // The food that the city gives to this home, or null when the home buys what it likes. It is the plainest one near the home,
     // and dear food only when nothing else is left.
@@ -249,12 +255,14 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
         var (door, isGiven) = (Actions.Reach.Goal(world, home), terms.IsGiven(home, Good.Grain));
         if (!isGiven && (!terms.HasPrice(home, Good.Grain) || GoodKinds.Foods.Any(food => terms.Affords(home, food) > 0 && HasSome(door, home, food))))
         {
-            return null;
+            return _plain[home.Id] = null;
         }
+        var held = world.Get<Stock>(home).Held;
+
         // The home gets its shelf for grain at the next look of the city, a moment later. Until then a sack finds no room there.
         var plain = needs.Plainest(Cities.Ownership.Of(world, home), door,
-            (from, food) => (food != Good.Grain || household.EatsGrain) && ledger.Available(from, food) > 0 && terms.MayTake(home, from, food));
-        return isGiven && !household.EatsGrain ? _plain[home.Id] = Good.None : plain is { } food ? _plain[home.Id] = food.Good : null;
+            (from, food) => Pantry.Limit(household, food, world.Now) > held[food] + ledger.Coming(home, food) && ledger.Available(from, food) > 0 && terms.MayTake(home, from, food));
+        return _plain[home.Id] = isGiven && !household.EatsGrain ? Good.None : plain?.Good ?? (isGiven ? Good.None : null);
     }
 
     // The nearest place with the good, or one that is a little farther and has more of the list.

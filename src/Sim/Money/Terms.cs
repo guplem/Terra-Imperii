@@ -22,13 +22,15 @@ internal sealed class Terms(World world)
 
     private readonly Dictionary<int, List<Entity>> _open = [];
     private readonly Dictionary<(int Home, Good Good), Entity?> _shops = [];
+    private readonly Dictionary<(int Home, Good Good), bool> _given = [];
     private readonly Dictionary<int, long> _coins = [];
+    private Dictionary<Entity, long>? _promised;
     private Dictionary<Entity, int>? _families;
     private Dictionary<int, List<Entity>>? _people;
 
     /// <summary>
     /// A family with an open place near that has the good takes it there. All others take it from every store, as before
-    /// coins. Only a family that cannot pay also gets what the player keeps with a least.
+    /// coins. What the player keeps with a least goes to a family that cannot pay, and to others only when no place near sells more.
     /// </summary>
     public bool MayTake(Entity home, Entity from, Good good)
     {
@@ -64,7 +66,7 @@ internal sealed class Terms(World world)
     /// The city gives this good to the home for nothing: nobody sells near it, or a family of it cannot pay. Then it gets only
     /// what it needs, and the plainest food.
     /// </summary>
-    public bool IsGiven(Entity home, Good good) => IsSold(home, good)
+    public bool IsGiven(Entity home, Good good) => _given.TryGetValue((home.Id, good), out var known) ? known : _given[(home.Id, good)] = IsSold(home, good)
         && (!HasNear(home) || (GoodKinds.Of(good).Meal != null ? People(home).Any(IsPoor) : Affords(home, good) < (good == Good.Wood ? FewLogs : 1)));
 
     /// <summary>The same for a person who is hungry on the way.</summary>
@@ -79,7 +81,7 @@ internal sealed class Terms(World world)
 
     /// <summary>The units that this person can pay alone, for a meal.</summary>
     public int AffordsMeal(Entity person, Good good) =>
-        IsSold(person, good) ? Units(Purses.Of(world, person)?.Coins ?? 0, person, good) : int.MaxValue;
+        IsSold(person, good) ? Units(Free(FamilyUnits.HeadOf(world, person)), person, good) : int.MaxValue;
 
     /// <summary>What these units cost this home, or 0 when it gets them for nothing.</summary>
     public long Cost(Entity home, Good good, int units) => HasPrice(home, good) && !IsGiven(home, good) ? Price(home, good) * units : 0;
@@ -106,12 +108,56 @@ internal sealed class Terms(World world)
 
     // It cannot pay the cheapest food for one meal of each person. A new family gets its first coins a moment after it comes, so
     // it is not poor before.
-    private bool IsPoor(Entity person)
+    internal bool IsPoor(Entity person)
     {
         _families ??= Families();
         var budget = CoinRules.BudgetOf(world, Ownership.Of(world, person));
         var meal = GoodKinds.Foods.Where(food => GoodKinds.Of(food).HomePrice > 0).Min(food => CoinRules.Price(food, budget));
         return Purses.Of(world, person) is { } purse && purse.Coins < (long)meal * _families.GetValueOrDefault(FamilyUnits.HeadOf(world, person), 1);
+    }
+
+    // The coins that no walk of today needs. Else two people of a family spend the same coins, and one load is for nothing.
+    private long Free(Entity head)
+    {
+        _promised ??= Promised();
+        return Math.Max(0, (world.TryGet<Purse>(head, out var purse) ? purse.Coins : 0) - _promised.GetValueOrDefault(head));
+    }
+
+    private Dictionary<Entity, long> Promised()
+    {
+        Dictionary<Entity, long> all = [];
+        foreach (var (person, errand) in world.All<Errand>())
+        {
+            var home = new Entity(errand.To);
+            var isOwn = HomeOf(person) == home;
+            var eats = errand.Kind == ErrandKind.Eat && errand.From != 0 && HomeOf(person)?.Id != errand.From;
+
+            // Who shops pays at the shelf, and a carrier gets the coins at the door.
+            if (!eats && !(errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && world.Has<Household>(home) && (!isOwn || errand.From != 0)))
+            {
+                continue;
+            }
+            var (people, basket) = (eats ? [person] : People(home), Basket.Of(world, person));
+            foreach (var good in GoodKinds.All)
+            {
+                var units = errand.List is { } list ? list[good] - (isOwn ? basket[good] : 0) : errand.Good == good ? errand.Amount : 0;
+                if (units <= 0 || !IsSold(person, good) || (!eats && !HasNear(home)))
+                {
+                    continue;
+                }
+                foreach (var family in people.GroupBy(one => FamilyUnits.HeadOf(world, one)))
+                {
+                    var (cost, before) = (Price(person, good) * units * family.Count() / people.Count, all.GetValueOrDefault(family.Key));
+
+                    // What the family cannot pay comes for nothing and needs no coins.
+                    if (world.TryGet<Purse>(family.Key, out var purse) && before + cost <= purse.Coins && !(GoodKinds.Of(good).Meal != null && IsPoor(family.Key)))
+                    {
+                        all[family.Key] = before + cost;
+                    }
+                }
+            }
+        }
+        return all;
     }
 
     private Dictionary<Entity, int> Families()
@@ -136,7 +182,7 @@ internal sealed class Terms(World world)
         var least = long.MaxValue;
         foreach (var family in people.GroupBy(person => FamilyUnits.HeadOf(world, person)))
         {
-            least = Purses.Of(world, family.Key) is { } purse ? Math.Min(least, purse.Coins * people.Count / family.Count()) : least;
+            least = world.Has<Purse>(family.Key) ? Math.Min(least, Free(family.Key) * people.Count / family.Count()) : least;
         }
         return _coins[home.Id] = least == long.MaxValue ? 0 : least;
     }

@@ -344,12 +344,6 @@ internal sealed partial class TaskBoard
             : Promise(Haulage.ByCart(_world, _ways, person, haul, most, cart => _ledger.Claims(cart.Id) == 0) ?? haul, person);
     }
 
-    private Errand Promise(Errand errand, Entity person)
-    {
-        _ledger.Add(errand, _world.Get<Hands>(person));
-        return errand;
-    }
-
     private void Read(Entity building, List<(Entity, Good)> needs, List<(Entity, Good)> extras)
     {
         var isStore = Storage.IsStore(_world, building);

@@ -256,6 +256,9 @@ public static class GoodKinds
     /// <summary>All that people eat, the best one first.</summary>
     public static ImmutableArray<Good> Foods { get; } = [.. All.Where(good => Of(good).Meal != null).OrderByDescending(good => Of(good).Meal!.Mood)];
 
+    /// <summary>The same with the plainest one first: the one that gives the least joy. Equal ones keep the order of the table.</summary>
+    public static ImmutableArray<Good> PlainFoods { get; } = [.. All.Where(good => Of(good).Meal != null).OrderBy(good => Of(good).Meal!.Mood)];
+
     public static ImmutableArray<Good> Traded { get; } = [.. All.Where(good => Of(good).IsTraded)];
 
     /// <summary>What a person can put on.</summary>

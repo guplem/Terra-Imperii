@@ -115,6 +115,76 @@ public sealed class PlainFoodTests
     }
 
     [Fact]
+    public void The_plainest_food_gives_the_least_joy_and_meat_comes_last() =>
+        Assert.Equal([Good.Grain, Good.Greens, Good.Bread, Good.Berries, Good.Meat], GoodKinds.PlainFoods);
+
+    [Fact]
+    public void Without_grain_and_greens_an_empty_purse_gets_bread_and_no_meat()
+    {
+        (Good, int)[] goods = [(Good.Bread, 80), (Good.Meat, 80), (Good.Wood, 80)];
+        var town = Town(goods);
+        Run(town, Calendar.TicksPerDay, 0, goods);
+        Assert.Equal([Good.Bread], Taken(0));
+    }
+
+    // A home has room for one piece of meat for each person, so nobody carries more there and back again.
+    [Fact]
+    public void Nobody_fetches_free_meat_for_a_full_shelf()
+    {
+        (Good, int)[] goods = [(Good.Meat, 80), (Good.Wood, 80)];
+        var town = Town(goods);
+        town.World.Set(Home(town, 0), new Stock(Amounts.Of((Good.Meat, 2))));
+        Run(town, Calendar.TicksPerDay / 4, 0, goods);
+        Assert.DoesNotContain(Good.Meat, Taken(0));
+        Assert.Equal(0, Purses.Of(town.World, town.Couples[0].Man)!.Now(town.World.Now).Given);
+    }
+
+    // Grain is a large meal. Who is only a little hungry in the evening goes to bed, and not to a bush.
+    [Fact]
+    public void A_poor_person_who_needs_no_porridge_looks_for_no_bush_at_bedtime()
+    {
+        (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80), (Good.Wood, 80)];
+        var town = Town(goods);
+        town.Town.Wild(Terra.Sim.Wilds.WildType.BerryBush, 30, 40);
+        town.Town.Wild(Terra.Sim.Wilds.WildType.BerryBush, 34, 40);
+        while (!Clock.IsNight(town.World.Now))
+        {
+            Run(town, 100, 0, goods);
+        }
+        var man = town.Couples[0].Man;
+        for (var i = 0; i < 100; i++)
+        {
+            town.World.Set(man, town.World.Get<Needs>(man) with { Food = 650, Water = 900, Sleep = 300 });
+            Run(town, 20, 0, goods);
+            Assert.False(town.World.TryGet<Errand>(man, out var errand) && errand.Kind == ErrandKind.Gather);
+        }
+    }
+
+    [Fact]
+    public void A_poor_home_with_some_food_still_cuts_its_winter_wood_when_no_store_has_any()
+    {
+        (Good, int)[] goods = [(Good.Grain, 80), (Good.Bread, 80)];
+        var town = Town(goods);
+        for (var i = 0; i < 12; i++)
+        {
+            town.Town.Tree(24 + (i * 2), 26);
+        }
+        while (Clock.SeasonOf(town.World.Now) != Season.Autumn)
+        {
+            Run(town, 100, 0, goods);
+        }
+        var cuts = false;
+        for (var i = 0; i < 10 && !cuts; i++)
+        {
+            // More than half of the food of a day, and not all of it.
+            town.World.Set(Home(town, 0), new Stock(Amounts.Of((Good.Grain, 2))));
+            Run(town, 20, 0, goods);
+            cuts = town.World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Chop && item.Component.ForHome == Home(town, 0).Id);
+        }
+        Assert.True(cuts);
+    }
+
+    [Fact]
     public void With_only_meat_left_an_empty_purse_gets_meat()
     {
         (Good, int)[] goods = [(Good.Meat, 80), (Good.Wood, 80)];
@@ -188,9 +258,9 @@ public sealed class PlainFoodTests
             var held = town.World.Get<Stock>(Home(town, 0)).Held;
             var people = town.World.Get<Household>(Home(town, 0)).People;
             Assert.True(Needs.FoodIn(held) < (people * Needs.FoodPerDay) + Needs.FoodIn(Good.Grain), $"{held}");
-            Assert.True(held[Good.Wood] <= Pantry.LogsPerWinterDay, $"{held}");
+            Assert.True(held[Good.Wood] <= Pantry.WinterLogs, $"{held}");
             Assert.All(Dear.Append(Good.Pot), good => Assert.Equal(0, held[good]));
         }
-        Assert.True(food > 0 && warmth > 0, $"{food} {warmth}");
+        Assert.True(food > Needs.Urgent / 2 && warmth > Needs.Urgent / 2, $"{food} {warmth}");
     }
 }

@@ -132,7 +132,12 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         return needs.Water < Math.Max(Needs.Low, Needs.Urgent + (water.Cost / 6)) ? new(ErrandKind.Drink, water.Well.Id) : null;
     }
 
-    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? Forage(person) : meal.From == 0 ? meal : Promise(person, meal);
+    private Errand? Eat(Entity person) => Meal(person) is not { } meal ? (IsSated(person) ? null : Forage(person)) : meal.From == 0 ? meal : Promise(person, meal);
+
+    // A bowl of porridge is large, so in the evening it can be too much for somebody who gets the food of the city. That is no
+    // hunger, and nobody looks for bushes at bedtime.
+    private bool IsSated(Entity person) =>
+        world.Get<Needs>(person).Food >= Needs.Low && terms.IsFed(person, Cell.Of(world.Get<Position>(person)));
 
     // With no food in the city, a person eats what the land gives.
     private Errand? Forage(Entity person)
@@ -213,7 +218,7 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
     internal (Good Good, Entity From)? Plainest(int city, Cell here, Func<Entity, Good, bool> has)
     {
         (Good Good, Entity From)? far = null;
-        foreach (var food in GoodKinds.Foods.Reverse())
+        foreach (var food in GoodKinds.PlainFoods)
         {
             var closest = new Closest(world, ways, here);
             foreach (var place in Places(city))

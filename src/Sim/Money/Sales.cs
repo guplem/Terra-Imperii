@@ -80,11 +80,12 @@ internal static class Sales
         var lever = Levers.Of(good);
         var (paid, left, usual) = (0L, price, (long)CoinRules.Price(good, Budget.Normal) * units);
         var others = people.Count;
+        var terms = new Terms(world);
         foreach (var family in people.GroupBy(person => Families.FamilyUnits.HeadOf(world, person)))
         {
             var count = family.Count();
             var (part, normal) = (left * count / others, usual * count / others);
-            paid += Purses.Spend(world, family.Key, part, normal, lever);
+            paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: lever == CoinLever.Food && terms.IsPoor(family.Key));
             (left, usual, others) = (left - part, usual - normal, others - count);
         }
         CoinRules.Change(world, city, chest => chest with
