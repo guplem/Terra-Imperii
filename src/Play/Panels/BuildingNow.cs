@@ -21,7 +21,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
     // All other states are no problem: the city has enough, or the season is not the right one.
     private static readonly HashSet<string> Waits =
     [
-        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "no-fire", "store-full",
+        "canal-dry", "no-workers", "dug-out", "no-trees", "nothing-wild", "sheep-no-grass", "sheep-dry", "stable-hungry", "stable-shut", "output-full", "waits-for", "no-fire", "no-arms", "store-full",
     ];
 
     /// <param name="world">The world.</param>

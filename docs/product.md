@@ -57,7 +57,7 @@ A job has a target. The target is a place or another entity. [P]
 - **Place:** defend a position, patrol a route, advance to a point.
 - **Entity:** attack, follow or escort a unit, a group or a building. The job moves with its target. It ends when the target dies, or when the soldiers lose it. [A]
 - Nobody attacks a building yet: no rule says what a weapon does to a wall. Soldiers can escort one. [A]
-- A soldier has no other job, but still eats, drinks and sleeps. At night the weapons lie in the training ground. [A]
+- A soldier has no other job, but still eats, drinks and sleeps. At night the weapons lie in the training ground or in the clearing. [A]
 
 ### Combat
 
@@ -66,21 +66,25 @@ A job has a target. The target is a place or another entity. [P]
 - A shield stops a blow from the front, and costs breath. A dodge helps only in the short time in which the blow arrives. A tired person strikes weakly. [A]
 - The weapons are a spear, a sword and a sling. A tool or a fist also hurts, but less. The sling throws pebbles that lie everywhere. A shield takes the hand of the tool. [A]
 - Weapons live in the training ground, with room for twelve of each kind. A soldier fetches them there. The builders make the first four of each kind, from its wood and stone. After that, its people make spears, slings and shields from wood and wool at a table, before they practice. Nobody makes swords until people melt iron. [A] (#335)
-- People learn to fight in the training ground, where nobody gets hurt. A real fight teaches more. [A]
+- A hamlet can have simple warriors. [P] (#562) Its training clearing has a post, a man of straw and a rack for four spears of wood, with points that the fire made hard. Two of them come from the wood of the building, and with no order its people only replace those that are lost. The player can ask for up to four. Whoever practices takes a real spear from the rack, and brings it back when the own family needs food or wood. It is still a citizen and no soldier, so this person runs from an enemy, as all others. The place needs no knowledge. [A] (#562)
+- A blow of the sword hurts most, then the spear of the town, the spear of the clearing, the stone of a sling, a hunting spear, another tool, and a fist. A soldier first takes a free spear of the town, because it reaches far, then a sword, a sling and last the spear of the clearing. In peace, a soldier brings the spear of the clearing back when the town has something better. Without a weapon, a soldier keeps the tool and takes no shield. [A] (#562)
+- In 200 fights of two against two with the spear of the town, a pair with the spear of the clearing wins 41 when nobody practiced, 62 when all have a little practice (2,000 ticks), and 84 when all practiced until they work for the city again (about 11,000 ticks). The spear of the town wins 71, 110 and 115. A hunting spear wins 7 to 14, and an axe or bare hands win none. [A] (#562)
+- The clearing only defends. Its spears count for no army, also when a training ground keeps them, and soldiers who go to another city leave them at home. So a hamlet threatens nobody. A computer city builds a clearing only in an open quarrel. The training ground keeps the spears of the clearing that it replaces. [A] (#562)
+- People learn to fight in the training ground or in the clearing, where nobody gets hurt. A real fight teaches more. [A]
 - People are afraid. Somebody with a bad wound, or alone against three, runs home, and the soldiers of the other side let this person go. So most people live after a fight. A person with no military job runs at the first wound. Who runs is no soldier any more, until the player gives a new order. [A]
 - A wound heals in some days with food, sleep and a warm home. Without food, it does not heal. When the danger is over, a soldier with a bad wound also goes to bed, and then comes back to the post. [A]
 - The dead leave their goods on the ground, and the family is sad. [A]
 - Nobody can hurt a child, and children never fight. [A]
 - An attack with no war is an incident, and not a war. The first one makes the neighbor sad, and a messenger asks for a payment. A second one before the payment, or a death, closes the doors. Then presents open them again, as for cut trees. Blows of the same city with less than a minute between them are one attack. [A]
 - In a war, soldiers spare the messengers. Else nobody could offer peace. [A]
-- An army comes only behind closed doors, for a wrong that is still open. First a messenger brings an ultimatum. After a refusal, or with no answer, the soldiers gather at home for two and a half minutes, and only then they come. A neighbor with much fear, with few people or with no training ground does not come. A present that opens the doors sends the army home. [A]
+- An army comes only behind closed doors, for a wrong that is still open. First a messenger brings an ultimatum. After a refusal, or with no answer, the soldiers gather at home for two and a half minutes, and only then they come. A neighbor with much fear, with few people or with no weapons in a training ground does not come. A present that opens the doors sends the army home. [A]
 - A player who answers the complaints can live for ever with no war. [A]
 - An army has two to five soldiers. More than two come only when they are at most a third of the adults of the other city. It comes in the morning, and never in winter. It goes home before the night, or when more than half of it is gone. Then the neighbor has no wish for another fight for about two years. [A]
 - With several neighbors, only one threatens or sends soldiers at a time. After a fight, all of them leave us in peace for about two years. No soldiers go from one neighbor to another one. [A]
 - The player can end the war at any time on the page of the neighbor: the city gives what the soldiers came for, and they go home. [A]
 - To attack is an order of its own, with its own button. In peace, no other click can begin a fight. In a war, the right button on an enemy attacks too. When the war ends, our soldiers stop at once and hold their place. They also hold it when their target runs, dies or is lost. [A]
 - People with no weapon do not fight. They run home from an enemy with a weapon. A city that somebody attacks calls some of its people, and they go back to work after it. [A]
-- Only free hands practice in the training ground, because work comes first. The player can choose more practice there. [A]
+- Only free hands practice, because work comes first. The player can choose more practice at each place. [A]
 - Somebody with a bad wound stays at home, and the family there helps the wound to heal. [A]
 - In a body, the left button strikes, the right button holds the shield, and one key dodges. The blow goes where the person looks. A person in a body cannot strike somebody who is no enemy. [A]
 - Nobody steps into the body of an enemy. Two people with shields stay 1.4 m apart, so that no shield goes into the other one. Who runs away goes around the enemy, and the winner stays. The player always sees the weapon of the enemy, except behind the own raised shield. [A]

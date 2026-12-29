@@ -27,6 +27,25 @@ public sealed class GuestKind(int places, int joy)
     public int Hosts { get; init; }
 }
 
+/// <summary>A place where people learn to fight, and the arms that it keeps.</summary>
+/// <param name="places">The people who can practice at the same time.</param>
+/// <param name="made">The units of each arm that the city wants for such a place. The builders make them, from what is left of its wood and stone.</param>
+/// <param name="room">The most units of each arm. The player can ask for more than the city wants.</param>
+public sealed class DrillKind(int places, Amounts made, Amounts room)
+{
+    public int Places => places;
+
+    public Amounts Made => made;
+
+    public Amounts Room => room;
+
+    /// <summary>People practice with this arm, from the rack. With none, the place has wooden swords for it.</summary>
+    public Good With { get; init; }
+
+    /// <summary>Its arms are good enough to go to another city with them. All others only defend the own one.</summary>
+    public bool SendsSoldiers { get; init; }
+}
+
 /// <summary>What the workers of a building make in it.</summary>
 /// <param name="Deed">The work that a person does with the body.</param>
 /// <param name="In">The goods for one batch. They go away when the batch is ready.</param>
@@ -82,6 +101,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>What it gives to its visitors, or null when nobody visits it.</summary>
     public GuestKind? Guests { get; init; }
 
+    /// <summary>How people learn to fight in it, or null when nobody does.</summary>
+    public DrillKind? Drill { get; init; }
+
     /// <summary>The homes within so many metres have it near, such as a temple. With 0, the distance does not count.</summary>
     public int Reach { get; init; }
 
@@ -107,8 +129,14 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
 
     private readonly Recipe[] _recipes = [];
 
-    /// <summary>The one recipe, or null for a building with none or with several. <c>AskRules.Now</c> gives the one of this moment.</summary>
-    public Recipe? Recipe => _recipes.Length == 1 ? _recipes[0] : null;
+    /// <summary>
+    /// The player or the city says what people make here, and how much of it. A place with arms is one of them also with a single
+    /// recipe, because its people stop when the city has enough.
+    /// </summary>
+    public bool HasChoice => _recipes.Length > 1 || (_recipes.Length > 0 && Drill is not null);
+
+    /// <summary>The one recipe, or null for a building with none or with a choice. <c>AskRules.Now</c> gives the one of this moment.</summary>
+    public Recipe? Recipe => _recipes.Length == 1 && !HasChoice ? _recipes[0] : null;
 
     /// <summary>The materials for one batch. With several recipes, it is the most that one of them takes of each good.</summary>
     public Amounts In { get; private init; } = Amounts.Empty;

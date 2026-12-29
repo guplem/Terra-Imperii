@@ -98,7 +98,7 @@ public sealed class MayorSystem(Ways ways, Func<int, Mayor?>? leaders = null) : 
                 || (_buildings.FirstOrDefault(item => !Digging.HasLeft(world, item.Building)) is { Building: not null } spent && Order(new Demolish(spent.Entity.Id)))
                 || (!DigRights.HasPlace(world, city, Good.Stone) && (Has(Role.Stone) == 0 || CanPay(_people.First(Role.Stone))) && Quarry())
                 || Kitchen(people)
-                || (Has(Role.Training) == 0 && Raids.WantsGround(world, city) && Build(_people.First(Role.Training), 10))
+                || (Has(Role.Training) == 0 && Raids.WantsGround(world, city) && Build(_people.All(Role.Training)[^1], 10))
                 || (Has(Role.Store) < 1 + (people / mayor.PeoplePerStore) && Build(_people.First(Role.Store), 8))
                 || (Has(Role.Water) < 1 + (people / mayor.PeoplePerWell) && Build(_people.First(Role.Water), 14))
                 || (people > mayor.MarketAbove && Has(Role.Market) == 0 && Build(_people.First(Role.Market), 5))

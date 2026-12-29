@@ -53,6 +53,9 @@ public enum Good : byte
     // The spears of the hunt. A hunter needs a free hand for the meat, so they are tools and no arms.
     WoodSpear,
     StoneSpear,
+
+    /// <summary>The weapon of a hamlet: a pole with a point that the fire made hard. The last weapon is the weakest one.</summary>
+    HardenedSpear,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -239,6 +242,9 @@ public static class GoodKinds
         // The spears of the hunt: a pointed pole, and one with a head of flint
         new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spear, Good.Wood, 70, 4) { Hits = 50 } },
         new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 15, Tool = new(ToolUse.Spear, Good.Stone, 100, 8) { Hits = 67, IsByHand = false } },
+
+        // The hardened spear: an arm, so only a place to train keeps it
+        new(2, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

@@ -78,7 +78,7 @@ public static class BuildMenu
         new(MenuType.Community, 'E', BuildingType.Market),
         new(MenuType.Community, 'Z', new(BuildingType.Temple, Civilization.Rome), new(BuildingType.Temple, Civilization.Egypt)),
 
-        new(MenuType.Military, 'Q', BuildingType.TrainingGround),
+        new(MenuType.Military, 'Q', BuildingType.TrainingClearing, BuildingType.TrainingGround),
     ];
 
     /// <summary>The place of a building, or null when it is in no menu.</summary>

@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Forests;
@@ -76,6 +77,10 @@ internal static class ErrandSteps
         if (Tool(world, ways, person, errand, hands) is { } tool)
         {
             return tool;
+        }
+        if (errand.Kind == ErrandKind.Train && Drills.Arm(world, ways, person, target) is { } arm)
+        {
+            return arm;
         }
         if (errand.Kind == ErrandKind.Herd)
         {
@@ -196,6 +201,7 @@ internal static class ErrandSteps
         var isByCart = errand.By != 0;
         var fits = isByCart ? false : isHaul ? hands.Load == errand.Good : errand.Kind == ErrandKind.Gather ? world.TryGet<Wild>(new(errand.To), out var wild) && wild.Kind.Good == hands.Load
             : errand.Kind == ErrandKind.Hunt ? hands.Load == Good.Meat
+            : errand.Kind == ErrandKind.Train ? Drills.IsFor(world, hands.Weapon, new(errand.To))
             : errand.Kind == ErrandKind.MakeTool ? GoodKinds.Of(errand.Good).Tool?.From == hands.Load
             : errand.Kind == ErrandKind.Harvest && IsCrop(world, hands.Load, errand.To);
         if (hands.Load != Good.None && !fits)

@@ -34,6 +34,7 @@ internal static class Egypt
             BuildingType.Footbridge,
             BuildingType.ToolBench,
             BuildingType.Stable,
+            BuildingType.TrainingClearing,
         },
 
         // The handbook knows donkeys and no cart for goods, so donkeys carry the heavy goods.
@@ -58,7 +59,8 @@ internal static class Egypt
                 BuildingType.Quarry,
                 BuildingType.ToolBench,
                 BuildingType.Canal,
-                BuildingType.Footbridge),
+                BuildingType.Footbridge,
+                BuildingType.TrainingClearing),
             new(
                 "Town",
                 CityStage.TownPeople,

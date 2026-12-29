@@ -45,6 +45,7 @@ internal static class Rome
             BuildingType.Oven,
             BuildingType.HuntersCamp,
             BuildingType.StoneBridge,
+            BuildingType.TrainingClearing,
         },
 
         // Towns that were neighbors of Rome.

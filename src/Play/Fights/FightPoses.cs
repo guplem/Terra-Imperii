@@ -73,7 +73,7 @@ public sealed class FightPoses(World world)
         var isMoving = speed.Length() > Still;
         if (doing?.Act.Deed == Deed.Train)
         {
-            return Practice((float)(tick - doing.Since) * Tick);
+            return Practice((float)(tick - doing.Since) * Tick, world.Get<Hands>(person));
         }
         if (world.Has<Flight>(person))
         {
@@ -248,9 +248,10 @@ public sealed class FightPoses(World world)
         return time >= 0 && time < lasts ? new(isHeavy ? FightMove.HeavyWound : FightMove.LightWound, time / lasts) : null;
     }
 
-    private static FightPose Practice(float seconds)
+    // A long weapon needs more time for a blow. With empty hands, it is the sword of wood of the place.
+    private static FightPose Practice(float seconds, Hands hands)
     {
-        var blow = AttackTimes.Of(Attack.CutRight).Total / 1000f;
+        var blow = AttackTimes.Of(hands.Weapon == Good.None ? Attack.CutRight : Weapons.Of(hands).Attacks[0]).Total / 1000f;
         var turn = Math.Max(0, seconds) / (Pause + blow);
         var time = (turn - MathF.Floor(turn)) * (Pause + blow);
         return time < Pause ? new(FightMove.Ready) : new(Exercises[(int)turn % Exercises.Length], (time - Pause) / blow);
