@@ -328,8 +328,8 @@ public sealed class DealWordTests
         town.Agree(town.City, [DealPart.Peace]);
         town.Agree(town.City, [DealPart.View]);
         Assert.Null(Obstacle(town, draft));
-        town.Agree(town.City, [Stone]);
-        town.Agree(town.City, [Stone]);
+        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
+        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
         Assert.Equal("Two deals go on already", Obstacle(town, draft));
     }
 
@@ -393,12 +393,12 @@ public sealed class DealWordTests
     [Fact]
     public void The_window_says_what_we_can_still_give_and_what_others_wait_for()
     {
-        var town = new DealTown();
-        town.Agree(0, [DealPart.Goods(Good.Wood, 7)], DealPart.Goods(Good.Bread, 1));
+        var town = new DealTown([(Good.Wood, 30), (Good.Bread, 90)]);
+        town.Agree(0, [DealPart.Goods(Good.Wood, 12)], DealPart.Goods(Good.Bread, 1));
         var draft = new DealDraft(town.City);
         draft.Change(true, DealPart.Goods(Good.Wood, 1), 11);
         var guess = Guess(town, draft);
-        Assert.Equal(("We can give only 42 logs.", "Already promised: 28 logs.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
+        Assert.Equal(("We can give only 6 logs.", "Already promised: 24 logs.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
         Assert.Equal("The stores do not have so much", Obstacle(town, draft));
     }
 

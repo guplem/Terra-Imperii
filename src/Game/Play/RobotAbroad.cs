@@ -18,7 +18,7 @@ namespace Terra.Game.Play;
 internal sealed partial class Robot
 {
     // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `offer:1` (their messenger waits with one), `peace`, `peace:12` (one of so many seasons),
+    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `their-offer` (their messenger waits with one), `peace`, `peace:12` (one of so many seasons),
     // `answered:TooLittle` (what they said to our last deal), `exchanges:4` (what the loads of the deals are worth to them) and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -38,7 +38,7 @@ internal sealed partial class Robot
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "can-send" => DealGuess.Obstacle(play.Whole, play.Texts, play.Draft) is null == (number != 0),
             "promises" => DealRows.Agreed(play.Whole, play.Texts, city).Count == number,
-            "offer" => DealRows.Waiting(world, city) is not null == (number != 0),
+            "their-offer" => DealRows.Waiting(play.Whole, city) is not null == (number != 0),
             "peace" => parts.Length > 1 && number != 0 ? DealRules.Between(world, city, Ownership.FirstCity).Any(item => DealRules.PromisesOf(world, item.Entity).Any(known => known.Promise.Part == DealPart.PeaceFor(number)))
                 : DealRules.HavePeace(world, city, Ownership.FirstCity) == (number != 0),
             "answered" => DealTalks.LastReply(world, city, Ownership.FirstCity) is { } reply && $"{reply.Why}" == parts[1],

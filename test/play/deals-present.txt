@@ -64,13 +64,8 @@ click part:Peace12
 wait 0.3
 click part:AddGive
 wait 0.3
-click part:PutStone
+click part:PutGrain
 wait 0.3
-click part:MoreGiveStone
-wait 0.2
-click part:MoreGiveStone
-wait 0.2
-click part:MoreGiveStone
 speed 40
 until can-send 90
 speed 1

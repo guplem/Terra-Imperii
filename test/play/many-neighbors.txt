@@ -41,7 +41,7 @@ click part:DealsButton
 wait 0.3
 click part:AddGive
 wait 0.3
-click part:PutBread
+click part:PutWood
 until can-send 60
 wait 0.3
 click part:SendDeal

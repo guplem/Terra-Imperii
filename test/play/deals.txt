@@ -1,6 +1,6 @@
-# options: --neighbors=20 --knows=Mortar --neighbors-know=Mortar,Bricks --size=1280x720 --quality=low
+# options: --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
 # We offer grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
-# The lesson sleeps until the city is a town. `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
+# `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
 wait 1.5
 speed 40
 until messenger:Greet 90
@@ -17,7 +17,7 @@ key N
 wait 0.3
 click part:DealsButton
 wait 0.5
-expect knows:Bricks:0
+expect knows:Calendar:0
 expect can-send:0
 click part:AddGive
 wait 0.3
@@ -32,7 +32,7 @@ click part:PutGrain
 wait 0.3
 click part:AddGet
 wait 0.3
-click part:PutTeachBricks
+click part:PutTeachCalendar
 wait 0.3
 # It is evening now. A tired person takes no message, so the deal goes in the morning.
 speed 40
@@ -46,7 +46,7 @@ until part:SendDeal:0 5
 expect relation:1
 speed 40
 until answered:TooLittle 120
-until offer 60
+until their-offer 60
 speed 1
 wait 0.5
 expect part:ForgetOffer
@@ -62,10 +62,10 @@ speed 1
 wait 0.5
 expect part:StopDeal0
 # Both sides stand there.
-expect part:TheyTeachBricks
+expect part:TheyTeachCalendar
 key Esc
 expect relation:0
 speed 40
-until knows:Bricks 300
+until knows:Calendar 300
 until promises:0 200
 speed 1

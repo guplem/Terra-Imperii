@@ -237,7 +237,7 @@ public sealed class DiplomacyWordTests
         string Summary() => RelationWords.Summary(town.World, English, city);
         Assert.EndsWith("One load as a present opens the doors.", Summary(), StringComparison.Ordinal);
         town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 24, Talks.Failed, 0, 2));
-        Assert.EndsWith("About 2 presents pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
+        Assert.EndsWith("About 2 loads as a present pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
         var draft = new DealDraft(city);
         draft.Add(true, DealPart.Goods(Good.Wood, 1));
         Assert.Contains("Grievances −", DealGuess.Of(town.World, English, draft).Reason, StringComparison.Ordinal);
