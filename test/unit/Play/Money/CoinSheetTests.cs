@@ -49,7 +49,7 @@ public sealed class CoinSheetTests
         Assert.DoesNotContain(Look(town).Levers, row => row.Lever == CoinLever.Comfort);
         var held = town.World.Get<Stock>(town.Store).Held;
         town.World.Set(town.Store, new Stock(held.With(Good.Pot, 2)));
-        Assert.Equal(["9", "12", "15"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
+        Assert.Equal(["12", "16", "20"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
     }
 
     [Fact]

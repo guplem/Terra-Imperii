@@ -3266,7 +3266,7 @@
   "purse.given": "La ciudad dio comida o leña por valor de {0}, porque la bolsa no podía pagarla.",
   "home.no-shop": "Nadie vende cerca",
   "home.no-shop.help": "Ningún lugar a menos de {0} m vende ahora. Esta casa recibe gratis comida sencilla y leña, pero no vasijas, ropa ni carne. Sus monedas no vuelven al cofre.",
-  "home.saves.brief": "Espera a una familia con ahorros",
+  "home.saves.brief": "Las familias ahorran",
   "home.saves": "Una familia paga {0} por mudarse aquí desde una casa sencilla. Antes compra una vasija, y guarda las monedas para su comida. Las familias nuevas vienen aquí cuando no queda ninguna casa sencilla.",
   "till.title": "Las monedas de ayer",
   "till.cost": "Su gente costó {0}",

@@ -1,0 +1,92 @@
+using Terra.Play.Money;
+using Terra.Play.Panels;
+using Terra.Play.Wishes;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Money;
+using Terra.Sim.Tests.Money;
+using Xunit;
+
+namespace Terra.Play.Tests.Money;
+
+// What the screen says about the comforts: the dream of a person, the price of a better home and the wish of the families.
+public sealed class ComfortScreenTests
+{
+    private static readonly Texts English = Texts.Load("en");
+
+    [Theory]
+    [InlineData("en", "warm clothes", "No store near home")]
+    [InlineData("es", "ropa de abrigo", "ningún almacén cercano")]
+    public void A_person_with_a_dream_has_a_bar_with_the_saved_coins(string language, string what, string gone)
+    {
+        var (town, texts) = (Selling(), Texts.Load(language));
+        var wife = town.Couples[0].Wife;
+        Assert.Null(CoinWords.Dream(town.World, texts, wife));
+        town.World.Set(wife, new Dream(Good.Clothes, town.World.Now));
+        Save(town, 78);
+        var (way, words, more) = CoinWords.Dream(town.World, texts, wife)!.Value;
+        Assert.Equal(new MeterState(20, 40), way);
+        Assert.Contains(what, words, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("20", more, StringComparison.Ordinal);
+        Assert.Contains(gone, more, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_free_better_home_says_what_a_family_pays_for_it()
+    {
+        var town = Selling();
+        var (house, hut) = (town.Town.Building(BuildingType.BrickHouse, 60, 60), town.Town.Building(BuildingType.Hut, 70, 60));
+        Assert.Contains("80 coins", CoinWords.FreeHome(town.World, English, house), StringComparison.Ordinal);
+        Assert.Null(CoinWords.FreeHome(town.World, English, hut));
+        Assert.Null(CoinWords.FreeHome(town.World, English, town.Homes[0]));
+    }
+
+    [Theory]
+    [InlineData("en", "6 families would buy pots")]
+    [InlineData("es", "6 familias comprarían vasijas")]
+    public void Families_with_savings_wish_for_the_first_thing_that_the_city_can_make(string language, string count)
+    {
+        var (town, texts) = (Selling(), Texts.Load(language));
+        Save(town, 60);
+        Assert.Null(ComfortWish.Find(town.World, null));
+        Save(town, 300);
+        var wish = Learned(town);
+        Assert.Equal((Good.Pot, 6), (wish.Good, wish.Homes.Count));
+        Assert.Equal(new MeterState(town.Homes.Count - 6, town.Homes.Count), wish.Way(town.World));
+        var words = WishWords.Words(town.World, texts, wish);
+        Assert.Contains(count, words, StringComparison.Ordinal);
+        Assert.Contains(texts[$"building.{wish.Missing}"], words, StringComparison.Ordinal);
+        Assert.NotEqual("", WishWords.Title(texts, wish));
+
+        // One family is enough to keep the wish on the plate, but not to begin it.
+        Save(town, 60);
+        town.World.Set(town.Couples[0].Man, new Purse(300 * CoinRules.Hundred, 0, PurseDay.None, PurseDay.None));
+        Assert.Null(ComfortWish.Find(town.World, null));
+        Assert.Single(ComfortWish.Find(town.World, wish)!.Homes);
+    }
+
+    private static ComfortWish Learned(CoinTown town)
+    {
+        var wish = ComfortWish.Find(town.World, null);
+        Assert.NotNull(wish);
+        return wish;
+    }
+
+    private static CoinTown Selling()
+    {
+        var town = new CoinTown();
+        town.UntilSale();
+        return town;
+    }
+
+    private static void Save(CoinTown town, int coins)
+    {
+        foreach (var (head, purse) in town.World.All<Purse>())
+        {
+            town.World.Set(head, purse with { Coins = coins * CoinRules.Hundred });
+        }
+    }
+}

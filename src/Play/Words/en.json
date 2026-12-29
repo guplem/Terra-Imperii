@@ -3266,7 +3266,7 @@
   "purse.given": "The city gave food or wood worth {0}, because the purse could not pay for it.",
   "home.no-shop": "No store sells near",
   "home.no-shop.help": "No place within {0} m sells now. This home gets plain food and firewood for nothing, but no pots, no clothes and no meat. Its coins do not come back to the chest.",
-  "home.saves.brief": "Waits for a family with savings",
+  "home.saves.brief": "Families save for it",
   "home.saves": "A family pays {0} to move here from a simple home. It buys a pot first, and it keeps the coins for its food. New families come here when no simple home is free.",
   "till.title": "The coins of yesterday",
   "till.cost": "Its people cost {0}",
