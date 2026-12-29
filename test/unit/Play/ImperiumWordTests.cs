@@ -50,6 +50,6 @@ public sealed partial class ImperiumWordTests
         var all = Enumerable.Range(0, names.First.Count * names.Second.Count).Select(number => names.Of(number)).ToArray();
         Assert.Distinct(all);
         Assert.True(all.Length >= 50, "Two games must seldom have the same name.");
-        Assert.All(all, name => Assert.Equal(name, SaveHeader.CleanName(name)));
+        Assert.All(all, name => Assert.Equal(name, CleanName.Of(name, SaveHeader.LongestName)));
     }
 }

@@ -92,8 +92,10 @@ internal static class Session
         Settings.Set(LastGame, write => setup.Memory.ToList().ForEach(each => write(each.Key, each.Option)));
 
     /// <summary>A new city. Nothing else begins a game: the page, the options of a picture and a shared city all make these choices.</summary>
-    public static Start New(GameChoices choices) =>
-        new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Speed = 1 });
+    /// <param name="choices">What the player chose.</param>
+    /// <param name="imperium">The name that the player wrote, or empty for one by chance.</param>
+    public static Start New(GameChoices choices, string imperium = "") =>
+        new(NewGame.Create(choices, []), new SaveHeader { City = Random.Shared.NextInt64(1, long.MaxValue), Imperium = CleanName.Of(imperium, SaveHeader.LongestName), Speed = 1 });
 
     // `--vision=fog` (a known map with fog of war), `explore` (a map to explore with fog) and `explore-only` (without fog). Else all
     // is visible.

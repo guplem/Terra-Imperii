@@ -210,13 +210,13 @@ public sealed partial class SaveTests
     [InlineData("Año Nuevo\n\t2", "Año Nuevo 2")]
     [InlineData("[b]Livia's {0}", "b Livia's 0")]
     [InlineData("\u202e", "")]
-    [InlineData("An imperium with a very long name that goes on", "An imperium with a very lon")]
+    [InlineData("An imperium with a very long name that goes on", "An imperium with a very long")]
     [InlineData(null, "")]
     public void The_name_of_an_imperium_is_short_and_has_normal_letters(string? written, string kept)
     {
         var (header, _) = SaveFile.ReadHeader(new MemoryStream(SaveFile.Pack(Header with { Format = 1, Imperium = written! }, [], [])));
         Assert.Equal(kept, header.Imperium);
-        Assert.Equal(kept, SaveHeader.CleanName(written ?? ""));
+        Assert.Equal(kept, CleanName.Of(written, SaveHeader.LongestName));
     }
 
     // The computer clock and the numbers of a header come from outside. None of them may stop the start menu.

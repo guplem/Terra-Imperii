@@ -101,7 +101,7 @@ internal sealed partial class LifePanel : PageFrame
         Style.Clear(this);
         _live.Clear();
         var now = Line(sheet.Now);
-        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), Texts["life.title"], now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Choices());
+        var page = Style.Column(7, Head(new Glyph(Sign.Chart, 28, Style.TerracottaDark), _play.Imperium, now, _play.ToggleLife, Texts.KeyOf(KeyActions.Life)), new PartLine(), Choices());
         TipLayer.For(now, () => new(now.AccessibilityName));
         var linked = "";
         _live.Add(sheet =>

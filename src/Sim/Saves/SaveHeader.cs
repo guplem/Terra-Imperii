@@ -13,6 +13,9 @@ public sealed record SaveHeader
     /// <summary>A random number that all saves of one city share. The turning files of two cities never mix.</summary>
     public long City { get; init; }
 
+    /// <summary>The name that the player wrote for the imperium, or empty. Then <see cref="City"/> gives it one.</summary>
+    public string Imperium { get; init; } = "";
+
     /// <summary>The version of the game.</summary>
     public string Version { get; init; } = "";
 
@@ -65,6 +68,9 @@ public sealed record SaveHeader
     /// <summary>The speed of the time, or 0 for a pause.</summary>
     public int Speed { get; init; }
 
+    /// <summary>The most letters of the name of an imperium.</summary>
+    public const int LongestName = 28;
+
     /// <summary>A number after this one is not real: as a time, it is the year 5138.</summary>
     internal const long Latest = 100_000_000_000;
 
@@ -73,6 +79,7 @@ public sealed record SaveHeader
     /// </summary>
     internal SaveHeader Checked() => Format < 1 ? throw new InvalidDataException("The format is wrong.") : this with
     {
+        Imperium = CleanName.Of(Imperium, LongestName),
         Version = Version ?? "",
         Number = Number is >= 0 and <= Latest ? Number : 0,
         SavedAt = Math.Clamp(SavedAt, 0, Latest),

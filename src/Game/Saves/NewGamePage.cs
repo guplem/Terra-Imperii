@@ -7,6 +7,7 @@ using Terra.Play.Maps;
 using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 
 namespace Terra.Game.Saves;
@@ -40,12 +41,19 @@ internal abstract partial class MenuLayer
         var number = NumberField();
         GameChoices Choices() => setup.Choose(MapOf(number.Text), luck);
         GameChoices NewLand() => GameChoices.Land(MapOf(number.Text)) with { Scale = Enum.Parse<LandScale>(setup[GameSetup.Size], true) };
+
+        // The field begins with a good name, so nobody has to think of one. An empty field gives it back.
+        var proposed = KindOf(setup[GameSetup.People]).Cities!.Of(Random.Shared.NextInt64(1, long.MaxValue));
+        var imperium = Style.Field(proposed, SaveHeader.LongestName);
+        (imperium.PlaceholderText, imperium.SizeFlagsHorizontal, imperium.SelectAllOnFocus) = (proposed, Control.SizeFlags.ExpandFill, true);
+        imperium.SetMeta(RobotKey, "setup.imperium");
         void Start()
         {
             Session.Remember(setup);
-            Begin(Choices());
+            Begin(Choices(), CleanName.Of(imperium.Text, SaveHeader.LongestName) is { Length: > 0 } name ? name : proposed);
         }
         number.TextSubmitted += _ => Start();
+        imperium.TextSubmitted += _ => Start();
 
         var map = new LandMap(side, Texts, Choices) { Later = NewLand };
         map.Marks.SayOfPlace = place => setup.SayOfPlace(place, Texts);
@@ -60,6 +68,7 @@ internal abstract partial class MenuLayer
         var facts = new LandFacts(Texts, words);
         var other = Choice("menu.other-map", () => number.Text = $"{Other(MapOf(number.Text))}", Style.Name);
         var ofNumber = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["menu.map"], Style.Lead, Style.SoftInk)), () => new(Texts["menu.map"], Texts["menu.new.help"])), number, other);
+        var ofName = Style.Row(12, TipLayer.For(Middle(Style.Text(Texts["setup.imperium"], Style.Lead, Style.SoftInk)), () => new(Texts["setup.imperium"], Texts["setup.imperium.help"])), imperium);
         var cities = new CityCards(setup, Texts, words);
         SetupRow[] ofWorld = [.. setup.Choices.Where(choice => choice.Part == SetupPart.World).Select(choice => new SetupRow(setup, choice, Texts, words))];
         var ofSize = new SetupRow(setup, setup.Choices.Single(choice => choice.Key == GameSetup.Size), Texts, words, () => LandSize.Of(NewLand()).Say(Texts));
@@ -177,7 +186,7 @@ internal abstract partial class MenuLayer
             Style.Wide,
             Style.Column(Style.Near, lands, BackLink()),
             map,
-            Style.Column(Style.Near, name, famous, size, facts, ofSize, ofNumber, new PartLine(), choices, begin));
+            Style.Column(Style.Near, name, famous, size, facts, ofSize, ofNumber, new PartLine(), ofName, choices, begin));
         parts.CustomMinimumSize = new(0, high);
         map.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Page(Texts[NewWords.Title], parts);

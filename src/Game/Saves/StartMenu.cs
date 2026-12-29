@@ -120,6 +120,7 @@ internal sealed partial class StartMenu(StrategyCamera camera, GameView game) : 
         List<Control> parts = [Style.Text("Terra Imperii", Style.Great, Style.TerracottaDark, true), new Ornament(true)];
         if (Session.Folder.Newest is { Header: { } header } save)
         {
+            parts.Add(Centered(Style.Text(SaveWords.Name(header), Style.Part, Style.Ink)));
             parts.Add(Choice("menu.continue", () => Continue(save.Path), Style.Start, true));
             parts.Add(Centered(Style.Text($"{SaveWords.When(header)} · {SaveWords.About(Texts, header)}", Style.Body, Style.SoftInk)));
             if (Session.Folder.HidesNewer)

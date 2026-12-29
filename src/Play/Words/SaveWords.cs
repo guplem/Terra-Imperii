@@ -1,4 +1,6 @@
 using System.Globalization;
+using Terra.Play.Civilizations;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Saves;
 
 namespace Terra.Play.Words;
@@ -11,6 +13,11 @@ public static class SaveWords
         var minutes = Math.Max(1, seconds / 60);
         return minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
     }
+
+    /// <summary>The name of the imperium: what the player wrote, or the one that its number gives.</summary>
+    public static string Name(SaveHeader header) => header.Imperium.Length > 0 ? header.Imperium
+        : CivilizationKinds.Filled(Enum.TryParse<Civilization>(header.Civilization, out var people) && Enum.IsDefined(people) ? people : Civilization.Rome)
+            .Cities!.Of(header.City);
 
     public static string When(SaveHeader header) =>
         DateTimeOffset.FromUnixTimeSeconds(header.SavedAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
