@@ -30,7 +30,7 @@ public sealed partial class SaveTests
         "WildHerdSystem._land", "WildHerdSystem._people",
         "WildMap._all", "WildMap._seen", "WildMap._world",
         "Ways._around", "Ways._blocks", "Ways._changes", "Ways._cleanedAt", "Ways._fields", "Ways._fresh", "Ways._map", "Ways._others", "Ways._pages", "Ways._seen", "Ways._spare", "Ways._swims", "Ways._told", "Ways._world", "Ways.travel",
-        "Wish.*", "WoodNear._borders", "WoodNear._trees", "WoodNear.ways", "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways", "WorkWalks.ways",
+        "Wish.*", "WoodNear._borders", "WoodNear._trees", "WoodNear.ways", "Woods._borders", "Woods._known", "Woods._trees", "Woods.ways", "WorkWalks._hasHome", "WorkWalks._near", "WorkWalks._now", "WorkWalks.ways",
     ];
 
     [GeneratedRegex(@"\b(?:All|Get|TryGet|Has|Remove|Set|Revision)<([\w.]+)>\(")]

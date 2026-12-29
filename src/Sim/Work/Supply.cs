@@ -167,9 +167,10 @@ public static class Supply
             return Share(world, city, good, lessOwn, moreFree);
         }
         var (near, all) = (0, 0);
-        foreach (var (home, _) in Ownership.All<Household>(world, city))
+        // Many places ask this in one tick, and a new list of the homes for each question is a lot of memory.
+        foreach (var (home, _) in world.All<Household>())
         {
-            if (world.TryGet<NearStore>(home, out var its) && (its.Store == store.Id || (its.Store != 0 && !ShelfRules.IsOwn(world, new(its.Store), good))))
+            if (world.TryGet<NearStore>(home, out var its) && Ownership.Of(world, home) == city && (its.Store == store.Id || (its.Store != 0 && !ShelfRules.IsOwn(world, new(its.Store), good))))
             {
                 (near, all) = (near + (its.Store == store.Id ? 1 : 0), all + 1);
             }

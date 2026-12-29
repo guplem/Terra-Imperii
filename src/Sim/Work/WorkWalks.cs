@@ -12,22 +12,40 @@ namespace Terra.Sim.Work;
 /// </summary>
 internal sealed class WorkWalks(Ways ways)
 {
+    // The answers of one tick. Many people have the same home and the same work.
+    private readonly Dictionary<(int Home, int Work), bool> _near = [];
+    private readonly Dictionary<int, bool> _hasHome = [];
+    private long _now = -1;
+
     /// <summary>The work is for the people who live nearer.</summary>
     public bool IsForOthers(World world, Entity person, Entity workplace)
     {
-        if (!world.TryGet<Resident>(person, out var resident) || !world.TryGet<Building>(new(resident.Home), out var home) || !world.TryGet<Building>(workplace, out var work)
-            || IsNear(world, home, workplace, work))
+        if (_now != world.Now)
         {
-            return false;
+            _now = world.Now;
+            _near.Clear();
+            _hasHome.Clear();
         }
-        foreach (var (other, _) in Ownership.All<Household>(world, Ownership.Of(world, workplace)))
+        return world.TryGet<Resident>(person, out var resident) && world.Has<Building>(new(resident.Home)) && world.TryGet<Building>(workplace, out var work)
+            && !IsNear(world, new(resident.Home), workplace, work) && HasHome(world, workplace, work);
+    }
+
+    // Somebody lives near this work.
+    private bool HasHome(World world, Entity workplace, Building work)
+    {
+        if (!_hasHome.TryGetValue(workplace.Id, out var known))
         {
-            if (IsNear(world, world.Get<Building>(other), workplace, work))
+            foreach (var (home, _) in Ownership.All<Household>(world, Ownership.Of(world, workplace)))
             {
-                return true;
+                if (IsNear(world, home, workplace, work))
+                {
+                    known = true;
+                    break;
+                }
             }
+            _hasHome[workplace.Id] = known;
         }
-        return false;
+        return known;
     }
 
     /// <summary>A quick look over the straight line.</summary>
@@ -35,6 +53,7 @@ internal sealed class WorkWalks(Ways ways)
         && world.TryGet<Building>(new(resident.Home), out var home) && HomeSystem.Metres(home, work) > NearStore.LongWalk;
 
     // The straight line is the least, so the real walk matters only for what looks near: a river can lie between.
-    private bool IsNear(World world, Building home, Entity workplace, Building work) => HomeSystem.Metres(home, work) <= NearStore.LongWalk
-        && NearStore.InMetres(ways.Distance(world, home.Entrance, Actions.Reach.Goal(world, workplace))) <= NearStore.LongWalk * 2;
+    private bool IsNear(World world, Entity home, Entity workplace, Building work) => _near.TryGetValue((home.Id, workplace.Id), out var known) ? known
+        : _near[(home.Id, workplace.Id)] = world.Get<Building>(home) is var place && HomeSystem.Metres(place, work) <= NearStore.LongWalk
+            && NearStore.InMetres(ways.Distance(world, place.Entrance, Actions.Reach.Goal(world, workplace))) <= NearStore.LongWalk * 2;
 }

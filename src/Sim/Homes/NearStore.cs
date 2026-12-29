@@ -43,42 +43,8 @@ public sealed record NearStore(int Store, int Metres)
     }
 
     /// <summary>
-    /// For how long the food lasts of the people who live near this store, in hundredths of a day. It counts as
-    /// <see cref="Pantry.FoodDays"/> does, but a full store at the other end of the land helps nobody here.
+    /// For how long the food lasts of the people who live near this store, in hundredths of a day.
+    /// A full store at the other end of the land helps nobody here.
     /// </summary>
-    public static int FoodDays(World world, Entity store, int guests = 0)
-    {
-        var city = Ownership.Of(world, store);
-        var stores = StoreWork.Ready(world, city);
-        var (food, need) = (0L, (long)guests * Needs.FoodPerDay);
-        foreach (var (place, stock) in Ownership.All<Stock>(world, city))
-        {
-            if (stock.Held.Total > 0 && !world.Has<Site>(place) && StoreOf(world, place, stores) == store.Id)
-            {
-                food += Needs.FoodIn(stock.Held);
-            }
-        }
-        foreach (var (person, needs) in Ownership.All<Needs>(world, city))
-        {
-            if (world.TryGet<Resident>(person, out var home) && world.TryGet<NearStore>(new(home.Home), out var near) && near.Store == store.Id)
-            {
-                food += needs.Food;
-                need += Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Needs.FoodPerDay : Needs.FoodPerDay * 3 / 5;
-            }
-        }
-        return need == 0 ? 0 : (int)Math.Min(100_000, food * 100 / need);
-    }
-
-    // A home knows its store. For a mill or a bakery, the straight line is enough.
-    private static int StoreOf(World world, Entity place, List<Entity> stores)
-    {
-        if (world.TryGet<NearStore>(place, out var near))
-        {
-            return near.Store;
-        }
-        var from = world.Get<Building>(place).Middle;
-        return stores.Count == 0 ? 0 : stores.Contains(place) ? place.Id : stores.MinBy(store => (Apart(from, world.Get<Building>(store).Middle), store.Id)).Id;
-    }
-
-    private static long Apart(Position a, Position b) => (((long)a.X - b.X) * (a.X - b.X)) + (((long)a.Z - b.Z) * (a.Z - b.Z));
+    public static int FoodDays(World world, Entity store) => new FoodNear(world, Ownership.Of(world, store)).Days(store);
 }
