@@ -117,9 +117,27 @@ public sealed class SquareRowTests
         var deal = town.World.Create();
         town.World.Set(deal, new Deal(town.City, 0, new([DealPart.Goods(Good.Stone, 1)]), new([DealPart.Goods(Good.Wood, 1)]), DealState.Offered, town.World.Now));
         town.World.Set(Terra.Sim.Cities.Ownership.All<Citizen>(town.World, town.City)[0].Entity, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
-        Assert.Equal("It needs a square", DealRows.Theirs(town.World, English, town.City)!.Obstacle);
-        town.Town.Building(BuildingType.Square, 7, 50);
-        Assert.Null(DealRows.Theirs(town.World, English, town.City)!.Obstacle);
+        (string?, bool) Now() => (DealRows.Theirs(town.World, English, town.City)!.Obstacle, DealRows.Theirs(town.World, English, town.City)!.NeedsSquare);
+        Assert.Equal(("It needs a square", true), Now());
+        var site = town.Town.Site(BuildingType.Square, 7, 50);
+        Assert.Equal(("The square is not ready yet", false), Now());
+        Assert.Equal("The square is not ready yet", SquareRows.Neighbors(town.World, English)[0].Obstacle);
+        town.World.Remove<Site>(site);
+        Assert.Equal((null, false), Now());
+    }
+
+    // The page of the neighbor still shows the orders of a square that is gone.
+    [Fact]
+    public void An_order_without_a_square_says_that_it_needs_one()
+    {
+        var town = new DealTown();
+        town.Town.Order(Give(town, Good.Wood, 1, DealPart.Goods(Good.Stone, 1)));
+        town.Run(1);
+        foreach (var square in Squares.Of(town.World, 0).ToArray())
+        {
+            town.World.Destroy(square);
+        }
+        Assert.Equal((OrderStep.Lacks, "It needs a square"), (Only(town).Step, Only(town).State));
     }
 
     // The top bar and the menu tell only what the city can use.

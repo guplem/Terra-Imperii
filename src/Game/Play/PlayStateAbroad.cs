@@ -85,7 +85,7 @@ internal sealed partial class PlayState
     private Entity? Square => Squares.Of(world, Ownership.FirstCity).Select(square => (Entity?)square).FirstOrDefault();
 
     /// <summary>The city has no square and builds none, so the way to the first deal is to build one.</summary>
-    public bool CanBuildSquare => !world.Ours<Building>().Any(item => item.Component.Role == Role.Square);
+    public bool CanBuildSquare => SquareRows.CanBuild(world);
 
     /// <summary>
     /// Opens the window for a new deal of ours with this neighbor. The deal is an order at the square, so the square is selected below it,

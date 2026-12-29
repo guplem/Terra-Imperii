@@ -66,7 +66,7 @@ public static class DealGuess
 
     /// <summary>What stops each new order for this city, whatever is in it, or null.</summary>
     public static string? NoOrder(World world, Texts texts, int city, int us = Ownership.FirstCity) => !Sights.Knows(world, us, city) ? texts["deal.not.NotMet"]
-        : !Squares.Has(world, us) ? texts["deal.not.NeedsSquare"]
+        : !Squares.Has(world, us) ? SquareRows.NoSquare(world, texts, us)
         : Squares.Open(world, us) >= Squares.MostOrders ? texts["deal.not.ListFull", Squares.MostOrders]
         : null;
 

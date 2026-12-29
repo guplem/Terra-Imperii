@@ -192,7 +192,7 @@ public static class MessengerWords
         choice is Choice.GiveGift or Choice.Pay && CityGoods.Count(world)[(int)journey.Gets.Good].Stored < journey.Price.Amount
             || (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var deal) && DealTalks.Check(world, Ownership.FirstCity, deal.From, deal.Gets) != Refusal.None)
             ? texts["choice.not-enough"]
-            : choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var offer) && Squares.IsMissing(world, Ownership.FirstCity, offer) ? texts["deal.not.NeedsSquare"]
+            : choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var offer) && Squares.IsMissing(world, Ownership.FirstCity, offer) ? SquareRows.NoSquare(world, texts)
             : null;
 
     // The words of the answer without the goods, such as "Pay", and then their signs.

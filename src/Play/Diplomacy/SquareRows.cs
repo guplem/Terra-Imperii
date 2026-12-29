@@ -100,6 +100,15 @@ public static class SquareRows
             : new(texts["square.now"]);
     }
 
+    /// <summary>Why nothing can begin while the city has no open square. One that people build now needs only time, and not a second one.</summary>
+    public static string NoSquare(World world, Texts texts, int city = Us) =>
+        texts[IsBuilt(world, city) ? "deal.not.SquareSoon" : "deal.not.NeedsSquare"];
+
+    /// <summary>The city has no square and builds none, so the way to the first deal is to build one.</summary>
+    public static bool CanBuild(World world) => !Squares.Has(world, Us) && !IsBuilt(world, Us);
+
+    private static bool IsBuilt(World world, int city) => Ownership.All<Building>(world, city).Any(item => item.Component.Role == Role.Square && world.Has<Site>(item.Entity));
+
     private static bool IsKnown(World world, int city) => !NeighborNews.IsEmpty(world, city) && (NeighborNews.IsMet(world, city) || MessengerWords.Waiting(world, city) is not null);
 
     // Only a promise with an end needs our people. A peace or a shared view goes on alone.
@@ -124,6 +133,10 @@ public static class SquareRows
                 };
             case DealState.Offered:
                 return Of(OrderStep.Walks, DealRows.Walks(world, texts, entity));
+        }
+        if (!Squares.Has(world, Us))
+        {
+            return Of(OrderStep.Lacks, NoSquare(world, texts));
         }
         if (Squares.LacksFood(world, Us, deal))
         {

@@ -91,7 +91,7 @@ internal sealed partial class DealPage : PageFrame
             (_seen, _seenAt) = (now, World.Now);
             if (offer is not null && DealRows.Theirs(World, Texts, draft.City) is { } theirs)
             {
-                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{string.Join('|', theirs.Yes.Effects.Concat(theirs.No.Effects))};{theirs.Obstacle}", page => Theirs(page, theirs));
+                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{string.Join('|', theirs.Yes.Effects.Concat(theirs.No.Effects))};{theirs.Obstacle};{theirs.NeedsSquare}", page => Theirs(page, theirs));
             }
             else
             {
@@ -171,6 +171,10 @@ internal sealed partial class DealPage : PageFrame
         if (offer.Risk.Length > 0)
         {
             page.AddChild(Style.Paragraph(offer.Risk, Wide, Style.Small, Style.SoftInk));
+        }
+        if (offer.NeedsSquare)
+        {
+            page.AddChild(DealLook.Gold("BuildSquare", Texts["step.Square"], Sign.Build, _play.BuildSquare, new(Texts["step.Square"], Texts["refusal.NeedsSquare"])));
         }
 
         // The button itself says what the answer does. A tip alone comes too late.

@@ -43,7 +43,11 @@ public sealed record HaveLine(DealPart? Part, string Text, bool IsShort);
 /// <param name="Obstacle">Why we cannot say yes, or null.</param>
 /// <param name="Yes">What comes of a yes.</param>
 /// <param name="No">What comes of a no.</param>
-public sealed record TheirOffer(int Person, string Words, IReadOnlyList<DealCard> Gives, IReadOnlyList<DealCard> Gets, IReadOnlyList<HaveLine> Have, string Risk, string? Obstacle, AnswerCard Yes, AnswerCard No);
+public sealed record TheirOffer(int Person, string Words, IReadOnlyList<DealCard> Gives, IReadOnlyList<DealCard> Gets, IReadOnlyList<HaveLine> Have, string Risk, string? Obstacle, AnswerCard Yes, AnswerCard No)
+{
+    /// <summary>Our people must walk for it, and the city has no square and builds none. The player can begin one from here.</summary>
+    public bool NeedsSquare { get; init; }
+}
 
 /// <summary>What goes on between us and one neighbor: their offer and the agreed deals. <see cref="SquareRows"/> has our orders.</summary>
 public static class DealRows
@@ -92,7 +96,10 @@ public static class DealRows
             .. MessengerWords.Sleeping(world, texts, deal).Select(text => new HaveLine(null, text, true)),
         ];
         return new(person, journey.Topic != Topic.None ? MessengerWords.Quote(MessengerWords.Says(world, texts, person)) : "",
-            DealWords.Cards(world, texts, deal.Gives, city), DealWords.Cards(world, texts, deal.Gets, us), have, MessengerWords.Risk(world, texts, journey).Trim(), yes.Obstacle, yes, no);
+            DealWords.Cards(world, texts, deal.Gives, city), DealWords.Cards(world, texts, deal.Gets, us), have, MessengerWords.Risk(world, texts, journey).Trim(), yes.Obstacle, yes, no)
+        {
+            NeedsSquare = Squares.IsMissing(world, us, deal) && SquareRows.CanBuild(world),
+        };
     }
 
     // What we promised to others is not for this offer, although it still lies in the stores.
@@ -152,7 +159,7 @@ public static class DealRows
             return texts["deal.state.wait.goods"];
         }
         // A promise of the neighbor without our square goes on again with a new one.
-        return weWalk && !Squares.Has(world, isOurs ? promise.Giver : promise.Taker) ? texts["deal.not.NeedsSquare"]
+        return weWalk && !Squares.Has(world, isOurs ? promise.Giver : promise.Taker) ? SquareRows.NoSquare(world, texts, isOurs ? promise.Giver : promise.Taker)
             : Later(world) is { } later ? texts[$"deal.state.{(weWalk ? isOurs ? "carry" : "fetch" : "come")}.{later}"]
             : weWalk ? texts["deal.state.wait.ours"]
             : texts[isOurs ? "deal.state.Goods.ours" : "deal.state.Goods.brought"];
