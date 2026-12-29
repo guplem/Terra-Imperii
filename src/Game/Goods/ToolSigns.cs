@@ -89,6 +89,20 @@ internal static partial class GoodSigns
         }
     }
 
+    /// <summary>Two poles across each other, with points black from the fire and no metal.</summary>
+    public static void HardenedSpears(Sculpt sculpt)
+    {
+        foreach (var side in (float[])[-1, 1])
+        {
+            var (near, turn) = (side * 0.05f, new Basis(Vector3.Back, side * 0.6f));
+            Vector3 At(float up) => (turn * new Vector3(0, up - 0.45f, 0)) with { Z = near };
+            Bar(sculpt, At(-0.1f), At(0.84f), 0.05f, Pale.Darkened(side > 0 ? 0 : 0.12f));
+            Bar(sculpt, At(0.3f), At(0.46f), 0.066f, Grip);
+            Vector2 Flat(float across, float up) => new((turn * new Vector3(across, up - 0.45f, 0)).X, (turn * new Vector3(across, up - 0.45f, 0)).Y);
+            Plate(sculpt, near, 0.09f, Grip.Darkened(0.6f), Grip.Darkened(0.35f), [Flat(-0.06f, 0.82f), Flat(0.06f, 0.82f), Flat(0.05f, 0.95f), Flat(0, 1.16f), Flat(-0.05f, 0.95f)]);
+        }
+    }
+
     /// <summary>A short broad sword with its point up.</summary>
     public static void Sword(Sculpt sculpt)
     {

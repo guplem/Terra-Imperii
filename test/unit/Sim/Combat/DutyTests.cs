@@ -327,9 +327,10 @@ public sealed class DutyTests
     public void People_practice_in_the_training_ground_and_get_better()
     {
         var ground = _arena.Ground();
-        var people = Enumerable.Range(0, Drills.Places + 1).Select(i => _arena.Puppet(21_000 + (i * 700), 21_000)).ToArray();
+        var places = World.Get<Building>(ground).Kind.Drill!.Places;
+        var people = Enumerable.Range(0, places + 1).Select(i => _arena.Puppet(21_000 + (i * 700), 21_000)).ToArray();
         var before = Fighting.Level(World, people[0]);
-        Assert.All(people[..Drills.Places], person => Assert.Equal(Refusal.None, _arena.Start(person, new Act(Deed.Train, ground.Id))));
+        Assert.All(people[..places], person => Assert.Equal(Refusal.None, _arena.Start(person, new Act(Deed.Train, ground.Id))));
         Assert.Equal(Refusal.NotReady, _arena.Start(people[^1], new Act(Deed.Train, ground.Id)));
         _arena.Town.Run(Drills.Ticks + 1);
         Assert.True(Fighting.Level(World, people[0]) > before);

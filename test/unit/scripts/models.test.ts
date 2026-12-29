@@ -69,7 +69,8 @@ const people: Record<string, number> = {
   school: 9,
   baths: 13,
   theater: 44,
-  "training-ground": 14,
+  // Ten or two before the posts, and then one at the table for each worker.
+  ...{ "training-ground": 14, "humble/training-clearing": 4 },
   // Four sellers and eight guests, and the people who pray: more in a temple than at a shrine. `BuildingKinds` in the rules has the same numbers.
   ...{ "market-stalls": 12, "egypt/market": 12, temple: 16, "egypt/temple": 16, "humble/shrine": 9 },
 };

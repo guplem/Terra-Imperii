@@ -38,6 +38,7 @@ internal static class Rome
             [BuildingType.Oven] = "humble/oven",
             [BuildingType.HuntersCamp] = "humble/hunters-camp",
             [BuildingType.StoneBridge] = "stone-bridge",
+            [BuildingType.TrainingClearing] = "humble/training-clearing",
         },
         new(
             NameRule.RomanFamily,

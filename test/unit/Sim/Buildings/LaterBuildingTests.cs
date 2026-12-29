@@ -1,5 +1,6 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Combat;
 using Terra.Sim.Goods;
 using Xunit;
 
@@ -27,8 +28,10 @@ public sealed class LaterBuildingTests
             ["guests"] = kind.Guests?.Places ?? 0,
             ["joy of a guest"] = kind.Guests?.Joy ?? 0,
             ["length"] = kind.Deck?.Most ?? 0,
+            ["places to practice"] = kind.Drill?.Places ?? 0,
+            ["the best weapon"] = kind.Drill is { } drill ? GoodKinds.Weapons.Where(arm => drill.Made[arm] > 0).Max(arm => Weapons.Of(new(arm, 1, Good.None)).Power) : 0,
         };
-        foreach (var recipe in kind.Recipes.Where(recipe => recipe.Work > 0))
+        foreach (var recipe in kind.Recipes.Where(recipe => recipe.Work > 0 && !GoodKinds.IsArm(recipe.Out)))
         {
             gifts[$"output of {recipe.Out}"] = 1_000_000L * recipe.Amount * Math.Max(1, kind.Jobs) / recipe.Work;
         }

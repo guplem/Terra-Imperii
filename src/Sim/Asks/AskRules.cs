@@ -26,12 +26,12 @@ public static class AskRules
 
     /// <summary>What people make in the place now, or null when they make nothing.</summary>
     public static Recipe? Now(World world, Entity place) => !world.TryGet<Building>(place, out var building) ? null
-        : building.Kind.Recipes.Count <= 1 ? building.Kind.Recipe
+        : !building.Kind.HasChoice ? building.Kind.Recipe
         : world.TryGet<Making>(place, out var making) && making.Good != Good.None ? building.Kind.RecipeFor(making.Good) : null;
 
     /// <summary>The goods that the player can ask the people of this place to make. It is empty where there is nothing to choose.</summary>
     public static IEnumerable<Good> CanMake(World world, Entity place) =>
-        world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && building.Kind.Recipes.Count > 1
+        world.TryGet<Building>(place, out var building) && Storage.IsReady(world, place) && building.Kind.HasChoice
             ? building.Kind.Recipes.Select(recipe => recipe.Out)
             : [];
 
@@ -53,7 +53,7 @@ public static class AskRules
     internal static bool WaitsForCarriers(World world, Entity place) => world.TryGet<Making>(place, out var making) && making.Calls.Total > 0
         && GoodKinds.All.Any(good => making.Calls[good] > 0 && Storage.Held(world, place, good) == 0 && HasSource(world, place, good));
 
-    /// <summary>A workplace with several recipes has something to make, or its materials lie somewhere or are on the way. A tool bench is open only then.</summary>
+    /// <summary>A workplace with a choice has something to make, or its materials lie somewhere or are on the way. A tool bench is open only then.</summary>
     public static bool HasWork(World world, Entity place) => (world.TryGet<Making>(place, out var making) && making.Good != Good.None) || WaitsForCarriers(world, place)
         || world.All<Errand>().Any(item => item.Component.To == place.Id && item.Component.Kind == ErrandKind.Haul);
 
@@ -75,7 +75,7 @@ public static class AskRules
 
     /// <summary>The most that a workplace with several recipes takes of a material. For everything else, there is no such limit.</summary>
     internal static int Calls(World world, Entity place, Good good) =>
-        world.Get<Building>(place).Kind is { Recipes.Count: > 1 } kind && kind.In[good] > 0 && !world.Has<Site>(place)
+        world.Get<Building>(place).Kind is { HasChoice: true } kind && kind.In[good] > 0 && !world.Has<Site>(place)
             ? Math.Max(world.TryGet<Making>(place, out var making) ? making.Calls[good] : 0, LeftToBring(world, place, good) is > 0 and var left ? Storage.Held(world, place, good) + left : 0)
             : int.MaxValue;
 
@@ -93,7 +93,7 @@ public static class AskRules
             return room;
         }
         var city = Ownership.Of(world, place);
-        return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Grounds(world, city).Sum(ground => ShelfRules.Of(world, ground, good).Most) - Storage.Owned(world, city, good));
+        return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Makers(world, city, good).Sum(ground => ShelfRules.Of(world, ground, good).Most) - Storage.Owned(world, city, good));
     }
 
     /// <summary>What the line waits for now.</summary>
@@ -167,7 +167,7 @@ public static class AskRules
     /// <summary>The people of the place made these units, and look what comes next.</summary>
     internal static void Made(World world, Entity place, Good good, int amount)
     {
-        if (world.Get<Building>(place).Kind.Recipes.Count > 1)
+        if (world.Get<Building>(place).Kind.HasChoice)
         {
             Count(world, place, good, false, amount);
             Choose(world, place);
@@ -189,7 +189,7 @@ public static class AskRules
     /// </summary>
     internal static void Choose(World world, Entity place)
     {
-        if (!world.TryGet<Building>(place, out var building) || building.Kind is not { Recipes.Count: > 1 } kind || !Storage.IsReady(world, place))
+        if (!world.TryGet<Building>(place, out var building) || building.Kind is not { HasChoice: true } kind || !Storage.IsReady(world, place))
         {
             return;
         }
@@ -233,16 +233,16 @@ public static class AskRules
             return lines.Select(line => (line.Good, line.Left));
         }
         var city = Ownership.Of(world, place);
-        var arms = Grounds(world, city).Count() * Storage.Rack;
         return kind.Recipes.Select(recipe => recipe.Out).Where(good => !GoodKinds.IsTool(good)).Select(good => GoodKinds.IsArm(good)
-                ? (Good: good, Held: Storage.Owned(world, city, good), Least: arms)
+                ? (Good: good, Held: Storage.Owned(world, city, good), Least: Storage.ArmsWanted(world, city, good))
                 : (Good: good, Held: Storage.Held(world, place, good), Least: Storage.Limit(world, place, good)))
             .Concat(ToolNeeds.Of(world, city, kind))
             .Where(item => item.Held < item.Least).OrderBy(item => item.Held * 1_000 / item.Least).ThenBy(item => item.Good).Select(item => (item.Good, item.Least - item.Held));
     }
 
-    private static IEnumerable<Entity> Grounds(World world, int city) => Ownership.All<Building>(world, city)
-        .Where(item => item.Component.Role == Role.Training && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
+    // A training ground also has room for the spears of a clearing. That is no reason to make more of them.
+    private static IEnumerable<Entity> Makers(World world, int city, Good arm) => Ownership.All<Building>(world, city)
+        .Where(item => item.Component.Kind.Makes(arm) && Storage.IsReady(world, item.Entity)).Select(item => item.Entity);
 
     private static bool HasSource(World world, Entity place, Good good)
     {
@@ -305,7 +305,7 @@ public sealed class AskSystem : ISystem
         }
         foreach (var (place, building) in world.All<Building>())
         {
-            if (building.Kind.Recipes.Count > 1)
+            if (building.Kind.HasChoice)
             {
                 AskRules.Choose(world, place);
             }

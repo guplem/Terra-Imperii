@@ -86,6 +86,7 @@ A new wish for goods is one of these two numbers, and never a second system. `Pl
 - **Keep** has no number of its own: it is the most of the shelf.
 - **Bring** is an offer of `TaskBoard` for so many units. Each `Put` into the place counts.
 - **The arms** in the hands of soldiers keep their place, so nobody makes others for them (`AskRules.RoomToMake`).
+- **A place to train** has a `Drill` in its row: how many people practice there, the arms that the builders make, the room for each arm, and if its arms can go to another city. `BuildingKind.HasChoice` is true for it also with one recipe, so its people take what the city lacks (`Storage.ArmsWanted`).
 
 `Play/Asks/AskRows` makes the lines of the panel, and `Game/Interface/AskTable` draws them. A new workshop with several goods is only a row with several recipes.
 

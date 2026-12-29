@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Direct;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -14,6 +15,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Play.Tests;
@@ -52,6 +54,46 @@ public sealed class HandworkTests
         Assert.Equal("Practice with weapons", Look(me).Choices[0].Text);
         Press(me);
         Assert.True(_town.World.Get<Skills>(me).Practice(Skill.Fighting) > 0);
+    }
+
+    // The spear of the rack is the first step of the exercise, and with it the same key goes on.
+    [Fact]
+    public void In_a_clearing_one_key_takes_the_spear_and_then_practices()
+    {
+        var clearing = _town.Building(BuildingType.TrainingClearing, 20, 20, 0, (Good.HardenedSpear, 2));
+        var me = _town.Puppet(22, 22);
+        Go(me, _town.World.Get<Building>(clearing).Entrance);
+        Assert.Equal("Take 1 fire-hardened spear to practice", Look(me).Choices[0].Text);
+        Assert.Single(Look(me).Choices, choice => choice.Act.Deed == Deed.Take);
+        Press(me);
+        Assert.Equal("Go in: Practice with weapons", Look(me).Choices[0].Text);
+        Press(me);
+        Assert.Equal("Practice with weapons", Look(me).Choices[0].Text);
+        Assert.Contains(Look(me).Choices, choice => choice.Act.Deed == Deed.Put && choice.Act.Good == Good.HardenedSpear);
+        Press(me);
+        Assert.True(_town.World.Get<Skills>(me).Practice(Skill.Fighting) > 0);
+        Assert.Equal(Good.HardenedSpear, _town.World.Get<Hands>(me).Weapon);
+    }
+
+    [Theory]
+    [InlineData(2, 0, "All the spears are in use")]
+    [InlineData(0, 0, "No spear is left here")]
+    [InlineData(2, 2, "All the places to practice are taken")]
+    public void Who_cannot_practice_in_a_clearing_reads_why(int others, int onTheRack, string why)
+    {
+        var clearing = _town.Building(BuildingType.TrainingClearing, 20, 20, 0, (Good.HardenedSpear, onTheRack));
+        for (var i = 0; i < others; i++)
+        {
+            var other = _town.Puppet(21 + i, 21);
+            Give(other, Good.HardenedSpear, 1);
+            _town.World.Set(other, new Doing(Act.Work(Deed.Train, clearing), 0, 10_000));
+            _town.World.Set(other, new Job(clearing.Id, true, true));
+        }
+        var me = _town.Puppet(22, 22);
+        Assert.Equal(why, Look(me).Why);
+        Assert.Equal(others == 0 ? "Nobody works here yet" : onTheRack == 0 ? why : "People practice with spears", BuildingWords.State(_town.World, English, clearing.Id));
+        // The rack is empty, and the panel says it below the name.
+        Assert.Equal(others == 0 ? "Nobody works here" : onTheRack == 0 ? "All spears are in use" : "", BuildingNow.Of(_town.World, English, clearing.Id).Words);
     }
 
     [Fact]

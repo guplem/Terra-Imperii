@@ -204,7 +204,9 @@ public static class Raids
     private static IEnumerable<Entity> Adults(World world, int city) =>
         Ownership.All<Needs>(world, city).Select(item => item.Entity).Where(person => Body.IsAdult(world.Get<Citizen>(person), world.Now));
 
+    // Only the arms that such a place makes. The spears of a clearing are for the defense, also when a training ground keeps
+    // them, so a hamlet threatens nobody.
     private static bool HasArms(World world, int city) => Ownership.All<Stock>(world, city).Any(item =>
-        world.Get<Building>(item.Entity).Role == Role.Training && Storage.IsReady(world, item.Entity)
-        && GoodKinds.All.Where(GoodKinds.IsArm).Sum(good => good == Good.Shield ? 0 : item.Component.Held[good]) >= LeastParty);
+        world.Get<Building>(item.Entity).Kind.Drill is { SendsSoldiers: true } drill && Storage.IsReady(world, item.Entity)
+        && GoodKinds.All.Where(GoodKinds.IsArm).Sum(good => good == Good.Shield || drill.Made[good] == 0 ? 0 : item.Component.Held[good]) >= LeastParty);
 }

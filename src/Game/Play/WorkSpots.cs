@@ -12,10 +12,6 @@ namespace Terra.Game.Play;
 /// <summary>Where a person stands in a building.</summary>
 internal sealed class WorkSpots(GameClock clock)
 {
-    // A training ground has first the places for practice, and then those at its table. A test counts them.
-    internal const int BeforeTheTable = 10;
-    internal const int AtTheTable = 4;
-
     /// <summary>Each worker of a workshop has an own place.</summary>
     public Transform3D Of(BuildingView view, Entity person, Act act)
     {
@@ -31,8 +27,15 @@ internal sealed class WorkSpots(GameClock clock)
         }
         if (deed == Deed.Carve)
         {
-            // The table is behind the places of those who practice.
-            return view.Model.Work(BeforeTheTable + (NumberOf(person, new(act.Target)) % AtTheTable));
+            // A place to train has first the places for practice, and then one at its table for each worker.
+            var jobs = view.Building.Kind.Jobs;
+            return view.Model.Work(Math.Max(0, view.Model.Places.Count("Work") - jobs) + (NumberOf(person, new(act.Target)) % jobs));
+        }
+        if (deed == Deed.Train && NumberOf(person, new(act.Target)) is var number && number >= view.Building.Kind.Drill!.Places)
+        {
+            // A guest takes a place where nobody practices now.
+            var taken = clock.Shown.All<Doing>().Where(item => item.Entity != person && item.Component.Act == act).Select(item => NumberOf(item.Entity, new(act.Target))).ToHashSet();
+            return view.Model.Work(Enumerable.Range(0, view.Building.Kind.Drill.Places).FirstOrDefault(free => !taken.Contains(free)));
         }
         if (deed == Deed.Eat)
         {

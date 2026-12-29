@@ -235,6 +235,12 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         var hands = Hands;
         var kind = building.Kind;
         var isReady = Storage.IsReady(world, thing);
+        var isArmed = Drills.IsFor(world, hands.Weapon, thing);
+        if (isArmed && isReady)
+        {
+            // Who has the spear of the exercise wants to practice. To bring it back comes after it.
+            Practice(thing, kind);
+        }
         if (hands.Load != Good.None)
         {
             Put(thing, building, hands.Load, hands.Amount);
@@ -259,14 +265,17 @@ public sealed partial class Handwork(World world, Texts texts, int person)
             {
                 Work(thing, Deed.Learn, texts["hand.Learn"], Schools.HasSeat(world, thing, new(_me.Id)));
             }
-            else if (building.Role == Role.Training)
+            else if (building.Role == Role.Training && !isArmed)
             {
-                Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
+                Practice(thing, kind);
             }
         }
         else if (building.Role == Role.Training)
         {
-            Work(thing, Deed.Train, texts["hand.Train"], Drills.HasPlace(world, thing, new(_me.Id)));
+            if (!isArmed)
+            {
+                Practice(thing, kind);
+            }
         }
         else if (Company.In(world, _me, thing) is { } visit)
         {
@@ -281,7 +290,10 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             foreach (var good in Goods(thing))
             {
-                Take(thing, good);
+                if (kind.Drill?.With != good)
+                {
+                    Take(thing, good);
+                }
             }
         }
     }
@@ -335,7 +347,7 @@ public sealed partial class Handwork(World world, Texts texts, int person)
         {
             Explain(BuildingWords.Waits(world, texts, thing));
         }
-        else if (Hands.Load != Good.None || Reach.Inside(world, _at, thing) || world.Get<Building>(thing).Kind.Open)
+        else if ((Hands.Load != Good.None && deed != Deed.Train) || Reach.Inside(world, _at, thing) || world.Get<Building>(thing).Kind.Open)
         {
             Offer(Act.Work(deed, thing), words);
         }

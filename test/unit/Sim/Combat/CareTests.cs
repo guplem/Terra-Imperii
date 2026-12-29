@@ -49,7 +49,7 @@ public sealed class CareTests
         var kind = town.World.Get<Building>(ground).Kind;
         town.World.Set(ground, new Stock(kind.Cost));
         Construction.Build(town.World, ground, kind.Work);
-        Assert.All(GoodKinds.All.Where(GoodKinds.IsArm), good => Assert.Equal(4, town.Stored(ground, good)));
+        Assert.All((Good[])[Good.Spear, Good.Sword, Good.Sling, Good.Shield], good => Assert.Equal(4, town.Stored(ground, good)));
     }
 
     // Else the city makes weapons with no end: build it, take it down, and again.
