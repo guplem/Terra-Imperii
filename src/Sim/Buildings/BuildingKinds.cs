@@ -201,7 +201,7 @@ public static class BuildingKinds
             Jobs = 1,
             // The teacher brings the goods alone, so a lesson takes little and lasts long.
             Recipes = [new(Deed.Teach, Amounts.Of((Good.Bread, 1), (Good.Wood, 1)), Good.None, 0, 480_000)],
-            Batches = 12,
+            Batches = 8,
         },
         // TrainingGround: a yard with a fence, posts and wooden swords
         new(7, 6, Amounts.Of((Good.Wood, 14), (Good.Stone, 4)), 70_000, 1_500)
