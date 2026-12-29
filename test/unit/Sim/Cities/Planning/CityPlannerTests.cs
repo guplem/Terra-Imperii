@@ -126,6 +126,9 @@ public sealed class CityPlannerTests
         Assert.Empty(Decide(town, Plans(Beds)));
         town.World.Set(site, new Site(-Calendar.TicksPerDay));
         Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds)).Type);
+        // Nobody may take the stones on a tool bench, so a well waited for one of them for years.
+        town.Building(BuildingType.ToolBench, 60, 20, 0, (Good.Stone, 60));
+        Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds)).Type);
         // With its stone in the store, it is work like any other.
         var rich = Town((Good.Wood, 60), (Good.Stone, 60));
         rich.World.Set(rich.Site(BuildingType.Temple, 40, 50), new Site(-Calendar.TicksPerDay));
