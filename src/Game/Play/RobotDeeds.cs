@@ -63,6 +63,13 @@ internal sealed partial class Robot
         _ => null,
     };
 
+    // A failed game then tells what was there in place of it.
+    private static string Told(string text)
+    {
+        GD.Print($"ROBOT   {text}");
+        return text;
+    }
+
     // A failed game then tells what the person did.
     private static bool Says(Errand errand)
     {
