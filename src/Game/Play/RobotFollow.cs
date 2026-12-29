@@ -48,6 +48,11 @@ internal sealed partial class Robot
     private IReadOnlyList<NoticePlate> NoticeRows(string kind) =>
         GetParent().FindChildren("*", owned: false).OfType<NoticeStack>().FirstOrDefault(stack => stack.IsVisibleInTree())?.PlatesOf(kind) ?? [];
 
+    // The ✕ or the pin of the first row of a kind: `close:NoHome` or `pin:FamilyCame`.
+    private Vector2 NoticeMarkAt(string mark, string kind) =>
+        NoticeRows(kind).Count == 0 ? throw new InvalidOperationException($"No row says {kind}.")
+        : mark == "close" ? NoticeRows(kind)[0].RemoveAt : NoticeRows(kind)[0].PinAt ?? throw new InvalidOperationException($"The row {kind} has no pin.");
+
     private Vector2 NoticeRow(string kind, int number) =>
         NoticeRows(kind).ElementAtOrDefault(number)?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No row {number} says {kind}.");
 

@@ -51,7 +51,6 @@ internal sealed partial class SideNotes : Control
     private bool _hasPauseLesson;
     private bool _isPauseLesson;
     private readonly GoalList _goals = new();
-    private readonly NoticeList _list = new();
     private Label? _words;
     private SeasonBar? _progress;
     private Tween? _fade;
@@ -59,7 +58,7 @@ internal sealed partial class SideNotes : Control
     public SideNotes(PlayState play, IconStudio studio)
     {
         _play = play;
-        _notices = new(play.Texts, play.Help, PictureOf);
+        _notices = new(play.Texts, play.Help, PictureOf, notice => play.NoticeRows.Dismiss(notice), notice => play.NoticeRows.TogglePin(notice));
         _studio = studio;
         _wishes = new(play, studio);
         _open = new(30, "", () => play.HasGoals = true, sign: Sign.Wish)
@@ -100,11 +99,12 @@ internal sealed partial class SideNotes : Control
     private bool IsPauseText => _said.Text.Length > 0 && _said.Text == _shownPause;
 
     /// <param name="pageEnd">The right end of an open page, or 0.</param>
-    public void Refresh(float pageEnd)
+    /// <param name="played">The seconds of play since the last look.</param>
+    public void Refresh(float pageEnd, double played)
     {
         _pageEnd = pageEnd;
         ShowHint();
-        ShowNotices(pageEnd);
+        ShowNotices(pageEnd, played);
         _notices.IsOpen = _play.Mode != Mode.Leading;
         _hint.Position = _wishes.Position = _open.Position = new(Side, Top);
         // The pages of the neighbor and of the city take the left side.
@@ -225,13 +225,13 @@ internal sealed partial class SideNotes : Control
 
     private sealed record Step(string Title, string Words, int At, int Count, float? Share, int? Done = null);
 
-    private void ShowNotices(float pageEnd)
+    private void ShowNotices(float pageEnd, double played)
     {
         // In summer, the goal of the wood already says it, with a bar.
         var hasWoodGoal = _shownHint?.StartsWith("goal.title", StringComparison.Ordinal) == true && _goals.Current >= 0 && Goals.IsWood(_play.World, _goals.Current);
-        Notice[] all = [.. _list.Update(_play.World, Texts)
+        Notice[] all = [.. _play.NoticeRows.Update(_play.World, Texts, played)
             .Where(notice => !(hasWoodGoal && notice.Severity == Severity.Info && notice.Key == "notice.LittleFuel"))];
-        _play.Notices = all;
+        _play.Notices = _play.NoticeRows.All;
         _notices.Show(all, new(Size.X - Side - Around - pageEnd, Size.Y - Top - CornerHigh));
         _notices.Position = new(Size.X - _notices.Size.X - Side, Top);
     }

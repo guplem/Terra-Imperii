@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Notices;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Cities;
 using Xunit;
 using Notice = Terra.Play.Words.Notice;
 using RuleNotice = Terra.Sim.Notices.Notice;
@@ -17,7 +18,10 @@ public sealed class NoticeMarkTests
     private readonly SmallTown _town = new();
     private NoticeList _list = new();
 
-    private World World => _town.World;
+    private World? _world;
+
+    // With no rules that run, a notice stays until the test ends it. Build all places before the first use.
+    private World World => _world ??= _town.World.Copy([]);
 
     private Entity Tell(NoticeKind kind, Severity severity = Severity.Info, bool isNews = false, int count = 1, int place = 0)
     {
@@ -33,7 +37,10 @@ public sealed class NoticeMarkTests
     {
         for (var i = 0; i < seconds; i++)
         {
-            _town.WaitUntil(World.Now + (speed * World.TicksPerSecond));
+            for (var tick = 0; tick < speed * World.TicksPerSecond; tick++)
+            {
+                World.Tick();
+            }
             _list.Update(World, English, speed == 0 ? 0 : 1);
         }
         return _list.Update(World, English);
@@ -163,8 +170,8 @@ public sealed class NoticeMarkTests
             _list.Merge(World, English, [], 90);
             Assert.Empty(_list.Merge(World, English, lack, 1));
         }
-        _list.Merge(World, English, [], 200);
         _list.Merge(World, English, [], 1);
+        _list.Merge(World, English, [], 200);
         Assert.Single(_list.Merge(World, English, lack, 1));
     }
 

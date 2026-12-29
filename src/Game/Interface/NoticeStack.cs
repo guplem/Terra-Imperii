@@ -13,11 +13,13 @@ namespace Terra.Game.Interface;
 /// </summary>
 internal sealed partial class NoticeStack : Control
 {
-    private const float Wide = 270;
+    private const float Wide = 300;
     private const float Gap = 6;
     private const float Swiftness = 14;
 
     private readonly Action<Notice> _press;
+    private readonly Action<Notice> _remove;
+    private readonly Action<Notice> _pin;
     private readonly Func<Notice, Control?> _pictureOf;
     private readonly Fade _fade;
     private readonly Texts _texts;
@@ -31,16 +33,18 @@ internal sealed partial class NoticeStack : Control
     private bool _isAsked;
 
     public NoticeStack()
-        : this(null!, _ => { }, _ => null)
+        : this(null!, _ => { }, _ => null, _ => { }, _ => { })
     {
     }
 
     /// <param name="texts">The words of the player.</param>
     /// <param name="press">Selects the thing of a notice.</param>
     /// <param name="pictureOf">The flag or the face of a notice, or null for the sign of its weight.</param>
-    public NoticeStack(Texts texts, Action<Notice> press, Func<Notice, Control?> pictureOf)
+    /// <param name="remove">The ✕ of a row.</param>
+    /// <param name="pin">The pin of a row.</param>
+    public NoticeStack(Texts texts, Action<Notice> press, Func<Notice, Control?> pictureOf, Action<Notice> remove, Action<Notice> pin)
     {
-        (_texts, _press, _pictureOf) = (texts, press, pictureOf);
+        (_texts, _press, _pictureOf, _remove, _pin) = (texts, press, pictureOf, remove, pin);
         _fade = new(this);
         Style.Quiet(this);
         Visible = false;
@@ -164,7 +168,7 @@ internal sealed partial class NoticeStack : Control
         var plate = _plates.Find(old => old.IsFor(notice) && taken?.Contains(old) != true);
         if (plate is null)
         {
-            plate = new NoticePlate(_press, _pictureOf(notice), notice.Severity) { Position = new(0, y) };
+            plate = new NoticePlate(_texts, notice, _pictureOf(notice), _press, _remove, _pin) { Position = new(0, y) };
             AddChild(plate);
         }
         plate.IsOver = false;
@@ -190,145 +194,5 @@ internal sealed partial class NoticeStack : Control
             Sounds.Play(CityLook.Warning);
         }
         _dangers = dangers;
-    }
-}
-
-/// <summary>
-/// One notice in one line: a picture, a few words, and an arrow, because a click goes there. The whole sentence is in its tip.
-/// A danger is a red plate with a triangle.
-/// </summary>
-internal sealed partial class NoticePlate : PanelContainer
-{
-    private const float ComeSeconds = 0.35f;
-    private const float LeaveSeconds = 0.2f;
-    private const float SignSize = 20;
-    private const float ArrowSize = 13;
-    private const float Side = 9;
-    private const float Gap = 8;
-    private readonly Action<Notice> _press;
-    private readonly float _around;
-    private readonly Glyph? _sign;
-    private readonly Glyph _arrow = new(Sign.Right, ArrowSize, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-    private readonly Label _text;
-    private Tween? _fade;
-
-    public NoticePlate()
-        : this(_ => { }, null, Severity.Info)
-    {
-    }
-
-    /// <param name="press">Selects its thing.</param>
-    /// <param name="picture">A flag or a face. It takes the place of the sign when nothing is wrong.</param>
-    /// <param name="severity">A warning and a danger always have their sign.</param>
-    public NoticePlate(Action<Notice> press, Control? picture, Severity severity)
-    {
-        _press = press;
-        _text = Style.Paragraph("", 0, Style.Body);
-        (_text.SizeFlagsHorizontal, _text.SizeFlagsVertical) = (SizeFlags.ExpandFill, SizeFlags.ShrinkCenter);
-        _sign = picture is null || severity != Severity.Info ? new Glyph(Sign.News, SignSize) { SizeFlagsVertical = SizeFlags.ShrinkCenter } : null;
-        Control[] parts = [.. ((Control?[])[_sign, picture]).OfType<Control>(), _text, _arrow];
-        AddChild(Style.Row((int)Gap, parts));
-        _around = (2 * Side) + (Gap * (parts.Length - 1)) + ArrowSize + (_sign is null ? 0 : SignSize) + (picture?.CustomMinimumSize.X ?? 0);
-
-        // A plate that says all has no tip.
-        MouseEntered += () => TipLayer.Show(_text.Text == Notice?.Text ? null : () => new(_text.Text, Notice?.Text ?? ""), this);
-        MouseExited += () => TipLayer.Show(null, this);
-    }
-
-    /// <summary>Where it goes in the stack.</summary>
-    public float Place { get; set; }
-
-    /// <summary>What it says now.</summary>
-    public Notice? Notice { get; private set; }
-
-    /// <summary>It is no longer true, but it keeps its place while the mouse is on the list.</summary>
-    public bool IsOver
-    {
-        get;
-        set
-        {
-            if (field == value)
-            {
-                return;
-            }
-            field = value;
-            _fade?.Kill();
-            Modulate = value ? new Color(1, 1, 1, 0.45f) : Colors.White;
-            MouseDefaultCursorShape = CanPress ? CursorShape.PointingHand : CursorShape.Arrow;
-        }
-    }
-
-    private bool CanPress => !IsOver && Notice?.HasPlace == true;
-
-    /// <summary>It speaks of the same thing, maybe with another number.</summary>
-    public bool IsFor(Notice notice) =>
-        Notice is not null && (Notice.Id, Notice.Target, Notice.City, Notice.Severity) == (notice.Id, notice.Target, notice.City, notice.Severity);
-
-    /// <summary>The same row with the same flag. Only the person can be another one, such as the hungriest.</summary>
-    public bool IsStill(Notice notice) => Notice is not null && (Notice.Id, Notice.City, Notice.Severity) == (notice.Id, notice.City, notice.Severity);
-
-    public void Show(Notice notice, float width)
-    {
-        _text.CustomMinimumSize = new(width - _around, 0);
-        if (notice == Notice)
-        {
-            return;
-        }
-        var isNew = Notice is null;
-        Notice = notice;
-        var isDanger = notice.Severity == Severity.Danger;
-        _text.Text = notice.Line.Length > 0 ? notice.Line : notice.Text;
-
-        // The arrow is a promise. With nothing true to show, the row has none.
-        _arrow.Visible = notice.HasPlace;
-        MouseDefaultCursorShape = CanPress ? CursorShape.PointingHand : CursorShape.Arrow;
-        AccessibilityName = notice.Text;
-        if (!isNew)
-        {
-            return;
-        }
-        var (fill, border) = isDanger ? (new Color("9e3320"), new Color("5f1a0f")) : (new Color(Style.Marble, 0.97f), new Color(Style.BronzeDark, 0.55f));
-        var box = Style.Box(fill, border);
-        (box.ShadowColor, box.ShadowSize, box.ShadowOffset) = (new Color(Style.Shadow, 0.25f), 6, new(0, 2));
-        box.SetContentMarginAll(5);
-        box.ContentMarginLeft = box.ContentMarginRight = Side;
-        AddThemeStyleboxOverride("panel", box);
-        _text.AddThemeColorOverride("font_color", isDanger ? Style.Marble : Style.Ink);
-        _arrow.Color = isDanger ? Style.Marble : Style.SoftInk;
-        if (_sign is not null)
-        {
-            (_sign.Sign, _sign.Color) = notice.Severity switch
-            {
-                Severity.Danger => (Sign.Danger, new Color("ffd9a0")),
-                Severity.Warning => (Sign.Warning, Style.Care),
-                _ => (Sign.News, Style.Accent),
-            };
-        }
-        Modulate = Colors.Transparent;
-        _fade = CreateTween();
-        _fade.TweenProperty(this, "modulate", Colors.White, ComeSeconds);
-    }
-
-    /// <summary>It is no longer true.</summary>
-    public void Leave()
-    {
-        Name = $"Leaving{GetInstanceId()}";
-        MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
-        _fade?.Kill();
-        _fade = CreateTween();
-        _fade.TweenProperty(this, "modulate", new Color(1, 1, 1, 0), LeaveSeconds);
-        _fade.TweenCallback(Callable.From(QueueFree));
-    }
-
-    public override void _GuiInput(InputEvent @event)
-    {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && CanPress && Notice is not null)
-        {
-            _press(Notice);
-        }
-        if (@event is InputEventMouseButton)
-        {
-            AcceptEvent();
-        }
     }
 }

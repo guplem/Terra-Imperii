@@ -243,7 +243,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
     }
 
     /// <summary>
-    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, `notice:MessengerWaits:1` for the second row of a kind, or a thing of the world such as `person`, `person:3`,
+    /// A place on the screen: `800,450` in pixels, `button:Q`, `part:Notice0`, `notice:MessengerWaits:1` for the second row of a kind, `close:NoHome` or `pin:FamilyCame` for a mark of a row, or a thing of the world such as `person`, `person:3`,
     /// `tree`, `Store` or `ground:10,-5` in metres from the first village.
     /// </summary>
     private Vector2 Place(string text)
@@ -261,6 +261,10 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         if (text.StartsWith("part:", StringComparison.Ordinal))
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
+        }
+        if (text.Split(':') is [("close" or "pin") and var mark, var marked])
+        {
+            return NoticeMarkAt(mark, marked);
         }
         if (text.Split(':') is ["notice", var kind, .. var place])
         {
