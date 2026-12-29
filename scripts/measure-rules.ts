@@ -5,6 +5,7 @@
 // With `--fog`, each city sees only a part of the land. It runs a whole day. Compare only runs on the same machine, in turns, with `--runs=5`: then each number is the middle one. The hash proves that a faster rule is still the same rule.
 // `--player=none [--lands=20] [--first=1] [--years=5] [--town-years=3] [--all]` plays villages where nobody gives an order, and says pass or fail. It is the check of a change of food, wood, needs or work.
 // `--seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--materials=2] [--neighbors=1] [--land=1]` plays 20 cities with a good and a careless player, and prints how their people lived.
+// With coins, `--good=1` leaves out the careless player, and `--comforts=0` builds no workplace for comforts.
 // `--starts=20 [--years=5]` prints the first two hours of a good player in minutes, and how long a neighbor saves for one building.
 // `--growing=60 [--first=1] [--years=6] [--all]` prints how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers that open the stages of a city come from it.
 // `--costs=20 [--first=1] [--years=3] [--all]` plays 20 cities and compares the promised work of each building with the true work.

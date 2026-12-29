@@ -30,5 +30,8 @@ public sealed record Garment(long Until)
 
     public static bool Wears(World world, Entity person) => Body.Age(world.Get<Citizen>(person), world.Now) >= NeedSystem.InfantAge;
 
+    /// <summary>They are warm, and the person still enjoys them.</summary>
+    public static bool IsNew(World world, Entity person) => world.TryGet<Garment>(person, out var garment) && garment.Until - world.Now > Lasts - Calendar.TicksPerYear;
+
     public static bool IsWarm(World world, Entity person) => world.TryGet<Garment>(person, out var garment) && garment.Until > world.Now;
 }

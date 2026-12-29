@@ -67,11 +67,18 @@ public static class CoinMood
         var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
         return Of(chest.Budget, chest.Percent < 100, new(
             today.Due + before.Due > 0, today.Usual + before.Usual > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
-            PercentOf(today.Work + before.Work, today.Usual + before.Usual)));
+            PercentOf(today.Work + before.Work, today.Usual + before.Usual, chest.Percent)));
     }
 
-    /// <summary>A pay against the usual one, in percent.</summary>
-    internal static int PercentOf(long pay, long usual) => usual <= 0 ? 100 : (int)Math.Min(1_000, pay * 100 / usual);
+    /// <summary>
+    /// A pay against the usual one, in percent. A very full chest makes good a low number, so nobody complains about a pay that is not
+    /// low. It makes no number better than the usual one: only the player can do that.
+    /// </summary>
+    internal static int PercentOf(long pay, long usual, int part)
+    {
+        var number = usual <= 0 ? PayPart.Usual : (int)Math.Min(1_000, pay * 100 / usual);
+        return number >= PayPart.Usual || part <= PayPart.Usual ? number : Math.Min(PayPart.Usual, number * part / 100);
+    }
 
     /// <summary>The reasons with these choices. The rules and the forecast both ask here.</summary>
     /// <param name="budget">The choices.</param>

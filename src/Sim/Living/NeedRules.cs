@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Money;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
 
@@ -98,6 +99,7 @@ internal static class NeedRules
                 world.Set(person, clothes.With(clothes.Load, -1));
                 GoodsLog.Use(world, Ownership.Of(world, person), clothes.Load, 1);
                 world.Set(person, new Garment(world.Now + Garment.Lasts));
+                Dreams.ComeTrue(world, person);
                 break;
             // The whole family comes home together. Only the first one of them puts a log on the fire.
             case Deed.Kindle when !Hearth.IsLit(world, new(act.Target)):

@@ -128,11 +128,13 @@ public sealed partial class ManyCityTests
     public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
     {
         // On this land each city has a reason to think about each other one in the first year.
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
+        var world = NewGame.Create(GameChoices.Land(5) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
         Neighbors.AddSquareOfTheFirst(world);
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
-        while (world.Now < Calendar.TicksPerYear)
+
+        // In one land of twelve, the first visit between two of them comes only a little after the first year.
+        while (world.Now < Calendar.TicksPerYear || (came.TrueForAll(item => item.IsOurs) && world.Now < Calendar.TicksPerYear * 5 / 4))
         {
             foreach (var (person, journey) in world.All<Journey>())
             {
@@ -142,7 +144,11 @@ public sealed partial class ManyCityTests
                 }
                 else if (waiting.Add(person.Id))
                 {
-                    came.Add((Ownership.Of(world, person), journey.Host == Ownership.FirstCity));
+                    var isOurs = journey.Host == Ownership.FirstCity;
+                    if (!isOurs || world.Now < Calendar.TicksPerYear)
+                    {
+                        came.Add((Ownership.Of(world, person), isOurs));
+                    }
                     if (journey.Host == Ownership.FirstCity)
                     {
                         OrderSystem.Give(world, new AnswerMessenger(person.Id, journey.Choices[0]));

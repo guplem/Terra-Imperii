@@ -33,7 +33,8 @@ internal static class RomanBook
         new(Piece.WellPulley, 10) { TradeDays = 6 },
 
         new(Piece.Writing, 10) { TradeDays = 6 },
-        new(Piece.Weights, 10) { TradeDays = 3 },
+        // Who mills the grain of others must weigh it. So a village knows it when it becomes a town, and its first market needs no school.
+        new(Piece.Weights, 10) { Skill = Skill.Milling, Practice = 8_000, TradeDays = 3 },
         new(Piece.Accounts, 16, Piece.Writing, Piece.Weights),
         new(Piece.Herbs, 20, Piece.Writing) { TradeDays = 8 },
     ];

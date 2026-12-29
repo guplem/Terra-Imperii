@@ -1,6 +1,6 @@
-# options: --scene=hamlet --coins=yes --knows=Weights --also=Bakery --size=1280x720 --quality=low
+# options: --scene=hamlet --knows=Weights --also=Bakery --size=1280x720 --quality=low
 # The coins: the city knows the weights already, and two bakeries make bread for the homes and for the market. The player builds a market, the first pay comes, the first family buys, and each
-# place shows its coins. The switch of the game is off, so the option gives the city its chest.
+# place shows its coins.
 wait 1
 expect pays:0
 expect part:Chest:0

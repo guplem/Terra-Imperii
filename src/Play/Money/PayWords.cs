@@ -61,9 +61,9 @@ public static class PayWords
             var coins = CoinWords.Own(world, texts)["coins", Shown(world, PayRules.InADay(world, place, Ownership.FirstCity, row.Rate))];
             lines.Add(texts["pay.here", coins]);
         }
-        if (CoinRules.PayPercent(world) < 100)
+        if (CoinWords.PartOfPay(texts, CoinRules.PayPercent(world)) is { } part)
         {
-            lines.Add(texts["chest.less", CoinRules.PayPercent(world)]);
+            lines.Add(part);
         }
         if (row.Work == PaidWork.Place)
         {

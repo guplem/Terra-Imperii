@@ -9,6 +9,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Hunting;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Terrain;
 using Terra.Sim.Wilds;
 
@@ -233,13 +234,13 @@ public static class Supply
         return spare < 0 ? SupplyLevel.Low : spare >= Goal(world, city, good) ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }
 
-    // Pots do not break. When each home and each store has its own, the potter stops.
+    // When each home, each store and each table has its own, the potter stops until a pot at home breaks.
     private static SupplyLevel OfPots(World world, int city)
     {
         var wanted = Ownership.All<Household>(world, city).Count;
         foreach (var (store, _) in Ownership.All<Building>(world, city))
         {
-            wanted += Storage.IsStore(world, store) ? Storage.Limit(world, store, Good.Pot) : 0;
+            wanted += Storage.IsStore(world, store) || Shops.IsCounter(world, store) ? Storage.Limit(world, store, Good.Pot) : 0;
         }
         return Pantry.Count(world, city, Good.Pot) >= wanted ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }

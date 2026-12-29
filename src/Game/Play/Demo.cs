@@ -35,7 +35,6 @@ namespace Terra.Game.Play;
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
 /// `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
 /// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no.
-/// `--coins=yes` gives the city its chest, so its first market begins the pay.
 /// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
 /// rules open them, with the feast.
@@ -69,10 +68,6 @@ internal static partial class Demo
 
     public static void Prepare(SimWorld world)
     {
-        if (Arguments.Value("coins") is not null)
-        {
-            Terra.Sim.Money.CoinRules.Allow(world);
-        }
         if (Arguments.Value("almost") is { } branch)
         {
             foreach (var kind in AchievementKinds.Of(Enum.Parse<Branch>(branch)).Skip(1))
@@ -387,7 +382,7 @@ internal static partial class Demo
             if (!world.Get<Building>(site).Kind.Open)
             {
                 var isStore = world.Get<Building>(site).Type == BuildingType.Store;
-                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40))) : Stock.Empty);
+                world.Set(site, isStore ? new Stock(Amounts.Of((Good.Wood, 40), (Good.Stone, 30), (Good.Grain, 20), (Good.Bread, 30), (Good.Wool, 24), (Good.Clothes, 40), (Good.Pot, 12), (Good.Meat, 8))) : Stock.Empty);
             }
         }
     }

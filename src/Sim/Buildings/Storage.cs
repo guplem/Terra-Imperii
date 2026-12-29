@@ -198,8 +198,9 @@ public static class Storage
     // The arms stay where people make them, and those that lie in the open come back there.
     private static bool IsOutput(BuildingKind kind, Good good) => kind.Makes(good) && !GoodKinds.IsArm(good);
 
-    // The tables of a market have food that is ready to eat.
-    internal static bool IsOnTable(BuildingKind kind, Good good) => kind.Counter > 0 && GoodKinds.Of(good).Home is (HomeUse.EachDay or HomeUse.Fresh);
+    // The tables of a market have food that is ready to eat, and what makes a home nicer.
+    internal static bool IsOnTable(BuildingKind kind, Good good) =>
+        kind.Counter > 0 && GoodKinds.Of(good) is { Home: HomeUse.EachDay or HomeUse.Fresh } or { IsComfort: true };
 
     private static bool IsEmptyHome(World world, Entity entity) =>
         world.Get<Building>(entity).Kind.Home != null && !world.Has<Household>(entity);

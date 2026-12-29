@@ -142,6 +142,9 @@ public sealed class LowPayTests
                 Town.Bake();
                 Town.World.Set(Town.Store, new Stock(Town.World.Get<Stock>(Town.Store).Held.With(Good.Wood, 10 - Town.Town.Stored(Town.Store, Good.Wood))));
                 Town.World.Set(Camp, new Stock(Amounts.Empty));
+
+                // Two families work so little that their chest would soon pay more. This is about the way to the trees.
+                CoinRules.Change(Town.World, 0, chest => chest with { Past = CoinDays.None });
                 Town.Town.Run(Calendar.TicksPerDay / 4);
             }
             Earned = Income.Yesterday(Town.World, Man);

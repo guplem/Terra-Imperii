@@ -59,13 +59,14 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 
 ## The money
 
-`Sim/Money` has all rules of the coins, in hundredths and in whole numbers. The switch `CoinRules.IsOn` is off until #357. A test, a scene (`--coins=yes`) and `bun run measure-rules --coins=1` (`2` also opens each store) call `CoinRules.Allow`, and only then does a city get a `Chest`. Without a chest, all of these rules do nothing.
+`Sim/Money` has all rules of the coins, in hundredths and in whole numbers. `MoneySystem` gives each city its `Chest`, also in an old save. Before the first market has a seller, all of these rules do nothing.
 
 - **One chest, and one `Purse` for each family.** The purse is a component of the head of the family (`FamilyUnits.HeadOf`). `Purses` is the only place that moves its coins. Change a family inside `Purses.Marry` or `Purses.Bury`, or its coins get lost.
 - **`PayRules` says what a work pays.** `BuildingKind.Pay` has the usual numbers of a place, and `PayRules` those of a site and of a soldier. `PayBase` is the choice of the player for the city, and `OwnPay` for one place. So a new building needs one more property in its row.
 - **`Wages` counts what a person did:** units on a shelf, a part of a batch or a part of a wall. The actions call it at the moment of the work. `LoadPast` says where a load lay before, and `PaidGoods` which units of a place already had their pay. A new way to move goods must call both, or a circle gives coins. `PayLoopTests` has one test for each circle.
 - **`WageSystem` pays** at the end of a task, for what `Wages` counted or for the ticks since the last pay. `PlaceParts` in `Sim/Work` takes the words "work" and "use" of the panels from the same rule. A new `ErrandKind` or `Deed` needs its line in `PlacePartTests`. `Stint` keeps the task with its rate, and the work that nobody paid yet, `SitePay` the coins of a site, and `Till` the cost, the sales and the units of a place. A place has no money of its own.
 - **`Shops` says who sells,** and `Sales` moves the coins when goods change hands. The needs, the keeper and the task board ask `Terms` where a family may take a good. A home with no open store near takes it from each store, for nothing. `Terms.IsGiven` says when the city gives a good for nothing. Then `KeeperPlan.Wishes` limits what the home gets from everybody, also from a carrier, and `NeedPlan.Plainest` chooses the food.
+- **`Comforts` says what a family buys with its savings:** `PeopleKind.Comforts` is the ordered list of a people, `Good.IsComfort` puts a good on the lever of the comforts, and `HomePrice` is the price of a better home. `Terms.Next` gives the one thing that the family buys now. `Dreams` gives a person a `Dream`, and `Crockery` breaks the pot of a home after a year. A new comfort is a good with a price, and one more word in the list of a people.
 - **`Budget` has the prices and the tax of the player,** as steps. The order `ChooseCoins` moves one `CoinLever`, and `Levers` has the numbers of the steps. `CoinMood` is the only place that says what the money adds to the mood. `CityFeast` is the feast from the chest, with the order `HoldFeast`.
 - **`CoinYear` is the look into the future.** The chest keeps its last days in `Past`, and each purse its last year at normal prices, with the pay that the numbers of the player promise. `CoinYear` plays this year again with another `Budget`. It changes nothing and uses no chance. New families, and what people then do in another way, are not in it.
 - **The page** is `ChestPanel` in `Game/Money`. `Play/Money/CoinSheet` has all of its words and numbers, `CoinReasons` says why the chest falls, and `OpenSites` what the sites still cost.
@@ -73,7 +74,7 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 - **`LowPay` says why a person earns little.** A new cause needs its line there, and the words for the cause and for what helps.
 - **`MoneySystem` is slow:** it begins the pay and the sale, takes the tax in the evening, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
 
-A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --coins` stops when they do not add up.
+A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --seeds` stops when they do not add up.
 
 ## The least and the most of a place
 

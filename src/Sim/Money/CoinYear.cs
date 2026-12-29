@@ -82,11 +82,15 @@ public sealed class CoinYear
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
         var first = Clock.TimeOfDay(_world.Now) * Steps / Calendar.TicksPerDay;
         const int all = Calendar.DaysPerYear * Steps;
+
+        // A young city fills its first year of pay on the way. The days before are the best guess of the others.
+        var paidDays = _chest.Past.Items.Count;
+        var guess = Enumerable.Range(0, _known).Sum(day => _families.Sum(family => At(family.Days, day).Work)) * Calendar.DaysPerYear / _known * pay / 100;
         for (var step = 0; step < all; step++)
         {
             var day = (first + step) / Steps % _known;
             var due = _families.Sum(family => At(family.Days, day).Work) * pay / 100;
-            percent = MoneySystem.PartOfPay(chest, due);
+            percent = PayPart.Next(percent, chest, due, paidDays + ((first + step) / Steps) < Calendar.DaysPerYear ? 0 : guess);
             shortIn = shortIn == 0 && percent < 100 ? (step / Steps) + 1 : shortIn;
             looks += percent < 100 ? 1 : 0;
             for (var i = 0; i < purses.Length; i++)
@@ -112,7 +116,7 @@ public sealed class CoinYear
         {
             var family = _families[i];
             var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
-                CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual)));
+                CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual), percent));
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;
         }

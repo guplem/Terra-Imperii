@@ -224,8 +224,12 @@ internal sealed class KeeperPlan(World world, Ways ways, Ledger ledger, NeedPlan
     {
         var isGiven = GoodKinds.Of(good).Meal is not null ? PlainOf(home) is not null : terms.IsGiven(home, good);
         var missing = Missing(home, household, held, good);
-        return isGiven ? missing : Math.Min(missing, terms.Affords(home, good, spent));
+        return isGiven || missing <= 0 ? missing : Math.Min(missing, IsNice(home, good) ? terms.Enjoys(home, good, spent) : terms.Affords(home, good, spent));
     }
+
+    // Meat is no comfort when the city has nothing else to eat.
+    private bool IsNice(Entity home, Good good) => GoodKinds.Of(good) is { IsComfort: true } kind
+        && (kind.Meal is null || needs.Places(Cities.Ownership.Of(world, home)).Exists(place => GoodKinds.Of(place.Good) is { Meal: not null, IsComfort: false }));
 
     // The food that a home lacks for one day.
     private long MealsLeft(Entity home, Household household, Amounts held)

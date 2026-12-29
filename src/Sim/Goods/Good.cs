@@ -176,6 +176,11 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
     /// <summary>In a store, one unit makes room for so many more units of each fresh food.</summary>
     public int KeepsFresh { get; init; }
 
+    /// <summary>
+    /// Nobody needs it, and it makes life nicer. A family buys it from its savings, in the order of <see cref="PeopleKind.Comforts"/>.
+    /// </summary>
+    public bool IsComfort { get; init; }
+
     /// <summary>People take it from a store and put it on.</summary>
     public bool IsWorn { get; init; }
 }
@@ -221,7 +226,7 @@ public static class GoodKinds
         new(5, 1, 6, true) { Group = GoodGroup.Raw },
 
         // Clothes: a folded set
-        new(4, 1, 6, true) { Group = GoodGroup.Tools, IsWorn = true },
+        new(4, 1, 6, true) { Group = GoodGroup.Tools, HomePrice = 40, IsWorn = true, IsComfort = true },
 
         // Berries and greens: a bowl, in a basket
         new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
@@ -234,10 +239,10 @@ public static class GoodKinds
         new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true },
 
         // Pot
-        new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 12, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3 },
+        new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 16, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3, IsComfort = true },
 
         // Meat: a piece in the skin. A whole deer lies over one shoulder.
-        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Meat, 10), Home = HomeUse.Fresh },
+        new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 12, IsTraded = true, Meal = new(300, MoodCause.Meat, 10), Home = HomeUse.Fresh, IsComfort = true },
 
         // The spears of the hunt: a pointed pole, and one with a head of flint
         new(2, 1, 1, true) { Group = GoodGroup.Tools, Price = 8, Tool = new(ToolUse.Spear, Good.Wood, 70, 4) { Hits = 50 } },

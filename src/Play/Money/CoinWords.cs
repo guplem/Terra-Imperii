@@ -1,4 +1,5 @@
 using Terra.Play.Goods;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -42,6 +43,9 @@ public static class CoinWords
     /// <summary>The chest cannot pay all of the work.</summary>
     public static bool IsShort(World world) => CoinRules.Of(world) is { PaySince: >= 0, Percent: < 100 };
 
+    /// <summary>Why all earn less or more than usual now, or null.</summary>
+    public static string? PartOfPay(Texts texts, int percent) => percent == 100 ? null : texts[percent < 100 ? "chest.less" : "chest.more", percent];
+
     /// <summary>The coins of the chest with their name.</summary>
     public static string ChestName(World world, Texts texts) => Name(world, texts, CoinRules.Of(world)?.Coins ?? 0);
 
@@ -61,9 +65,9 @@ public static class CoinWords
         {
             lines.Add(texts["chest.day", Whole(day.Paid), Whole(day.Sold)]);
         }
-        if (chest.Percent < 100)
+        if (PartOfPay(texts, chest.Percent) is { } part)
         {
-            lines.Add(texts["chest.less", chest.Percent]);
+            lines.Add(part);
         }
         if (!CoinRules.Sells(world))
         {
@@ -76,9 +80,12 @@ public static class CoinWords
         return string.Join('\n', lines);
     }
 
-    /// <summary>A warning before the click, when the work costs more than the chest has. It is null when all is well.</summary>
+    /// <summary>
+    /// A warning before the click, when the work costs more than the chest has. It is null when all is well. A very full chest pays more
+    /// only while it is full, so the warning takes the usual pay.
+    /// </summary>
     public static string? TooDear(World world, Texts texts, long? cost) =>
-        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is { } price && Cost(world, price) > chest.Coins
+        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is { } price && price * Math.Min(100, chest.Percent) / 100 > chest.Coins
             ? texts["coins.too-dear", Name(world, texts, chest.Coins)] : null;
 
     /// <summary>What a site cost until now and what is still to go, or the true cost of a ready building, as a number and as words. Both are empty when nobody paid for it.</summary>
@@ -123,7 +130,7 @@ public static class CoinWords
     /// <summary>What the work costs, such as "about 48 coins", or null in a city that does not pay.</summary>
     public static string? Work(World world, Texts texts, long cost) => HasCoins(world) ? texts["work.about", Name(world, texts, Cost(world, cost))] : null;
 
-    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too.</summary>
+    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too, and while it is very full, more.</summary>
     internal static long Cost(World world, long full) => full * CoinRules.PayPercent(world) / 100;
 
     /// <summary>A home shows so many purses. Its other families show theirs at their people.</summary>
@@ -148,6 +155,23 @@ public static class CoinWords
         }
         return new($"{Whole(purse.Coins)}", Day(day.Earned, day.Spent + day.Tax), day.Given > 0 ? $"{words}\n{texts["purse.given", Name(world, texts, day.Given)]}" : words);
     }
+
+    /// <summary>What this person saves for, with the bar "48/80", or null for a person with no dream.</summary>
+    public static (MeterState Way, string Words, string More)? Dream(World world, Texts texts, Entity person)
+    {
+        if (!HasCoins(world) || !world.TryGet<Dream>(person, out var dream) || Comforts.SavedFor(world, person) is not var (saved, price))
+        {
+            return null;
+        }
+        var way = new MeterState(Whole(saved), Whole(price));
+        var isThere = world.TryGet<Resident>(person, out var home) && Shops.For(world, new(home.Home), dream.Good) is not null;
+        return (way, texts[$"dream.{dream.Good}"], $"{texts["dream.help", Own(world, texts)["coins", way.Held], way.Most, Comforts.DaysLeft]}{(isThere ? "" : $"\n{texts["dream.gone"]}")}");
+    }
+
+    /// <summary>Why no family moves to this free home, or null. It needs savings when it is better than a hut.</summary>
+    public static string? FreeHome(World world, Texts texts, Entity home) =>
+        CoinRules.Sells(world) && world.TryGet<Building>(home, out var building) && building.Kind.Home is { Comfort: > 0 and var comfort } && Storage.IsReady(world, home) && !world.Has<Household>(home)
+            ? texts["home.saves", Name(world, texts, Comforts.HomePrice(world, Ownership.FirstCity, comfort))] : null;
 
     /// <summary>Why a home pays nothing, in few words and in one sentence. It is null when it can buy near it.</summary>
     public static (string Words, string More)? Far(World world, Texts texts, int home) =>

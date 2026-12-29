@@ -15,17 +15,13 @@ internal sealed class CoinTown
 {
     private readonly Entity[] _camps = [];
 
-    /// <param name="hasCoins">The city has a chest.</param>
     /// <param name="hasMarket">So it pays.</param>
     /// <param name="families">Each one has a home.</param>
     /// <param name="hasWork">Three wood camps never have enough, so each family gets a full pay. Without them, most people only carry.</param>
-    public CoinTown(bool hasCoins = true, bool hasMarket = true, int families = 6, bool hasWork = false)
+    public CoinTown(bool hasMarket = true, int families = 6, bool hasWork = false)
     {
         Town = new SmallTown(96);
-        if (hasCoins)
-        {
-            CoinRules.Allow(Town.World);
-        }
+        CoinRules.Allow(Town.World);
         Town.Building(BuildingType.Well, 40, 30, goods: [(Good.Water, 12)]);
         Store = Town.Building(BuildingType.Store, 30, 44, goods: [(Good.Bread, 80), (Good.Wood, 80), (Good.Stone, 40), (Good.Straw, 12)]);
         Market = hasMarket ? Town.Building(BuildingType.Market, 44, 44, goods: [(Good.Bread, 60)]) : default;

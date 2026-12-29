@@ -9,12 +9,6 @@ namespace Terra.Sim.Money;
 /// <summary>The numbers of the money, and the questions that the other rules and the screen ask.</summary>
 public static class CoinRules
 {
-    /// <summary>
-    /// The one switch of the whole feature. It is off until the player has the page of the chest and something nice to buy
-    /// (#357). Then no city gets a chest, and the game plays as before. A test and a prepared scene call <see cref="Allow"/>.
-    /// </summary>
-    public static bool IsOn => false;
-
     /// <summary>The rules count hundredths, so that the pay of a short walk is a whole number.</summary>
     public const int Hundred = 100;
 
@@ -39,7 +33,7 @@ public static class CoinRules
     /// <summary>Families pay for what they take from a store that sells.</summary>
     public static bool Sells(World world, int city = Ownership.FirstCity) => Of(world, city) is { SaleSince: >= 0 } chest && world.Now >= chest.SaleSince;
 
-    /// <summary>Gives a city its empty chest. The pay begins with the first market.</summary>
+    /// <summary>Gives a city its empty chest, when it has none. The pay begins with the first market.</summary>
     public static void Allow(World world, int city = Ownership.FirstCity)
     {
         if (Of(world, city) is null)
