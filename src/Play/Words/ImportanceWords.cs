@@ -26,11 +26,13 @@ public static class ImportanceWords
     /// <summary>The one that a key gives: high, then low, then normal again.</summary>
     public static Importance After(Importance now) => now switch { Importance.Normal => Importance.High, Importance.High => Importance.Low, _ => Importance.Normal };
 
-    /// <summary>What the choice does. For wood and stone it also says when nobody comes.</summary>
-    public static string Help(Texts texts, BuildingType type, Importance importance)
+    /// <summary>What the choice does. It also says when a work can not matter most, because the city has enough.</summary>
+    public static string Help(World world, Texts texts, BuildingType type, Importance importance)
     {
         var help = texts[$"importance.{importance}.help"];
-        return Supply.GoodOf(type) is { } good && importance == Importance.High ? $"{help} {texts["importance.High.stock", texts[$"good.{good}"]]}" : help;
+        return importance != Importance.High ? help
+            : Made(type) is { } good ? $"{help} {texts["importance.High.enough", texts[$"good.{good}"]]}{(Supply.GoodOf(type) is null ? "" : $" {texts["importance.High.stock"]}")}"
+            : Supply.IsForFood(world, Ownership.FirstCity, type) ? $"{help} {texts["importance.High.food"]}" : help;
     }
 
     /// <summary>

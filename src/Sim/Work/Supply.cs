@@ -89,11 +89,15 @@ public static class Supply
     /// </summary>
     public static Importance ImportanceNow(World world, int city, BuildingType type) =>
         Importances.Of(world, city, type) is var importance && importance == Importance.Low
-        && (BuildingKinds.RoleOf(type) == Role.Wood ? Pantry.MissingFuel(world, city) > 0 : IsForFood(world, city, type) && OfFood(world, city) == SupplyLevel.Low)
+        && (BuildingKinds.RoleOf(type) == Role.Wood ? Pantry.MissingFuel(world, city) > 0 : IsForFood(world, city, type) && IsHungry(world, city))
             ? Importance.Normal
             : importance;
 
-    private static bool IsForFood(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) is Role.Gather or Role.Hunt or Role.Water || MakesFood(world, city, type);
+    /// <summary>The food ends soon, so it goes before each choice of the player.</summary>
+    internal static bool IsHungry(World world, int city) => OfFood(world, city) == SupplyLevel.Low;
+
+    /// <summary>The work gives food or water: a step between the field and the meal, or what people gather and hunt.</summary>
+    public static bool IsForFood(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) is Role.Gather or Role.Hunt or Role.Water || MakesFood(world, city, type);
 
     /// <summary>What a city wants to have of a good for its buildings when each site has its goods, before the player fixes a number.</summary>
     public static int Usual(World world, int city, Good good) => ForFires(world, city, good) + SpareOf(world, city, good);

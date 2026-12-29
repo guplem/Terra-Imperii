@@ -43,6 +43,6 @@ internal sealed partial class ImportancePicker : MarginContainer
         var texts = _play.Texts;
         return new(texts[$"importance.{importance}"], () => _play.Choose(_type, importance), $"Importance{_type}{importance}", () => new(
             $"{texts[$"building.{_type}"]}: {texts[$"importance.{importance}"]}",
-            $"{ImportanceWords.Help(texts, _type, importance)} {texts["importance.everywhere"]}"));
+            $"{ImportanceWords.Help(_play.World, texts, _type, importance)} {texts["importance.everywhere"]}"));
     }
 }

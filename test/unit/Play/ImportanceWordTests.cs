@@ -236,9 +236,10 @@ public sealed class ImportanceWordTests
     [Fact]
     public void The_help_says_when_nobody_comes_to_a_work_with_a_stock()
     {
-        Assert.EndsWith("With enough stone, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
-        Assert.Equal(English["importance.High.help"], ImportanceWords.Help(English, BuildingType.Potter, Importance.High));
-        Assert.Equal(English["importance.Low.help"], ImportanceWords.Help(English, BuildingType.WoodCamp, Importance.Low));
+        Assert.EndsWith("With enough stone, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(_town.World, English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough pots, nobody comes.", ImportanceWords.Help(_town.World, English, BuildingType.Potter, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough food, other work goes first.", ImportanceWords.Help(_town.World, English, BuildingType.Farm, Importance.High), StringComparison.Ordinal);
+        Assert.Equal(English["importance.Low.help"], ImportanceWords.Help(_town.World, English, BuildingType.WoodCamp, Importance.Low));
     }
 
     // The player chose it, so an empty place is no fault.

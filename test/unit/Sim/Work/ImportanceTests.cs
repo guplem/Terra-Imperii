@@ -20,7 +20,7 @@ public sealed class ImportanceTests
 
     public ImportanceTests()
     {
-        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 10), (Good.Bread, 80));
+        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 10), (Good.Bread, 800));
         _camp = _town.Building(BuildingType.WoodCamp, 10, 10, 0, (Good.StoneAxe, 3));
         for (var i = 0; i < 30; i++)
         {
@@ -34,7 +34,7 @@ public sealed class ImportanceTests
 
     private int[] Workers(Entity place) => [.. HireSystem.Workers(World, place).Select(worker => worker.Id)];
 
-    private Entity[] People(int count) => [.. Enumerable.Range(0, count).Select(i => _town.Person(20 + i, 28))];
+    private Entity[] People(int count) => [.. Enumerable.Range(0, count).Select(i => _town.Settler(20 + i, 28))];
 
     private void Choose(BuildingType type, Importance importance)
     {
@@ -122,12 +122,44 @@ public sealed class ImportanceTests
     {
         var quarry = Quarry();
         Choose(BuildingType.Quarry, Importance.High);
+        People(7);
+        _town.Until(() => Workers(quarry).Length == 3, 200);
+        var pit = _town.Building(BuildingType.ClayPit, 20, 44);
+        _town.Until(() => Workers(pit).Length == 1, 200);
+        Assert.NotEmpty(Workers(quarry));
+    }
+
+    // Practice needs nobody, so it is no reason to leave.
+    [Fact]
+    public void Nobody_leaves_an_unimportant_work_for_one_that_needs_nobody()
+    {
         People(4);
-        _town.Run(60);
-        var weaver = _town.Building(BuildingType.School, 20, 44, 0, (Good.Bread, 8), (Good.Wood, 8));
-        var before = Workers(quarry).Length + Workers(_camp).Length;
-        _town.Run(60);
-        Assert.True(Workers(quarry).Length >= 1 && Workers(_camp).Length >= 1, $"{before} {Workers(quarry).Length} {Workers(_camp).Length} {Workers(weaver).Length}");
+        _town.Until(() => Workers(_camp).Length == 3, 200);
+        Choose(BuildingType.WoodCamp, Importance.Low);
+        _town.Building(BuildingType.TrainingGround, 20, 44);
+        _town.Run(200);
+        Assert.Equal(3, Workers(_camp).Length);
+    }
+
+    // Without the hunger, an important quarry fills all its places.
+    [Theory]
+    [InlineData(800, 3)]
+    [InlineData(0, 2)]
+    public void In_a_hunger_only_the_food_can_matter_most(int bread, int diggers)
+    {
+        var town = new SmallTown(ground: (c, r) => c > 40 && r > 40 ? Ground.Stone : Ground.Grass);
+        town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, bread), (Good.Wood, 60));
+        town.Building(BuildingType.School, 10, 10, 0, (Good.Bread, 8), (Good.Wood, 8));
+        town.Building(BuildingType.ClayPit, 10, 30);
+        var quarry = town.Building(BuildingType.Quarry, 44, 44, 0, (Good.StonePick, 3));
+        town.Order(new ChooseImportance(BuildingType.Quarry, Importance.High));
+        town.Run(20);
+        for (var i = 0; i < 7; i++)
+        {
+            town.Settler(20 + i, 28);
+        }
+        town.Run(40);
+        Assert.Equal(diggers, HireSystem.Workers(town.World, quarry).Count);
     }
 
     // Nobody stands in a store with nothing to carry, however important it is.
