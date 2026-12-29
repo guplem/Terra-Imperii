@@ -68,7 +68,9 @@ public sealed class CoinYear
         new(world, city, CoinRules.Of(world, city) is { SaleSince: >= 0 } chest ? chest : new Chest(city, 0, SaleSince: world.Now));
 
     /// <summary>The next year with these choices, or null when the city has no whole day to look at.</summary>
-    public CoinOutlook? With(Budget budget)
+    /// <param name="budget">The prices and the tax.</param>
+    /// <param name="pay">The pay of all, in percent of the pay of now.</param>
+    public CoinOutlook? With(Budget budget, int pay = 100)
     {
         if (!IsKnown)
         {
@@ -78,20 +80,19 @@ public sealed class CoinYear
         var fed = new bool[purses.Length];
         var taxed = new bool[purses.Length];
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
-        var pay = budget.Percent(CoinLever.Pay) * (100 + FirstShare(budget));
         var first = Clock.TimeOfDay(_world.Now) * Steps / Calendar.TicksPerDay;
         const int all = Calendar.DaysPerYear * Steps;
         for (var step = 0; step < all; step++)
         {
             var day = (first + step) / Steps % _known;
-            var due = _families.Sum(family => At(family.Days, day).Work) * pay / 10_000;
+            var due = _families.Sum(family => At(family.Days, day).Work) * pay / 100;
             percent = MoneySystem.PartOfPay(chest, due);
             shortIn = shortIn == 0 && percent < 100 ? (step / Steps) + 1 : shortIn;
             looks += percent < 100 ? 1 : 0;
             for (var i = 0; i < purses.Length; i++)
             {
                 var known = At(_families[i].Days, day);
-                var wage = Math.Min(chest, known.Work * pay / 10_000 * percent / 100 / Steps);
+                var wage = Math.Min(chest, known.Work * pay / 100 * percent / 100 / Steps);
                 var price = ((known.Food * budget.Percent(CoinLever.Food)) + (known.Fuel * budget.Percent(CoinLever.Fuel))
                     + (known.Comfort * budget.Percent(CoinLever.Comfort))) / 100 / Steps;
                 var spent = Math.Min(price, purses[i] + wage);
@@ -110,21 +111,13 @@ public sealed class CoinYear
         for (var i = 0; i < purses.Length; i++)
         {
             var family = _families[i];
-            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Work > 0), taxed[i], fed[i]);
+            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Work > 0), taxed[i], fed[i],
+                CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual)));
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;
         }
         return new(purses.Length, purses.Count(coins => coins >= CoinRules.Hundred), chest, purses.Sum(), paid / Calendar.DaysPerYear, sold / Calendar.DaysPerYear,
             taxes / Calendar.DaysPerYear, percent, mood / Math.Max(1, people), shortIn, looks);
-    }
-
-    // The work that comes first is only a part of all work, so the pay of all rises by less.
-    private int FirstShare(Budget budget)
-    {
-        var days = _chest.Past.Items.TakeLast(_known).ToArray();
-        var all = days.Sum(day => day.Paid);
-        var part = days.Sum(day => budget.First switch { WorkPart.Gather => day.Made, WorkPart.Carry => day.Carried, WorkPart.Build => day.Built, _ => 0 });
-        return all == 0 ? 0 : (int)(part * CoinRules.FirstBonus / all);
     }
 
     // A young family has fewer days, and they are the last ones.

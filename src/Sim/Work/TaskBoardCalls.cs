@@ -12,11 +12,6 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
-    private Money.WorkPart? _first;
-
-    /// <summary>A walk across the village, for the kind of work that the player pays better.</summary>
-    private const int BetterPaid = 1_500;
-
     // The cutters bring these logs to the stack of their camp, and the carriers find them there. What has no room in the
     // stack is for everybody.
     private bool GoesToCamp(Position logs, int amount)
@@ -32,13 +27,6 @@ internal sealed partial class TaskBoard
         _camps[camp] = (_camps[camp].Middle, _camps[camp].Room - amount);
         return true;
     }
-
-    // The board asks for each offer, and one tick has one answer.
-    private Money.WorkPart First => _first ??= Money.CoinRules.BudgetOf(_world, _city).First;
-
-    // The work that pays more calls louder, but a home with no food or wood is as loud as it.
-    private int PaysMore(Offer offer) => First == Money.WorkPart.None ? 0
-        : Money.WageSystem.PartOf(offer.Kind, false) == First || (offer.IsNeed && Pantry.Hurry(_world, offer.To, offer.Good) >= Pantry.Hungry) ? BetterPaid : 0;
 
     // How much nearer a store seems for goods with no owner, because its shelf is far from the goal.
     private int Call(Entity store, Good good)

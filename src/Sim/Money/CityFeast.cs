@@ -64,7 +64,7 @@ public static class CityFeast
         long paid = 0;
         foreach (var head in families)
         {
-            Purses.Earn(world, head, ForFamily * CoinRules.Hundred, 0);
+            Purses.Earn(world, head, ForFamily * CoinRules.Hundred, 0, 0);
             paid += ForFamily * CoinRules.Hundred;
         }
         CoinRules.Change(world, city, chest => chest with

@@ -10,7 +10,8 @@ namespace Terra.Sim.Money;
 /// <param name="Works">Somebody of it got a pay.</param>
 /// <param name="IsTaxed">At least one coin went to the city in the evening.</param>
 /// <param name="IsFed">The purse was empty, and the city gave it something for nothing.</param>
-internal readonly record struct FamilyMoney(bool Buys, bool Works, bool IsTaxed, bool IsFed);
+/// <param name="Pay">The numbers of the player for its work, in percent of the usual ones.</param>
+internal readonly record struct FamilyMoney(bool Buys, bool Works, bool IsTaxed, bool IsFed, int Pay = 100);
 
 /// <summary>
 /// The part of the mood that comes from money. It has a floor, so nobody goes away because of coins alone. It has a
@@ -26,6 +27,9 @@ public static class CoinMood
 
     /// <summary>A person sees one coin of tax, and not less.</summary>
     internal const int Seen = CoinRules.Hundred;
+
+    /// <summary>A pay that differs so much from the usual one, in percent, has its whole effect.</summary>
+    private const int FeltPay = 20;
 
     private static readonly ImmutableArray<int> TaxMoods = [2, -2, -5, -10];
 
@@ -62,8 +66,12 @@ public static class CoinMood
         }
         var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
         return Of(chest.Budget, chest.Percent < 100, new(
-            today.Due + before.Due > 0, today.Earned + before.Earned > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0));
+            today.Due + before.Due > 0, today.Earned + before.Earned > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
+            PercentOf(today.Work + before.Work, today.Usual + before.Usual)));
     }
+
+    /// <summary>A pay against the usual one, in percent.</summary>
+    internal static int PercentOf(long pay, long usual) => usual <= 0 ? 100 : (int)Math.Min(1_000, pay * 100 / usual);
 
     /// <summary>The reasons with these choices. The rules and the forecast both ask here.</summary>
     /// <param name="budget">The choices.</param>
@@ -84,8 +92,9 @@ public static class CoinMood
         }
         if (family.Works)
         {
-            // Nobody enjoys a high pay that the chest does not give.
-            all.Add(budget.Pay == 0 ? new(MoodCause.LowPay, -5) : new(MoodCause.GoodPay, budget.Pay == 2 && !isShort ? 3 : 0));
+            // A fifth less takes the most, and a fifth more gives the most. Nobody enjoys a high pay that the chest does not give.
+            var more = Math.Clamp(family.Pay - 100, -FeltPay, FeltPay);
+            all.Add(more < 0 ? new(MoodCause.LowPay, more * 5 / FeltPay) : new(MoodCause.GoodPay, isShort ? 0 : more * 3 / FeltPay));
         }
         all.Add(new(MoodCause.CityBread, family.IsFed ? -4 : 0));
         all.Add(new(MoodCause.LessPay, isShort ? -3 : 0));

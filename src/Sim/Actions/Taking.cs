@@ -19,6 +19,7 @@ internal static class Taking
         var shot = (world.TryGet<FlyingSpear>(target, out var thrown) ? thrown : null, world.TryGet<Prey>(target, out var fallen) ? fallen : null);
         var taken = ActionRules.Units(world, person, act);
         Money.Sales.Take(world, person, target, act.Good, taken);
+        Money.LoadPasts.Take(world, person, target, act.Good, taken);
         GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
         if (world.Has<Pile>(target))
         {

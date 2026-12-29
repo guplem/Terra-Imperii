@@ -123,18 +123,21 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 if (act.Target == 0)
                 {
                     var heir = JourneySteps.OwnerOfDrop(world, person);
-                    Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, heir);
+                    var pile = Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, heir);
+                    Money.LoadPasts.Move(world, Money.LoadPasts.HolderOf(world, person), pile, put);
                     GoodsLog.Pass(world, Ownership.Of(world, person), heir, act.Good, put);
                 }
                 else
                 {
                     if (world.TryGet<Carrier>(target, out var into))
                     {
+                        Money.LoadPasts.Move(world, person, target, put);
                         world.Set(target, into.With(act.Good, put));
                     }
                     else
                     {
                         Money.Sales.Deliver(world, person, target, act.Good, put);
+                        Money.Wages.Put(world, person, target, act.Good, put);
                         Storage.Change(world, target, act.Good, put);
                         AskRules.Arrived(world, person, target, act.Good, put);
                     }
@@ -144,6 +147,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 break;
             case Deed.Sow:
                 world.Set(target, world.Get<Plot>(target).Sow(world.Now));
+                Money.Wages.Sow(world, person, new(world.Get<Plot>(target).Farm));
                 break;
             case Deed.Harvest:
                 var plot = world.Get<Plot>(target);
@@ -160,6 +164,7 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 world.Set(person, world.Get<Hands>(person).With(from, -1).With(act.Good, 1) with { ToolHome = ToolRules.HomeOfNew(world, person, act.Good) });
                 GoodsLog.Use(world, maker, from, 1);
                 GoodsLog.Make(world, maker, act.Good, 1);
+                Money.Wages.MakeTool(world, person);
                 break;
             case Deed.Learn or Deed.Train:
                 // One lesson or one drill, and then the person looks for other work.
@@ -194,16 +199,22 @@ public sealed class ActionSystem(Ways ways) : ISystem
         var work = ActionRules.Work(world, person, act);
         if (act.Deed == Deed.Build)
         {
+            Money.Wages.Build(world, person, target, Math.Min(work, Construction.WorkNow(world, target)));
             Construction.Build(world, target, work);
             return Construction.CanBuild(world, target);
         }
         if (act.Deed == Deed.Demolish)
         {
+            if (world.Get<Building>(target).Kind.Deck is null || world.Has<Barred>(target))
+            {
+                Money.Wages.Build(world, person, target, Math.Min(work, Demolishing.Left(world, target)));
+            }
             return !Demolishing.Work(world, target, work);
         }
         WorkFire.Feed(world, target);
         var done = work + (world.TryGet<WorkDone>(target, out var before) ? before.Amount : 0);
         var needed = world.TryGet<Tree>(target, out var tree) ? Timber.Work(tree) : AskRules.Now(world, target)!.Work;
+        PayFor(world, person, target, tree is null, Math.Min(work, work - done + needed), needed);
         if (done < needed)
         {
             world.Set(target, new WorkDone(done));
@@ -234,6 +245,24 @@ public sealed class ActionSystem(Ways ways) : ISystem
             Schools.EndLesson(world, target, person);
         }
         return false;
+    }
+
+    // The part of a tree for a site, or of a batch, counts at once. So nobody loses it who leaves in the middle.
+    private static void PayFor(World world, Entity person, Entity target, bool isBatch, int work, int needed)
+    {
+        if (!Money.CoinRules.Pays(world, Ownership.Of(world, person)))
+        {
+            return;
+        }
+        if (isBatch)
+        {
+            var recipe = AskRules.Now(world, target)!;
+            Money.Wages.Make(world, person, target, Math.Max(1, Gains.Batch(world, Ownership.Of(world, target), recipe)), work, needed);
+        }
+        else if (world.TryGet<Felling>(target, out var felling))
+        {
+            Money.Wages.Build(world, person, new(felling.Site), work);
+        }
     }
 
     private static bool Enter(World world, Entity person, Act act)

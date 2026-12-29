@@ -151,6 +151,12 @@ internal static class OrderFormat
             case ChooseCoins choose:
                 Start(to, 38, (int)choose.Lever, choose.Step);
                 break;
+            case ChoosePay pay:
+                Start(to, 40, (int)pay.Work, (int)pay.Type, (int)pay.Rate.Way, pay.Rate.Coins, pay.Rate.Bring);
+                break;
+            case ChooseOwnPay own:
+                Start(to, 41, own.Place, own.Rate is null ? 0 : 1, (int)(own.Rate?.Way ?? default), own.Rate?.Coins ?? 0, own.Rate?.Bring ?? 0);
+                break;
             case HoldFeast:
                 Start(to, 39);
                 break;
@@ -202,9 +208,16 @@ internal static class OrderFormat
             37 => new SellHere(from.Int(), from.Count(1) == 1),
             38 => new ChooseCoins(Known<CoinLever>(from), from.Int()),
             39 => new HoldFeast(),
+            40 => new ChoosePay(Known<PaidWork>(from), Known<BuildingType>(from), Rate(from)),
+            41 => new ChooseOwnPay(from.Int(), from.Count(1) == 1 ? Rate(from) : NoRate(from)),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }
+
+    private static PayRate Rate(ByteReader from) => new(Known<PayWay>(from), from.Int(), from.Int());
+
+    // The bytes are there also when the place follows the city.
+    private static PayRate? NoRate(ByteReader from) => Rate(from) is { Way: PayWay.Thing, Coins: 0, Bring: 0 } ? null : throw new DamagedException("This pay is not known.");
 
     private static Slant SlantOf(ByteReader from) => new(from.Int(), from.Int(), from.Int());
 
