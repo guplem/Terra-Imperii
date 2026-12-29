@@ -230,6 +230,10 @@ public sealed record CoinSheet(
 
     private static IEnumerable<string> Rest(World world, Texts texts, Chest chest)
     {
+        if (chest.Yesterday.Comfort >= CoinRules.Hundred)
+        {
+            yield return texts["budget.comforts", CoinWords.Name(world, texts, chest.Yesterday.Comfort)];
+        }
         foreach (var reason in CoinReasons.Of(world))
         {
             yield return CoinReasons.Say(world, texts, reason);

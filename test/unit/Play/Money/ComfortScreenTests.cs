@@ -3,6 +3,7 @@ using Terra.Play.Panels;
 using Terra.Play.Wishes;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -32,6 +33,20 @@ public sealed class ComfortScreenTests
         Assert.Contains(what, words, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("20", more, StringComparison.Ordinal);
         Assert.Contains(gone, more, StringComparison.Ordinal);
+    }
+
+    // The first pottery must show on the page what it earned.
+    [Theory]
+    [InlineData("en", "Yesterday, families paid 32 coins for comforts")]
+    [InlineData("es", "Ayer, las familias pagaron 32 monedas por comodidades")]
+    public void The_page_of_the_chest_says_what_comforts_brought_in(string language, string words)
+    {
+        var (town, texts) = (Selling(), Texts.Load(language));
+        Assert.DoesNotContain(Lines(), line => line.Contains(words[..words.IndexOf("32", StringComparison.Ordinal)], StringComparison.Ordinal));
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Yesterday = chest.Yesterday with { Comfort = 32 * CoinRules.Hundred } });
+        Assert.StartsWith(words, Lines()[0], StringComparison.Ordinal);
+
+        IReadOnlyList<string> Lines() => CoinSheet.Of(town.World, texts, []).More;
     }
 
     [Fact]
