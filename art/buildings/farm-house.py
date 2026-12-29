@@ -29,8 +29,6 @@ def build(m):
     m.marker("StockGrain_5x2x2_each3", 2.95, 0.3, 0.06, 90)
     m.marker("StockStoneFieldTools_1x1x3", 2.68, -2.2, 0.06, 90)
     m.marker("StockWoodFieldTools_1x1x3", 3.2, -2.2, 0.06, 90)
-    m.marker("SiteWood_4x1x4", 4.2, -7.3, 0)
-    m.marker("SiteClay_3x1x2", 1.5, -7.2, 0)
     house = stages.Shape(walls.rectangle(HX0, HY0, HX1, HY1), H, 1.5, door=(0, 3.6))
     barn = stages.Shape(walls.rectangle(BX0, BY0, BX1, BY1), BH, 1.35, "y")
     stages.brick_site(m, house, barn, scaffold=((0, 0), (1, 1)))

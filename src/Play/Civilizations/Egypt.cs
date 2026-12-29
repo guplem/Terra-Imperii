@@ -29,6 +29,7 @@ internal static class Egypt
         // Walls with plaster. The ones of timber are for a land with woods.
         Borrowed = new Dictionary<BuildingType, string>
         {
+            [BuildingType.Farm] = "farm-house",
             [BuildingType.Mill] = "mill",
             [BuildingType.School] = "school",
             [BuildingType.Sheepfold] = "sheepfold",
