@@ -52,7 +52,7 @@ public static class Supply
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
         Role.Hunt => HuntPlan.Level(world, city),
-        var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city, type),
+        var role when role == Role.Water || MakesFood(world, city, type) => OfFood(world, city),
         _ => SupplyLevel.Fine,
     };
 
@@ -84,15 +84,22 @@ public static class Supply
             .Any(stage => stage == PlotStage.Ripe || (stage == PlotStage.Bare && !Clock.IsWinter(world.Now)));
 
     /// <summary>
-    /// The choice that counts now. Less wood begins when the homes have their logs for the winter: the player wants fewer
-    /// logs and not cold homes.
+    /// The choice that counts now. Hunger and cold go before each choice: nobody wants a hungry city, only fewer hands there
+    /// in a good time.
     /// </summary>
-    public static Effort EffortNow(World world, int city, BuildingType type) =>
-        Efforts.Of(world, city, type) is var effort && effort == Effort.Less && BuildingKinds.RoleOf(type) == Role.Wood && Pantry.MissingFuel(world, city) > 0
-            ? Effort.Normal
-            : effort;
+    public static Importance ImportanceNow(World world, int city, BuildingType type) =>
+        Importances.Of(world, city, type) is var importance && importance == Importance.Low
+        && (BuildingKinds.RoleOf(type) == Role.Wood ? Pantry.MissingFuel(world, city) > 0 : IsForFood(world, city, type) && IsHungry(world, city))
+            ? Importance.Normal
+            : importance;
 
-    /// <summary>What a city wants to have of a good for its buildings when each site has its goods, without a choice of the player.</summary>
+    /// <summary>The food ends soon, so it goes before each choice of the player.</summary>
+    internal static bool IsHungry(World world, int city) => OfFood(world, city) == SupplyLevel.Low;
+
+    /// <summary>The work gives food or water: a step between the field and the meal, or what people gather and hunt.</summary>
+    public static bool IsForFood(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) is Role.Gather or Role.Hunt or Role.Water || MakesFood(world, city, type);
+
+    /// <summary>What a city wants to have of a good for its buildings when each site has its goods, before the player fixes a number.</summary>
     public static int Usual(World world, int city, Good good) => ForFires(world, city, good) + SpareOf(world, city, good);
 
     // For straw and clay, it is twice what the largest building of these people takes, and what the animals eat.
@@ -123,7 +130,7 @@ public static class Supply
 
         // What lies in the homes is for the fire, and no store gets it. So the wood of the homes comes on top.
         var fixedByPlayer = own + (good == Good.Wood ? ForFires(world, city, good) : 0);
-        return stores > 0 && free == 0 ? fixedByPlayer : own == 0 ? Wished(world, city, good) : Math.Max(fixedByPlayer, Wished(world, city, good));
+        return stores > 0 && free == 0 ? fixedByPlayer : own == 0 ? Usual(world, city, good) : Math.Max(fixedByPlayer, Usual(world, city, good));
     }
 
     /// <summary>The player fixed how much of it all the stores keep.</summary>
@@ -154,7 +161,7 @@ public static class Supply
         }
         var (own, _, free) = Asked(world, city, good);
         (own, free) = (own - lessOwn, free + moreFree);
-        return free == 0 ? 0 : (Math.Max(0, Wished(world, city, good) - own) + free - 1) / free;
+        return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
     private static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
@@ -182,15 +189,6 @@ public static class Supply
         return (own, stores, free);
     }
 
-    // The number of the city, with the choice of the player. Less work keeps fewer goods to build with, and the same for the homes.
-    private static int Wished(World world, int city, Good good) =>
-        Efforts.Of(world, city, Culture.PeopleOf(world, city).First(RoleFor(good))) switch
-        {
-            Effort.More => Usual(world, city, good) * 2,
-            Effort.Less => Usual(world, city, good) - (SpareOf(world, city, good) / 2),
-            _ => Usual(world, city, good),
-        };
-
     /// <summary>The good that this workplace takes out of the land until the city has enough of it, or null for all others.</summary>
     public static Good? GoodOf(BuildingType type) => BuildingKinds.RoleOf(type) switch
     {
@@ -198,14 +196,6 @@ public static class Supply
         Role.Stone => Good.Stone,
         Role.Clay => Good.Clay,
         _ => null,
-    };
-
-    private static Role RoleFor(Good good) => good switch
-    {
-        Good.Wood => Role.Wood,
-        Good.Stone => Role.Stone,
-        Good.Clay => Role.Clay,
-        _ => Role.Gather,
     };
 
     /// <summary>The units that stay when each site has what it needs. It is below zero when a site has to wait.</summary>
@@ -250,11 +240,11 @@ public static class Supply
         return Pantry.Count(world, city, Good.Pot) >= wanted ? SupplyLevel.Plenty : SupplyLevel.Fine;
     }
 
-    private static SupplyLevel OfFood(World world, int city, BuildingType type)
+    private static SupplyLevel OfFood(World world, int city)
     {
         var days = Pantry.FoodDays(world, 0, city);
         return days < LittleFood ? SupplyLevel.Low
-            : days < MuchFood || Efforts.Of(world, city, type) == Effort.More || AsksForFood(world, city) ? SupplyLevel.Fine
+            : days < MuchFood || AsksForFood(world, city) ? SupplyLevel.Fine
             : SupplyLevel.Plenty;
     }
 

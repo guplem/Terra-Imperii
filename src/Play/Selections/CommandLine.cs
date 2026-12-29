@@ -15,7 +15,7 @@ public sealed record CommandLine(IReadOnlyList<Command> Commands, Command? Last,
     // A load comes and goes all the time, so its command is the last one of the left side and moves no other.
     private static readonly Command[] Order =
     [
-        Command.GiveWork, Command.ShowWorkers, Command.First, Command.FixWorkers, Command.TakeControl, Command.ChangeEffort, Command.Attack, Command.Hold,
+        Command.GiveWork, Command.ShowWorkers, Command.First, Command.FixWorkers, Command.TakeControl, Command.ChangeImportance, Command.Attack, Command.Hold,
         Command.BuildAnother, Command.Replace, Command.Remember, Command.Center, Command.PutDown,
     ];
 
@@ -33,7 +33,7 @@ public sealed record CommandLine(IReadOnlyList<Command> Commands, Command? Last,
             Command.ShowWorkers => hasJobs,
             Command.FixWorkers => hasPeople,
             Command.Fix => offered.Contains(command) && !(selected.Count == 1 && world.Has<Job>(new(selected[0]))),
-            Command.ChangeEffort => selected.Count > 1 && offered.Contains(command),
+            Command.ChangeImportance => selected.Count > 1 && offered.Contains(command),
             _ => offered.Contains(command),
         };
         return new([.. Order.Where(IsThere)], Ends.Where(IsThere).Cast<Command?>().FirstOrDefault(), offered);

@@ -319,9 +319,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
             case Command.TakeControl:
                 Led?.Invoke(selected[0]);
                 break;
-            case Command.ChangeEffort:
+            case Command.ChangeImportance:
                 var type = world.Get<Building>(new(selected[0])).Type;
-                Choose(type, EffortWords.After(EffortOf(type)));
+                Choose(type, ImportanceWords.After(ImportanceOf(type)));
                 break;
             case Command.BuildAnother:
                 var model = world.Get<Building>(new(selected[0]));

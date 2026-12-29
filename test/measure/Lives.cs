@@ -31,7 +31,7 @@ internal static class Lives
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
     private const int Beginning = Calendar.TicksPerYear;
 
-    public static void Print(int seeds, int years, bool hasAll, Effort wood, Materials materials, int neighbors, LandScale scale, int first = 1)
+    public static void Print(int seeds, int years, bool hasAll, Importance wood, Materials materials, int neighbors, LandScale scale, int first = 1)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
@@ -69,7 +69,7 @@ internal static class Lives
         }
     }
 
-    private static (Life Own, Life[] Others, MoneyBook Money, ForestBook Forest) Play(ulong seed, int years, bool isGood, Effort wood, Materials materials, int neighbors, LandScale scale)
+    private static (Life Own, Life[] Others, MoneyBook Money, ForestBook Forest) Play(ulong seed, int years, bool isGood, Importance wood, Materials materials, int neighbors, LandScale scale)
     {
         var world = NewGame.Create(GameChoices.Land(seed) with { Neighbors = [.. Enumerable.Repeat(Civilization.Rome, neighbors)], Materials = materials, Scale = scale }, GameRules.Systems());
         var player = new Player(isGood);
@@ -85,9 +85,9 @@ internal static class Lives
             // In the place of the chest, so each person has the same number.
             world.Create();
         }
-        if (wood != Effort.Normal)
+        if (wood != Importance.Normal)
         {
-            OrderSystem.Give(world, new ChooseEffort(BuildingType.WoodCamp, wood));
+            OrderSystem.Give(world, new ChooseImportance(BuildingType.WoodCamp, wood));
         }
         var own = new Life(Ownership.FirstCity);
         Life[] others = [.. world.All<City>().Select(item => new Life(item.Entity.Id))];

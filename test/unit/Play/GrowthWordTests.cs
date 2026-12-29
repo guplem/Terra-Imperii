@@ -143,7 +143,7 @@ public sealed class GrowthWordTests
         var camp = town.Building(BuildingType.WoodCamp, 44, 20);
         town.Tree(44, 12);
         town.World.Set(town.World.All<Needs>()[0].Entity, new Job(camp.Id, false));
-        town.World.Set(town.World.Create(), new WorkChoice(BuildingType.WoodCamp, Effort.Less));
+        town.World.Set(town.World.Create(), new WorkChoice(BuildingType.WoodCamp, Importance.Low));
         var line = GrowthWords.Families(town.World, English)[2];
         Assert.EndsWith(". Give more people work in the wood camp", line.Text);
         Assert.Equal((camp.Id, null), (line.Help!.Target, line.Help.Build));

@@ -302,7 +302,9 @@ A job has a target. The target is a place or another entity. [P]
 - A number in the top bar counts everything that the city has, also what people carry. A site says whether the city lacks its goods, or whether they only need to be carried. [A]
 - Work follows what the city needs. New hands go first to what is short, and food comes before all. When nobody is free, people leave the least useful job. Whom the player sent always stays. [A]
 - A city keeps the wood of one winter and 40 logs to build with, on top of what its sites need. Then the camps stop, and their people go to other work. A full store stops them too, but from summer on only when the homes and the sites have their logs. A quarry stops at 40 stones and one more for each home. A clay pit stops at twice the clay of the largest building. These are automatic numbers. [A]
-- Each kind of work has one simple choice: less, normal or more. More gets its people before the others, but each place keeps one, and hunger goes first. It keeps twice the stock. Less leaves one person in each place and keeps half of what the city keeps to build with. [A]
+- Each kind of work has an importance for the city: low, normal or high. **It steers only the people who come alone.** Whom the player sent stays. [P] (#523)
+- High fills its free places first. It also calls people from other work, but each other work that the city needs keeps its first person. Low fills last. Its people leave first when other work needs them, and nobody goes away without that reason. Hunger, thirst and cold come before each choice. When a site waits for the good of a low work, one person still goes there. [A] (#523)
+- The importance changes no stock. The player chooses in a store how much the city keeps. So nobody comes to an important camp while the city has enough wood. [A] (#529, #523)
 - The game advises another camp only when wood is low and no camp with trees has free jobs, and it never complains about a place whose work nobody needs. [A]
 
 ## The stages of the city

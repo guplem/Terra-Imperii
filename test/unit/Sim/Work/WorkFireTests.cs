@@ -123,11 +123,11 @@ public sealed class WorkFireTests
         town.Run(20);
         Assert.Equal((2, 0, 0), (Workers(camp), Workers(pit), Workers(oven)));
 
-        // Who asks for more clay gets it, as with each other work.
-        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.More));
-        town.Until(() => Workers(pit) > 0, 200);
-        town.Order(new ChooseEffort(BuildingType.ClayPit, Effort.Normal));
-        town.Until(() => Workers(pit) == 0, 200);
+        // The cold comes before each importance. Only a person whom the player sends goes there now.
+        town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.High));
+        town.Run(200);
+        Assert.Equal((2, 0), (Workers(camp), Workers(pit)));
+        town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.Normal));
 
         // With enough wood, each place gets its first person again.
         town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 60), (Good.Wood, 60))));

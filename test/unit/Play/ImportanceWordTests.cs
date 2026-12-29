@@ -16,8 +16,8 @@ using RuleNotice = Terra.Sim.Notices.Notice;
 
 namespace Terra.Play.Tests;
 
-// The advice looks at the stock first, and the player has one choice for each kind of work.
-public sealed class EffortWordTests
+// The advice looks at the stock first, and the player has one choice of the importance for each kind of work.
+public sealed class ImportanceWordTests
 {
     private static readonly Texts English = Texts.Load("en");
     private readonly SmallTown _town = new(128);
@@ -53,10 +53,10 @@ public sealed class EffortWordTests
         Assert.Empty(Lines());
         Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp).Level);
 
-        Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
+        Assert.Equal(0, ImportanceWords.OpenJobs(_town.World, camp));
 
         _town.World.Set(store, new Stock(Amounts.Empty));
-        Assert.Equal(3, EffortWords.OpenJobs(_town.World, camp));
+        Assert.Equal(3, ImportanceWords.OpenJobs(_town.World, camp));
         Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["Wood camp: nobody works here"], Lines());
         var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(line => line.Work == BuildingType.WoodCamp);
@@ -72,7 +72,7 @@ public sealed class EffortWordTests
         _town.World.Set(_town.Person(10, 10), Needs.Fresh);
         Assert.Equal("The city has enough food", BuildingWords.State(_town.World, English, bakery.Id));
         Assert.Equal("Nobody needs more of this work now", BuildingWords.State(_town.World, English, well.Id));
-        Assert.Equal(0, EffortWords.OpenJobs(_town.World, bakery));
+        Assert.Equal(0, ImportanceWords.OpenJobs(_town.World, bakery));
         Assert.DoesNotContain(Lines(), line => line.Contains("nobody works here", StringComparison.Ordinal));
 
         _town.World.Set(store, new Stock(Amounts.Empty));
@@ -91,7 +91,7 @@ public sealed class EffortWordTests
             _town.World.Tick();
         }
         Assert.Equal("The field sleeps until spring", BuildingWords.State(_town.World, English, farm.Id));
-        Assert.Equal(0, EffortWords.OpenJobs(_town.World, farm));
+        Assert.Equal(0, ImportanceWords.OpenJobs(_town.World, farm));
         Assert.Empty(Lines());
         Assert.Equal(Level.Good, LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single().Level);
     }
@@ -105,7 +105,7 @@ public sealed class EffortWordTests
         _town.World.Set(camp, new BareCamp());
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, camp.Id));
         Assert.Equal(["The wood camp has no trees near it. Build another one beside a forest"], Lines());
-        Assert.Equal(0, EffortWords.OpenJobs(_town.World, camp));
+        Assert.Equal(0, ImportanceWords.OpenJobs(_town.World, camp));
 
         // A second empty camp has trees, so it waits for people.
         _town.Building(BuildingType.WoodCamp, 60, 40);
@@ -138,7 +138,7 @@ public sealed class EffortWordTests
         var (bare, green) = TwoCamps(sent: 3, free: 0);
         Assert.Equal("Nobody works here yet", BuildingWords.State(_town.World, English, green.Id));
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
-        Assert.Equal((3, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Equal((3, 0), (ImportanceWords.OpenJobs(_town.World, green), ImportanceWords.OpenJobs(_town.World, bare)));
         Assert.Contains("Wood camp: nobody works here", Lines());
 
         // The forest still has free jobs, so a third camp would not help.
@@ -164,7 +164,7 @@ public sealed class EffortWordTests
     {
         var (bare, green) = TwoCamps(sent: 0, free: 2);
         Assert.Single(HireSystem.Workers(_town.World, green));
-        Assert.Equal((2, 0), (EffortWords.OpenJobs(_town.World, green), EffortWords.OpenJobs(_town.World, bare)));
+        Assert.Equal((2, 0), (ImportanceWords.OpenJobs(_town.World, green), ImportanceWords.OpenJobs(_town.World, bare)));
         Assert.Equal("No trees are left near it", BuildingWords.State(_town.World, English, bare.Id));
         var row = LifeWords.Of(_town.World, English, LifePage.Work, LifeTime.Day).Rows.Single(item => item.Work == BuildingType.WoodCamp);
         Assert.Equal(Level.Low, row.Level);
@@ -215,37 +215,43 @@ public sealed class EffortWordTests
     [Fact]
     public void A_choice_shows_at_once_also_while_its_order_waits()
     {
-        Assert.Equal(Effort.Normal, EffortWords.Of(_town.World, [], BuildingType.Quarry));
-        ChooseEffort[] waiting = [new(BuildingType.Quarry, Effort.Less), new(BuildingType.Quarry, Effort.More), new(BuildingType.Farm, Effort.Less)];
-        Assert.Equal(Effort.More, EffortWords.Of(_town.World, waiting, BuildingType.Quarry));
+        Assert.Equal(Importance.Normal, ImportanceWords.Of(_town.World, [], BuildingType.Quarry));
+        ChooseImportance[] waiting = [new(BuildingType.Quarry, Importance.Low), new(BuildingType.Quarry, Importance.High), new(BuildingType.Farm, Importance.Low)];
+        Assert.Equal(Importance.High, ImportanceWords.Of(_town.World, waiting, BuildingType.Quarry));
         _town.Order(waiting[0]);
         _town.Run(1);
-        Assert.Equal(Effort.Less, EffortWords.Of(_town.World, [], BuildingType.Quarry));
-        Assert.Equal(1, EffortWords.OpenJobs(_town.World, _town.Building(BuildingType.Quarry, 40, 40)));
+        Assert.Equal(Importance.Low, ImportanceWords.Of(_town.World, [], BuildingType.Quarry));
+        Assert.Equal(3, ImportanceWords.OpenJobs(_town.World, _town.Building(BuildingType.Quarry, 40, 40)));
 
         // The key goes through all of them.
-        var (all, now) = (new HashSet<Effort>(), Effort.Normal);
+        var (all, now) = (new HashSet<Importance>(), Importance.Normal);
         while (all.Add(now))
         {
-            now = EffortWords.After(now);
+            now = ImportanceWords.After(now);
         }
-        Assert.Equal(EffortWords.All.Count, all.Count);
+        Assert.Equal(ImportanceWords.All.Count, all.Count);
     }
 
+    // The importance changes no stock, so the help says where the player chooses it.
     [Fact]
-    public void The_help_names_the_stock_only_where_the_choice_changes_one()
+    public void The_help_says_when_nobody_comes_to_a_work_with_a_stock()
     {
-        Assert.EndsWith("The city keeps twice as much stone.", EffortWords.Help(English, BuildingType.Quarry, Effort.More));
-        Assert.EndsWith("The city keeps fewer logs to build with. The homes always get theirs.", EffortWords.Help(English, BuildingType.WoodCamp, Effort.Less));
-        Assert.Equal(English["effort.More.help"], EffortWords.Help(English, BuildingType.Farm, Effort.More));
-        Assert.Equal(English["effort.Normal.help"], EffortWords.Help(English, BuildingType.WoodCamp, Effort.Normal));
+        Assert.EndsWith("With enough stone, nobody comes. You choose in a store how much to keep.", ImportanceWords.Help(_town.World, English, BuildingType.Quarry, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough pots, nobody comes.", ImportanceWords.Help(_town.World, English, BuildingType.Potter, Importance.High), StringComparison.Ordinal);
+        Assert.EndsWith("With enough food, other work goes first.", ImportanceWords.Help(_town.World, English, BuildingType.Farm, Importance.High), StringComparison.Ordinal);
+        Assert.Equal(English["importance.Low.help"], ImportanceWords.Help(_town.World, English, BuildingType.WoodCamp, Importance.Low));
     }
 
-    // Pots never break, so no stock of them follows the choice.
+    // The player chose it, so an empty place is no fault.
     [Fact]
-    public void More_work_for_the_potter_promises_no_stock_of_pots()
+    public void An_unimportant_place_with_nobody_waits_and_warns_of_nothing()
     {
-        Assert.DoesNotContain("pots", EffortWords.Help(English, BuildingType.Potter, Effort.More), StringComparison.Ordinal);
-        Assert.Contains("clay", EffortWords.Help(English, BuildingType.ClayPit, Effort.More), StringComparison.Ordinal);
+        _town.Building(BuildingType.Store, 20, 20, 0, (Good.Bread, 80));
+        var quarry = _town.Building(BuildingType.ClayPit, 40, 40, 0);
+        var before = ImportanceWords.LacksPeople(_town.World, quarry);
+        _town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.Low));
+        _town.Run(1);
+        Assert.Equal((true, false), (before, ImportanceWords.LacksPeople(_town.World, quarry)));
+        Assert.Equal("Low importance: waits for somebody with nothing else to do", BuildingWords.State(_town.World, English, quarry.Id));
     }
 }

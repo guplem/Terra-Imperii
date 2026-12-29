@@ -122,10 +122,10 @@ internal sealed partial class CityPlanner
         {
             return;
         }
-        var effort = _prospect.FoodDays < _plans.MoreFoodBelow ? Effort.More : Effort.Normal;
-        foreach (var type in _people.FoodChain.Append(Role.Water).Select(_people.First).Where(type => _people.Of(type).Jobs > 0 && Efforts.Of(_world, _city, type) != effort))
+        var importance = _prospect.FoodDays < _plans.MoreFoodBelow ? Importance.High : Importance.Normal;
+        foreach (var type in _people.FoodChain.Append(Role.Water).Select(_people.First).Where(type => _people.Of(type).Jobs > 0 && Importances.Of(_world, _city, type) != importance))
         {
-            OrderSystem.Give(_world, new ChooseEffort(type, effort), 0, _city);
+            OrderSystem.Give(_world, new ChooseImportance(type, importance), 0, _city);
         }
     }
 

@@ -92,7 +92,7 @@ public sealed class GoalTests
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 60))));
         _town.Site(BuildingType.Temple, 30, 40);
         Assert.Equal(("Store", null), Next());
-        Assert.Equal("Store: the site waits for 4 stones. Your quarry gives too little. Choose more work there.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: the site waits for 4 stones. Your quarry gives too little. Set its importance to high.", Goals.Words(World, Texts.Load("en"), _goals.Current));
         World.Destroy(quarry);
         Assert.Equal("Store: it needs 4 stones. Build a quarry", Goals.Words(World, Texts.Load("en"), _goals.Current));
         _town.Site(BuildingType.Quarry, 40, 50);
@@ -221,7 +221,7 @@ public sealed class GoalTests
             World.Remove<Job>(person);
         }
         Assert.Equal("The homes get the wood first", BuildingWords.State(World, Texts.Load("en"), oven.Id));
-        Assert.False(EffortWords.LacksPeople(World, oven));
+        Assert.False(ImportanceWords.LacksPeople(World, oven));
 
         string Words() => Goals.Words(World, Texts.Load("en"), _goals.Current);
     }

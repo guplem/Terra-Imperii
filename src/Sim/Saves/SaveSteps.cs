@@ -339,6 +339,19 @@ internal static class SaveSteps
 
         // 44: goods between cities go one time. Before, a trade went on each day, and a deal could bring goods in each season.
         OneTimeDeals.End,
+
+        // 45: how much of a work the player wants is now how important it is. It steers who goes there, and no stock.
+        saved =>
+        {
+            const string Effort = "Terra.Sim.Work.Effort";
+            const string Choose = "Terra.Sim.Orders.ChooseEffort";
+            saved.RenameField("Terra.Sim.Work.WorkChoice", "Effort", "Importance");
+            saved.RenameField(Choose, "Effort", "Importance");
+            saved.RenameKind(Choose, "Terra.Sim.Orders.ChooseImportance");
+            saved.RenameValue(Effort, "Less", "Low");
+            saved.RenameValue(Effort, "More", "High");
+            saved.RenameKind(Effort, "Terra.Sim.Work.Importance");
+        },
     ];
 
     // Not each old save has the kind.

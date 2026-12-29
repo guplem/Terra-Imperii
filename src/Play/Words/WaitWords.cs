@@ -58,9 +58,9 @@ internal static class WaitWords
         {
             return texts["why.wait.dug-out", texts[$"good.{building.Kind.Digs}"]];
         }
-        if (EffortWords.Made(building.Type) is { } plenty && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
+        if (ImportanceWords.Made(building.Type) is { } plenty && Supply.Of(world, city, building.Type) == SupplyLevel.Plenty)
         {
-            return EffortWords.EnoughOf(world, texts, plenty, "why.wait.plenty").In(texts);
+            return ImportanceWords.EnoughOf(world, texts, plenty, "why.wait.plenty").In(texts);
         }
         if (world.TryGet<Field>(workplace, out var field))
         {
