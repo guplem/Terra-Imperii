@@ -3282,7 +3282,7 @@
   "pay.day.help": "La gente cobra por su tiempo, con el camino incluido. Quien está más horas de servicio gana más.",
   "pay.seed": "El {0} % llega con la siembra, y el resto con la cosecha.",
   "pay.seller": "Quien vende aquí cobra {0} por un día entero.",
-  "pay.here": "Un trabajador normal gana aquí unas {0} en un día entero.",
+  "pay.here": "Un trabajador normal gana aquí más o menos {0} en un día entero.",
   "pay.order": "La gente que decide por su cuenta elige primero el trabajo más importante, y después el que paga más.",
   "pay.click": "Haz clic para cambiarla.",
   "pay.right.free": "La elegiste tú. Clic derecho: como en la ciudad.",

@@ -43,7 +43,7 @@ internal sealed partial class PayLine : VBoxContainer
         AddThemeConstantOverride("separation", 2);
         var line = Style.Row(5, new Glyph(Sign.Coin, CoinSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, _words, _pin);
         (line.Name, line.MouseDefaultCursorShape, line.SizeFlagsHorizontal) = ("Pay", CursorShape.PointingHand, SizeFlags.ShrinkBegin);
-        TipLayer.For(line, () => _row is { } row ? new(Texts["pay.title"], PayWords.More(_play.World, Texts, row, true)) : new(""));
+        TipLayer.For(line, () => _row is { } row ? new(Texts["pay.title"], PayWords.More(_play.World, Texts, row, true, _isFar())) : new(""));
         line.GuiInput += input =>
         {
             if (input is not InputEventMouseButton { Pressed: true } click || _row is not { } row)

@@ -78,7 +78,9 @@ internal sealed partial class PlayState
             {
                 (_lowAt, _low) = (world.Now / LowStays, LowPay.All(world, Wood));
             }
-            return _low;
+
+            // Somebody can die or leave in that moment.
+            return [.. _low.Where(item => world.Has<Terra.Sim.Citizens.Citizen>(item.Person))];
         }
     }
 

@@ -57,7 +57,7 @@ public static class LowPay
             return null;
         }
         return chest.Percent < LowNumber ? LowPayCause.Chest
-            : OfPlace(world, new(job.Workplace), wood) ?? (Purses.Of(world, person) is { EarnsTooLittle: true } ? LowPayCause.Idle : null);
+            : OfPlace(world, person, new(job.Workplace), wood) ?? (Purses.Of(world, person) is { EarnsTooLittle: true } ? LowPayCause.Idle : null);
     }
 
     /// <summary>All people who earn little, with the cause.</summary>
@@ -70,13 +70,22 @@ public static class LowPay
     /// <summary>The whole sentence with the way out, such as "Marco earns little: the forest is far. ...".</summary>
     public static string Say(Texts texts, string name, LowPayCause cause) => $"{texts["low-pay.who", name, texts[$"low-pay.{cause}"]]} {texts[$"low-pay.{cause}.help"]}";
 
-    private static LowPayCause? OfPlace(World world, Entity place, WoodAnswers wood)
+    private static LowPayCause? OfPlace(World world, Entity person, Entity place, WoodAnswers wood)
     {
         var building = world.Get<Building>(place);
         var rate = PayRules.Of(world, place, Ownership.FirstCity);
-        var usual = PayRules.KindOf(world, place).UsualFor(rate.Way);
+        var kind = PayRules.KindOf(world, place);
+        var usual = kind.UsualFor(rate.Way);
+        if (Shops.Sells(world, place) && Shops.SellerOf(world, place) == person)
+        {
+            // Who sells gets pay for the day, and not the number of the place.
+            return null;
+        }
+
+        // A farmer earns little on many days of a good year. Who earned nothing did not work there, so the way is no reason.
+        var hasWay = Income.Yesterday(world, person) > 0 && (kind.ForSeed == 0 || Purses.Of(world, person) is { EarnsTooLittle: true });
         return (rate.Coins + rate.Bring) * 100 < (usual.Coins + usual.Bring) * LowNumber ? LowPayCause.Number
-            : rate.Way == PayWay.Day ? null
+            : rate.Way == PayWay.Day || !hasWay ? null
             : building.Role == Role.Wood && !Crews.IsSite(world, place) && wood.Of(world, building, place) is { IsGood: false } near && near.Close * 2 < near.Logs ? LowPayCause.Forest
             : PayRules.WayPart(world, place, Ownership.FirstCity) > LongWay ? LowPayCause.Way : null;
     }

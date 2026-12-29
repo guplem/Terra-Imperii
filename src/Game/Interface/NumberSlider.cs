@@ -16,12 +16,14 @@ internal sealed partial class NumberSlider : HBoxContainer
 
     // The keys and a click beside the knob have no end, so the change waits for a moment.
     private const float SecondsToSend = 0.4f;
+    private const ulong MillisecondsToArrive = 1_000;
     private readonly StoneSlider _slider;
     private readonly LineEdit _field;
     private readonly Action<int> _chosen;
     private readonly Godot.Timer _wait = new() { OneShot = true, WaitTime = SecondsToSend };
     private readonly int _most;
     private int _number;
+    private ulong _sent;
     private bool _isHeld;
 
     public NumberSlider()
@@ -57,6 +59,9 @@ internal sealed partial class NumberSlider : HBoxContainer
         _slider.DragEnded += _ =>
         {
             _isHeld = false;
+
+            // Else the arrows that move the camera would move the number too.
+            _slider.ReleaseFocus();
             Send();
         };
         _slider.ValueChanged += value =>
@@ -78,9 +83,7 @@ internal sealed partial class NumberSlider : HBoxContainer
         _field.TextSubmitted += _ => _field.ReleaseFocus();
         _field.FocusExited += () =>
         {
-            _slider.SetValueNoSignal(ExactNumber.Of(_field.Text, _most) ?? _number);
-            _slider.QueueRedraw();
-            _field.Text = $"{(int)_slider.Value}";
+            Show(ExactNumber.Of(_field.Text, _most) ?? _number);
             Send();
         };
     }
@@ -91,11 +94,45 @@ internal sealed partial class NumberSlider : HBoxContainer
     /// <summary>Shows the number of the rules. What the player changes now stays.</summary>
     public void Set(int number)
     {
-        if (IsBusy || number == _number)
+        // An order needs a moment, and the old number must not come back in it.
+        if (IsBusy || number == _number || Time.GetTicksMsec() - _sent < MillisecondsToArrive)
         {
             return;
         }
         _number = number;
+        Show(number);
+    }
+
+    // A click beside the field ends it before that click does its work, because the buttons of a panel and the world never take the keyboard.
+    public override void _Input(InputEvent @event)
+    {
+        if (!_field.HasFocus())
+        {
+            return;
+        }
+        if (@event is InputEventMouseButton { Pressed: true } click && !_field.GetGlobalRect().HasPoint(click.Position))
+        {
+            _field.ReleaseFocus();
+        }
+        if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape })
+        {
+            Show(_number);
+            _field.ReleaseFocus();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    // The panel can go in the moment before the change is sent.
+    public override void _ExitTree()
+    {
+        if (!_wait.IsStopped())
+        {
+            Send();
+        }
+    }
+
+    private void Show(int number)
+    {
         _slider.SetValueNoSignal(number);
         _slider.QueueRedraw();
         _field.Text = number.ToString(CultureInfo.InvariantCulture);
@@ -106,7 +143,7 @@ internal sealed partial class NumberSlider : HBoxContainer
         _wait.Stop();
         if ((int)_slider.Value is var number && number != _number)
         {
-            _number = number;
+            (_number, _sent) = (number, Time.GetTicksMsec());
             _chosen(number);
         }
     }

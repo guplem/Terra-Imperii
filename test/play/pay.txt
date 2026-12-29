@@ -34,6 +34,22 @@ until own-pay:WoodCamp:40 5
 shot pay-day.png
 click part:PayThing
 until own-pay:WoodCamp:7 5
+
+# A click beside the field ends it first, so the 14 is for the logs and never for the day. Escape keeps the old number.
+click part:PayCoins
+key Ctrl+A
+key 1
+key 4
+click part:PayDay
+until own-pay:WoodCamp:80 5
+click part:PayCoins
+key Ctrl+A
+key 5
+key Escape
+wait 1
+expect own-pay:WoodCamp:80
+click part:PayThing
+until own-pay:WoodCamp:14 5
 click part:Pay
 until part:PayCoins:0 3
 speed 30

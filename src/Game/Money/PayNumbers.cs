@@ -21,14 +21,23 @@ internal static class PayNumbers
         if (row.HasCoins)
         {
             var words = row.Rate.Way == PayWay.Day ? texts["pay.number.day"] : texts["pay.number", PayWords.Measure(texts, row)];
-            yield return Tip(new($"{name}Coins", title ?? Words(words), row.Rate.Coins, row.MostCoins, coins => play.Pay(now() is var old ? old with { Rate = old.Rate with { Coins = coins } } : row)), words, row.MostCoins);
+            yield return Tip(new($"{name}Coins", title ?? Words(words), row.Rate.Coins, row.MostCoins, coins => Send(rate => rate with { Coins = coins })), words, row.MostCoins);
         }
         if (row.HasBring && (hasBring || row.ShowsBring))
         {
             var words = texts["pay.number.bring"];
-            var bring = Tip(new($"{name}Bring", !row.HasCoins && title is not null ? title : Words(words), row.Rate.Bring, row.MostToBring, load => play.Pay(now() is var old ? old with { Rate = old.Rate with { Bring = load } } : row)), words, row.MostToBring, row.HasCoins && row.Work == PaidWork.Place ? texts["pay.number.bring.help"] : "");
+            var bring = Tip(new($"{name}Bring", !row.HasCoins && title is not null ? title : Words(words), row.Rate.Bring, row.MostToBring, load => Send(rate => rate with { Bring = load })), words, row.MostToBring, row.HasCoins && row.Work == PaidWork.Place ? texts["pay.number.bring.help"] : "");
             bring.SetMeta("bring", true);
             yield return bring;
+        }
+
+        // A number for the logs is no number for the day.
+        void Send(Func<PayRate, PayRate> with)
+        {
+            if (now() is var old && old.Rate.Way == row.Rate.Way)
+            {
+                play.Pay(old with { Rate = with(old.Rate) });
+            }
         }
 
         NumberSlider Tip(NumberSlider number, string words, int most, string help = "") => TipLayer.For(number, () => new(words, $"{help}\n{texts["pay.write", most]}".TrimStart()));

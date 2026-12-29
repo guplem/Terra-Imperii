@@ -35,6 +35,9 @@ internal sealed partial class ChestPanel : PageFrame
     private int[] _selected = [];
     private readonly List<NumberSlider> _numbers = [];
 
+    // Once for each look, because all numbers of the page ask for it.
+    private IReadOnlyList<PayRow> _pays = [];
+
     public ChestPanel(PlayState play, IconStudio studio)
     {
         (_play, _studio) = (play, studio);
@@ -81,8 +84,8 @@ internal sealed partial class ChestPanel : PageFrame
         }
         _looked = Time.GetTicksMsec();
         _sites.Look(_play.World, site => _work.Left(_play.World, site));
-        var sheet = _play.Coins;
-        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{string.Join(',', _play.Pays.Select(row => $"{row.Work}{row.Type}{row.Rate.Way}{row.ShowsBring}"))}{CoinChart.Of(_play.World, Texts) is null}";
+        (var sheet, _pays) = (_play.Coins, _play.Pays);
+        var shape = $"{HasRest}{string.Join(',', sheet.Levers.Select(row => row.Lever))}{string.Join(',', sheet.Shops.Select(shop => $"{shop.Place}{shop.IsClosed}"))}{sheet.More.Count}{sheet.Elsewhere.Length > 0}{string.Join(',', _pays.Select(row => $"{row.Work}{row.Type}{row.Rate.Way}{row.ShowsBring}"))}{CoinChart.Of(_play.World, Texts) is null}";
         if (shape != _shape)
         {
             _shape = shape;
@@ -183,7 +186,7 @@ internal sealed partial class ChestPanel : PageFrame
     {
         var parts = Style.Column(5);
         parts.AddChild(TipLayer.For(Style.Row(5, new Glyph(Sign.Coin, 14, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter }, Style.Text(Texts["pay.all"], Style.Small, Style.SoftInk)), () => new(Texts["pay.all"], $"{Texts["pay.all.help"]} {Texts["pay.order"]}")));
-        foreach (var row in _play.Pays)
+        foreach (var row in _pays)
         {
             parts.AddChild(Pay(row));
         }
@@ -222,7 +225,7 @@ internal sealed partial class ChestPanel : PageFrame
     // One work: its picture, its name with what the number is for, and the number. A store and a site have the one to bring too.
     private VBoxContainer Pay(PayRow row)
     {
-        PayRow Now() => _play.Pays.FirstOrDefault(item => (item.Work, item.Type) == (row.Work, row.Type)) ?? row;
+        PayRow Now() => _pays.FirstOrDefault(item => (item.Work, item.Type) == (row.Work, row.Type)) ?? row;
         Control picture = row.Work == PaidWork.Place ? new Tile(_studio.Of(new Building(row.Type, 0, 0, 0)), null, PictureSide)
             : new Glyph(row.Work == PaidWork.Site ? Sign.Build : Sign.Attack, PictureSide, Style.SoftInk) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var words = Style.Column(0, Style.Text(PayWords.Name(Texts, row), Style.Body), Style.Text(row.HasCoins ? PayWords.Measure(Texts, row) : Texts["pay.number.bring"], Style.Small, Style.SoftInk));

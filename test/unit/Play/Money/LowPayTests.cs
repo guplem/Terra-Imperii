@@ -61,6 +61,38 @@ public sealed class LowPayTests
         Assert.Null(town.Why);
     }
 
+    // A quarry is far from the homes until somebody lives beside it. A farmer hears it only after a bad year, because the pay comes with the
+    // harvest, and who earned nothing did not work there.
+    [Fact]
+    public void A_long_way_is_a_reason_only_when_it_is_true()
+    {
+        var town = new Cutter(8);
+        var world = town.Town.World;
+        while (Days.Of(world.Now) < 3)
+        {
+            world.Tick();
+        }
+        CoinRules.Change(world, 0, chest => chest with { Percent = 100, PaySince = 0 });
+        world.Set(Terra.Sim.Families.FamilyUnits.HeadOf(world, town.Man), new Purse(10_000, Days.Of(world.Now), PurseDay.None, PurseDay.None));
+        var quarry = town.Town.Town.Building(BuildingType.Quarry, 88, 88);
+        var farm = town.Town.Town.Building(BuildingType.Farm, 80, 88);
+        Earn(quarry, 1_000);
+        Assert.Equal(LowPayCause.Way, town.Why);
+        Earn(quarry, 0);
+        Assert.Null(town.Why);
+        Earn(farm, 1_000);
+        Assert.Null(town.Why);
+        town.Town.Town.Building(BuildingType.Hut, 84, 80);
+        Earn(quarry, 1_000);
+        Assert.Null(town.Why);
+
+        void Earn(Entity place, long coins)
+        {
+            world.Set(town.Man, new Job(place.Id, true));
+            world.Set(town.Man, new Income(Days.Of(world.Now), 0, coins));
+        }
+    }
+
     private sealed class Cutter
     {
         public Cutter(int away)

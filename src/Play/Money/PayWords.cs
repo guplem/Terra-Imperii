@@ -42,7 +42,8 @@ public static class PayWords
     /// <param name="texts">The words.</param>
     /// <param name="row">The pay.</param>
     /// <param name="canChoose">The player can change it with a click.</param>
-    public static string More(World world, Texts texts, PayRow row, bool canChoose)
+    /// <param name="isFar">The good trees near the camp are gone, so nobody knows what a day here brings.</param>
+    public static string More(World world, Texts texts, PayRow row, bool canChoose, bool isFar = false)
     {
         var (place, isDay) = (new Entity(row.Place), row.Rate.Way == PayWay.Day);
         List<string> lines = [texts[isDay ? "pay.day.help" : "pay.thing.help"]];
@@ -50,11 +51,11 @@ public static class PayWords
         {
             lines.Add(texts["pay.seed", row.Kind.ForSeed]);
         }
-        if (row.Kind.IsOnlyToBring && !isDay && CoinWords.HasCoins(world))
+        if (row.Kind.IsOnlyToBring && !isDay && (row.Place == 0 || Shops.Sells(world, place)))
         {
             lines.Add(texts["pay.seller", CoinWords.Own(world, texts)["coins", Shown(world, CoinRules.DayPay)]]);
         }
-        if (world.Has<Building>(place) && !isDay)
+        if (world.Has<Building>(place) && !isDay && !isFar)
         {
             var coins = CoinWords.Own(world, texts)["coins", Shown(world, PayRules.InADay(world, place, Ownership.FirstCity, row.Rate))];
             lines.Add(texts["pay.here", coins]);

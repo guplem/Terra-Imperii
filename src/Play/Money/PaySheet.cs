@@ -66,7 +66,7 @@ public static class PaySheet
         }
         var types = world.Ours<Building>().Where(item => !Crews.IsSite(world, item.Entity) && Shops.Jobs(world, item.Entity) > 0).Select(item => item.Component.Type).Distinct().Order();
         List<PayRow> rows = [.. types.Select(type => City(world, waiting, PaidWork.Place, type)), City(world, waiting, PaidWork.Site, default)];
-        if (world.Ours<Duty>().Any() || world.Ours<Sim.Diplomacy.Journey>().Any() || PayRules.Base(world, Ownership.FirstCity, PaidWork.Service) != PayKind.ForTime.Usual)
+        if (world.Ours<Building>().Any(item => item.Component.Role == Role.Training) || world.Ours<Duty>().Any() || world.Ours<Sim.Diplomacy.Journey>().Any() || PayRules.Base(world, Ownership.FirstCity, PaidWork.Service) != PayKind.ForTime.Usual)
         {
             rows.Add(City(world, waiting, PaidWork.Service, default));
         }

@@ -170,12 +170,22 @@ public static class PayRules
         return (int)coins;
     }
 
-    /// <summary>The part of a full day that somebody walks to this place and back, two times, in percent.</summary>
+    /// <summary>The part of a full day that somebody walks from the nearest home to this place and back, two times, in percent.</summary>
     public static int WayPart(World world, Entity place, int city)
     {
-        var (home, at) = (Ownership.Middle(world, city), world.Get<Building>(place).Middle);
-        var apart = (Math.Abs((long)home.X - at.X) + Math.Abs((long)home.Z - at.Z)) / Citizens.Body.UsualPace;
-        return (int)(apart * 4 * 100 / CoinRules.FullDay);
+        var at = world.Get<Building>(place).Middle;
+        var least = long.MaxValue;
+        foreach (var (_, building) in Ownership.All<Building>(world, city))
+        {
+            if (building.Kind.Home is not null)
+            {
+                least = Math.Min(least, Apart(building.Middle, at));
+            }
+        }
+        least = least == long.MaxValue ? Apart(Ownership.Middle(world, city), at) : least;
+        return (int)Math.Min(100, least / Citizens.Body.UsualPace * 4 * 100 / CoinRules.FullDay);
+
+        static long Apart(Position a, Position b) => Math.Abs((long)a.X - b.X) + Math.Abs((long)a.Z - b.Z);
     }
 
     /// <summary>The order of two places for somebody who looks for work. Nearly the same pay is the same.</summary>

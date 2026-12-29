@@ -84,6 +84,14 @@ public sealed class PaySheetTests
     }
 
     [Fact]
+    public void A_city_with_a_training_ground_can_choose_the_pay_of_its_soldiers()
+    {
+        Assert.DoesNotContain(PaySheet.City(World, []), row => row.Work == PaidWork.Service);
+        _town.Building(BuildingType.TrainingGround, 20, 70);
+        Assert.Equal(PayWay.Day, PaySheet.City(World, []).Single(row => row.Work == PaidWork.Service).Rate.Way);
+    }
+
+    [Fact]
     public void Each_work_has_words_in_both_languages()
     {
         foreach (var texts in (Texts[])[English, Texts.Load("es")])
