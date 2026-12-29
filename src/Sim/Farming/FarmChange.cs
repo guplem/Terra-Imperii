@@ -39,9 +39,17 @@ public static class FarmChange
         var before = world.Get<Building>(old);
         var plots = field!.Cells.ToHashSet();
         var around = plots.SelectMany(cell => Square(cell, Beside)).ToHashSet();
+        var (left, right) = (plots.Min(cell => cell.C) - Farthest(usual), plots.Max(cell => cell.C) + Farthest(usual));
+        var (top, bottom) = (plots.Min(cell => cell.R) - Farthest(usual), plots.Max(cell => cell.R) + Farthest(usual));
         foreach (var (dc, dr) in Offsets)
         {
             var middle = new Position(before.Middle.X + (dc * Land.CellSize), before.Middle.Z + (dr * Land.CellSize));
+            var cell = Cell.Of(middle);
+            if (cell.C < left || cell.C > right || cell.R < top || cell.R > bottom || plots.Contains(cell))
+            {
+                continue;
+            }
+
             // The door looks to the field: first the side that turns most to the old farm.
             foreach (var turn in Enumerable.Range(0, 4).OrderByDescending(turn => Toward(before.Degrees + (turn * 90), -dc, -dr)).ThenBy(turn => turn))
             {
@@ -56,6 +64,8 @@ public static class FarmChange
         }
         return usual;
     }
+
+    private static int Farthest(Building house) => Beside + Math.Max(house.Kind.Width, house.Kind.Depth);
 
     // The nearest first. All cities look in the same order.
     private static readonly (int Dc, int Dr)[] Offsets =

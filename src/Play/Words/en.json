@@ -1296,7 +1296,7 @@
   "place.trees": "{0} trees must fall first",
   "place.trees.one": "{0} tree must fall first",
   "replace.fits": "{0} of {1} fit",
-  "replace.field": "The field stays, with all that grows there. The new farmhouse stands beside it.",
+  "replace.field": "The field stays, with all that grows there. The new farmhouse stands beside it, and until it is ready, people work in the old one.",
   "place.partly": "{0} parts do not fit",
   "place.partly.one": "{0} part does not fit",
   "work.help": "Choose the place of the work · Esc: leave",

@@ -1296,7 +1296,7 @@
   "place.trees": "Antes hay que talar {0} árboles",
   "place.trees.one": "Antes hay que talar {0} árbol",
   "replace.fits": "Caben {0} de {1}",
-  "replace.field": "El campo se queda, con todo lo que crece en él. La granja nueva se levanta al lado.",
+  "replace.field": "El campo se queda, con todo lo que crece en él. La nueva casa de labranza se levanta al lado y, hasta que esté lista, la gente trabaja en la antigua.",
   "place.partly": "{0} partes no caben",
   "place.partly.one": "{0} parte no cabe",
   "work.help": "Elige el lugar del trabajo · Esc: salir",
