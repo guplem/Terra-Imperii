@@ -3307,6 +3307,8 @@
   "low-pay.who": "{0} earns little: {1}.",
   "low-pay.people": "{0} people earn little",
   "low-pay.people.one": "{0} person earns little",
+  "low-pay.cause": "{0} people: {1}.",
+  "low-pay.cause.one": "{0} person: {1}.",
   "low-pay.show": "Click to see them on the map",
   "low-pay.Chest": "the chest is nearly empty",
   "low-pay.Chest.help": "A tax or higher prices fill it again.",

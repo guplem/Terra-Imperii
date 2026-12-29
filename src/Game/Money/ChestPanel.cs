@@ -21,8 +21,6 @@ internal sealed partial class ChestPanel : PageFrame
     private const float ChartHigh = 128;
     private const ulong Milliseconds = 500;
 
-    /// <summary>A longer tip would cover the page.</summary>
-    private const int MostNames = 4;
     private const float PictureSide = 26;
 
     private readonly PlayState _play;
@@ -169,7 +167,7 @@ internal sealed partial class ChestPanel : PageFrame
         _live.Add(next => homes.Visible = next.Far.Homes.Count > 0);
         var poor = new StateLine { Name = "LowPay", Room = Wide };
         var people = new WordButton(poor, () => _play.Show([.. _play.LowPays.Select(item => item.Person.Id)])) { Name = "LowPays", IsBare = true };
-        TipLayer.For(people, () => new(poor.AccessibilityName, $"{string.Join('\n', _play.LowPays.Take(MostNames).Select(item => LowPay.Say(Texts, PersonWords.Name(_play.World, Texts, item.Person.Id), item.Cause)))}\n{Texts["low-pay.show"]}"));
+        TipLayer.For(people, () => new(poor.AccessibilityName, $"{LowPay.Causes(Texts, _play.LowPays.Select(item => item.Cause))}\n{Texts["low-pay.show"]}"));
         _live.Add(_ =>
         {
             people.Visible = _play.LowPays.Count > 0;

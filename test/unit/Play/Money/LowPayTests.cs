@@ -101,6 +101,11 @@ public sealed class LowPayTests
         }
     }
 
+    [Fact]
+    public void The_page_says_each_cause_once() => Assert.Equal(
+        "2 people: home and work are far apart. A nearer place, a home near it or a higher pay helps.\n1 person: little work got done. Another place with work or a higher pay helps.",
+        LowPay.Causes(English, [LowPayCause.Idle, LowPayCause.Way, LowPayCause.Way]));
+
     private sealed class Cutter
     {
         public Cutter(int away)

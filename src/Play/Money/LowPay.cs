@@ -70,6 +70,11 @@ public static class LowPay
     /// <summary>The whole sentence with the way out, such as "Marco earns little: the forest is far. ...".</summary>
     public static string Say(Texts texts, string name, LowPayCause cause) => $"{texts["low-pay.who", name, texts[$"low-pay.{cause}"]]} {texts[$"low-pay.{cause}.help"]}";
 
+    /// <summary>One line for each cause, the most common one first, such as "3 people: home and work are far apart. ...".</summary>
+    public static string Causes(Texts texts, IEnumerable<LowPayCause> causes) => string.Join('\n', causes.CountBy(cause => cause)
+        .OrderByDescending(item => item.Value).ThenBy(item => item.Key)
+        .Select(item => $"{texts["low-pay.cause", item.Value, texts[$"low-pay.{item.Key}"]]} {texts[$"low-pay.{item.Key}.help"]}"));
+
     private static LowPayCause? OfPlace(World world, Entity person, Entity place, WoodAnswers wood)
     {
         var building = world.Get<Building>(place);
