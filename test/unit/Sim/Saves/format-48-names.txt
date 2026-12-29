@@ -1650,6 +1650,7 @@ record Terra.Sim.Work.StoreCall
 enum Terra.Sim.Work.StoreState
   Idle
   NoRoom
+  NoWay
   Serves
   Waits
 record Terra.Sim.Work.ToolWear

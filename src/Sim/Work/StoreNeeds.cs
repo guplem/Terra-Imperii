@@ -4,6 +4,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
@@ -77,9 +79,20 @@ internal sealed class StoreNeeds
 
     public bool Calls(Entity store, Good good) => Held(store, good) < Least(store, good);
 
-    /// <summary>The people near this store soon have nothing to eat, so somebody goes also at night.</summary>
-    public bool IsHungry(Entity store) => _near.TryGetValue(store.Id, out var near) && near.People > 0
-        && Needs.FoodIn(_world.Get<Stock>(store).Held) < (long)near.People * Needs.FoodPerDay;
+    /// <summary>The store has food for less than a day for the people near it.</summary>
+    public bool IsHungry(Entity store) => HasLess(store, Needs.FoodPerDay);
+
+    /// <summary>It has nearly nothing left. Only then somebody walks through a winter night, because the cold hurts more than a late meal.</summary>
+    public bool IsEmpty(Entity store) => HasLess(store, Needs.FoodPerDay / 4);
+
+    private bool HasLess(Entity store, int each) => _near.TryGetValue(store.Id, out var near) && near.People > 0
+        && Needs.FoodIn(_world.Get<Stock>(store).Held) < (long)near.People * each;
+
+    /// <summary>The most people who go over a long way for this store at the same time: one for each few who live near it.</summary>
+    public int Walkers(Entity store) => 1 + (_near.TryGetValue(store.Id, out var near) ? near.People / 4 : 0);
+
+    /// <summary>A trip between these places takes most of a day.</summary>
+    internal static bool IsLong(Cell from, Cell to) => (long)CostMap.Straight(from, to) * Land.CellSize / CostMap.Flat > NearStore.LongWalk * 1000L;
 
     /// <summary>What one person carries.</summary>
     internal static int Load(Good good) => Math.Max(1, Math.Min(Weight / GoodKinds.Of(good).Weight, GoodKinds.Of(good).MostInLoad));

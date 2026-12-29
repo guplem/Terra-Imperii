@@ -39,7 +39,7 @@ internal sealed partial class TaskBoard
     private int Call(Entity store, Good good)
     {
         if (AskRules.LeftToBring(_world, store, good) > _ledger.Coming(store, good)
-            || _least.Least(store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
+            || ShelfRules.OwnLeast(_world, store, good) > _world.Get<Stock>(store).Held[good] + _ledger.Coming(store, good))
         {
             return OwnShelfFar;
         }
@@ -117,6 +117,9 @@ internal sealed partial class TaskBoard
         public int Keeps { get; init; }
 
         public Cell Start { get; set; }
+
+        /// <summary>From store to store over a long way, so it begins in the morning.</summary>
+        public bool IsForMorning { get; set; }
 
         public int Base { get; set; }
 

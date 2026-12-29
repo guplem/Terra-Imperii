@@ -19,6 +19,9 @@ internal sealed class WalkPlan(World world, Ways ways, Springs springs, NeedPlan
     /// <summary>In cells. Who works nearer than this comes back for a meal in less than half a minute.</summary>
     private const int NearWork = 30;
 
+    /// <summary>The way of a normal adult with a full load in a tick, in millimetres.</summary>
+    private const int FullPace = 140;
+
     /// <summary>The work that is worth a long walk: half of the daylight.</summary>
     private const int GoodWork = Clock.NightStart / 2;
 
@@ -67,6 +70,33 @@ internal sealed class WalkPlan(World world, Ways ways, Springs springs, NeedPlan
             && IsWorth(food, person, here, Reach.Goal(world, new(meal.From)), way)
                 ? needs.Promise(person, meal)
                 : null;
+    }
+
+    /// <summary>
+    /// The meal or the water before a load goes a long way. The person is at the goods now, with empty hands. Else the thirst comes on
+    /// the road, and the goods come home a day later.
+    /// </summary>
+    public Errand? BeforeTheWayBack(Entity person, Errand work)
+    {
+        if (work is not { Kind: ErrandKind.Haul, From: not 0, By: 0 } || !world.TryGet<Needs>(person, out var body) || (body.Food >= EnoughFood && body.Water >= EnoughWater)
+            || world.Get<Hands>(person).Load != Goods.Good.None || !world.Has<Position>(new(work.From)) || !world.Has<Position>(new(work.To)))
+        {
+            return null;
+        }
+        var here = Cell.Of(world.Get<Position>(person));
+        var (from, to) = (Reach.Goal(world, new(work.From)), Reach.Goal(world, new(work.To)));
+        if (Apart(here, from) >= NearWork || Apart(from, to) * Land.CellSize / 1000 < NearStore.LongWalk || ways.Distance(world, from, to) is var cost && cost == int.MaxValue)
+        {
+            return null;
+        }
+        var way = (long)cost * Land.CellSize / CostMap.Flat / FullPace;
+        if (body.Water < EnoughWater && Look(body.Water, NeedSystem.Thirst, way, 0) == Lasts.ForTheWay && springs.Nearest(world, here, Ownership.Of(world, person)) is { } spring
+            && spring.Cost < CostMap.Flat * NearWork * 2)
+        {
+            return new(ErrandKind.Drink, spring.Well.Id);
+        }
+        return body.Food < EnoughFood && Look(body.Food, NeedSystem.Hunger, way, 0) == Lasts.ForTheWay && needs.Meal(person) is { From: not 0 } meal
+            && Apart(here, Reach.Goal(world, new(meal.From))) < NearWork ? needs.Promise(person, meal) : null;
     }
 
     /// <summary>

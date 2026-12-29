@@ -148,7 +148,7 @@ internal sealed partial class TaskBoard
                     continue;
                 }
                 Prepare(offer);
-                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult))
+                if (!offer.IsOpen || (offer.Kind == ErrandKind.Park && !isAdult) || (offer.IsForMorning && Apart(here, offer.Start) > AtTheSource))
                 {
                     continue;
                 }
@@ -159,6 +159,10 @@ internal sealed partial class TaskBoard
                 }
                 if (home != null)
                 {
+                    if (IsForNearer(offer, own, home.Value))
+                    {
+                        continue;
+                    }
                     score += offer.To.Id == own || offer.From.Id == own ? -OwnPlace : Apart(home.Value, offer.Start) / StoreRange;
                     score -= Turn(offer, own);
                 }
@@ -284,11 +288,13 @@ internal sealed partial class TaskBoard
             var start = Reach(source);
             // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
             var apart = Apart(start, goal) - Late(_world, source);
-            if (apart < best && source != offer.To && Available(offer, source) > 0 && (!offer.IsForStore || IsTimeFor(start, goal, offer.To)) && _ways.CanReach(_world, start, goal))
+            if (apart < best && source != offer.To && Available(offer, source) > 0 && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
+        offer.IsForMorning = offer.IsForStore && best != int.MaxValue && !IsTimeFor(offer.Start, goal, offer.To);
+
         // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
         offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked
             : offer.IsForStore ? OwnShelf + (LowShelf * Room(offer) / Math.Max(1, _least.Least(offer.To, offer.Good)))
@@ -308,7 +314,7 @@ internal sealed partial class TaskBoard
         {
             var goal = Reach(store);
             var apart = Apart(offer.Start, goal) - Call(store, offer.Good);
-            if (apart < best && _ledger.Room(store, offer.Good) > 0 && _ways.CanReach(_world, offer.Start, goal))
+            if (apart < best && !(offer.Keeps > 0 && StoreNeeds.IsLong(offer.Start, goal)) && _ledger.Room(store, offer.Good) > 0 && _ways.CanReach(_world, offer.Start, goal))
             {
                 (best, offer.To) = (apart, store);
             }

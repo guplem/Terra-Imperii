@@ -114,6 +114,7 @@ internal sealed class StoreLook
         var needs = new StoreNeeds(_world, _city);
         foreach (var (store, door) in _stores)
         {
+            var trips = 0;
             foreach (var good in GoodKinds.All)
             {
                 var missing = Math.Min(Storage.Room(_world, store, good), Math.Max(AskRules.LeftToBring(_world, store, good), needs.Least(store, good) - Storage.Held(_world, store, good)));
@@ -128,7 +129,9 @@ internal sealed class StoreLook
                         continue;
                     }
                     var wait = _waits[store.Id];
-                    (wait.Ticks, wait.HasLoad, wait.State) = (wait.Ticks + Time(good, units, start, door), true, StoreState.Waits);
+                    var isLong = StoreNeeds.IsLong(start, door);
+                    trips += isLong ? Up(units, Load(good)) : 0;
+                    (wait.Ticks, wait.HasLoad, wait.State) = (wait.Ticks + (isLong ? 0 : Time(good, units, start, door)), true, StoreState.Waits);
                     wait.IsLate |= needs.IsHungry(store);
                     missing -= units;
                 }
@@ -137,6 +140,8 @@ internal sealed class StoreLook
                     _waits[store.Id].State = StoreState.NoWay;
                 }
             }
+            // Such a trip takes a day. A few people go, and the others keep their work.
+            _waits[store.Id].Ticks += Math.Min(trips, needs.Walkers(store)) * (long)StoreWork.Shift;
         }
     }
 
@@ -193,6 +198,8 @@ internal sealed class StoreLook
     private void Add(Entity from, Good good, int amount, bool isLate, bool isFresh = false)
     {
         var start = Actions.Reach.Goal(_world, from);
+        // Too much for one store still lies well there, so nobody brings it over a long way.
+        var isStored = Storage.IsStore(_world, from);
         SortedSet<int> seen = [];
         while (amount > 0)
         {
@@ -200,7 +207,7 @@ internal sealed class StoreLook
             foreach (var store in _stores)
             {
                 var apart = CostMap.Straight(start, store.Door) - (TaskBoard.LowShelf * Math.Max(0, Storage.Room(_world, store.Entity, good)) / Math.Max(1, Storage.Limit(_world, store.Entity, good)));
-                if (apart < least && store.Entity != from && !seen.Contains(store.Entity.Id) && Storage.Room(_world, store.Entity, good) > 0 && _ways.CanReach(_world, start, store.Door))
+                if (apart < least && store.Entity != from && (!isStored || !StoreNeeds.IsLong(start, store.Door)) && !seen.Contains(store.Entity.Id) && Storage.Room(_world, store.Entity, good) > 0 && _ways.CanReach(_world, start, store.Door))
                 {
                     (best, least) = (store, apart);
                 }
