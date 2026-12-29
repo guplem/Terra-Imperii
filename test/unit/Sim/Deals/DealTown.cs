@@ -19,9 +19,14 @@ internal sealed class DealTown
     public const int Day = Calendar.TicksPerDay;
     public static readonly (Good, int)[] Rich = [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 40)];
 
-    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null)
+    public DealTown((Good, int)[]? ours = null, (Good, int)[]? theirs = null, bool squares = true)
     {
         (Town, City, Ours, Theirs) = Neighbors.Two(ours ?? Rich, theirs ?? Rich);
+        if (squares)
+        {
+            Square = Town.Building(BuildingType.Square, 7, 50);
+            Town.Building(BuildingType.Square, 100, 50).For(Town, City);
+        }
         Town.Meet(City);
         // The neighbor has things to teach.
         Town.KnowsAll(City);
@@ -36,6 +41,8 @@ internal sealed class DealTown
     public Entity Ours { get; }
 
     public Entity Theirs { get; }
+
+    public Entity Square { get; }
 
     public World World => Town.World;
 
@@ -123,6 +130,38 @@ internal sealed class DealTown
     /// <summary>All of a good that a city has, also in hands and on the ground at its store.</summary>
     public int Total(Good good, int city) => Ownership.All<Stock>(World, city).Sum(item => item.Component.Held[good])
         + Ownership.All<Hands>(World, city).Sum(item => item.Component.Holds(good));
+
+    public int InSquare(Good good) => Town.Stored(Square, good);
+
+    public int OnTheGround(Good good) => World.All<Pile>().Where(item => item.Component.Good == good).Sum(item => item.Component.Amount);
+
+    /// <summary>All of it in the world.</summary>
+    public int Everything(Good good) => SmallTown.TotalOf(World, good);
+
+    /// <summary>So many of our people work at the square, and all others do something else.</summary>
+    public void Fix(int workers)
+    {
+        foreach (var (person, _) in Ownership.All<Needs>(World, 0))
+        {
+            if (workers-- > 0)
+            {
+                World.Set(person, new Terra.Sim.Work.Job(Square.Id, true));
+            }
+            else
+            {
+                World.Set(person, new Controlled());
+            }
+        }
+    }
+
+    /// <summary>The people of a city have nothing in their stomach.</summary>
+    public void Starve(int city)
+    {
+        foreach (var (person, _) in Ownership.All<Needs>(World, city))
+        {
+            World.Set(person, Needs.Fresh with { Food = 300 });
+        }
+    }
 
     public int People(bool isOurs) => Ownership.All<Needs>(World, Side(isOurs)).Count;
 }
