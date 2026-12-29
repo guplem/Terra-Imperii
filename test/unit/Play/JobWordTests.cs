@@ -1,4 +1,5 @@
 using Terra.Play.Orders;
+using Terra.Play.Panels;
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
@@ -32,6 +33,14 @@ public sealed class JobWordTests
         _town.World.Set(me, new Job(camp.Id, true));
         Assert.Equal((JobHold.Fixed, JobHold.Alone), (Now(), Now(new FixJob(me.Id, false))));
         Assert.Equal("Pinned here", JobWords.Say(_town.World, _english, JobHold.Fixed, me.Id));
+    }
+
+    [Fact]
+    public void The_panel_of_a_mill_with_no_grain_says_why_a_pinned_person_waits()
+    {
+        var (me, mill) = (_town.Person(20, 20), _town.Building(BuildingType.Mill, 30, 30));
+        _town.World.Set(me, new Job(mill.Id, true));
+        Assert.Contains("grain", BuildingNow.Of(_town.World, _english, mill.Id).Words, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

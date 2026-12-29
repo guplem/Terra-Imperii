@@ -63,7 +63,7 @@ internal sealed partial class Tile : Control
     public Func<Tip>? Tip { get; init; }
 
     /// <summary>
-    /// The pin on the corner: the player decided this. Without it, the city decides. It is for a person, a building or a number.
+    /// The pin on the upper corner, because the number stands on the lower one: the player decided this. Without it, the city decides. It is for a person, a building or a number.
     /// </summary>
     public bool HasPin
     {
@@ -82,7 +82,7 @@ internal sealed partial class Tile : Control
                 return;
             }
             const float inner = FlagSize - 6;
-            _flag = Style.Quiet(new Panel { Size = Vector2.One * FlagSize, Position = CustomMinimumSize - (Vector2.One * (FlagSize - 2)) });
+            _flag = Style.Quiet(new Panel { Size = Vector2.One * FlagSize, Position = new(CustomMinimumSize.X - (FlagSize * 0.7f), -2) });
             _flag.AddThemeStyleboxOverride("panel", Style.Box(Style.StoneLight, Style.Line, FlagSize / 2));
             _flag.AddChild(new Glyph(Sign.Pin, inner, Style.TerracottaDark) { Size = Vector2.One * inner, Position = Vector2.One * 3 });
             AddChild(_flag);
