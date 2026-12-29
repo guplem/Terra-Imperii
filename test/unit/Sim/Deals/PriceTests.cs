@@ -106,7 +106,7 @@ public sealed class PriceTests
         var town = new DealTown(theirs: [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 60)]);
         DealPart[] gives = [DealPart.Goods(Good.Wood, loads)];
         Assert.NotEqual(Objection.WeCannot, DealJudge.Of(town.World, town.City, 0, Parts(gives), DealParts.None).Why);
-        town.Agree(town.City, gives);
+        town.Agree(town.City, gives, DealPart.Goods(Good.Bread, 1));
         town.Until(() => town.World.All<Deal>().Count == 0, 10 * Day);
         Assert.True(town.Feels.Points(RelationCause.KeptDeal) > 0);
         Assert.False(town.IsNews(NoticeKind.TheyBrokeADeal));

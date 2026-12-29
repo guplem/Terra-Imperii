@@ -106,7 +106,7 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
-    public void Payments_and_gifts_say_how_much_it_is()
+    public void Payments_and_presents_say_how_much_it_is()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
@@ -115,12 +115,12 @@ public sealed class DiplomacyWordTests
         var debt = Assert.Single(RelationWords.Deals(town.World, English, city));
         Assert.Equal(("You owe them 6 logs", "They come for it. 3 trips to go", false), (debt.Text, debt.State, debt.IsView));
         Assert.Equal([("You owe", "6")], debt.Goods.Select(line => (line.Title, line.Signs[0].Number)));
-        var gifts = RelationWords.Gifts(town.World, English, city);
-        Assert.Equal([Good.Bread, Good.Grain, Good.Wood], gifts.Select(gift => gift.Load.Good));
-        Assert.All(gifts, gift => Assert.True(gift.Trust > 0));
-        town.Order(new SendGift(city, gifts[0].Load.Good, gifts[0].Load.Amount));
+        var draft = new DealDraft(city);
+        draft.Add(true, DealPart.Goods(Good.Bread, 1));
+        var promised = DealGuess.Of(town.World, English, draft).Reason;
+        town.Order(draft.Order);
         town.Until(() => town.Feels(city).Trust > 0, Day);
-        Assert.Equal(gifts[0].Trust, town.Feels(city).Trust);
+        Assert.StartsWith($"Trust +{town.Feels(city).Trust}", promised, StringComparison.Ordinal);
     }
 
     // The goods stand below the words as signs, so the words do not repeat them.
@@ -235,10 +235,12 @@ public sealed class DiplomacyWordTests
         var (town, city, _, theirs) = Neighbors.Two(Full, Fed);
         town.World.Set(town.World.Create(), new Relation(city, 0, RelationReasons.None, Stance.Closed, 0, 0));
         string Summary() => RelationWords.Summary(town.World, English, city);
-        Assert.EndsWith("One present opens the doors.", Summary(), StringComparison.Ordinal);
+        Assert.EndsWith("One load as a present opens the doors.", Summary(), StringComparison.Ordinal);
         town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(70, 60), 24, Talks.Failed, 0, 2));
-        Assert.EndsWith("About 2 presents pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
-        Assert.Contains("Grievances −", RelationWords.Gifts(town.World, English, city)[0].Effects, StringComparison.Ordinal);
+        Assert.EndsWith("About 2 loads as a present pay for everything and open the doors.", Summary(), StringComparison.Ordinal);
+        var draft = new DealDraft(city);
+        draft.Add(true, DealPart.Goods(Good.Wood, 1));
+        Assert.Contains("Grievances −", DealGuess.Of(town.World, English, draft).Reason, StringComparison.Ordinal);
         town.Run(60);
         Assert.Contains(CityWords.AllNotices(town.World, English), notice =>
             notice.Key == "notice.NoFamilies" && notice.Text.EndsWith(RelationWords.WayOut(town.World, English, city), StringComparison.Ordinal));
@@ -254,7 +256,6 @@ public sealed class DiplomacyWordTests
             town.World.Destroy(person);
         }
         Assert.Equal("Nobody lives in Veii any more.", Summary());
-        Assert.Empty(RelationWords.Gifts(town.World, English, city));
         Assert.Equal(("The houses are empty", false), RelationWords.StanceOf(town.World, English, city));
         Assert.True(town.World.Has<Building>(theirs));
     }
@@ -320,14 +321,16 @@ public sealed class DiplomacyWordTests
     }
 
     [Fact]
-    public void The_page_says_when_nobody_can_carry_a_gift()
+    public void The_window_says_when_nobody_can_carry_a_present()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        Assert.Null(RelationWords.GiftObstacle(town.World, English, city));
+        var draft = new DealDraft(city);
+        draft.Add(true, DealPart.Goods(Good.Wood, 1));
+        Assert.Null(DealGuess.Obstacle(town.World, English, draft));
         foreach (var (person, needs) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
         {
             town.World.Set(person, needs with { Sleep = 200 });
         }
-        Assert.StartsWith("Nobody is free and rested now", RelationWords.GiftObstacle(town.World, English, city), StringComparison.Ordinal);
+        Assert.Equal("Nobody is free now", DealGuess.Obstacle(town.World, English, draft));
     }
 }

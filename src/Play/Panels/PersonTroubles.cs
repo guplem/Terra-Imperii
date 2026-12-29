@@ -1,4 +1,6 @@
+using Terra.Play.Build;
 using Terra.Play.Fights;
+using Terra.Play.Money;
 using Terra.Play.Stories;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
@@ -21,7 +23,7 @@ public static class PersonTroubles
     private const int Most = 2;
 
     /// <summary>At most two, the worst first.</summary>
-    public static IReadOnlyList<PersonTrouble> Of(World world, Texts texts, int person)
+    public static IReadOnlyList<PersonTrouble> Of(World world, Texts texts, int person, WoodAnswers? wood = null)
     {
         var entity = new Entity(person);
         if (!world.Has<Citizen>(entity))
@@ -50,6 +52,10 @@ public static class PersonTroubles
         if (!hasHome)
         {
             troubles.Add(new(texts["home.none"], texts["home.none"]));
+        }
+        if (wood is not null && LowPay.Of(world, entity, wood) is { } cause)
+        {
+            troubles.Add(new(LowPay.Brief(texts), LowPay.Say(texts, PersonWords.Name(world, texts, person), cause)));
         }
         troubles.AddRange(MoodWords.Reasons(world, person)
             .Where(reason => reason.Value < 0 && reason.Cause != MoodCause.Homeless && (reason.Cause != MoodCause.Ill || health.Length == 0))

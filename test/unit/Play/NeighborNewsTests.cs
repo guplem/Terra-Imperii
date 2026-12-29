@@ -121,7 +121,7 @@ public sealed class NeighborNewsTests
         Assert.Equal((true, null), (NeighborNews.IsMet(World, _city), NeighborNews.Place(World, _city)));
 
         // And no gift can go to a place that nobody knows.
-        Assert.StartsWith("We do not know where", RelationWords.GiftObstacle(World, English, _city), StringComparison.Ordinal);
+        Assert.StartsWith("We do not know where", DealGuess.Obstacle(World, English, new(_city)), StringComparison.Ordinal);
     }
 
     [Fact]

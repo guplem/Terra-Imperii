@@ -150,6 +150,11 @@ internal sealed partial class Shortcuts(PlayState play, Placer placer, Controls 
         {
             return;
         }
+        if (play.Board is not null)
+        {
+            play.Board = null;
+            return;
+        }
         if (play.IsDealsOpen)
         {
             play.CloseDeals();

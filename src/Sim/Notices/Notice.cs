@@ -131,6 +131,9 @@ public enum NoticeKind : byte
     WeBrokeADeal,
     TheyBrokeADeal,
 
+    /// <summary>The time of a peace with a neighbor is over. After a short one, the old wrongs are awake again.</summary>
+    PeaceEnded,
+
     /// <summary>A neighbor and our city see now what the other one sees.</summary>
     ViewShared,
 

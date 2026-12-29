@@ -4,7 +4,7 @@ Read this before you make or change a panel, a menu or a tip. `docs/look.md` say
 
 **Each panel answers the same four questions in the same places:** who is it, what happens now, how much, and what can I do. So a player who understands one panel understands the next one.
 
-## The ten parts
+## The eleven parts
 
 Each part has one meaning, one place, one color rule and one sign. Use these parts and no others.
 
@@ -18,6 +18,7 @@ Each part has one meaning, one place, one color rule and one sign. Use these par
 8. **Command** (`CommandRow`). _What I can do._ It is the last row of the panel, below a line: a sign, one verb and its key. The same verb always has the same order and the same key. What takes something away stands alone at the right end. It is red when something is lost.
 9. **Reason.** _Why._ It is a green triangle up or a red triangle down, and at most four words. The strongest one comes first. A panel shows only the bad ones, and at most two.
 10. **Tip and "more".** _The details._ A tip has a fixed order: name and key, one sentence, counts, reasons. A building of the menu has a card, see below. It never covers the panel of the selection. The arrow at the top right of a panel opens the rest.
+11. **Number** (`NumberSlider`). _Exactly so much._ It is for a number that the player chooses freely, such as a pay: the name at the left, then a slider, and at the right a field to write the number. It goes from 0 up to a highest number, which the tip says. The change counts when the player lets go or leaves the field. Never use steps for such a number, and never use this part for a choice between a few things.
 
 **A notice, a wish and a row of a list are not new parts.** A notice is a tile with a now line. A wish is a tile with a meter.
 
@@ -68,6 +69,17 @@ Each row has the same form: the word, how many of how many ("2 of 4"), a tile fo
 - **Never decide alone if something is work.** `PlaceParts` in `src/Sim/Work` says it, from the same rule that pays the coins.
 - **A home has no such row.** Its tiles are the people who live there.
 
+## What a place pays
+
+A city with coins shows it in the panel of each place with work (`PayLine`), in one line: the coin, "Pays 7 coins for 2 logs", and "Paid yesterday: 14" at the right end. A place that sells has its own count of the day below it.
+
+- **A click opens the numbers of this place:** one for the product, one to bring a load, and the two steps "Each thing" and "The day".
+- **The pin means that the player chose the numbers here.** "Pay as in the city", or a right click on the line, gives the number of the city back.
+- **The page of the chest has one number for each work that the city has** (`PayNumbers` makes both). The number to bring is there only for stores and sites.
+- **Say the coins for a load or a batch,** and never for one loaf, because one loaf is worth less than one coin.
+- **Who earns little says why** (`LowPay`): in the panel of the person, in the panel of the place, and on the page of the chest. It names a cause and a way out.
+- **A site has this line behind its arrow,** because its panel stays small.
+
 ## The panel of a site
 
 One look must be enough. The person decided its parts (#520):
@@ -91,6 +103,17 @@ A demolition has the same panel. Its counts are what comes back.
 - **A page that sets up several cities has a card for each one** (`CityCard.cs`): the head, then its strips. A line in the color of the city stands along the whole left side of its card, also of the own one, so each row shows its owner when the head is out of sight. The card has no box and no band. The arrow in the head opens the rest, and the cross at the right end takes the city away. The room between two cards is larger than the room inside one. The button with "+" for one more stands below the last card, and one sentence with the reason takes its place when nobody else fits.
 - **A long list has groups** as steps, such as "Next", "Known" and "Later". A chart shows one thing at a time, and a row of steps chooses it.
 - **All notices stand in one list, with no groups** (`NoticeList`, `NoticeStack`). The dangers come first and are red, and then the newest. At most six rows are in sight, and the others wait behind "and 4 more". What is no warning goes there first, and of that what matters for a shorter time. A danger, a messenger and somebody whom the player remembers never go there. Each row is about one thing. A click selects it, the camera goes there, and it follows a person. A row with no true thing has no arrow. Below the mouse, the list stands still.
+
+## The window of a deal
+
+Each deal with a neighbor has the same window (`DealPage.cs`): a new offer of ours, a present, a peace and an offer of theirs. The person liked its mockup (#537), so a later part goes into this window and gets no page of its own.
+
+- **Two sides with simple verbs:** "You offer" and "You ask for", or "They offer" and "They ask for". What we give stands at the left in our window, and what they give stands at the left in theirs. An agreed deal says "We give" and "They give". The two arrows stand between the sides.
+- **Each thing is a card:** a picture, one or two words, and which one it is below them. A good has "−", its number and "+". All others have a small cross. A peace has its length as steps below its card.
+- **"+ Add" is an empty place with dashes.** A click opens the board below both sides, and the place is gold. The board has the question "What do you offer?" and a tile for each thing that can go on this side now. A click on a tile puts it in and closes the board. While the board is open, the buttons are away. Esc closes the board first and then the window.
+- **One line says the probable answer,** with a face, and below it what our people saw.
+- **Two large buttons end the window.** The gold one does it, and its second line says what happens then or why it is not possible: "A messenger leaves", "Nobody is free now". A panel has one gold button for each deal.
+- **On the page of the neighbor,** each thing that goes on is a box: their messenger with "See", our last offer with its messenger or its answer, and each agreed deal with both sides. A box with a cross can go away.
 
 ## The words
 

@@ -7,6 +7,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Notices;
+using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Living;
 
@@ -51,6 +52,9 @@ internal sealed class DealTown
         DealRules.Agree(World, entity, World.Get<Deal>(entity));
         return entity;
     }
+
+    /// <summary>Goods for nothing. Our people carry them there at once.</summary>
+    public static ProposeDeal Present(int city, Good good, int loads = 1) => new(city, new([DealPart.Goods(good, loads)]), DealParts.None);
 
     /// <summary>Everybody is healthy, so a long test is not about hunger.</summary>
     public void Run(int ticks)
@@ -115,6 +119,10 @@ internal sealed class DealTown
             Ownership.Give(World, Town.Building(BuildingType.Hut, (isOurs ? 80 : 6) + (i * 6), 66), Side(!isOurs));
         }
     }
+
+    /// <summary>All of a good that a city has, also in hands and on the ground at its store.</summary>
+    public int Total(Good good, int city) => Ownership.All<Stock>(World, city).Sum(item => item.Component.Held[good])
+        + Ownership.All<Hands>(World, city).Sum(item => item.Component.Holds(good));
 
     public int People(bool isOurs) => Ownership.All<Needs>(World, Side(isOurs)).Count;
 }

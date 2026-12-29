@@ -13,16 +13,23 @@ key N
 wait 0.3
 click part:DealsButton
 wait 0.5
-expect part:GiveLand0
-click part:GiveLand0
-click part:GetPeace
-click part:GiveStone
+click part:AddGive
+wait 0.3
+click part:PutLand
+wait 0.3
+click part:AddGet
+wait 0.3
+click part:PutPeace
+wait 0.3
+click part:AddGive
+wait 0.3
+click part:PutStone
 speed 40
 until can-send 90
 speed 1
 wait 0.3
 click part:SendDeal
-key Esc
+until part:SendDeal:0 5
 key Esc
 expect relation:0
 expect peace:0
@@ -31,15 +38,12 @@ until peace 200
 speed 1
 # The page says until when, and the house goes away.
 key N
-wait 0.3
-click part:DealsButton
 wait 0.5
 expect promises:1
 expect part:StopDeal0
-expect part:GetPeace:0
-speed 40
-until part:GiveLand0:0 100
 expect closed:0
+speed 40
+until down:Hut:0 100
 speed 1
 # One click only asks, and the second one breaks the word.
 wait 0.5

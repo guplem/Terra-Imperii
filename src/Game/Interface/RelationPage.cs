@@ -12,8 +12,8 @@ using Terra.Sim.Orders;
 namespace Terra.Game.Interface;
 
 /// <summary>
-/// The page about one neighbor: what matters now, the four parts of the relation, what they hold against us, the presents
-/// and the trade. The reasons and the past are behind the arrow. The time goes on, and the player still sees the city.
+/// The page about one neighbor: what matters now, the four parts of the relation, what they hold against us, and the deals.
+/// <see cref="DealPage"/> is the window of a new one. The reasons and the past are behind the arrow. The time goes on, and the player still sees the city.
 /// </summary>
 internal sealed partial class RelationPage : PageFrame
 {
@@ -21,20 +21,15 @@ internal sealed partial class RelationPage : PageFrame
     private const float NameWide = 100;
     private const float TrendSize = 11;
     private const float SignSize = 20;
-    private const float GiftsWide = 190;
     private const float CommandWide = 66;
     private const int NamedTabs = 3;
-    private const int TicksBetweenGifts = 40;
-    private const long Never = -TicksBetweenGifts - 1;
     private static readonly Sign[] Parts = [Sign.Trust, Sign.Fear, Sign.Trade, Sign.Grievances];
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private string _shape = "";
-    private int _giftsOf;
-    private long _giftsAt = Never;
-    private IReadOnlyList<GiftOffer> _gifts = [];
-    private string? _obstacle;
+    private int _asked;
+    private readonly HashSet<(int City, long At)> _forgotten = [];
 
     public RelationPage(PlayState play, IconStudio studio)
     {
@@ -61,22 +56,17 @@ internal sealed partial class RelationPage : PageFrame
         IsOpen = _play.IsRelationOpen && !_play.IsDealsOpen;
         if (!IsOpen || _play.Neighbor is not { } city)
         {
-            _giftsAt = Never;
+            _asked = 0;
             return;
-        }
-        if (city != _giftsOf || World.Now - _giftsAt > TicksBetweenGifts || World.Now < _giftsAt)
-        {
-            (_giftsOf, _giftsAt, _gifts, _obstacle) = (city, World.Now, RelationWords.Gifts(World, Texts, city), RelationWords.GiftObstacle(World, Texts, city));
         }
         var isMet = NeighborNews.IsMet(World, city);
         var place = NeighborNews.Place(World, city);
         var age = place is null ? null : NeighborNews.Age(World, Texts, place);
         var meters = RelationWords.Meters(World, Texts, city);
-        var deals = RelationWords.Deals(World, Texts, city);
-        var running = DealWords.Rows(World, Texts, city).Count;
+        var deals = new DealsHere(DealRows.Waiting(World, city), DealRows.Ours(World, Texts, city) is { } line && !_forgotten.Contains((city, line.At)) ? line : null, DealRows.Agreed(World, Texts, city), RelationWords.Deals(World, Texts, city));
         var now = isMet ? RelationBrief.Now(World, Texts, city) : RelationBrief.Unmet(World, Texts, city);
         var shape = string.Join('|', meters.Select(meter => $"{meter.Value},{meter.Change},{string.Join(',', meter.Past)},{string.Join(',', meter.Reasons)}")
-            .Concat(deals.Select(deal => $"{deal}")).Concat(_gifts.Select(gift => $"{gift}")).Append($"{now}{running}{_obstacle}{HasRest}")
+            .Append($"{deals.Waiting}{deals.Ours}{_asked}").Concat(deals.Agreed.Select(deal => $"{deal.Id}{deal.Cost}{string.Join(',', deal.Gives.Concat(deal.Gets))}")).Concat(deals.Others.Select(deal => $"{deal}")).Append($"{now}{HasRest}")
             .Append($"{isMet}{place is null}{age}{string.Join(',', _play.Neighbors.Select(each => MessengerWords.Waiting(World, each)))} {city} {string.Join(',', _play.Neighbors)} {string.Join(',', RelationWords.Ties(World, Texts, city))}")
             .Concat(RelationWords.Character(World, Texts, city)));
 
@@ -95,7 +85,7 @@ internal sealed partial class RelationPage : PageFrame
                 page.AddChild(Style.Paragraph(Texts["page.find"], Wide, Style.Body, Style.SoftInk));
             }
             page.AddChild(new PartLine());
-            page.AddChild(Commands(city, isMet, place is not null, age, running));
+            page.AddChild(Commands(city, place is not null, age));
             AddChild(page);
         }
         Put();
@@ -111,7 +101,7 @@ internal sealed partial class RelationPage : PageFrame
     {
         var level = RelationWords.LevelOf(World, city);
         var face = isMet ? TipLayer.For(new Glyph(Style.FaceOf(level), 26, Style.Of(level)), () => new(RelationWords.StanceOf(World, Texts, city).Text)) : null;
-        var talk = now.Helper == 0 ? null : StateLine.Link(_studio.OfPerson(World, now.Helper), Texts["verb.Talk"], () => _play.Talk(city));
+        var talk = now.Helper == 0 || DealRows.Waiting(World, city) is not null ? null : StateLine.Link(_studio.OfPerson(World, now.Helper), Texts["verb.Talk"], () => _play.Talk(city));
         if (talk is not null)
         {
             talk.Name = "TalkButton";
@@ -122,7 +112,7 @@ internal sealed partial class RelationPage : PageFrame
             _play.ToggleRelation, Texts.KeyOf(KeyActions.Neighbors), face, isMet);
     }
 
-    private void Fill(VBoxContainer page, int city, PageNow now, IReadOnlyList<RelationMeter> meters, IReadOnlyList<TradeLine> deals)
+    private void Fill(VBoxContainer page, int city, PageNow now, IReadOnlyList<RelationMeter> meters, DealsHere deals)
     {
         page.AddChild(new PartLine());
         page.AddChild(Style.Column(0, [.. meters.Zip(Parts).Select(part => Row(part.First, part.Second))]));
@@ -137,11 +127,11 @@ internal sealed partial class RelationPage : PageFrame
             page.AddChild(reasons);
         }
         page.AddChild(new PartLine());
-        page.AddChild(Style.Row(Style.Near, Gifts(city), Trade(deals)));
+        page.AddChild(Deals(city, deals));
         if (HasRest)
         {
             page.AddChild(new PartLine());
-            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, city, deals))));
+            page.AddChild(Rest(More(city, now, meters, RelationWords.NextDeal(World, Texts, city, deals.Others))));
         }
     }
 
@@ -190,82 +180,19 @@ internal sealed partial class RelationPage : PageFrame
         _play.LookAt(place);
     }
 
-    private VBoxContainer Gifts(int city)
-    {
-        var row = Style.Row(5);
-        foreach (var gift in _gifts)
-        {
-            row.AddChild(new Tile(_studio.Of(gift.Load.Good), _obstacle is null ? () => Send(city, gift.Load) : null)
-            {
-                Name = $"Gift{gift.Load.Good}",
-                Number = $"{gift.Load.Amount}",
-                Modulate = new(1, 1, 1, _obstacle is null ? 1 : 0.5f),
-                AccessibilityName = Texts["page.gift", gift.Text],
-                Tip = () => new(Texts["page.gift", gift.Text], _obstacle ?? Texts["page.gifts.help"], gift.Effects),
-            });
-        }
-        if (_gifts.Count == 0)
-        {
-            row.AddChild(new Tile(EmptyTile.Thing) { Tip = () => new(Texts["page.gifts"], Texts["page.gifts.none"]) });
-        }
-        var part = Style.Column(3, Style.Text(Texts["page.gifts"], Style.Small, Style.TerracottaDark), row);
-        part.CustomMinimumSize = new(GiftsWide, 0);
-        return part;
-    }
-
-    private VBoxContainer Trade(IReadOnlyList<TradeLine> deals)
-    {
-        var list = Style.Column(3);
-        list.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        if (deals.Count == 0)
-        {
-            return list;
-        }
-        list.AddChild(Style.Text(Texts["relation.Trade"], Style.Small, Style.TerracottaDark));
-        foreach (var (deal, number) in deals.Select((deal, number) => (deal, number)))
-        {
-            var row = Style.Row(6, deal.IsView
-                ? [new Glyph(Sign.TakeControl, SignSize, Style.SoftInk), Style.Text(TopBar.Capital(deal.State), Style.Small)]
-                : [Count(deal.Owed)]);
-            if (deal.IsWaiting)
-            {
-                row.AddChild(new Glyph(Sign.Warning, 16, Style.Care) { SizeFlagsVertical = SizeFlags.ShrinkCenter });
-            }
-            row.AccessibilityName = $"{deal.Text}. {deal.State}";
-            TipLayer.For(row, () => new(deal.Text, deal.State));
-            row.AddChild(Style.Quiet(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill }));
-            if (deal.IsView)
-            {
-                row.AddChild(new SlotButton(22, "", () => _play.Give([new EndAgreement(deal.Id)]), sign: Sign.Close)
-                {
-                    Name = $"EndDeal{number}",
-                    IsBare = true,
-                    SizeFlagsVertical = SizeFlags.ShrinkCenter,
-                    Tip = () => new(Texts["deal.end-view"], Texts["deal.end-view.help"]),
-                });
-            }
-            list.AddChild(row);
-        }
-        return list;
-    }
-
-    private HBoxContainer Count(Load load) => Style.Row(3, TopBar.Picture(_studio.Of(load.Good), 24), Style.Text($"{load.Amount}"));
-
-    private CommandRow Commands(int city, bool isMet, bool isKnown, string? age, int running)
+    private CommandRow Commands(int city, bool isKnown, string? age)
     {
         var row = new CommandRow();
         CommandButton Button(string verb, Sign sign, Action press, string name, string help, bool isLoss = false) =>
             new(sign, Texts[verb], "", press, CommandWide, isLoss) { Name = name, Tip = () => new(Texts[verb], help) };
-        var deals = running > 0 ? $"{Texts["page.make-deal.help"]} {Texts["page.make-deal.running", running]}" : Texts["page.make-deal.help"];
         var go = Button("verb.Center", Sign.Center, () =>
         {
             _play.IsRelationOpen = false;
             _play.Visit(city);
         }, "SeeCity", isKnown ? $"{Texts["page.city.help"]} {age}".TrimEnd() : Texts["refusal.NotMet"]);
         go.IsOff = !isKnown;
-        CommandButton[] all = [.. isMet ? (CommandButton[])[Button("verb.Deals", Sign.Trade, _play.OpenDeals, "DealsButton", deals)] : [], go];
         // The way out of a raid is always there, so a player who wants no fight never needs one.
-        row.Set(all, RelationWords.Peace(World, Texts, city) is { } peace ? Button("verb.GiveIn", Sign.PutDown, () => _play.Give([peace.Order]), "GiveInButton", peace.Result, true) : null);
+        row.Set([go], RelationWords.Peace(World, Texts, city) is { } peace ? Button("verb.GiveIn", Sign.PutDown, () => _play.Give([peace.Order]), "GiveInButton", peace.Result, true) : null);
         return row;
     }
 
@@ -305,12 +232,6 @@ internal sealed partial class RelationPage : PageFrame
         var number = Style.Text($"{Math.Abs(points)}", Style.Small, color);
         number.CustomMinimumSize = new(26, 0);
         return number;
-    }
-
-    private void Send(int city, Load load)
-    {
-        _play.Give([new SendGift(city, load.Good, load.Amount)]);
-        _play.Say(Texts["sent.gift"]);
     }
 
     private static string Signed(int value) => value > 0 ? $"+{value}" : value < 0 ? $"−{-value}" : "0";

@@ -149,7 +149,7 @@ public sealed class CoinSheetTests
     public void A_site_says_both_numbers()
     {
         var town = Selling();
-        Assert.Equal("Pays 25 coins for 5 h of building, and 5 to bring a full load", CoinWords.Job(town.World, English, town.Town.Site(BuildingType.Hut, 60, 70)));
+        Assert.Equal("Pays 25 coins for 5 h of the planned work, and 5 to bring a full load", CoinWords.Job(town.World, English, town.Town.Site(BuildingType.Hut, 60, 70)));
     }
 
     [Fact]

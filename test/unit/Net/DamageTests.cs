@@ -34,7 +34,7 @@ public sealed class DamageTests
         new Send(3, new(ErrandKind.Haul, 4, 5, Good.Wood, 6, 7)),
         new Perform(3, Act.StrideTo(new(12_345, -6))), new Perform(3, Act.Drop(Good.Wood, 2)),
         new TakeControl(8), new ReleaseControl(8),
-        new AnswerMessenger(6, Choice.Accept), new SendGift(2, Good.Bread, 7), new EndAgreement(4), new Study(Piece.Arch),
+        new AnswerMessenger(6, Choice.Accept), new ProposeDeal(2, new([DealPart.Goods(Good.Bread, 7)]), new([DealPart.PeaceFor(Peaces.ThreeYears)])), new EndAgreement(4), new Study(Piece.Arch),
         new StartDuty(4, DutyKind.Patrol, 0, new([new(1, 2), new(3, 4)])), new EndDuty(4), new GiveIn(7), new GoOut(4, 5),
         new ChooseImportance(BuildingType.Quarry, Importance.High),
         new ProposeDeal(2, new([DealPart.Goods(Good.Wood, 3), DealPart.Land(70)]), new([DealPart.Peace, DealPart.Teach(Piece.Bricks)])), new EndDeal(9),
@@ -183,7 +183,7 @@ public sealed class DamageTests
                 5 => new Send(random.Next(3_000), new(Kind<ErrandKind>(), Number(), Number(), Kind<Good>(), Number(), Number())),
                 6 => new TakeControl(random.Next(3_000)),
                 7 => new AnswerMessenger(random.Next(3_000), Kind<Choice>()),
-                8 => new SendGift(random.Next(4), Kind<Good>(), Number()),
+                8 => new ProposeDeal(random.Next(4), Parts(), DealParts.None),
                 9 => new EndAgreement(random.Next(3_000)),
                 10 => new StartDuty(random.Next(3_000), Kind<DutyKind>(), random.Next(3_000), Cells()),
                 11 => new EndDuty(random.Next(3_000)),
@@ -218,7 +218,7 @@ public sealed class DamageTests
         [
             new PlaceBuilding((BuildingType)250, 1, 1, 0), new Replace(1, (BuildingType)250), new Replace(1, BuildingType.Hut, (Civilization)250), new Perform(1, new((Deed)250)),
             new Send(1, new((ErrandKind)250, 1)), new Perform(1, new(Deed.Take, 1, (Good)250, 1)),
-            new AnswerMessenger(1, (Choice)250), new SendGift(1, (Good)250, 1),
+            new AnswerMessenger(1, (Choice)250), new ProposeDeal(1, new([new(DealKind.Goods, new((Good)250, 1), 1)]), DealParts.None),
         ];
         Assert.All(orders, order => Assert.Throws<DamagedException>(() => MessageFormat.Read(MessageFormat.Write(new Wish(order)))));
     }

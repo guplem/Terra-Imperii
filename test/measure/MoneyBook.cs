@@ -12,9 +12,6 @@ internal sealed class MoneyBook
 {
     private readonly List<(long Tick, Chest Chest, double Purse, double Poor, bool IsWhole, int Mood, double Low)> _days = [];
 
-    /// <summary>One year. One day says little, because a load of today can be paid tomorrow.</summary>
-    private const int Span = Calendar.DaysPerYear;
-
     public void See(World world)
     {
         // Right after the sunrise, because then the day before is whole.
@@ -30,9 +27,9 @@ internal sealed class MoneyBook
         }
         var poor = families.Count(family => Purses.Of(world, family[0]) is { } purse && purse.Yesterday(world.Now).Given > 0);
         // A family that worked and bought for some days: does its pay cover its food and wood at the normal prices?
-        var settled = families.Select(family => Purses.Of(world, family[0])).OfType<Purse>().Where(purse => purse.Past.Items.Count >= Span).Select(purse => purse.Past.Items.TakeLast(Span).ToArray()).ToArray();
-        var isSettled = world.Now - chest.SaleSince > (Span + 1) * Calendar.TicksPerDay && settled.Length > 0;
-        var low = isSettled ? settled.Count(days => days.Sum(day => day.Earned) < days.Sum(day => day.Food + day.Fuel)) * 100.0 / settled.Length : double.NaN;
+        var settled = families.Select(family => Purses.Of(world, family[0])).OfType<Purse>().Where(purse => purse.Past.Items.Count >= Calendar.DaysPerYear).ToArray();
+        var isSettled = world.Now - chest.SaleSince > (Calendar.DaysPerYear + 1) * Calendar.TicksPerDay && settled.Length > 0;
+        var low = isSettled ? settled.Count(purse => purse.EarnsTooLittle) * 100.0 / settled.Length : double.NaN;
         _days.Add((world.Now, chest, purses[purses.Length / 2], poor * 100.0 / purses.Length, chest.PaySince < world.Now - Calendar.TicksPerDay, Terra.Sim.Moods.Mood.Average(world, Ownership.FirstCity), low));
         if (CoinRules.All(world) != chest.Struck - chest.Gone)
         {

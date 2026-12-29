@@ -91,8 +91,8 @@ internal sealed partial class SelectionPanel
     {
         var words = Style.Paragraph(MessengerWords.Quote(MessengerWords.Says(World, Texts, id)), Wide, Style.Lead);
         words.AddThemeFontOverride("font", Style.Title);
-        var city = Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(NeighborNews.CityOf(World, Texts, id), Style.Lead));
-        var name = Style.Column(1, Style.Text(PersonWords.Name(World, Texts, id), Style.Part, Style.TerracottaDark, true), city);
+        var home = Style.Row(6, new FlagSign(NeighborNews.FlagOf(World, Ownership.Of(World, new(id))), 20), Style.Text(NeighborNews.CityOf(World, Texts, id), Style.Lead));
+        var name = Style.Column(1, Style.Text(PersonWords.Name(World, Texts, id), Style.Part, Style.TerracottaDark, true), home);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         var picture = new Tile(Portrait(id), () => _play.GoTo([id]), PictureSide) { Name = "Picture", Tip = () => new(PersonWords.Name(World, Texts, id), Texts["messenger.patience"]) };
         var list = Style.Column(Style.Near, Style.Row((int)AfterPicture, picture, name), words);
@@ -102,6 +102,13 @@ internal sealed partial class SelectionPanel
             list.AddChild(Style.Row(Style.Wide, [.. trade.Select(line => new GoodTable(_studio, (Wide - Style.Wide) / 2, sign => new(TopBar.Capital(sign?.Name ?? ""))).With(line))]));
         }
         list.AddChild(new PartLine());
+        if (DealRows.Waiting(World, Ownership.Of(World, new(id))) == id)
+        {
+            // An offer has its own window, the same one for each deal.
+            var city = Ownership.Of(World, new(id));
+            list.AddChild(TipLayer.For(DealLook.Button("SeeOffer", Texts["deal.see.offer"], "", Wide, () => _play.OpenOffer(city), true), () => new(Texts["deal.see.offer"], Texts["deal.see.help"])));
+            return list;
+        }
         foreach (var answer in MessengerWords.Answers(World, Texts, id))
         {
             var isOff = answer.Obstacle is not null;

@@ -22,7 +22,7 @@ internal static class Proposals
     /// <summary>The messenger with a deal, or null when the city wants nothing.</summary>
     public static Journey? Choose(World world, int city, int other, Relation relation)
     {
-        return (Last(world, city, other).Component is { } last && world.Now - last.At < Calendar.TicksPerYear) || DealRules.Between(world, city, other).Count > 0
+        return (Last(world, city, other).Component is { } last && world.Now - last.At < Calendar.TicksPerYear) || DealTalks.IsOffered(world, city, other) || DealRules.Running(world, city, other) > 0
             || Wish(world, city, other, relation) is not { } wish || !IsPossible(world, city, other, wish.Gives, wish.Gets)
                 ? null
                 : DealTalks.Offer(world, city, other, wish.Gives, wish.Gets);

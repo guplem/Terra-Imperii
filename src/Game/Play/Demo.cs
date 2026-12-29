@@ -130,6 +130,10 @@ internal static partial class Demo
         if (scene is "hamlet" or "carts")
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
+            if (Arguments.Value("also") is { } more)
+            {
+                Order(rules, [(Enum.Parse<BuildingType>(more), 28, -8, 0)]);
+            }
             Finish(rules);
             foreach (var (building, _) in rules.Ours<Building>().Where(item => item.Component.Role == Role.Store))
             {

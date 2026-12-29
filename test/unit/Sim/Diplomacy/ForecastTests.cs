@@ -1,6 +1,7 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Tests.Cities;
@@ -47,13 +48,11 @@ public sealed class ForecastTests
     }
 
     [Fact]
-    public void A_larger_gift_is_worth_more_and_one_person_can_carry_it()
+    public void A_larger_gift_is_worth_more()
     {
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        var load = Forecast.GiftOf(town.World, Good.Wood)!;
-        Assert.InRange(load.Amount, 1, 60);
-        Assert.True(Forecast.OfGift(town.World, city, load).Trust > Forecast.OfGift(town.World, city, load with { Amount = 1 }).Trust);
-        Assert.Null(Forecast.GiftOf(town.World, Good.Stone));
+        int Trust(int loads) => Forecast.OfPresent(town.World, 0, city, new([DealPart.Goods(Good.Wood, loads)])).Trust;
+        Assert.True(Trust(3) > Trust(1) && Trust(1) > 0);
     }
 
     [Fact]

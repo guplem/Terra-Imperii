@@ -56,7 +56,7 @@ export const neighbors: readonly Item[] = [
   {
     ...picture,
     name: "deal",
-    // Wood for peace. The page says before the click what they will answer.
+    // Wood for peace. The window says before the click what they will answer.
     options: ["--scene=hamlet", "--citizens=30", "--play-for=60", "--time=16.5", "--size=1280x720"],
     steps: [
       ...quiet,
@@ -76,11 +76,15 @@ export const neighbors: readonly Item[] = [
       "wait 0.3",
       "click part:DealsButton",
       "wait 0.5",
-      "click part:GiveWood",
+      "click part:AddGive",
       "wait 0.3",
-      "click part:GiveWood",
+      "click part:PutWood",
       "wait 0.3",
-      "click part:GetPeace",
+      "click part:MoreGiveWood",
+      "wait 0.3",
+      "click part:AddGet",
+      "wait 0.3",
+      "click part:PutPeace",
       "wait 0.3",
       "move 900,600",
       "wait 6",

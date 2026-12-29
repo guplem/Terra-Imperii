@@ -20,9 +20,12 @@ expect relation:0
 click part:Neighbors2
 click part:DealsButton
 wait 1
-click part:GivePeace
+click part:AddGive
+wait 0.3
+click part:PutPeace
 until can-send 60
-click part:DealBack
+key Esc
+wait 0.3
 click part:Tab3
 click part:DealsButton
 wait 1
@@ -34,8 +37,14 @@ expect relation:0
 # A present goes to the city of the page.
 click part:Neighbors3
 expect whose:3
-until gift 60
-click part:GiftBread
+click part:DealsButton
+wait 0.3
+click part:AddGive
+wait 0.3
+click part:PutWood
+until can-send 60
+wait 0.3
+click part:SendDeal
 speed 30
 until trust:1 400
 

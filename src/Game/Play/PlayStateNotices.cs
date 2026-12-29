@@ -64,13 +64,9 @@ internal sealed partial class PlayState
             case StepKind.Coins:
                 OpenChest();
                 return;
-            case StepKind.Neighbor or StepKind.Deal:
+            case StepKind.Neighbor:
                 ClosePages();
                 OpenRelation(step.City);
-                if (step.Kind == StepKind.Deal)
-                {
-                    OpenDeals();
-                }
                 return;
         }
         if (step.Build is not { } type || OpenIfUnknown(type))

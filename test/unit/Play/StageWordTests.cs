@@ -162,7 +162,7 @@ public sealed class StageWordTests
         town.KnowsAll(city);
         KnowledgeRules.Teach(town.World, Culture.PeopleOf(town.World).Book.Select(row => row.Piece).Where(piece => piece != Piece.Bricks));
         town.World.Set(Culture.Home(town.World, Ownership.FirstCity)!.Value, new StageReached(Village, 0));
-        string Help() => DealWords.Options(town.World, English, city, false).Single(option => option.Id == $"GetTeach{Piece.Bricks}").Text;
+        string Help() => DealBoard.Of(town.World, English, new(city), false).Single(card => card.Id == $"Teach{Piece.Bricks}").Text;
         var asleep = Help();
         Assert.StartsWith("Useful only from the stage Town on. ", asleep, StringComparison.Ordinal);
         StageRules.Open(town.World, Town);

@@ -1,6 +1,7 @@
 using Terra.Sim.Citizens;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 
 namespace Terra.Sim.Diplomacy;
@@ -31,14 +32,17 @@ public sealed record Forecast(int Trust, int Fear, int Grievances, bool ClosesDo
         });
     }
 
-    /// <summary>A gift of the first city that arrives.</summary>
-    public static Forecast OfGift(World world, int city, Load gift) =>
-        After(world, city, Ownership.FirstCity, copy => Outcomes.Delivered(
-            copy, Ownership.FirstCity, new(city, Purpose.BringGift, 0, Stage.Deliver, world.Now, gift, Load.None)));
-
-    /// <summary>What one person of the first city can carry as a gift, or null when the stores have none of it.</summary>
-    public static Load? GiftOf(World world, Good good) =>
-        Math.Min(Market.Most(good), JourneySteps.InStores(world, Ownership.FirstCity, good)) is > 0 and var amount ? new(good, amount) : null;
+    /// <summary>All loads of a present, one after the other.</summary>
+    public static Forecast OfPresent(World world, int giver, int city, DealParts goods) => After(world, city, giver, copy =>
+    {
+        foreach (var part in goods.Items)
+        {
+            for (var i = 0; i < part.Loads; i++)
+            {
+                Outcomes.Delivered(copy, giver, new(city, Purpose.BringGift, 0, Stage.Deliver, world.Now, part.Load, Load.None));
+            }
+        }
+    });
 
     private static Forecast After(World world, int city, int host, Action<World> happens)
     {

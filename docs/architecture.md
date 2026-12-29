@@ -69,6 +69,8 @@ A dead person becomes an entity with a `Grave` and the same `Life`. `Graveyard` 
 - **`Budget` has the prices and the tax of the player,** as steps. The order `ChooseCoins` moves one `CoinLever`, and `Levers` has the numbers of the steps. `CoinMood` is the only place that says what the money adds to the mood. `CityFeast` is the feast from the chest, with the order `HoldFeast`.
 - **`CoinYear` is the look into the future.** The chest keeps its last days in `Past`, and each purse its last year at normal prices, with the pay that the numbers of the player promise. `CoinYear` plays this year again with another `Budget`. It changes nothing and uses no chance. New families, and what people then do in another way, are not in it.
 - **The page** is `ChestPanel` in `Game/Money`. `Play/Money/CoinSheet` has all of its words and numbers, `CoinReasons` says why the chest falls, and `OpenSites` what the sites still cost.
+- **The pay on the screen:** `PaySheet` in `Play/Money` gives one row for each work of the city or for one place, and `PayWords` its words. `PayLine` draws the row in the panel of a place, and `PayNumbers` the controls, there and on the page. `NumberSlider` in `Game/Interface` is the control for an exact number. It knows nothing about coins, so another number can use it.
+- **`LowPay` says why a person earns little.** A new cause needs its line there, and the words for the cause and for what helps.
 - **`MoneySystem` is slow:** it begins the pay and the sale, takes the tax in the evening, strikes coins for new families, sets the part of the pay that the chest can give, and finds the near stores of each home.
 
 A coin must come from somewhere and go somewhere. `CoinTests` counts all of them for a year, and `measure-rules --coins` stops when they do not add up.
@@ -216,14 +218,16 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 
 ## The deals
 
-`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. The page asks it too, so the hint and the answer agree. `Proposals` has the wishes of the neighbor for a lesson, a family or a peace, and `NeedOffers` has the deals of goods for goods when a city needs something. An `Agreement` is a debt: the loads that carriers still bring or fetch for a promise, a payment or help. Nothing repeats: a debt ends with its last load or its last day. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
+`Sim/Deals` has the deals between two cities. A `Deal` has two lists of `DealPart`. After a yes, each part becomes a `Promise`, and the deal ends when all promises are kept. `DealJudge` says what a neighbor thinks of a deal and what it wants in its place. `DealJudge.Guess` is the same judge with the stores that our people saw last, and the window asks it. `DealTalks` leads the talk: `Propose` sends a messenger, `Hear` gives the answer, and an `OwnOffer` waits until somebody can bring what they want in its place. `Peaces` has the lengths and prices of a peace, and `Presents` sends our people with goods for nothing. `Proposals` has the wishes of the neighbor for a lesson, a family or a peace, and `NeedOffers` has the deals of goods for goods when a city needs something. An `Agreement` is a debt: the loads that carriers still bring or fetch for a promise, a payment or help. Nothing repeats: a debt ends with its last load or its last day. An `OldWrong` keeps a grievance as it was before a peace settled it, until the price is paid.
+
+In `Play/Diplomacy`, `DealDraft` is the deal that the player puts together, `DealBoard` has what can still go on a side, `DealGuess` says the probable answer, `DealWords` names each thing, and `DealRows` says what goes on. `Game/Interface/DealPage` is the one window: it shows our draft or their offer. `RelationDeals` draws what goes on, on the page of the neighbor.
 
 To add a kind of part:
 
 1. `DealKind` and its row in `DealKinds`: how often it comes and what a broken one costs.
 2. `DealRules.CanGive` and the beginning, the look and the end in `Promises`.
 3. Its value in `DealJudge`, for both sides.
-4. The words `deal.part.*` and `deal.help.*`, and its option in `Play/Diplomacy/DealWords`.
+4. The words `deal.card.*`, `deal.part.*`, `deal.their.*`, `deal.help.*`, `deal.state.*` and `deal.done.*`, its place on the board in `Play/Diplomacy/DealBoard`, and its picture in `Game/Interface/DealParts`.
 5. A test for "agreed", "kept" and "broken" for both sides in `test/unit/Sim/Deals/PromiseTests.cs`, and its bytes in `Net/Messages/OrderFormat` when it has a new field.
 
 `Session.Rules` turns on the knowledge with `--knowledge=1`, so that a robot game can learn by a deal before a player can.
@@ -251,7 +255,7 @@ A viewer is the number of a city, or of a person on the way to another city. `Si
 - A building of others keeps its form, its site and its field from the last look. It has no goods, no fire and no people.
 - A stranger in sight has no `Resident` and no `Job` while nobody looks at the house. A reader of `Shown` must not expect that a target is there.
 - The trees, the paths and the zones of materials also stay as they were. We know a zone also when we dig there. A save keeps only the houses of others, and if each one was ready. So an opened game begins with the trees, the paths, the fields and the progress of the sites of now. A house from the story of a traveller also begins so.
-- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation, the page of the deals (`Interface/DealPage`) and their buttons, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
+- `GameClock.Whole` has everything. A save reads it, and so do the page of the relation, the window of a deal (`Interface/DealPage`) and their buttons, because the relation is no secret. They ask `Play/Diplomacy/NeighborNews` for the name, the place, the empty houses and the age of our news, and it tells no secret.
 - An order for a remembered building that is gone gets the answer `Gone`. No button gives such an order today. A future one, such as an attack, needs another answer there.
 
 **The shaders read one picture of the land:** `Play/Sight/SightPicture` paints how well each place is seen and known, before and after the last look, and `Game/Land/SightView` gives it to `World/air.gdshaderinc`. `air_at` lays the fog over each thing. Use `drawn(root)` for a plant or a rock, and `is_out_of_sight` for an animal.

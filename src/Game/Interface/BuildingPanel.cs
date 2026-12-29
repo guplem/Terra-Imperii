@@ -1,4 +1,5 @@
 using Godot;
+using Terra.Game.Money;
 using Terra.Play.Asks;
 using Terra.Play.Goods;
 using Terra.Play.Money;
@@ -45,12 +46,13 @@ internal sealed partial class SelectionPanel
             }
             var order = Asks(parts, entity, PlaceParts.WorkPlaces(World, entity) > 0);
             parts.Add(Reasons(() => Problems(entity)));
+            parts.Add(Pay(entity));
             parts.Add(Coins(entity));
             if (building.Kind.Jobs > 0 && building.Role != Role.Tools)
             {
                 var importance = new ImportancePicker(_play, kind.Type);
                 _live.Add(importance.Refresh);
-                var title = TipLayer.For(Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark), () => new(Texts["importance.title"], $"{Texts["importance.help"]} {Texts["importance.everywhere"]}"));
+                var title = TipLayer.For(Style.Text(Texts["importance.title"], Style.Small, Style.TerracottaDark), () => new(Texts["importance.title"], $"{Texts["importance.help"]} {(CoinWords.HasCoins(World) ? $"{Texts["pay.order"]} " : "")}{Texts["importance.everywhere"]}"));
                 parts.Add(People(entity, PeoplePart.Work, Wide - StepsWide, order, Push(), Style.Column(1, title, importance)));
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
@@ -89,10 +91,17 @@ internal sealed partial class SelectionPanel
     private IReadOnlyList<GoodCount> OfSite(Entity site) => !World.Has<Site>(site) ? []
         : [.. GoodCounts.Site(World, Texts, site), .. new[] { GoodCounts.Coins(World, Texts, site, _play.Work.Left(World, site)) }.OfType<GoodCount>()];
 
+    private PayLine Pay(Entity place)
+    {
+        var line = new PayLine(_play, place, () => IsFar(place));
+        _live.Add(line.Refresh);
+        return line;
+    }
+
     // What the people of the place cost and what it sold. A store has the choice to sell beside it.
     private HBoxContainer Coins(Entity place)
     {
-        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Place(World, Texts, place, IsFar(place)) : null, Texts["till.title"]) { Name = "Till" };
+        var count = new CoinRow(() => World.Has<Building>(place) ? CoinWords.Yesterday(World, Texts, place) is null ? CoinWords.Place(World, Texts, place) : null : null, Texts["till.title"]) { Name = "Till" };
         var row = Style.Row(Style.Near, count);
         _live.Add(count.Refresh);
         if (Sim.Money.Shops.CanChoose(World, place))
@@ -190,6 +199,11 @@ internal sealed partial class SelectionPanel
         {
             problems.Add((land.Brief, land.Text, false));
         }
+        LowPayCause[] poor = [.. _play.LowPays.Where(item => World.TryGet<Job>(item.Person, out var job) && job.Workplace == place.Id).Select(item => item.Cause)];
+        if (poor.Length > 0)
+        {
+            problems.Add((Texts["low-pay.people", poor.Length], LowPay.Causes(Texts, poor), false));
+        }
         if (World.TryGet<Field>(place, out var field) && WaterWords.Brief(World, Texts, field.Cells) is (var dry, false))
         {
             problems.Add((dry, WaterWords.OfField(World, Texts, field.Cells), false));
@@ -217,6 +231,10 @@ internal sealed partial class SelectionPanel
             parts.AddChild(Say(() => LandWord.HasOne(World, building) ? LandWord.OfBuilding(World, Texts, building, _play.Wood, place)?.Text : null));
             parts.AddChild(Say(() => DigWords.Left(World, Texts, building)));
             parts.AddChild(Say(() => World.TryGet<Field>(place, out var field) ? WaterWords.OfField(World, Texts, field.Cells) : null));
+        }
+        if (Sim.Work.Crews.IsSite(World, place))
+        {
+            parts.AddChild(Pay(place));
         }
         if (World.Has<SiteWork>(place))
         {
