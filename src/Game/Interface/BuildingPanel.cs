@@ -67,7 +67,7 @@ internal sealed partial class SelectionPanel
             }
             if (building.Role == Role.Square)
             {
-                var square = new SquarePart(_play, _studio, Wide);
+                var square = new SquarePart(_play, _studio, Wide, () => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y - OverPanel);
                 _live.Add(square.Refresh);
                 parts.Add(square);
             }

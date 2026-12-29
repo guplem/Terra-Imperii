@@ -16,9 +16,13 @@ internal sealed partial class SquarePart : VBoxContainer
     // About three short orders are in sight, and a longer list has a scroll. The city above the panel stays free.
     private const float MostHigh = 196;
 
+    // Many neighbors, large letters or a small window leave less room, and one order is always in sight.
+    private const float LeastHigh = 64;
+
     private readonly PlayState _play;
     private readonly IconStudio _studio;
     private readonly float _width;
+    private readonly Func<float> _room;
     private readonly ScrollPart _scroll;
     private readonly VBoxContainer _list = Style.Column(5);
     private readonly VBoxContainer _above = Style.Column(5);
@@ -30,9 +34,10 @@ internal sealed partial class SquarePart : VBoxContainer
     /// <param name="play">It gives the orders.</param>
     /// <param name="studio">It has the pictures.</param>
     /// <param name="width">The room for a line.</param>
-    public SquarePart(PlayState play, IconStudio studio, float width)
+    /// <param name="room">How much higher the whole panel can still be. It is below zero when the panel is too high.</param>
+    public SquarePart(PlayState play, IconStudio studio, float width, Func<float> room)
     {
-        (_play, _studio, _width) = (play, studio, width);
+        (_play, _studio, _width, _room) = (play, studio, width, room);
         AddThemeConstantOverride("separation", 6);
         CustomMinimumSize = new(width, 0);
         Style.Quiet(this);
@@ -47,7 +52,7 @@ internal sealed partial class SquarePart : VBoxContainer
     }
 
     public SquarePart()
-        : this(null!, null!, 0)
+        : this(null!, null!, 0, null!)
     {
     }
 
@@ -91,7 +96,7 @@ internal sealed partial class SquarePart : VBoxContainer
                 _list.AddChild(new EmptyPlace(Texts["square.orders.none"], _width));
             }
         }
-        _scroll.CustomMinimumSize = new(0, Mathf.Min(MostHigh, _list.GetCombinedMinimumSize().Y));
+        _scroll.CustomMinimumSize = new(0, Mathf.Min(Mathf.Clamp(_room() + _scroll.CustomMinimumSize.Y, LeastHigh, MostHigh), _list.GetCombinedMinimumSize().Y));
     }
 
     private Label Title(string key)
