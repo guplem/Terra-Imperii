@@ -100,7 +100,7 @@ public static class DealJudge
 
     /// <summary>The other city can give this, as far as the neighbor knows.</summary>
     internal static bool Seems(World world, int judge, int other, DealPart part, DealParts all, bool isAtHome) => isAtHome && part.Kind == DealKind.Goods
-        ? Outlook.Stores(world, judge, other) is { } news && news.Held[part.Load.Good] >= DealRules.Owed(world, other, part.Load.Good, all)
+        ? Outlook.Stores(world, judge, other) is { } news && news.Held[part.Load.Good] >= DealRules.ToBring(world, other, part.Load.Good, all)
         : DealRules.CanGive(world, other, judge, part, all);
 
     /// <summary>
@@ -149,7 +149,7 @@ public static class DealJudge
         var (can, least) = part.Kind switch
         {
             // Not from what the own people need, and not from what another part or another deal needs.
-            DealKind.Goods => (Market.Spare(eyes.Stores, part.Load.Good, 100) >= DealRules.Owed(world, judge, part.Load.Good, gives, eyes.Listener), -100),
+            DealKind.Goods => (Market.Spare(eyes.Stores, part.Load.Good, 100) >= DealRules.ToBring(world, judge, part.Load.Good, gives, eyes.Listener), -100),
             DealKind.People => (Ownership.All<Needs>(world, judge).Count >= SmallCity && DealRules.CanGive(world, judge, other, part), 10),
             DealKind.Knowledge => (DealRules.CanGive(world, judge, other, part), 0),
             DealKind.View => (DealRules.CanGive(world, judge, other, part), 10),

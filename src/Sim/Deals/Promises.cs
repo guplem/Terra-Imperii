@@ -149,6 +149,11 @@ public static class Promises
     // Only the people of a square walk for a deal. Without one, the days do not count.
     private static void Wait(World world, Entity entity, Promise promise)
     {
+        if (promise.Missing <= 0)
+        {
+            DealRules.Keep(world, entity); // The last load came before the square, in an old save.
+            return;
+        }
         if (!Squares.Has(world, IsBrought(world, promise) ? promise.Giver : promise.Taker))
         {
             world.Set(entity, promise with { Due = promise.Due + DealSystem.Interval });

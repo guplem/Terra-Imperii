@@ -1,4 +1,5 @@
 using Terra.Play.Diplomacy;
+using Terra.Play.Goods;
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
@@ -107,5 +108,29 @@ public sealed class SquareRowTests
         town.World.Remove<Journey>(person);
         DealRules.Agree(town.World, deal, town.World.Get<Deal>(deal));
         Assert.Equal(("2 logs for 2 stones", "We said yes", null), (Only(town).Text, Only(town).State, Only(town).Close));
+    }
+
+    [Fact]
+    public void Without_a_square_the_button_says_that_one_is_necessary()
+    {
+        var town = new DealTown(squares: false);
+        var deal = town.World.Create();
+        town.World.Set(deal, new Deal(town.City, 0, new([DealPart.Goods(Good.Stone, 1)]), new([DealPart.Goods(Good.Wood, 1)]), DealState.Offered, town.World.Now));
+        town.World.Set(Terra.Sim.Cities.Ownership.All<Citizen>(town.World, town.City)[0].Entity, new Journey(0, Purpose.Propose, deal.Id, Stage.Wait, 0, Load.None, Load.None));
+        Assert.Equal("It needs a square", DealRows.Theirs(town.World, English, town.City)!.Obstacle);
+        town.Town.Building(BuildingType.Square, 7, 50);
+        Assert.Null(DealRows.Theirs(town.World, English, town.City)!.Obstacle);
+    }
+
+    // The top bar and the menu tell only what the city can use.
+    [Fact]
+    public void What_waits_for_a_neighbor_is_in_no_number_of_the_city()
+    {
+        var town = new DealTown([(Good.Wood, 30), (Good.Bread, 90)]);
+        int[] Now() => [CityGoods.Count(town.World)[(int)Good.Wood].Total, CityGoods.Free(town.World)[Good.Wood], CityGoods.Of(town.World, 0)[Good.Wood]];
+        Assert.Equal([30, 30, 30], Now());
+        town.World.Set(town.Square, new Stock(Amounts.Of((Good.Wood, 6))));
+        town.World.Set(town.Square, new Gathered(Amounts.Of((Good.Wood, 4))));
+        Assert.Equal([32, 32, 32], Now());
     }
 }

@@ -56,4 +56,16 @@ public sealed class OldDealTests
         Assert.Empty(world.All<PendingOrder>());
         Assert.Empty(world.All<RefusedOrder>());
     }
+
+    // The game of format 47 wrote old-delivery.terra. A carrier of the neighbor walks home after the first of three loads of stone, and another one is there with the second. The old
+    // rules counted a load only at home.
+    [Fact]
+    public void A_load_that_came_before_the_square_does_not_come_again()
+    {
+        var world = SaveFile.Read(File.ReadAllBytes(Path.Combine(SaveTests.Here(), "old-delivery.terra")), GameRules.Systems());
+        var stone = Assert.Single(world.All<Promise>(), item => item.Component.Part.Load.Good == Good.Stone).Component;
+        Assert.Equal(2 * stone.Part.Load.Amount, stone.Missing);
+        // Another one has our wood in the hands and goes on. Who still brought stone is free again.
+        Assert.Equal((Purpose.Fetch, Good.Wood), (Assert.Single(world.All<Journey>()).Component.Purpose, world.All<Journey>()[0].Component.Gets.Good));
+    }
 }

@@ -13,7 +13,7 @@ internal sealed partial class SquarePart : VBoxContainer
     private const float FlagSize = 24;
     private const float FaceSize = 28;
 
-    // Three orders are in sight, and a longer list has a scroll. The city above the panel stays free.
+    // About three short orders are in sight, and a longer list has a scroll. The city above the panel stays free.
     private const float MostHigh = 196;
 
     private readonly PlayState _play;

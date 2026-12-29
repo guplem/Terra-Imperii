@@ -150,6 +150,9 @@ public static class Squares
     internal static bool IsWhole(IReadOnlyList<Bundle> bundles, Entity deal, Deal known) =>
         !GoodsOf(known).Any() || (bundles.Any(bundle => bundle.Deal == deal.Id) && bundles.Where(bundle => bundle.Deal == deal.Id).All(bundle => bundle.Held >= bundle.Need));
 
+    /// <summary>Who hears this offer must fetch its goods, and has no square with people for it.</summary>
+    public static bool IsMissing(World world, int city, Deal offer) => GoodsOf(offer).Any() && !Has(world, city);
+
     internal static IEnumerable<DealPart> GoodsOf(Deal deal) => deal.Gives.Items.Where(part => part.Kind == DealKind.Goods);
 
     /// <summary>Tells each square of the city what it keeps and what is missing. The goods stay where they lie, and one square calls for the rest.</summary>

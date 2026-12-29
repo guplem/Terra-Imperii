@@ -34,18 +34,20 @@ internal static class SquareWork
         foreach (var city in Ownership.Cities(world))
         {
             Entity[] squares = [.. Squares.Of(world, city)];
+            Forget(world, city);
             if (squares.Length == 0)
             {
                 continue;
             }
-            Forget(world, city);
             var bundles = Squares.Bundles(world, city);
             Squares.Count(world, city, bundles);
             if (bundles.Count == 0 && world.All<Deal>().Count == 0)
             {
                 continue;
             }
-            foreach (var person in squares.SelectMany(square => HireSystem.Workers(world, square)).Where(person => IsReady(world, person)).ToArray())
+            // A hungry city has only hungry messengers.
+            var least = Supply.IsHungry(world, city) ? 250 : 400;
+            foreach (var person in squares.SelectMany(square => HireSystem.Workers(world, square)).Where(person => IsReady(world, person, least)).ToArray())
             {
                 if (Trips(world, city, bundles).Cast<Trip?>().FirstOrDefault() is not { } trip)
                 {
@@ -134,16 +136,22 @@ internal static class SquareWork
         {
             var promise = world.Get<Promise>(trip.Promise);
             // First the rest of a load that a weak person did not carry.
-            var load = promise.Part.Load with { Amount = Math.Min(promise.Missing, promise.Extra > 0 ? promise.Part.Load.Amount - promise.Extra : promise.Part.Load.Amount) };
+            var isFirst = !world.All<Journey>().Any(item => item.Component.Subject == trip.Promise.Id);
+            var load = promise.Part.Load with { Amount = Math.Min(promise.Missing, promise.Extra > 0 && isFirst ? promise.Part.Load.Amount - promise.Extra : promise.Part.Load.Amount) };
             Send(world, person, trip.IsFetch
                 ? new(promise.Giver, Purpose.Fetch, trip.Promise.Id, Stage.Go, world.Now, Load.None, load)
                 : new(promise.Taker, Purpose.BringGift, trip.Promise.Id, Stage.Load, world.Now, load, Load.None));
             return;
         }
         var deal = world.Get<Deal>(trip.Order);
-        if (DealTalks.Check(world, city, deal.To, deal.Gives, trip.Order) != Refusal.None || DealTalks.IsAnswered(world, city, deal.To, deal.Gives, deal.Gets))
+        if (DealTalks.Check(world, city, deal.To, deal.Gives, trip.Order) != Refusal.None)
         {
-            DealTalks.Refuse(world, trip.Order, deal, DealTalks.LastReply(world, deal.To, city)?.Why is { } why and not Objection.None ? why : Objection.YouCannot);
+            DealTalks.TakeBack(world, trip.Order, deal, Objection.YouCannot);
+        }
+        else if (DealTalks.IsAnswered(world, city, deal.To, deal.Gives, deal.Gets))
+        {
+            // They said no to the same words a short time ago.
+            DealTalks.TakeBack(world, trip.Order, deal, DealTalks.LastReply(world, deal.To, city)?.Why is { } why and not Objection.None ? why : Objection.Useless);
         }
         else if (DealRules.IsOnlyGoods(deal.Gives, deal.Gets))
         {
@@ -164,15 +172,15 @@ internal static class SquareWork
     }
 
     // Somebody of the square who can walk for a day. A drink on the way is possible, and a meal is not.
-    private static bool IsReady(World world, Entity person) => world.TryGet<Needs>(person, out var needs) && needs is { Food: >= 400, Water: >= 400, Sleep: >= 400, Health: >= 600 }
+    private static bool IsReady(World world, Entity person, int food) => world.TryGet<Needs>(person, out var needs) && needs is { Water: >= 400, Sleep: >= 400, Health: >= 600 } && needs.Food >= food
         && Envoys.IsFree(world, person) && Body.IsAdult(world.Get<Citizen>(person), world.Now);
 
-    // The offer of a computer city comes from a need, and a need passes. A player ends the own orders alone.
+    // The offer of a computer city comes from a need, and a need passes. Closed doors and soldiers end it too. A player ends the own orders alone.
     private static void Forget(World world, int city)
     {
         foreach (var (entity, deal) in world.All<Deal>())
         {
-            var isOld = deal.State == DealState.Waiting && world.Has<City>(new(city)) && world.Now - deal.Since > OrderLasts;
+            var isOld = deal.State == DealState.Waiting && world.Has<City>(new(city)) && (world.Now - deal.Since > OrderLasts || DealTalks.IsSilenced(world, deal));
             if (deal.From == city && isOld)
             {
                 world.Destroy(entity);

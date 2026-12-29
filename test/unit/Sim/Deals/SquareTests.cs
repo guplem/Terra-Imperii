@@ -108,6 +108,7 @@ public sealed class SquareTests
             town.World.Tick();
         }
         Assert.Equal((DealState.Refused, Objection.Hungry), (Deals(town)[0].State, Deals(town)[0].Why));
+        Assert.True(town.IsNews(NoticeKind.DealLapsed), "No messenger brings this news, so a notice says it.");
         Assert.True(Storage.Offers(town.World, town.Square, Good.Bread) || town.InSquare(Good.Bread) == 0);
         Assert.Empty(Grievances.Of(town.World, town.City, 0));
     }

@@ -45,7 +45,7 @@ internal static class Outcomes
             return refusal;
         }
         // Our own people must fetch what they give, and only a square has such people.
-        if (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var offer) && Squares.GoodsOf(offer).Any() && !Squares.Has(world, host))
+        if (choice == Choice.Accept && world.TryGet<Deal>(new(journey.Subject), out var offer) && Squares.IsMissing(world, host, offer))
         {
             return Refusal.NeedsSquare;
         }

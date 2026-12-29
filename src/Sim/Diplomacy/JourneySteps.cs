@@ -144,7 +144,13 @@ internal static class JourneySteps
     private static Act? Load(World world, Ways ways, Entity person, Journey journey)
     {
         var city = Ownership.Of(world, person);
-        if ((world.Has<Promise>(new(journey.Subject)) ? TakePromised(world, ways, person, city, journey.Subject, journey.Gives) : Take(world, ways, person, city, journey.Gives)) is { } act)
+        var isPromised = world.Has<Promise>(new(journey.Subject));
+        if (journey is { Purpose: Purpose.BringGift, Subject: not 0 } && !isPromised)
+        {
+            world.Remove<Journey>(person); // The present ended before anybody left.
+            return null;
+        }
+        if ((isPromised ? TakePromised(world, ways, person, city, journey.Subject, journey.Gives) : Take(world, ways, person, city, journey.Gives)) is { } act)
         {
             return act;
         }
@@ -189,7 +195,8 @@ internal static class JourneySteps
                 return ErrandSteps.GoTo(world, ways, person, square) ?? Act.Take(square, load.Good, units);
             }
         }
-        return null;
+        // Nobody brought it to the square yet. The city still owes it, so a guest gets it at the store.
+        return Take(world, ways, person, city, load);
     }
 
     // The people of the other square can still be busy with the goods. Who came so far waits a while for them.

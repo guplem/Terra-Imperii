@@ -92,6 +92,11 @@ public static class DealRules
         + world.All<Deal>().Where(item => item.Component.State == DealState.Offered && item.Entity != order && item.Component.From == giver && (taker ?? item.Component.To) == item.Component.To)
             .SelectMany(item => Squares.GoodsOf(item.Component)).Where(part => part.Load.Good == good).Sum(part => part.Whole.Amount);
 
+    /// <summary>The part of <see cref="Owed"/> that does not lie in a square yet. The stores must still have so much.</summary>
+    internal static int ToBring(World world, int giver, Good good, DealParts parts, int? taker = null) =>
+        Owed(world, giver, good, parts, taker) - Squares.Bundles(world, giver).Where(bundle => bundle.Good == good && (taker ?? bundle.Neighbor) == bundle.Neighbor
+            && world.Get<Deal>(new(bundle.Deal)).State != DealState.Waiting).Sum(bundle => bundle.Held);
+
     /// <summary>
     /// The pieces that one city can teach the other one today, and that nobody promised yet. One of a closed stage of the pupil is here
     /// too: it sleeps there until its stage opens. A piece that sleeps in the own city is no lesson for others.

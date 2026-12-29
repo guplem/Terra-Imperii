@@ -56,7 +56,7 @@ public sealed class DealSystem : ISystem
         else if (deal.State == DealState.Offered && Squares.HasFood(deal) && Supply.IsHungry(world, deal.From) && !IsAnswered(world, entity))
         {
             // The food goes to the own people at once, and the messenger turns home. Nobody broke a word.
-            DealTalks.Refuse(world, entity, deal, Objection.Hungry);
+            DealTalks.TakeBack(world, entity, deal, Objection.Hungry);
         }
         else if (deal.State == DealState.Offered && !IsCarried(world, entity))
         {

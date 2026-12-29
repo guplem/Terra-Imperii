@@ -112,6 +112,16 @@ public static class DealTalks
         }
     }
 
+    /// <summary>The order ends and no messenger brings an answer, so the player hears it here.</summary>
+    internal static void TakeBack(World world, Entity entity, Deal deal, Objection why)
+    {
+        Refuse(world, entity, deal, why);
+        if (deal.From == Ownership.FirstCity)
+        {
+            DealRules.Tell(world, why is Objection.Hungry or Objection.YouCannot ? NoticeKind.DealLapsed : NoticeKind.DealRefused, Severity.Info, deal);
+        }
+    }
+
     /// <summary>The offer ended, so its messenger stops at once and turns home.</summary>
     internal static void CallBack(World world, Entity deal)
     {
@@ -231,9 +241,13 @@ public static class DealTalks
     }
 
     // Soldiers and closed doors stop the talk, but not the one about peace.
-    private static bool IsHeld(World world, OwnOffer offer) => DealRules.Running(world, offer.From, offer.To) >= DealRules.Most
-        || (offer.Gives.Find(DealKind.Peace) is null && offer.Gets.Find(DealKind.Peace) is null
-            && (Relations.Of(world, offer.From, offer.To).Stance == Stance.Closed || Raids.Of(world, offer.From, offer.To) != null));
+    private static bool IsHeld(World world, OwnOffer offer) => DealRules.Running(world, offer.From, offer.To) >= DealRules.Most || IsSilenced(world, offer.From, offer.To, offer.Gives, offer.Gets);
+
+    /// <summary>The city of this order closed its doors or sends soldiers, and the order is not about peace.</summary>
+    internal static bool IsSilenced(World world, Deal order) => IsSilenced(world, order.From, order.To, order.Gives, order.Gets);
+
+    private static bool IsSilenced(World world, int from, int to, DealParts gives, DealParts gets) => gives.Find(DealKind.Peace) is null && gets.Find(DealKind.Peace) is null
+        && (Relations.Of(world, from, to).Stance == Stance.Closed || Raids.Of(world, from, to) != null);
 
     // They came with their own price for it, and we did not want it.
     private static bool IsSilent(World world, Deal deal) =>

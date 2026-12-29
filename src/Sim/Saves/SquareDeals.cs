@@ -40,8 +40,8 @@ internal static class SquareDeals
     // Who already has our goods in the hands brings them home, and they count. Everybody else who was on the way for a deal is free again.
     private static void Fetch(SavedWorld saved)
     {
-        var words = All(saved, Word).Select(item => item.Id).ToHashSet();
-        var debts = All(saved, Debt).Where(item => words.Contains((long)item.Thing["Reason"]!)).ToDictionary(item => item.Id, item => (long)item.Thing["Reason"]!);
+        var words = All(saved, Word).ToDictionary(item => item.Id, item => item.Thing);
+        var debts = All(saved, Debt).Where(item => words.ContainsKey((long)item.Thing["Reason"]!)).ToDictionary(item => item.Id, item => (long)item.Thing["Reason"]!);
         if (debts.Count == 0)
         {
             return;
@@ -51,6 +51,13 @@ internal static class SquareDeals
         {
             if ((long)((SavedThing)walk["Gets"]!)["Amount"]! == 0)
             {
+                // A carrier of theirs who is on the way home brought its load already, and only the news of it is still to come.
+                if ($"{walk["Stage"]}" == "Return" && $"{walk["Answer"]}" == "Accept" && words.TryGetValue(debts[(long)walk["Subject"]!], out var word))
+                {
+                    var whole = Math.Max(1, (long)((SavedThing)((SavedThing)word["Part"]!)["Load"]!)["Amount"]!);
+                    var units = (long)word["Extra"]! + (long)((SavedThing)walk["Gives"]!)["Amount"]!;
+                    (word["Left"], word["Extra"]) = ((long)word["Left"]! - (units / whole), units % whole);
+                }
                 ends.Add(person);
                 continue;
             }
