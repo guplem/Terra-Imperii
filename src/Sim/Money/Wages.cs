@@ -25,7 +25,7 @@ internal static class Wages
     {
         var city = Ownership.Of(world, person);
         var (counted, isNew) = LoadPasts.Put(world, person, to, good, units);
-        if (counted == 0 || Ownership.Of(world, to) != city || (world.TryGet<Errand>(person, out var errand) && errand.ForHome != 0))
+        if (counted == 0 || Ownership.Of(world, to) != city || (world.Has<Errand>(person) && WageSystem.Of(world, person) is null))
         {
             return;
         }
@@ -111,12 +111,37 @@ internal static class Wages
     public static Entity PlaceOf(World world, Entity person, ErrandKind kind, int to)
     {
         var site = kind == ErrandKind.Chop && world.TryGet<Felling>(new(to), out var felling) ? new Entity(felling.Site) : new Entity(to);
+        var own = world.TryGet<Job>(person, out var job) && world.Has<Building>(new(job.Workplace)) ? new Entity(job.Workplace) : default;
         return Crews.IsSite(world, site) ? site
-            : kind == ErrandKind.Haul && world.Has<Building>(site) ? site
-            : world.TryGet<Job>(person, out var job) && world.Has<Building>(new(job.Workplace)) ? new(job.Workplace)
+            // The people of a store work for it on each way. Who gathers works for the own camp, also on the way to a store.
+            : kind == ErrandKind.Haul && world.TryGet<Building>(site, out var building) ? (Storage.IsStore(world, own) || building.Kind.Home is not null || BringsOwn(world, person) ? own : site)
+            : own != default ? own
             : world.TryGet<Farming.Plot>(site, out var plot) ? new(plot.Farm)
             : world.Has<Building>(site) ? site : default;
     }
+
+    /// <summary>
+    /// A person takes the tool for the own work. A city can pay for that too, and only one time in a day: else a tool that goes back
+    /// and forth gives coins.
+    /// </summary>
+    public static void FetchTool(World world, Entity person, Entity from, Good tool)
+    {
+        var place = new Entity(world.TryGet<Job>(person, out var job) ? job.Workplace : 0);
+        var today = Days.Of(world.Now);
+        if (!GoodKinds.IsTool(tool) || from == place || !CoinRules.Pays(world, Ownership.Of(world, person)) || !world.Has<Building>(place) || (world.Has<Errand>(person) && WageSystem.Of(world, person) is null)
+            || PayRules.KindOf(world, place) is not { Units: > 0 } || Crews.IsSite(world, place) || (world.TryGet<ToolPay>(person, out var last) && last.Number == today)
+            || RateFor(world, person, place) is not { Bring: > 0 } rate)
+        {
+            return;
+        }
+        world.Set(person, new ToolPay(today));
+        Owe(world, person, place, WorkPart.Carry, rate, rate.Bring * Coin, PayRules.KindOf(world, place).Bring * Coin);
+    }
+
+    // The load of this errand comes from the ground, and it never lay in a building.
+    private static bool BringsOwn(World world, Entity person) =>
+        world.TryGet<Errand>(person, out var errand) && WorksFor(world, person, errand.Good) is not null
+            && (errand.From == 0 ? !world.Has<LoadPast>(LoadPasts.HolderOf(world, person)) : !world.Has<Building>(new(errand.From)) && !world.Has<LoadPast>(new(errand.From)));
 
     private static void Bring(World world, Entity person, Entity place, bool isSite, Good good, int units)
     {

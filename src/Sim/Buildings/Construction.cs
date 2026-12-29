@@ -159,7 +159,8 @@ public static class Construction
         {
             if (held[good] > 0)
             {
-                Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
+                var pile = Piles.Drop(world, entrance, good, held[good], Ownership.Of(world, site));
+                Money.LoadPasts.SetDown(world, pile, held[good], Ownership.Of(world, site));
                 GoodsLog.Make(world, Ownership.Of(world, site), good, held[good]);
             }
         }

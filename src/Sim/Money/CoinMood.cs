@@ -66,7 +66,7 @@ public static class CoinMood
         }
         var (today, before) = (purse.Now(world.Now), purse.Yesterday(world.Now));
         return Of(chest.Budget, chest.Percent < 100, new(
-            today.Due + before.Due > 0, today.Earned + before.Earned > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
+            today.Due + before.Due > 0, today.Usual + before.Usual > 0, Math.Max(today.Tax, before.Tax) >= Seen, today.Given + before.Given > 0,
             PercentOf(today.Work + before.Work, today.Usual + before.Usual)));
     }
 

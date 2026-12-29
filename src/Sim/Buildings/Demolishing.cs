@@ -160,13 +160,15 @@ public static class Demolishing
         var age = Borders.Territory.Age(world, entity);
         var people = world.All<Job>().Where(item => item.Component.Workplace == entity.Id).ToArray();
         Crews.Finish(world, entity);
+        var paid = GoodKinds.All.ToDictionary(good => good, good => Money.LoadPasts.PaidOf(world, entity, good, held[good]));
         world.Destroy(entity);
         foreach (var good in GoodKinds.All)
         {
             var amount = held[good] + building.Kind.Rest(good);
             if (amount > 0)
             {
-                Piles.Drop(world, building.Entrance.Center, good, amount, city);
+                var pile = Piles.Drop(world, building.Entrance.Center, good, amount, city);
+                Money.LoadPasts.SetDown(world, pile, held[good], city, paid[good]);
                 GoodsLog.Make(world, city, good, building.Kind.Rest(good));
             }
         }

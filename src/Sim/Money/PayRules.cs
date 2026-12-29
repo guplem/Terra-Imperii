@@ -145,11 +145,8 @@ public static class PayRules
     {
         var way = rate.Way == PayWay.Day ? PayWay.Thing : PayWay.Day;
         var (from, to) = (kind.UsualFor(rate.Way), kind.UsualFor(way));
-        var isToBring = kind.IsOnlyToBring;
-        var (had, usual) = isToBring && rate.Way == PayWay.Thing ? (rate.Bring, from.Bring) : (rate.Coins, from.Coins);
-        int Now(int number) => (int)WholeRound((long)number * had, usual);
-        return isToBring && way == PayWay.Thing ? new(way, 0, Math.Min(Now(to.Bring), MostToBring(kind)))
-            : new(way, Math.Min(Now(to.Coins), MostCoins(kind, way)), to.Bring);
+        int Now(int number) => (int)WholeRound((long)number * (rate.Coins + rate.Bring), from.Coins + from.Bring);
+        return new(way, kind.IsOnlyToBring && way == PayWay.Thing ? 0 : Math.Min(Now(to.Coins), MostCoins(kind, way)), Math.Min(Now(to.Bring), MostToBring(kind)));
     }
 
     /// <summary>What a usual worker of this place earns in a full day, in coins. The walk to it and back costs a part of the day.</summary>

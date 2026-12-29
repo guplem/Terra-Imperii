@@ -124,14 +124,14 @@ public sealed class ActionSystem(Ways ways) : ISystem
                 {
                     var heir = JourneySteps.OwnerOfDrop(world, person);
                     var pile = Piles.Drop(world, Reach.Ground(world, world.Get<Position>(person)), act.Good, put, heir);
-                    Money.LoadPasts.Move(world, Money.LoadPasts.HolderOf(world, person), pile, put);
+                    Money.LoadPasts.Drop(world, person, pile, act.Good, put);
                     GoodsLog.Pass(world, Ownership.Of(world, person), heir, act.Good, put);
                 }
                 else
                 {
                     if (world.TryGet<Carrier>(target, out var into))
                     {
-                        Money.LoadPasts.Move(world, person, target, put);
+                        Money.LoadPasts.Move(world, person, target, act.Good, put);
                         world.Set(target, into.With(act.Good, put));
                     }
                     else

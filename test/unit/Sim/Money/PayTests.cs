@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Money;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
@@ -131,8 +132,9 @@ public sealed class PayTests
         var teacher = _town.Town.Person(41, 46);
         World.Set(teacher, new Job(school.Id, true));
         World.Set(teacher, new Errand(ErrandKind.Craft, school.Id));
-        _town.Town.Run(1);
-        Assert.Equal(PayWay.Day, PayRules.Of(World, Wages.PlaceOf(World, teacher, ErrandKind.Craft, school.Id), 0).Way);
+        World.Set(teacher, new Stint(ErrandKind.Craft, school.Id, Wages.PlaceOf(World, teacher, ErrandKind.Craft, school.Id).Id, World.Now - (CoinRules.FullDay / 4), PayRules.Of(World, school, 0)));
+        World.Remove<Errand>(teacher);
+        Assert.InRange(_town.Earned(teacher), 990, 1_010);
     }
 
     // The way changes at the end of a task, so nobody gets both for one load.
@@ -145,6 +147,7 @@ public sealed class PayTests
         Assert.Equal(new PayRate(PayWay.Day, 40, 0), day);
         Assert.Equal(new PayRate(PayWay.Thing, 7, 0), PayRules.Turn(kind, day));
         Assert.Equal(new PayRate(PayWay.Day, 80, 0), PayRules.Turn(kind, new(PayWay.Thing, 14, 0)));
+        Assert.Equal(new PayRate(PayWay.Day, 80, 0), PayRules.Turn(PayRules.KindOf(PaidWork.Site, default), new(PayWay.Thing, 25, 35)));
 
         var cutter = _town.Town.Person(31, 40);
         World.Set(cutter, new Job(camp.Id, true));
@@ -156,6 +159,73 @@ public sealed class PayTests
 
         // The task began with pay for the day, so its two logs give nothing more.
         Assert.InRange(_town.Earned(cutter), 1, 300);
+    }
+
+    // The person named this case: to fetch the axe pays 0 at first, and the player can change it.
+    [Fact]
+    public void A_city_can_pay_a_woodcutter_to_fetch_the_axe_one_time_in_a_day()
+    {
+        var camp = _town.Town.Building(BuildingType.WoodCamp, 30, 30);
+        var store = _town.Town.Building(BuildingType.Store, 30, 44, goods: [(Good.StoneAxe, 1)]);
+        var cutter = _town.Town.Puppet(31, 40);
+        World.Set(cutter, new Job(camp.Id, true));
+        Assert.Equal(0, Fetch());
+        Order(new ChooseOwnPay(camp.Id, new(PayWay.Thing, 7, 3)));
+        Assert.Equal(300, Fetch());
+        Assert.Equal(0, Fetch());
+
+        long Fetch()
+        {
+            var before = _town.Earned(cutter);
+            _town.Town.Do(cutter, Act.WalkTo(store));
+            _town.Town.Do(cutter, Act.Take(store, Good.StoneAxe, 1));
+            _town.Town.Do(cutter, Act.Put(store, Good.StoneAxe, 1));
+            return _town.Earned(cutter) - before;
+        }
+    }
+
+    // A store that pays for the day changes nothing for the gatherers who bring their own load there.
+    [Theory]
+    [InlineData(PayWay.Thing, PayWay.Day, 700)]
+    [InlineData(PayWay.Day, PayWay.Thing, 0)]
+    public void Who_gathers_gets_the_pay_of_the_own_camp_also_in_a_store(PayWay camps, PayWay stores, int pay)
+    {
+        var camp = _town.Town.Building(BuildingType.WoodCamp, 30, 30);
+        var store = _town.Town.Building(BuildingType.Store, 30, 44);
+        PayRules.ChooseOwn(World, 0, camp, PayRules.KindOf(World, camp).UsualFor(camps));
+        PayRules.ChooseOwn(World, 0, store, PayRules.KindOf(World, store).UsualFor(stores));
+        var cutter = _town.Town.Person(31, 40);
+        World.Set(cutter, new Job(camp.Id, true));
+        World.Set(cutter, new Hands(Good.Wood, 2, Good.None));
+        World.Set(cutter, new Errand(ErrandKind.Haul, store.Id, 0, Good.Wood, 2));
+        _town.Town.Until(() => World.Has<Stint>(cutter), 20);
+        Assert.Equal((camp.Id, camps), (World.Get<Stint>(cutter).Place, World.Get<Stint>(cutter).Rate.Way));
+        _town.Town.Until(() => _town.Town.Stored(store, Good.Wood) == 2, 1_000);
+        World.Remove<Job>(cutter);
+        var earned = _town.Earned(cutter);
+        Assert.True(pay > 0 ? earned == pay : earned is > 0 and < 300);
+    }
+
+    [Fact]
+    public void A_way_to_a_home_is_the_work_of_the_store()
+    {
+        var store = _town.Town.Building(BuildingType.Store, 30, 44, goods: [(Good.Wood, 4)]);
+        var home = _town.Town.Building(BuildingType.Hut, 40, 34);
+        World.Set(home, new Household(2, false, 0, false, false));
+        Order(new ChooseOwnPay(store.Id, new(PayWay.Thing, 0, 9)));
+        var carrier = _town.Town.Carrier(store, 31, 50);
+        World.Set(carrier, new Errand(ErrandKind.Haul, home.Id, store.Id, Good.Wood, 2));
+        _town.Town.Until(() => World.Has<Stint>(carrier), 20);
+        Assert.Equal((store.Id, 9), (World.Get<Stint>(carrier).Place, World.Get<Stint>(carrier).Rate.Bring));
+    }
+
+    // Else a pay of nothing would be better for the mood than a small one.
+    [Fact]
+    public void A_pay_of_nothing_makes_people_unhappy_too()
+    {
+        var worker = _town.Town.Person(30, 30);
+        Purses.Earn(World, worker, 0, 0, 4_000);
+        Assert.Contains(CoinMood.Of(World, worker), reason => reason.Cause == Terra.Sim.Moods.MoodCause.LowPay);
     }
 
     [Fact]

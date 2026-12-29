@@ -41,6 +41,13 @@ public sealed class WageSystem : ISystem
                 continue;
             }
             Pay(world, person, stint);
+            if (goesOn && world.Has<Errand>(person))
+            {
+                // A new number counts at once, and a new way only from the next task on: else a load gets the time and the thing.
+                var next = PayRules.Of(world, new(stint.Place), Ownership.Of(world, person));
+                world.Set(person, stint with { Since = world.Now, Owed = 0, Usual = 0, Rate = next.Way == stint.Rate.Way && stint.Kind != ErrandKind.Sell ? next : stint.Rate });
+                continue;
+            }
             world.Remove<Stint>(person);
         }
         foreach (var (person, _) in world.All<Citizen>())

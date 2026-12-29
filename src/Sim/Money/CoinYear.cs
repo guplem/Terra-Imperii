@@ -111,7 +111,7 @@ public sealed class CoinYear
         for (var i = 0; i < purses.Length; i++)
         {
             var family = _families[i];
-            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Work > 0), taxed[i], fed[i],
+            var money = new FamilyMoney(family.Days.Any(day => day.Due > 0), family.Days.Any(day => day.Usual > 0), taxed[i], fed[i],
                 CoinMood.PercentOf(family.Days.Sum(day => day.Work) * pay / 100, family.Days.Sum(day => day.Usual)));
             mood += CoinMood.Of(budget, percent < 100, money).Sum(reason => reason.Value) * family.People * 100;
             people += family.People;

@@ -92,6 +92,46 @@ public sealed class PayLoopTests
         Assert.Equal(0, _town.Carry(_carrier, mill, _store, Good.Grain, 3));
     }
 
+    // The family fetched it, so the goods of the basket pay nothing, at the door and on the way back.
+    [Fact]
+    public void To_shop_for_the_own_home_pays_nothing()
+    {
+        _town.World.Set(_store, new Stock(Amounts.Of((Good.Berries, 2))));
+        var home = _town.Town.Building(BuildingType.Hut, 20, 34);
+        var camp = _town.Town.Building(BuildingType.GatherersCamp, 50, 20);
+        _town.World.Set(home, new Household(2, false, 0, false, false));
+        var keeper = _town.Town.Person(30, 31);
+        _town.World.Set(keeper, new Resident(home.Id));
+        _town.World.Set(keeper, new Terra.Sim.Work.Job(camp.Id, true));
+        _town.World.Set(keeper, new Terra.Sim.Work.Errand(Terra.Sim.Work.ErrandKind.Fetch, home.Id, _store.Id, Good.Berries, 2) { List = Amounts.Of((Good.Berries, 2)) });
+        _town.Town.Do(keeper, Terra.Sim.Actions.Act.WalkTo(_store));
+        _town.Town.Do(keeper, Terra.Sim.Actions.Act.Take(_store, Good.Berries, 2));
+        _town.Town.Do(keeper, Terra.Sim.Actions.Act.Drop(Good.Berries, 1));
+        _town.Town.Do(keeper, Terra.Sim.Actions.Act.WalkTo(home));
+        _town.Town.Do(keeper, Terra.Sim.Actions.Act.Put(home, Good.Berries, 1));
+        Assert.Equal(0, _town.Earned(keeper));
+        Assert.Equal(0, _town.Carry(_carrier, _town.Pile(Good.Berries), _store, Good.Berries, 1));
+    }
+
+    [Fact]
+    public void The_goods_of_a_site_that_the_player_takes_away_pay_nothing_again()
+    {
+        var site = _town.Town.Site(BuildingType.Hut, 20, 20);
+        Assert.Equal(500, _town.Carry(_carrier, _store, site, Good.Wood, 2));
+        Assert.Equal(Refusal.None, Construction.Cancel(_town.World, site));
+        Assert.Equal(0, _town.Carry(_carrier, _town.Pile(Good.Wood), _store, Good.Wood, 2));
+    }
+
+    // To empty a store is work, and it pays as a way between two stores: one time.
+    [Fact]
+    public void The_goods_of_a_store_that_comes_down_pay_one_time()
+    {
+        _town.World.Set(_store, new Demolition(0, null));
+        Assert.Equal(Load, _town.Carry(_carrier, _store, _other, Good.Wood, 2));
+        Assert.Equal(0, _town.Carry(_carrier, _other, null, Good.Wood, 2));
+        Assert.Equal(0, _town.Carry(_carrier, _town.Pile(Good.Wood), _other, Good.Wood, 2));
+    }
+
     [Fact]
     public void An_old_load_that_somebody_ate_does_not_lower_the_next_pay()
     {

@@ -48,30 +48,34 @@ internal static class LoadPasts
         {
             if (!isInBasket)
             {
-                Move(world, from, holder, units);
+                Move(world, from, holder, good, units);
             }
             return;
         }
-        var paid = Math.Min(PaidIn(world, from, good), Storage.Held(world, from, good));
-        if (world.Has<Household>(from))
+        var paid = PaidOf(world, from, good, units);
+        if (IsKept(world, from, good))
         {
-            // What lies in a home is of the family. The city paid for it before.
-            paid = units;
-        }
-        else if (Storage.IsStore(world, from) || Storage.IsMade(world, from, good))
-        {
-            paid = Math.Min(paid, units);
             Pay(world, from, good, -paid);
         }
-        else
+        else if (!world.Has<Household>(from))
         {
-            Pay(world, from, good, paid = units);
+            Pay(world, from, good, paid);
         }
         if (!isInBasket)
         {
             Add(world, holder, new(from.Id, units, paid));
         }
     }
+
+    /// <summary>
+    /// So many units of a place already had their last pay. In a store and at the place that made them, only some had it. What lies in
+    /// a home is of the family, and what lies at a site or in a workshop had its pay on the way there.
+    /// </summary>
+    public static int PaidOf(World world, Entity place, Good good, int units) => IsKept(world, place, good) ? Math.Min(PaidIn(world, place, good), units) : units;
+
+    // Also while people empty it to take it down: to bring its goods to another store is work.
+    private static bool IsKept(World world, Entity place, Good good) =>
+        !world.Has<Household>(place) && !world.Has<Site>(place) && (world.Get<Building>(place).Kind.ShelfLimit > 0 || Storage.IsMade(world, place, good));
 
     /// <summary>A person puts units down. The answer says for how many the city pays. Call it while the person still holds them.</summary>
     /// <param name="world">The world.</param>
@@ -85,7 +89,7 @@ internal static class LoadPasts
         {
             return default;
         }
-        var part = Cut(world, HolderOf(world, person), units);
+        var part = IsInBasket(world, person, good) ? new(0, units, units) : Cut(world, HolderOf(world, person), units);
         if (world.Has<Household>(to))
         {
             return (units, part.Old == 0);
@@ -109,21 +113,37 @@ internal static class LoadPasts
         return (units - free, part.Old == 0);
     }
 
-    /// <summary>The goods go from hands to the ground or on a cart, or back.</summary>
-    public static void Move(World world, Entity from, Entity to, int units)
+    /// <summary>A person puts units on the ground. What the family fetched in the basket is of the family, so nobody gets a pay for it.</summary>
+    public static void Drop(World world, Entity person, Entity pile, Good good, int units)
     {
-        if (Cut(world, from, units) is { Old: > 0 } part)
+        if (IsInBasket(world, person, good))
+        {
+            SetDown(world, pile, units, Ownership.Of(world, person));
+            return;
+        }
+        Move(world, HolderOf(world, person), pile, good, units);
+    }
+
+    /// <summary>The goods go from hands to the ground or on a cart, or back.</summary>
+    public static void Move(World world, Entity from, Entity to, Good good, int units)
+    {
+        if (HasPast(good) && Cut(world, from, units) is { Old: > 0 } part)
         {
             Add(world, to, part);
         }
     }
 
-    /// <summary>The family puts down what it fetched. It is of the family, so nobody gets a pay for it.</summary>
-    public static void SetDown(World world, Entity pile, int units, int city)
+    /// <summary>Goods that lay in a building or in a basket go to the ground, and no person carried them there.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="pile">Where they lie now.</param>
+    /// <param name="units">The units that lay there before.</param>
+    /// <param name="city">Whose they are.</param>
+    /// <param name="paid">Of these, the units that already had their last pay. Without a number, it is all of them.</param>
+    public static void SetDown(World world, Entity pile, int units, int city, int? paid = null)
     {
-        if (CoinRules.Pays(world, city))
+        if (units > 0 && CoinRules.Pays(world, city) && HasPast(world.Get<Pile>(pile).Good))
         {
-            Add(world, pile, new(0, units, units));
+            Add(world, pile, new(0, units, paid ?? units));
         }
     }
 
@@ -166,9 +186,12 @@ internal static class LoadPasts
     private static void Add(World world, Entity holder, LoadPast more) =>
         world.Set(holder, world.TryGet<LoadPast>(holder, out var past) ? more with { Old = past.Old + more.Old, Paid = past.Paid + more.Paid } : more);
 
-    // A tool and an arm stay in the hand beside the load, and to bring one is a small part of other work.
-    private static bool Counts(World world, Entity person, Good good) =>
-        !GoodKinds.IsTool(good) && !GoodKinds.IsArm(good) && CoinRules.Pays(world, Ownership.Of(world, person));
+    // A tool and an arm stay in the hand beside the load. Wages.FetchTool has their pay.
+    private static bool HasPast(Good good) => !GoodKinds.IsTool(good) && !GoodKinds.IsArm(good);
+
+    private static bool IsInBasket(World world, Entity person, Good good) => Basket.Of(world, person)[good] > 0;
+
+    private static bool Counts(World world, Entity person, Good good) => HasPast(good) && CoinRules.Pays(world, Ownership.Of(world, person));
 
     private static int PaidIn(World world, Entity place, Good good) => world.TryGet<PaidGoods>(place, out var paid) ? paid.Units[good] : 0;
 

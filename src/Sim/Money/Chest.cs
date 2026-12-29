@@ -220,6 +220,10 @@ public sealed record Till(long Number, TillDay Today, TillDay Before)
 /// <summary>What the city paid for this site until now, in hundredths of a coin. The ready building keeps it as its true cost.</summary>
 public sealed record SitePay(long Paid);
 
+/// <summary>The city paid this person on that day to fetch a tool.</summary>
+/// <param name="Number">The number of the day.</param>
+public sealed record ToolPay(long Number);
+
 /// <summary>The work of a person for the city that nobody paid yet.</summary>
 /// <param name="Kind">The kind of work.</param>
 /// <param name="To">The thing of the errand.</param>

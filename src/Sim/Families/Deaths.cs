@@ -66,7 +66,7 @@ public static class Deaths
         if (hands.Amount > 0)
         {
             var pile = Piles.Drop(world, at, hands.Load, hands.Amount, Ownership.Of(world, person));
-            Money.LoadPasts.Move(world, person, pile, hands.Amount);
+            Money.LoadPasts.Move(world, person, pile, hands.Load, hands.Amount);
         }
         if (hands.Tool != Good.None)
         {

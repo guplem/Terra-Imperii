@@ -20,6 +20,7 @@ internal static class Taking
         var taken = ActionRules.Units(world, person, act);
         Money.Sales.Take(world, person, target, act.Good, taken);
         Money.LoadPasts.Take(world, person, target, act.Good, taken);
+        Money.Wages.FetchTool(world, person, target, act.Good);
         GoodsLog.Take(world, target, Ownership.Of(world, person), act.Good, taken);
         if (world.Has<Pile>(target))
         {

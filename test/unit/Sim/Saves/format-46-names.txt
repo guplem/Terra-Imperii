@@ -1119,6 +1119,8 @@ record Terra.Sim.Money.TillDay
   Cost Number
   Sold Number
   Units Number
+record Terra.Sim.Money.ToolPay
+  Number Number
 enum Terra.Sim.Money.WorkPart
   Build
   Carry
