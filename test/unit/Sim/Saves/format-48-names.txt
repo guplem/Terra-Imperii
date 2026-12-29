@@ -886,6 +886,8 @@ record Terra.Sim.History.Samples
   _items List Thing Terra.Sim.History.Sample
 record Terra.Sim.Homes.Basket
   Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Homes.Crockery
+  Until Number
 record Terra.Sim.Homes.Hearth
   LitUntil Number
 record Terra.Sim.Homes.Household
@@ -1008,6 +1010,7 @@ enum Terra.Sim.Lives.LifeEvent
   LostParent
   LostPartner
   Married
+  SavedForClothes
   Worked
 record Terra.Sim.Lives.LifeLine
   At Number
@@ -1084,6 +1087,9 @@ enum Terra.Sim.Money.CoinLever
   Food
   Fuel
   Tax
+record Terra.Sim.Money.Dream
+  Good Name Terra.Sim.Goods.Good
+  Since Number
 record Terra.Sim.Money.Income
   Before Number
   Number Number
@@ -1192,6 +1198,7 @@ enum Terra.Sim.Moods.MoodCause
   Market
   MarketFar
   Meat
+  NewClothes
   NoTax
   NoWork
   Porridge

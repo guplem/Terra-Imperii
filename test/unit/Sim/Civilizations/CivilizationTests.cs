@@ -57,6 +57,10 @@ public sealed class CivilizationTests
                 copy.Remove<GoodsLog>(land);
                 copy.Remove<WornGround>(land);
             }
+            foreach (var (chest, _) in copy.All<Terra.Sim.Money.Chest>())
+            {
+                copy.Remove<Terra.Sim.Money.Chest>(chest);
+            }
             return copy.StateHash();
         }
         Assert.Equal(Civilization.Rome, Culture.Of(world));

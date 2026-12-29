@@ -9,6 +9,7 @@ using Terra.Sim.Lives;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
 using Terra.Sim.Moods;
+using Terra.Sim.Notices;
 using Xunit;
 
 namespace Terra.Sim.Tests.Money;
@@ -37,6 +38,20 @@ public sealed class ComfortTests
         Assert.Contains(town.Couples, pair => Garment.IsWarm(town.World, pair.Wife) && Garment.IsWarm(town.World, pair.Man));
         Assert.True(town.Chest.Today.Comfort + town.Chest.Yesterday.Comfort > 0);
         Assert.Contains(Mood.Of(town.World, town.Couples[0].Man).Reasons.Items, reason => reason is { Cause: MoodCause.Pots, Value: > 0 });
+    }
+
+    [Fact]
+    public void The_first_purchase_of_the_city_is_news_one_time()
+    {
+        var town = new CoinTown();
+        Entity? First() => town.World.All<Notice>().Where(item => item.Component.Kind == NoticeKind.FirstSale).Select(item => (Entity?)item.Entity).SingleOrDefault();
+        town.UntilSale();
+        Assert.Null(First());
+        town.Days(1);
+        var news = town.World.Get<Notice>(First()!.Value);
+        Assert.InRange(news.Count, 1, 100);
+        town.Days(1);
+        Assert.True(First() is null || town.World.Get<Notice>(First()!.Value).Since == news.Since);
     }
 
     [Fact]
@@ -121,7 +136,7 @@ public sealed class ComfortTests
     [Fact]
     public void Before_coins_a_family_moves_to_a_better_home_for_nothing()
     {
-        var town = new CoinTown(hasCoins: false);
+        var town = new CoinTown(hasMarket: false);
         var house = town.Town.Building(BuildingType.BrickHouse, 60, 60);
         town.Town.Run(400);
         Assert.True(town.World.Has<Household>(house));

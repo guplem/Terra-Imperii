@@ -169,6 +169,9 @@ public enum NoticeKind : byte
 
     /// <summary>The hamlet became a town, or the town a city. The count is the number of the stage.</summary>
     NewStage,
+
+    /// <summary>The first family paid for what it took. The count is the coins, and the place is the market or the store.</summary>
+    FirstSale,
 }
 
 public enum Severity : byte

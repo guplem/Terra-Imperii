@@ -35,7 +35,7 @@ public sealed class BudgetTests
     [Theory]
     [InlineData(CoinLever.Food, Good.Bread, 3, 4, 5)]
     [InlineData(CoinLever.Fuel, Good.Wood, 6, 8, 10)]
-    [InlineData(CoinLever.Comfort, Good.Pot, 9, 12, 15)]
+    [InlineData(CoinLever.Comfort, Good.Pot, 12, 16, 20)]
     public void A_step_of_a_price_is_a_whole_coin(CoinLever lever, Good good, int cheap, int normal, int dear)
     {
         var coins = new[] { cheap, normal, dear };

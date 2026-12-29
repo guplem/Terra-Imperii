@@ -4,7 +4,7 @@
 // `bun run measure-rules --player=none` is the check of a change of food, wood, needs or work. It says pass or fail: see `StartCheck`.
 // `--lands=20 --first=1 --years=5 --town-years=3` are its usual numbers, and `--all` shows each land.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` wood has a low importance from the start, and with 2 a high one. With `--materials=2` the materials are scarce, and with 1 endless.
-// With `--coins=1` the city has coins (#353), with 2 the player also opens each store for families, and with -1 the same player builds the same markets without coins. Then a second table shows the chest and the purses in each year.
+// With `--coins=1` the good player gets the market early, and with 2 the player also opens each store for families. Then a second table shows the chest and the purses in each year.
 // With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
@@ -62,10 +62,6 @@ foreach (var size in sizes.Length > 0 ? sizes : [100, 300, 1_000])
 {
     // To build the city takes longer than to run it, so all runs start from one.
     var city = GrownCity.Create(size, args.Contains("--fog") ? new(false, true) : null, Option("neighbors", 1), Option("their-people", 0));
-    if (Player.Coins > 0)
-    {
-        Terra.Sim.Money.CoinRules.Allow(city);
-    }
     var results = Enumerable.Range(0, runs).Select(_ => Run(city, ticks)).ToArray();
     Print(results);
 }

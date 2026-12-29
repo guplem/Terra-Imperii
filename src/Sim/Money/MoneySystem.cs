@@ -37,7 +37,7 @@ public sealed class MoneySystem(Ways ways) : ISystem
 
     public void Tick(World world)
     {
-        if (CoinRules.IsOn && world.Now % Beat == 0)
+        if (world.Now % Beat == 0)
         {
             foreach (var city in Ownership.Cities(world))
             {

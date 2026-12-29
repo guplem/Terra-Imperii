@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Notices;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Money;
@@ -88,6 +89,10 @@ internal static class Sales
             var (part, normal) = (left * count / others, usual * count / others);
             paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: GoodKinds.Of(good).Meal is not null && terms.IsPoor(family.Key));
             (left, usual, others) = (left - part, usual - normal, others - count);
+        }
+        if (paid > 0 && CoinRules.Of(world, city) is { Today.Sold: 0 } chest && chest.Past.Items.All(day => day.Sold == 0))
+        {
+            News.Report(world, NoticeKind.FirstSale, Severity.Info, world.Get<Position>(people[0]), place.Id, (int)Math.Max(1, paid / CoinRules.Hundred), city);
         }
         CoinRules.Change(world, city, chest => chest with
         {

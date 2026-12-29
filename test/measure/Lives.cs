@@ -76,15 +76,6 @@ internal static class Lives
         var money = new MoneyBook();
         var forest = new ForestBook();
         forest.See(world);
-        if (Player.Coins > 0)
-        {
-            CoinRules.Allow(world);
-        }
-        else if (Player.Coins < 0)
-        {
-            // In the place of the chest, so each person has the same number.
-            world.Create();
-        }
         if (wood != Importance.Normal)
         {
             OrderSystem.Give(world, new ChooseImportance(BuildingType.WoodCamp, wood));

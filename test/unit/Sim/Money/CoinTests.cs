@@ -20,18 +20,6 @@ namespace Terra.Sim.Tests.Money;
 public sealed class CoinTests
 {
     [Fact]
-    public void A_city_without_a_chest_never_sees_a_coin()
-    {
-        var town = new CoinTown(hasCoins: false);
-        town.Days(1);
-        Assert.Empty(town.World.All<Chest>());
-        Assert.Empty(town.World.All<Purse>());
-        Assert.Empty(town.World.All<Stint>());
-        Assert.Empty(HireSystem.Workers(town.World, town.Market));
-        Assert.Equal(60, town.Town.Stored(town.Market, Good.Bread));
-    }
-
-    [Fact]
     public void Before_the_first_market_nobody_pays_and_nobody_earns()
     {
         var town = new CoinTown(hasMarket: false);
