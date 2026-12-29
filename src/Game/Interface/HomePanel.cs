@@ -19,7 +19,9 @@ internal sealed partial class SelectionPanel
     private Control[] Home(Entity home) => [Counts(() => GoodCounts.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
 
     private HFlowContainer FarFromShops(Entity home) =>
-        Reasons(() => World.Has<Building>(home) && CoinWords.Far(World, Texts, home.Id) is { } far ? [(far.Words, far.More, false)] : []);
+        Reasons(() => !World.Has<Building>(home) ? []
+            : CoinWords.FreeHome(World, Texts, home) is { } free ? [(Texts["home.saves.brief"], free, false)]
+            : CoinWords.Far(World, Texts, home.Id) is { } far ? [(far.Words, far.More, false)] : []);
 
     // One purse for each family, in the order of its people.
     private HBoxContainer Purses(Entity home)

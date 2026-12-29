@@ -45,6 +45,7 @@ public static class StoryWords
             LifeEvent.Worked when line.Who is not null => texts["story.taught", Work(world, texts, thing, line), Of(line.Who)],
             LifeEvent.Worked => Work(world, texts, thing, line),
             LifeEvent.Married => texts["story.Married", Of(line.Who)],
+            LifeEvent.SavedForClothes => texts["story.SavedForClothes", When(texts, line.At)],
             LifeEvent.HadChild or LifeEvent.LostPartner => texts[$"story.{line.Event}.{line.Who?.Sex}", Of(line.Who)],
             _ => texts[$"story.{line.Event}.{line.Who?.Sex}.{own}", Of(line.Who)],
         };

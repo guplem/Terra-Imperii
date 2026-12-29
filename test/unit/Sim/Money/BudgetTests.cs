@@ -35,7 +35,7 @@ public sealed class BudgetTests
     [Theory]
     [InlineData(CoinLever.Food, Good.Bread, 3, 4, 5)]
     [InlineData(CoinLever.Fuel, Good.Wood, 6, 8, 10)]
-    [InlineData(CoinLever.Comfort, Good.Pot, 9, 12, 15)]
+    [InlineData(CoinLever.Comfort, Good.Pot, 12, 16, 20)]
     public void A_step_of_a_price_is_a_whole_coin(CoinLever lever, Good good, int cheap, int normal, int dear)
     {
         var coins = new[] { cheap, normal, dear };
@@ -87,14 +87,14 @@ public sealed class BudgetTests
     public void With_no_tax_and_no_comforts_the_purses_grow_until_the_pay_is_short()
     {
         var town = Town();
-        PayAll(town, 110);
+        PayAll(town, 140);
         var before = Purses(town);
 
         // Each new family brings new coins, so the homes are full first.
         town.Days(8);
-        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 100_000 });
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 200_000 });
         var (foretold, hasNotice) = (0, false);
-        for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
+        for (var day = 0; day < 40 && town.Chest.Percent >= 100; day++)
         {
             foretold = Math.Max(foretold, town.Chest.ShortIn);
             hasNotice |= town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFalls);
@@ -181,6 +181,30 @@ public sealed class BudgetTests
         Assert.InRange(town.Chest.Coins, taxed.Chest * 7 / 10, taxed.Chest * 13 / 10);
         Assert.True(Math.Abs(town.Chest.Coins - taxed.Chest) < Math.Abs(town.Chest.Coins - same.Chest));
     }
+
+    // The chest pays more as soon as a whole year of pay is known, and the forecast must see that coming.
+    [Fact, Trait("Time", "Long")]
+    public void The_forecast_knows_that_a_very_full_chest_pays_more()
+    {
+        var town = Town();
+        town.Days(2);
+        CoinRules.Change(town.World, 0, chest => chest with { Coins = chest.Coins * 4, Struck = chest.Struck + (chest.Coins * 3) });
+        var year = CoinYear.Of(town.World).With(Budget.Normal)!;
+        Assert.True(year.Percent > 100);
+        town.Days(Calendar.DaysPerYear);
+        Assert.True(town.Chest.Percent > 100);
+        Assert.InRange(town.Chest.Coins, year.Chest * 8 / 10, year.Chest * 12 / 10);
+    }
+
+    // A low number of the player in a city with a full chest: people get their usual coins, so nobody says that the pay is low.
+    [Theory]
+    [InlineData(70, 100, 70)]
+    [InlineData(70, 120, 84)]
+    [InlineData(70, 200, 100)]
+    [InlineData(100, 200, 100)]
+    [InlineData(120, 200, 120)]
+    [InlineData(100, 50, 100)]
+    public void A_full_chest_makes_good_a_low_number(int pay, int part, int felt) => Assert.Equal(felt, CoinMood.PercentOf(pay, 100, part));
 
     // Else the city would see a year with no work after each wedding.
     [Fact, Trait("Time", "Long")]

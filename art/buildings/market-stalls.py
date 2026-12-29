@@ -1,4 +1,4 @@
-"""Four stalls around a small square, under striped cloth. Two are empty, because the game lays the goods of the city there."""
+"""Four stalls around a small square, under striped cloth. The tables are empty, because the game lays the goods of the city there."""
 
 import math
 
@@ -44,6 +44,9 @@ def build(m):
         (stalls[0], "StockBread_2x1x1", -0.7),
         (stalls[0], "StockGrain_1x1x2", 0.33),
         (stalls[0], "StockFlour_1x1x2", 0.98),
+        (stalls[1], "StockPot_4x2x1", -0.42),
+        (stalls[1], "StockMeat_1x1x1", 0.95),
+        (stalls[2], "StockClothes_3x1x1_each3", 0),
         (stalls[3], "StockStoneAxe_1x1x3", -0.5, -0.19),
         (stalls[3], "StockStoneFieldTools_1x1x3", -0.5, 0.19),
         (stalls[3], "StockWater_2x1x1", 0.58),
@@ -141,12 +144,8 @@ def _food(b, i, w):
 
 
 def _pots(b, i, w):
-    for k, (dx, dy, size, kind) in enumerate(((-1.05, -0.4, 0.55, 0), (-0.65, -0.6, 0.3, 1), (-0.3, -0.35, 0.42, 1), (0.1, -0.55, 0.5, 0), (0.5, -0.4, 0.36, 1), (0.95, -0.5, 0.6, 0))):
-        color = [c.CLAY[k % 3], c.TEAL, c.RED, c.CLAY[1], c.OCHRE, c.CLAY[2]][k]
-        if kind:
-            props.jar(b, dx, dy, 0.9, size, color)
-        else:
-            props.amphora(b, dx, dy, 0.9, size, color, handles=False)
+    """The game lays pots and meat on the table. The large jars beside it are full, and they are not for sale."""
+    _trays(b, w)
     props.amphora(i, -w / 2 - 0.3, -1.0, 0, 0.95)
     props.amphora(i, -w / 2 - 0.05, -1.3, 0, 0.8)
     props.dolium(i, w / 2 + 0.4, -0.85, 0, 0.85)
@@ -154,12 +153,8 @@ def _pots(b, i, w):
 
 
 def _cloth(b, i, w):
-    tones = [c.RED, c.YELLOW, c.TEAL, c.LINEN, c.BLUE, c.DARK_RED]
-    for k in range(6):
-        x = (k - 2.5) * 0.36
-        b.rod((x, -0.85, 1.01), (x, -0.1, 1.01), 0.13, tones[k], sides=7, end_color=c.LINEN)
-    for k in range(3):
-        b.rod((-0.7 + k * 0.62, -0.8, 1.2), (-0.7 + k * 0.62, -0.12, 1.2), 0.12, tones[(k + 3) % 6], sides=7, end_color=c.LINEN)
+    """The game lays folded clothes on the table."""
+    _trays(b, w)
     # Long cloths hang from the back beam.
     for k in range(3):
         x, shade = (k - 1) * 0.75, (c.BLUE, c.ROSE, c.RED)[k]

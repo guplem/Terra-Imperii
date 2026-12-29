@@ -30,7 +30,7 @@ internal sealed partial class SelectionPanel
         }
         return Card(
             id, Portrait(id), () => PersonWords.Name(World, Texts, id), DoingOf(id), MoodFace(id), () => Life(id), Age(id),
-            Bars(id), Troubles(id), new PartLine(), Belongings(id), Pinned(id));
+            Bars(id), Hope(id), Troubles(id), new PartLine(), Belongings(id), Pinned(id));
     }
 
     private Label Age(int id)
@@ -84,6 +84,23 @@ internal sealed partial class SelectionPanel
             row.AddChild(TipLayer.For(bar, () => new($"{Texts[first.Title]}: {Now().Share * 100:F0} %", sign == Sign.Warmth ? $"{Texts[Now().Help]} {NeedWords.Clothes(World, Texts, id)}".TrimEnd() : Texts[Now().Help])));
         }
         return row;
+    }
+
+    // What the person saves for. Most people have no such dream, and then there is no line.
+    private VBoxContainer Hope(int id)
+    {
+        (Terra.Play.Panels.MeterState Way, string Words, string More)? Now() => World.Has<Citizen>(new(id)) ? Terra.Play.Money.CoinWords.Dream(World, Texts, new(id)) : null;
+        var bar = new Meter(TopBar.Picture(_studio.Of(Good.Clothes), 22), canWarn: false) { Name = "Dream" };
+        var line = Style.Column(0, Live(Style.Text("", Style.Small, Style.SoftInk), () => Now()?.Words ?? ""), bar);
+        _live.Add(() =>
+        {
+            line.Visible = Now() is not null;
+            if (Now() is { } dream)
+            {
+                bar.Set(dream.Way);
+            }
+        });
+        return TipLayer.For(line, () => Now() is { } dream ? new(dream.Words, dream.More) : new(""));
     }
 
     private HFlowContainer Troubles(int id) => Reasons(() => [.. PersonTroubles.Of(World, Texts, id, _play.Wood).Select(trouble => (trouble.Words, trouble.More, trouble.IsDanger))]);

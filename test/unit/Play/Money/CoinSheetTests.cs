@@ -49,7 +49,7 @@ public sealed class CoinSheetTests
         Assert.DoesNotContain(Look(town).Levers, row => row.Lever == CoinLever.Comfort);
         var held = town.World.Get<Stock>(town.Store).Held;
         town.World.Set(town.Store, new Stock(held.With(Good.Pot, 2)));
-        Assert.Equal(["9", "12", "15"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
+        Assert.Equal(["12", "16", "20"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
     }
 
     [Fact]
@@ -99,6 +99,19 @@ public sealed class CoinSheetTests
         town.Days(2);
         CoinRules.Change(town.World, 0, chest => chest with { Percent = 20 });
         Assert.Equal("Pay is at 20 %", Look(town).Now.Words);
+    }
+
+    // The numbers of each work are higher then, so the player must read why.
+    [Fact]
+    public void A_very_full_chest_says_that_all_earn_more()
+    {
+        var town = Selling();
+        CoinRules.Change(town.World, 0, chest => chest with { Percent = 140 });
+        var words = English["chest.more", 140];
+        Assert.Equal(words, Look(town).More[0]);
+        Assert.Contains(words, CoinWords.ChestMore(town.World, English), StringComparison.Ordinal);
+        Assert.Contains(words, PayWords.More(town.World, English, PaySheet.Of(town.World, [], town.Store)!, canChoose: true), StringComparison.Ordinal);
+        Assert.False(CoinWords.IsShort(town.World));
     }
 
     [Fact]

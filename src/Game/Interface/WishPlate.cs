@@ -143,6 +143,12 @@ internal sealed partial class WishPlate : MarblePlate
         {
             buttons.AddChild(Button("wish.show", "WishShow", () => _play.Show((PeopleWish)Now(wish))));
         }
+        else if (wish is ComfortWish)
+        {
+            buttons.AddChild(TipLayer.For(
+                new WordButton(Style.Text(Texts["wish.show"], Style.Body), () => _play.Show((ComfortWish)Now(wish))) { Name = "WishShow" },
+                () => new(Texts["wish.show"], Texts[((ComfortWish)Now(wish)).Missing is null ? "wish.show.homes" : "wish.show.build"])));
+        }
         buttons.AddChild(Button("wish.others", "WishOthers", () => _play.Wishes.Leave()));
         return Style.Column(7, Head("wish.followed"), Style.Row(10, PictureOf(wish), name), words, bar, buttons);
     }
@@ -166,10 +172,10 @@ internal sealed partial class WishPlate : MarblePlate
     private WordButton Button(string key, string name, Action press) =>
         TipLayer.For(new WordButton(Style.Text(Texts[key], Style.Body), press) { Name = name }, () => new(Texts[key], Texts[$"{key}.help"]));
 
-    private Control PictureOf(Wish wish, float size = Picture) => wish is PeopleWish people
+    private Control PictureOf(Wish wish, float size = Picture) => wish is PeopleWish or ComfortWish
         ? new TextureRect
         {
-            Texture = _studio.Of(people.Build),
+            Texture = wish is ComfortWish comfort ? _studio.Of(comfort.Good) : _studio.Of(((PeopleWish)wish).Build),
             CustomMinimumSize = new(size, size),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,

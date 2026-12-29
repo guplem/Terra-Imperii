@@ -78,6 +78,7 @@ public sealed class GoalTests
     {
         AddFirstSteps(huts: 5);
         AddFood();
+        _town.Building(BuildingType.Market, 50, 30);
         var quarry = _town.Building(BuildingType.Quarry, 40, 50);
         var store = _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
         Assert.Equal(("Store", null), Next());

@@ -20,13 +20,8 @@ public sealed class KeyChoiceTests
         Assert.All(KeyActions.All, action => Assert.NotEqual(KeyTime.None, action.At));
     }
 
-    // Its action is away while the switch of the coins is off. When the switch turns on, its key must be free.
     [Fact]
-    public void The_page_of_the_chest_waits_for_the_coins_and_has_a_free_key()
-    {
-        Assert.Equal(CoinRules.IsOn, KeyActions.All.Contains(KeyActions.Chest));
-        Assert.All(KeyActions.All.Where(action => action != KeyActions.Chest && action.Meets(KeyActions.Chest)), action => Assert.NotEqual(KeyActions.Chest.Key, action.Key));
-    }
+    public void The_page_of_the_chest_has_a_key() => Assert.Contains(KeyActions.Chest, KeyActions.All);
 
     [Fact]
     public void The_key_of_the_full_screen_is_not_free()

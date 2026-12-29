@@ -84,7 +84,7 @@ public sealed class PeopleMenuTests
         Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
         var roman = new SmallTown(8);
         roman.Deposit(1, 100, Good.Clay);
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "School", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "Coins", "School", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
         var english = Texts.Load("en");
         Assert.Equal("Your city needs this too: Market (B, Town, Community, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));

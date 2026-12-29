@@ -13,7 +13,7 @@ internal static class CoinNotices
         {
             return;
         }
-        if (chest is { Percent: 100, ShortIn: > 0 })
+        if (chest is { Percent: >= PayPart.Usual, ShortIn: > 0 })
         {
             findings.Add(NoticeKind.ChestFalls, Severity.Warning, chest.ShortIn, Markets(world));
         }

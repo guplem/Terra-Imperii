@@ -37,6 +37,18 @@ internal sealed partial class PlayState
         Turned?.Invoke(wish.Place.Degrees);
     }
 
+    /// <summary>Gives the player the building that is missing, or shows the homes with no store near.</summary>
+    public void Show(ComfortWish wish)
+    {
+        if (wish.Missing is { } build)
+        {
+            Hold(build);
+            return;
+        }
+        Selection.Set(wish.Homes);
+        GoTo(wish.Homes);
+    }
+
     /// <summary>Goes to the thing that the people got.</summary>
     public void ShowGift(PeopleWish wish) => camera.GoTo(GiftOf(wish));
 

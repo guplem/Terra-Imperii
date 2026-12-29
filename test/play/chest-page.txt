@@ -1,6 +1,6 @@
-# options: --scene=town --coins=yes --size=1280x720 --quality=low
+# options: --scene=town --size=1280x720 --quality=low
 # The page of the chest: the player opens it at the plate, moves a control, sees its result before the click, and holds a
-# feast. The switch of the game is off, so the option gives the city its chest.
+# feast.
 wait 1
 speed 30
 until pays:1 60

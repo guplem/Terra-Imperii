@@ -8,6 +8,7 @@ using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Orders;
 using Terra.Sim.Pastimes;
@@ -59,6 +60,27 @@ public sealed class VisitTests
         Assert.True(noon > 3 * 1_000, $"There was somebody for {noon} ticks of people around noon.");
         Assert.Equal(0, night);
         Assert.InRange(most, 3, 12);
+    }
+
+    [Fact]
+    public void A_full_market_keeps_the_first_place_for_its_seller()
+    {
+        var (town, market) = Around(BuildingType.Market, 14);
+        var world = town.World;
+        CoinRules.Allow(world);
+        CoinRules.Change(world, Ownership.FirstCity, chest => chest with { PaySince = 0 });
+        var people = world.All<Needs>().Select(item => item.Entity).ToArray();
+        Assert.Equal(11, Visits.Free(world, market));
+        foreach (var person in people.Take(13))
+        {
+            if (Visits.Place(world, person, market) is { } number)
+            {
+                world.Set(person, new Visit(Deed.Browse, market.Id, number, 1));
+            }
+        }
+        Assert.Equal(0, Visits.Free(world, market));
+        Assert.Equal(Enumerable.Range(1, 11), world.All<Visit>().Select(item => item.Component.Number).Order());
+        Assert.Equal(0, Visits.Place(world, people[13], market, isHost: true));
     }
 
     [Fact]

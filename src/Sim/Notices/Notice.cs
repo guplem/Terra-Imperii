@@ -155,7 +155,7 @@ public enum NoticeKind : byte
     /// <summary>It lasts like a problem: places that are full for half a day, although a store has room. The count is their number.</summary>
     GoodsWait,
 
-    /// <summary>The first market has its seller and its bread, so the city begins to pay for work, and a day later families buy there. The place is the market.</summary>
+    /// <summary>The first market has its seller, so the city begins to pay for work, and a day later families buy there. The place is the market.</summary>
     PayBegins,
 
     /// <summary>The chest of the city is nearly empty, so everybody earns less.</summary>
@@ -169,6 +169,9 @@ public enum NoticeKind : byte
 
     /// <summary>The hamlet became a town, or the town a city. The count is the number of the stage.</summary>
     NewStage,
+
+    /// <summary>The first family paid for what it took. The count is the coins, and the place is the market or the store.</summary>
+    FirstSale,
 }
 
 public enum Severity : byte

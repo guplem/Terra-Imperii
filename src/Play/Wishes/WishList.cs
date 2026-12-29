@@ -24,6 +24,7 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private readonly List<PeopleWish> _people = [];
     private readonly List<PeopleWish> _calm = [];
     private readonly List<AchievementWish> _achievements = [];
+    private ComfortWish? _comfort;
     private Task<IReadOnlyList<PeopleWish>>? _search;
     private Task<IReadOnlyList<PeopleWish>>? _judges;
     private string _kept = kept;
@@ -33,18 +34,20 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
     private long _lookedAt = long.MinValue / 2;
     private long _searchedAt = long.MinValue / 2;
 
-    /// <summary>Up to three wishes. The people come first.</summary>
-    public IReadOnlyList<Wish> Offers => [.. _calm.Take(MostOfPeople), .. _achievements.Take(Most - Math.Min(_calm.Count, MostOfPeople))];
+    /// <summary>Up to three wishes. The people come first, and what they would buy is the first of all.</summary>
+    public IReadOnlyList<Wish> Offers => [.. All.Except(_achievements).Take(MostOfPeople), .. _achievements.Take(Most - Math.Min(All.Count() - _achievements.Count, MostOfPeople))];
+
+    private IEnumerable<Wish> All => _comfort is null ? _calm.Concat<Wish>(_achievements) : _calm.Concat<Wish>(_achievements).Prepend(_comfort);
 
     /// <summary>The wish that the player follows, or null.</summary>
     /// <remarks>It is also null while the people of the wish have a worse trouble. Then it comes back.</remarks>
-    public Wish? Followed => _calm.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed);
+    public Wish? Followed => All.FirstOrDefault(wish => wish.Key == _followed);
 
     /// <summary>The first search is over. Before that, a new offer would come under the mouse of the player.</summary>
     public bool IsReady => _hasSearched;
 
     /// <summary>For the save.</summary>
-    public string State => _kept.Length > 0 ? _kept : _people.Concat<Wish>(_achievements).FirstOrDefault(wish => wish.Key == _followed)?.State ?? "";
+    public string State => _kept.Length > 0 ? _kept : All.Concat(_people).FirstOrDefault(wish => wish.Key == _followed)?.State ?? "";
 
     public void Follow(Wish wish) => (_followed, _kept) = (wish.Key, "");
 
@@ -81,12 +84,13 @@ public sealed class WishList(string kept = "", Func<World, Task<IReadOnlyList<Pe
         _calm.Clear();
         _calm.AddRange(_people.Where(wish => !wish.IsQuiet(world)));
         LookAtAchievements(world, texts);
+        _comfort = ComfortWish.Find(world, _comfort);
         if (_kept.Length > 0)
         {
-            // An achievement. When it is earned or strange, it goes away below.
+            // An achievement or a comfort. When it is earned or strange, it goes away below.
             (_followed, _kept) = (_kept, "");
         }
-        if (!_people.Concat<Wish>(_achievements).Any(wish => wish.Key == _followed))
+        if (!All.Concat(_people).Any(wish => wish.Key == _followed))
         {
             _followed = "";
         }
