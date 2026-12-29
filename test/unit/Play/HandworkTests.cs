@@ -1,5 +1,6 @@
 using System.Numerics;
 using Terra.Play.Direct;
+using Terra.Play.Panels;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -91,6 +92,8 @@ public sealed class HandworkTests
         var me = _town.Puppet(22, 22);
         Assert.Equal(why, Look(me).Why);
         Assert.Equal(others == 0 ? "Nobody works here yet" : onTheRack == 0 ? why : "People practice with spears", BuildingWords.State(_town.World, English, clearing.Id));
+        // The rack is empty, and the panel says it below the name.
+        Assert.Equal(others == 0 ? "Nobody works here" : onTheRack == 0 ? "All spears are in use" : "", BuildingNow.Of(_town.World, English, clearing.Id).Words);
     }
 
     [Fact]

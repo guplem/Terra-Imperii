@@ -16,17 +16,18 @@ BRISTLE, RIDGE, SNOUT = rgb("6E594A"), rgb("463830"), rgb("8B695D")
 MEAT, FAT = rgb("A64B3A"), rgb("E9CDB0")
 
 
-def _pole(t, tip):
+def _pole(t, tip, thick=0.0155):
     """The hand holds it a little behind the middle, so that it flies with its point ahead."""
-    t.bar([(0, 0, -0.78), (0.006, 0, -0.25), (-0.004, 0.004, 0.30), (0, 0, tip)], 0.0155, WOOD, 7)
-    t.rod((0, 0, -0.07), (0, 0, 0.07), 0.0245, DARK, 7)
+    t.bar([(0, 0, -0.78), (0.006, 0, -0.25), (-0.004, 0.004, 0.30), (0, 0, tip)], thick, WOOD, 7)
+    t.rod((0, 0, -0.07), (0, 0, 0.07), thick + 0.009, DARK, 7)
 
 
 def wood_spear():
     """A pole with a point that the fire made hard."""
     t = Thing("Tool")
-    _pole(t, 0.78)
-    t.rod((0, 0, 0.775), (0, 0, 0.99), 0.0150, lambda r, i: PALE if i % 2 else DARK, 7, 0.003)
+    # A whole young tree, so it is thicker than the light one of stone, and a player sees it from far.
+    _pole(t, 0.78, 0.0215)
+    t.rod((0, 0, 0.775), (0, 0, 0.99), 0.0210, lambda r, i: PALE if i % 2 else DARK, 7, 0.003)
     return t.skin
 
 

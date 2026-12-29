@@ -6,11 +6,47 @@ from kit import furniture, palette as c, stages
 
 from shared import palette as p, sticks, straw, yard
 
+
+class Slope:
+    """One slope of straw in rows, high at the front and low at the back, so that a player looks under it."""
+
+    def __init__(self, x0, x1, front, back, high, low):
+        self.x0, self.x1, self.front, self.back, self.high, self.low = x0, x1, front, back, high, low
+
+    def z(self, y):
+        """The height of the underside."""
+        return self.high + (self.low - self.high) * (y - self.front) / (self.back - self.front)
+
+    def draw(self, part, rows=4, steps=22):
+        """The rows at the front lie on the rows behind them, so rain runs to the back."""
+        r = part.rng
+        length = self.back - self.front
+        for row in range(rows):
+            upper = self.back - length * min(rows, row + 1.3) / rows
+            lower = self.back - length * row / rows
+            rings, shades = [], [part.pick(c.THATCH, 0.07) for _ in range(steps)]
+            for n in range(steps + 1):
+                x = self.x0 + (self.x1 - self.x0) * n / steps + r.uniform(-0.04, 0.04)
+                # Every second point goes further, so the edge looks like ends of straw.
+                end = lower + (0.1 if n % 2 else -0.02) + r.uniform(-0.04, 0.05)
+                thick = 0.21 + r.uniform(-0.04, 0.04)
+                band = end - 0.2
+                rings.append([(x, upper, self.z(upper) + 0.005), (x, end, self.z(end)), (x, end - 0.02, self.z(end) + thick * 0.8), (x, band, self.z(band) + thick), (x, upper, self.z(upper) + 0.07)])
+            part.loft(rings, lambda n, side, shades=shades: tuple(v * (0.55, 0.66, 0.8, 1.0, 0.8)[side % 5] for v in shades[min(n, len(shades) - 1)]), smooth=False, bottom=True, vary=0.02)
+        # A bound roll closes the high edge, and a pole keeps the straw down in the wind.
+        y, z = self.front + 0.05, self.high + 0.08
+        middle = (self.x0 + self.x1) / 2
+        part.bar([(self.x0 - 0.02, y, z - 0.01), (middle, y + 0.02, z + 0.01), (self.x1 + 0.02, y, z - 0.01)], [(0.09, 0.09), (0.125, 0.125), (0.09, 0.09)], c.STRAW[1], sides=8)
+        y = self.front + length * 0.55
+        part.bar([(self.x0 - 0.12, y, self.z(y) + 0.24), (middle, y + 0.04, self.z(y) + 0.26), (self.x1 + 0.12, y - 0.02, self.z(y) + 0.24)], (0.036, 0.036), c.WOOD[2], sides=5)
+
+
 POST, MAN = (-2.0, 0.45), (2.0, 0.45)  # the two targets
 AWAY = 1.85  # from a target to who strikes it with a spear
 RACK = (-1.75, 2.75)  # the spears lie there, below the small roof
 BENCH, TOP = (1.75, 2.85), 0.82  # the split log for the work with the wood
-H = 2.1  # the beams of the roof
+FRONT, BACK = 2.05, 3.35  # the posts of the roof
+ROOF = Slope(RACK[0] - 1.5, RACK[0] + 1.5, 1.85, 3.66, 2.36, 2.0)
 
 
 def build(m):
@@ -20,8 +56,8 @@ def build(m):
     _man(b)
     _rack(b)
     _frame(b)
-    with m.roof.placed(*RACK, 0):
-        _roof(m.roof).draw()
+    # It has no walls, so the game never opens it (`CityView`). The high side shows the spears.
+    ROOF.draw(m.roof)
     _bench(b)
     _things(b, m.interior)
     m.marker("Door", 0, -4.7, 0)
@@ -107,19 +143,18 @@ def _man(b):
 
 
 def _corners():
-    return [(RACK[0] + dx, RACK[1] + dy) for dx in (-1.2, 1.2) for dy in (-0.55, 0.6)]
+    return [(RACK[0] + dx, y) for dx in (-1.2, 1.2) for y in (FRONT, BACK)]
 
 
 def _frame(b, beams=True):
     for x, y in _corners():
-        sticks.fork(b, x, y, H - 0.05, 0.068, turn=90, bend=0.015)
+        sticks.fork(b, x, y, ROOF.z(y) - 0.1, 0.068, turn=90, bend=0.015)
     if beams:
-        for y in (RACK[1] - 0.55, RACK[1] + 0.6):
-            sticks.branch(b, (RACK[0] - 1.4, y, H), (RACK[0] + 1.4, y, H + 0.02), 0.052, bend=0.01, sides=6)
-
-
-def _roof(part):
-    return straw.Roof(part, 1.32, 0.72, H + 0.1, 0.72, eave=0.32, ridge=0.42, points=32, layers=3, power=0.6, sag=0.05)
+        for y in (FRONT, BACK):
+            sticks.branch(b, (RACK[0] - 1.42, y, ROOF.z(y) - 0.05), (RACK[0] + 1.42, y, ROOF.z(y) - 0.04), 0.05, bend=0.01, sides=6)
+        for k in range(5):
+            x = RACK[0] - 1.2 + k * 0.6
+            sticks.branch(b, (x, ROOF.front + 0.1, ROOF.z(ROOF.front + 0.1) - 0.01), (x + 0.03, ROOF.back - 0.1, ROOF.z(ROOF.back - 0.1) - 0.01), 0.03, bend=0.008, sides=5, parts=2)
 
 
 def _rack(b):
@@ -159,4 +194,4 @@ def _things(b, i):
         size = r.uniform(0.15, 0.21)
         b.lump(fx + math.cos(a) * 0.33, fy + math.sin(a) * 0.33, 0.0, (size, size * 0.85, size * 0.65), p.FIELD_STONE, sides=6, small=True)
     b.lump(fx, fy, 0.012, (0.48, 0.46, 0.07), c.SOOT, sides=8, small=True)
-    i.lathe(RACK[0] + 1.2, RACK[1] - 0.68, 1.3, [(0.05, 0), (0.12, 0.08), (0.1, 0.22), (0.04, 0.3)], p.HIDE, sides=7)
+    i.lathe(RACK[0] + 1.2, FRONT - 0.09, 1.35, [(0.05, 0), (0.12, 0.08), (0.1, 0.22), (0.04, 0.3)], p.HIDE, sides=7)
