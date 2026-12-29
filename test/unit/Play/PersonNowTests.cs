@@ -110,7 +110,7 @@ public sealed partial class PersonNowTests
             return pile;
         }).ToArray();
         var me = _town.Person(40, 42);
-        World.Set(me, new Job(store.Id, true, true));
+        World.Set(me, new Job(store.Id, true));
         _town.Order(new Send(me.Id, new(ErrandKind.Haul, store.Id, piles[1].Id, Good.Stone, 1)));
         _town.Run(2);
         Assert.Equal("You gave this order", Now(me).Why);

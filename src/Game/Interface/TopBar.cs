@@ -7,6 +7,7 @@ using Terra.Play.Goods;
 using Terra.Play.History;
 using Terra.Play.Keys;
 using Terra.Play.Time;
+using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
@@ -39,6 +40,9 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly BarSign _bed = new(Sign.Bed);
     private readonly Figure _beds = new("00");
     private readonly Figure _idle = new("00");
+    private readonly Figure _fixed = new("00");
+    private HBoxContainer? _fixedPlace;
+    private bool _hadFixed;
     private readonly List<SlotButton> _speeds = [];
     private readonly Glyph _face = new(Sign.Happy, SignSide);
     private readonly ChestPlate _chest;
@@ -99,6 +103,12 @@ internal sealed partial class TopBar : HFlowContainer
         (_face.Sign, _face.Color) = (Style.FaceOf(_state.Face), Style.Of(_state.Face));
         var idle = CityWords.Idle(world).Count;
         _idle.Say($"{idle}", idle == 0 ? Style.SoftInk : null);
+        var pinned = _play.AllFixed().Count;
+        _fixed.Say($"{pinned}", pinned == 0 ? Style.SoftInk : null);
+
+        // A city with no order of the player has nothing to show here. After the first one it stays, or the whole bar jumps.
+        _hadFixed |= pinned > 0;
+        _fixedPlace!.Visible = _hadFixed;
         _chest.Refresh();
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
@@ -212,6 +222,9 @@ internal sealed partial class TopBar : HFlowContainer
         };
         idle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(Style.Row(4, idle, _idle));
+        var pin = new SlotButton(ButtonSide, "", _play.ShowFixed, sign: Sign.Pin) { Name = "Fixed", Tip = () => new(Texts["work.fixed", _play.AllFixed().Count], Texts["work.fixed.help"]) };
+        pin.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(_fixedPlace = Style.Row(4, pin, _fixed));
         plate.AddChild(row);
         return plate;
     }

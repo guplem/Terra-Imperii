@@ -58,7 +58,7 @@ catch small-child 200
 expect is:Child
 click part:More
 expect reads:Born
-key G
+key X
 pause off
 until remembered:1 20
 speed 60
@@ -67,7 +67,7 @@ speed 8
 catch small-child 200
 expect is:Child
 expect reads:Born
-key G
+key X
 pause off
 until remembered:2 20
 speed 60
@@ -76,7 +76,7 @@ speed 8
 catch small-child 200
 expect is:Child
 expect reads:Born
-key G
+key X
 pause off
 until remembered:3 20
 speed 60
@@ -85,7 +85,7 @@ speed 8
 catch small-child 200
 expect is:Child
 expect reads:Born
-key G
+key X
 pause off
 until remembered:4 20
 speed 60
@@ -94,7 +94,7 @@ speed 8
 catch small-child 200
 expect is:Child
 expect reads:Born
-key G
+key X
 pause off
 until remembered:5 20
 speed 60
@@ -103,7 +103,7 @@ speed 8
 catch small-child 200
 expect is:Child
 expect reads:Born
-key G
+key X
 pause off
 until remembered:6 20
 

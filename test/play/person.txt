@@ -41,18 +41,17 @@ expect near:selected:8
 pause off
 back
 
-# One click on the lock fixes the person in the job, and the next one opens it.
+# One click on the pin fixes the person in the job, and the next one releases them.
 catch worker 240
-expect locked:0
-click part:More
-click part:Lock
-expect locked:1
+expect fixed:0
+click part:Pin
+expect fixed:1
 move 640,300
-shot person-locked.png
+shot person-pinned.png
 click part:Workplace
 shot person-at-work.png
 click part:Worker0
-expect locked:1
-click part:Lock
-expect locked:0
+expect fixed:1
+click part:Pin
+expect fixed:0
 pause off

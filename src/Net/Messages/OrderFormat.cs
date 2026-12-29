@@ -59,10 +59,7 @@ internal static class OrderFormat
                 Start(to, 6, replace.Building, (int)replace.Type, Number(replace.Builders));
                 break;
             case AssignJob assign:
-                Start(to, 7, assign.Person, assign.Workplace, assign.IsFixed ? 1 : 0);
-                break;
-            case LeaveJob leave:
-                Start(to, 8, leave.Person);
+                Start(to, 7, assign.Person, assign.Workplace, assign.IsForADay ? 1 : 0);
                 break;
             case Send { Errand: var errand } send:
                 Start(to, 9, send.Person, (int)errand.Kind, errand.To, errand.From, (int)errand.Good, errand.Amount, errand.By);
@@ -174,7 +171,6 @@ internal static class OrderFormat
             5 => new Demolish(from.Int()),
             6 => new Replace(from.Int(), Known<BuildingType>(from), People(from)),
             7 => new AssignJob(from.Int(), from.Int(), from.Count(1) == 1),
-            8 => new LeaveJob(from.Int()),
             9 => new Send(from.Int(), new(Known<ErrandKind>(from), from.Int(), from.Int(), Known<Good>(from), from.Int(), from.Int())),
             10 => new Perform(from.Int(), Act(from)),
             11 => new Perform(from.Int(), Act(from) with { Place = new Position(from.Int(), from.Int()) }),

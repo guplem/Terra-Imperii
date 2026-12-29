@@ -17,7 +17,7 @@ public sealed class StoreGoalTests
     private static Entity Worker(SmallTown town, Entity store, int c, int r)
     {
         var person = town.Person(c, r);
-        town.World.Set(person, new Job(store.Id, true, true));
+        town.World.Set(person, new Job(store.Id, true));
         return person;
     }
 

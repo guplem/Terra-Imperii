@@ -101,15 +101,16 @@ public sealed class FightOrderTests
     }
 
     [Fact]
-    public void Hold_makes_soldiers_and_leave_the_job_sends_them_home()
+    public void Hold_makes_soldiers_and_release_sends_them_home()
     {
         var me = _arena.Person(60_000, 60_000);
         Assert.Contains(Command.Hold, Commands.Shared(World, [me.Id]));
-        Assert.DoesNotContain(Command.LeaveJob, Commands.Shared(World, [me.Id]));
+        Assert.DoesNotContain(Command.Fix, Commands.Shared(World, [me.Id]));
         Give(CommandOrders.Of(World, Command.Hold, [me.Id]));
         Assert.Equal(DutyKind.Defend, World.Get<Duty>(me).Kind);
-        Assert.Contains(Command.LeaveJob, Commands.Shared(World, [me.Id]));
-        Give(CommandOrders.Of(World, Command.LeaveJob, [me.Id]));
+        Assert.Contains(Command.Fix, Commands.Shared(World, [me.Id]));
+        Assert.True(Holds.IsOn(World, [], [me.Id]));
+        Give(Holds.Turn(World, [], [me.Id]));
         Assert.False(World.Has<Duty>(me));
     }
 
@@ -251,7 +252,7 @@ public sealed class FightOrderTests
     {
         var texts = Texts.Load(language);
         Assert.All(
-            (Command[])[Command.LeaveJob, Command.PutDown, Command.Demolish, Command.KeepBuilding, Command.CancelSite, Command.Hold],
+            (Command[])[Command.Fix, Command.PutDown, Command.Demolish, Command.KeepBuilding, Command.CancelSite, Command.Hold],
             command => Assert.NotEqual($"done.{command}", texts[$"done.{command}"]));
         Assert.NotEqual(texts["work.help"], texts["attack.help"]);
     }

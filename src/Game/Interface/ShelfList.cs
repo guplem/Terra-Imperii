@@ -161,6 +161,19 @@ internal sealed partial class ShelfList : VBoxContainer
             line.MouseDefaultCursorShape = CursorShape.PointingHand;
             line.GuiInput += input =>
             {
+                if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } && _rows.FirstOrDefault(now => now.Good == row.Good) is { } mine)
+                {
+                    // As on a face: it fixes the numbers of now, or gives them back to the city.
+                    if (mine.IsOwn)
+                    {
+                        _play.FreeShelf(_place, mine.Good);
+                    }
+                    else
+                    {
+                        _play.FixShelf(_place, mine);
+                    }
+                    line.AcceptEvent();
+                }
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
                     _open = isOpen || row.Good == _open ? Good.None : row.Good;
@@ -235,12 +248,12 @@ internal sealed partial class ShelfList : VBoxContainer
         }
     }
 
-    // A flag says that the player chose the numbers. What is missing is more important.
+    // A pin says that the player chose the numbers. What is missing is more important.
     private void Say(ShelfRow row, (ShelfGauge? Gauge, Action<string, Sign, Color> Say, HBoxContainer Line) line)
     {
         line.Gauge?.Set(row);
         var text = row.Most == 0 || row.Held > row.Most ? $"{row.Held}" : line.Gauge is null ? Texts["goods.of", row.Held, row.Most] : $"{row.Held}/{row.Most}";
-        var (sign, ink) = row.IsMissing ? (Interface.Sign.Warning, Style.Care) : row.IsOwn ? (Interface.Sign.Pennant, Style.TerracottaDark) : (Interface.Sign.None, Style.Ink);
+        var (sign, ink) = row.IsMissing ? (Interface.Sign.Warning, Style.Care) : row.IsOwn ? (Interface.Sign.Pin, Style.TerracottaDark) : (Interface.Sign.None, Style.Ink);
         line.Say(text, sign, ink);
         line.Line.AccessibilityName = $"{row.Name}: {text}. {row.Rule}";
         if (row.Good == _open)

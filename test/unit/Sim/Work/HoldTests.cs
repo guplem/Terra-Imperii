@@ -2,19 +2,18 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
-using Terra.Sim.Lives;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Work;
 
-// Who chose a job, and when a person can leave it.
+// Whom the player sent stays, for ever or for one day. Who came alone can go to other work.
 public sealed class HoldTests
 {
     private const int Day = Calendar.TicksPerDay;
 
-    // Four cutters and nobody who is free: one adult in four carries.
+    // Three cutters and nobody who is free.
     private readonly SmallTown _town = new();
     private readonly Entity _camp;
     private readonly Entity _store;
@@ -33,15 +32,17 @@ public sealed class HoldTests
 
     private Job JobOf(Entity person) => World.Get<Job>(person);
 
-    private void Assign(bool isFixed)
+    private void Order(params Order[] orders)
     {
-        foreach (var cutter in _cutters)
+        foreach (var order in orders)
         {
-            _town.Order(new AssignJob(cutter.Id, _camp.Id, isFixed));
+            _town.Order(order);
         }
         _town.Run(1);
         Assert.Empty(World.All<RefusedOrder>());
     }
+
+    private void Send(bool isForADay = false) => Order([.. _cutters.Select(cutter => new AssignJob(cutter.Id, _camp.Id, isForADay))]);
 
     // The bread is gone, and a new farm needs hands.
     private Entity Hunger()
@@ -51,96 +52,107 @@ public sealed class HoldTests
     }
 
     [Fact]
-    public void In_a_hunger_a_locked_cutter_stays_and_an_unlocked_one_goes_to_the_farm()
+    public void In_a_hunger_whom_the_player_sent_stays_and_a_released_one_goes_to_the_farm()
     {
-        Assign(false);
-        _town.Order(new FixJob(_cutters[0].Id, true));
-        _town.Order(new FixJob(_cutters[1].Id, true));
-        _town.Run(1);
+        Send();
+        Order(new FixJob(_cutters[2].Id, false));
         var farm = Hunger();
         _town.Run(30);
         Assert.Equal([_cutters[2]], HireSystem.Workers(World, farm));
-        Assert.Equal(new Job(farm.Id, false), JobOf(_cutters[2]));
-        Assert.All(_cutters[..2], cutter => Assert.Equal(new Job(_camp.Id, true, true), JobOf(cutter)));
+        Assert.Equal(new Job(farm.Id), JobOf(_cutters[2]));
+        Assert.All(_cutters[..2], cutter => Assert.Equal(new Job(_camp.Id, true), JobOf(cutter)));
     }
 
+    // Nothing is lost by a click on "Release".
     [Fact]
-    public void The_story_says_why_a_person_left_the_job_of_the_player()
+    public void Who_is_released_goes_on_with_the_work_until_another_one_is_more_important()
     {
-        Assign(false);
-        var farm = Hunger();
-        _town.Until(() => HireSystem.Workers(World, farm).Count > 0, 30);
-        var mover = Assert.Single(HireSystem.Workers(World, farm));
-        var line = Assert.Single(Life.Of(World, mover).Lines, line => line.Event == LifeEvent.Called);
-        Assert.Equal(BuildingType.Farm, line.Place);
-        Assert.All(_cutters.Where(cutter => cutter != mover), cutter => Assert.DoesNotContain(Life.Of(World, cutter).Lines, line => line.Event == LifeEvent.Called));
+        Send();
+        Order(new FixJob(_cutters[0].Id, false));
+        Assert.Equal(new Job(_camp.Id), JobOf(_cutters[0]));
+        Assert.False(HireSystem.Stays(World, _cutters[0]));
+        Order(new FixJob(_cutters[0].Id, true));
+        Assert.Equal(new Job(_camp.Id, true), JobOf(_cutters[0]));
     }
 
     [Fact]
-    public void Work_that_is_not_urgent_takes_nobody_from_the_job_of_the_player()
-    {
-        Assign(false);
-        World.Set(_store, new Stock(Amounts.Of((Good.Bread, 300), (Good.Wood, 60))));
-        var quarry = _town.Building(BuildingType.Quarry, 20, 40);
-        _town.Run(60);
-        Assert.Empty(HireSystem.Workers(World, quarry));
-    }
-
-    [Fact]
-    public void Who_chose_the_job_alone_goes_before_the_people_of_the_player()
-    {
-        World.Set(_cutters[0], new Job(_camp.Id, false));
-        World.Set(_cutters[1], new Job(_camp.Id, true));
-        World.Set(_cutters[2], new Job(_camp.Id, true));
-        var farm = Hunger();
-        _town.Until(() => HireSystem.Workers(World, farm).Count > 0, 30);
-        Assert.Equal([_cutters[0]], HireSystem.Workers(World, farm));
-    }
-
-    // Else the person walks away one second after the click.
-    [Fact]
-    public void An_order_during_a_hunger_counts_for_one_day()
+    public void After_a_day_the_person_chooses_alone_again()
     {
         var farm = Hunger();
-        Assert.Equal(Urgency.Food, HireSystem.Urgent(World, Sim.Cities.Ownership.FirstCity));
-        Assign(false);
+        Send(isForADay: true);
+        var end = World.Now + Day;
         _town.Run(Day - 20);
-        Assert.All(_cutters, cutter => Assert.Equal(_camp.Id, JobOf(cutter).Workplace));
+        Assert.All(_cutters, cutter => Assert.Equal((_camp.Id, true), (JobOf(cutter).Workplace, JobOf(cutter).IsFixed)));
+        _town.Until(() => World.Now >= end + 10, 60);
+        Assert.All(_cutters, cutter => Assert.False(JobOf(cutter).IsFixed));
         _town.Until(() => HireSystem.Workers(World, farm).Any(_cutters.Contains), 60);
     }
 
+    // Also a click on "Pin" makes a day into always.
     [Fact]
-    public void The_lock_goes_on_and_off_and_nobody_takes_a_locked_place()
+    public void Another_order_for_the_same_place_changes_how_long_it_counts()
     {
-        World.Set(_cutters[0], new Job(_camp.Id, false));
-        _town.Order(new FixJob(_cutters[0].Id, true));
-        _town.Run(1);
-        Assert.Equal(new Job(_camp.Id, false, true), JobOf(_cutters[0]));
-        Assert.True(HireSystem.Stays(World, _cutters[0]));
+        Send(isForADay: true);
+        Assert.NotEqual(0, JobOf(_cutters[0]).Until);
+        Order(new AssignJob(_cutters[0].Id, _camp.Id), new FixJob(_cutters[1].Id, true));
+        Assert.All(_cutters[..2], cutter => Assert.Equal(new Job(_camp.Id, true), JobOf(cutter)));
+        Order(new AssignJob(_cutters[0].Id, _camp.Id, true));
+        Assert.NotEqual(0, JobOf(_cutters[0]).Until);
+    }
 
-        // A click on the same place never opens the lock.
-        _town.Order(new AssignJob(_cutters[0].Id, _camp.Id));
-        _town.Run(1);
-        Assert.Equal(new Job(_camp.Id, true, true), JobOf(_cutters[0]));
-        _town.Order(new FixJob(_cutters[0].Id, false));
-        _town.Run(1);
+    [Fact]
+    public void Who_came_alone_can_get_the_pin_and_only_with_a_job()
+    {
+        World.Set(_cutters[0], new Job(_camp.Id));
+        Order(new FixJob(_cutters[0].Id, true));
         Assert.Equal(new Job(_camp.Id, true), JobOf(_cutters[0]));
+        Assert.True(HireSystem.Stays(World, _cutters[0]));
         _town.Order(new FixJob(_town.Person(50, 50).Id, true));
         _town.Run(1);
         Assert.Equal(Refusal.NoJobs, World.All<RefusedOrder>().Single().Component.Reason);
     }
 
+    // The person whom the player sent to a mill with no grain is still there after two days.
     [Fact]
-    public void The_story_keeps_only_the_last_call()
+    public void Whom_the_player_sent_stays_at_a_mill_with_no_grain()
     {
-        // A full life loses a short work, and never a child, for a line about a call.
-        World.Set(_cutters[1], new Life(new(Enumerable.Range(0, Life.MostLines).Select(i => new LifeLine(LifeEvent.HadChild, i)))));
-        LifeBook.Called(World, _cutters[1], BuildingType.Mill);
-        Assert.All(Life.Of(World, _cutters[1]).Lines, line => Assert.Equal(LifeEvent.HadChild, line.Event));
-        for (var i = 0; i < 3; i++)
+        var mill = _town.Building(BuildingType.Mill, 20, 44);
+        Order(new AssignJob(_cutters[0].Id, mill.Id));
+        _town.Run(2 * Day);
+        Assert.Equal(new Job(mill.Id, true), JobOf(_cutters[0]));
+    }
+
+    // Else the release takes the work away in the same moment, and one more click cannot give it back.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Who_waited_long_with_a_pin_keeps_the_work_for_some_time_after_it(bool isReleased)
+    {
+        var mill = _town.Building(BuildingType.Mill, 20, 44);
+        Order(new AssignJob(_cutters[0].Id, mill.Id, !isReleased));
+        _town.Run(Day / 2);
+        World.Set(_cutters[0], new Waits(mill.Id, 0));
+        if (isReleased)
         {
-            LifeBook.Called(World, _cutters[0], BuildingType.Mill);
+            Order(new FixJob(_cutters[0].Id, false));
         }
-        Assert.Single(Life.Of(World, _cutters[0]).Lines);
+        else
+        {
+            _town.Until(() => !JobOf(_cutters[0]).IsFixed, Day);
+        }
+        _town.Run(30);
+        Assert.Equal(new Job(mill.Id), JobOf(_cutters[0]));
+    }
+
+    [Fact]
+    public void The_pin_of_a_site_goes_away_with_the_site_and_the_player_can_release_before()
+    {
+        var site = _town.Site(BuildingType.Hut, 24, 24);
+        Order(new AssignJob(_cutters[0].Id, site.Id), new AssignJob(_cutters[1].Id, site.Id));
+        Assert.All(_cutters[..2], cutter => Assert.Equal(new Job(site.Id, true), JobOf(cutter)));
+        Order(new FixJob(_cutters[1].Id, false));
+        Assert.Equal(new Job(site.Id), JobOf(_cutters[1]));
+        Crews.Finish(World, site);
+        Assert.False(World.TryGet<Job>(_cutters[0], out _));
     }
 }

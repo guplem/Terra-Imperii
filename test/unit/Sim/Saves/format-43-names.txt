@@ -367,6 +367,8 @@ enum Terra.Sim.Deals.DealKind
   Land
   Peace
   People
+  Trade
+  Tribute
   View
 record Terra.Sim.Deals.DealPart
   Kind Name Terra.Sim.Deals.DealKind
@@ -395,16 +397,6 @@ record Terra.Sim.Deals.LastProposal
   At Number
   From Number
   To Number
-record Terra.Sim.Deals.NeedOffers+Need
-  Good Name Terra.Sim.Goods.Good
-  Loads Number
-  Topic Name Terra.Sim.Diplomacy.Topic
-record Terra.Sim.Deals.NeedOffers+Swap
-  Lack Number
-  Loads Number
-  Need Thing Terra.Sim.Deals.NeedOffers+Need
-  Paid Name Terra.Sim.Goods.Good
-  Price Number
 enum Terra.Sim.Deals.Objection
   Distrust
   NoHome
@@ -423,6 +415,7 @@ record Terra.Sim.Deals.Promise
   Giver Number
   Land Number
   Left Number
+  Next Number
   Part Thing Terra.Sim.Deals.DealPart
   Taker Number
 record Terra.Sim.Deposits.Deposit
@@ -442,6 +435,8 @@ record Terra.Sim.Diplomacy.Agreement
   Brings Thing Terra.Sim.Diplomacy.Load
   Carrier Number
   Carriers Number
+  Done Number
+  IsAgreed Number
   Missed Number
   Next Number
   Owed Number
@@ -449,7 +444,6 @@ record Terra.Sim.Diplomacy.Agreement
   Pause Name Terra.Sim.Diplomacy.Pause
   Reason Number
   Takes Thing Terra.Sim.Diplomacy.Load
-  Until Number
 record Terra.Sim.Diplomacy.Character
   Care Number
   Greed Number
@@ -522,6 +516,7 @@ enum Terra.Sim.Diplomacy.Purpose
   Greet
   Look
   OfferPeace
+  OfferTrade
   OfferView
   Propose
   Settle
@@ -560,8 +555,10 @@ record Terra.Sim.Diplomacy.Relation
   Topic Name Terra.Sim.Diplomacy.Topic
   Unanswered Number
 enum Terra.Sim.Diplomacy.RelationCause
+  Agreements
   Apology
   Attacked
+  BrokenAgreement
   BrokenDeal
   BrokenPromise
   BuildsClose
@@ -574,6 +571,7 @@ enum Terra.Sim.Diplomacy.RelationCause
   Helped
   IgnoredMessenger
   Insult
+  KeptAgreement
   KeptDeal
   Killed
   LandReturned
@@ -645,19 +643,14 @@ enum Terra.Sim.Diplomacy.Talks
   Settled
 enum Terra.Sim.Diplomacy.Topic
   Border
-  Cold
   Daily
-  FoodToSpare
   Friends
   Growth
   Harvest
-  Hungry
-  Material
   Newborn
   None
   Road
   Winter
-  YourHunger
 enum Terra.Sim.Diplomacy.Trait
   Careful
   Greedy
@@ -892,6 +885,7 @@ record Terra.Sim.Knowledge.CityKnowledge
   City Number
   Pieces Thing Terra.Sim.Knowledge.Learnings
   Study Name Terra.Sim.Knowledge.Piece
+  TradeAt Number
 record Terra.Sim.Knowledge.Finder
   Father Number
   Person Number
@@ -961,7 +955,6 @@ record Terra.Sim.Lives.Life
   Rest Thing Terra.Sim.Lives.LifeLines
 enum Terra.Sim.Lives.LifeEvent
   Born
-  Called
   Came
   HadChild
   LostChild
@@ -975,7 +968,6 @@ record Terra.Sim.Lives.LifeLine
   Event Name Terra.Sim.Lives.LifeEvent
   Last Number
   Other Thing Terra.Sim.Lives.Named
-  Place Name Terra.Sim.Buildings.BuildingType
   Skill Name Terra.Sim.Citizens.Skill
   Who Thing Terra.Sim.Lives.Named
 record Terra.Sim.Lives.LifeLines
@@ -1223,7 +1215,7 @@ record Terra.Sim.Orders.AskFor
   Good Name Terra.Sim.Goods.Good
   Place Number
 record Terra.Sim.Orders.AssignJob
-  IsFixed Number
+  IsForADay Number
   Person Number
   Workplace Number
 record Terra.Sim.Orders.CancelSite
@@ -1267,8 +1259,6 @@ record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
 record Terra.Sim.Orders.HoldFeast
-record Terra.Sim.Orders.LeaveJob
-  Person Number
 record Terra.Sim.Orders.PendingOrder
   City Number
   Order Thing Terra.Sim.Orders.Order
@@ -1551,7 +1541,6 @@ record Terra.Sim.Work.Full
 record Terra.Sim.Work.Idled
   Until Number
 record Terra.Sim.Work.Job
-  ByOrder Number
   IsFixed Number
   Until Number
   Workplace Number

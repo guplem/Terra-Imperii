@@ -183,14 +183,13 @@ internal sealed class Openings
     /// </summary>
     /// <param name="needy">The workplace that needs somebody.</param>
     /// <param name="withBuilders">Many people build, so a site can give one to each other work.</param>
-    /// <param name="isStrict">Leave out the places whose work is as useful as there.</param>
-    public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders, bool isStrict = false)
+    public IEnumerable<Workplace> LeastUseful(Workplace needy, bool withBuilders)
     {
         var (rank, count) = (RankOf(needy, needy.Workers.Count), needy.Workers.Count);
         return _all.Where(place => place.Workers.Count > 0 && place != needy && (!needy.IsBench || place.IsSite) && (!place.IsStore || IsUrgent(needy) || (needy.IsSite && place.Carriers > 1)) && (!needy.IsStore || (place.Workers.Count > 1 && (place.IsSite || CallsFromJobs(needy))))
                 && (!place.IsSite || (needy.IsSite ? needy.IsFirstSite : withBuilders || needy.IsBench || needy.IsStore || IsUrgent(needy))))
             .Select(place => (Place: place, Rank: RankOf(place, place.Workers.Count - 1)))
-            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!isStrict && !needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
+            .Where(item => item.Rank > rank || (needy.IsFirstSite && item.Place.IsSite) || (!needy.IsSite && item.Rank == rank && item.Place.Workers.Count - count >= 2))
             .OrderByDescending(item => item.Rank).ThenByDescending(item => item.Place.Workers.Count).ThenBy(item => item.Place.Entity.Id)
             .Select(item => item.Place);
     }

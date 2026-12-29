@@ -26,7 +26,7 @@ internal sealed partial class DeedLines : VBoxContainer
         AddChild(_more);
     }
 
-    public static Sign SignOf(Answer answer) => answer switch
+    public static Sign SignOf(Answer answer, bool hasPin = false) => hasPin ? Sign.Pin : answer switch
     {
         Answer.No => Sign.Warning,
         Answer.Go => Sign.Center,
@@ -50,7 +50,7 @@ internal sealed partial class DeedLines : VBoxContainer
         }
         _shown = (deed, seen.More, teaches, help);
         var more = help.Length > 0 ? help : seen.More == 0 ? "" : texts["deed.more", seen.More] + (teaches ? $" · {texts["deed.hold"]}" : "");
-        (_sign.Sign, _sign.Color) = (deed.Sign == Answer.Go ? Sign.Feet : SignOf(deed.Sign), deed.IsRefused ? Style.Bad : Style.Accent);
+        (_sign.Sign, _sign.Color) = (deed.Sign == Answer.Go ? Sign.Feet : SignOf(deed.Sign, deed.HasPin), deed.IsRefused ? Style.Bad : deed.HasPin ? Style.TerracottaDark : Style.Accent);
         _title.Visible = !deed.IsQuiet;
         Style.Say(_title, deed.Title, MostWide);
         _title.AddThemeColorOverride("font_color", deed.IsRefused ? Style.Bad : Style.Ink);

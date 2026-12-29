@@ -47,6 +47,9 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
 {
     public bool IsRefused => Sign == Answer.No;
 
+    /// <summary>The people stay there until the player releases them, or until the site is ready.</summary>
+    public bool HasPin => Orders.Any(order => order is AssignJob { IsForADay: false } or ChooseKeeper);
+
     /// <summary>The things of the world that the orders touch, for the marks on the ground.</summary>
     public IReadOnlyList<int> Touched { get; } =
     [
@@ -79,8 +82,8 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         ["order.go"] = (Lasts.Go, (words, response, target) => (words.Walk(target), words.Wait(response))),
         ["order.chop"] = (Lasts.Once, (words, response, _) => words.Chop(response)),
-        ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named("deed.build", target), words.Build(response, target))),
-        ["order.demolish"] = (Lasts.Once, (words, response, target) => (words.Named("deed.demolish", target), words.TakeDown(response, target))),
+        ["order.build"] = (Lasts.Once, (words, response, target) => (words.Named(IsDay(response) ? "deed.help-day" : "deed.build", target), words.Build(response, target))),
+        ["order.demolish"] = (Lasts.Once, (words, response, target) => (words.Named(IsDay(response) ? "deed.help-day" : "deed.demolish", target), words.TakeDown(response, target))),
         ["order.work"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
@@ -274,12 +277,14 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var site = new Entity(target);
         var lacks = SiteWords.Lacks(world, site, SiteWords.There(world));
         return Sentences(
-            texts[Construction.IsClear(world, site) ? "deed.build.then" : "deed.build.trees", response.Orders.Count],
+            texts[IsDay(response) ? "deed.work.day.then" : Construction.IsClear(world, site) ? "deed.build.then" : "deed.build.trees", response.Orders.Count],
             lacks.Total == 0 ? "" : texts["deed.build.waits", BuildingWords.Price(texts, lacks), response.Orders.Count],
             Changes(response, target));
     }
 
-    private string TakeDown(Response response, int target) => Sentences(texts["deed.demolish.then"], Changes(response, target));
+    private string TakeDown(Response response, int target) => Sentences(IsDay(response) ? texts["deed.work.day.then", response.Orders.Count] : "", texts["deed.demolish.then"], Changes(response, target));
+
+    private static bool IsDay(Response response) => response.Orders.All(order => order is AssignJob { IsForADay: true });
 
     // Who leaves another work for this one, and who loses the place here.
     private string Changes(Response response, int workplace)
@@ -316,19 +321,14 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     {
         AssignJob[] orders = [.. response.Orders.Cast<AssignJob>()];
         int[] people = [.. orders.Select(order => order.Person)];
-        var isFixed = orders.All(order => order.IsFixed);
-        var title = Named(isFixed ? "deed.work.always" : "deed.work", workplace);
-
-        // How long it counts. The same rule decides it after the click.
-        var stays = isFixed ? texts["deed.work.fixed", people.Length]
-            : HireSystem.Urgent(world, Ownership.Of(world, new(workplace))) is not Urgency.None and var urgent
-                ? Supply.UrgencyOf(world.Get<Building>(new(workplace)).Role) == urgent ? texts[$"deed.work.helps.{urgent}"] : texts[$"deed.work.day.{urgent}", people.Length]
-            : texts["deed.work.stays", people.Length];
+        var isDay = IsDay(response);
+        var title = Named(isDay ? "deed.work.day" : "deed.work", workplace);
+        var stays = texts[isDay ? "deed.work.day.then" : "deed.work.stays", people.Length];
         Job?[] jobs = [.. people.Select(person => world.TryGet<Job>(new(person), out var job) ? job : null)];
         if (jobs.All(job => job?.Workplace == workplace))
         {
-            return (title, isFixed ? stays
-                : jobs.All(job => job!.IsFixed) ? texts["deed.work.already.fixed", people.Length]
+            return (title, isDay ? stays
+                : jobs.All(job => job is { IsFixed: true, Until: 0 }) ? texts["deed.work.already.fixed", people.Length]
                 : Sentences(texts["deed.work.already", people.Length], stays));
         }
         return (title, Sentences(stays, Changes(response, workplace)));

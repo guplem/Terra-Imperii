@@ -157,6 +157,9 @@ public sealed class NeighborSaveTests
         const int WithOneSkill = 37;
         const string Choices = "Terra.Sim.Terrain.GameChoices";
         var saved = SavedWorld.Of(SaveFile.Payload(NewGame.Create(GameChoices.Land(12), [])));
+
+        // The story of a life had a place until format 43.
+        saved.AddField("Terra.Sim.Lives.LifeLine", "Place", _ => null);
         saved.DropField(Choices, "Neighbors");
         saved.AddField(Choices, "Neighbors", _ => saved.MakeList("Terra.Sim.Civilizations.PeopleList", "_items", [.. peoples]));
         saved.AddField(Choices, "NeighborSkill", _ => "Hard");

@@ -73,7 +73,11 @@ internal sealed partial class Glyph : Control
     {
         // A cut shows the ground: the marble, or a dark plate below a pale sign.
         var cut = color.Luminance > 0.55f ? new Color("5f1a0f") : Style.Marble.Lightened(0.35f);
-        var body = SignArt.All[sign].Replace("{a}", Html(color)).Replace("{b}", Html(InLight(color))).Replace("{c}", Html(cut));
+
+        // The person chose the pin with its colors: a dark edge and a body of terracotta. Where nothing is fixed, it has two tones as the others.
+        var isPin = sign == Sign.Pin && color.S > 0.6f;
+        var (edge, light) = isPin ? (Style.Ink, Style.Terracotta) : (color, InLight(color));
+        var body = SignArt.All[sign].Replace("{a}", Html(edge)).Replace("{b}", Html(light)).Replace("{c}", Html(cut));
         return $"""<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">{body}</svg>""";
     }
 

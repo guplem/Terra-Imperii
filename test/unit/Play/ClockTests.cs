@@ -118,7 +118,7 @@ public sealed class ClockTests
         var last = 0f;
         void Picture()
         {
-            clock.Give(new LeaveJob(walker.Id));
+            clock.Give(new FixJob(walker.Id, false));
             clock.Update(0.016);
             var place = Seen(clock, walker);
             Assert.True(place >= last);

@@ -313,6 +313,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
                 SetMode(Mode.Normal);
                 Selection.Set([.. selected.SelectMany(id => HireSystem.Workers(world, new(id))).Select(worker => worker.Id)]);
                 break;
+            case Command.Fix or Command.FixWorkers:
+                TurnHold(selected);
+                break;
             case Command.TakeControl:
                 Led?.Invoke(selected[0]);
                 break;

@@ -16,7 +16,7 @@ namespace Terra.Game.Interface;
 /// <summary>The three parts below a person: what they carry, where they work, and their home with the family.</summary>
 internal sealed partial class SelectionPanel
 {
-    private const float LockSize = 16;
+    private const float PinSize = 18;
 
     // From 0 to 1000. A little help once is no skill.
     private const int SomeSkill = 50;
@@ -66,7 +66,7 @@ internal sealed partial class SelectionPanel
         return Titled("hands.title", slots);
     }
 
-    // The picture of the workplace leads there. A flag says that the player chose it, and a pin that it never changes.
+    // The picture of the workplace leads there. A pin says that the player sent the person there.
     private VBoxContainer Work(int id)
     {
         var entity = new Entity(id);
@@ -93,41 +93,35 @@ internal sealed partial class SelectionPanel
             place.AddChild(new Tile(_studio.Of(building), () => Visit(workplace))
             {
                 Name = "Workplace",
-                Flag = FlagOf(now.Item2),
+                HasPin = now.Item2 is JobHold.Fixed or JobHold.Day,
+                Turn = now.Item2 == JobHold.None ? null : () => _play.TurnHold([id]),
 
                 // The small picture is the own job, which waits.
                 Corner = site != 0 && World.TryGet<Job>(entity, out var own) && World.TryGet<Building>(new(own.Workplace), out var usual) ? _studio.Of(usual) : null,
-                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), now.Item2 is not JobHold.None and var hold ? Texts[$"work.{hold}"] : "", Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
+                Tip = () => new(BuildingWords.Name(World, Texts, building), string.Join('\n', new[] { Job(), JobWords.Say(World, Texts, now.Item2, id), Terra.Play.Money.CoinWords.Job(World, Texts), BuildingWords.StateBesideGoods(World, Texts, workplace) }.Where(text => text.Length > 0))),
             });
         });
         return Titled("work.title", place);
     }
 
-    // Beside the title: who chose the work, and the pin. One click fixes the person in it, or lets it go again.
-    private HBoxContainer Chosen(int id)
+    // One wide row for who has work: the pin, why the person is there, and the button that fixes or releases.
+    private HBoxContainer Pinned(int id)
     {
-        var sign = new Glyph(Sign.Pin, LockSize);
-        var lockButton = new SlotButton(LockSize + 4, "", () => _play.TurnLock(id))
-        {
-            Name = "Lock",
-            IsBare = true,
-            SizeFlagsVertical = SizeFlags.ShrinkCenter,
-            Tip = () => _play.HoldOf(id) == JobHold.Fixed ? new(Texts["work.unlock"], Texts["work.unlock.help"]) : new(Texts["work.lock"], Texts["work.lock.help"]),
-        };
-        sign.Position = new(2, 2);
-        lockButton.AddChild(sign);
-        var words = Style.Text("", Style.Small, Style.SoftInk);
-        TipLayer.For(words, () => _play.HoldOf(id) is not JobHold.None and var hold ? new(Texts[$"work.{hold}"], JobWords.Help(World, Texts, hold, id)) : new(""));
-        var row = Style.Row(4, lockButton, words);
+        var sign = new Glyph(Sign.Pin, PinSize);
+        var words = Style.Text("", Style.Body);
+        var verb = Style.Text("", Style.Body, Style.TerracottaDark, true);
+        var button = new WordButton(verb, () => _play.TurnHold([id])) { Name = "Pin", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        TipLayer.For(button, () => _play.HoldOf(id) is not (JobHold.Fixed or JobHold.Day) ? new(Texts["command.Fix"], Texts["command.Fix.help"], Key: KeyOf(Command.Fix)) : new(Texts["command.Release"], Texts["command.Release.help"], Key: KeyOf(Command.Fix)));
+        var row = Style.Row(Style.Near, TipLayer.For(Style.Row(Style.Near, sign, words), () => _play.HoldOf(id) is not JobHold.None and var hold ? new(JobWords.Say(World, Texts, hold, id), JobWords.Help(World, Texts, hold, id)) : new("")), Push(), button);
         _live.Add(() =>
         {
             var hold = _play.HoldOf(id);
+            var isFixed = hold is JobHold.Fixed or JobHold.Day;
             row.Visible = hold != JobHold.None;
-
-            // The work at a site has an end, so nobody can stay there always.
-            lockButton.Visible = Crews.SiteOf(World, new(id)) is null;
-            words.Text = hold == JobHold.None ? "" : Texts[$"work.{hold}"];
-            sign.Color = hold == JobHold.Fixed ? Style.TerracottaDark : new Color(Style.SoftInk, 0.45f);
+            words.Text = JobWords.Say(World, Texts, hold, id);
+            words.AddThemeColorOverride("font_color", isFixed ? Style.Ink : Style.SoftInk);
+            verb.Text = Texts[isFixed ? "verb.Release" : "verb.Fix"];
+            sign.Color = isFixed ? Style.TerracottaDark : new Color(Style.SoftInk, 0.45f);
         });
         return row;
     }
