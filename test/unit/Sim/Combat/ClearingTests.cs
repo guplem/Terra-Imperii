@@ -12,6 +12,7 @@ using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
 using Terra.Sim.Tests.Diplomacy;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -140,6 +141,76 @@ public sealed class ClearingTests
         Assert.Equal(Good.None, town.World.TryGet<Making>(ground, out var making) ? making.Good : Good.None);
     }
 
+    // The meal of the family is more important than the practice, also with the spear in the hand.
+    [Fact]
+    public void Who_practices_lays_the_spear_down_and_goes_home_when_the_family_has_no_meal()
+    {
+        var town = new SmallTown(stage: 0);
+        var clearing = town.Building(BuildingType.TrainingClearing, 20, 20, 0, (Good.HardenedSpear, 2));
+        town.Building(BuildingType.Shelter, 34, 20, 0, (Good.Bread, 20));
+        var home = town.Building(BuildingType.Hut, 20, 32, 0, (Good.Bread, 9));
+        var person = town.Settler(26, 24);
+        town.Until(() => town.HomeOf(person) == home.Id, 200);
+        town.World.Set(person, new Job(clearing.Id, true, true));
+        town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Train, 2_000);
+        town.World.Set(home, Stock.Empty);
+        town.Until(() => town.Stored(home, Good.Bread) > 0, 1_200);
+        Assert.Equal(2, town.Stored(clearing, Good.HardenedSpear));
+    }
+
+    // With the shield, the spear of the hunt would lie on the ground, and only a fist is left.
+    [Theory]
+    [InlineData(Good.WoodSpear)]
+    [InlineData(Good.StoneAxe)]
+    public void A_soldier_with_no_weapon_keeps_the_tool_and_takes_no_shield(Good tool)
+    {
+        var arena = new Arena(isWar: false);
+        var ground = arena.Ground((Good.Shield, 1));
+        var person = arena.Person(40_000, 40_000, aside: tool);
+        arena.Duty(person, DutyKind.Defend, 0, Arena.Point(24, 24));
+        arena.Town.Run(900);
+        Assert.Equal((tool, 1), (arena.World.Get<Hands>(person).Tool, arena.Town.Stored(ground, Good.Shield)));
+    }
+
+    // In peace there is time for it. In a war nobody lays a weapon down.
+    [Theory]
+    [InlineData(false, Good.Spear)]
+    [InlineData(true, Good.HardenedSpear)]
+    public void A_soldier_brings_the_simple_spear_back_for_a_better_weapon_only_in_peace(bool isWar, Good after)
+    {
+        var arena = new Arena(isWar);
+        var clearing = arena.Town.Building(BuildingType.TrainingClearing, 30, 30, 0, (Good.HardenedSpear, 1));
+        var person = arena.Person(58_000, 58_000);
+        arena.Duty(person, DutyKind.Defend, 0, Arena.Point(28, 28));
+        arena.Town.Until(() => arena.World.Get<Hands>(person).Weapon == Good.HardenedSpear, 1_000);
+        arena.Ground((Good.Spear, 1));
+        arena.Town.Run(1_200);
+        Assert.Equal((after, isWar ? 0 : 1), (arena.World.Get<Hands>(person).Weapon, arena.Town.Stored(clearing, Good.HardenedSpear)));
+        // One change, and no walk without end between the two.
+        for (var i = 0; i < 400; i++)
+        {
+            arena.Town.Run(1);
+            Assert.Equal(after, arena.World.Get<Hands>(person).Weapon);
+        }
+    }
+
+    // It is a citizen with an exercise and no soldier, so an enemy is a reason to run, as for all others.
+    [Fact]
+    public void Who_carries_a_spear_of_the_exercise_runs_from_soldiers_and_does_not_fight()
+    {
+        var arena = new Arena();
+        var person = arena.Person(60_000, 60_000, weapon: Good.HardenedSpear);
+        var raider = arena.Person(68_000, 60_000, arena.Them, Good.Sword);
+        arena.Duty(raider, DutyKind.Defend, 0, Arena.Point(34, 30), arena.Them);
+        arena.Town.Until(() => arena.World.Has<Flight>(person), 10);
+        for (var i = 0; i < 200; i++)
+        {
+            arena.Town.Run(1);
+            Assert.False(arena.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Strike);
+            Assert.False(arena.World.Has<Wound>(person));
+        }
+    }
+
     // One fight says little, so many of them show the rule. Two raiders with as much practice come with the spears of a town.
     private static int Wins(Good weapon)
     {
@@ -182,7 +253,20 @@ public sealed class ClearingRaidTests : RaidTown
         Close();
         _town.Building(BuildingType.TrainingClearing, 96, 60, 0, (Good.HardenedSpear, 4)).For(_town, _city);
         Assert.False(Raids.CanThreaten(World, _city, Ownership.FirstCity));
-        Ground();
+        // Nor with those that a training ground keeps from a clearing.
+        var ground = _town.Building(BuildingType.TrainingGround, 80, 40, 0, (Good.HardenedSpear, 4)).For(_town, _city);
+        Assert.False(Raids.CanThreaten(World, _city, Ownership.FirstCity));
+        World.Set(ground, new Stock(Amounts.Of((Good.HardenedSpear, 4), (Good.Spear, 2))));
         Assert.True(Raids.CanThreaten(World, _city, Ownership.FirstCity));
+    }
+
+    [Fact]
+    public void Soldiers_who_go_to_another_city_leave_the_simple_spears_at_home()
+    {
+        var clearing = _town.Building(BuildingType.TrainingClearing, 96, 48, 0, (Good.HardenedSpear, 4)).For(_town, _city);
+        Refuse();
+        _town.Until(() => Raid?.Stage == RaidStage.March, 3 * Day);
+        Assert.Equal(4, _town.Stored(clearing, Good.HardenedSpear) + Ownership.All<Hands>(World, _city).Count(item => item.Component.Weapon == Good.HardenedSpear && !World.Has<Duty>(item.Entity)));
+        Assert.DoesNotContain(Soldiers, person => World.Get<Hands>(person).Weapon == Good.HardenedSpear);
     }
 }
