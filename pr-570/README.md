@@ -15,3 +15,7 @@
 | Before | After |
 | --- | --- |
 | ![The page of the chest has the number of each work, before](the-page-of-the-chest-has-the-number-of-each-work-my8ebif0-before.webp) | ![The page of the chest has the number of each work, after](the-page-of-the-chest-has-the-number-of-each-work-my8ebif0.webp) |
+
+**Who earns little, and what helps**
+
+![Who earns little, and what helps](who-earns-little-and-what-helps-my8ebrrd.webp)
