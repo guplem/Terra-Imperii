@@ -79,10 +79,10 @@ public static class Levers
     };
 
     /// <summary>The lever that moves the price of this good.</summary>
-    public static CoinLever Of(Good good) => GoodKinds.Of(good).Home switch
+    public static CoinLever Of(Good good) => GoodKinds.Of(good) switch
     {
-        HomeUse.Winter => CoinLever.Fuel,
-        HomeUse.Kept => CoinLever.Comfort,
+        { IsComfort: true } => CoinLever.Comfort,
+        { Home: HomeUse.Winter } => CoinLever.Fuel,
         _ => CoinLever.Food,
     };
 

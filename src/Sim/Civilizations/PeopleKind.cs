@@ -101,6 +101,9 @@ public sealed class PeopleKind
     public FirstGoods Start { get; init; } = new(Amounts.Of(
         (Good.Wood, 24), (Good.Stone, 24), (Good.Grain, 24), (Good.Bread, 60), (Good.StoneAxe, 1), (Good.WoodFieldTools, 2)));
 
+    /// <summary>What a family with savings buys, one after another. The first one that it lacks comes first.</summary>
+    public IReadOnlyList<Good> Comforts { get; init; } = [Good.Pot, Good.Clothes, Good.Meat];
+
     /// <summary>Where they go in their free time.</summary>
     public IReadOnlyList<Pastime> Pastimes { get; init; } = PastimeKinds.Shared;
 

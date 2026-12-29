@@ -37,7 +37,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
         var hasMoved = false;
         foreach (var unit in units)
         {
-            hasMoved |= Settle(homes, unit, hasMoved);
+            hasMoved |= Settle(world, homes, unit, hasMoved);
         }
         Describe(world, city, homes);
         Keepers.Choose(world, city);
@@ -52,7 +52,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     }
 
     // It is true when a family that had a home moved to a better one. Only one family does this at a time.
-    private static bool Settle(HomeList homes, IReadOnlyList<Entity> unit, bool hasMoved)
+    private static bool Settle(World world, HomeList homes, IReadOnlyList<Entity> unit, bool hasMoved)
     {
         var home = homes.HomeOf(unit[0]);
         var isTogether = home != 0 && unit.All(person => homes.HomeOf(person) == home);
@@ -62,6 +62,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             {
                 return false;
             }
+            Comforts.PayHome(world, unit[0], homes.ComfortOf(better) - homes.ComfortOf(new(home)));
             homes.Move(unit, better);
             return true;
         }
@@ -121,6 +122,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             {
                 world.Set(home, next);
             }
+            Crockery.Use(world, home);
         }
     }
 
@@ -157,12 +159,13 @@ internal sealed class HomeList
     private const int FarWork = 100;
 
     private readonly World _world;
+    private readonly int _city;
     private readonly List<(Entity Home, Building Building, HomeKind Kind)> _homes = [];
     private readonly Dictionary<int, int> _people = [];
 
     public HomeList(World world, int city)
     {
-        _world = world;
+        (_world, _city) = (world, city);
         foreach (var (entity, building) in Ownership.All<Building>(world, city))
         {
             if (building.Kind.Home is { } kind && Storage.IsReady(world, entity))
@@ -187,17 +190,20 @@ internal sealed class HomeList
     public IEnumerable<(Entity Home, Building Building, int People)> All() =>
         _homes.Select(home => (home.Home, home.Building, _people[home.Home.Id]));
 
+    public int ComfortOf(Entity home) => _homes.First(item => item.Home == home).Kind.Comfort;
+
     public int HomeOf(Entity person) => _world.TryGet<Resident>(person, out var resident) ? resident.Home : 0;
 
     /// <summary>The best home with a bed for each of them, or null. Of two equal ones, the home that they know.</summary>
-    public Entity? Room(IReadOnlyList<Entity> unit) => Best(unit, (home, free) => free >= unit.Count);
+    /// <remarks>In a city with coins, more comfort has a price. So who comes with nothing begins in a simple home.</remarks>
+    public Entity? Room(IReadOnlyList<Entity> unit) => Best(unit, (home, free) => free >= unit.Count, isPlain: CoinRules.Sells(_world, _city));
 
     /// <summary>The most people of one new family for whom a home has beds.</summary>
     public int LargestRoom => _homes.Count == 0 ? 0 : _homes.Max(home => home.Kind.Beds - _people[home.Home.Id]);
 
     /// <summary>
     /// A home with more comfort, an empty home for a family that shares its home with another one, or a home much
-    /// nearer to a far workplace.
+    /// nearer to a far workplace. In a city with coins, more comfort costs a part of the savings.
     /// </summary>
     public Entity? Better(IReadOnlyList<Entity> unit, int now)
     {
@@ -214,8 +220,9 @@ internal sealed class HomeList
         }
         var walk = Walk(_world.Get<Building>(new(now)), work);
         var isFar = walk > FarWork * work.Count;
+        int? most = null;
         return Best(unit, (home, free) => home.Home.Id != now && free >= unit.Count
-            && (home.Kind.Comfort > comfort || (home.Kind.Comfort == comfort
+            && ((home.Kind.Comfort > comfort && home.Kind.Comfort <= (most ??= comfort + Comforts.HomeFor(_world, unit))) || (home.Kind.Comfort == comfort
                 && ((shares && _people[home.Home.Id] == 0)
                     // Half of the way at most: else two workplaces pull the family back and forth.
                     || (isFar && Walk(home.Building, work) * 2 <= walk)))));
@@ -245,7 +252,7 @@ internal sealed class HomeList
         }
     }
 
-    private Entity? Best(IReadOnlyList<Entity> unit, Func<(Entity Home, Building Building, HomeKind Kind), int, bool> fits)
+    private Entity? Best(IReadOnlyList<Entity> unit, Func<(Entity Home, Building Building, HomeKind Kind), int, bool> fits, bool isPlain = false)
     {
         Entity? best = null;
         var bestScore = int.MinValue;
@@ -255,7 +262,7 @@ internal sealed class HomeList
         {
             var own = now.AsSpan().Count(home.Home.Id);
             var free = home.Kind.Beds - _people[home.Home.Id] + own;
-            var score = (home.Kind.Comfort * 10) + own;
+            var score = (home.Kind.Comfort * (isPlain ? -10 : 10)) + own;
             if (score > bestScore && fits(home, free))
             {
                 (best, bestScore) = (home.Home, score);

@@ -70,8 +70,8 @@ public sealed class ComfortTests
         town.World.Set(town.Person(26, 36), Needs.Fresh);
         town.Until(() => town.World.Has<Stock>(home) && town.Stored(home, Good.Pot) == 1, 6_000);
         Assert.Equal(0, town.Stored(store, Good.Pot));
-        var until = town.World.Get<Crockery>(home).Until;
-        Assert.Equal(Crockery.Lasts, until - town.World.Now, 200.0);
+        town.Run(150);
+        Assert.InRange(town.World.Get<Crockery>(home).Until - town.World.Now, Crockery.Lasts - 200, Crockery.Lasts);
         town.World.Set(home, new Crockery(town.World.Now + 50));
         town.World.Set(store, new Stock(town.World.Get<Stock>(store).Held.With(Good.Pot, 1)));
         town.Until(() => town.World.TryGet<Crockery>(home, out var next) && next.Until > town.World.Now + 100, 6_000);
@@ -82,7 +82,7 @@ public sealed class ComfortTests
     public void Who_dreams_of_warm_clothes_saves_buys_and_wears_them_and_the_life_says_it()
     {
         var town = Town();
-        Run(town, Calendar.TicksPerDay / 4, 110);
+        Run(town, Calendar.TicksPerDay / 4, 80);
         var dreamer = town.World.All<Dream>().Select(item => item.Entity).First();
         Assert.False(Garment.IsWarm(town.World, dreamer));
         var (saved, price) = Comforts.SavedFor(town.World, dreamer)!.Value;
@@ -98,21 +98,24 @@ public sealed class ComfortTests
     public void A_family_has_one_dream_at_a_time()
     {
         var town = Town();
-        Run(town, Calendar.TicksPerDay / 4, 110);
+        Run(town, Calendar.TicksPerDay / 4, 80);
         Assert.All(town.World.All<Dream>().GroupBy(item => FamilyUnits.HeadOf(town.World, item.Entity)), dreams => Assert.Single(dreams));
     }
 
     [Fact]
-    public void A_better_home_needs_savings_and_one_comfort()
+    public void A_better_home_costs_savings_and_the_coins_go_to_the_chest()
     {
         var town = Town();
-        var house = town.Town.Building(BuildingType.BrickHouse, 60, 60);
-        Run(town, Calendar.TicksPerDay / 2, 60);
-        Assert.False(town.World.Has<Household>(house));
-        var before = town.Chest.Struck;
-        Run(town, Calendar.TicksPerDay, Rich);
-        Assert.True(town.World.Has<Household>(house));
-        Assert.Equal(before, town.Chest.Struck);
+
+        // New families can take one of them, because they have no home at all.
+        Entity[] houses = [.. Enumerable.Range(0, 3).Select(i => town.Town.Building(BuildingType.BrickHouse, 50 + (i * 8), 60))];
+        bool HasMoved() => town.Couples.Any(pair => houses.Contains(new Entity(town.World.Get<Resident>(pair.Man).Home)));
+        Run(town, Calendar.TicksPerDay / 4, 60);
+        Assert.False(HasMoved());
+        var before = town.Chest.Today.Comfort + town.Chest.Yesterday.Comfort;
+        Run(town, Calendar.TicksPerDay / 2, Rich);
+        Assert.True(HasMoved());
+        Assert.True(town.Chest.Today.Comfort + town.Chest.Yesterday.Comfort >= before + Comforts.HomePrice(town.World, 0, 20));
     }
 
     [Fact]

@@ -54,6 +54,9 @@ internal sealed class Player(bool isGood)
     /// <summary>The city pays all work for the day. Else each work begins with its usual way.</summary>
     public static bool IsForTheDay { get; set; }
 
+    /// <summary>The good player builds the workplaces of the comforts. Without them, families can only save.</summary>
+    public static bool HasComforts { get; set; } = true;
+
     private bool _hasPay;
     private readonly Woods _woods = new(new Ways());
     private readonly HashSet<BuildingType> _impossible = [];
@@ -135,7 +138,10 @@ internal sealed class Player(bool isGood)
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
             (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
-            (BuildingType.Potter, people > 25 && Has(BuildingType.Potter) == 0),
+            (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),
+            (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),
+            (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),
+            (BuildingType.HuntersCamp, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.HuntersCamp) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, Coins != 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),

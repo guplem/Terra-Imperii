@@ -23,6 +23,9 @@ public enum LifeEvent : byte
     LostPartner,
     LostParent,
     LostChild,
+
+    /// <summary>Dreamed of warm clothes, saved for them and bought them.</summary>
+    SavedForClothes,
 }
 
 /// <summary>

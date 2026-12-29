@@ -183,6 +183,10 @@ public sealed class MoneySystem(Ways ways) : ISystem
         {
             CoinRules.Change(world, city, now => now with { Families = families.Count });
         }
+        if (CoinRules.Sells(world, city))
+        {
+            Dreams.Look(world, city, families);
+        }
     }
 
     // The coins that are on their way out of the city.

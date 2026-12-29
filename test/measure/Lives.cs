@@ -31,7 +31,7 @@ internal static class Lives
     /// <summary>The first year shows a village. The wood of a city is only interesting after it.</summary>
     private const int Beginning = Calendar.TicksPerYear;
 
-    public static void Print(int seeds, int years, bool hasAll, Importance wood, Materials materials, int neighbors, LandScale scale, int first = 1)
+    public static void Print(int seeds, int years, bool hasAll, Importance wood, Materials materials, int neighbors, LandScale scale, int first = 1, bool isGoodOnly = false)
     {
         Console.WriteLine($"{seeds} cities, {years} years. The numbers of the people are sums, and the others are means of all cities.");
         Console.WriteLine();
@@ -39,7 +39,7 @@ internal static class Lives
         Console.WriteLine("| --- | --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         List<(string, MoneyBook[])> purses = [];
         List<(string, ForestBook[])> forests = [];
-        foreach (var isGood in (bool[])[true, false])
+        foreach (var isGood in isGoodOnly ? (bool[])[true] : [true, false])
         {
             var lives = Enumerable.Range(first, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years, isGood, wood, materials, neighbors, scale)).ToArray();
             var player = isGood ? "good" : "careless";

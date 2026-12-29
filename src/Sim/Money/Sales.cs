@@ -12,7 +12,7 @@ namespace Terra.Sim.Money;
 internal static class Sales
 {
     /// <summary>
-    /// Somebody takes goods from a place. A person who eats there or fetches for the own home pays now. Call it before the
+    /// Somebody takes goods from a place. A person who eats or dresses there or fetches for the own home pays now. Call it before the
     /// goods leave the shelf.
     /// </summary>
     public static void Take(World world, Entity person, Entity from, Good good, int units)
@@ -26,9 +26,10 @@ internal static class Sales
         // Who can buy near home also pays for a meal elsewhere, and for what the player keeps with a least.
         var hasNear = home != 0 && Shops.HasNear(world, new(home));
         var eats = errand.Kind == ErrandKind.Eat && from.Id != home && (hasNear || Shops.IsOpen(world, from));
-        if (eats || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home))
+        var dresses = errand.Kind == ErrandKind.Dress && hasNear;
+        if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home))
         {
-            var paid = Charge(world, eats ? [person] : People(world, home), from, good, units);
+            var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, good, units);
             world.Set(person, new Pay(world.Now, -paid));
         }
     }
@@ -85,7 +86,7 @@ internal static class Sales
         {
             var count = family.Count();
             var (part, normal) = (left * count / others, usual * count / others);
-            paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: lever == CoinLever.Food && terms.IsPoor(family.Key));
+            paid += Purses.Spend(world, family.Key, part, normal, lever, isGiven: GoodKinds.Of(good).Meal is not null && terms.IsPoor(family.Key));
             (left, usual, others) = (left - part, usual - normal, others - count);
         }
         CoinRules.Change(world, city, chest => chest with
