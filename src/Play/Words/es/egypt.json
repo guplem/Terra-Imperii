@@ -32,7 +32,7 @@
   "coins@Egypt": "{0} medidas de grano",
   "coins.one@Egypt": "{0} medida de grano",
   "coins.paid@Egypt": "{0} pagadas",
-  "notice.PayBegins@Egypt": "El mercado abre. Desde ahora, la ciudad paga cada día de trabajo. Las familias compran allí desde mañana, y su grano vuelve al cofre.",
+  "notice.PayBegins@Egypt": "El mercado abre. Desde ahora, la ciudad paga a la gente por lo que trae y hace. Las familias compran allí desde mañana, y su grano vuelve al cofre.",
   "chest.help@Egypt": "La ciudad paga a su gente con medidas de grano de este cofre. Lo que compran las familias las devuelve.",
   "home.no-shop.help@Egypt": "Ningún lugar a menos de {0} m vende ahora. Esta casa recibe gratis comida sencilla y leña, y sus medidas no vuelven al cofre.",
   "till.title@Egypt": "Las medidas de ayer",

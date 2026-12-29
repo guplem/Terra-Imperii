@@ -127,7 +127,6 @@ public sealed class HireSystem(Ways ways) : ISystem
             }
         }
         StoreWork.Watch(world, ways, city);
-        var first = Money.CoinRules.BudgetOf(world, city).First;
         var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
         var builders = openings.Builders;
@@ -157,7 +156,7 @@ public sealed class HireSystem(Ways ways) : ISystem
         }
 
         // The sites need some people who have no other job.
-        bool CanLose() => free.Count + builders > StoreWork.LeastFree(people, adults, openings.Carriers, first);
+        bool CanLose() => free.Count + builders > StoreWork.LeastFree(people, adults, openings.Carriers);
     }
 
     // One person at a time, and only somebody who chose the job alone. It is true when somebody goes.

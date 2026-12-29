@@ -1,3 +1,4 @@
+using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -7,7 +8,6 @@ using Terra.Sim.Money;
 using Terra.Sim.Moods;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
-using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Money;
@@ -66,8 +66,8 @@ public sealed class BudgetTests
         Assert.Equal(Budget.Normal, town.Chest.Budget);
         Assert.Contains(town.World.All<RefusedOrder>(), item => item.Component.Reason == Refusal.WrongPlace);
 
-        town = Town((CoinLever.Tax, 3), (CoinLever.Pay, 0), (CoinLever.First, (int)WorkPart.Carry));
-        Assert.Equal(new Budget(Pay: 0, Tax: 3, First: WorkPart.Carry), town.Chest.Budget);
+        town = Town((CoinLever.Tax, 3), (CoinLever.Fuel, 0));
+        Assert.Equal(new Budget(Fuel: 0, Tax: 3), town.Chest.Budget);
     }
 
     [Fact, Trait("Time", "Long")]
@@ -86,12 +86,13 @@ public sealed class BudgetTests
     [Fact]
     public void With_no_tax_and_no_comforts_the_purses_grow_until_the_pay_is_short()
     {
-        var town = Town((CoinLever.Pay, 3));
+        var town = Town();
+        PayAll(town, 110);
         var before = Purses(town);
 
         // Each new family brings new coins, so the homes are full first.
         town.Days(8);
-        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 50_000 });
+        CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 100_000 });
         var (foretold, hasNotice) = (0, false);
         for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
         {
@@ -110,7 +111,8 @@ public sealed class BudgetTests
     [Fact]
     public void Dear_goods_and_low_pay_lower_the_mood_and_bring_fewer_families()
     {
-        var (normal, hard) = (Town(), Town((CoinLever.Food, 2), (CoinLever.Fuel, 2), (CoinLever.Pay, 0)));
+        var (normal, hard) = (Town(), Town((CoinLever.Food, 2), (CoinLever.Fuel, 2)));
+        PayAll(hard, 70);
         normal.Days(3);
         hard.Days(3);
         normal.Bake(300);
@@ -127,21 +129,26 @@ public sealed class BudgetTests
         {
             foreach (var isShort in (bool[])[false, true])
             {
-                var sum = CoinMood.Of(budget, isShort, new(true, true, true, true)).Sum(reason => reason.Value);
-                Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
+                foreach (var pay in (int[])[0, 90, 100, 500])
+                {
+                    var sum = CoinMood.Of(budget, isShort, new(true, true, true, true, pay)).Sum(reason => reason.Value);
+                    Assert.InRange(sum, Mood.VeryLow + 1, CoinMood.Most);
+                }
             }
         }
     }
 
     [Fact]
-    public void The_pay_follows_its_step()
+    public void The_mood_follows_the_numbers_of_the_player()
     {
-        var (low, high) = (Town((CoinLever.Pay, 0)), Town((CoinLever.Pay, 2)));
-        low.Days(2);
-        high.Days(2);
-        Assert.InRange(low.Chest.Yesterday.Paid * 100 / high.Chest.Yesterday.Paid, 55, 80);
-        Assert.Equal(32, CoinRules.DayPay * CoinRules.PayPercent(low.World) / 100);
-        Assert.Equal(48, CoinRules.DayPay * CoinRules.PayPercent(high.World) / 100);
+        var (low, high) = (Town(), Town());
+        PayAll(low, 60);
+        PayAll(high, 150);
+        low.Days(3);
+        high.Days(3);
+        Assert.InRange(low.Chest.Yesterday.Paid * 100 / high.Chest.Yesterday.Paid, 25, 60);
+        Assert.Contains(low.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.LowPay, Value: -5 }));
+        Assert.Contains(high.World.All<Mood>(), item => item.Component.Reasons.Items.Any(reason => reason is { Cause: MoodCause.GoodPay, Value: 3 }));
     }
 
     [Fact, Trait("Time", "Long")]
@@ -211,7 +218,8 @@ public sealed class BudgetTests
     [Fact]
     public void The_chest_tells_of_its_riches_only_after_a_year()
     {
-        var town = Town((CoinLever.Tax, 2), (CoinLever.Pay, 0));
+        var town = Town((CoinLever.Tax, 2));
+        PayAll(town, 80);
         bool Tells() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFull);
         town.Days(2);
         Assert.Equal(Refusal.None, CityFeast.Check(town.World));
@@ -223,36 +231,21 @@ public sealed class BudgetTests
         Assert.False(Tells());
     }
 
-    [Fact]
-    public void The_work_that_comes_first_pays_a_quarter_more()
+    // Each number of the city moves by the same part.
+    private static void PayAll(CoinTown town, int percent)
     {
-        var (normal, gather) = (Town(), Town((CoinLever.First, (int)WorkPart.Gather)));
-        normal.Days(4);
-        gather.Days(4);
-        Assert.True(Share(gather) > Share(normal) * 21 / 20, $"{Share(gather)} against {Share(normal)}");
-
-        static long Share(CoinTown town) => town.Chest.Past.Items.TakeLast(3).Sum(day => day.Made) * 1_000 / town.Chest.Past.Items.TakeLast(3).Sum(day => day.Paid);
-    }
-
-    [Theory]
-    [InlineData(20)]
-    [InlineData(120)]
-    public void The_work_that_comes_first_gets_more_people(int people)
-    {
-        var adults = people * 2 / 3;
-        var usual = StoreWork.LeastFree(people, adults, 0);
-        Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Gather) < usual);
-        Assert.True(StoreWork.LeastFree(people, adults, 0, WorkPart.Build) > usual);
-        Assert.Equal(usual, StoreWork.LeastFree(people, adults, 0, WorkPart.Carry));
-        var waiting = new StoreWait { Ticks = people * 20, HasLoad = true };
-        Assert.True(StoreWork.People(waiting, 8, WorkPart.Carry) > StoreWork.People(waiting, 8));
+        int Of(int coins) => coins * percent / 100;
+        foreach (var type in Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type, default).Jobs > 0 || type == BuildingType.Market))
+        {
+            var usual = PayRules.KindOf(PaidWork.Place, type).Usual;
+            PayRules.Choose(town.World, Ownership.FirstCity, PaidWork.Place, type, usual with { Coins = Of(usual.Coins), Bring = Of(usual.Bring) });
+        }
     }
 
     private static IEnumerable<Budget> All() =>
         from food in Enumerable.Range(0, 3)
         from fuel in Enumerable.Range(0, 3)
         from comfort in Enumerable.Range(0, 3)
-        from pay in Enumerable.Range(0, 3)
         from tax in Enumerable.Range(0, 4)
-        select new Budget(food, fuel, comfort, pay, tax);
+        select new Budget(food, fuel, comfort, tax);
 }

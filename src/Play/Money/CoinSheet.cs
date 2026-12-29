@@ -64,7 +64,7 @@ public sealed record CoinSheet(
     private const int SomeMood = 50;
     private const int MuchMood = 500;
 
-    private static readonly CoinLever[] Always = [CoinLever.Food, CoinLever.Fuel, CoinLever.Comfort, CoinLever.Pay, CoinLever.Tax, CoinLever.First];
+    private static readonly CoinLever[] Always = [CoinLever.Food, CoinLever.Fuel, CoinLever.Comfort, CoinLever.Tax];
 
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>
@@ -101,10 +101,6 @@ public sealed record CoinSheet(
         var year = CoinYear.Of(world);
         var (now, then) = (year.With(budget), year.With(budget.With(lever, step)));
         List<string> lines = [Meaning(world, texts, budget.With(lever, step), lever, then)];
-        if (lever == CoinLever.Pay && CoinRules.Of(world) is { PaySince: >= 0, Percent: < 100 and var part })
-        {
-            lines[0] += $" {texts["budget.Pay.now", part]}";
-        }
         if (now is null || then is null)
         {
             return $"{lines[0]}\n{texts["budget.unknown"]}";
@@ -139,13 +135,11 @@ public sealed record CoinSheet(
     private static LeverRow Row(Texts texts, CoinLever lever, Budget budget)
     {
         var steps = Enumerable.Range(0, Sim.Money.Levers.Percents(lever).Length);
-        return new(lever, texts[$"budget.{lever}"], [.. steps.Select(Word)], budget[lever], lever is not (CoinLever.Tax or CoinLever.First));
+        return new(lever, texts[$"budget.{lever}"], [.. steps.Select(Word)], budget[lever], lever != CoinLever.Tax);
 
         string Word(int step) => lever switch
         {
             CoinLever.Tax => step == 0 ? texts["budget.none"] : $"{budget.With(lever, step).Percent(lever)} %",
-            CoinLever.First => step == 0 ? texts["budget.none"] : texts[$"budget.First.{(WorkPart)step}"],
-            CoinLever.Pay => $"{CoinRules.DayPay * budget.With(lever, step).Percent(lever) / 100}",
             _ => $"{Whole(CoinRules.Price(Sample(lever), budget.With(lever, step)))}",
         };
     }
@@ -154,8 +148,6 @@ public sealed record CoinSheet(
     {
         CoinLever.Tax when budget.Tax == 0 => texts["budget.Tax.none"],
         CoinLever.Tax => texts["budget.Tax.of", budget.Percent(lever), CoinWords.Name(world, texts, then?.Tax ?? Purses(world) * budget.Percent(lever) / 100)],
-        CoinLever.First => texts[budget.First == WorkPart.None ? "budget.First.none" : "budget.First.more", budget.Percent(lever)],
-        CoinLever.Pay => texts["budget.Pay.is", CoinWords.Name(world, texts, (long)CoinRules.DayPay * budget.Percent(lever))],
         _ => texts[$"budget.{lever}.is", CoinWords.Name(world, texts, CoinRules.Price(Sample(lever), budget))],
     };
 

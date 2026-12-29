@@ -187,6 +187,9 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>The work here needs a fire, and one log burns for so many ticks. With 0, there is no fire.</summary>
     public int LogTicks { get; init; }
 
+    /// <summary>What a city with coins pays the people who work here. A place with work needs its own row.</summary>
+    public Money.PayKind Pay { get; init; } = Money.PayKind.ForTime;
+
     /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
     public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
 

@@ -220,15 +220,15 @@ public sealed class CoinTests
     }
 
     [Fact]
-    public void A_site_costs_the_coins_of_its_work()
+    public void A_site_costs_the_coins_that_the_city_promised()
     {
         var town = new CoinTown();
         town.UntilSale();
         var site = town.Town.Site(BuildingType.Hut, 60, 52);
         town.Town.Until(() => { town.Bake(); return !town.World.Has<Site>(site); }, 2 * Calendar.TicksPerDay);
         town.Town.Run(WageSystem.Beat * 2);
-        var (paid, worked) = (town.World.Get<SitePay>(site).Paid, CoinRules.PayFor(town.World.Get<SiteWork>(site).Done));
-        Assert.InRange(paid, worked * 8 / 10, worked * 12 / 10);
+        var (paid, promised) = (town.World.Get<SitePay>(site).Paid, SitePrices.Of(town.World, BuildingKinds.Of(BuildingType.Hut, default), CostEstimate.Nothing));
+        Assert.InRange(paid, promised - 20, promised);
     }
 
     [Fact, Trait("Time", "Long")]
@@ -238,7 +238,7 @@ public sealed class CoinTests
         quiet.UntilSale();
         builds.UntilSale();
         var site = builds.Town.Site(BuildingType.Hut, 60, 52);
-        var shown = CoinRules.PayFor(CostEstimates.Least(BuildingKinds.Of(BuildingType.Hut, default)));
+        var shown = SitePrices.Of(quiet.World, BuildingKinds.Of(BuildingType.Hut, default), CostEstimate.Nothing);
         long paid = 0;
         for (var i = 0; i < 8; i++)
         {

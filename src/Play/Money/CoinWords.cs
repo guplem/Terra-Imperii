@@ -77,8 +77,8 @@ public static class CoinWords
     }
 
     /// <summary>A warning before the click, when the work costs more than the chest has. It is null when all is well.</summary>
-    public static string? TooDear(World world, Texts texts, CostEstimate? cost) =>
-        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is not null && Cost(world, cost) > chest.Coins
+    public static string? TooDear(World world, Texts texts, long? cost) =>
+        CoinRules.Of(world) is { PaySince: >= 0 } chest && cost is { } price && Cost(world, price) > chest.Coins
             ? texts["coins.too-dear", Name(world, texts, chest.Coins)] : null;
 
     /// <summary>What a site cost until now and what is still to go, or the true cost of a ready building, as a number and as words. Both are empty when nobody paid for it.</summary>
@@ -97,7 +97,7 @@ public static class CoinWords
         {
             return ($"{Whole(paid)}", texts[world.Has<Site>(place) ? "coins.paid" : "coins.took", Name(world, texts, paid)]);
         }
-        var still = Whole(Cost(world, left, world.Has<FirstSite>(place)));
+        var still = Whole(Cost(world, SitePrices.Left(world, place, left)));
         return ($"{Whole(paid)} + {still}", texts["coins.site", Name(world, texts, paid), still]);
     }
 
@@ -105,12 +105,12 @@ public static class CoinWords
     internal static (int Paid, int All)? OfSite(World world, Entity site, CostEstimate? left)
     {
         var paid = world.TryGet<SitePay>(site, out var pay) ? pay.Paid : 0;
-        var all = paid + (left is null ? 0 : Cost(world, left, world.Has<FirstSite>(site)));
+        var all = paid + (left is null ? 0 : Cost(world, SitePrices.Left(world, site, left)));
         return HasCoins(world) && Whole(all) > 0 ? (Whole(paid), Whole(all)) : null;
     }
 
     /// <summary>The coins of a price before the click.</summary>
-    public static GoodLine Priced(World world, Texts texts, GoodLine line, CostEstimate cost)
+    public static GoodLine Priced(World world, Texts texts, GoodLine line, long cost)
     {
         if (!HasCoins(world))
         {
@@ -121,11 +121,10 @@ public static class CoinWords
     }
 
     /// <summary>What the work costs, such as "about 48 coins", or null in a city that does not pay.</summary>
-    public static string? Work(World world, Texts texts, CostEstimate cost) => HasCoins(world) ? texts["work.about", Name(world, texts, Cost(world, cost))] : null;
+    public static string? Work(World world, Texts texts, long cost) => HasCoins(world) ? texts["work.about", Name(world, texts, Cost(world, cost))] : null;
 
-    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too. A site pays the better pay only once.</summary>
-    internal static long Cost(World world, CostEstimate cost, bool isFirst = false) =>
-        CoinRules.PayFor(cost, isFirst || CoinRules.BudgetOf(world).First == WorkPart.Build) * CoinRules.PayPercent(world) / 100;
+    /// <summary>The coins for this work now. While the chest is nearly empty, it costs less too.</summary>
+    internal static long Cost(World world, long full) => full * CoinRules.PayPercent(world) / 100;
 
     /// <summary>A home shows so many purses. Its other families show theirs at their people.</summary>
     public const int MostPurses = 3;
@@ -185,9 +184,8 @@ public static class CoinWords
     public static bool SellsAt(World world, IEnumerable<Sim.Orders.Order> waiting, int store) =>
         waiting.OfType<Sim.Orders.SellHere>().LastOrDefault(order => order.Store == store)?.IsOn ?? world.Has<Selling>(new(store));
 
-    /// <summary>What a job pays.</summary>
-    public static string Job(World world, Texts texts) => !HasCoins(world) ? ""
-        : texts["job.pays", Name(world, texts, (long)CoinRules.DayPay * CoinRules.PayPercent(world))];
+    /// <summary>What the work at this place pays.</summary>
+    public static string Job(World world, Texts texts, Entity place) => !HasCoins(world) || !world.Has<Building>(place) ? "" : PayWords.Say(world, texts, place);
 
     /// <summary>What a family pays for one unit, or nothing when nobody sells it to a family.</summary>
     public static string Price(World world, Texts texts, Good good) =>

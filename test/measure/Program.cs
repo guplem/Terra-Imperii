@@ -5,7 +5,7 @@
 // `--lands=20 --first=1 --years=5 --town-years=3` are its usual numbers, and `--all` shows each land.
 // `bun run measure-rules --seeds=20 [--first=1] [--years=4] [--all] [--wood=0] [--neighbors=1] [--land=1]` plays 20 cities instead, and prints how their people lived. With `--wood=0` wood has a low importance from the start, and with 2 a high one. With `--materials=2` the materials are scarce, and with 1 endless.
 // With `--coins=1` the city has coins (#353), with 2 the player also opens each store for families, and with -1 the same player builds the same markets without coins. Then a second table shows the chest and the purses in each year.
-// With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --pay=0 --tax=3 --work=3`. The words are in `Budget`.
+// With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
 // `bun run measure-rules --growing=60 [--first=1] [--years=6] [--all]` prints how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers of `CityStage` come from it.
@@ -26,7 +26,9 @@ const int OrderPause = 300;
 var ticks = Option("ticks", Terra.Sim.Core.Calendar.TicksPerDay - WarmUp);
 var runs = Option("runs", 1);
 Player.Coins = Option("coins", 0);
-Player.Budget = new(Option("food", 1), Option("fuel", 1), Option("comfort", 1), Option("pay", 1), Option("tax", 0), (Terra.Sim.Money.WorkPart)Option("work", 0));
+Player.Budget = new(Option("food", 1), Option("fuel", 1), Option("comfort", 1), Option("tax", 0));
+Player.Pay = Option("pay", 100);
+Player.IsForTheDay = Option("day", 0) == 1;
 if (args.Contains("--player=none"))
 {
     Environment.ExitCode = StartReport.Print(Option("lands", 20), Option("first", 1), Option("years", 5), Option("town-years", 3), args.Contains("--all")) ? 0 : 1;

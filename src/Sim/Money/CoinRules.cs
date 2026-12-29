@@ -1,5 +1,4 @@
 using Terra.Sim.Citizens;
-using Terra.Sim.Costs;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
@@ -19,7 +18,7 @@ public static class CoinRules
     /// <summary>The rules count hundredths, so that the pay of a short walk is a whole number.</summary>
     public const int Hundred = 100;
 
-    /// <summary>The pay of a full day, in coins.</summary>
+    /// <summary>The usual pay of a full day, in coins. All usual numbers of <see cref="PayRules"/> give a usual worker about so much.</summary>
     public const int DayPay = 40;
 
     /// <summary>The work of a full day.</summary>
@@ -30,9 +29,6 @@ public static class CoinRules
 
     /// <summary>A family begins with so many of them, more than a day of food.</summary>
     public const int FirstPurse = 80;
-
-    /// <summary>The site with the sign "First" pays so much more, in percent.</summary>
-    public const int FirstBonus = 25;
 
     /// <summary>The chest of the city, or null when the city has no coins at all.</summary>
     public static Chest? Of(World world, int city = Ownership.FirstCity) => Find(world, city)?.Chest;
@@ -58,16 +54,11 @@ public static class CoinRules
     /// <summary>What a family pays for one unit, in hundredths, or 0 when the good is not for sale.</summary>
     public static int Price(Good good, Budget budget) => GoodKinds.Of(good).HomePrice * budget.Percent(Levers.Of(good)) * (Hundred / 100);
 
-    /// <summary>What the city pays now, in percent of the normal pay: the step of the player, and what the chest can give.</summary>
-    public static int PayPercent(World world, int city = Ownership.FirstCity) =>
-        Of(world, city) is { } chest ? chest.Budget.Percent(CoinLever.Pay) * chest.Percent / 100 : 100;
+    /// <summary>The part of each pay that the chest can give now, in percent.</summary>
+    public static int PayPercent(World world, int city = Ownership.FirstCity) => Of(world, city)?.Percent ?? 100;
 
-    /// <summary>The normal pay for so much work, in hundredths.</summary>
-    public static long PayFor(long ticks, bool isFirst = false) =>
-        ticks * DayPay * Hundred * (100 + (isFirst ? FirstBonus : 0)) / (FullDay * 100);
-
-    /// <summary>The coins for the work that a site still needs. It is the same work as in the time beside it.</summary>
-    public static long PayFor(CostEstimate cost, bool isFirst = false) => PayFor(cost.Total, isFirst);
+    /// <summary>The pay for so much time, in hundredths, when a full day of work gives so many coins.</summary>
+    public static long PayFor(long ticks, int day = DayPay) => ticks * day * Hundred / FullDay;
 
     /// <summary>All coins of a city: in the chest and in the purses. Who goes away keeps the purse until the edge of the map.</summary>
     public static long All(World world, int city = Ownership.FirstCity)

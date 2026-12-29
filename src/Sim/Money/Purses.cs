@@ -22,9 +22,10 @@ public static class Purses
     /// <param name="world">The world.</param>
     /// <param name="person">The person who worked.</param>
     /// <param name="coins">The pay.</param>
-    /// <param name="work">The normal pay for the same work.</param>
-    internal static void Earn(World world, Entity person, long coins, long work) =>
-        Change(world, person, coins, day => day with { Earned = day.Earned + coins, Work = day.Work + work });
+    /// <param name="work">The full pay for the same work.</param>
+    /// <param name="usual">The full pay with the usual numbers.</param>
+    internal static void Earn(World world, Entity person, long coins, long work, long usual) =>
+        Change(world, person, coins, day => day with { Earned = day.Earned + coins, Work = day.Work + work, Usual = day.Usual + usual });
 
     /// <summary>The city takes a part of the savings. The answer is what it took.</summary>
     internal static long PayTax(World world, Entity person, int percent)

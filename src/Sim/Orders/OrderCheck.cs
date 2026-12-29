@@ -50,6 +50,8 @@ internal static class OrderCheck
         FreeShelf free => IsGood(free.Good) ? Refusal.None : Refusal.Malformed,
         ChooseImportance choose => Known(choose.Type) && Known(choose.Importance) ? Refusal.None : Refusal.Malformed,
         ChooseCoins choose => Known(choose.Lever) && Money.Levers.Has(choose.Lever, choose.Step) ? Refusal.None : Refusal.Malformed,
+        ChoosePay { Rate: { } rate } choose => Known(choose.Work) && Known(choose.Type) && (choose.Work == Money.PaidWork.Place || choose.Type == default) && Money.PayRules.IsWell(choose.Work, choose.Type, rate) ? Refusal.None : Refusal.Malformed,
+        ChooseOwnPay own => own.Rate is null || (Known(own.Rate.Way) && own.Rate.Coins is >= 0 and <= Money.PayRules.MostForDay && own.Rate.Bring is >= 0 and <= Money.PayRules.MostForDay) ? Refusal.None : Refusal.Malformed,
         StartDuty duty => Duties.IsWell(duty) ? Refusal.None : Refusal.Malformed,
         ProposeDeal { Gives: { } gives, Gets: { } gets } => IsDeal(gives, gets) ? Refusal.None : Refusal.Malformed,
         EndDeal or EndDuty or GiveIn or GoOut or CancelSite or GoFirst or SellHere or HoldFeast or EndAgreement or Demolish or AssignJob or FixJob or ChooseKeeper or TakeControl or ReleaseControl or Remember => Refusal.None,

@@ -101,6 +101,17 @@ public sealed record SellHere(int Store, bool IsOn) : Order;
 /// <param name="Step">The number of the step. <see cref="Money.Levers"/> has them.</param>
 public sealed record ChooseCoins(Money.CoinLever Lever, int Step) : Order;
 
+/// <summary>Sets what the city pays for one kind of work, at all its places that have no number of their own.</summary>
+/// <param name="Work">The kind of work.</param>
+/// <param name="Type">The building, for <see cref="Money.PaidWork.Place"/>. Else it is the first one.</param>
+/// <param name="Rate">The numbers. The way stays the usual one.</param>
+public sealed record ChoosePay(Money.PaidWork Work, BuildingType Type, Money.PayRate Rate) : Order;
+
+/// <summary>Sets what one place or one site pays.</summary>
+/// <param name="Place">The place.</param>
+/// <param name="Rate">The numbers, or null to follow the city again.</param>
+public sealed record ChooseOwnPay(int Place, Money.PayRate? Rate) : Order;
+
 /// <summary>Pays a feast for the whole city from the chest.</summary>
 public sealed record HoldFeast : Order;
 

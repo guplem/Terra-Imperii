@@ -51,6 +51,9 @@ public static class Body
     public static int MostWeight(Citizen citizen, long now) =>
         (15 + (citizen.Strength * 3 / 5)) * Vigor(citizen, now) / 100;
 
+    /// <summary>The steps of a normal adult with empty hands in a tick, in millimetres.</summary>
+    internal const int UsualPace = 230;
+
     /// <summary>The steps of a tick on flat ground, in millimetres. A full load takes 40% away. The basket has its own weight.</summary>
     public static int Pace(Citizen citizen, Hands hands, long now, int basket = 0)
     {

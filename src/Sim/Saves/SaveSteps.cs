@@ -352,6 +352,10 @@ internal static class SaveSteps
             saved.RenameValue(Effort, "More", "High");
             saved.RenameKind(Effort, "Terra.Sim.Work.Importance");
         },
+
+        // 46: people get paid for each thing or for the day, with a number for each work. The steps of the pay and the work that came first
+        // are gone. No player had coins yet, so the work that nobody paid is of a test.
+        PaidThings.Change,
     ];
 
     // Not each old save has the kind.

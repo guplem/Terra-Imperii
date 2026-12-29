@@ -63,7 +63,8 @@ public sealed record Basket(Amounts Held)
         {
             if (basket.Held[good] > 0)
             {
-                Piles.Drop(world, at, good, basket.Held[good], Ownership.Of(world, person));
+                var pile = Piles.Drop(world, at, good, basket.Held[good], Ownership.Of(world, person));
+                Money.LoadPasts.SetDown(world, pile, basket.Held[good], Ownership.Of(world, person));
             }
         }
         world.Remove<Basket>(person);

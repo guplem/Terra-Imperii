@@ -48,8 +48,25 @@ internal sealed class Player(bool isGood)
     /// <summary>What the player chooses at the first pay. See `--tax=3` and the others.</summary>
     public static Budget Budget { get; set; } = Budget.Normal;
 
+    /// <summary>The part of the usual numbers that the city pays for each work, in percent.</summary>
+    public static int Pay { get; set; } = 100;
+
+    /// <summary>The city pays all work for the day. Else each work begins with its usual way.</summary>
+    public static bool IsForTheDay { get; set; }
+
+    private bool _hasPay;
     private readonly Woods _woods = new(new Ways());
     private readonly HashSet<BuildingType> _impossible = [];
+
+    private static void ChoosePay(World world)
+    {
+        foreach (var (work, type) in Enum.GetValues<BuildingType>().Select(type => (PaidWork.Place, type)).Append((PaidWork.Site, default)).Append((PaidWork.Service, default)))
+        {
+            var kind = PayRules.KindOf(work, type);
+            var usual = kind.UsualFor(IsForTheDay ? PayWay.Day : kind.First);
+            OrderSystem.Give(world, new ChoosePay(work, type, usual with { Coins = usual.Coins * Pay / 100, Bring = usual.Bring * Pay / 100 }));
+        }
+    }
 
     public void Tick(World world)
     {
@@ -67,6 +84,11 @@ internal sealed class Player(bool isGood)
         }
         if (Coins > 0 && CoinRules.Pays(world))
         {
+            if (!_hasPay && (Pay != 100 || IsForTheDay))
+            {
+                ChoosePay(world);
+                _hasPay = true;
+            }
             foreach (var lever in Enum.GetValues<CoinLever>().Where(lever => CoinRules.BudgetOf(world)[lever] != Budget[lever]))
             {
                 OrderSystem.Give(world, new ChooseCoins(lever, Budget[lever]));
