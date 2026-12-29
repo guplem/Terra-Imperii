@@ -16,6 +16,9 @@ using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
+/// <summary>This home found no tree on a long way, so until this tick its keeper looks only near.</summary>
+public sealed record NoTree(long Until);
+
 /// <summary>
 /// What a family can take from the land for its own home. The forest and the bushes are only one more place beside the
 /// stores: the keeper takes the way that needs less time, and a price counts as time too (<see cref="Thrift"/>).
@@ -27,6 +30,9 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
 
     /// <summary>The same for wood when no store has any. A cold home is worse than a long way.</summary>
     private const int LastWay = 2 * Farthest;
+
+    /// <summary>The trees do not come nearer in a few minutes, and to look at all of them takes long.</summary>
+    private const int Remembers = Calendar.TicksPerDay / 8;
 
     /// <summary>So many woods are looked at when the nearest trees stand behind a river, and a tree of the same wood is so near.</summary>
     private const int MostWoods = 8;
@@ -106,7 +112,7 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         {
             return null;
         }
-        if ((isWood ? Tree(person, home, missing, store == null ? LastWay : Farthest) : Bush(person, home) ?? (isPoor || store == null ? Animal(person, home) : null)) is not var (errand, trip)
+        if ((isWood ? Tree(person, home, missing, store == null && !(world.TryGet<NoTree>(home, out var none) && world.Now < none.Until) ? LastWay : Farthest) : Bush(person, home) ?? (isPoor || store == null ? Animal(person, home) : null)) is not var (errand, trip)
             || !IsInTime(person, trip.First, store == null))
         {
             return null;
@@ -158,12 +164,16 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         {
             (best, way) = (second, other);
         }
-        if (way > farthest && farthest > Farthest && OnThisSide(here, door, city, isFree, farthest) is { } better)
+        if (first.Tree != default && way > farthest && farthest > Farthest && OnThisSide(here, door, city, isFree, farthest) is { } better)
         {
             (best, way) = better;
         }
         if (way > farthest)
         {
+            if (farthest > Farthest)
+            {
+                world.Set(home, new NoTree(world.Now + Remembers));
+            }
             return null;
         }
         var lift = Lift(person, Good.Wood);
