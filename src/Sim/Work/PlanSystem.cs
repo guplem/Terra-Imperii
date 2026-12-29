@@ -93,7 +93,7 @@ internal sealed partial class Planner
     private TaskBoard Board(Entity person)
     {
         var city = Ownership.Of(_world, person);
-        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger, _foraging);
+        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger, _foraging, _homes.Wishes);
     }
 
     public void Next(Entity person, Citizen citizen)
@@ -319,7 +319,7 @@ internal sealed partial class Planner
                 into = home;
                 break;
             }
-            into = into == default ? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default : into;
+            into = into == default ? Board(person).PlaceFor(good, basket.Held[good], here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default : into;
         }
         var walk = new Errand(ErrandKind.Fetch, into.Id) { List = basket.Held };
         _ledger.Add(walk, Hands.Empty, basket.Held);
@@ -337,7 +337,7 @@ internal sealed partial class Planner
             && Storage.Room(_world, new(place), good) > 0
             && _ways.CanReach(_world, here, building.Entrance)
                 ? new Entity(place)
-                : home ?? Board(person).PlaceFor(good, here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default;
+                : home ?? Board(person).PlaceFor(good, hands.Holds(good), here, Crews.SiteOf(_world, person)?.Id ?? 0) ?? default;
         var errand = new Errand(ErrandKind.Haul, into.Id, 0, good, hands.Holds(good));
         _ledger.Add(errand, hands);
         return errand;

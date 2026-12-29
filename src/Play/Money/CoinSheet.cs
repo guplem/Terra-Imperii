@@ -234,6 +234,10 @@ public sealed record CoinSheet(
         {
             yield return CoinReasons.Say(world, texts, reason);
         }
+        if (world.Ours<Purse>().Count(item => item.Component.Yesterday(world.Now).Given > 0) is > 0 and var fed)
+        {
+            yield return texts["drain.Fed.families", fed];
+        }
         if (chest.Past.Items.TakeLast(Calendar.DaysPerYear).Sum(day => day.Struck) is > 0 and var struck)
         {
             yield return texts["budget.struck", CoinWords.Name(world, texts, struck)];

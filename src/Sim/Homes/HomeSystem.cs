@@ -4,6 +4,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
@@ -94,6 +95,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Keeper>(home);
             }
         }
+        var terms = new Terms(world);
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
         var (temples, markets) = (Services(world, city, Role.Temple), Services(world, city, Role.Market));
         foreach (var (home, building, people) in homes.All())
@@ -105,12 +107,13 @@ public sealed class HomeSystem(Ways ways) : ISystem
                 world.Remove<Keeper>(home);
                 continue;
             }
+            var eatsGrain = !hasBread || terms.IsGiven(home, Good.Grain);
             var isKnown = world.TryGet<Household>(home, out var known);
             var next = isKnown && world.Now % LookAround != 0
-                ? known with { People = people, EatsGrain = !hasBread }
+                ? known with { People = people, EatsGrain = eatsGrain }
                 : new Household(
                     people,
-                    !hasBread,
+                    eatsGrain,
                     _springs.Metres(world, building.Entrance, city),
                     IsNear(building, temples),
                     IsNear(building, markets));

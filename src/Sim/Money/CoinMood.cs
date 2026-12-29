@@ -9,7 +9,7 @@ namespace Terra.Sim.Money;
 /// <param name="Buys">It paid for goods, today or yesterday.</param>
 /// <param name="Works">Somebody of it got a pay.</param>
 /// <param name="IsTaxed">At least one coin went to the city in the evening.</param>
-/// <param name="IsFed">The purse was empty, and the city gave it something for nothing.</param>
+/// <param name="IsFed">The purse could not pay, and the city gave it something for nothing.</param>
 /// <param name="Pay">The numbers of the player for its work, in percent of the usual ones.</param>
 internal readonly record struct FamilyMoney(bool Buys, bool Works, bool IsTaxed, bool IsFed, int Pay = 100);
 

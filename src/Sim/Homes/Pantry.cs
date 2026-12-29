@@ -35,6 +35,13 @@ public static class Pantry
         _ => 0,
     };
 
+    /// <summary>The logs that keep a home warm for this winter, or for the rest of it.</summary>
+    internal static int WinterNeed(long now)
+    {
+        var left = Clock.IsWinter(now) ? Calendar.TicksPerDay - Clock.TimeOfDay(now) : Calendar.TicksPerDay;
+        return ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+    }
+
     internal static bool Wants(Household household, Good good, int held, long now) => held < Least(household, good, now);
 
     /// <summary>Carriers come when half is gone. Else somebody walks through the village for each loaf.</summary>
@@ -116,8 +123,7 @@ public static class Pantry
     /// </summary>
     internal static bool LacksFuel(World world, int city)
     {
-        var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        var need = ((LogsPerWinterDay * left) + Calendar.TicksPerDay - 1) / Calendar.TicksPerDay;
+        var need = WinterNeed(world.Now);
         var (lacks, kept) = (0, 0);
         foreach (var (home, _) in Ownership.All<Household>(world, city))
         {

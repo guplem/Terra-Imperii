@@ -83,7 +83,7 @@ internal sealed partial class TaskBoard
             }
             foreach (var source in _sources[(int)good])
             {
-                var (units, way) = (Math.Min(Hands.Empty.Room(good, most), Math.Min(_ledger.Room(home, good), Left(source, home, good))), Apart(here, Reach(source)));
+                var (units, way) = (Math.Min(Hands.Empty.Room(good, most), Math.Min(_wishes(home, good), Left(source, home, good))), Apart(here, Reach(source)));
                 if (units > 0 && way < least && Actions.Reach.Near(at, _world.Get<Position>(source), range) && _ways.CanReach(_world, here, Reach(source)) && _ways.CanReach(_world, Reach(source), Reach(home)))
                 {
                     (best, least) = (new(ErrandKind.Haul, home.Id, source.Id, good, units), way);

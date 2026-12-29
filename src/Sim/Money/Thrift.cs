@@ -38,7 +38,4 @@ public static class Thrift
         var adults = world.All<Citizen>().Count(item => Body.IsAdult(item.Component, world.Now) && FamilyUnits.HeadOf(world, item.Entity) == head);
         return Math.Clamp(past.TakeLast(Days).Sum(day => day.Earned) / Days / Math.Max(1, adults), usual / 2, usual * 2);
     }
-
-    /// <summary>The purse does not have so many coins.</summary>
-    public static bool IsTooDear(World world, Entity person, long coins) => coins > 0 && (Purses.Of(world, person)?.Coins ?? 0) < coins;
 }

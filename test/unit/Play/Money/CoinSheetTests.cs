@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Costs;
+using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Money;
 using Terra.Sim.Notices;
@@ -49,6 +50,15 @@ public sealed class CoinSheetTests
         var held = town.World.Get<Stock>(town.Store).Held;
         town.World.Set(town.Store, new Stock(held.With(Good.Pot, 2)));
         Assert.Equal(["9", "12", "15"], Look(town).Levers.Single(row => row.Lever == CoinLever.Comfort).Steps);
+    }
+
+    [Fact]
+    public void The_page_says_how_many_families_the_city_fed_yesterday()
+    {
+        var town = Selling();
+        Assert.DoesNotContain(Look(town).More, line => line.StartsWith("Yesterday the city gave", StringComparison.Ordinal));
+        town.World.Set(FamilyUnits.HeadOf(town.World, town.Couples[0].Man), new Purse(0, town.World.Now / Calendar.TicksPerDay, PurseDay.None, PurseDay.None with { Given = 500 }));
+        Assert.Contains(English["drain.Fed.families", 1], Look(town).More);
     }
 
     [Fact]
