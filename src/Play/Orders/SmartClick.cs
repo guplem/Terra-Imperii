@@ -130,9 +130,9 @@ public sealed partial class SmartClick(World world)
     private static bool IsWork(Kind kind) => kind.Thing is Thing.Tree or Thing.Wild or Thing.Herd or Thing.Site or Thing.Demolition or Thing.Pile or Thing.Cart or Thing.Grave
         || (kind is { Thing: Thing.Building, HasJobs: true } && BuildingKinds.RoleOf(kind.Type) != Role.Store);
 
-    // To a place on the ground, a person can also swim. Work needs a way on foot for the goods.
-    private bool Reaches(int person, Thing thing, Cell place) =>
-        thing == Thing.None ? SwimRules.CanReach(world, _ways, new(person), place) : _ways.CanReach(world, Cell.Of(PlaceOf(person)), place);
+    // To a place on the ground, a person can also swim. Work needs a way on foot for the goods. The view goes on behind the edge of the land.
+    private bool Reaches(int person, Thing thing, Cell place) => world.All<Land>()[0].Component .Has(place)
+        && (thing == Thing.None ? SwimRules.CanReach(world, _ways, new(person), place) : _ways.CanReach(world, Cell.Of(PlaceOf(person)), place));
 
     /// <summary>What the click after the button "Attack" does. It is null when no person is selected.</summary>
     public Response? Attack(IReadOnlyList<int> selected, int target, Position ground)

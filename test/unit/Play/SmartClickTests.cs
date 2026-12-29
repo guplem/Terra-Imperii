@@ -178,6 +178,13 @@ public sealed class SmartClickTests
         Assert.Equal("order.stone-needs-quarry", Click(People(1), rock)!.Text);
     }
 
+    // The view goes on behind the edge, and the pointer looked there with somebody selected.
+    [Theory]
+    [InlineData(-9_000, 40_000)]
+    [InlineData(40_000, 900_000)]
+    public void Nobody_goes_out_of_the_land(int x, int z) =>
+        Assert.Equal("order.no-way", new SmartClick(_town.World).At(People(1), 0, new(x, z))!.Text);
+
     [Fact]
     public void The_buttons_give_orders_only_to_the_ones_who_can_do_them()
     {
