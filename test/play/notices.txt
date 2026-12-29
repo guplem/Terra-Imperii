@@ -1,0 +1,23 @@
+# The marks of the rows. A removed row is pale until the pointer goes, and a second click does nothing.
+# options: --scene=town --play-for=500 --size=1280x720 --quality=low --time=11
+click part:HintSkip
+wait 2
+until notice:FamilyCame:2 20
+# The pause keeps the rows.
+key Space
+wait 1
+move part:Notice1
+wait 1
+shot notices-pointer.png
+click pin:FamilyCame
+wait 1
+shot notices-pinned.png
+click close:FamilyCame
+wait 1
+shot notices-removed.png
+click close:FamilyCame
+expect selected:0
+move 300,500
+wait 1
+expect notice:FamilyCame
+shot notices-after.png

@@ -11,7 +11,10 @@ internal sealed partial class PlayState
     // The row counts until the player selects something else.
     private (string? Row, int Selection) _last;
 
-    /// <summary>The list on the right side, in its order. The panel of a thing reads its next step from it.</summary>
+    /// <summary>What the player removed and pinned, and the time of each row.</summary>
+    public NoticeList NoticeRows { get; set; } = new();
+
+    /// <summary>All that is true, in the order of the list. The panel of a thing reads its next step from it.</summary>
     public IReadOnlyList<Notice> Notices { get; set; } = [];
 
     /// <summary>

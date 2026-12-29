@@ -48,6 +48,7 @@ internal sealed partial class PlayInterface : CanvasLayer
     private int? _stage;
     private bool _wasPageOpen;
     private double _sinceLook = 1;
+    private double _played;
     private int _seenSelection = -1;
     private Mode _seenMode;
     private bool _isHalfDone;
@@ -157,6 +158,9 @@ internal sealed partial class PlayInterface : CanvasLayer
     {
         // A click shows its panel at once. The numbers can wait a little.
         _sinceLook += delta;
+
+        // The notices count the time of play, and they look only from time to time.
+        _played += _play.Clock.IsPaused ? 0 : delta;
         if (_isHalfDone)
         {
             RefreshRest();
@@ -193,7 +197,8 @@ internal sealed partial class PlayInterface : CanvasLayer
         _words.Cover = page;
         var pageEnd = page is null ? 0 : page.Position.X + (page.Size.X * page.Scale.X);
         _commands.Refresh();
-        _notes.Refresh(pageEnd);
+        _notes.Refresh(pageEnd, _played);
+        _played = 0;
         _wasPageOpen = _play.IsPageOpen;
         Greet();
         Celebrate();

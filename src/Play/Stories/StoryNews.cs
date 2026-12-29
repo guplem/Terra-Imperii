@@ -97,6 +97,7 @@ public static class StoryNews
             Line = text,
             Id = $"story:{target}:{what}:{at}",
             Since = at,
+            Until = at + RuleNotices.Told,
             Length = Length.News,
             IsFavorite = true,
         };
