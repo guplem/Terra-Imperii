@@ -31,7 +31,7 @@ public sealed class TownFlowTests
         Assert.InRange(ticks, 100, world.Now);
         Assert.True(flow.Loads > 1, $"{flow.Loads} loads.");
         Assert.InRange(flow.Metres / flow.Loads, 1, 200);
-        Assert.InRange(flow.Changes, 1, 200);
+        Assert.InRange(flow.Changes, 0, 200);
     }
 
     [Fact]

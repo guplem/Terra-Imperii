@@ -104,7 +104,7 @@ internal sealed partial class Planner
         }
         switch (Plan(person, citizen))
         {
-            case Turn.Free when _world.Has<Waits>(person) || !_pastimes.Day(person, citizen):
+            case Turn.Free when WaitsAtSite(person) || !_pastimes.Day(person, citizen):
                 Leisure.Start(_world, _ways, person);
                 break;
             case Turn.Busy when !(_world.TryGet<Errand>(person, out var now) && Visits.IsAtTable(_world, person, now)):
@@ -112,6 +112,8 @@ internal sealed partial class Planner
                 break;
         }
     }
+
+    private bool WaitsAtSite(Entity person) => _world.Has<Waits>(person) && Crews.SiteOf(_world, person) is not null;
 
     private enum Turn : byte
     {
@@ -195,7 +197,7 @@ internal sealed partial class Planner
                     _world.Set(person, first);
                     continue;
                 }
-                if (!ChildWork.Helps(_world, citizen) || Choose(person) is not { } chosen || !ChildWork.IsAllowed(_world, person, citizen, chosen))
+                if (!ChildWork.Helps(_world, citizen) || (Body.IsAdult(citizen, _world.Now) ? Choose(person) : ChildErrand(person)) is not { } chosen)
                 {
                     break;
                 }
@@ -239,7 +241,7 @@ internal sealed partial class Planner
             _world.Remove<Sent>(person);
         }
         // Who waits for the goods of a site stays there, so the player finds this person.
-        if (!_world.Has<Waits>(person) && Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
+        if (!WaitsAtSite(person) && Schools.Seat(_world, _ways, person, citizen) is { } seat && ErrandSteps.Next(_world, _ways, _pastures, person, seat) is { } go
             && ActionRules.Start(_world, person, go) == Refusal.None)
         {
             _world.Set(person, seat);

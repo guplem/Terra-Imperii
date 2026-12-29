@@ -44,7 +44,7 @@ internal static class WaitWords
         if (world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var building) && Storage.IsReady(world, new(job.Workplace)))
         {
             // The place could go on, but this person does not: the walk can be too long, or no tree is free. We do not know it here.
-            return AtWork(world, texts, person, new(job.Workplace), building) ?? (Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"] : "");
+            return AtWork(world, texts, person, new(job.Workplace), building) ?? (Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"] : world.Has<Waits>(person) ? texts["why.wait.no-task"] : "");
         }
         return Clock.TimeOfDay(world.Now) >= Late ? texts["why.late"]
             : Waiting(world, texts) ?? texts["why.no-work"];
@@ -66,7 +66,7 @@ internal static class WaitWords
         {
             return OfField(world, texts, workplace, building.Kind.Gathers, field);
         }
-        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) == StoreState.Idle)
+        if (Storage.IsStore(world, workplace) && StoreWork.StateOf(world, workplace) is StoreState.Idle or StoreState.Serves)
         {
             return texts[StoreWork.IsMet(world, workplace) ? "why.wait.in-place" : "why.wait.nothing"];
         }
@@ -76,7 +76,7 @@ internal static class WaitWords
         }
         if (building.Kind.Recipe is not { } recipe)
         {
-            return null;
+            return building.Kind.Gathers != Good.None && Storage.Room(world, workplace, building.Kind.Gathers) <= 0 ? Full(world, texts, workplace, building.Kind.Gathers) : null;
         }
         if (recipe.Out != Good.None && Storage.Room(world, workplace, recipe.Out) < Gains.Batch(world, city, recipe))
         {
@@ -110,13 +110,13 @@ internal static class WaitWords
         ShelfRules.Of(world, place, good) is { IsOwn: true } shelf && shelf.Most < shelf.Room ? texts["why.wait.full.own", texts[$"good.{good}"]]
         : texts["why.wait.full", Storage.Held(world, place, good), texts[$"units.{good}", Storage.Limit(world, place, good)]];
 
-    // The oldest site that nobody can build, because the city has not enough goods for it.
+    // The oldest site that calls nobody, because the city has not enough goods for it.
     private static string? Waiting(World world, Texts texts)
     {
         var there = SiteWords.There(world);
         foreach (var (site, _) in world.Ours<Site>())
         {
-            var lacks = Construction.CanBuild(world, site) ? Amounts.Empty : SiteWords.Lacks(world, site, there);
+            var lacks = Construction.CanBuild(world, site) || HireSystem.Workers(world, site).Count > 0 ? Amounts.Empty : SiteWords.Lacks(world, site, there);
             if (lacks.Total > 0)
             {
                 return texts["why.wait.site", BuildingWords.Price(texts, lacks)];

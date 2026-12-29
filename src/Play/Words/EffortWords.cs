@@ -6,6 +6,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
@@ -74,10 +75,16 @@ public static class EffortWords
             : Enough(world, type) is { } good ? EnoughOf(world, texts, good, "state.enough")
             : HasNoTrees(world, workplace) ? new Saying("state.no-trees")
             : WorkFire.WaitsForHomes(world, workplace) ? new Saying(BuildingWords.FireKey(world, workplace, "state"))
-            : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? new Saying("state.farm-winter")
+            : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? new Saying(Clock.IsWinter(world.Now) ? "state.farm-winter" : "state.farm-grows")
             : BuildingKinds.RoleOf(type) == Role.Tools ? BuildingWords.IdleBench(world, texts, workplace)
             : BuildingKinds.RoleOf(type) == Role.Store ? null
-            : Supply.MakesFood(world, Ownership.FirstCity, type) ? new Saying("state.enough-food")
+            : Supply.MakesFood(world, Ownership.FirstCity, type) && Supply.Of(world, Ownership.FirstCity, type) == SupplyLevel.Plenty ? new Saying("state.enough-food")
+
+            : WorkGoods.IsNearlyFull(world, workplace) ? new Saying("state.nearly-full", texts[$"good.{WorkGoods.Made(world, workplace)}"])
+
+            // The state of a place with people says which good is missing, or what a school waits for.
+            : !WorkGoods.AreThere(world, workplace) || BuildingKinds.RoleOf(type) == Role.School ? null
+            : world.Has<Idled>(workplace) ? new Saying("state.idled")
             : new Saying("state.not-needed");
     }
 
@@ -87,7 +94,9 @@ public static class EffortWords
         : new(key, texts[$"good.{good}"]);
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
-    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.IsLate(world, workplace)) && (world.Get<Building>(workplace).Role != Role.Tools || AskRules.HasWork(world, workplace)) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace);
+    internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.IsLate(world, workplace))
+        && (world.Get<Building>(workplace).Role != Role.Tools || AskRules.HasWork(world, workplace)) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace)
+        && WorkGoods.AreThere(world, workplace) && !world.Has<Idled>(workplace) && (world.Get<Building>(workplace).Role != Role.School || Schools.HasLessons(world, workplace));
 
     /// <summary>The people of this camp have nothing to cut.</summary>
     internal static bool HasNoTrees(World world, Entity camp) => world.Has<BareCamp>(camp);

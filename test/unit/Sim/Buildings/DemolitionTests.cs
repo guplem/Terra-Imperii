@@ -50,7 +50,7 @@ public sealed class DemolitionTests
         town.Until(() => town.World.All<Hands>().Any(item => item.Component.HasTool), 600);
         town.Order(new Demolish(farm.Id));
         town.Until(() => town.Stored(store, Good.StoneFieldTools) == 2 && !town.World.Has<Building>(farm), 3_000);
-        Assert.Empty(town.World.All<Job>());
+        Assert.Empty(HireSystem.Workers(town.World, farm));
         Assert.Empty(town.World.All<Terra.Sim.Farming.Plot>());
     }
 

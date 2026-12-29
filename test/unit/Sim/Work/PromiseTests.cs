@@ -38,7 +38,7 @@ public sealed class PromiseTests
         for (var i = 0; i < 3; i++)
         {
             Piles.Drop(town.World, SmallTown.At(20 + (i * 2), 30), Good.Wood, 1);
-            town.Person(20 + (i * 2), 28);
+            town.Carrier(store, 20 + (i * 2), 28);
         }
         town.Run(1);
         Assert.Single(town.World.All<Errand>());

@@ -34,7 +34,8 @@ public sealed class FriendTests
     [Fact]
     public void People_who_never_answer_get_fewer_visits_and_no_blame()
     {
-        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 90)]);
+        var (town, city, _, _) = Neighbors.Two([(Good.Bread, 60)], [(Good.Bread, 300)]);
+        town.Warm(city);
         town.Meet(city);
         Relations.Change(town.World, city, 0, relation => relation with { NextAsk = 90 * Day });
         town.Until(() => town.Feels(city).Ignored == 1, 3 * Day);

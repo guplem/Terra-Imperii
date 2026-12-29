@@ -78,7 +78,7 @@ public sealed class LeadTests
         var me = town.Person(20, 20);
         var log = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
         var store = town.Building(BuildingType.Store, 30, 30);
-        var other = town.Person(36, 40);
+        var other = town.Carrier(store, 36, 40);
         using var clock = new GameClock(town.World, [.. GameRules.Systems(), new Death(me.Id, 15)], false) { Speed = 4 };
         var lead = new Lead(clock, English, me.Id);
         Play(clock, lead, 1, new(1, 0));

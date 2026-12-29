@@ -252,7 +252,7 @@ public sealed class StrideTests
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 20, 20);
         var log = Piles.Drop(town.World, SmallTown.At(40, 40), Good.Wood, 1);
-        var other = town.Person(34, 40);
+        var other = town.Carrier(store, 34, 40);
         var me = town.Puppet(40, 40);
         town.Until(() => town.World.TryGet<Errand>(other, out var errand) && errand.From == log.Id, 100);
         town.Order(new Perform(me.Id, Act.Take(log, Good.Wood, 1)));

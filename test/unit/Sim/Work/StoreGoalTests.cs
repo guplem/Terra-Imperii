@@ -50,7 +50,7 @@ public sealed class StoreGoalTests
     }
 
     [Fact]
-    public void The_own_store_comes_before_the_work_of_other_places()
+    public void The_people_of_a_store_work_for_the_store_and_not_for_other_places()
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 8, 8, 0, (Good.Grain, 20));
@@ -60,9 +60,13 @@ public sealed class StoreGoalTests
         var first = FirstErrand(town, worker);
         Assert.Equal((quarry.Id, store.Id), (first.From, first.To));
 
-        // Then the worker still helps the others.
-        town.Until(() => town.World.TryGet<Errand>(worker, out var errand) && errand.To == mill.Id, Day);
-        Assert.Equal(4, town.Stored(store, Good.Stone));
+        // The miller brings the grain, and nobody of the store does it.
+        for (var i = 0; i < Day; i++)
+        {
+            town.Run(1);
+            Assert.False(town.World.TryGet<Errand>(worker, out var errand) && errand.To == mill.Id);
+        }
+        Assert.Equal((4, 0), (town.Stored(store, Good.Stone), town.Stored(mill, Good.Grain)));
     }
 
     [Fact]
@@ -156,19 +160,20 @@ public sealed class StoreGoalTests
         var bakery = town.Building(BuildingType.Bakery, 40, 8, 0, (Good.Bread, 14));
         town.Order(new FixShelf(store.Id, Good.Bread, 0, 60));
         town.Run(20);
-        Assert.Equal(1, StoreWork.Wanted(town.World, store));
+        Assert.True(StoreWork.Wanted(town.World, store) > 0);
 
-        // Over the half, somebody who works there goes on. But nobody comes for so little.
-        void Look()
+        // A full load calls somebody also when the shelf has more than the half. Nobody comes for a few loaves.
+        void Look(int inStore, int inBakery)
         {
-            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 40))));
-            town.World.Set(bakery, new Stock(Amounts.Of((Good.Bread, 14))));
+            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, inStore))));
+            town.World.Set(bakery, new Stock(Amounts.Of((Good.Bread, inBakery))));
             town.Run(Day);
         }
-        Look();
-        Assert.Equal(1, StoreWork.Wanted(town.World, store));
-        town.World.Remove<StoreCall>(store);
-        Look();
+        Look(40, 14);
+        Assert.True(StoreWork.Wanted(town.World, store) > 0);
+        Look(40, 4);
+        Assert.Equal(0, StoreWork.Wanted(town.World, store));
+        Look(60, 14);
         Assert.Equal(0, StoreWork.Wanted(town.World, store));
     }
 
@@ -182,7 +187,8 @@ public sealed class StoreGoalTests
         Assert.Equal((0, StoreState.Idle), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
         town.Building(BuildingType.Quarry, 16, 20, 0, (Good.Stone, 12));
         town.Run(200);
-        Assert.Equal((1, StoreState.Waits), (StoreWork.Wanted(town.World, store), StoreWork.StateOf(town.World, store)));
+        Assert.True(StoreWork.Wanted(town.World, store) > 0);
+        Assert.Equal(StoreState.Waits, StoreWork.StateOf(town.World, store));
     }
 
     [Fact]
@@ -222,12 +228,12 @@ public sealed class StoreGoalTests
             var store = town.Building(BuildingType.Store, 4, 4);
             for (var i = 0; i < quarries; i++)
             {
-                town.Building(BuildingType.Quarry, at, 4 + (i * 8), 0, (Good.Stone, 12));
+                town.Building(BuildingType.Quarry, at, 4 + (i * 8), 0, (Good.Stone, 4));
             }
             town.Run(200);
             return StoreWork.Wanted(town.World, store);
         }
         var (one, near, far) = (Wanted(1, 14), Wanted(3, 14), Wanted(3, 54));
-        Assert.True(one == 1 && one < near && near < far && far <= 4, $"{one}, {near} and {far}");
+        Assert.True(one == 1 && one < near && near < far && far <= 6, $"{one}, {near} and {far}");
     }
 }

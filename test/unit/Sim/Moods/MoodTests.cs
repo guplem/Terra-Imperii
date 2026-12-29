@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
 using Terra.Sim.Tests.Living;
@@ -134,13 +135,13 @@ public sealed class MoodTests
     }
 
     [Fact]
-    public void A_long_walk_to_work_and_a_day_with_no_work_are_reasons()
+    public void A_long_walk_to_work_is_a_reason()
     {
         var town = new SmallTown(120);
         town.Building(BuildingType.Hut, 10, 10);
         var well = town.Building(BuildingType.Well, 16, 12);
         var camp = town.Building(BuildingType.WoodCamp, 100, 100);
-        var (near, far, idle) = (town.Settler(10, 16), town.Settler(11, 16), town.Settler(12, 16));
+        var (near, far) = (town.Settler(10, 16), town.Settler(11, 16));
         town.World.Set(near, new Job(well.Id, true));
         town.World.Set(far, new Job(camp.Id, true));
         foreach (var person in new[] { near, far })
@@ -150,10 +151,23 @@ public sealed class MoodTests
         town.Run(200);
         Assert.Contains(MoodCause.WorkNear, Causes(town, near));
         Assert.Contains(MoodCause.LongWalk, Causes(town, far));
-        Assert.DoesNotContain(MoodCause.NoWork, Causes(town, idle));
         town.Run(Day);
-        Assert.Contains(MoodCause.NoWork, Causes(town, idle));
         Assert.DoesNotContain(MoodCause.NoWork, Causes(town, near));
+    }
+
+    [Fact]
+    public void Who_keeps_a_home_does_not_miss_work()
+    {
+        var town = new SmallTown();
+        var home = town.Building(BuildingType.Hut, 10, 10, 0, (Good.Bread, 8));
+        var (keeper, free) = (town.Settler(10, 16), town.Settler(12, 16));
+        town.World.Set(keeper, new Resident(home.Id));
+        town.Run(200);
+        Assert.DoesNotContain(MoodCause.NoWork, Causes(town, free));
+        town.Run(Day);
+        Assert.Equal(home, Keepers.HomeOf(town.World, keeper));
+        Assert.DoesNotContain(MoodCause.NoWork, Causes(town, keeper));
+        Assert.Contains(MoodCause.NoWork, Causes(town, free));
     }
 
     [Fact]

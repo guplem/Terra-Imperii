@@ -76,6 +76,7 @@ public static class BuildingWords
             {
                 StoreState.NoRoom => new("state.store-full"),
                 StoreState.Idle => new(StoreWork.IsMet(world, entity) ? "state.store-done" : "state.store-idle"),
+                StoreState.Serves => new("state.store-serves"),
                 StoreState.Waits => new(HireSystem.Workers(world, entity).Count == 0 ? "state.store-small" : "state.store-brings"),
                 _ => new("state.Store"),
             };
@@ -119,7 +120,7 @@ public static class BuildingWords
         }
         if (EffortWords.Enough(world, building.Type) is { } enough)
         {
-            return EffortWords.EnoughOf(world, texts, enough, HireSystem.Workers(world, entity).Count > 0 ? "state.enough.carry" : "state.enough");
+            return EffortWords.EnoughOf(world, texts, enough, "state.enough");
         }
         if (world.TryGet<Flock>(entity, out var flock) && Storage.Room(world, entity, Good.Wool) >= Flocks.WoolOfASheep && !Storage.CanCraft(world, entity))
         {
