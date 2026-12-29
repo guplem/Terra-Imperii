@@ -3263,6 +3263,7 @@
   "chest.help": "The city pays its people from this chest. What families buy brings the coins back. When a new family comes, the city makes new coins.",
   "chest.day": "Yesterday: {0} paid, {1} sold",
   "chest.less": "The chest is nearly empty, so all get {0} % of their pay.",
+  "chest.more": "The chest has pay for more than a year, so all get {0} % of their pay.",
   "chest.sale-soon": "Families begin to pay in the stores one day after the first pay.",
   "chest.far": "{0} homes have no store near that sells. The city feeds them for nothing.",
   "chest.far.one": "{0} home has no store near that sells. The city feeds it for nothing.",

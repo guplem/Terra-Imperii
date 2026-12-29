@@ -82,11 +82,12 @@ public sealed class CoinYear
         var (chest, paid, sold, taxes, percent, shortIn, looks) = (_chest.Coins, 0L, 0L, 0L, _chest.Percent, 0, 0);
         var first = Clock.TimeOfDay(_world.Now) * Steps / Calendar.TicksPerDay;
         const int all = Calendar.DaysPerYear * Steps;
+        var year = _known < Calendar.DaysPerYear ? 0 : Enumerable.Range(0, _known).Sum(day => _families.Sum(family => At(family.Days, day).Work)) * pay / 100;
         for (var step = 0; step < all; step++)
         {
             var day = (first + step) / Steps % _known;
             var due = _families.Sum(family => At(family.Days, day).Work) * pay / 100;
-            percent = MoneySystem.PartOfPay(chest, due);
+            percent = PayPart.Next(percent, chest, due, year);
             shortIn = shortIn == 0 && percent < 100 ? (step / Steps) + 1 : shortIn;
             looks += percent < 100 ? 1 : 0;
             for (var i = 0; i < purses.Length; i++)

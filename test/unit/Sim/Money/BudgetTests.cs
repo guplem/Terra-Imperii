@@ -94,7 +94,7 @@ public sealed class BudgetTests
         town.Days(8);
         CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 100_000 });
         var (foretold, hasNotice) = (0, false);
-        for (var day = 0; day < 40 && town.Chest.Percent == 100; day++)
+        for (var day = 0; day < 40 && town.Chest.Percent >= 100; day++)
         {
             foretold = Math.Max(foretold, town.Chest.ShortIn);
             hasNotice |= town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.ChestFalls);

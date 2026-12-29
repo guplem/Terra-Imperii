@@ -101,6 +101,19 @@ public sealed class CoinSheetTests
         Assert.Equal("Pay is at 20 %", Look(town).Now.Words);
     }
 
+    // The numbers of each work are higher then, so the player must read why.
+    [Fact]
+    public void A_very_full_chest_says_that_all_earn_more()
+    {
+        var town = Selling();
+        CoinRules.Change(town.World, 0, chest => chest with { Percent = 140 });
+        var words = English["chest.more", 140];
+        Assert.Equal(words, Look(town).More[0]);
+        Assert.Contains(words, CoinWords.ChestMore(town.World, English), StringComparison.Ordinal);
+        Assert.Contains(words, PayWords.More(town.World, English, PaySheet.Of(town.World, [], town.Store)!, canChoose: true), StringComparison.Ordinal);
+        Assert.False(CoinWords.IsShort(town.World));
+    }
+
     [Fact]
     public void The_page_names_the_homes_with_no_store_and_the_store_that_can_help()
     {

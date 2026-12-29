@@ -14,7 +14,7 @@ using Terra.Sim.Paths;
 namespace Terra.Sim.Money;
 
 /// <summary>
-/// The life of the chest: the first market begins the pay, new families bring new coins, and a nearly empty chest pays less.
+/// The life of the chest: the first market begins the pay, new families bring new coins, a nearly empty chest pays less, and a very full one more.
 /// </summary>
 public sealed class MoneySystem(Ways ways) : ISystem
 {
@@ -28,12 +28,6 @@ public sealed class MoneySystem(Ways ways) : ISystem
 
     // The days of food are hundredths.
     private const int WholeDay = 100;
-
-    /// <summary>With less than the pay of so many hundredths of a day, all earn less.</summary>
-    private const int LowChest = 50;
-
-    /// <summary>The least part of the pay, in percent. The chest still gives no coin that it does not have.</summary>
-    private const int LeastPay = 10;
 
     /// <summary>So many homes look for their stores in one beat.</summary>
     private const int HomesInBeat = 20;
@@ -189,29 +183,21 @@ public sealed class MoneySystem(Ways ways) : ISystem
         Purses.Give(world, person, given);
     }
 
-    // When the coins do not last until the next looks, everybody earns less, and nobody stands without pay in the evening.
+    // The city looks if its chest is nearly empty or very full.
     private static void SetPay(World world, int city)
     {
         var chest = CoinRules.Of(world, city)!;
-        var percent = PartOfPay(chest.Coins, Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4));
+        var day = Math.Max(chest.Yesterday.Due, Workers(world, city) * CoinRules.DayPay * CoinRules.Hundred / 4);
+        var percent = PayPart.Next(chest.Percent, chest.Coins, day, PayPart.YearOf(chest));
         if (percent == chest.Percent)
         {
             return;
         }
         CoinRules.Change(world, city, now => now with { Percent = percent, Today = now.Today with { Percent = Math.Min(now.Today.Percent, percent) } });
-        if (percent < 100 && chest.Percent == 100)
+        if (percent < PayPart.Usual && chest.Percent >= PayPart.Usual)
         {
             News.Report(world, NoticeKind.LessPay, Severity.Warning, Ownership.Middle(world, city), CoinNotices.Markets(world).FirstOrDefault(), city: city);
         }
-    }
-
-    /// <summary>The part of the pay that these coins can give, in percent. The forecast asks here too.</summary>
-    /// <param name="coins">What lies in the chest.</param>
-    /// <param name="full">The full pay of a day.</param>
-    internal static int PartOfPay(long coins, long full)
-    {
-        var low = full * LowChest / 100;
-        return low <= 0 || coins >= low ? 100 : (int)Math.Max(LeastPay, coins * 10 / low * 10);
     }
 
     private static int Workers(World world, int city) =>

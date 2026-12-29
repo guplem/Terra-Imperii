@@ -43,6 +43,9 @@ public static class CoinWords
     /// <summary>The chest cannot pay all of the work.</summary>
     public static bool IsShort(World world) => CoinRules.Of(world) is { PaySince: >= 0, Percent: < 100 };
 
+    /// <summary>Why all earn less or more than usual now, or null.</summary>
+    public static string? PartOfPay(Texts texts, int percent) => percent == 100 ? null : texts[percent < 100 ? "chest.less" : "chest.more", percent];
+
     /// <summary>The coins of the chest with their name.</summary>
     public static string ChestName(World world, Texts texts) => Name(world, texts, CoinRules.Of(world)?.Coins ?? 0);
 
@@ -62,9 +65,9 @@ public static class CoinWords
         {
             lines.Add(texts["chest.day", Whole(day.Paid), Whole(day.Sold)]);
         }
-        if (chest.Percent < 100)
+        if (PartOfPay(texts, chest.Percent) is { } part)
         {
-            lines.Add(texts["chest.less", chest.Percent]);
+            lines.Add(part);
         }
         if (!CoinRules.Sells(world))
         {
