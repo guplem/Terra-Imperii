@@ -5,7 +5,7 @@ speed 30
 until sells:1 280
 until day 60
 speed 1
-view place:Market 9 40 50
+view Market 9 40 50
 shot comforts-market.png
 speed 10
 catch dreamer 200
