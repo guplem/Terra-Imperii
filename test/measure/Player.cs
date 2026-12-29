@@ -138,12 +138,12 @@ internal sealed class Player(bool isGood)
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
             (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
-            (BuildingType.TimberTemple, people > 30 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
             (BuildingType.Potter, people > 25 && Has(BuildingType.Potter) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
             (BuildingType.Market, Coins != 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (hasBeams ? BuildingType.TimberHouse : BuildingType.Hut, beds < Math.Min(MostPeople, people + 5)),
+            (BuildingType.TimberTemple, people > 40 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
             (BuildingType.Stable, people > 40 && Has(BuildingType.Stable) == 0),
         ];
         // While the city has no stone or straw for one thing, the player builds the next one that needs none.
