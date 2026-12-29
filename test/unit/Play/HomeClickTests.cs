@@ -59,6 +59,7 @@ public sealed class HomeClickTests
         far = town.Building(BuildingType.Hut, 186, 186, 2);
         person = town.Settler(32, 36);
         town.World.Set(person, new Sim.Work.Job(quarry.Id, true));
+        town.Run(200);
         var click = new SmartClick(town.World);
         var deed = click.Words(_texts).Of(click.At([person.Id], far.Id, town.World.Get<Position>(far))!, far.Id, 1);
         Assert.Equal("1 person moves in and stays. Their work stays far away, because you chose it. No store is near, so the food is a long walk away", deed.Result);
@@ -87,5 +88,20 @@ public sealed class HomeClickTests
         Assert.EndsWith("build a farm near it", Text());
         _town.World.Set(_store, new Sim.Work.StoreCall(1, true, Sim.Work.StoreState.NoWay, 0));
         Assert.EndsWith("Build a road or a bridge", Text());
+    }
+
+    [Fact]
+    public void A_store_says_who_lives_near_it_and_how_long_their_food_lasts()
+    {
+        var town = new SmallTown(200);
+        var store = town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 40));
+        var hut = town.Building(BuildingType.Hut, 30, 40, 2);
+        var couple = town.Couple(30, 37);
+        town.Order(new MoveHome(couple.Man.Id, hut.Id));
+        town.Run(210);
+        Assert.Null(StoreWords.Near(town.World, _texts, store));
+        town.Building(BuildingType.Store, 160, 160);
+        town.Run(200);
+        Assert.StartsWith("This store is the nearest one for 2 people. Their food lasts for", StoreWords.Near(town.World, _texts, store), StringComparison.Ordinal);
     }
 }

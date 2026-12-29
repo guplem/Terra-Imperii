@@ -209,23 +209,26 @@ internal sealed class HomeList
     public int LargestRoom => _homes.Count == 0 ? 0 : _homes.Max(home => home.Kind.Beds - _people[home.Home.Id]);
 
     /// <summary>The same for the homes with enough food near them for a new couple.</summary>
-    public int RoomWithFood(int city) => _homes.Where(home => home.Kind.Beds - _people[home.Home.Id] >= 2 && HasFood(home.Home, city, 2))
-        .Select(home => home.Kind.Beds - _people[home.Home.Id]).DefaultIfEmpty().Max();
+    public int RoomWithFood(int city)
+    {
+        var food = new FoodNear(_world, city, 2);
+        return _homes.Where(home => home.Kind.Beds - _people[home.Home.Id] >= 2 && food.Of(home.Home) >= Growth.ArrivalFood)
+            .Select(home => home.Kind.Beds - _people[home.Home.Id]).DefaultIfEmpty().Max();
+    }
 
     /// <summary>The first home with beds and with food near it for so many new people.</summary>
     public Entity? HomeWithFood(int city, int people)
     {
+        var food = new FoodNear(_world, city, people);
         foreach (var home in _homes)
         {
-            if (home.Kind.Beds - _people[home.Home.Id] >= people && HasFood(home.Home, city, people))
+            if (home.Kind.Beds - _people[home.Home.Id] >= people && food.Of(home.Home) >= Growth.ArrivalFood)
             {
                 return home.Home;
             }
         }
         return null;
     }
-
-    private bool HasFood(Entity home, int city, int guests) => NearStore.FoodDaysAt(_world, home, city, guests) >= Growth.ArrivalFood;
 
     /// <summary>
     /// A home with more comfort, an empty home for a family that shares its home with another one, or a home much

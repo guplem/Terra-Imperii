@@ -84,7 +84,8 @@ public static class Growth
         var isRest = ready.Count == 0;
         var withBed = (isRest ? mothers : ready).FindAll(mother => HasBedForChild(world, mother));
         var asked = withBed.Count > 0 ? withBed : isRest ? mothers : ready;
-        var food = new GrowthNeed(GrowthPart.Food, asked.Max(mother => FoodFor(world, mother, city)), BirthFood);
+        var near = new FoodNear(world, city);
+        var food = new GrowthNeed(GrowthPart.Food, asked.Max(near.OfPerson), BirthFood);
         var happy = asked.Count(mother => AreHappy(world, mother));
         return
         [
@@ -119,21 +120,18 @@ public static class Growth
     internal static bool AreHappy(World world, Entity mother) =>
         Mood.Of(world, mother).Value >= 0 && Mood.Of(world, new(Family.Of(world, mother).Partner)).Value >= 0;
 
-    /// <summary>The food near the home of this person.</summary>
-    internal static int FoodFor(World world, Entity person, int city) => world.TryGet<Resident>(person, out var home)
-        ? NearStore.FoodDaysAt(world, new(home.Home), city) : Pantry.FoodDays(world, 0, city);
-
     // Of all homes with room for a couple, the one with the most food near it.
     private static int FoodForFamily(World world, int city)
     {
+        var near = new FoodNear(world, city, ArrivalBeds);
         if (Work.StoreWork.Ready(world, city).Count < 2)
         {
-            return Pantry.FoodDays(world, ArrivalBeds, city);
+            return near.All;
         }
         var people = Ownership.All<Resident>(world, city).GroupBy(item => item.Component.Home).ToDictionary(group => group.Key, group => group.Count());
         var free = Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { } kind && Storage.IsReady(world, item.Entity)
-            && kind.Beds - people.GetValueOrDefault(item.Entity.Id) >= ArrivalBeds).Select(item => NearStore.FoodDaysAt(world, item.Entity, city, ArrivalBeds)).ToArray();
-        return free.Length > 0 ? free.Max() : Pantry.FoodDays(world, ArrivalBeds, city);
+            && kind.Beds - people.GetValueOrDefault(item.Entity.Id) >= ArrivalBeds).Select(item => near.Of(item.Entity)).ToArray();
+        return free.Length > 0 ? free.Max() : near.All;
     }
 
     // The most free beds in one home. HomeList also repairs the homes, and a look from the screen must change nothing.

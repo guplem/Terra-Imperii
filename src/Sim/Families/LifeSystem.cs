@@ -43,7 +43,7 @@ public sealed class LifeSystem : ISystem
         {
             Marry(world, city);
         }
-        Dictionary<int, int>? food = null;
+        FoodNear? food = null;
         // The turn comes first: a list of the people of the city in each tick is a lot of memory for one or two of them.
         foreach (var (person, _) in world.All<Needs>())
         {
@@ -57,18 +57,10 @@ public sealed class LifeSystem : ISystem
                 GrowOld(world, person);
             }
             else if (CanBear(world, person)
-                && FoodFor(person) >= Growth.BirthFood && world.Random.Next(BirthOdds) == 0)
+                && (food ??= new(world, city)).OfPerson(person) >= Growth.BirthFood && world.Random.Next(BirthOdds) == 0)
             {
                 Bear(world, person, city);
             }
-        }
-
-        // Several mothers of one home or one store ask in the same tick.
-        int FoodFor(Entity person)
-        {
-            food ??= [];
-            var store = world.TryGet<Resident>(person, out var home) && world.TryGet<NearStore>(new(home.Home), out var near) ? near.Store : 0;
-            return food.TryGetValue(store, out var known) ? known : food[store] = Growth.FoodFor(world, person, city);
         }
     }
 

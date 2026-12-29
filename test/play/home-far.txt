@@ -1,0 +1,26 @@
+# A family gets a home far away with one right click, and it stays there. The store near it says who lives there.
+# options: --scene=far --play-for=5 --size=1280x720 --quality=low --cut-trees=2000
+wait 1
+pause on
+click person
+expect selected:1
+view Store:1 60 30 50
+shot far-place.png
+view Hut:6 30 30 50
+move Hut:6
+wait 1
+shot far-home-pointer.png
+right Hut:6
+expect answer:order.live-here
+pause off
+speed 4
+wait 8
+pause on
+click Hut:6
+expect selected:1
+shot far-home.png
+key Escape
+view Store:1 60 30 50
+click Store:1
+expect selected:1
+shot far-store.png

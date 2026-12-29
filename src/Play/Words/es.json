@@ -975,6 +975,8 @@
   "state.FieldChest": "El campo crece",
   "state.Store": "Guarda los bienes de todos",
   "state.Shelter": "Guarda los bienes de todos",
+  "store.near": "Este almacén es el más cercano para {0} personas. Su comida dura {1} días",
+  "store.near.one": "Este almacén es el más cercano para {0} persona. Su comida dura {1} días",
   "state.store-full": "Un estante está lleno",
   "state.store-no-way": "Los hogares de aquí necesitan comida, y ningún camino lleva al almacén que la tiene",
   "state.store-small": "Fuera esperan bienes. Pronto vendrá gente a traerlos",

@@ -144,11 +144,12 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var place = world.Get<Building>(new(home));
         var walkers = family.Count(person => world.TryGet<Job>(person, out var job) && HireSystem.Stays(world, person)
             && world.TryGet<Building>(new(job.Workplace), out var work) && HomeSystem.Metres(place, work) > NearStore.LongWalk);
-        var hasStore = world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.IsReady(world, item.Entity) && HomeSystem.Metres(place, item.Component) <= NearStore.LongWalk);
+        // The same number as in the notice, because a river can lie before a near store.
+        var isFar = world.TryGet<NearStore>(new(home), out var near) && near.Metres > NearStore.LongWalk;
         return Sentences(
             texts[family.Count == 1 ? "deed.live-here.then.one" : "deed.live-here.then", family.Count],
             walkers > 0 ? texts["deed.live-here.far-work"] : "",
-            hasStore ? "" : texts["deed.live-here.no-store"]);
+            isFar ? texts["deed.live-here.no-store"] : "");
     }
 
     // The old load and the old weapons, which the rules take away without a question.

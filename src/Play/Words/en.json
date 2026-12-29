@@ -975,6 +975,8 @@
   "state.FieldChest": "The field grows",
   "state.Store": "Keeps the goods of everybody",
   "state.Shelter": "Keeps the goods of everybody",
+  "store.near": "This store is the nearest one for {0} people. Their food lasts for {1} days",
+  "store.near.one": "This store is the nearest one for {0} person. The food lasts for {1} days",
   "state.store-full": "One shelf is full",
   "state.store-no-way": "The homes near here need food, and no way leads to the store that has it",
   "state.store-small": "Goods wait outside. Soon people come to bring them",

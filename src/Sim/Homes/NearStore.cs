@@ -69,14 +69,6 @@ public sealed record NearStore(int Store, int Metres)
         return need == 0 ? 0 : (int)Math.Min(100_000, food * 100 / need);
     }
 
-    /// <summary>The food for a family in this home. With one store, or with no look at the home yet, it is the food of all.</summary>
-    internal static int FoodDaysAt(World world, Entity home, int city, int guests = 0)
-    {
-        var all = Pantry.FoodDays(world, guests, city);
-        return StoreWork.Ready(world, city).Count > 1 && world.TryGet<NearStore>(home, out var near) && near.Store != 0 && world.Has<Building>(new(near.Store))
-            ? Math.Min(all, FoodDays(world, new(near.Store), guests)) : all;
-    }
-
     // A home knows its store. For a mill or a bakery, the straight line is enough.
     private static int StoreOf(World world, Entity place, List<Entity> stores)
     {
