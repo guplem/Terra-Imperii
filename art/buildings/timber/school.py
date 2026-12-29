@@ -40,9 +40,9 @@ def build(m):
     pupils = [(x + dx, y + feet) for x, y in BENCHES for dx in (-0.42, 0.42)]
     m.work((*teacher, F, 0), *((x, y, F, math.degrees(math.atan2(teacher[0] - x, y - teacher[1]))) for x, y in pupils))
     m.marker("Store", 2.7, 1.75, F)
-    m.marker("StockBread_4x2x2", -2.55, -2.1, F)
+    m.marker("StockBread_4x2x2", -1.88, -2.1, F)
     m.marker("StockWood_3x1x4_posts", 1.6, -1.9, F)
-    m.marker("SiteWood_3x1x3", 2.6, -4.9, 0)
+    m.marker("SiteWood_5x1x3", 2.6, -4.9, 0)
     m.marker("SiteStraw_2x1x3", -0.4, -4.8, 0)
     frame.site(m, [HALL], [roof])
 

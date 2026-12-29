@@ -42,7 +42,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
         Assert.Equal("School: 18 lessons, with 18 logs and 18 loaves.", far.Ways[0]);
         Assert.Equal(3, far.Ways.Count);
-        Assert.Equal(20, KnowledgeWords.Page(_town.World, English).Count);
+        Assert.Equal(21, KnowledgeWords.Page(_town.World, English).Count);
         Assert.Empty(KnowledgeWords.Page(new SmallTown().World, English));
     }
 
@@ -193,7 +193,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
-        Assert.Equal((24, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
+        Assert.Equal((25, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
     }
 
     [Fact]

@@ -33,7 +33,7 @@ def build(m):
     m.marker("Store", 0.4, 1.6, F)
     m.marker("StockWool_2x2x1", 0.82, 2.2, 0.13)
     m.marker("StockClothes_2x2x1", -0.45, 2.2, 0.13)
-    m.marker("SiteWood_3x1x3", 2.6, -5.0, 0)
+    m.marker("SiteWood_4x1x4", 2.6, -5.0, 0)
     m.marker("SiteStraw_2x1x2", -0.4, -4.9, 0)
     frame.site(m, [HOUSE], [roof], _open)
 

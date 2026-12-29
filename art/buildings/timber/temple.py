@@ -37,7 +37,7 @@ def build(m):
         (1.35, -4.15, 0, 180), (2.35, -4.0, 0, 180),
     )
     m.marker("Store", 1.9, 2.4, F)
-    m.marker("SiteWood_3x1x3", 3.1, -6.0, 0)
+    m.marker("SiteWood_5x1x4", 3.1, -6.0, 0)
     m.marker("SiteStone_4x2x2", 0.2, -6.0, 0)
     m.marker("SiteClay_2x2x1", -2.6, -6.0, 0)
     _site(m.stages)
@@ -92,7 +92,7 @@ def _door(b):
     y = CELL.y0
     for side in (-1, 1):
         b.box(side * 0.93, y - 0.02, F, 0.24, 0.24, 2.5, p.OCHRE_RED, bevel=0.03)
-        with b.placed(side * 0.78, y + 0.3, F + 0.03, turn=90 + side * 6):
+        with b.placed(side * 0.86, y + 0.34, F + 0.03, turn=90 - side * 82):
             for k in range(3):
                 b.box(0.12 + k * 0.25, 0, 0, 0.24, 0.06, 2.3, c.DARK_WOOD, bevel=0.0, bottom=True)
             for z in (0.4, 1.8):

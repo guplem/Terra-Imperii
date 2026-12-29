@@ -26,6 +26,14 @@ internal static class Egypt
             ["Kha", "Sennedjem", "Khabekhenet", "Ramose", "Neferhotep", "Nebnefer", "Pashed", "Qaha", "Huy", "Baki", "Harnefer", "Amenemope", "Nakhtamun", "Qen", "Nebre", "Khonsu", "Piay", "Nakhtmin", "Irynefer", "Neferabu"]),
         "egyptian")
     {
+        // Walls with plaster. The ones of timber are for a land with woods.
+        Borrowed = new Dictionary<BuildingType, string>
+        {
+            [BuildingType.Mill] = "mill",
+            [BuildingType.School] = "school",
+            [BuildingType.Sheepfold] = "sheepfold",
+            [BuildingType.Weaver] = "weaver",
+        },
         Grave = "egypt/grave",
         Clothes = Clothes.Egyptian,
         Map = MapStyle.Papyrus,

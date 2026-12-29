@@ -110,7 +110,7 @@ public sealed class GoalTests
         _town.Building(BuildingType.ClayPit, 40, 50);
         _town.Site(BuildingType.Mill, 4, 12);
         Assert.Equal(("Mill", null), Next());
-        Assert.Equal("Mill: the site waits for 8 logs and 8 stones", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Mill: the site waits for 8 logs and 4 stones and 4 bundles of straw", Goals.Words(World, Texts.Load("en"), _goals.Current));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class GoalTests
     {
         AddFirstSteps(isEgypt: true);
         _town.Building(BuildingType.Well, 4, 4);
-        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60), (Good.Straw, 10));
         _town.Site(BuildingType.Mill, 4, 12);
         _town.Site(BuildingType.Bakery, 4, 20);
         Assert.Equal(("Quarry", null), Next());
@@ -233,7 +233,7 @@ public sealed class GoalTests
         AddFirstSteps();
         _town.Building(BuildingType.Well, 4, 4);
         _town.Building(BuildingType.ClayPit, 40, 50);
-        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60), (Good.Straw, 10));
         _town.Site(BuildingType.Mill, 4, 12);
         _town.Building(BuildingType.Oven, 4, 20);
         Assert.Equal(("Quarry", null), Next());

@@ -40,8 +40,8 @@ def build(m):
     m.work((2.4, 0.75, 0.02, 90))
     m.marker("Store", -3.7, 3.1, F)
     m.marker("StockWool_3x2x2_each4", -5.15, 2.46, 0.13)
-    m.marker("SiteWood_3x1x2", 4.6, -6.6, 0)
-    m.marker("SiteStraw_2x1x2", 2.6, -6.6, 0)
+    m.marker("SiteWood_4x1x3", 5.0, -6.9, 0)
+    m.marker("SiteStraw_2x1x2", 2.5, -6.9, 0)
     frame.site(m, [ROOM], [roof], _open, poles=8)
 
 
