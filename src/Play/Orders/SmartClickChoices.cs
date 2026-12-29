@@ -79,7 +79,7 @@ public sealed partial class SmartClick
             {
                 choices.Add(new(KeepKey, new(Answer.Work, "order.keep-home", [new ChooseKeeper(thing, keeper)])));
             }
-            if (LiveIn(people, entity) is { Answer: Answer.No } full)
+            if (LiveIn(people, entity) is { Answer: Answer.No } full && full.Text != first.Text)
             {
                 choices.Add(new(LiveKey, full));
             }

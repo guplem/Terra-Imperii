@@ -140,14 +140,15 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     // Whom the player sent to a far work still goes there, and a home far from each store has long walks for the food.
     private string MoveIn(Response response, int home)
     {
-        var family = Moves.Family(world, new(response.Orders.OfType<MoveHome>().First().Person));
+        var person = response.Orders.OfType<MoveHome>().First().Person;
+        var family = Moves.Family(world, new(person));
         var place = world.Get<Building>(new(home));
-        var walkers = family.Count(person => world.TryGet<Job>(person, out var job) && HireSystem.Stays(world, person)
+        var walkers = family.Count(one => world.TryGet<Job>(one, out var job) && HireSystem.Stays(world, one)
             && world.TryGet<Building>(new(job.Workplace), out var work) && HomeSystem.Metres(place, work) > NearStore.LongWalk);
         // The same number as in the notice, because a river can lie before a near store.
         var isFar = world.TryGet<NearStore>(new(home), out var near) && near.Metres > NearStore.LongWalk;
         return Sentences(
-            texts[family.Count == 1 ? "deed.live-here.then.one" : "deed.live-here.then", family.Count],
+            texts[family.Count == 1 ? "deed.live-here.then.one" : "deed.live-here.then", family.Count, PersonWords.Name(world, texts, person)],
             walkers > 0 ? texts["deed.live-here.far-work"] : "",
             isFar ? texts["deed.live-here.no-store"] : "");
     }

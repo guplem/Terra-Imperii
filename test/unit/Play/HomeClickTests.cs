@@ -37,7 +37,7 @@ public sealed class HomeClickTests
     {
         var couple = _town.Couple(28, 35);
         var deed = Ask(couple.Man, _home);
-        Assert.Equal(("Live here from now on", "2 people move in and stay", true), (deed.Title, deed.Result, deed.HasPin));
+        Assert.Equal(("Live here from now on", $"The family of {PersonWords.Name(_town.World, _texts, couple.Man.Id)} moves in and stays, 2 people", true), (deed.Title, deed.Result, deed.HasPin));
         Assert.Equal([_home.Id], deed.Touched);
         _town.Order(Assert.IsType<MoveHome>(Assert.Single(deed.Orders)));
         _town.Run(1);
@@ -63,7 +63,7 @@ public sealed class HomeClickTests
         town.Run(200);
         var click = new SmartClick(town.World);
         var deed = click.Words(_texts).Of(click.At([person.Id], far.Id, town.World.Get<Position>(far))!, far.Id, 1);
-        Assert.Equal("1 person moves in and stays. Their work stays far away, because you chose it. No store is near, so the food is a long walk away", deed.Result);
+        Assert.Equal($"{PersonWords.Name(town.World, _texts, person.Id)} moves in and stays. Their work stays far away, because you chose it. No store is near, so the food is a long walk away", deed.Result);
         Assert.True(town.World.Has<Building>(store));
     }
 
@@ -74,9 +74,40 @@ public sealed class HomeClickTests
         {
             _town.World.Set(_town.Settler(24 + i, 44), new Resident(_home.Id));
         }
+        var person = _town.Settler(28, 35);
         var menu = new DeedMenu(_texts, new(_town.World));
-        menu.Open([_town.Settler(28, 35).Id], _home.Id, _town.World.Get<Position>(_home));
-        Assert.Contains(menu.Rows, row => row.Key == SmartClick.LiveKey && row.Result == "This home has no beds for the whole family");
+        menu.Open([person.Id], _home.Id, _town.World.Get<Position>(_home));
+        Assert.Contains(menu.Rows, row => $"{row.Title}{row.Result}".Contains("This home has no beds for the whole family", StringComparison.Ordinal));
+
+        // The pointer says it before the click, and the list still has the walk.
+        var click = new SmartClick(_town.World);
+        Assert.Equal((Answer.No, "order.home-full"), click.At([person.Id], _home.Id, _town.World.Get<Position>(_home)) is { } no ? (no.Answer, no.Text) : default);
+        Assert.Contains(menu.Rows, row => row.Key == SmartClick.WaitKey);
+    }
+
+    [Fact]
+    public void People_of_two_families_only_walk_to_a_home()
+    {
+        var (couple, other) = (_town.Couple(28, 35), _town.Settler(30, 36));
+        var click = new SmartClick(_town.World);
+        Response At(params int[] people) => click.At(people, _home.Id, _town.World.Get<Position>(_home))!;
+        Assert.IsType<MoveHome>(Assert.Single(At(couple.Man.Id, couple.Woman.Id).Orders));
+        Assert.Equal(("order.go", 2), (At(couple.Man.Id, other.Id).Text, At(couple.Man.Id, other.Id).Orders.Count));
+    }
+
+    [Fact]
+    public void A_chosen_home_has_a_pin_and_a_release()
+    {
+        var couple = _town.Couple(28, 35);
+        _town.Order(new MoveHome(couple.Man.Id, _home.Id));
+        _town.Run(1);
+        Assert.True(FamilyWords.IsHomeChosen(_town.World, [], couple.Woman.Id));
+        var release = new MoveHome(couple.Woman.Id, 0);
+        Assert.False(FamilyWords.IsHomeChosen(_town.World, [release], couple.Woman.Id));
+        _town.Order(release);
+        _town.Run(1);
+        Assert.False(FamilyWords.IsHomeChosen(_town.World, [], couple.Man.Id));
+        Assert.Equal(_home.Id, _town.HomeOf(couple.Man));
     }
 
     [Fact]
@@ -84,6 +115,10 @@ public sealed class HomeClickTests
     {
         string Text() => CityWords.AllNotices(_town.World, _texts).Single(notice => notice.Key == "notice.StoreRunsOut").Text;
         _town.World.Set(_town.World.Create(), new Terra.Sim.Notices.Notice(NoticeKind.StoreRunsOut, Severity.Warning, _town.World.Get<Building>(_store).Middle, _store.Id, 4, 0, 0));
+        Assert.EndsWith("needs a farm, a camp or a hunt near it", Text());
+        var other = _town.Building(BuildingType.Store, 60, 30, 0, (Good.Bread, 90));
+        _town.World.Set(_store, new Sim.Work.StoreNeed(Amounts.Empty, 4, 1, true, true));
+        _town.World.Set(other, new Sim.Work.StoreNeed(Amounts.Of((Good.Bread, 40)), 4, 1, false, false));
         Assert.EndsWith("Send somebody to this store", Text());
         _town.Carrier(_store, 32, 32);
         Assert.EndsWith("build a farm near it", Text());

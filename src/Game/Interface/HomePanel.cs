@@ -16,7 +16,16 @@ internal sealed partial class SelectionPanel
     private const float LeastTile = 30;
 
     // The food and the wood, and then who lives here, with the keeper first. An empty tile is a free bed.
-    private Control[] Home(Entity home) => [Counts(() => GoodCounts.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home)];
+    private Control[] Home(Entity home) => [Counts(() => GoodCounts.Home(World, Texts, home)), FarFromShops(home), Purses(home), Residents(home), HowToMove(home)];
+
+    // In an empty home, one line says how the player can give it to somebody.
+    private Label HowToMove(Entity home)
+    {
+        var line = Live(Style.Paragraph("", Wide, Style.Small, Style.SoftInk), () => IsEmpty() ? Texts["home.empty"] : "");
+        _live.Add(() => line.Visible = IsEmpty());
+        return line;
+        bool IsEmpty() => World.Has<Building>(home) && Storage.IsReady(World, home) && HomeWords.People(World, home.Id).Count == 0;
+    }
 
     private HFlowContainer FarFromShops(Entity home) =>
         Reasons(() => !World.Has<Building>(home) ? []
