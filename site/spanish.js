@@ -21,7 +21,7 @@ window.spanish = {
   "body.alt":
     "Una persona cruza un puente de madera con barandilla, hacia las cabañas que hay bajo los árboles de la otra orilla",
   "family.text": "Las familias viven juntas, y por la noche todos vuelven a casa.",
-  "market.text": "Después del trabajo queda tiempo para el mercado, el templo y una charla junto al pozo.",
+  "market.text": "Después del trabajo, las familias van al mercado y compran la vasija o la ropa para la que ahorraban.",
   "market.alt":
     "Un mercado con cuatro toldos de rayas. La gente está junto a las mesas con pan, jarras y telas, y otros van y vienen.",
   "bridge.text": "Un puente te abre la otra orilla del río.",
