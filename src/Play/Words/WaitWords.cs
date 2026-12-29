@@ -70,6 +70,10 @@ internal static class WaitWords
         {
             return texts[StoreWork.IsMet(world, workplace) ? "why.wait.in-place" : "why.wait.nothing"];
         }
+        if (building.Role == Role.Square)
+        {
+            return Clock.TimeOfDay(world.Now) >= Late ? null : texts[Clock.IsWinter(world.Now) ? "why.wait.square.winter" : "why.wait.square"];
+        }
         if (building.Role == Role.Tools && !AskRules.HasWork(world, workplace))
         {
             return BuildingWords.IdleBench(world, texts, workplace).In(texts);

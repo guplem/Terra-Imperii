@@ -46,6 +46,7 @@ public enum CardSign : byte
     Bridge,
     Canal,
     Animals,
+    Deal,
 }
 
 /// <summary>A few words of the card with the sign before them.</summary>

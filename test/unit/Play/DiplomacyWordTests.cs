@@ -50,7 +50,7 @@ public sealed class DiplomacyWordTests
         Assert.Equal(("A messenger waits", Level.Low, person), (RelationBrief.Now(town.World, English, veii).Words, RelationBrief.Now(town.World, English, veii).Level, RelationBrief.Now(town.World, English, veii).Helper));
         Assert.Empty(RelationWords.Character(town.World, English, Ownership.Of(town.World, new(person))));
         Assert.Equal(("Lives in Veii", "Waits for an answer"), (PersonWords.Job(town.World, English, person), PersonWords.Doing(town.World, English, person)));
-        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer at the store");
+        Assert.Contains(CityWords.AllNotices(town.World, English), notice => notice.Target == person && notice.Text == "A messenger from Veii waits for your answer");
         var answers = MessengerWords.Answers(town.World, English, person);
         Assert.Equal([Choice.Welcome, Choice.GiveGift, Choice.SendAway], answers.Select(answer => answer.Choice));
         Assert.Equal(new Effect("Trust +8", true, true), Assert.Single(answers[0].Effects));
@@ -318,19 +318,5 @@ public sealed class DiplomacyWordTests
         Assert.Equal(("It ends in Spring, year 2", false, true), (deal.State, deal.IsWaiting, deal.IsView));
         Assert.Null(RelationWords.NextDeal(town.World, English, city, Deals()));
         Assert.Equal("All is quiet.", RelationWords.Summary(town.World, English, city));
-    }
-
-    [Fact]
-    public void The_window_says_when_nobody_can_carry_a_present()
-    {
-        var (town, city, _, _) = Neighbors.Two(Full, Fed);
-        var draft = new DealDraft(city);
-        draft.Add(true, DealPart.Goods(Good.Wood, 1));
-        Assert.Null(DealGuess.Obstacle(town.World, English, draft));
-        foreach (var (person, needs) in Ownership.All<Needs>(town.World, Ownership.FirstCity))
-        {
-            town.World.Set(person, needs with { Sleep = 200 });
-        }
-        Assert.Equal("Nobody is free now", DealGuess.Obstacle(town.World, English, draft));
     }
 }

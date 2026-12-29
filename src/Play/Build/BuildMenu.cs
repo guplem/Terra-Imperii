@@ -76,6 +76,7 @@ public static class BuildMenu
         new(MenuType.Community, 'Q', BuildingType.Shrine, BuildingType.Temple),
         new(MenuType.Community, 'W', BuildingType.School),
         new(MenuType.Community, 'E', BuildingType.Market),
+        new(MenuType.Community, 'A', BuildingType.Square),
         new(MenuType.Community, 'Z', new(BuildingType.Temple, Civilization.Rome), new(BuildingType.Temple, Civilization.Egypt)),
 
         new(MenuType.Military, 'Q', BuildingType.TrainingClearing, BuildingType.TrainingGround),

@@ -112,13 +112,14 @@ public static class MessengerWords
     public static string Doing(Texts texts, Journey journey) => texts[journey switch
     {
         { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look } => "journey.home",
+        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look or Purpose.Fetch } => "journey.home",
         { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
         { Purpose: Purpose.Teach } => "journey.teach",
         { Purpose: Purpose.Settle } => "journey.settle",
         { Purpose: Purpose.Propose } => "journey.deal",
         { Purpose: Purpose.Trade } => "journey.trade",
         { Purpose: Purpose.BringGift } => "journey.gift",
+        { Purpose: Purpose.Fetch } => "journey.fetch",
         { Purpose: Purpose.Look } => "journey.look",
         _ => "journey.message",
     }];

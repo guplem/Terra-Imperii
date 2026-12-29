@@ -354,10 +354,7 @@ public sealed class NeighborTests
         var city = world.All<City>().Single().Entity.Id;
         var people = Ownership.All<Citizen>(world, city).Count;
         // The player wants to talk with them. Without a square, nobody comes only to greet.
-        var middle = Cell.Of(Ownership.Middle(world, Ownership.FirstCity));
-        var place = Enumerable.Range(8, 30).SelectMany(far => new Building[] { new(BuildingType.Square, middle.C + far, middle.R, 0), new(BuildingType.Square, middle.C - far, middle.R, 0) })
-            .First(square => Placement.Check(world, square, Ownership.FirstCity) == Refusal.None);
-        Construction.Found(world, place, true);
+        Neighbors.AddSquareOfTheFirst(world);
         List<int> messengers = [];
         Dictionary<int, int> asked = [];
         for (var i = 0; i < Calendar.TicksPerYear; i++)

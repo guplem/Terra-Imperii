@@ -70,6 +70,15 @@ internal static class Neighbors
         }
     }
 
+    /// <summary>The player of a new game wants to talk with the neighbors. Without a square, nobody comes only to talk.</summary>
+    public static void AddSquareOfTheFirst(World world)
+    {
+        var middle = Cell.Of(Ownership.Middle(world, Ownership.FirstCity));
+        var place = Enumerable.Range(8, 30).SelectMany(far => new Building[] { new(BuildingType.Square, middle.C + far, middle.R, 0), new(BuildingType.Square, middle.C - far, middle.R, 0) })
+            .First(square => Placement.Check(world, square, Ownership.FirstCity) == Refusal.None);
+        Construction.Found(world, place, true);
+    }
+
     /// <summary>A home with a fire for each city. Else nobody lives through the first winter.</summary>
     public static void Warm(this SmallTown town, int city)
     {

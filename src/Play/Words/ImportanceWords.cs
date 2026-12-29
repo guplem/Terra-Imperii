@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
@@ -79,7 +80,7 @@ public static class ImportanceWords
             : WorkFire.WaitsForHomes(world, workplace) ? new Saying(BuildingWords.FireKey(world, workplace, "state"))
             : BuildingKinds.RoleOf(type) == Role.Farm && !Supply.HasFieldWork(world, workplace) ? new Saying(Clock.IsWinter(world.Now) ? "state.farm-winter" : "state.farm-grows")
             : BuildingKinds.RoleOf(type) == Role.Tools ? BuildingWords.IdleBench(world, texts, workplace)
-            : BuildingKinds.RoleOf(type) == Role.Store ? null
+            : BuildingKinds.RoleOf(type) is Role.Store or Role.Square ? null
             : Supply.MakesFood(world, Ownership.FirstCity, type) && Supply.Of(world, Ownership.FirstCity, type) == SupplyLevel.Plenty ? new Saying("state.enough-food")
 
             : WorkGoods.IsNearlyFull(world, workplace) ? new Saying("state.nearly-full", texts[$"good.{WorkGoods.Made(world, workplace)}"])
@@ -97,7 +98,7 @@ public static class ImportanceWords
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>
     internal static bool IsNeeded(World world, Entity workplace) => (world.Get<Building>(workplace).Role != Role.Store || StoreWork.IsLate(world, workplace))
-        && (world.Get<Building>(workplace).Role != Role.Tools || AskRules.HasWork(world, workplace)) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace)
+        && (world.Get<Building>(workplace).Role != Role.Tools || AskRules.HasWork(world, workplace)) && (world.Get<Building>(workplace).Role != Role.Square || Squares.IsNeeded(world, workplace)) && Supply.IsNeeded(world, workplace) && !HasNoTrees(world, workplace) && !WorkFire.WaitsForHomes(world, workplace)
         && WorkGoods.AreThere(world, workplace) && !world.Has<Idled>(workplace) && (world.Get<Building>(workplace).Role != Role.School || Schools.HasLessons(world, workplace));
 
     /// <summary>The people of this camp have nothing to cut.</summary>

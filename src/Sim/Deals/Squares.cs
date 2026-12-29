@@ -43,6 +43,9 @@ public static class Squares
     /// <summary>The orders that wait for an answer. Only these count for <see cref="MostOrders"/>.</summary>
     public static int Open(World world, int city) => Orders(world, city).Count(item => item.Deal.State is DealState.Waiting or DealState.Offered);
 
+    /// <summary>Somebody has something to do at this square now, or is on the way for it.</summary>
+    public static bool IsNeeded(World world, Entity square) => SquareWork.Wanted(world, square) > 0;
+
     /// <summary>What lies in all open squares of the city.</summary>
     public static int Held(World world, int city, Good good) => Of(world, city).Sum(square => Storage.Held(world, square, good));
 
@@ -51,7 +54,7 @@ public static class Squares
         world.TryGet<Gathered>(place, out var gathered) && Storage.IsReady(world, place) ? Math.Min(gathered.Calls[good], world.Get<Stock>(place).Held[good]) : 0;
 
     /// <summary>The next order for each neighbor. Another messenger to the same neighbor must be home first.</summary>
-    internal static IEnumerable<(Entity Entity, Deal Deal)> Next(World world, int city)
+    public static IEnumerable<(Entity Entity, Deal Deal)> Next(World world, int city)
     {
         SortedSet<int> busy = [.. world.All<Deal>().Where(item => item.Component.From == city && item.Component.State == DealState.Offered).Select(item => item.Component.To)
             .Concat(Ownership.All<Journey>(world, city).Where(item => item.Component.Choices.Count > 0).Select(item => item.Component.Host))];

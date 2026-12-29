@@ -1,4 +1,5 @@
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -26,14 +27,14 @@ public static class DealGuess
         }
         if (draft.IsEmpty)
         {
-            // What stops a deal does not stop a present.
-            return new(texts["deal.guess.empty"], Before(world, draft) is "NotMet" or null ? "" : texts["deal.guess.empty.present"], null);
+            return new(texts["deal.guess.empty"], "", null);
         }
         if (Lacks(world, draft) is var (good, stored, promised))
         {
+            // The order waits in the square until the city has more, so this is no obstacle.
             var free = Math.Max(0, stored - promised);
             return new(free == 0 ? texts["deal.guess.lacks.all", texts[$"good.{good}"]] : texts["deal.guess.lacks", MessengerWords.Units(texts, new(good, free))],
-                promised > 0 ? texts["deal.guess.promised", MessengerWords.Units(texts, new(good, promised))] : "", null);
+                string.Join(' ', ((string[])[promised > 0 ? texts["deal.guess.promised", MessengerWords.Units(texts, new(good, promised))] : "", texts["deal.guess.lacks.waits"]]).Where(text => text.Length > 0)), null);
         }
         if (draft.IsPresent)
         {
@@ -56,31 +57,18 @@ public static class DealGuess
         };
     }
 
-    /// <summary>Why no messenger can go with the deal now, in few words for the button, or null.</summary>
-    public static string? Obstacle(World world, Texts texts, DealDraft draft) => ObstacleKey(world, draft) is { } key ? texts[$"deal.not.{key}"] : null;
+    /// <summary>Why this order cannot go into the list, in few words for the button, or null. Missing goods are no reason: the order waits for them.</summary>
+    public static string? Obstacle(World world, Texts texts, DealDraft draft) => NoOrder(world, texts, draft.City, draft.Us)
+        ?? (draft.IsEmpty ? texts["deal.not.empty"]
+            : draft.Gives.Items.Any(part => part.Kind != DealKind.Goods && !DealRules.CanGive(world, draft.Us, draft.City, part)) ? texts["deal.not.over"]
+            : DealTalks.IsAnswered(world, draft.Us, draft.City, draft.Gives, draft.Gets) ? texts["deal.not.AlreadyAnswered"]
+            : null);
 
-    private static string? ObstacleKey(World world, DealDraft draft)
-    {
-        var us = draft.Us;
-
-        // An empty window says at once why no messenger can go, so nobody puts a deal together for nothing.
-        return !Sights.Knows(world, us, draft.City) ? "NotMet"
-            : (draft.IsPresent ? null : Before(world, draft)) is { } before ? before
-            : draft.IsEmpty ? "empty"
-            : DealTalks.Check(world, us, draft.City, draft.Gives) switch { Refusal.None => null, Refusal.NothingThere => "lacks", _ => "over" } is { } lack ? lack
-            : draft.IsPresent ? Free(world, us)
-            : DealTalks.IsAnswered(world, us, draft.City, draft.Gives, draft.Gets) ? "AlreadyAnswered"
-            : Free(world, us);
-    }
-
-    // What stops each deal, whatever is in it.
-    private static string? Before(World world, DealDraft draft) => !Sights.Knows(world, draft.Us, draft.City) ? "NotMet"
-        : DealTalks.IsWaiting(world, draft.City, draft.Us) ? "OfferWaits"
-        : DealTalks.Offered(world, draft.Us, draft.City) != null ? "MessengerOnTheWay"
-        : DealRules.Running(world, draft.Us, draft.City) >= DealRules.Most ? "EnoughDeals"
+    /// <summary>What stops each new order for this city, whatever is in it, or null.</summary>
+    public static string? NoOrder(World world, Texts texts, int city, int us = Ownership.FirstCity) => !Sights.Knows(world, us, city) ? texts["deal.not.NotMet"]
+        : !Squares.Has(world, us) ? texts["deal.not.NeedsSquare"]
+        : Squares.Open(world, us) >= Squares.MostOrders ? texts["deal.not.ListFull", Squares.MostOrders]
         : null;
-
-    private static string? Free(World world, int us) => Envoys.CanGo(world, us) ? null : Clock.TimeOfDay(world.Now) >= Calendar.TicksPerDay / 2 ? "tired" : "nobody";
 
     // The first good of which we offer more than we can still promise.
     private static (Good Good, int Stored, int Promised)? Lacks(World world, DealDraft draft)

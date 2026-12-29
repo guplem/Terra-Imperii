@@ -128,6 +128,7 @@ public sealed partial class ManyCityTests
     public void Three_neighbors_bring_no_more_messengers_than_one_and_each_of_them_comes()
     {
         var world = NewGame.Create(GameChoices.Land(4) with { Neighbors = [Civilization.Rome, Civilization.Egypt, Civilization.Rome] }, GameRules.Systems());
+        Neighbors.AddSquareOfTheFirst(world);
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
         while (world.Now < Calendar.TicksPerYear)

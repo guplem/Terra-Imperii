@@ -6,10 +6,10 @@ using Terra.Sim.Orders;
 
 namespace Terra.Play.Diplomacy;
 
-/// <summary>The deal that the player puts together, before a messenger takes it away.</summary>
+/// <summary>The deal that the player puts together, before it is an order in the square.</summary>
 public sealed class DealDraft(int city, int us = Ownership.FirstCity)
 {
-    // An order becomes true in the next ticks. An older present with the same goods is not this one.
+    // An order becomes true in the next ticks. An older one with the same goods is not this one.
     private const int Sent = 100;
 
     /// <summary>The city that hears it.</summary>
@@ -29,7 +29,7 @@ public sealed class DealDraft(int city, int us = Ownership.FirstCity)
 
     public bool Has(DealKind kind) => Gives.Find(kind) != null || Gets.Find(kind) != null;
 
-    /// <summary>Goods for nothing. Nobody has to say yes to them, so our people carry them there at once.</summary>
+    /// <summary>Goods for nothing. Nobody has to say yes to them, so our people carry them there with no question.</summary>
     public bool IsPresent => DealRules.IsOnlyGoods(Gives, Gets);
 
     public DealParts Side(bool isOffer) => isOffer ? Gives : Gets;
@@ -81,15 +81,13 @@ public sealed class DealDraft(int city, int us = Ownership.FirstCity)
     public Order Order => new ProposeDeal(City, Gives, Gets);
 
     /// <summary>
-    /// A messenger of ours carries this deal now, or our people carry the present. Then the draft is empty again. Until then the rules can
-    /// still refuse it, and the player must not put it together again.
+    /// The square has this order now. Then the draft is empty again. Until then the rules can still refuse it, and the player must not
+    /// put it together again.
     /// </summary>
-    public bool IsOnTheWay(World world)
+    public bool IsOrdered(World world)
     {
-        bool IsIt(Deal? deal) => deal?.From == us && deal.Gives.Equals(Gives) && deal.Gets.Equals(Gets);
-        var isIt = !IsEmpty && (IsPresent
-            ? DealRules.Between(world, us, City).Any(item => IsIt(item.Deal) && world.Now - item.Deal.Since < Sent)
-            : IsIt(DealTalks.Offered(world, us, City)));
+        var isIt = !IsEmpty && DealRules.Between(world, us, City).Any(item => item.Deal.From == us && item.Deal.State != DealState.Refused
+            && item.Deal.Gives.Equals(Gives) && item.Deal.Gets.Equals(Gets) && world.Now - item.Deal.Since < Sent);
         if (isIt)
         {
             Clear();

@@ -20,6 +20,7 @@ public static class PayWords
         var pay = building?.Pay ?? PayRules.KindOf(work, default);
         return way == PayWay.Day ? texts["pay.day"]
             : work == PaidWork.Site ? texts["pay.site", pay.Units]
+            : building?.Role == Role.Square ? texts["pay.trip"]
             : pay.IsForLoads || pay.IsOnlyToBring || building is null ? texts["pay.load"]
             : Product(building) is var good and not Good.None ? texts[$"units.{good}", pay.Units]
             : texts["pay.tools", pay.Units];

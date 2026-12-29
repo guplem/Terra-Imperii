@@ -6,6 +6,7 @@ using Terra.Sim.Diplomacy;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
 using Terra.Sim.Terrain.Maps;
+using Terra.Sim.Tests.Cities;
 using Xunit;
 
 namespace Terra.Sim.Tests.Diplomacy;
@@ -33,6 +34,7 @@ public sealed class VisitTests
         // They want no trade, no help and no deal, so they come only to talk.
         Relations.Change(world, city, Ownership.FirstCity, relation => relation with { NextOffer = Calendar.TicksPerYear, NextAsk = Calendar.TicksPerYear });
         world.Set(world.Create(), new LastProposal(city, Ownership.FirstCity, world.Now));
+        Neighbors.AddSquareOfTheFirst(world);
         List<string> said = [];
         HashSet<int> known = [];
         for (var i = 0; i < Calendar.TicksPerYear; i++)

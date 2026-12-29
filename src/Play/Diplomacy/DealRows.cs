@@ -1,6 +1,7 @@
 using Terra.Play.Goods;
 using Terra.Play.Words;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
@@ -26,13 +27,6 @@ public sealed record DealProgress(DealCard Card, string State, string Count, Lev
 /// <param name="Cost">What it costs to end it now.</param>
 public sealed record AgreedDeal(int Id, string Title, bool IsPresent, IReadOnlyList<DealProgress> Gives, IReadOnlyList<DealProgress> Gets, bool IsBreach, string Cost);
 
-/// <summary>Our last offer: on the way, or with their no.</summary>
-/// <param name="Text">What it was about: "4 logs for 2 stones".</param>
-/// <param name="State">Where the messenger is, or their answer with its reason.</param>
-/// <param name="IsRefused">They said no.</param>
-/// <param name="At">When we heard it.</param>
-public sealed record OfferLine(string Text, string State, bool IsRefused, long At);
-
 /// <summary>One line below their offer, such as what we have of it.</summary>
 /// <param name="Part">Its picture, or null for words that are a warning.</param>
 /// <param name="Text">The words.</param>
@@ -51,7 +45,7 @@ public sealed record HaveLine(DealPart? Part, string Text, bool IsShort);
 /// <param name="No">What comes of a no.</param>
 public sealed record TheirOffer(int Person, string Words, IReadOnlyList<DealCard> Gives, IReadOnlyList<DealCard> Gets, IReadOnlyList<HaveLine> Have, string Risk, string? Obstacle, AnswerCard Yes, AnswerCard No);
 
-/// <summary>What goes on between us and one neighbor: our messenger, their answer, their offer and the agreed deals.</summary>
+/// <summary>What goes on between us and one neighbor: their offer and the agreed deals. <see cref="SquareRows"/> has our orders.</summary>
 public static class DealRows
 {
     /// <summary>The deals that both cities agreed on.</summary>
@@ -69,20 +63,13 @@ public static class DealRows
         }),
     ];
 
-    /// <summary>Our messenger with the last offer, or their no. After a season or a yes, nobody speaks about it any more.</summary>
-    public static OfferLine? Ours(World world, Texts texts, int city, int us = Ownership.FirstCity)
-    {
-        if (DealTalks.Offered(world, us, city) is { } deal)
-        {
-            var isBack = world.All<Journey>().Any(item => item.Component.Stage == Stage.Return && item.Component.Purpose == Purpose.Propose && Ownership.Of(world, item.Entity) == us && item.Component.Host == city);
-            return new(DealWords.Both(world, texts, deal.Gives, deal.Gets, city, us), texts[isBack ? "deal.row.back" : "deal.row.going"], false, deal.Since);
-        }
-        // After a yes to another offer, nobody thinks of the old no.
-        return DealTalks.LastReply(world, city, us) is { Why: not Objection.None } reply && world.Now - reply.At < DealTalks.Season
-            && !DealRules.Between(world, us, city).Any(item => item.Deal.State == DealState.Agreed && item.Deal.Since > reply.At && !item.Deal.IsPresentOf(us))
-            ? new(DealWords.Both(world, texts, reply.Gives, reply.Gets, city, us), texts["deal.row.no", DealWords.Why(texts, reply.Why, reply.Gets, reply.About.Items is [var part, ..] ? part : null)], true, reply.At)
-            : null;
-    }
+    /// <summary>Where the messenger with this order is: on the way there, or on the way home with the answer.</summary>
+    internal static string Walks(World world, Texts texts, Entity deal) =>
+        texts[world.All<Journey>().Any(item => item.Component is { Stage: Stage.Return, Purpose: Purpose.Propose } && item.Component.Subject == deal.Id) ? "deal.row.back" : "deal.row.going"];
+
+    /// <summary>Why there is no deal. Only what the other city said is its "no".</summary>
+    internal static string No(Texts texts, Deal deal) =>
+        texts[deal.Why is Objection.Hungry or Objection.YouCannot ? "deal.row.ended" : "deal.row.no", DealWords.Why(texts, deal.Why, deal.Gets)];
 
     /// <summary>The messenger of this neighbor who waits here with an offer, or null.</summary>
     public static int? Waiting(World world, int city, int us = Ownership.FirstCity) =>
@@ -127,52 +114,48 @@ public static class DealRows
                 : new(card, texts["deal.state.lost"], Count(texts, part, lost.Whole.Amount), Level.Bad, texts["deal.state.lost.help"]);
         }
         var until = CityWords.Date(texts, promise.Due);
-        var debts = world.All<Agreement>().Where(item => item.Component.Reason == known.Entity.Id).ToArray();
-
         // The giver keeps its word for a year, but the place is for ever.
         var state = promise.Land != 0 ? texts["deal.state.ever"]
             : promise.IsLasting ? texts["deal.state.until", until]
-            : part.Kind == DealKind.Goods && deal.IsPresentOf(giver) && isOurs ? Walk(world, texts, known.Entity, promise, true, "deal.state.carry")
-            : part.Kind == DealKind.Goods ? Carry(world, texts, debts.Length > 0 ? debts[0] : null, isOurs)
-            : part.Kind == DealKind.Knowledge || (part.Kind == DealKind.People && Later(world) is not null) ? Walk(world, texts, known.Entity, promise, isOurs, $"deal.state.{part.Kind}.{(isOurs ? "ours" : "theirs")}")
+            : part.Kind == DealKind.Goods ? Carry(world, texts, known.Entity, promise, isOurs, deal.IsPresentOf(giver))
+            : part.Kind == DealKind.Knowledge || (part.Kind == DealKind.People && Later(world) is not null) ? Walk(world, texts, known.Entity, isOurs, $"deal.state.{part.Kind}.{(isOurs ? "ours" : "theirs")}")
             : texts[$"deal.state.{part.Kind}.{(isOurs ? "ours" : "theirs")}"];
         return new(card, state, Count(texts, part, promise.Missing), Level.Low, promise.IsLasting ? "" : texts["deal.state.before", until]);
     }
 
-    /// <summary>When our people can leave with a present: "Leaves in the morning". It is null when they can go now.</summary>
+    /// <summary>When our people can leave: "Leaves in the morning". It is null when they can go now.</summary>
     public static string? Leaves(World world, Texts texts) => Later(world) is { } later ? texts[$"deal.state.carry.{later}"] : null;
 
     private static string? Later(World world) => DealRules.IsTimeToGo(world) ? null : Clock.IsWinter(world.Now) ? "spring" : "morning";
 
     // Whoever walks for the promise is on the way, or somebody says why not. In the evening and in winter nobody leaves.
-    private static string Walk(World world, Texts texts, Entity promise, Promise known, bool isOurs, string going)
-    {
-        if (world.All<Journey>().Any(item => item.Component.Stage != Stage.Return && item.Component.Subject == promise.Id))
-        {
-            return texts[going];
-        }
-        return Later(world) is { } later ? texts[$"deal.state.{(isOurs ? "carry" : "come")}.{later}"]
-            : known.Part.Kind == DealKind.Goods && DealRules.Stock(world, known.Giver, known.Part.Load.Good).Stored < known.Part.Load.Amount ? texts["deal.state.wait.goods"]
+    private static string Walk(World world, Texts texts, Entity promise, bool isOurs, string going) =>
+        world.All<Journey>().Any(item => item.Component.Stage != Stage.Return && item.Component.Subject == promise.Id) ? texts[going]
+            : Later(world) is { } later ? texts[$"deal.state.{(isOurs ? "carry" : "come")}.{later}"]
             : texts[isOurs ? "deal.state.wait.ours" : "deal.state.wait.theirs"];
-    }
 
-    // The carriers of the neighbor go for both sides. After one trip, they come again on the next morning.
-    private static string Carry(World world, Texts texts, (Entity Entity, Agreement Component)? debt, bool isOurs)
+    // Who gives a present brings it. In each other deal, who gets the goods fetches them.
+    private static string Carry(World world, Texts texts, Entity entity, Promise promise, bool isOurs, bool isPresent)
     {
-        var coming = texts[isOurs ? "deal.state.Goods.ours" : "deal.state.Goods.theirs"];
-        if (debt is not var (entity, owed))
+        var good = promise.Part.Load.Good;
+        var walks = world.All<Journey>().Where(item => item.Component.Subject == entity.Id).ToArray();
+        var isLoaded = walks.Any(item => world.Get<Hands>(item.Entity).Holds(good) > 0);
+        var isWalking = walks.Any(item => item.Component.Stage != Stage.Return);
+        var weWalk = isOurs == isPresent;
+        if (isLoaded || isWalking)
         {
-            return Later(world) is { } later ? texts[$"deal.state.come.{later}"] : coming;
+            return texts[isLoaded ? (isOurs ? weWalk ? "deal.state.carry" : "deal.state.Goods.taken" : "deal.state.Goods.brought")
+                : isOurs ? weWalk ? "deal.state.carry" : "deal.state.Goods.ours" : weWalk ? "deal.state.Goods.theirs" : "deal.state.Goods.brought"];
         }
-        Journey[] walks = [.. world.All<Journey>().Select(item => item.Component).Where(item => item.Purpose == Purpose.Trade && item.Subject == entity.Id)];
-
-        // The goods left our store, although they are not there yet.
-        return isOurs && walks.Any(walk => walk is { Stage: Stage.Return, Answer: Choice.Accept }) ? texts["deal.state.Goods.taken"]
-            : walks.Any(walk => walk.Stage != Stage.Return) ? coming
-            : owed.Pause != Pause.None ? texts[owed.PauseKey]
-            : Later(world) is { } next ? texts[$"deal.state.come.{next}"]
-            : owed.Next > world.Now ? texts["deal.state.come.morning"]
-            : coming;
+        if (isOurs && DealRules.Stock(world, promise.Giver, good).Stored < Math.Min(promise.Missing, promise.Part.Load.Amount))
+        {
+            return texts["deal.state.wait.goods"];
+        }
+        // A promise of the neighbor without our square goes on again with a new one.
+        return weWalk && !Squares.Has(world, isOurs ? promise.Giver : promise.Taker) ? texts["deal.not.NeedsSquare"]
+            : Later(world) is { } later ? texts[$"deal.state.{(weWalk ? isOurs ? "carry" : "fetch" : "come")}.{later}"]
+            : weWalk ? texts["deal.state.wait.ours"]
+            : texts[isOurs ? "deal.state.Goods.ours" : "deal.state.Goods.brought"];
     }
 
     private static string Done(Texts texts, DealPart part, bool isOurs) => part.Kind switch
