@@ -200,10 +200,13 @@ public sealed class FightPosesTests
         Assert.Equal(FightMove.Ready, _poses.Of(me, 1, new(60, 60), Vector2.Zero)!.Value.Move);
     }
 
-    [Fact]
-    public void Practice_shows_one_blow_after_another()
+    // A spear needs longer for a blow than a sword of wood, so the pause and the blow take 45 ticks and not 41.
+    [Theory]
+    [InlineData(Good.None)]
+    [InlineData(Good.HardenedSpear)]
+    public void Practice_shows_one_blow_after_another(Good weapon)
     {
-        var me = _arena.Puppet(60_000, 60_000);
+        var me = _arena.Puppet(60_000, 60_000, 0, weapon);
         _arena.World.Set(me, new Doing(new Act(Deed.Train, 1), 0, 0));
         var moves = Enumerable.Range(0, 80).Select(i => _poses.Of(me, i, Vector2.Zero, Vector2.Zero)!.Value.Move).Distinct();
         Assert.Equal(5, moves.Count());

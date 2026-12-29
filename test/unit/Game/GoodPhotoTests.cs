@@ -38,6 +38,7 @@ public sealed class GoodPhotoTests
     [InlineData(Good.WoodSpade)]
     [InlineData(Good.WoodFieldTools)]
     [InlineData(Good.StoneFieldTools)]
+    [InlineData(Good.HardenedSpear)]
     [InlineData(Good.Spear)]
     [InlineData(Good.Sword)]
     [InlineData(Good.Sling)]

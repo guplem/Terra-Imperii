@@ -68,7 +68,7 @@ public static class GoodLines
             return null;
         }
         var title = texts["goods.makes"];
-        if (kind.Recipes.Count > 1)
+        if (kind.HasChoice)
         {
             return new(title, [.. kind.Recipes.Select(made => new GoodSign(made.Out, texts[$"good.{made.Out}"], ""))]) { Name = name };
         }

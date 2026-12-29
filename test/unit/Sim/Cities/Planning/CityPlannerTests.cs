@@ -28,7 +28,7 @@ public sealed class CityPlannerTests
 
     private static SmallTown Town(params (Good, int)[] goods) => Neighbors.Two(goods, []).Town;
 
-    private static Plans Plans(params Wish[] wishes) => With(wishes);
+    internal static Plans Plans(params Wish[] wishes) => With(wishes);
 
     private static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
     {
@@ -43,7 +43,7 @@ public sealed class CityPlannerTests
     };
 
     /// <summary>One look at the city, and the orders that come from it.</summary>
-    private static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity)
+    internal static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity)
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
@@ -263,7 +263,7 @@ public sealed class CityPlannerTests
     {
         // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet. Its free hands gather what a site waits for, so it needs no camp for it.
-        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingGround];
+        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingClearing, BuildingType.TrainingGround];
         foreach (var people in Enum.GetValues<Civilization>().Select(PeopleKinds.Of))
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))
@@ -371,17 +371,6 @@ public sealed class CityPlannerTests
         var orders = Decide(town, Plans(new Wish(Role.Store, 50) { PeopleForOne = 1 }, Beds)).OfType<PlaceBuilding>().Select(order => order.Type);
         Assert.Equal(hasTree ? [] : [BuildingType.Shelter], orders);
         Assert.Equal(hasTree, town.World.TryGet<CityPlan>(town.World.All<Land>()[0].Entity, out var plan) && plan.IsSaving && plan.Goal == BuildingType.Store);
-    }
-
-    // Each skill and each character does the same here: only the quarrel says it.
-    [Fact]
-    public void Only_a_city_with_an_open_quarrel_builds_a_training_ground()
-    {
-        var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 20)]);
-        Assert.Empty(Decide(town, Plans(), city));
-        town.World.Set(town.World.Create(), new Relation(city, Ownership.FirstCity, RelationReasons.None, Stance.Closed, 0, LastMessage: 0));
-        town.World.Set(town.World.Create(), new Grievance(city, 0, GrievanceCause.Trees, Zone.West, 0, SmallTown.At(60, 55), 40, Talks.Failed, -24_000, 3));
-        Assert.Equal(BuildingType.TrainingGround, Assert.IsType<PlaceBuilding>(Assert.Single(Decide(town, Plans(), city))).Type);
     }
 
     private static SmallTown Learned(SmallTown town)

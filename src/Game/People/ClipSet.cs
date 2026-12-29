@@ -37,5 +37,5 @@ internal sealed class ClipSet
     public Clip this[string kind] => _byKind[kind];
 
     /// <summary>The movement with the arms for the things in the hands.</summary>
-    public Clip Of(Move move, Tool tool, LeftHand left) => _moves[(int)move, left == LeftHand.Bow ? 2 : tool == Tool.Spear ? 1 : 0];
+    public Clip Of(Move move, Tool tool, LeftHand left) => _moves[(int)move, left == LeftHand.Bow ? 2 : tool is Tool.Spear or Tool.WoodSpear or Tool.StoneSpear ? 1 : 0];
 }

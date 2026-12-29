@@ -24,8 +24,8 @@ internal static class HuntMeshes
     /// <summary>The fire made its point hard and dark.</summary>
     public static void WoodSpear(Sculpt sculpt)
     {
-        Shaft(sculpt, 0.7f);
-        sculpt.Tube(new(0.7f, High, 0), new(0.92f, High, 0), 0.017f, 0.003f, 6, Burnt, Pole.Lightened(0.15f));
+        Shaft(sculpt, 0.7f, 0.024f);
+        sculpt.Tube(new(0.7f, High, 0), new(0.92f, High, 0), 0.022f, 0.003f, 6, Burnt, Pole.Lightened(0.15f));
     }
 
     /// <summary>A leaf of flint, with a cord around its foot.</summary>
@@ -70,8 +70,8 @@ internal static class HuntMeshes
     /// <summary>The same with a large head of gray stone.</summary>
     public static void StoneSpearSign(Sculpt sculpt) => GoodSigns.OneSpear(sculpt, isStone: true);
 
-    private static void Shaft(Sculpt sculpt, float end) =>
-        sculpt.Tube(new(-0.92f, High, 0), new(end, High, 0), 0.019f, 0.018f, 6, Pole.Darkened(0.15f), Pole);
+    private static void Shaft(Sculpt sculpt, float end, float thick = 0.019f) =>
+        sculpt.Tube(new(-0.92f, High, 0), new(end, High, 0), thick, thick - 0.001f, 6, Pole.Darkened(0.15f), Pole);
 
     private static void Leg(Sculpt sculpt, Vector3 at, Vector3 way, float size)
     {
