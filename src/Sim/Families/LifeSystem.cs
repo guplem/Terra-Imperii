@@ -57,7 +57,7 @@ public sealed class LifeSystem : ISystem
                 GrowOld(world, person);
             }
             else if (CanBear(world, person)
-                && (food ??= new(world, city)).OfPerson(person) >= Growth.BirthFood && world.Random.Next(BirthOdds) == 0)
+                && world.Random.Next(BirthOdds) == 0 && (food ??= new(world, city)).OfPerson(person) >= Growth.BirthFood)
             {
                 Bear(world, person, city);
             }

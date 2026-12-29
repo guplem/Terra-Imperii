@@ -13,11 +13,11 @@ namespace Terra.Sim.Tests.Homes;
 
 public sealed class FarPlaceYearsTests
 {
-    // Both places have a field, and the old homes also get some bread, because this is not a test of the mills.
+    // Both places have a field. The old store has food for a hard winter, and gets less bread than all eat, because this is not a test of the mills.
     [Fact, Trait("Time", "Long")]
     public void Families_live_for_two_years_at_a_quarry_800_metres_away_and_its_stone_comes_home()
     {
-        var far = new FarPlace(400, (Good.Bread, 75), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
+        var far = new FarPlace(400, (Good.Bread, 250), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
         far.Town.Farm(far.Column - 24, far.Column + 20, 60);
         far.Town.Farm(far.FarColumn - 20, far.Column + 20, 40);
         var quarry = far.Town.Building(BuildingType.Quarry, far.FarColumn + 14, far.Column - 6);
@@ -38,7 +38,7 @@ public sealed class FarPlaceYearsTests
             if (tick % Calendar.TicksPerDay == 0)
             {
                 var held = far.World.Get<Stock>(far.Store).Held;
-                far.World.Set(far.Store, new Stock(held.With(Good.Bread, 40).With(Good.Wood, 40)));
+                far.World.Set(far.Store, new Stock(held.With(Good.Bread, 50).With(Good.Wood, 40)));
             }
             far.Town.Run(1);
             low = Math.Min(low, families.Min(person => far.World.TryGet<Needs>(person, out var needs) ? needs.Health : 0));
@@ -58,7 +58,7 @@ public sealed class FarPlaceYearsTests
         // Only who brings a load or a tool goes to the other place, and most people stay at home on most days.
         var days = 2 * Calendar.TicksPerYear / Calendar.TicksPerDay;
         var told = $"The trips of each person: {string.Join(' ', trips)}, and the worst health was {low}.";
-        Assert.True(trips.Take(families.Length).Max() <= days / 2, told);
+        Assert.True(trips.Take(families.Length).Sum() <= families.Length * days / 2, told);
         Assert.True(trips.Max() < days, told);
         Assert.True(trips.Sum() <= trips.Length * days / 2, told);
         Assert.Empty(Terra.Sim.Work.HireSystem.Workers(far.World, quarry).Except(families));

@@ -15,7 +15,7 @@ namespace Terra.Sim.Homes;
 /// <param name="world">The world.</param>
 /// <param name="city">The city.</param>
 /// <param name="guests">So many more people eat too.</param>
-/// <param name="withComing">Food counts that people carry to a store now.</param>
+/// <param name="withComing">Food counts that people carry now: to a store, or home for their family.</param>
 internal sealed class FoodNear(World world, int city, int guests = 0, bool withComing = false)
 {
     private const int ForEver = 100_000;
@@ -31,7 +31,8 @@ internal sealed class FoodNear(World world, int city, int guests = 0, bool withC
     {
         if (_stores.Count < 2 || !world.TryGet<NearStore>(home, out var near) || !_stores.Contains(new(near.Store)))
         {
-            return All;
+            // No way leads from this home to any store, so nothing there can feed it.
+            return _stores.Count >= 2 && world.TryGet<NearStore>(home, out var none) && none.Store == 0 ? 0 : All;
         }
         var most = Days(new(near.Store));
         foreach (var store in near.Others.Items)
@@ -71,7 +72,7 @@ internal sealed class FoodNear(World world, int city, int guests = 0, bool withC
         {
             if (world.TryGet<Resident>(person, out var home) && world.TryGet<NearStore>(new(home.Home), out var its) && _stores.IndexOf(new(its.Store)) is >= 0 and var store)
             {
-                near[store].Food += needs.Food;
+                near[store].Food += needs.Food + (withComing ? Carried(person) : 0);
                 near[store].Need += Body.IsAdult(world.Get<Citizen>(person), world.Now) ? Needs.FoodPerDay : Needs.FoodPerDay * 3 / 5;
             }
         }
@@ -87,6 +88,10 @@ internal sealed class FoodNear(World world, int city, int guests = 0, bool withC
         }
         return near;
     }
+
+    // In the basket for the family, or in the hands for a meal.
+    private long Carried(Entity person) => Needs.FoodIn(Basket.Of(world, person))
+        + (world.TryGet<Hands>(person, out var hands) && !(world.TryGet<Errand>(person, out var errand) && errand.Kind == ErrandKind.Haul) ? (long)Needs.FoodIn(hands.Load) * hands.Amount : 0);
 
     // A home knows its store. For a mill or a bakery, the straight line is enough.
     private int StoreOf(Entity place)

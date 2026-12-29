@@ -19,6 +19,15 @@ pause on
 click Hut:6
 expect selected:1
 shot far-home.png
+
+# The pin at the home says that the player chose it, and a right click takes it back.
+click part:Resident0
+expect selected:1
+expect home-chosen:1
+shot far-home-pin.png
+right part:Home
+wait 0.5
+expect home-chosen:0
 key Escape
 view Store:1 60 30 50
 click Store:1

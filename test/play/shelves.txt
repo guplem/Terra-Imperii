@@ -17,8 +17,7 @@ wait 0.3
 expect shelf:Stone:80:city
 drag part:MostStone part:LeastStone
 wait 0.3
-# The homes near this store need all the stone that the city keeps.
-expect shelf:Stone:43:45:own
+expect shelf:Stone:9:10:own
 expect part:GoodClothes:0
 click part:More
 wait 0.3

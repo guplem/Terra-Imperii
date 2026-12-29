@@ -23,7 +23,8 @@ public sealed class HireSystem(Ways ways) : ISystem
     /// <summary>The same at a workplace, where the work often comes back.</summary>
     internal const int LongPatience = Calendar.TicksPerDay / 8;
 
-    private const int LookAtWalks = 100;
+    /// <summary>The look asks for many ways, so it is not in each tick. A rare look misses the free people, and then families walk far more often.</summary>
+    private const int LookAtWalks = Calendar.TicksPerDay / 45;
 
     /// <summary>Who carries something now ends that first. So a site rather calls somebody with nothing to do who is so many cells farther away.</summary>
     private const int Busy = 40;

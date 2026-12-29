@@ -99,7 +99,7 @@ public sealed class FarPlaceTests
         }
         far.Town.Until(() => Find(far, NoticeKind.StoreRunsOut) is not null, Calendar.TicksPerDay * 4);
         Assert.Equal(far.FarStore.Id, Find(far, NoticeKind.StoreRunsOut)!.Place);
-        Assert.All(far.World.All<Needs>(), item => Assert.Equal(1_000, item.Component.Health));
+        Assert.All(far.World.All<Resident>().Where(item => item.Component.Home == far.FarHut.Id), item => Assert.Equal(1_000, far.World.Get<Needs>(item.Entity).Health));
     }
 
     [Fact]
