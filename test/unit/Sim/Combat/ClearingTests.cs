@@ -151,7 +151,7 @@ public sealed class ClearingTests
         var home = town.Building(BuildingType.Hut, 20, 32, 0, (Good.Bread, 9));
         var person = town.Settler(26, 24);
         town.Until(() => town.HomeOf(person) == home.Id, 200);
-        town.World.Set(person, new Job(clearing.Id, true, true));
+        town.World.Set(person, new Job(clearing.Id, true));
         town.Until(() => town.World.TryGet<Doing>(person, out var doing) && doing.Act.Deed == Deed.Train, 2_000);
         town.World.Set(home, Stock.Empty);
         town.Until(() => town.Stored(home, Good.Bread) > 0, 1_200);
