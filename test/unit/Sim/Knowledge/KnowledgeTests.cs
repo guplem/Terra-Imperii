@@ -206,8 +206,8 @@ public sealed class KnowledgeTests
         town.Do(me, Act.WalkTo(bakery));
         town.Do(me, Act.Enter(bakery));
         town.Do(me, Act.Work(Deed.Bake, bakery));
-        Assert.Equal(7, town.Stored(bakery, Good.Bread));
-        Assert.Equal((6, 7), (Gains.Shown(Gain.Bread, 100, Civilization.Rome), Gains.Shown(Gain.Bread, 120, Civilization.Rome)));
+        Assert.Equal(9, town.Stored(bakery, Good.Bread));
+        Assert.Equal((8, 9), (Gains.Shown(Gain.Bread, 100, Civilization.Rome), Gains.Shown(Gain.Bread, 120, Civilization.Rome)));
         Assert.Equal(100, Storage.Limit(town.World, town.Building(BuildingType.Store, 10, 10), Good.Wood));
         Assert.Equal(60, Storage.Limit(town.World, town.Building(BuildingType.Farm, 40, 10), Good.Grain));
     }

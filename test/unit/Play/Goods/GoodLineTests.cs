@@ -46,7 +46,7 @@ public sealed class GoodLineTests
     }
 
     [Theory]
-    [InlineData(BuildingType.Bakery, "Makes: Flour 1, Water 1 > Bread 6")]
+    [InlineData(BuildingType.Bakery, "Makes: Flour 1, Water 1 > Bread 8")]
     [InlineData(BuildingType.Quarry, "Makes: Stone 1")]
     [InlineData(BuildingType.Farm, "Makes: Grain")]
     [InlineData(BuildingType.School, "Makes: Wood 1, Bread 1 > | 1 lesson")]
@@ -72,7 +72,7 @@ public sealed class GoodLineTests
         var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 12), (Good.Flour, 3), (Good.Bread, 80), (Good.Grain, 5), (Good.StoneAxe, 2), (Good.StonePick, 2), (Good.StoneFieldTools, 2));
 
         // The groups have the order of the bar at the top.
-        Assert.Equal(["Inside: Grain 5 of 80, Bread 80 of 80", ": Wood 12 of 80, Flour 3 of 80", ": StoneAxe 2 of 16, StonePick 2 of 16, StoneFieldTools 2 of 16"], Inside(store));
+        Assert.Equal(["Inside: Grain 5 of 80, Bread 80 of 80", ": Wood 12 of 80, Flour 3 of 16", ": StoneAxe 2 of 16, StonePick 2 of 16, StoneFieldTools 2 of 16"], Inside(store));
         World.Set(store, Stock.Empty);
         Assert.Equal(["Inside:  | nothing yet"], Inside(store));
         Assert.Empty(Inside(_town.Building(BuildingType.Temple, 40, 20)));

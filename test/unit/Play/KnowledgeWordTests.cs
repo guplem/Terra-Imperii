@@ -36,7 +36,7 @@ public sealed class KnowledgeWordTests
         var (known, near, far) = (Card(Piece.Mortar), Card(Piece.DomeOven), Card(Piece.Arch));
         Assert.Equal((Nearness.Known, Nearness.Near, Nearness.Far), (known.Nearness, near.Nearness, far.Nearness));
         Assert.Equal($"{PersonWords.Name(_town.World, English, baker.Id)} found it at work", known.Story);
-        Assert.Equal((0.25f, "Each batch gives 7 loaves, not 6"), (near.Share, near.Gives));
+        Assert.Equal((0.25f, "Each batch gives 9 loaves, not 8"), (near.Share, near.Gives));
         Assert.Equal(["Wedges for stone"], far.Needs);
         Assert.True(far.IsWish);
         Assert.Equal("It opens: Temple and Stone bridge", far.Gives);
@@ -96,7 +96,7 @@ public sealed class KnowledgeWordTests
         var name = PersonWords.Name(_town.World, English, baker.Id);
         Discovery.Add(_town.World, 0, Piece.DomeOven, Learning.Full, Way.Idea, baker, () => [baker.Id]);
         _town.World.Destroy(baker);
-        Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 7 loaves, not 6"], News(NoticeKind.Learned));
+        Assert.Equal([$"New knowledge: The dome oven. It was an idea of {name}. Each batch gives 9 loaves, not 8"], News(NoticeKind.Learned));
         Assert.False(CityWords.Notices(_town.World, English).Single(notice => notice.Key == "notice.Learned").HasPlace);
         Discovery.Add(_town.World, 0, Piece.Wedges, Learning.Full, Way.Trade, other, () => [other.Id]);
         Assert.Equal(2, News(NoticeKind.Learned).Length);

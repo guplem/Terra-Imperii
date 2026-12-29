@@ -250,4 +250,17 @@ public sealed class OwnPlaceTests
         town.Until(() => HireSystem.Workers(town.World, near).Count > 0, Day / 4);
         Assert.Empty(HireSystem.Workers(town.World, far));
     }
+
+    // One mill is faster than one oven. Then the grain must not become flour that nobody can eat.
+    [Fact]
+    public void A_mill_stops_when_the_store_has_enough_flour()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Grain, 60));
+        var mill = _town.Building(BuildingType.Mill, 32, 20);
+        _town.Order(new AssignJob(_town.Person(32, 28).Id, mill.Id, true));
+        _town.Order(new AssignJob(_town.Person(22, 28).Id, store.Id, true));
+        _town.Run(4 * Day);
+        Assert.Equal(ShelfRules.MostFlour, _town.Stored(store, Good.Flour));
+        Assert.True(_town.Total(Good.Grain) > 20);
+    }
 }
