@@ -9,3 +9,9 @@
 **A click opens the numbers. The pin marks a number of the player**
 
 ![A click opens the numbers. The pin marks a number of the player](a-click-opens-the-numbers-the-pin-marks-a-number-of-the-play-my8eba9k.webp)
+
+**The page of the chest has the number of each work**
+
+| Before | After |
+| --- | --- |
+| ![The page of the chest has the number of each work, before](the-page-of-the-chest-has-the-number-of-each-work-my8ebif0-before.webp) | ![The page of the chest has the number of each work, after](the-page-of-the-chest-has-the-number-of-each-work-my8ebif0.webp) |
