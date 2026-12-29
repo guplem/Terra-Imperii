@@ -11,3 +11,9 @@
 | Before | After |
 | --- | --- |
 | ![The people of a place, and the tip of a face, before](the-people-of-a-place-and-the-tip-of-a-face-my85bcy1-before.webp) | ![The people of a place, and the tip of a face, after](the-people-of-a-place-and-the-tip-of-a-face-my85bcy1.webp) |
+
+**The list of a long right click: always, or one day**
+
+| Before | After |
+| --- | --- |
+| ![The list of a long right click: always, or one day, before](the-list-of-a-long-right-click-always-or-one-day-my85biex-before.webp) | ![The list of a long right click: always, or one day, after](the-list-of-a-long-right-click-always-or-one-day-my85biex.webp) |
