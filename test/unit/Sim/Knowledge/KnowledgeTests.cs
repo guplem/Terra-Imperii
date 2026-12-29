@@ -95,7 +95,7 @@ public sealed class KnowledgeTests
         Assert.True(Ticks(1) > Ticks(6) * 3 / 2);
         var (empty, school) = Class(0);
         empty.Run(1_500);
-        Assert.Equal((16, 12), (empty.Stored(school, Good.Bread), empty.Stored(school, Good.Wood)));
+        Assert.Equal((16, 8), (empty.Stored(school, Good.Bread), empty.Stored(school, Good.Wood)));
     }
 
     [Fact]

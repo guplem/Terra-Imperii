@@ -63,7 +63,7 @@ public sealed class GoodLineTests
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.StonePick, 1), (Good.Wood, 2));
         Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 3"], Inside(quarry));
         Assert.Equal(["Makes: Grain 0 of 40", "Keeps: WoodFieldTools 0 of 3"], Inside(_town.Farm(10, 40, 16)));
-        Assert.Equal(["Needs: !Wood 0 of 12, !Bread 0 of 12", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
+        Assert.Equal(["Needs: !Wood 0 of 8, !Bread 0 of 8", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
     }
 
     [Fact]
