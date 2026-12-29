@@ -25,9 +25,11 @@ public sealed class NeighborTests
     [Fact]
     public void A_loaded_game_with_a_neighbor_goes_on_in_the_same_way()
     {
-        var world = NewGame.Create(GameChoices.Land(1) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
+        // Here the first messenger leaves early. On some lands nobody leaves for years.
+        var world = NewGame.Create(GameChoices.Land(6) with { Neighbors = [Civilization.Rome] }, GameRules.Systems());
         while (world.All<Journey>().Count == 0)
         {
+            Assert.True(world.Now < 8 * Calendar.TicksPerDay, "No messenger left, so another land is better for this test.");
             world.Tick();
         }
         var loaded = world.Copy(GameRules.Systems());

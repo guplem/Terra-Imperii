@@ -214,30 +214,39 @@ public sealed class KnowledgeWordTests
     }
 
     [Fact]
-    public void The_goal_of_a_good_life_waits_until_the_city_can_build_it()
+    public void The_goal_of_the_market_names_its_lesson_and_the_goal_of_a_good_life_waits_for_it()
     {
-        // All other goals are done. The wishes of the people have their time when there is no goal.
         _town.Run(1);
         GoalTests.FirstLoaves(_town.World);
         var goals = new GoalList();
         for (var i = 0; i < Goals.Steps(_town.World).Count - 1; i++)
         {
             var goal = Goals.Steps(_town.World)[i];
-            for (var copy = 0; copy < goal.Count && goal.Types.Count > 0; copy++)
+            for (var copy = 0; copy < goal.Count && goal.Types.Count > 0 && !goal.Roles.Contains(Role.Market); copy++)
             {
                 _town.Building(goal.Types[0], 5 + (i * 7), 20 + (copy * 8));
             }
         }
         goals.Update(_town.World);
-        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
+        string Now() => Goals.Words(_town.World, English, goals.Current);
+        Assert.Equal($"The first coins: a market needs the piece \"{KnowledgeWords.Name(English, Piece.Weights)}\". Choose it for the school on the page of the knowledge (K).", Now());
+        _town.Order(new Study(Piece.Weights));
+        _town.Run(1);
+        Assert.StartsWith("The first coins: the school teaches", Now());
         KnowledgeRules.Teach(_town.World, [Piece.Weights]);
         goals.Update(_town.World);
-        Assert.Equal("Your city needs this too: Market (B, Town, Community, then E).", Goals.Words(_town.World, English, goals.Current));
+        Assert.StartsWith("The first coins: build a market near the homes (B, Town", Now());
+
+        // The wishes of the people have their time when there is no goal.
+        _town.Building(BuildingType.Market, 60, 20);
+        goals.Update(_town.World);
+        Assert.Equal((-1, false), (goals.Current, goals.IsOver));
         KnowledgeRules.Teach(_town.World, [Piece.Arch]);
-        Assert.StartsWith("A good life: build a temple or a market", Goals.Words(_town.World, English, goals.Current));
+        goals.Update(_town.World);
+        Assert.StartsWith("A good life: build a temple", Now());
 
         // Only now the message about the good life is true.
-        _town.Building(BuildingType.Market, 60, 20);
+        _town.Building(BuildingType.Temple, 60, 32);
         goals.Update(_town.World);
         Assert.Equal((-1, true), (goals.Current, goals.IsOver));
     }

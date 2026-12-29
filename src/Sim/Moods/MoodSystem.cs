@@ -36,6 +36,7 @@ public sealed class MoodSystem : ISystem
 
     /// <summary>Less than any food or any better home.</summary>
     private const int PotAtHome = 3;
+    private const int NewClothes = 4;
 
     public void Tick(World world)
     {
@@ -88,6 +89,10 @@ public sealed class MoodSystem : ISystem
         AddVisits(world, person, Add);
         AddWork(world, person, idle, Add);
         AddCoins(world, person, Add);
+        if (Garment.IsNew(world, person))
+        {
+            Add(MoodCause.NewClothes, NewClothes);
+        }
         if (world.TryGet<Grief>(person, out var grief))
         {
             if (world.Now - grief.Since < Grief.Lasts)

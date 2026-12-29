@@ -45,6 +45,7 @@ internal sealed partial class Robot
             "idle" => person => IsAdult(person) && !world.Has<Job>(person) && !world.Has<Errand>(person) && world.Has<Doing>(person),
             "waiting-builder" => person => IsAdult(person) && PersonWhy.Of(world, play.Texts, person.Id).StartsWith(play.Texts["why.wait.site", ""], StringComparison.Ordinal),
             "guest" => person => world.TryGet<Visit>(person, out var visit) && visit.At != 0,
+            "dreamer" => person => world.Has<Sim.Money.Dream>(person),
             "any-child" => person => !IsAdult(person) && FamilyWords.Of(world, person.Id).Count > 0,
             _ => null,
         };

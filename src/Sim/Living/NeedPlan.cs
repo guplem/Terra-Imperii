@@ -285,7 +285,8 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         {
             return null;
         }
-        if (GoodKinds.Of(hands.Load).IsWorn)
+        var isSold = terms.HasSale(person, GoodKinds.Worn[0]);
+        if (GoodKinds.Of(hands.Load).IsWorn && (!isSold || Sales.HasBought(world, person)))
         {
             return new(ErrandKind.Dress, 0, 0, hands.Load, 1);
         }
@@ -297,6 +298,15 @@ internal sealed class NeedPlan(World world, Ways ways, Ledger ledger, Springs sp
         }
         foreach (var good in GoodKinds.Worn)
         {
+            if (isSold)
+            {
+                // It is a comfort, so a person with no savings goes without it and lives well.
+                if (terms.WornFor(person, good) is { } shop && ledger.Available(shop, good) > 0)
+                {
+                    return Promise(person, new(ErrandKind.Dress, 0, shop.Id, good, 1));
+                }
+                continue;
+            }
             if (Find(person, good, Cell.Of(world.Get<Position>(person))) is { } source)
             {
                 return Promise(person, new(ErrandKind.Dress, 0, source.Id, good, 1));

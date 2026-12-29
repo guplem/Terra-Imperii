@@ -43,8 +43,8 @@ internal sealed class MoneyBook
         Console.WriteLine();
         Console.WriteLine($"The coins of the {player} player, in means of the cities that pay.");
         Console.WriteLine();
-        Console.WriteLine("| Year | Cities that pay | Families | Chest at the end | Middle purse at the end | All coins for a family | Pay in a day | Sold in a day | Of it wood | Free in a day | Struck in a day | Days with less pay, % | Least pay, % | Families with city bread, % | Tax in a day | Mean mood | Families that earn less than their food and wood cost, % |");
-        Console.WriteLine("| --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
+        Console.WriteLine("| Year | Cities that pay | Families | Chest at the end | Middle purse at the end | All coins for a family | Pay in a day | Sold in a day | Of it wood | Of it comforts | Free in a day | Struck in a day | Days with less pay, % | Least pay, % | Families with city bread, % | Tax in a day | Mean mood | Families that earn less than their food and wood cost, % |");
+        Console.WriteLine("| --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |");
         for (var year = 0; year < years; year++)
         {
             var all = cities.Select(city => city._days.Where(day => (day.Tick - 1) / Calendar.TicksPerYear == year).ToArray()).Where(days => days.Length > 0).ToArray();
@@ -52,7 +52,7 @@ internal sealed class MoneyBook
             var whole = all.SelectMany(days => days).Where(day => day.IsWhole).ToArray();
             string Mean<T>(IReadOnlyList<T> of, Func<T, double> value) => of.Count == 0 ? "" : of.Average(value).ToString("0", CultureInfo.InvariantCulture);
             Console.WriteLine($"| {year + 1} | {all.Length} | {Mean(ends, day => day.Chest.Families)} | {Mean(ends, day => day.Chest.Coins / 100.0)} | {Mean(ends, day => day.Purse / 100)} | "
-                + $"{Mean(ends, day => (day.Chest.Struck - day.Chest.Gone) / 100.0 / Math.Max(1, day.Chest.Families))} | {Mean(whole, day => day.Chest.Yesterday.Paid / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Sold / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Fuel / 100.0)} | "
+                + $"{Mean(ends, day => (day.Chest.Struck - day.Chest.Gone) / 100.0 / Math.Max(1, day.Chest.Families))} | {Mean(whole, day => day.Chest.Yesterday.Paid / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Sold / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Fuel / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Comfort / 100.0)} | "
                 + $"{Mean(whole, day => day.Chest.Yesterday.Given / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Struck / 100.0)} | {Mean(whole, day => day.Chest.Yesterday.Percent < 100 ? 100 : 0)} | {(whole.Length == 0 ? "" : whole.Min(day => day.Chest.Yesterday.Percent))} | {Mean(whole, day => day.Poor)} | {Mean(whole, day => day.Chest.Yesterday.Tax / 100.0)} | {Mean(whole, day => day.Mood)} | {Mean([.. whole.Where(day => !double.IsNaN(day.Low))], day => day.Low)} |");
         }
     }

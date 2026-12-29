@@ -1,6 +1,6 @@
 """
 The market at the river: sellers in the shade, around a palm and a large balance. Two stalls have a painted front. The
-other two are empty, because the game lays the goods of the city there.
+mats are empty, because the game lays the goods of the city there.
 """
 
 import math
@@ -49,11 +49,16 @@ def build(m):
     m.work(*seats)
     m.marker("Store", 0.2, 3.3, 0.025)
     m.marker("Banner1", POLE[0], POLE[1] - 0.12, 2.45)
+    # The usual place of the stones has a pebble of the ground under it.
+    m.marker("SiteStone", 0.35, -4.9, 0)
     # The city has these goods, and the game lays them here. An empty table says that there is none.
     for stall, good, aside, *back in (
         (stalls[0], "StockBread_2x1x1", -0.7),
         (stalls[0], "StockGrain_1x1x2", 0.33),
         (stalls[0], "StockFlour_1x1x2", 0.98),
+        (stalls[1], "StockPot_4x2x1", -0.42),
+        (stalls[1], "StockMeat_1x1x1", 0.95),
+        (stalls[2], "StockClothes_3x1x1_each3", 0),
         (stalls[3], "StockStoneAxe_1x1x3", -0.5, -0.19),
         (stalls[3], "StockStoneFieldTools_1x1x3", -0.5, 0.19),
         (stalls[3], "StockWater_2x1x1", 0.58),
@@ -123,9 +128,8 @@ def _food(b, i, w):
 
 
 def _pots(b, i, w):
-    z = _bench(b, w)
-    for k, (x, y, size, painted) in enumerate(((-1.0, -0.4, 0.6, True), (-0.5, -0.6, 0.4, False), (-0.1, -0.35, 0.55, False), (0.4, -0.6, 0.42, True), (0.85, -0.4, 0.62, False))):
-        goods.jar(b, x, y, z, size, color=[None, e.BLUE, None, None, e.CLAY[2]][k], painted=painted, sides=6)
+    """The game lays pots and meat on the mat. The large jars beside it are full, and they are not for sale."""
+    _bench(b, w)
     goods.jar(i, -w / 2 - 0.5, -1.0, 0, 0.95, painted=True)
     goods.jar(i, w / 2 + 0.48, -0.9, 0, 0.9)
     goods.seal(i, w / 2 - 0.42, -1.2, 0, 0.7)
@@ -133,13 +137,8 @@ def _pots(b, i, w):
 
 
 def _cloth(b, i, w):
-    z = _bench(b, w)
-    for x, colors in ((-0.75, e.LINEN), (0.82, [e.LINEN[0], e.BLUE])):
-        goods.cloth(b, x, -0.45, z, 0.44, 0.5, layers=3, colors=colors)
-    for k, tone in enumerate((e.LINEN[1], e.RED, e.LINEN[0], e.GREEN, e.LINEN[2])):
-        # Rolls of linen in two rows.
-        x, up = (-0.28 + k * 0.29, 0.1) if k < 3 else (-0.135 + (k - 3) * 0.29, 0.31)
-        b.rod((x, -0.75, z + up), (x, -0.15, z + up), 0.125, tone, sides=7, end_color=e.LINEN[2])
+    """The game lays folded clothes on the mat."""
+    _bench(b, w)
     # Long cloths hang from the back pole.
     for k, tone in enumerate((e.LINEN[0], e.RED, e.LINEN[2])):
         b.box((k - 1) * 0.72, 1.0, 1.15, 0.6, 0.1, 1.42, tone, bevel=0.0, bottom=True)

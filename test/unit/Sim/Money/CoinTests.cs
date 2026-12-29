@@ -20,18 +20,6 @@ namespace Terra.Sim.Tests.Money;
 public sealed class CoinTests
 {
     [Fact]
-    public void A_city_without_a_chest_never_sees_a_coin()
-    {
-        var town = new CoinTown(hasCoins: false);
-        town.Days(1);
-        Assert.Empty(town.World.All<Chest>());
-        Assert.Empty(town.World.All<Purse>());
-        Assert.Empty(town.World.All<Stint>());
-        Assert.Empty(HireSystem.Workers(town.World, town.Market));
-        Assert.Equal(60, town.Town.Stored(town.Market, Good.Bread));
-    }
-
-    [Fact]
     public void Before_the_first_market_nobody_pays_and_nobody_earns()
     {
         var town = new CoinTown(hasMarket: false);
@@ -119,6 +107,32 @@ public sealed class CoinTests
         town.Town.Until(() => Clock.TimeOfDay(town.World.Now) == MoneySystem.Beat, Calendar.TicksPerDay);
         Assert.Equal(100, town.Chest.Percent);
         town.Town.Until(() => { CoinRules.Change(town.World, 0, chest => chest with { Coins = 0 }); return town.Chest.Percent < 100; }, quarter);
+    }
+
+    // A city that stopped to grow has less work. Without this, all coins end in the chest, and nobody buys a comfort.
+    [Theory]
+    [InlineData(3, 100, 100)] // Less than a year of pay is no reason to give more.
+    [InlineData(6, 100, 110)] // More than a year, in small steps.
+    [InlineData(6, 150, 150)]
+    [InlineData(6, 200, 190)]
+    [InlineData(40, 200, 200)] // Never more than twice.
+    [InlineData(3, 130, 120)] // Back in small steps too.
+    [InlineData(0, 180, 10)] // An empty chest cannot wait.
+    [InlineData(6, 30, 100)]
+    public void A_chest_with_pay_for_more_than_a_year_pays_more(int days, int now, int part) =>
+        Assert.Equal(part, PayPart.Next(now, days * 1000, 1000, 4 * 1000));
+
+    [Fact]
+    public void A_full_chest_pays_more_only_after_a_whole_year_of_pay()
+    {
+        var town = new CoinTown();
+        town.UntilSale();
+        CoinRules.Change(town.World, 0, chest => chest with { Coins = chest.Coins * 20, Struck = chest.Struck + (chest.Coins * 19) });
+        town.Days(1);
+        Assert.Equal(100, town.Chest.Percent);
+        town.Days(Calendar.DaysPerYear);
+        Assert.InRange(town.Chest.Percent, 110, 200);
+        Assert.Equal(CoinRules.All(town.World), town.Chest.Struck - town.Chest.Gone);
     }
 
     [Fact]

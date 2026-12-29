@@ -36,6 +36,8 @@ internal static class LifeBook
         Add(world, other, new(LifeEvent.Married, world.Now, Named.Of(world, one.Id)));
     }
 
+    public static void SavedForClothes(World world, Entity person) => Add(world, person, new(LifeEvent.SavedForClothes, world.Now));
+
     /// <summary>Call it before the person is gone: the line needs the name.</summary>
     public static void Lost(World world, Entity dead)
     {
@@ -149,10 +151,11 @@ internal static class LifeBook
         world.Set(person, new Life(new(lines), kept.Count > 0 ? new(kept) : null));
     }
 
-    // The line that a player misses least: the shortest work, then the oldest loss, then the oldest child or wedding. Of two
+    // The line that a player misses least: the shortest work, then the oldest dream, then the oldest loss, then the oldest child or wedding. Of two
     // works, the later one goes, so that they do not take turns. The start of the life always stays.
     private static LifeLine Least(IReadOnlyList<LifeLine> lines) =>
         lines.Where(line => line.Event == LifeEvent.Worked && line.Days < RealTrade).Reverse().MinBy(line => line.Days)
+        ?? lines.FirstOrDefault(line => line.Event == LifeEvent.SavedForClothes)
         ?? lines.FirstOrDefault(line => line.Event >= LifeEvent.LostPartner)
         ?? lines.FirstOrDefault(line => line.Event is LifeEvent.HadChild or LifeEvent.Married)
         ?? lines[^1];

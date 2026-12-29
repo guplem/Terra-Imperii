@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -33,6 +34,7 @@ internal static class Starts
             Save(folder, (ulong)seeds);
             return;
         }
+        Player.FollowsGoals = true;
         var games = Enumerable.Range(1, seeds).AsParallel().AsOrdered().Select(seed => Play((ulong)seed, years)).ToArray();
         Console.WriteLine($"{seeds} cities of a good player. Means of all.");
         Console.WriteLine();
@@ -53,6 +55,8 @@ internal static class Starts
         Console.WriteLine();
         var breads = games.Where(game => game.Bread > 0).Select(game => game.Bread).Order().ToArray();
         Console.WriteLine(breads.Length == 0 ? "No city baked bread." : $"The first bread: minute {breads[breads.Length / 2]} in the middle of all, {breads[0]} to {breads[^1]}, in {breads.Length} cities.");
+        var pays = games.Where(game => game.Pay > 0).Select(game => game.Pay).Order().ToArray();
+        Console.WriteLine(pays.Length == 0 ? "No city paid." : $"The first pay: minute {pays[pays.Length / 2]} in the middle of all, {pays[0]} to {pays[^1]}, in {pays.Length} cities.");
         Console.WriteLine();
         Console.WriteLine($"The longest time that a neighbor saved for one building, or that its site stood, in {years} years: {string.Join(", ", games.OrderByDescending(game => game.Saved).Take(5).Select(game => FormattableString.Invariant($"{game.SavedFor} {game.Saved / (double)Calendar.TicksPerYear:0.00} years")))}.");
     }
@@ -81,7 +85,7 @@ internal static class Starts
         List<Moment> moments = [];
         Dictionary<BuildingType, int> ready = [];
         var (saved, savedFor) = (0L, default(BuildingType));
-        var bread = 0;
+        var (bread, pay) = (0, 0);
         Dictionary<Entity, long> begun = [];
         while (world.Now <= Math.Max(Moments[^1] * Minute, (long)years * Calendar.TicksPerYear))
         {
@@ -107,6 +111,10 @@ internal static class Starts
                 }
                 (saved, savedFor) = (world.Now - begun[entity], building.Type);
             }
+            if (pay == 0 && CoinRules.Pays(world))
+            {
+                pay = (int)(world.Now / Minute);
+            }
             if (world.Now > Moments[^1] * Minute)
             {
                 continue;
@@ -128,10 +136,10 @@ internal static class Starts
                 moments.Add(new(people.Count, jobs, adults - jobs, buildings.Length));
             }
         }
-        return new(moments, ready, saved, savedFor, bread);
+        return new(moments, ready, saved, savedFor, bread, pay);
     }
 
     private sealed record Moment(int People, int Jobs, int Free, int Buildings);
 
-    private sealed record Game(IReadOnlyList<Moment> Moments, IReadOnlyDictionary<BuildingType, int> Ready, long Saved, BuildingType SavedFor, int Bread);
+    private sealed record Game(IReadOnlyList<Moment> Moments, IReadOnlyDictionary<BuildingType, int> Ready, long Saved, BuildingType SavedFor, int Bread, int Pay);
 }

@@ -5,6 +5,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
 using Terra.Sim.Work;
@@ -24,6 +25,7 @@ internal sealed class Terms(World world)
     private readonly Dictionary<(int Home, Good Good), Entity?> _shops = [];
     private readonly Dictionary<(int Home, Good Good), bool> _given = [];
     private readonly Dictionary<int, long> _coins = [];
+    private readonly Dictionary<(int Home, int Head), Good> _next = [];
     private Dictionary<Entity, long>? _promised;
     private Dictionary<Entity, int>? _families;
     private Dictionary<int, List<Entity>>? _people;
@@ -79,6 +81,83 @@ internal sealed class Terms(World world)
     /// <summary>The same with what a full basket leaves in the purses.</summary>
     public int Affords(Entity home, Good good, long spent) => HasPrice(home, good) ? Units(Coins(home) - spent, home, good) : int.MaxValue;
 
+    /// <summary>The units of a comfort that a home buys from its savings now. All families of the home pay a part of it.</summary>
+    /// <param name="home">The home.</param>
+    /// <param name="good">A good that stays in the home or that people eat.</param>
+    /// <param name="spent">What a full basket leaves in the purses.</param>
+    public int Enjoys(Entity home, Good good, long spent)
+    {
+        if (!HasPrice(home, good))
+        {
+            return int.MaxValue;
+        }
+        var people = People(home);
+        var least = long.MaxValue;
+        foreach (var family in people.GroupBy(person => FamilyUnits.HeadOf(world, person)))
+        {
+            if (Next(home, family.Key) != good)
+            {
+                return 0;
+            }
+            least = Math.Min(least, (Savings(family.Key) * people.Count / family.Count()) - spent);
+        }
+        return least == long.MaxValue ? 0 : Units(least, home, good);
+    }
+
+    /// <summary>The store where this person buys clothes now, or null. Without a sale, everybody takes them from each store.</summary>
+    public Entity? WornFor(Entity person, Good good)
+    {
+        var head = FamilyUnits.HeadOf(world, person);
+        if (HomeOf(person) is not { } home || !HasNear(home) || Savings(head) < Price(person, good) || Next(home, head) != good)
+        {
+            return null;
+        }
+        foreach (var (other, _) in world.All<Dream>())
+        {
+            if (other != person && FamilyUnits.HeadOf(world, other) == head)
+            {
+                return null;
+            }
+        }
+        return ShopFor(home, good);
+    }
+
+    /// <summary>The good has a price in this city.</summary>
+    public bool HasSale(Entity person, Good good) => IsSold(person, good);
+
+    /// <summary>The coins that this family can spend on nice things.</summary>
+    public long Savings(Entity head) => Free(head) - Comforts.Kept(world, Ownership.Of(world, head), PeopleOf(head));
+
+    /// <summary>The number of people in the family of this person.</summary>
+    public int PeopleOf(Entity person) => (_families ??= Families()).GetValueOrDefault(FamilyUnits.HeadOf(world, person), 1);
+
+    /// <summary>The home or somebody of the family has no such thing. Good food is always welcome.</summary>
+    public bool Lacks(Entity home, Entity head, Good good) => GoodKinds.Of(good) switch
+    {
+        { IsWorn: true } => People(home).Any(person => Garment.Wears(world, person) && !Garment.IsWarm(world, person) && FamilyUnits.HeadOf(world, person) == head),
+        { Home: HomeUse.Kept } => world.TryGet<Stock>(home, out var stock) && stock.Held[good] == 0,
+        _ => true,
+    };
+
+    // The first thing of the list that the family lacks and that a store near it has.
+    private Good Next(Entity home, Entity head)
+    {
+        if (_next.TryGetValue((home.Id, head.Id), out var known))
+        {
+            return known;
+        }
+        var next = Good.None;
+        foreach (var good in Comforts.Of(world, Ownership.Of(world, home)))
+        {
+            if (Lacks(home, head, good) && ShopFor(home, good) is not null)
+            {
+                next = good;
+                break;
+            }
+        }
+        return _next[(home.Id, head.Id)] = next;
+    }
+
     /// <summary>The units that this person can pay alone, for a meal.</summary>
     public int AffordsMeal(Entity person, Good good) =>
         IsSold(person, good) ? Units(Free(FamilyUnits.HeadOf(world, person)), person, good) : int.MaxValue;
@@ -93,7 +172,7 @@ internal sealed class Terms(World world)
         {
             return null;
         }
-        var closest = new Living.Closest(world, ways, here);
+        var closest = new Closest(world, ways, here);
         var hasSome = false;
         foreach (var shop in Open(Ownership.Of(world, person)))
         {
@@ -130,7 +209,8 @@ internal sealed class Terms(World world)
         {
             var home = new Entity(errand.To);
             var isOwn = HomeOf(person) == home;
-            var eats = errand.Kind == ErrandKind.Eat && errand.From != 0 && HomeOf(person)?.Id != errand.From;
+            // Who eats or dresses somewhere else pays for the own family.
+            var eats = errand.Kind is ErrandKind.Eat or ErrandKind.Dress && errand.From != 0 && HomeOf(person)?.Id != errand.From;
 
             // Who shops pays at the shelf, and a carrier gets the coins at the door.
             if (!eats && !(errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && world.Has<Household>(home) && (!isOwn || errand.From != 0)))

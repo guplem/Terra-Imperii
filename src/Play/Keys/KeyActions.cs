@@ -73,7 +73,7 @@ public static class KeyActions
         .. ((KeyAction[])
         [
             CameraAhead, CameraBack, CameraLeft, CameraRight, TurnLeft, TurnRight, Home,
-            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, .. CoinRules.IsOn ? (KeyAction[])[Chest] : [],
+            .. OfCommands.Values, NextIdle, NextType, Neighbors, Life, Knowledge, Chest,
             Build, Rotate, GoToStone,
             NextMenuType, NextStage, .. OfCells.Keys,
             Pause, Faster, Slower, Save, Music,

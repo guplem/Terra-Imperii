@@ -8,6 +8,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 using Terra.Sim.Living;
+using Terra.Sim.Money;
 using Terra.Sim.Paths;
 using Terra.Sim.Work;
 
@@ -40,18 +41,28 @@ public static class Visits
     /// <summary>What the building gives to visitors, or null.</summary>
     public static GuestKind? GuestsOf(World world, Entity building) => world.TryGet<Building>(building, out var place) ? place.Kind.Guests : null;
 
+    /// <summary>The first place behind the tables of a market.</summary>
+    private const int SellerPlace = 0;
+
     private static int PlacesOf(World world, Entity building) => GuestsOf(world, building)?.Places ?? 0;
 
     /// <summary>The number of visitors who still fit in.</summary>
     public static int Free(World world, Entity building)
     {
         var free = PlacesOf(world, building);
+        var isSellerAway = KeepsSeller(world, building);
         foreach (var (_, visit) in world.All<Visit>())
         {
             free -= visit.At == building.Id ? 1 : 0;
+            isSellerAway &= visit.At != building.Id || visit.Number != SellerPlace;
         }
-        return free;
+        return Math.Max(0, free - (isSellerAway ? 1 : 0));
     }
+
+    // Else twelve visitors of a full market stand in all places, and the seller has none.
+    private static bool KeepsSeller(World world, Entity building) =>
+        world.TryGet<Building>(building, out var place) && place.Kind is { Guests.Hosts: > 0, Recipes.Count: 0 }
+        && CoinRules.Pays(world, Ownership.Of(world, building)) && Shops.Sells(world, building);
 
     /// <summary>The warmth of this person does not last for an ordered visit there and the way back.</summary>
     public static bool IsTooCold(World world, Ways ways, Entity person, Entity building) =>
@@ -97,6 +108,7 @@ public static class Visits
             return null;
         }
         Span<bool> taken = stackalloc bool[kind.Places];
+        taken[SellerPlace] = !isHost && KeepsSeller(world, building);
         var (hosts, guests) = (0, 0);
         foreach (var (other, visit) in world.All<Visit>())
         {

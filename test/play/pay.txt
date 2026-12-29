@@ -1,4 +1,4 @@
-# options: --scene=town --coins=yes --size=1280x720 --quality=low
+# options: --scene=town --size=1280x720 --quality=low
 # The pay of one place: the line says it, a click opens the numbers, the player writes one, and the pin shows it. One click
 # gives the number of the city back. Then the camp pays for the day and for each thing again.
 wait 1

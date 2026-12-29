@@ -57,6 +57,9 @@ public enum MoodCause : byte
 
     /// <summary>The person was at a feast of the city.</summary>
     Feast,
+
+    /// <summary>The warm clothes of the person are not a year old yet.</summary>
+    NewClothes,
 }
 
 /// <summary>One part of the mood.</summary>

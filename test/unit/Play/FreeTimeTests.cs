@@ -44,8 +44,11 @@ public sealed class FreeTimeTests
             _town.Order(order);
         }
         _town.Run(1);
-        Assert.Equal("order.out-full", new SmartClick(_town.World).At([people[19]], building.Id, _town.World.Get<Position>(building))!.Text);
-        Assert.Equal("order.out-young", new SmartClick(_town.World).At([people[0]], building.Id, _town.World.Get<Position>(building))!.Text);
+
+        // A market in a city with coins still looks for its seller, and that is no work for a child.
+        var isMarket = type == BuildingType.Market;
+        Assert.Equal(isMarket ? "order.work" : "order.out-full", new SmartClick(_town.World).At([people[19]], building.Id, _town.World.Get<Position>(building))!.Text);
+        Assert.Equal(isMarket ? "refusal.TooYoung" : "order.out-young", new SmartClick(_town.World).At([people[0]], building.Id, _town.World.Get<Position>(building))!.Text);
     }
 
     [Fact]

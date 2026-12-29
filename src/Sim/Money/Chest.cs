@@ -65,7 +65,7 @@ public sealed class CoinDays(IEnumerable<CoinDay> items)
 /// <param name="PaySince">The tick of the first pay, or -1 before the first market.</param>
 /// <param name="SaleSince">The tick when families begin to pay, or -1.</param>
 /// <param name="Families">The families for whom the city struck coins the last time.</param>
-/// <param name="Percent">The part of the normal pay that all get now. It is less than 100 only while the chest is nearly empty.</param>
+/// <param name="Percent">The part of the normal pay that all get now. A nearly empty chest gives less than 100, and a very full one more.</param>
 /// <param name="Number">The number of the day that <see cref="Today"/> counts.</param>
 public sealed record Chest(int City, long Coins, long PaySince = -1, long SaleSince = -1, int Families = 0, int Percent = 100, long Number = 0)
 {
