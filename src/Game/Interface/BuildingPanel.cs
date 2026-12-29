@@ -1,6 +1,7 @@
 using Godot;
 using Terra.Game.Money;
 using Terra.Play.Asks;
+using Terra.Play.Diplomacy;
 using Terra.Play.Goods;
 using Terra.Play.Money;
 using Terra.Play.Panels;
@@ -48,7 +49,7 @@ internal sealed partial class SelectionPanel
             parts.Add(Reasons(() => Problems(entity)));
             parts.Add(Pay(entity));
             parts.Add(Coins(entity));
-            if (building.Kind.Jobs > 0 && building.Role != Role.Tools)
+            if (building.Kind.Jobs > 0 && building.Role is not (Role.Tools or Role.Square))
             {
                 var importance = new ImportancePicker(_play, kind.Type);
                 _live.Add(importance.Refresh);
@@ -57,20 +58,29 @@ internal sealed partial class SelectionPanel
             }
             else if (PlaceParts.WorkPlaces(World, entity) > 0)
             {
-                // A market needs only its seller, and a bench opens only for a missing tool. So their importance is no choice.
+                // A market needs only its seller. A bench opens only for a missing tool, and a square for an order. So their importance is no choice.
                 parts.Add(People(entity, PeoplePart.Work, Wide, order));
             }
             if (PlaceParts.UsePlaces(World, entity) > 0)
             {
                 parts.Add(People(entity, PeoplePart.Use, Wide));
             }
+            if (building.Role == Role.Square)
+            {
+                var square = new SquarePart(_play, _studio, Wide, () => GetViewportRect().Size.Y - GetCombinedMinimumSize().Y - OverPanel);
+                _live.Add(square.Refresh);
+                parts.Add(square);
+            }
         }
         return Card(
             id, _studio.Of(building), () => BuildingWords.Name(World, Texts, building),
-            () => BuildingNow.Of(World, Texts, id, World.Has<Site>(entity) && _play.Work.Left(World, entity) is null) is var now
+            () => IsSquare(entity) && !ImportanceWords.LacksPeople(World, entity) && SquareRows.Now(_play.Whole, Texts) is var deals ? new(deals.Words, deals.Level)
+                : BuildingNow.Of(World, Texts, id, World.Has<Site>(entity) && _play.Work.Left(World, entity) is null) is var now
                 ? new(now.Words, now.Level, !World.Has<Building>(entity) ? "" : kind.Thing == Thing.Building ? BuildingWords.State(World, Texts, id) : BuildingNow.Rest(World, Texts, id), now.Helper) : new(""),
             null, () => More(entity), Unready(entity), [.. parts]);
     }
+
+    private bool IsSquare(Entity place) => World.TryGet<Building>(place, out var building) && building.Role == Role.Square && Storage.IsReady(World, place);
 
     // It stands on the line of the letters of the name, and not in their middle.
     private Label? Unready(Entity place)

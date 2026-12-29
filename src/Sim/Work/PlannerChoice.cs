@@ -128,7 +128,8 @@ internal sealed partial class Planner
         {
             return null;
         }
-        var goesOn = building.Kind.Recipes.Count == 0 || (AskRules.Now(_world, place) is { } recipe && Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
+        // An order of a square waits for each single unit.
+        var goesOn = (building.Kind.Recipes.Count == 0 && building.Role != Role.Square) || (AskRules.Now(_world, place) is { } recipe && Storage.HasMaterials(_world, place, recipe) && !WorkFire.LacksWood(_world, place));
         if (goesOn && building.Role == Role.School && Schools.Pupils(_world, place).Count > 0)
         {
             // Nobody leaves a class that waits for the next lesson.

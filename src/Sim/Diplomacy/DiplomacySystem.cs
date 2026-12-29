@@ -93,12 +93,8 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
         if (!isOnTheWay && (relation.LastMessage < 0 || world.Now - relation.LastMessage >= Day / 2)
             && Messages.Next(world, city, other, relation, _land.Borders) is { } journey)
         {
-            if (!Envoys.Send(world, city, journey))
+            if (!(journey.Purpose == Purpose.Propose ? DealTalks.Send(world, city, journey) : Envoys.Send(world, city, journey)))
             {
-                if (journey.Purpose == Purpose.Propose)
-                {
-                    world.Destroy(new(journey.Subject)); // Nobody carries it.
-                }
                 return;
             }
             for (var i = 1; i < Messages.Helpers && journey.Purpose == Purpose.BringGift; i++)
@@ -144,12 +140,12 @@ public sealed class DiplomacySystem(Ways ways) : ISystem
 
     private static void SendCarriers(World world, int city, int other)
     {
-        // Few people can go on one day. Food and firewood go first, because hungry and cold people cannot wait for the rest of the deal.
+        // Few people can go on one day. Food and firewood go first, because hungry and cold people cannot wait for the rest.
         var debts = world.All<Agreement>().Where(item => item.Component.Carrier == city && item.Component.Partner == other && item.Component.Next <= world.Now);
         foreach (var (entity, debt) in debts.OrderBy(item => Rank(item.Component)).ToArray())
         {
-            // Nothing stays open for ever, also when each carrier gets lost on the way. A promise ends by its own last day.
-            if (world.Now > debt.Until && !world.Has<Promise>(new(debt.Reason)))
+            // Nothing stays open for ever, also when each carrier gets lost on the way.
+            if (world.Now > debt.Until)
             {
                 world.Destroy(entity);
                 News.Report(world, NoticeKind.TradeStopped, Severity.Info, Ownership.Middle(world, city), city: other, neighbor: city);

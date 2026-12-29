@@ -172,6 +172,10 @@ public static class BuildingCards
         {
             gives.Add(joy);
         }
+        if (kind.Role == Role.Square)
+        {
+            gives.Add(new(texts["card.deals"]) { Sign = CardSign.Deal });
+        }
         if (kind.ShelfLimit > 0)
         {
             if (kind.ShelfLimitOf(Good.Wood) != kind.ShelfLimit)

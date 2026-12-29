@@ -183,7 +183,12 @@ internal sealed partial class CityPlanner
 
     // A trade or another site can take the goods away. Then the site waits, perhaps for years, and the city goes on without it.
     private bool IsStuck(Entity building) => _world.TryGet<Site>(building, out var site) && _world.Now - site.Since >= SearchAgain
-        && GoodKinds.All.Any(good => Storage.Room(_world, building, good) > 0 && Supply.Spare(_world, _city, good) < 0);
+        && GoodKinds.All.Any(good => Storage.Room(_world, building, good) > 0 && Supply.Spare(_world, _city, good) < Locked(good));
+
+    // What a workshop or a family keeps for itself. No builder can take it.
+    private int Locked(Good good) => Ownership.All<Stock>(_world, _city)
+        .Where(item => item.Component.Held[good] > 0 && _world.Has<Building>(item.Entity) && !_world.Has<Site>(item.Entity) && !Storage.Offers(_world, item.Entity, good))
+        .Sum(item => item.Component.Held[good] - Deals.Squares.Kept(_world, item.Entity, good));
 
     // Looks for a place and gives the order. Sometimes a person must see the place first, and the goods wait for that.
     private bool Begin(Want want, BuildingType type, out bool isLooking)

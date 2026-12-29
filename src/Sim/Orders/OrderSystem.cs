@@ -136,6 +136,7 @@ public sealed class OrderSystem(Ways ways) : ISystem
         EndAgreement end => NeighborOrders.End(world, new(end.Agreement), city),
         ProposeDeal deal => DealTalks.Propose(world, city, deal.City, deal.Gives, deal.Gets),
         EndDeal end => DealRules.End(world, new(end.Deal), city),
+        CloseDeal close => DealRules.Close(world, new(close.Deal), city),
         ChooseImportance choose => Choose(world, city, choose),
         FixShelf fix => ShelfRules.Choose(world, new(fix.Place), fix.Good, (fix.Least, fix.Most), fix.IsForAll),
         FreeShelf free => ShelfRules.Choose(world, new(free.Place), free.Good, null, free.IsForAll),

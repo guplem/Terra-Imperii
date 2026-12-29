@@ -1,5 +1,5 @@
-# options: --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
-# We offer grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
+# options: --also=Square --neighbors=20 --knows=Writing --neighbors-know=Writing,Calendar --size=1280x720 --quality=low
+# Our square takes an order: grain for a lesson. They say no with a reason, and their own offer comes. We say yes, and both sides stay in sight until the end.
 # `deals-peace.txt` buys a peace, and `deals-present.txt` gives a present.
 wait 1.5
 speed 40
@@ -34,35 +34,42 @@ click part:AddGet
 wait 0.3
 click part:PutTeachCalendar
 wait 0.3
-# It is evening now. A tired person takes no message, so the deal goes in the morning.
-speed 40
-until day:0 60
-until day 60
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
 until part:SendDeal:0 5
-expect relation:1
+# The panel of the square shows the order. The grain comes first, and then the messenger leaves.
+expect relation:0
+expect part:Order0
+expect orders:1
+expect order:Gathers
 speed 40
+until order:Walks 200
 until answered:TooLittle 120
+until order:No 60
 until their-offer 60
 speed 1
 wait 0.5
-expect part:ForgetOffer
-click part:SeeOffer
+# Their no stays in the list until the player closes it.
+expect part:CloseOrder0
+click part:CloseOrder0
+until order:No:0 5
+expect orders:0
+click part:SeeOffer0
 wait 0.5
 expect part:AnswerRefuse
 click part:AnswerAccept
 wait 0.5
-expect relation:1
+expect relation:0
 speed 40
 until promises:1 120
 speed 1
 wait 0.5
-expect part:StopDeal0
+expect order:Yes
 # Both sides stand there.
 expect part:TheyTeachCalendar
+key N
+wait 0.5
+expect part:StopDeal0
 key Esc
 expect relation:0
 speed 40

@@ -48,9 +48,6 @@ public enum Refusal : byte
     /// <summary>It belongs to another city.</summary>
     NotOurs,
 
-    /// <summary>No healthy, rested person has free hands.</summary>
-    NobodyCanGo,
-
     /// <summary>Nobody in the city knows how to make this building. See <c>Sim.Knowledge</c>.</summary>
     NotKnown,
 
@@ -93,12 +90,6 @@ public enum Refusal : byte
     /// <summary>Nobody builds on a grave.</summary>
     GraveInTheWay,
 
-    /// <summary>A messenger with another deal is not home yet.</summary>
-    MessengerOnTheWay,
-
-    /// <summary>The two cities have as many deals as the page can show. See <c>Sim.Deals</c>.</summary>
-    EnoughDeals,
-
     /// <summary>Only a person with empty hands swims. See <c>Sim.Swimming</c>.</summary>
     TooHeavyToSwim,
 
@@ -135,9 +126,9 @@ public enum Refusal : byte
     /// <summary>The feast of a new stage is on this ground, or its fire still burns. See <c>Sim.Pastimes.StageFeast</c>.</summary>
     FeastInTheWay,
 
-    /// <summary>A messenger of that city waits here with an offer. The player answers it first.</summary>
-    OfferWaits,
-
     /// <summary>That city said no to exactly this offer a short time ago.</summary>
     AlreadyAnswered,
+
+    /// <summary>Only a square takes an order to deal, and only its people fetch the goods of a neighbor. See <c>Sim.Deals.Squares</c>.</summary>
+    NeedsSquare,
 }

@@ -263,7 +263,7 @@ public sealed class ClearingRaidTests : RaidTown
     [Fact]
     public void Soldiers_who_go_to_another_city_leave_the_simple_spears_at_home()
     {
-        var clearing = _town.Building(BuildingType.TrainingClearing, 96, 48, 0, (Good.HardenedSpear, 4)).For(_town, _city);
+        var clearing = _town.Building(BuildingType.TrainingClearing, 96, 38, 0, (Good.HardenedSpear, 4)).For(_town, _city);
         Refuse();
         _town.Until(() => Raid?.Stage == RaidStage.March, 3 * Day);
         Assert.Equal(4, _town.Stored(clearing, Good.HardenedSpear) + Ownership.All<Hands>(World, _city).Count(item => item.Component.Weapon == Good.HardenedSpear && !World.Has<Duty>(item.Entity)));

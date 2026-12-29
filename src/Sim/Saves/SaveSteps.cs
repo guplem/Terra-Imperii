@@ -358,6 +358,8 @@ internal static class SaveSteps
         PaidThings.Change,
         // 47: a peace has a length, one offer has one answer, and a present is a deal that asks for nothing.
         OneWindow.Open,
+        // 48: the people of a square carry each deal.
+        SquareDeals.Begin,
     ];
 
     // Not each old save has the kind.

@@ -76,7 +76,7 @@ public sealed class NeedOfferTests
         town.Meet(city);
         town.Run(Day);
         town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 5), (Good.Wood, 90), (Good.Stone, 60))));
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Host == Ownership.FirstCity && item.Component.Choices.Count > 0), Day);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component.Host == Ownership.FirstCity && item.Component.Choices.Count > 0), 2 * Day);
         Assert.Equal((Purpose.Propose, Topic.Hungry), First(town));
         Assert.True(Market.IsFood(town.World.All<Deal>().Single().Component.Gets.Items[0].Load.Good));
     }
@@ -104,11 +104,18 @@ public sealed class NeedOfferTests
         town.Meet(city);
         long Pause()
         {
+            // Nobody travels in winter, and the goods come together on the day before.
+            while (Clock.IsWinter(town.World.Now) || Clock.IsWinter(town.World.Now + Day))
+            {
+                town.Refresh(0);
+                town.Run(200);
+            }
+            town.Refresh(0);
             Relations.Change(town.World, city, 0, relation => relation with { NextOffer = 0, NextAsk = 90 * Day, LastMessage = town.World.Now - Day });
             town.World.Set(ours, new Stock(Amounts.Of((Good.Bread, 2), (Good.Stone, 80))));
             town.World.Set(theirs, new Stock(Amounts.Of((Good.Bread, 90), (Good.Grain, 90), (Good.Stone, 60), (Good.Wood, 60))));
             town.Refresh(city);
-            town.Until(() => town.Messenger(Purpose.Propose) != 0, 2 * Day);
+            town.Until(() => town.Messenger(Purpose.Propose) != 0, 3 * Day);
             Assert.Equal(Topic.YourHunger, town.Visitor()!.Topic);
             if (answer != Choice.None)
             {

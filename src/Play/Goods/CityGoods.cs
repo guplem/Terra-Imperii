@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Transport;
@@ -14,7 +15,7 @@ public readonly record struct Holding(int Stored, int Workshops, int OnTheGround
 {
     /// <summary>
     /// The number of the top bar: what the city has. A load on the way counts too. Else the number falls and rises while
-    /// people only carry things. The goods of a building site are already used.
+    /// people only carry things. The goods of a building site are already used, and the ones in a square belong to a neighbor.
     /// </summary>
     public int Total => Stored + Workshops + OnTheGround + InHands;
 }
@@ -37,7 +38,7 @@ public static class CityGoods
             var into = Storage.IsStore(world, place) ? stored : workshops;
             foreach (var good in GoodKinds.All)
             {
-                into[(int)good] += stock.Held[good];
+                into[(int)good] += stock.Held[good] - Squares.Kept(world, place, good);
             }
         }
         foreach (var (_, pile) in world.Ours<Pile>())
@@ -73,7 +74,7 @@ public static class CityGoods
             {
                 foreach (var good in GoodKinds.All)
                 {
-                    all[(int)good] += stock.Held[good];
+                    all[(int)good] += stock.Held[good] - Squares.Kept(world, place, good);
                 }
             }
         }
@@ -88,7 +89,7 @@ public static class CityGoods
         {
             foreach (var good in GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, place, good)))
             {
-                free = free.With(good, stock.Held[good]);
+                free = free.With(good, stock.Held[good] - Squares.Kept(world, place, good));
             }
         }
         free = world.Ours<Carrier>().Where(item => item.Component is { Leader: 0, Amount: > 0 })

@@ -103,15 +103,20 @@ public static class RelationWords
             : OnTheirLand(world, city) > 0 ? "land"
             : relation.Trust >= Friend ? "friend"
             : relation.Trust <= Doubt ? "doubt"
-            : GoodsWith(world, city).ToArray() is { Length: > 0 } goods ? goods.All(debt => debt.Pause != Pause.None) ? "trade-waits" : "trade"
+            : HasGoods(world, city, Ownership.FirstCity) ? "trade"
+            : DebtsWith(world, city).ToArray() is { Length: > 0 } debts ? debts.All(debt => debt.Pause != Pause.None) ? "trade-waits" : "trade"
             : "calm";
     }
 
     private static int OnTheirLand(World world, int city) =>
         Grievances.Of(world, city, Ownership.FirstCity).Count(item => item.Grievance.Talks != Talks.Settled && Grievances.BuildingOf(world, item.Grievance) != null);
 
-    // The goods that one of the two still owes, for a deal or a payment.
-    private static IEnumerable<Agreement> GoodsWith(World world, int city) =>
+    // One of the two still promises goods in a deal.
+    private static bool HasGoods(World world, int a, int b) => world.All<Promise>().Any(item => item.Component.Part.Kind == DealKind.Goods
+        && ((item.Component.Giver == a && item.Component.Taker == b) || (item.Component.Giver == b && item.Component.Taker == a)));
+
+    // What we still pay for a wrong.
+    private static IEnumerable<Agreement> DebtsWith(World world, int city) =>
         world.All<Agreement>().Select(item => item.Component).Where(debt => debt.IsBetween(city, Ownership.FirstCity));
 
     /// <summary>
@@ -156,7 +161,7 @@ public static class RelationWords
             // Each one has its own opinion. But both sides know a closed door, and that they met.
             var (relation, back) = (Relations.Of(world, city, other), Relations.Of(world, other, city));
             var word = relation.Stance == Stance.Closed || back.Stance == Stance.Closed ? "closed" : relation.Trust >= Friend ? "friend" : relation.Trust <= Doubt ? "doubt"
-                : world.All<Agreement>().Any(item => item.Component.IsBetween(city, other)) ? "trade"
+                : HasGoods(world, city, other) || world.All<Agreement>().Any(item => item.Component.IsBetween(city, other)) ? "trade"
                 : Math.Max(relation.LastMessage, back.LastMessage) < 0 ? "unknown" : "calm";
             return new Tie(other, texts[$"tie.{word}", Name(world, other)], word switch { "closed" or "doubt" => Level.Bad, "friend" or "trade" => Level.Good, _ => Level.Low });
         }),
@@ -210,9 +215,7 @@ public static class RelationWords
 
     public static IReadOnlyList<TradeLine> Deals(World world, Texts texts, int city) =>
     [
-        .. world.All<Agreement>().Where(item => item.Component.Partner == Ownership.FirstCity && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city)
-                // The deal itself shows its own loads.
-                && !world.Has<Promise>(new(item.Component.Reason)))
+        .. world.All<Agreement>().Where(item => item.Component.Partner == Ownership.FirstCity && item.Component.Carrier == city && !NeighborNews.IsEmpty(world, city))
             .Select(item => DealOf(texts, item.Entity.Id, item.Component)),
         .. world.All<SharedView>().Where(item => item.Component is { To: Ownership.FirstCity } && item.Component.From == city)
             .Select(item => new TradeLine(item.Entity.Id, Load.None, texts["deal.view"], texts["deal.view.until", CityWords.Date(texts, item.Component.Until)], IsView: true)),

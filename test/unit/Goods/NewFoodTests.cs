@@ -88,7 +88,9 @@ public sealed class NewFoodTests
     [Fact]
     public void A_new_food_pays_for_a_material()
     {
-        var (town, city, ours, _) = Neighbors.Two([(Good.Stone, 80)], [(Good.Barley, 80)]);
+        var (town, city, ours, _) = Neighbors.Two([(Good.Stone, 80), (Good.Bread, 60)], [(Good.Barley, 80)]);
+        // Our people fetch it on the next morning, so they need a meal and a warm night before.
+        town.Warm(city);
 
         // Three people who are thirsty at the same moment have no messenger. Real people are not so equal.
         foreach (var ((person, needs), i) in Ownership.All<Needs>(town.World, city).Select((item, i) => (item, i)).ToArray())

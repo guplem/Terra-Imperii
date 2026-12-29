@@ -1,4 +1,4 @@
-# options: --neighbor=egypt,rome,egypt --size=1280x720 --quality=low
+# options: --also=Square --neighbor=egypt,rome,egypt --size=1280x720 --quality=low
 # Three neighbors: each one has a flag in the bar and a page, and the page changes between them.
 wait 1
 key N

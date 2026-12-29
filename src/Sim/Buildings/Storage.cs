@@ -2,6 +2,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Herding;
@@ -55,6 +56,11 @@ public static class Storage
         {
             return Pantry.Limit(household, good, world.Now);
         }
+        if (kind.Role == Role.Square)
+        {
+            // A square has no shelves. It takes only what a deal needs.
+            return world.TryGet<Gathered>(entity, out var gathered) ? gathered.Calls[good] : 0;
+        }
         if (kind.ShelfLimit > 0)
         {
             return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimitOf(good));
@@ -107,6 +113,10 @@ public static class Storage
         {
             return kind.Cost[good] > 0;
         }
+        if (kind.Role == Role.Square)
+        {
+            return Room(world, entity, good) > 0;
+        }
         var isOwn = ShelfRules.IsOwn(world, entity, good);
         if (IsOnTable(kind, good))
         {
@@ -127,6 +137,11 @@ public static class Storage
     public static bool Offers(World world, Entity entity, Good good)
     {
         var kind = world.Get<Building>(entity).Kind;
+        if (kind.Role == Role.Square && IsReady(world, entity))
+        {
+            // The goods of a deal that ended are free again. The others wait for one neighbor.
+            return world.Get<Stock>(entity).Held[good] > Squares.Kept(world, entity, good);
+        }
         return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || (IsOnTable(kind, good) && Shops.IsCounter(world, entity)) || IsOutput(kind, good) || IsEmptyHome(world, entity)
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))
 

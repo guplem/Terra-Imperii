@@ -72,6 +72,11 @@ internal sealed partial class PlayState
                 OpenRelation(step.City);
                 return;
         }
+        if (step.Kind == StepKind.Square)
+        {
+            SelectSquare();
+            return;
+        }
         if (step.Build is not { } type || OpenIfUnknown(type))
         {
             return;

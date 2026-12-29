@@ -17,8 +17,8 @@ namespace Terra.Game.Play;
 /// <summary>What the robot does and asks about the other cities. All questions are about the neighbor of the open page, or about the first one.</summary>
 internal sealed partial class Robot
 {
-    // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our store), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
-    // `closed:1` (their doors), `deals:1`, `can-send` (a messenger can take the new deal), `promises:1` (deals that go on), `their-offer` (their messenger waits with one), `peace`, `peace:12` (one of so many seasons),
+    // `messenger:Greet` (somebody waits with it), `coming:30` (a messenger walks, and is so many metres from our square, or from our store when the city has none), `trust:8` and `trust:-5` (at least so good or so bad), `wrongs:20`,
+    // `closed:1` (their doors), `deals:1`, `can-send` (the square takes the new deal), `orders:2` (so many wait for an answer), `order:Walks` (one of our orders is at this step), `promises:1` (deals that go on), `their-offer` (their messenger waits with one), `peace`, `peace:12` (one of so many seasons),
     // `answered:TooLittle` (what they said to our last deal), `exchanges:4` (what the loads of the deals are worth to them) and `relation:1` (the page is open), and `whose:2` (it is about the second neighbor).
     private bool? Neighbor(string[] parts, int number)
     {
@@ -31,12 +31,14 @@ internal sealed partial class Robot
         return parts[0] switch
         {
             "messenger" => MessengerWords.Waiting(world) is { } person && world.Get<Journey>(new(person)).Purpose == Enum.Parse<Purpose>(parts[1]),
-            "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground("door:Store")) < number),
+            "coming" => MessengerWords.Coming(world).Any(person => At(person).DistanceTo(Ground(Squares.Of(world, Ownership.FirstCity).Any() ? "door:Square" : "door:Store")) < number),
             "trust" => number < 0 ? trust <= number : trust >= number,
             "wrongs" => Grievances.Total(world, city, Ownership.FirstCity) is var wrongs && (number == 0 ? wrongs == 0 : wrongs >= number),
             "closed" => Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Closed == (number != 0),
             "deals" => RelationWords.Deals(world, play.Texts, city).Count == number,
             "can-send" => DealGuess.Obstacle(play.Whole, play.Texts, play.Draft) is null == (number != 0),
+            "orders" => Squares.Open(play.Whole, Ownership.FirstCity) == number,
+            "order" => SquareRows.Orders(play.Whole, play.Texts).Any(order => $"{order.Step}" == parts[1]) == (number != 0),
             "promises" => DealRows.Agreed(play.Whole, play.Texts, city).Count == number,
             "their-offer" => DealRows.Waiting(play.Whole, city) is not null == (number != 0),
             "peace" => parts.Length > 1 && number != 0 ? DealRules.Between(world, city, Ownership.FirstCity).Any(item => DealRules.PromisesOf(world, item.Entity).Any(known => known.Promise.Part == DealPart.PeaceFor(number)))

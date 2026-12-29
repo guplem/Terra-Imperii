@@ -50,11 +50,9 @@ internal static class Market
     {
         var (city, partner) = (debt.Carrier, debt.Partner);
         var people = Ownership.All<Needs>(world, city).Count;
-        // A promise has a last day, so more people go.
-        var most = Math.Min(debt.Owed, world.Has<Promise>(new(debt.Reason)) ? CarriersOfPromises(people) : partner == Ownership.FirstCity ? Math.Clamp(people / 10, 2, 7) : MostCarriersAbroad);
+        var most = Math.Min(debt.Owed, partner == Ownership.FirstCity ? Math.Clamp(people / 10, 2, 7) : MostCarriersAbroad);
         if (debt.Takes.Amount == 0)
         {
-            // The own people bring what the city promised in a deal.
             var ready = JourneySteps.InStores(world, city, debt.Brings.Good) / debt.Brings.Amount;
             return ready == 0 ? (0, Pause.TheyNeedTheirs) : (Math.Min(ready, most), Pause.None);
         }
@@ -62,9 +60,6 @@ internal static class Market
             ? (Math.Min(Math.Max(1, known.Held[debt.Takes.Good] / debt.Takes.Amount / 2), most), Pause.None)
             : (0, Pause.WeNeedOurs); // Somebody must go and look first.
     }
-
-    /// <summary>So many people of a city of this size carry the goods of a deal on one day.</summary>
-    internal static int CarriersOfPromises(int people) => Math.Clamp(people / 4, 3, 16);
 
     /// <summary>What the city itself can spare.</summary>
     internal static int Spare(World world, int city, Good good, int percent) => Spare(StoreNews.Look(world, city, city), good, percent);

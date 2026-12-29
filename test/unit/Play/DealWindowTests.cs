@@ -25,7 +25,6 @@ public sealed class DealWindowTests
     private static readonly Texts English = Texts.Load("en");
 
     private static readonly DealPart Wood = DealPart.Goods(Good.Wood, 1);
-    private static readonly DealPart Stone = DealPart.Goods(Good.Stone, 1);
 
     private static Terra.Sim.Deals.Deal Offer(int from, int to, DealPart[] gives, DealPart[] gets, DealState state = DealState.Offered) =>
         new(from, to, new(gives), new(gets), state, 0);
@@ -51,25 +50,22 @@ public sealed class DealWindowTests
         var town = new DealTown(theirs: [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 200)]);
         DealPart[] gives = [Wood];
         var gets = DealPart.Goods(Good.Stone, 3);
-        Assert.Null(DealRows.Ours(town.World, English, town.City));
+        SquareOrder? Ours() => SquareRows.Orders(town.World, English).FirstOrDefault(row => row.City == town.City);
         town.Town.Order(Draft(town, gives, gets).Order);
         town.Run(1);
-        var line = DealRows.Ours(town.World, English, town.City)!;
-        Assert.Equal(("2 logs for 6 stones", "The messenger walks there", false), (line.Text, line.State, line.IsRefused));
-        town.Until(() => DealRows.Ours(town.World, English, town.City)!.State == "The messenger comes home", DealTown.Day);
-        town.Until(() => DealRows.Ours(town.World, English, town.City)!.IsRefused, DealTown.Day);
-        Assert.Equal("They said no: they want more for their stone", DealRows.Ours(town.World, English, town.City)!.State);
+        Assert.Equal("2 logs for 6 stones", Ours()!.Text);
+        town.Until(() => Ours()!.State == "The messenger comes home", 2 * DealTown.Day);
+        town.Until(() => Ours()!.Step == OrderStep.No, DealTown.Day);
+        Assert.Equal("They said no: they want more for their stone", Ours()!.State);
 
-        // Their own offer waits at our store.
+        // Their own offer waits at our square.
         town.Until(() => DealRows.Waiting(town.World, town.City) != null, DealTown.Day);
         var again = Draft(town, gives, gets);
-        Assert.Equal(("First answer their offer", "They already said no to this."), (Obstacle(town, again), Guess(town, again).Words));
+        Assert.Equal(("First change something", "They already said no to this."), (Obstacle(town, again), Guess(town, again).Words));
         var theirs = DealRows.Theirs(town.World, English, town.City)!;
         Assert.Equal(("", "Stone", 6), (theirs.Words, Assert.Single(theirs.Gives).Name, theirs.Gives[0].Amount));
         Assert.Null(theirs.Obstacle);
         town.Town.Answer(Purpose.Propose, Choice.Refuse);
-        Assert.Equal("First change something", Obstacle(town, again));
-        town.Until(() => DealRows.Ours(town.World, English, town.City) == null, 2 * DealTown.Day);
     }
 
     [Fact]
@@ -88,53 +84,39 @@ public sealed class DealWindowTests
     }
 
     [Fact]
-    public void After_a_yes_to_another_offer_the_old_no_goes_away()
-    {
-        var town = new DealTown(theirs: [(Good.Wood, 70), (Good.Bread, 90), (Good.Stone, 200)]);
-        town.Town.Order(Draft(town, [Wood], DealPart.Goods(Good.Stone, 3)).Order);
-        town.Until(() => DealRows.Ours(town.World, English, town.City) is { IsRefused: true }, DealTown.Day);
-        town.Run(1);
-        town.Agree(town.City, [Stone], Wood);
-        Assert.Null(DealRows.Ours(town.World, English, town.City));
-    }
-
-    [Fact]
     public void The_window_says_what_we_can_still_give_and_what_others_wait_for()
     {
         var town = new DealTown([(Good.Wood, 30), (Good.Bread, 90)]);
         town.Agree(0, [DealPart.Goods(Good.Wood, 12)], DealPart.Goods(Good.Bread, 1));
         var draft = new DealDraft(town.City);
-        draft.Change(true, DealPart.Goods(Good.Wood, 1), 11);
+        draft.Change(true, DealPart.Goods(Good.Wood, 1), DealPart.MostLoads);
         var guess = Guess(town, draft);
-        Assert.Equal(("We can give only 6 logs.", "Already promised: 24 logs.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
-        Assert.Equal("Not that much is free", Obstacle(town, draft));
+        Assert.Equal(("We have only 6 logs now.", "Already promised: 24 logs. The order waits until there is more.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
+
+        // The order can wait for more, so this is no obstacle.
+        Assert.Null(Obstacle(town, draft));
     }
 
     [Fact]
-    public void An_empty_window_says_at_once_why_no_messenger_can_go()
+    public void An_empty_window_says_at_once_why_no_order_is_possible()
     {
         var town = new DealTown();
         Assert.Equal("First choose something", Obstacle(town, new(town.City)));
-        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Bread, 1));
-        town.Agree(0, [DealPart.Goods(Good.Wood, 1)], DealPart.Goods(Good.Stone, 1));
-        Assert.Equal("Two deals go on already", Obstacle(town, new(town.City)));
-        Assert.Equal("Only a present can go now: goods for nothing.", Guess(town, new(town.City)).Reason);
-        var present = new DealDraft(town.City);
-        present.Add(true, DealPart.Goods(Good.Stone, 1));
-        town.Rest();
-        Assert.Null(Obstacle(town, present));
+        Assert.Equal("It needs a square", Obstacle(new(squares: false), new(town.City)));
     }
 
     [Fact]
-    public void A_pause_takes_the_place_of_the_words_about_the_carriers()
+    public void In_the_winter_and_without_a_square_nobody_says_that_they_go()
     {
         var town = new DealTown();
-        town.Agree(0, [DealPart.Goods(Good.Wood, 2)], DealPart.Goods(Good.Bread, 1));
-        town.Until(() => town.World.All<Agreement>().Count > 0, DealTown.Day);
-        foreach (var (entity, debt) in town.World.All<Agreement>())
+        while (!Clock.IsWinter(town.World.Now))
         {
-            town.World.Set(entity, debt with { Pause = Pause.Winter });
+            town.Run(DealTown.Day / 4);
         }
-        Assert.StartsWith("The carriers rest in the winter", Assert.Single(Assert.Single(DealRows.Agreed(town.World, English, town.City)).Gives).State, StringComparison.Ordinal);
+        town.Agree(0, [DealPart.Goods(Good.Wood, 2)], DealPart.Goods(Good.Bread, 1));
+        AgreedDeal Row() => Assert.Single(DealRows.Agreed(town.World, English, town.City));
+        Assert.Equal(("They come in spring", "We go in spring"), (Row().Gives[0].State, Row().Gets[0].State));
+        town.World.Destroy(town.Square);
+        Assert.Equal("It needs a square", Row().Gets[0].State);
     }
 }

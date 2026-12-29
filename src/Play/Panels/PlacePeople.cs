@@ -49,7 +49,7 @@ public static class PlacePeople
             var people = PlaceParts.Workers(world, place);
             var (kind, free) = isSite ? ("site", "site")
                 : world.Has<Demolition>(place) ? ("down", "site")
-                : building.Role == Role.Tools ? ("bench", "") : ("help", "");
+                : building.Role switch { Role.Tools => ("bench", ""), Role.Square => ("square", ""), _ => ("help", "") };
             rows.Add(Row(PeoplePart.Work, texts["people.Work"], texts[$"people.Work.{kind}"], people, places) with
             {
                 CanSend = true,

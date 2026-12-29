@@ -53,6 +53,9 @@ public enum BuildingType : byte
 
     /// <summary>Trodden ground with a post, a figure of straw and a rack for some spears.</summary>
     TrainingClearing,
+
+    /// <summary>Trodden earth with a banner, where the city deals with its neighbors.</summary>
+    Square,
 }
 
 public static class BuildingKinds
@@ -350,6 +353,8 @@ public static class BuildingKinds
             Drill = new(2, Amounts.Of((Good.HardenedSpear, 2)), Amounts.Of((Good.HardenedSpear, 4))) { With = Good.HardenedSpear },
             Recipes = [new(Deed.Carve, Amounts.Of((Good.Wood, 1)), Good.HardenedSpear, 1, 40_000)],
         },
+        // Square: a post with the cloth of the city in a foot of stone, and two benches. One thing of its pay is one walk to a neighbor.
+        new(5, 5, Amounts.Of((Good.Wood, 3), (Good.Stone, 1)), 15_000, 1_500) { Role = Role.Square, Stage = 1, Jobs = 3, Pay = new(1, 25) { Bring = 5 } },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

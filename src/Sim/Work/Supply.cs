@@ -96,6 +96,10 @@ public static class Supply
     /// <summary>The food ends soon, so it goes before each choice of the player.</summary>
     internal static bool IsHungry(World world, int city) => OfFood(world, city) == SupplyLevel.Low;
 
+    /// <summary>The same when so much food goes away.</summary>
+    internal static bool IsHungryWithout(World world, int city, int food) =>
+        Pantry.FoodDays(world, 0, city) - (food * 100L / Math.Max(1, Ownership.All<Needs>(world, city).Count * Needs.FoodPerDay)) < LittleFood;
+
     /// <summary>The work gives food or water: a step between the field and the meal, or what people gather and hunt.</summary>
     public static bool IsForFood(World world, int city, BuildingType type) => BuildingKinds.RoleOf(type) is Role.Gather or Role.Hunt or Role.Water || MakesFood(world, city, type);
 

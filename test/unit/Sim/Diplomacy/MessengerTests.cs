@@ -22,11 +22,12 @@ public sealed class MessengerTests
     [Fact]
     public void A_neighbor_sends_a_real_person_who_greets_and_the_player_reads_it()
     {
-        var (town, city, ours, _) = Neighbors.Two(Full, Fed);
+        var (town, city, _, _) = Neighbors.Two(Full, Fed);
+        var square = Terra.Sim.Deals.Squares.Of(town.World, Ownership.FirstCity).Single();
         town.Until(() => town.Visitor() != null, 2 * Day);
         var person = new Entity(town.Messenger(Purpose.Greet));
         Assert.Equal(city, Ownership.Of(town.World, person));
-        var (at, door) = (Cell.Of(town.World.Get<Position>(person)), town.World.Get<Building>(ours).Entrance);
+        var (at, door) = (Cell.Of(town.World.Get<Position>(person)), town.World.Get<Building>(square).Entrance);
         Assert.True(Math.Abs(at.C - door.C) + Math.Abs(at.R - door.R) <= 3);
         town.Run(120);
         Assert.Equal(person.Id, Assert.Single(NeighborProblems.Messengers(town.World)).Place);

@@ -5,6 +5,7 @@ using Terra.Game.Land;
 using Terra.Play.Build;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Xunit;
@@ -212,6 +213,15 @@ public sealed class StockPlaceTests
             {
                 Assert.True(stock.Has(good), $"The market has no place for {good}.");
                 yield return (good, stock.Of(good, false).Most(GoodLooks.Of(good, builders)));
+            }
+        }
+        if (BuildingKinds.RoleOf(type) == Role.Square && !isSite)
+        {
+            // Any traded good can wait there for a neighbor, as much as one part of a deal has.
+            foreach (var good in GoodKinds.Traded)
+            {
+                Assert.True(Read(type, builders).Stock.Has(good), $"The square has no place for {good}.");
+                yield return (good, DealPart.Goods(good, DealPart.MostLoads).Whole.Amount);
             }
         }
         foreach (var good in GoodKinds.All)

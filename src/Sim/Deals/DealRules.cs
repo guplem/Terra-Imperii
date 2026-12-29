@@ -14,7 +14,7 @@ namespace Terra.Sim.Deals;
 /// <summary>What a side can promise, and what happens when a deal begins, ends well or breaks.</summary>
 public static class DealRules
 {
-    /// <summary>Two running deals with one city. More of them would not be clear on the page. See <see cref="Running"/>.</summary>
+    /// <summary>A computer city offers nothing new while two deals with one city run. See <see cref="Running"/>.</summary>
     public const int Most = 2;
     private const int Broken = 20;
     private const int Heard = 8;
@@ -51,9 +51,10 @@ public static class DealRules
     /// <param name="taker">The other city.</param>
     /// <param name="part">The part.</param>
     /// <param name="all">All that the giver would promise in this deal. Two parts can need the same goods.</param>
-    public static bool CanGive(World world, int giver, int taker, DealPart part, DealParts? all = null) => part.Kind switch
+    /// <param name="order">The order that keeps these goods already, or none.</param>
+    public static bool CanGive(World world, int giver, int taker, DealPart part, DealParts? all = null, Entity order = default) => part.Kind switch
     {
-        DealKind.Goods => JourneySteps.InStores(world, giver, part.Load.Good) >= Owed(world, giver, part.Load.Good, all ?? new([part])),
+        DealKind.Goods => Stored(world, giver, part.Load.Good) >= Owed(world, giver, part.Load.Good, all ?? new([part]), order: order),
         // Nobody promises one place two times.
         DealKind.Land => (IsGuest(world, giver, taker, part.Place) || IsGuest(world, taker, giver, part.Place))
             && !world.All<Promise>().Any(item => item.Component.Part.Kind == DealKind.Land && item.Component.Part.Place == part.Place),
@@ -65,23 +66,36 @@ public static class DealRules
     };
 
     /// <summary>Both sides still have what they said, so the deal can begin.</summary>
-    internal static bool IsPossible(World world, Deal deal) =>
-        deal.Gives.Items.All(part => CanGive(world, deal.From, deal.To, part, deal.Gives)) && deal.Gets.Items.All(part => CanGive(world, deal.To, deal.From, part, deal.Gets));
+    internal static bool IsPossible(World world, Entity entity, Deal deal) =>
+        deal.Gives.Items.All(part => CanGive(world, deal.From, deal.To, part, deal.Gives, entity)) && deal.Gets.Items.All(part => CanGive(world, deal.To, deal.From, part, deal.Gets));
 
-    /// <summary>What of this good lies in the stores of the city, and how much of that it promised already.</summary>
+    /// <summary>What of this good lies in the stores and the squares of the city, and how much of that it promised already.</summary>
     public static (int Stored, int Promised) Stock(World world, int city, Good good) =>
-        (JourneySteps.InStores(world, city, good), Owed(world, city, good, DealParts.None));
+        (Stored(world, city, good), Owed(world, city, good, DealParts.None));
 
-    /// <summary>The amount of a good that the city promised already, and that it would promise with these parts.</summary>
+    private static int Stored(World world, int city, Good good) => JourneySteps.InStores(world, city, good) + Squares.Held(world, city, good);
+
+    /// <summary>
+    /// The amount of a good that the city promised already, and that it would promise with these parts. An offer on the way counts too,
+    /// because the other city can say yes. What somebody already carries there does not lie here any more.
+    /// </summary>
     /// <param name="world">The world.</param>
     /// <param name="giver">The city.</param>
     /// <param name="good">The good.</param>
     /// <param name="parts">The new parts.</param>
     /// <param name="taker">Counts only what this city would get, or null for all.</param>
-    internal static int Owed(World world, int giver, Good good, DealParts parts, int? taker = null) =>
+    /// <param name="order">This offer does not count, because the parts are its own.</param>
+    internal static int Owed(World world, int giver, Good good, DealParts parts, int? taker = null, Entity order = default) =>
         parts.Items.Where(part => part.Kind == DealKind.Goods && part.Load.Good == good).Sum(part => part.Load.Amount * part.Loads)
         + world.All<Promise>().Where(item => item.Component.Giver == giver && (taker ?? item.Component.Taker) == item.Component.Taker && item.Component.Part.Kind == DealKind.Goods && item.Component.Part.Load.Good == good)
-            .Sum(item => item.Component.Missing);
+            .Sum(item => Math.Max(0, item.Component.Missing - Squares.Away(world, item.Entity)))
+        + world.All<Deal>().Where(item => item.Component.State == DealState.Offered && item.Entity != order && item.Component.From == giver && (taker ?? item.Component.To) == item.Component.To)
+            .SelectMany(item => Squares.GoodsOf(item.Component)).Where(part => part.Load.Good == good).Sum(part => part.Whole.Amount);
+
+    /// <summary>The part of <see cref="Owed"/> that does not lie in a square yet. The stores must still have so much.</summary>
+    internal static int ToBring(World world, int giver, Good good, DealParts parts, int? taker = null) =>
+        Owed(world, giver, good, parts, taker) - Squares.Bundles(world, giver).Where(bundle => bundle.Good == good && (taker ?? bundle.Neighbor) == bundle.Neighbor
+            && world.Get<Deal>(new(bundle.Deal)).State != DealState.Waiting).Sum(bundle => bundle.Held);
 
     /// <summary>
     /// The pieces that one city can teach the other one today, and that nobody promised yet. One of a closed stage of the pupil is here
@@ -253,7 +267,9 @@ public static class DealRules
     public static bool IsBreach(World world, Entity entity, int city) =>
         !(world.TryGet<Deal>(entity, out var deal) && IsOnlyGoods(deal.GivenBy(city), deal.GivenBy(deal.OtherOf(city)))) && PromisesOf(world, entity).Any(item => item.Promise.Giver == city || item.Promise.Part.Kind == DealKind.Peace);
 
-    /// <summary>The player stops a deal. See <see cref="IsBreach"/>.</summary>
+    /// <summary>
+    /// The player stops a deal. See <see cref="IsBreach"/>. An own order with no answer ends with no blame, and its goods are free again.
+    /// </summary>
     internal static Refusal End(World world, Entity entity, int city)
     {
         if (!world.TryGet<Deal>(entity, out var deal) || (deal.From != city && deal.To != city))
@@ -262,7 +278,13 @@ public static class DealRules
         }
         if (deal.State != DealState.Agreed)
         {
-            return Refusal.NotReady;
+            if (deal.From != city)
+            {
+                return Refusal.NotReady;
+            }
+            DealTalks.CallBack(world, entity);
+            world.Destroy(entity);
+            return Refusal.None;
         }
         if (IsBreach(world, entity, city))
         {
@@ -272,6 +294,21 @@ public static class DealRules
         {
             Drop(world, entity);
         }
+        return Refusal.None;
+    }
+
+    /// <summary>The player read the yes, and takes the order off the list. The deal itself goes on.</summary>
+    internal static Refusal Close(World world, Entity entity, int city)
+    {
+        if (!world.TryGet<Deal>(entity, out var deal) || deal.From != city)
+        {
+            return Refusal.Gone;
+        }
+        if (deal.State != DealState.Agreed)
+        {
+            return Refusal.NotReady;
+        }
+        world.Set(entity, deal with { IsClosed = true });
         return Refusal.None;
     }
 

@@ -1,4 +1,4 @@
-# options: --size=1280x720 --quality=low
+# options: --also=Square --size=1280x720 --quality=low
 # A house of ours stands on their land. Before they complain, a deal gives the land back and buys the peace.
 wait 1.5
 look theirs:0,6
@@ -24,13 +24,9 @@ wait 0.3
 click part:AddGive
 wait 0.3
 click part:PutStone
-speed 40
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
 until part:SendDeal:0 5
-key Esc
 expect relation:0
 expect peace:0
 speed 40

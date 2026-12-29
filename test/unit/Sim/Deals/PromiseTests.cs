@@ -67,7 +67,7 @@ public sealed class PromiseTests
         var town = new DealTown();
         town.Agree(town.Side(isOurs), [DealPart.Goods(Good.Stone, 3)], DealPart.Goods(Good.Bread, 1));
         town.World.Set(town.Store(isOurs), new Stock(Amounts.Of((Good.Bread, 90))));
-        town.Until(() => town.World.All<Deal>().Count == 0, 6 * Day);
+        town.Until(() => town.World.All<Deal>().Count == 0, 10 * Day);
         AssertBroken(town, isOurs);
     }
 
@@ -303,7 +303,7 @@ public sealed class PromiseTests
         {
             town.World.Set(person, new Controlled());
         }
-        town.Run(6 * Day);
+        town.Run(10 * Day);
         Assert.Empty(town.World.All<Deal>());
         Assert.False(town.IsNews(NoticeKind.WeBrokeADeal) || town.IsNews(NoticeKind.TheyBrokeADeal));
     }

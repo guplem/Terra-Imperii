@@ -5,6 +5,7 @@ using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
@@ -105,7 +106,7 @@ public sealed partial class SmartClick
         return world.TryGet<Pile>(place, out var pile)
             ? [(pile.Good, pile.Amount)]
             : world.TryGet<Stock>(place, out var stock)
-            ? [.. GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, place, good)).Select(good => (good, stock.Held[good]))]
+            ? [.. GoodKinds.All.Where(good => stock.Held[good] > 0 && Storage.Offers(world, place, good)).Select(good => (good, stock.Held[good] - Squares.Kept(world, place, good)))]
             : [];
     }
 

@@ -156,7 +156,7 @@ public sealed class ManyCityWordTests
 
     [Theory]
     [InlineData(NoticeKind.DealAgreed, "We have a deal with Caere")]
-    [InlineData(NoticeKind.DealRefused, "Caere said no to our offer. Their page says why")]
+    [InlineData(NoticeKind.DealRefused, "Caere said no to our offer. The square says why")]
     [InlineData(NoticeKind.WeBrokeADeal, "We broke the deal with Caere, and people talk about it")]
     [InlineData(NoticeKind.TheyBrokeADeal, "Caere broke a deal. We owe them nothing any more")]
     public void News_of_a_deal_name_the_city_and_open_its_page(NoticeKind kind, string text)

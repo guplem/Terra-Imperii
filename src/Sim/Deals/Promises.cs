@@ -3,13 +3,12 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
-using Terra.Sim.Living;
 using Terra.Sim.Sight;
 
 namespace Terra.Sim.Deals;
 
 /// <summary>Does what the two cities promised, and sees when somebody does not.</summary>
-internal static class Promises
+public static class Promises
 {
     /// <summary>A person who starts later comes home at night.</summary>
     private const int LastStart = DiplomacySystem.LastStart;
@@ -26,7 +25,7 @@ internal static class Promises
         var land = part.Kind == DealKind.Land && Ownership.Of(world, new(part.Place)) == taker
             ? GiveLand(world, giver, taker, world.Get<Building>(new(part.Place)).Middle)
             : 0;
-        var promise = new Promise(deal.Id, giver, taker, part, left, Deadline(world.Now, DaysFor(world, deal, giver, taker, part)), land);
+        var promise = new Promise(deal.Id, giver, taker, part, left, Deadline(world.Now, DaysFor(part)), land);
         world.Set(world.Create(), promise.IsLasting ? promise with { Due = part.Kind == DealKind.Peace ? Peaces.Ends(world, part) : world.Now + Calendar.TicksPerYear } : promise);
         if (part.Kind == DealKind.Land && land == 0)
         {
@@ -45,14 +44,7 @@ internal static class Promises
         switch (promise.Part.Kind)
         {
             case DealKind.Goods:
-                if (Presents.IsOne(world, promise))
-                {
-                    Presents.Send(world, entity, promise);
-                }
-                else
-                {
-                    Carry(world, entity, promise);
-                }
+                Wait(world, entity, promise);
                 break;
             case DealKind.Land:
                 Land(world, entity, promise);
@@ -66,7 +58,7 @@ internal static class Promises
         }
         // One of the family is there already, so the others come too.
         var isArriving = promise is { Part.Kind: DealKind.People, Left: 0 };
-        if (!world.Has<Promise>(entity) || world.Now < promise.Due || isArriving)
+        if (!world.TryGet<Promise>(entity, out var now) || world.Now < now.Due || isArriving)
         {
             return;
         }
@@ -88,10 +80,10 @@ internal static class Promises
         }
     }
 
-    // Their carriers did not come for our goods, or the other city has no home for the family that would go.
+    // The goods were there and nobody came for them, or the other city has no home for the family that would go. And nobody owes a present.
     private static bool IsNobodysFault(World world, Promise promise) => promise.Part.Kind switch
     {
-        DealKind.Goods => promise.Giver == Ownership.FirstCity,
+        DealKind.Goods => IsBrought(world, promise) || DealRules.Stock(world, promise.Giver, promise.Part.Load.Good).Stored >= Math.Min(promise.Missing, promise.Part.Load.Amount),
         DealKind.People => Movers.HasNoRoom(world, promise.Giver, promise.Taker),
         _ => false,
     };
@@ -99,14 +91,7 @@ internal static class Promises
     /// <summary>The deal is over. A house that still stands there is an open matter again.</summary>
     public static void End(World world, Entity entity, Promise promise)
     {
-        // The carriers and the teachers on the way see that the promise is gone, and go home.
-        foreach (var (debt, agreement) in world.All<Agreement>())
-        {
-            if (agreement.Reason == entity.Id)
-            {
-                world.Destroy(debt);
-            }
-        }
+        // Who is on the way for it sees that the promise is gone, and goes home.
         if (promise.Part.Kind == DealKind.Land && promise.Land == 0 && world.Has<Building>(new(promise.Part.Place)))
         {
             Settle(world, promise, Talks.Refused);
@@ -140,15 +125,6 @@ internal static class Promises
         }
     }
 
-    /// <summary>The carriers came many times, and the goods were never there.</summary>
-    public static void Missed(World world, Entity entity)
-    {
-        if (world.TryGet<Promise>(entity, out var promise))
-        {
-            DealRules.Break(world, new(promise.Deal), promise.Giver);
-        }
-    }
-
     /// <summary>After enough days in which people travel. In winter nobody does.</summary>
     public static long Deadline(long now, int least = DealKinds.DaysToKeep)
     {
@@ -164,32 +140,24 @@ internal static class Promises
     /// <summary>Somebody can begin a walk to the other city now, and is home before the night.</summary>
     public static bool IsTimeToGo(World world) => !Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) <= LastStart;
 
-    // Many loads need more than one walk of the carriers.
-    private static int DaysFor(World world, Entity deal, int giver, int taker, DealPart part)
-    {
-        if (Presents.IsOne(world, new(deal.Id, giver, taker, part, 0, 0)))
-        {
-            var all = world.Get<Deal>(deal).GivenBy(giver).Items.Where(item => item.Kind == DealKind.Goods).Sum(item => item.Loads);
-            return DealKinds.DaysToKeep + ((all - 1) / Presents.Carriers);
-        }
-        var carriers = Market.CarriersOfPromises(Ownership.All<Needs>(world, giver == Ownership.FirstCity ? taker : giver).Count);
-        return DealKinds.DaysToKeep + Math.Max(0, (part.Loads - 1) / carriers);
-    }
+    /// <summary>Who gives something for nothing brings it. In each other deal, who gets the goods fetches them.</summary>
+    public static bool IsBrought(World world, Promise promise) => world.TryGet<Deal>(new(promise.Deal), out var deal) && deal.IsPresentOf(promise.Giver);
 
-    private static void Carry(World world, Entity entity, Promise promise)
+    // Many loads need more than one walk, and one person alone has a day for each.
+    private static int DaysFor(DealPart part) => DealKinds.DaysToKeep + Math.Max(0, part.Loads - 1);
+
+    // Only the people of a square walk for a deal. Without one, the days do not count.
+    private static void Wait(World world, Entity entity, Promise promise)
     {
-        if (world.All<Agreement>().Any(item => item.Component.Reason == entity.Id))
+        if (promise.Missing <= 0)
         {
+            DealRules.Keep(world, entity); // The last load came before the square, in an old save.
             return;
         }
-        // The people of a neighbor carry on both ways.
-        var isFetched = promise.Giver == Ownership.FirstCity;
-
-        // First the rest of a load that a weak person did not carry.
-        var (load, loads) = promise.Extra > 0 ? (promise.Part.Load with { Amount = promise.Part.Load.Amount - promise.Extra }, 1) : (promise.Part.Load, promise.Left);
-        world.Set(world.Create(), new Agreement(
-            isFetched ? promise.Taker : promise.Giver, isFetched ? promise.Giver : promise.Taker,
-            isFetched ? Load.None : load, isFetched ? load : Load.None, loads, world.Now, promise.Due, entity.Id));
+        if (!Squares.Has(world, IsBrought(world, promise) ? promise.Giver : promise.Taker))
+        {
+            world.Set(entity, promise with { Due = promise.Due + DealSystem.Interval });
+        }
     }
 
     private static void Land(World world, Entity entity, Promise promise)

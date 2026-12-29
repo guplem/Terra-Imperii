@@ -1,5 +1,4 @@
 using Terra.Sim.Cities;
-using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Notices;
@@ -24,10 +23,11 @@ public static class DealTalks
     public static Deal? Offered(World world, int from, int to) =>
         DealRules.Between(world, from, to).Where(item => item.Deal.State == DealState.Offered && item.Deal.From == from).Select(item => item.Deal).FirstOrDefault();
 
-    /// <summary>A messenger of one of the two cities is on the way with an offer.</summary>
-    internal static bool IsOffered(World world, int a, int b) => Offered(world, a, b) != null || Offered(world, b, a) != null;
+    /// <summary>The city has an offer for the other one, also when it still waits in the square, or a messenger of the other one is on the way.</summary>
+    internal static bool IsOffered(World world, int city, int other) => Offered(world, other, city) != null
+        || DealRules.Between(world, city, other).Any(item => item.Deal.From == city && item.Deal.State is DealState.Offered or DealState.Waiting);
 
-    /// <summary>Their messenger stands at our store with an offer and has no answer yet.</summary>
+    /// <summary>Their messenger stands here with an offer and has no answer yet.</summary>
     public static bool IsWaiting(World world, int city, int host) => WhoWaits(world, city, host) != null;
 
     /// <summary>Their messenger with an offer who has no answer yet, or null. Another messenger of the same city can stand there too.</summary>
@@ -40,11 +40,16 @@ public static class DealTalks
         world.All<SaidNo>().Any(item => item.Component.From == city && item.Component.To == other && item.Component.Gives.Equals(gives) && item.Component.Gets.Equals(gets));
 
     /// <summary>Our side of a deal: why we cannot promise it, or None.</summary>
-    public static Refusal Check(World world, int city, int other, DealParts gives)
+    /// <param name="world">The world.</param>
+    /// <param name="city">Our city.</param>
+    /// <param name="other">The other one.</param>
+    /// <param name="gives">What we would give.</param>
+    /// <param name="order">The order that keeps these goods already, or none.</param>
+    public static Refusal Check(World world, int city, int other, DealParts gives, Entity order = default)
     {
         foreach (var part in gives.Items)
         {
-            if (!DealRules.CanGive(world, city, other, part, gives))
+            if (!DealRules.CanGive(world, city, other, part, gives, order))
             {
                 return part.Kind == DealKind.Goods ? Refusal.NothingThere : Refusal.WrongPlace;
             }
@@ -52,7 +57,7 @@ public static class DealTalks
         return Refusal.None;
     }
 
-    /// <summary>One of our people walks to the other city with the deal.</summary>
+    /// <summary>The player puts an order in the list of the squares. Goods that are missing can still come, so nobody asks for them here.</summary>
     internal static Refusal Propose(World world, int city, int other, DealParts gives, DealParts gets)
     {
         if (city == other || !Ownership.Cities(world).Contains(other) || !Ownership.HasPeople(world, other))
@@ -63,65 +68,95 @@ public static class DealTalks
         {
             return Refusal.NotMet;
         }
-        var refusal = Check(world, city, other, gives);
-        if (refusal != Refusal.None)
+        if (!Squares.Has(world, city))
         {
-            return refusal;
+            return Refusal.NeedsSquare;
         }
-        if (Presents.AreCarried(city) && DealRules.IsOnlyGoods(gives, gets))
+        if (!DealRules.IsWhole(gives, gets) || gives.Items.Any(part => part.Kind != DealKind.Goods && !DealRules.CanGive(world, city, other, part)))
         {
-            return Present(world, city, other, gives, gets);
+            return Refusal.WrongPlace;
         }
-        if (DealRules.Running(world, city, other) >= DealRules.Most)
+        if (Squares.Open(world, city) >= Squares.MostOrders)
         {
-            return Refusal.EnoughDeals;
-        }
-        if (Offered(world, city, other) != null)
-        {
-            return Refusal.MessengerOnTheWay;
-        }
-        if (IsWaiting(world, other, city))
-        {
-            return Refusal.OfferWaits;
+            return Refusal.ListFull;
         }
         if (IsAnswered(world, city, other, gives, gets))
         {
             return Refusal.AlreadyAnswered;
         }
-        if (Offer(world, city, other, gives, gets) is not { } journey)
+        world.Set(world.Create(), new Deal(city, other, gives, gets, DealState.Waiting, world.Now));
+        return Refusal.None;
+    }
+
+    /// <summary>A present is together. The people of the square leave with the first loads, with no question.</summary>
+    internal static void Present(World world, Entity entity, Deal deal)
+    {
+        world.Set(entity, deal with { State = DealState.Agreed, Since = world.Now });
+        foreach (var part in deal.Gives.Items)
         {
-            return Refusal.WrongPlace;
+            Promises.Begin(world, entity, deal.From, deal.To, part);
+        }
+    }
+
+    /// <summary>The order has a no. It stays in the list of a player, and a computer city forgets it.</summary>
+    internal static void Refuse(World world, Entity entity, Deal deal, Objection why)
+    {
+        CallBack(world, entity);
+        if (world.Has<City>(new(deal.From)))
+        {
+            world.Destroy(entity);
+        }
+        else
+        {
+            world.Set(entity, deal with { State = DealState.Refused, Since = world.Now, Why = why });
+        }
+    }
+
+    /// <summary>The order ends and no messenger brings an answer, so the player hears it here.</summary>
+    internal static void TakeBack(World world, Entity entity, Deal deal, Objection why)
+    {
+        Refuse(world, entity, deal, why);
+        if (deal.From == Ownership.FirstCity)
+        {
+            DealRules.Tell(world, why is Objection.Hungry or Objection.YouCannot ? NoticeKind.DealLapsed : NoticeKind.DealRefused, Severity.Info, deal);
+        }
+    }
+
+    /// <summary>The offer ended, so its messenger stops at once and turns home.</summary>
+    internal static void CallBack(World world, Entity deal)
+    {
+        foreach (var (person, journey) in world.All<Journey>())
+        {
+            if (journey is { Purpose: Purpose.Propose, Stage: Stage.Go or Stage.Wait } && journey.Subject == deal.Id)
+            {
+                world.Remove<Actions.Doing>(person);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A computer city sends an offer. With a square, it is an order there as for a player. Without one, only words can go, such as a
+    /// peace. The offer after a no goes at once with anybody who is free, so it comes with the no. Its goods come together meanwhile.
+    /// It is false when nobody can go now.
+    /// </summary>
+    internal static bool Send(World world, int city, Journey journey)
+    {
+        var entity = new Entity(journey.Subject);
+        if (world.Get<Deal>(entity).IsAnswer && Envoys.Send(world, city, journey))
+        {
+            return true;
+        }
+        if (Squares.Has(world, city))
+        {
+            world.Set(entity, world.Get<Deal>(entity) with { State = DealState.Waiting, Topic = journey.Topic });
+            return true;
         }
         if (Envoys.Send(world, city, journey))
         {
-            return Refusal.None;
+            return true;
         }
-        world.Destroy(new(journey.Subject));
-        return Refusal.NobodyCanGo;
-    }
-
-    // Nobody says no to goods for nothing, so nobody asks first: the people leave with the first loads.
-    private static Refusal Present(World world, int city, int other, DealParts gives, DealParts gets)
-    {
-        if (!DealRules.IsWhole(gives, gets))
-        {
-            return Refusal.WrongPlace;
-        }
-        if (!Envoys.CanGo(world, city))
-        {
-            return Refusal.NobodyCanGo;
-        }
-        var deal = world.Create();
-        world.Set(deal, new Deal(city, other, gives, gets, DealState.Agreed, world.Now));
-        foreach (var part in gives.Items)
-        {
-            Promises.Begin(world, deal, city, other, part);
-        }
-        foreach (var (promise, known) in DealRules.PromisesOf(world, deal))
-        {
-            Presents.Send(world, promise, known);
-        }
-        return Refusal.None;
+        world.Destroy(entity); // Nobody carries it.
+        return false;
     }
 
     /// <summary>The words of a messenger with this deal. The deal is in the world, and goes away when nobody carries it.</summary>
@@ -133,7 +168,8 @@ public static class DealTalks
     /// <param name="isAnswer">It follows a no to an offer of the other city.</param>
     internal static Journey? Offer(World world, int city, int other, DealParts gives, DealParts gets, bool isAnswer = false)
     {
-        if (!DealRules.IsWhole(gives, gets))
+        // Only the people of a square bring goods together and fetch them.
+        if (!DealRules.IsWhole(gives, gets) || (gives.Items.Concat(gets.Items).Any(part => part.Kind == DealKind.Goods) && !Squares.Has(world, city)))
         {
             return null;
         }
@@ -175,11 +211,7 @@ public static class DealTalks
             }
             if (!isOver && !IsHeld(world, offer) && Offer(world, offer.From, offer.To, offer.Gives, offer.Gets, true) is { } journey)
             {
-                isOver = Envoys.Send(world, offer.From, journey);
-                if (!isOver)
-                {
-                    world.Destroy(new(journey.Subject)); // Nobody carries it yet.
-                }
+                isOver = Send(world, offer.From, journey);
             }
             if (isOver)
             {
@@ -209,9 +241,13 @@ public static class DealTalks
     }
 
     // Soldiers and closed doors stop the talk, but not the one about peace.
-    private static bool IsHeld(World world, OwnOffer offer) => DealRules.Running(world, offer.From, offer.To) >= DealRules.Most
-        || (offer.Gives.Find(DealKind.Peace) is null && offer.Gets.Find(DealKind.Peace) is null
-            && (Relations.Of(world, offer.From, offer.To).Stance == Stance.Closed || Raids.Of(world, offer.From, offer.To) != null));
+    private static bool IsHeld(World world, OwnOffer offer) => DealRules.Running(world, offer.From, offer.To) >= DealRules.Most || IsSilenced(world, offer.From, offer.To, offer.Gives, offer.Gets);
+
+    /// <summary>The city of this order closed its doors or sends soldiers, and the order is not about peace.</summary>
+    internal static bool IsSilenced(World world, Deal order) => IsSilenced(world, order.From, order.To, order.Gives, order.Gets);
+
+    private static bool IsSilenced(World world, int from, int to, DealParts gives, DealParts gets) => gives.Find(DealKind.Peace) is null && gets.Find(DealKind.Peace) is null
+        && (Relations.Of(world, from, to).Stance == Stance.Closed || Raids.Of(world, from, to) != null);
 
     // They came with their own price for it, and we did not want it.
     private static bool IsSilent(World world, Deal deal) =>
@@ -241,7 +277,7 @@ public static class DealTalks
             world.Set(known.Entity, known.Reply with { At = world.Now });
         }
         // On the way home, a house or the goods can go away. Then there is nothing to begin, and nobody broke a word.
-        var isPossible = DealRules.IsPossible(world, deal);
+        var isPossible = DealRules.IsPossible(world, entity, deal);
         if (journey.Answer == Choice.Accept && isPossible)
         {
             DealRules.Agree(world, entity, deal, messenger);
@@ -252,7 +288,7 @@ public static class DealTalks
             DealRules.Lapse(world, entity, deal, messenger);
             return;
         }
-        world.Destroy(entity);
+        Refuse(world, entity, deal, FindReply(world, deal.To, deal.From)?.Reply.Why ?? Objection.Useless);
         if (!IsAnswered(world, deal.From, deal.To, deal.Gives, deal.Gets))
         {
             world.Set(world.Create(), new SaidNo(deal.From, deal.To, deal.Gives, deal.Gets, world.Now + Season));

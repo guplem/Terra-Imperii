@@ -31,10 +31,10 @@ internal static class Neighbors
 
     /// <summary>
     /// Our store with two people, and theirs with three people who want nothing. They have no trees, so their mayor
-    /// can only build with what is in the store.
+    /// can only build with what is in the store. Each city has a square, so messengers come and go.
     /// </summary>
     public static (SmallTown Town, int City, Entity Ours, Entity Theirs) Two((Good, int)[] ours, (Good, int)[] theirs,
-        Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null)
+        Func<int, int, Ground>? ground = null, Func<int, int, int>? height = null, bool squares = true)
     {
         var town = new SmallTown(110, ground, height);
         var city = town.City(90, 55);
@@ -42,6 +42,11 @@ internal static class Neighbors
         var other = town.Building(BuildingType.Store, 88, 50, 0, theirs).For(town, city);
         town.Building(BuildingType.Well, 20, 50);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
+        if (squares)
+        {
+            town.Building(BuildingType.Square, 7, 50);
+            town.Building(BuildingType.Square, 100, 50).For(town, city);
+        }
         for (var i = 0; i < 2; i++)
         {
             town.Settler(14 + i, 58);
@@ -51,6 +56,27 @@ internal static class Neighbors
             town.Settler(88 + i, 58).For(town, city);
         }
         return (town, city, store, other);
+    }
+
+    /// <summary>A square for each city of an old game, near its store.</summary>
+    public static void AddSquares(World world)
+    {
+        foreach (var city in Ownership.Cities(world))
+        {
+            var store = Ownership.All<Building>(world, city).First(item => item.Component.Role == Role.Store).Component;
+            var place = Enumerable.Range(12, 40).SelectMany(far => new Building[] { new(BuildingType.Square, store.Column, store.Row + far, 0), new(BuildingType.Square, store.Column, store.Row - far, 0) })
+                .First(square => Placement.Check(world, square, city) == Refusal.None);
+            Ownership.Give(world, Construction.Found(world, place, true), city);
+        }
+    }
+
+    /// <summary>The player of a new game wants to talk with the neighbors. Without a square, nobody comes only to talk.</summary>
+    public static void AddSquareOfTheFirst(World world)
+    {
+        var middle = Cell.Of(Ownership.Middle(world, Ownership.FirstCity));
+        var place = Enumerable.Range(8, 30).SelectMany(far => new Building[] { new(BuildingType.Square, middle.C + far, middle.R, 0), new(BuildingType.Square, middle.C - far, middle.R, 0) })
+            .First(square => Placement.Check(world, square, Ownership.FirstCity) == Refusal.None);
+        Construction.Found(world, place, true);
     }
 
     /// <summary>A home with a fire for each city. Else nobody lives through the first winter.</summary>

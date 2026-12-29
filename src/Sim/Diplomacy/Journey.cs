@@ -21,7 +21,7 @@ public enum Purpose : byte
 
     // With goods only.
 
-    /// <summary>For a debt or a deal: see <see cref="Agreement"/>.</summary>
+    /// <summary>For a debt: see <see cref="Agreement"/>.</summary>
     Trade,
     BringGift,
 
@@ -64,6 +64,9 @@ public enum Purpose : byte
 
     /// <summary>The same about trees or people.</summary>
     ThreatenForHarm,
+
+    /// <summary>A worker of a square fetches what the other city promised in a deal. The subject is the promise.</summary>
+    Fetch,
 }
 
 /// <summary>What a visitor talks about, or why somebody offers a deal. Each one is true when the messenger leaves.</summary>
@@ -229,7 +232,7 @@ public sealed record Journey(
 }
 
 /// <summary>
-/// Goods that one city still owes the other one, for a payment, for help or for a deal. Carriers of the first city bring or fetch
+/// Goods that one city still owes the other one, for a payment or for help. Carriers of the first city bring or fetch
 /// them until all is there or the last day comes. It is the component of its own entity.
 /// </summary>
 /// <param name="Carrier">The city that sends the carriers.</param>
@@ -238,8 +241,8 @@ public sealed record Journey(
 /// <param name="Takes">What one carrier takes home, or nothing.</param>
 /// <param name="Owed">The loads that are still missing.</param>
 /// <param name="Next">No trip starts before this tick.</param>
-/// <param name="Until">After this tick, nobody comes any more. A promise of a deal has its own last day.</param>
-/// <param name="Reason">The grievance that the payment settles, the promise of a deal, or 0.</param>
+/// <param name="Until">After this tick, nobody comes any more.</param>
+/// <param name="Reason">The grievance that the payment settles, or 0.</param>
 /// <param name="Carriers">The people of the last trip. A larger city sends more, and nobody comes for goods that are not there.</param>
 /// <param name="Missed">The visits in a row for which the partner had no goods or no room.</param>
 /// <param name="Pause">Why nobody goes today.</param>

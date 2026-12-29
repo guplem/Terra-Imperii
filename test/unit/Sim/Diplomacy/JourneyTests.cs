@@ -59,6 +59,7 @@ public sealed class JourneyTests
         var town = new SmallTown(110, (c, _) => c is 50 or 51 ? Ground.River : Ground.Grass);
         var city = town.City(90, 55);
         town.Building(BuildingType.Store, 14, 50, 0, Full);
+        town.Building(BuildingType.Square, 7, 50);
         town.Building(BuildingType.Store, 88, 50, 0, (Good.Bread, 90)).For(town, city);
         town.Building(BuildingType.Well, 94, 50).For(town, city);
         var person = town.Settler(88, 58).For(town, city);
@@ -77,6 +78,7 @@ public sealed class JourneyTests
         var town = new SmallTown(560, (_, _) => Ground.Grass);
         var city = town.City(545, 55);
         town.Building(BuildingType.Store, 14, 50, 0, Full);
+        town.Building(BuildingType.Square, 7, 50);
         town.Building(BuildingType.Store, 543, 50, 0, (Good.Bread, 90)).For(town, city);
         town.Building(BuildingType.Well, 549, 50).For(town, city);
         var person = town.Settler(543, 58).For(town, city);
@@ -103,16 +105,17 @@ public sealed class JourneyTests
     [Theory]
     [InlineData(650)]
     [InlineData(300)]
-    public void A_messenger_who_waits_stays_at_the_store_until_the_time_is_over_and_drinks_before_and_after(int water)
+    public void A_messenger_who_waits_stays_at_the_square_until_the_time_is_over_and_drinks_before_and_after(int water)
     {
-        var (town, _, ours, _) = Neighbors.Two(Full, Fed);
+        var (town, _, _, _) = Neighbors.Two(Full, Fed);
+        var ours = Terra.Sim.Deals.Squares.Of(town.World, Ownership.FirstCity).Single();
         town.Until(() => town.World.All<Journey>().Any(item => item.Component.Stage == Stage.Go), 2 * Day);
         var person = town.World.All<Journey>()[0].Entity;
         town.World.Set(person, Needs.Fresh with { Water = water });
         town.Until(() => town.World.Get<Journey>(person).Stage == Stage.Wait, Day);
         for (var i = 0; town.World.Get<Journey>(person).Stage == Stage.Wait; i++)
         {
-            Assert.True(Reach.At(town.World, town.World.Get<Position>(person), ours), $"The messenger left the store after {i} ticks.");
+            Assert.True(Reach.At(town.World, town.World.Get<Position>(person), ours), $"The messenger left the square after {i} ticks.");
             town.Run(1);
         }
         town.World.Set(person, town.NeedsOf(person) with { Water = 300 });

@@ -83,7 +83,7 @@ public sealed class DealWordTests
         Assert.Null(draft.Limit);
         draft.Clear();
         draft.Change(true, Wood, 13);
-        Assert.Equal("No more than 12 trips for one good.", Guess(town, draft).Words);
+        Assert.Equal("No more than 6 trips for one good.", Guess(town, draft).Words);
     }
 
     [Fact]
@@ -92,6 +92,12 @@ public sealed class DealWordTests
         var town = new DealTown([(Good.Wood, 70), (Good.Bread, 90)], [(Good.Stone, 40), (Good.Bread, 90)]);
         Assert.Equal((true, false, true), (Board(town, true).Contains("Wood"), Board(town, true).Contains("Stone"), Board(town, false).Contains("Stone")));
         Assert.DoesNotContain("Land", Board(town, false));
+
+        // An order can wait for goods, so it offers also what a place here makes.
+        town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Bread, 90))));
+        Assert.DoesNotContain("Wood", Board(town, true));
+        town.Town.Building(BuildingType.WoodCamp, 20, 20);
+        Assert.Contains("Wood", Board(town, true));
         town.Guest(true);
         DealCard Land(bool isOffer) => DealBoard.Of(town.World, English, new(town.City), isOffer).Single(card => card.Id == "Land");
         Assert.Equal(("Land", "It goes away: hut", "It stays: hut"), (Land(true).Name, Land(true).Line, Land(false).Line));
@@ -130,17 +136,16 @@ public sealed class DealWordTests
         Assert.Equal((English["deal.guess.empty"], "First choose something"), (Guess(town, draft).Words, Obstacle(town, draft)));
         draft.Change(false, Stone, 1);
         draft.Change(true, Wood, 1);
-        draft.Change(false, Stone, 3);
+        draft.Change(false, Stone, 1);
         Assert.Equal(("They will probably want more.", false), (Guess(town, draft).Words, Guess(town, draft).IsYes));
         Assert.Null(Obstacle(town, draft));
-        draft.Change(true, Wood, 6);
+        draft.Change(true, Wood, 4);
         Assert.Equal(("They will probably say yes.", true), (Guess(town, draft).Words, Guess(town, draft).IsYes));
 
+        // A second order for the same neighbor waits for its turn.
         town.Town.Order(draft.Order);
         town.Run(1);
-        Assert.Equal("The messenger is not back yet", Obstacle(town, draft));
-
-        // A present needs no messenger.
+        Assert.Null(Obstacle(town, draft));
         Assert.Null(Obstacle(town, Draft(town, [Wood])));
         Assert.Equal(("You ask for nothing: it is a present.", true), (Guess(town, Draft(town, [Wood])).Words, Guess(town, Draft(town, [Wood])).Reason.Contains("Trust +", StringComparison.Ordinal)));
     }
@@ -160,10 +165,10 @@ public sealed class DealWordTests
         town.Agree(0, [DealPart.Goods(Good.Wood, 3)], DealPart.Goods(Good.Stone, 1), DealPart.Peace);
         AgreedDeal Row() => Assert.Single(DealRows.Agreed(town.World, English, town.City));
         Assert.Equal(("Agreed deal", "They come for it", "0 of 6"), (Row().Title, Row().Gives[0].State, Row().Gives[0].Count));
-        Assert.Equal(("They bring it", "0 of 2"), (Row().Gets[0].State, Row().Gets[0].Count));
+        Assert.Equal(("Nobody is free now", "0 of 2"), (Row().Gets[0].State, Row().Gets[0].Count));
 
         // Four seasons to carry, and the winter does not count. The peace ends after one year, so it has its own end.
-        Assert.Equal(("Before: Summer, year 2", "Until: Spring, year 2", ""), (Row().Gives[0].More, Row().Gets[1].State, Row().Gets[1].Count));
+        Assert.Equal(("Before: Spring, year 3", "Until: Spring, year 2", ""), (Row().Gives[0].More, Row().Gets[1].State, Row().Gets[1].Count));
         town.Until(() => town.World.All<Promise>().Count == 1, 3 * DealTown.Day);
 
         // The peace still lasts, and what is done stays in sight.
@@ -188,18 +193,21 @@ public sealed class DealWordTests
     }
 
     [Fact]
-    public void A_present_goes_with_our_own_people()
+    public void The_window_keeps_the_order_until_the_square_has_it()
     {
         var town = new DealTown();
         var draft = Draft(town, [DealPart.Goods(Good.Wood, 5)]);
-        Assert.False(draft.IsOnTheWay(town.World));
+        Assert.False(draft.IsOrdered(town.World));
         town.Town.Order(draft.Order);
         town.Run(1);
 
-        // The rules can say no, so the window keeps the draft until somebody has it.
-        Assert.True(draft.IsOnTheWay(town.World));
+        // The rules can say no, so the window keeps the draft until then.
+        Assert.True(draft.IsOrdered(town.World));
         Assert.True(draft.IsEmpty);
-        Assert.False(draft.IsOnTheWay(town.World));
+        Assert.False(draft.IsOrdered(town.World));
+
+        // A present asks nobody. Our own people bring it when it is together.
+        town.Until(() => DealRows.Agreed(town.World, English, town.City) is [{ Gives: [{ State: "We bring it" }] }], 2 * DealTown.Day);
         var row = Assert.Single(DealRows.Agreed(town.World, English, town.City));
         Assert.Equal(("Present", "We bring it", "0 of 10", false), (row.Title, row.Gives[0].State, row.Gives[0].Count, row.IsBreach));
     }
@@ -275,19 +283,14 @@ public sealed class DealWordTests
     }
 
     [Fact]
-    public void Two_deals_are_enough_and_empty_stores_promise_nothing()
+    public void Empty_stores_and_other_deals_stop_no_order()
     {
         var town = new DealTown([(Good.Bread, 90)]);
-        Assert.Equal("Not that much is free", Obstacle(town, Draft(town, [Wood], Stone)));
-        var draft = Draft(town, [DealPart.Goods(Good.Bread, 1)], Stone);
-
-        // A peace and news only last, so they stop nothing.
-        town.Agree(town.City, [DealPart.Peace]);
-        town.Agree(town.City, [DealPart.View]);
+        var draft = Draft(town, [Wood], Stone);
+        Assert.Equal(("We have no wood left now.", "The order waits until there is more."), (Guess(town, draft).Words, Guess(town, draft).Reason));
+        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
+        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
         Assert.Null(Obstacle(town, draft));
-        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
-        town.Agree(town.City, [Stone], DealPart.Goods(Good.Bread, 1));
-        Assert.Equal("Two deals go on already", Obstacle(town, draft));
     }
 
     [Fact]

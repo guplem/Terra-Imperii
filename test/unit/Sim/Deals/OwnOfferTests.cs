@@ -30,7 +30,18 @@ public sealed class OwnOfferTests
     {
         _town.Rest();
         Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, gives ?? Log, gets ?? Stones));
-        _town.Until(() => DealTalks.Offered(_town.World, 0, _town.City) == null, Day);
+        _town.Until(() => Squares.Open(_town.World, 0) == 0, 2 * Day);
+        CloseAnswers();
+    }
+
+    // The player reads the answer and takes it off the list.
+    private void CloseAnswers()
+    {
+        foreach (var (entity, deal) in _town.World.All<Deal>().Where(item => item.Component.State == DealState.Refused).ToArray())
+        {
+            Assert.Equal(0, deal.From);
+            _town.World.Destroy(entity);
+        }
     }
 
     private bool IsWaiting => DealTalks.IsWaiting(_town.World, _town.City, 0);
@@ -50,8 +61,8 @@ public sealed class OwnOfferTests
         Assert.Equal(Objection.None, DealJudge.Of(_town.World, _town.City, 0, offer.Gives, offer.Gets).Why);
         Assert.Empty(_town.World.All<LastProposal>());
 
-        // Two messengers would talk at the same time, so the player answers first.
-        Assert.Equal(Refusal.OfferWaits, DealTalks.Propose(_town.World, 0, _town.City, Log, Log));
+        // The player can write the next order at any time.
+        Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, Log, Log));
     }
 
     [Fact]
@@ -98,6 +109,9 @@ public sealed class OwnOfferTests
         }
         _town.Run(Day * 3 / 4);
         Assert.Empty(_town.World.All<OwnOffer>());
+        // It waits in their square for a while, as an order of the player.
+        Assert.Equal(DealState.Waiting, Assert.Single(_town.World.All<Deal>()).Component.State);
+        _town.Run(2 * Day);
         Assert.Empty(_town.World.All<Deal>());
     }
 

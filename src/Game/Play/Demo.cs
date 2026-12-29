@@ -32,7 +32,8 @@ namespace Terra.Game.Play;
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
-/// `--messengers=2` puts a messenger of so many neighbors at our store.
+/// `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
+/// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no.
 /// `--coins=yes` gives the city its chest, so its first market begins the pay.
 /// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
@@ -81,7 +82,6 @@ internal static partial class Demo
         static double Number(string name) => double.Parse(Arguments.Value(name) ?? "0", CultureInfo.InvariantCulture);
         GrowNeighbors(world, (int)Number("neighbors"));
         Raid(world, (int)Number("raid"));
-        Greet(world, (int)Number("messengers"));
         Prepare(world, Arguments.Value("scene"), (int)Number("citizens"), Number("play-for"), (int)Number("deaths"));
     }
 
@@ -119,6 +119,11 @@ internal static partial class Demo
                 // Their fires burn in the first minute.
                 rules.Set(hearth, new Stock(building.Kind.In.Times(4).With(Good.Wood, 3)));
             }
+        }
+        if (scene is null && Arguments.Value("also") is { } alone)
+        {
+            Order(rules, [(Enum.Parse<BuildingType>(alone), 0, 14, 0)]);
+            Finish(rules);
         }
         if (scene is "village" or "hamlet" or "town" or "carts")
         {
@@ -191,11 +196,13 @@ internal static partial class Demo
                 KnowledgeRules.Teach(rules, theirs.Split(',').Select(Enum.Parse<Piece>), city);
             }
         }
+        Greet(rules, int.Parse(Arguments.Value("messengers") ?? "0", CultureInfo.InvariantCulture));
         for (var i = 0; i < seconds * SimWorld.TicksPerSecond; i++)
         {
             rules.Tick();
         }
         Offer(rules);
+        FillSquare(rules);
         Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {

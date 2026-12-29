@@ -1,7 +1,9 @@
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Core;
+using Terra.Sim.Deals;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
@@ -16,6 +18,9 @@ public enum StepKind
 
     /// <summary>The page of the neighbor.</summary>
     Neighbor,
+
+    /// <summary>The panel of the square, which has the answers to our orders.</summary>
+    Square,
 
     /// <summary>The page of the knowledge, at one piece.</summary>
     Knowledge,
@@ -50,17 +55,18 @@ public static class NextSteps
     public static NextStep? Of(World world, Texts texts, IReadOnlyList<Notice> notices, int thing, string? last = null)
     {
         var rows = notices.Where(notice => notice.Target == thing || (notice.Key == NoHome && HasNoHome(world, thing))).ToArray();
-        return rows.FirstOrDefault(notice => notice.Id == last) is { } clicked ? StepOf(texts, clicked)
-            : rows.Select(notice => StepOf(texts, notice)).FirstOrDefault(step => step is not null);
+        return rows.FirstOrDefault(notice => notice.Id == last) is { } clicked ? StepOf(world, texts, clicked)
+            : rows.Select(notice => StepOf(world, texts, notice)).FirstOrDefault(step => step is not null);
     }
 
     // The notice shows one of them, and each of the others needs the same.
     private static bool HasNoHome(World world, int thing) =>
         world.Has<Needs>(new(thing)) && !world.IsForeign(thing) && !world.Has<Resident>(new(thing));
 
-    private static NextStep? StepOf(Texts texts, Notice notice) => notice switch
+    private static NextStep? StepOf(World world, Texts texts, Notice notice) => notice switch
     {
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
+        { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
         { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),
         { Piece: not Piece.None } => new(StepKind.Knowledge, texts["step.knowledge"], notice.Text, Piece: notice.Piece),
         { Key: "notice.PayBegins" or "notice.LessPay" or "notice.ChestFalls" or "notice.ChestFull" } => new(StepKind.Coins, texts["step.coins"], notice.Text),

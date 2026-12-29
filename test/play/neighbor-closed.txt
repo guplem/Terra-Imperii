@@ -1,3 +1,4 @@
+# options: --also=Square
 # The neighbor closes its doors because of a house. The player takes the house away and sends one present, and the doors
 # open with no messenger.
 wait 1.5
@@ -34,8 +35,6 @@ key X
 until down:Hut 5
 speed 20
 until down:Hut:0 90
-# At night nobody can go.
-until day 90
 speed 1
 key N
 wait 1
@@ -44,12 +43,8 @@ wait 0.3
 click part:AddGive
 wait 0.3
 click part:PutGrain
-speed 20
-until can-send 90
-speed 1
-wait 0.3
+until can-send 5
 click part:SendDeal
 until part:SendDeal:0 5
-key Esc
 speed 20
-until closed:0 90
+until closed:0 250

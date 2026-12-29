@@ -37,6 +37,7 @@ internal sealed partial class GoodsView : Node3D
     private Dictionary<int, List<(Mesh Mesh, float[] Places)>> _sites = [];
     private readonly Paints _paints;
     private readonly bool _isVeiled;
+    private readonly StackFlags _flags;
     private readonly Appearance _near = new(Range);
     private float _shown = 1;
     private (long, long, long, int) _seen = (-1, -1, -1, -1);
@@ -60,6 +61,7 @@ internal sealed partial class GoodsView : Node3D
         }
         AddChild(new MultiMeshInstance3D { Multimesh = _manyPosts, MaterialOverride = paints.Solid, Layers = 1 | RoomLights.Layer });
         var one = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = GoodLooks.Wood.Mesh, InstanceCount = 1 };
+        AddChild(_flags = new StackFlags(world, city, paints));
         AddChild(new WarmUp(
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fading },
             new MeshInstance3D { Mesh = one.Mesh, MaterialOverride = paints.Fire },
@@ -68,6 +70,7 @@ internal sealed partial class GoodsView : Node3D
 
     public void Follow()
     {
+        _flags.Follow();
         var now = (_world.Revision<Pile>(), _world.Revision<Stock>(), _world.Revision<Building>(), OnSites() + (_land.Raised.Changes * 100000) + (int)((_world.Revision<Prey>() + _world.Revision<FlyingSpear>()) * 7919));
         if (now == _seen)
         {
@@ -170,6 +173,7 @@ internal sealed partial class GoodsView : Node3D
         }
         _shown = shown;
         Visible = shown > 0;
+        _flags.Show(shown);
         foreach (var part in GetChildren().OfType<MultiMeshInstance3D>().Where(part => part is not UsedGoods))
         {
             part.MaterialOverride = part.MaterialOverride == _paints.Theirs ? _paints.Theirs : shown < 1 ? _paints.Fading : _paints.Solid;

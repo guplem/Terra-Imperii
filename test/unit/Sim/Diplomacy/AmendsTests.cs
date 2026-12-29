@@ -96,7 +96,7 @@ public sealed class AmendsTests
         Assert.Equal(Stance.Open, town.Feels(city).Stance);
         Assert.Equal(Talks.Settled, town.World.Get<Grievance>(wrong).Talks);
         Assert.True(IsNews(town, "notice.DoorsOpened"));
-        Assert.True(town.World.Now < Day, "The player waits for nobody.");
+        Assert.True(town.World.Now < 3 * Day, "The player waits for nobody else.");
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class AmendsTests
             town.World.Set(person, Needs.Fresh);
         }
         town.Order(DealTown.Present(town.World.All<City>()[0].Entity.Id, good));
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.BringGift, Stage: not Stage.Return }), 20);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.BringGift, Stage: not Stage.Return }), 2 * Day);
         town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.BringGift || item.Component.Stage == Stage.Return), Day);
     }
 

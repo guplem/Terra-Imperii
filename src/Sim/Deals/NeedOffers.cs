@@ -192,7 +192,7 @@ internal static class NeedOffers
 
     // What the city promised to somebody is not free.
     private static int Free(World world, int city, StoreNews ours, Good good, int reserve) =>
-        Math.Max(0, Market.Spare(ours, good, reserve) - DealRules.Owed(world, city, good, DealParts.None)) / Market.Most(good);
+        Math.Max(0, Market.Spare(ours, good, reserve) - DealRules.ToBring(world, city, good, DealParts.None)) / Market.Most(good);
 
     private static int ToLoads(int units, Good good) => (Math.Max(0, units) + Market.Most(good) - 1) / Market.Most(good);
 

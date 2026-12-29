@@ -28,6 +28,7 @@ public static class MenuSigns
         Role.Road => CardSign.Road,
         Role.Bridge => CardSign.Bridge,
         Role.Stable => CardSign.Animals,
+        Role.Square => CardSign.Deal,
 
         // Not a drop: nobody drinks from it.
         Role.Canal => CardSign.Canal,

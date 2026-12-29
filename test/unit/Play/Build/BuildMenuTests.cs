@@ -43,7 +43,7 @@ public sealed class BuildMenuTests
     [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold")]
     [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
-    [InlineData(MenuType.Community, "Q:Shrine", "Q:Shrine W:School E:Market", "Q:Temple W:School E:Market")]
+    [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:Shrine W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
     [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround", "Q:TrainingGround")]
     public void The_type_and_the_stage_are_two_filters(MenuType type, string village, string town, string city)
     {
@@ -109,7 +109,7 @@ public sealed class BuildMenuTests
         Assert.Equal("Q:Farm A:Mill S:Bakery", Page(world, MenuType.Food, Village));
         Assert.Equal("Q:WoodCamp W:Quarry", Page(world, MenuType.Materials, Village));
         Assert.Equal("Q:ToolBench", Page(world, MenuType.Workshops, Village));
-        Assert.Equal(("", "Q:Temple W:School E:Market"), (Page(world, MenuType.Community, Village), Page(world, MenuType.Community, City)));
+        Assert.Equal(("A:Square", "Q:Temple W:School E:Market A:Square"), (Page(world, MenuType.Community, Village), Page(world, MenuType.Community, City)));
     }
 
     [Fact]
@@ -149,24 +149,21 @@ public sealed class BuildMenuTests
         Assert.Equal(MenuType.Military, Round(-1)[1]);
     }
 
-    // The tab stays in its place, but there is nothing to see in it. In Egypt, the first place of the community comes with the town.
-    [Fact]
-    public void An_empty_type_never_stays_open()
+    // Since the square, each type has a building from the first stage on. So no tab is pale, and a stage never closes the open type.
+    [Theory]
+    [InlineData(Civilization.Rome)]
+    [InlineData(Civilization.Egypt)]
+    public void Each_type_has_something_from_the_first_stage_on(Civilization people)
     {
-        var world = Of(Civilization.Egypt);
+        var world = Of(people);
+        Assert.All(Enum.GetValues<MenuType>(), type => Assert.Equal((false, Village), (BuildMenu.IsEmpty(world, type, Village), BuildMenu.FirstStage(world, type))));
         var menu = new OpenMenu(world);
-        Assert.Equal((true, false, Town), (BuildMenu.IsEmpty(world, MenuType.Community, Village), BuildMenu.IsEmpty(world, MenuType.Community, Town), BuildMenu.FirstStage(world, MenuType.Community)));
-        menu.TakeType(MenuType.Community);
-        Assert.Equal(MenuType.Essentials, menu.Type);
         menu.NextType(-1);
         Assert.Equal(MenuType.Military, menu.Type);
-        menu.NextType(-1);
-        Assert.Equal(MenuType.Ways, menu.Type);
         menu.TakeStage(Town);
         menu.TakeType(MenuType.Community);
-        Assert.Equal(MenuType.Community, menu.Type);
         menu.NextStage(-1);
-        Assert.Equal((MenuType.Essentials, Village), (menu.Type, menu.Stage));
+        Assert.Equal((MenuType.Community, Village), (menu.Type, menu.Stage));
         menu.NextStage(-1);
         Assert.Equal(City, menu.Stage);
     }

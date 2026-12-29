@@ -36,7 +36,7 @@ public sealed class FairTests
     private static void AgreeAtTheDoor(DealTown town, DealParts gives, DealParts gets, Action happens)
     {
         Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, gives, gets));
-        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Propose, Answer: not Choice.None }), Day);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Propose, Answer: not Choice.None }), 3 * Day);
         Assert.Contains(town.World.All<Journey>(), item => item.Component is { Purpose: Purpose.Propose, Answer: Choice.Accept });
         happens();
         town.Until(() => town.World.All<Journey>().All(item => item.Component.Purpose != Purpose.Propose), Day);
@@ -47,7 +47,7 @@ public sealed class FairTests
     {
         var town = new DealTown();
         var house = town.Guest(true);
-        AgreeAtTheDoor(town, Parts(DealPart.Goods(Good.Wood, 12)), Parts(DealPart.Land(house.Id)), () => town.World.Destroy(house));
+        AgreeAtTheDoor(town, Parts(DealPart.Goods(Good.Wood, 6), DealPart.Goods(Good.Stone, 6)), Parts(DealPart.Land(house.Id)), () => town.World.Destroy(house));
         Assert.Empty(town.World.All<Deal>());
         Assert.False(IsBlamed(town));
     }
@@ -56,7 +56,11 @@ public sealed class FairTests
     public void Goods_that_are_gone_before_the_messenger_is_home_end_the_deal()
     {
         var town = new DealTown();
-        AgreeAtTheDoor(town, Parts(DealPart.Goods(Good.Wood, 12)), Parts(DealPart.Goods(Good.Stone, 1)), () => town.World.Set(town.Ours, Stock.Empty));
+        AgreeAtTheDoor(town, Parts(DealPart.Goods(Good.Wood, 6)), Parts(DealPart.Goods(Good.Stone, 1)), () =>
+        {
+            town.World.Set(town.Square, Stock.Empty);
+            town.World.Set(town.Ours, Stock.Empty);
+        });
         Assert.Empty(town.World.All<Deal>());
         Assert.False(IsBlamed(town));
     }
@@ -85,6 +89,7 @@ public sealed class FairTests
         Wrong(town, 60);
         var gets = Parts(DealPart.Goods(Good.Stone, 1));
         var wants = DealJudge.Of(town.World, town.City, 0, Parts(DealPart.Peace), gets).Wants!;
+        Assert.All(wants.Items, part => Assert.InRange(part.Loads, 1, DealPart.MostLoads));
         Assert.Equal(wants.Items.Count, wants.Items.Select(part => part.Load.Good).Distinct().Count());
         Assert.True(wants.Items.Single(part => part.Load.Good == Good.Stone).Loads > 1);
     }

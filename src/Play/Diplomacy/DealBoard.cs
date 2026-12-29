@@ -1,5 +1,6 @@
 using Terra.Play.Words;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
@@ -25,8 +26,9 @@ public static class DealBoard
         var us = draft.Us;
         var (giver, taker) = isOffer ? (us, draft.City) : (draft.City, us);
 
-        // What lies in their stores is a secret, unless we see all.
-        IEnumerable<DealPart> all = GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => (!isOffer && !Vision.Of(world).IsAbsolute) || DealRules.CanGive(world, giver, taker, part));
+        // What lies in their stores is a secret, unless we see all. An order of ours can wait for goods, so what we lack comes last.
+        IEnumerable<DealPart> all = GoodKinds.Traded.Select(good => DealPart.Goods(good, 1)).Where(part => isOffer ? CanCome(world, us, part.Load.Good) : !Vision.Of(world).IsAbsolute || DealRules.CanGive(world, giver, taker, part))
+            .OrderBy(part => isOffer && !DealRules.CanGive(world, giver, taker, part));
         if (Peaces.Lengths.Any(length => IsPossible(world, draft, length)))
         {
             all = all.Append(DealPart.PeaceFor(FirstLength(world, draft)));
@@ -44,6 +46,10 @@ public static class DealBoard
 
     /// <summary>The two cities can still agree on a peace of so many seasons. A longer one can take the place of a shorter one.</summary>
     public static bool IsPossible(World world, DealDraft draft, int seasons) => DealRules.CanGive(world, draft.Us, draft.City, DealPart.PeaceFor(seasons));
+
+    // The city has some of it, or a place that makes it. Nobody offers what no one here ever saw.
+    private static bool CanCome(World world, int us, Good good) => DealRules.Stock(world, us, good).Stored > 0
+        || Ownership.All<Building>(world, us).Any(item => item.Component.Kind.Makes(good) && Storage.IsReady(world, item.Entity));
 
     // One year is the usual one. It settles the old wrongs, and it costs less than the long one.
     private static int FirstLength(World world, DealDraft draft) => IsPossible(world, draft, Peaces.Year) ? Peaces.Year : Peaces.Lengths.First(length => IsPossible(world, draft, length));

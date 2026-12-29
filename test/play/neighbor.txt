@@ -1,4 +1,4 @@
-# options: --scene=hamlet
+# options: --scene=hamlet --also=Square
 # The neighbor: the messengers, the relation, and then a house on their land.
 wait 1.5
 key N

@@ -45,7 +45,8 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
             BuildingType.Canal,
             BuildingType.Footbridge,
             BuildingType.Shrine,
-            BuildingType.TrainingClearing),
+            BuildingType.TrainingClearing,
+            BuildingType.Square),
         new(
             "Town",
             TownPeople,

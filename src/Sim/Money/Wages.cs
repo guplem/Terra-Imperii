@@ -107,6 +107,15 @@ internal static class Wages
         }
     }
 
+    /// <summary>Somebody of a square is home from another city. Each walk has the same pay: a word, a load for us or a load for them.</summary>
+    public static void Trip(World world, Entity person)
+    {
+        if (Deals.SquareWork.PlaceOf(world, person) is { } square && CoinRules.Pays(world, Ownership.Of(world, person)) && RateFor(world, person, square) is { } rate)
+        {
+            Owe(world, person, square, WorkPart.Gather, rate, rate.Coins * Coin, PayRules.KindOf(world, square).Coins * Coin);
+        }
+    }
+
     /// <summary>The place that pays for this errand by the time, or that the person works for.</summary>
     public static Entity PlaceOf(World world, Entity person, ErrandKind kind, int to)
     {

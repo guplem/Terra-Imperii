@@ -100,21 +100,35 @@ public static class DealJudge
 
     /// <summary>The other city can give this, as far as the neighbor knows.</summary>
     internal static bool Seems(World world, int judge, int other, DealPart part, DealParts all, bool isAtHome) => isAtHome && part.Kind == DealKind.Goods
-        ? Outlook.Stores(world, judge, other) is { } news && news.Held[part.Load.Good] >= DealRules.Owed(world, other, part.Load.Good, all)
+        ? Outlook.Stores(world, judge, other) is { } news && news.Held[part.Load.Good] >= DealRules.ToBring(world, other, part.Load.Good, all)
         : DealRules.CanGive(world, other, judge, part, all);
 
-    /// <summary>The same offer with so many goods more that the city agrees, or null when the other city has not enough.</summary>
+    /// <summary>
+    /// The same offer with so many goods more that the city agrees, or null when the other city has not enough. People carry only a few
+    /// loads of one good, so a high price has more goods.
+    /// </summary>
     private static DealParts? Price(World world, int judge, int other, DealParts gets, int missing, bool isAtHome, Eyes eyes)
     {
+        var all = gets;
         foreach (var good in GoodKinds.Traded.OrderBy(good => Market.Share(eyes.Stores, good)).ThenBy(good => good))
         {
-            var before = gets.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
+            var before = all.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
             var one = Load(eyes, DealPart.Goods(good, 1).Load);
-            var next = DealPart.Goods(good, (before?.Loads ?? 0) + ((missing + one - 1) / one));
-            var all = new DealParts(gets.Items.Where(part => part != before).Append(next));
-            if (next.Loads <= DealPart.MostLoads && Seems(world, judge, other, next, all, isAtHome) && (before != null || gets.Items.Count < DealParts.Most))
+            var had = before?.Loads ?? 0;
+            for (var more = Math.Min((missing + one - 1) / one, DealPart.MostLoads - had); more > 0 && (before != null || all.Items.Count < DealParts.Most); more--)
             {
-                return all;
+                var next = DealPart.Goods(good, had + more);
+                var richer = new DealParts(all.Items.Where(part => part != before).Append(next));
+                if (!Seems(world, judge, other, next, richer, isAtHome))
+                {
+                    continue;
+                }
+                (all, missing) = (richer, missing - (more * one));
+                if (missing <= 0)
+                {
+                    return all;
+                }
+                break;
             }
         }
         return null;
@@ -135,7 +149,7 @@ public static class DealJudge
         var (can, least) = part.Kind switch
         {
             // Not from what the own people need, and not from what another part or another deal needs.
-            DealKind.Goods => (Market.Spare(eyes.Stores, part.Load.Good, 100) >= DealRules.Owed(world, judge, part.Load.Good, gives, eyes.Listener), -100),
+            DealKind.Goods => (Market.Spare(eyes.Stores, part.Load.Good, 100) >= DealRules.ToBring(world, judge, part.Load.Good, gives, eyes.Listener), -100),
             DealKind.People => (Ownership.All<Needs>(world, judge).Count >= SmallCity && DealRules.CanGive(world, judge, other, part), 10),
             DealKind.Knowledge => (DealRules.CanGive(world, judge, other, part), 0),
             DealKind.View => (DealRules.CanGive(world, judge, other, part), 10),

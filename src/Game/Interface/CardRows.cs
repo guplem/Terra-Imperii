@@ -72,6 +72,7 @@ internal sealed partial class CardRows : Container
         CardSign.Road => Sign.Road,
         CardSign.Bridge => Sign.Bridge,
         CardSign.Canal => Sign.Canal,
+        CardSign.Deal => Sign.Trade,
         CardSign.Animals => Sign.Animals,
         _ => Sign.None,
     };

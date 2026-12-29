@@ -10,7 +10,7 @@ namespace Terra.Game.Interface;
 
 /// <summary>
 /// The one window for each deal with a neighbor: what we offer and what we ask for, or what their messenger offers and asks for. It takes
-/// the place of the page of the neighbor. <see cref="RelationPage"/> shows what goes on after the send.
+/// the place of the page of the neighbor. <see cref="SquarePart"/> shows what goes on after the send.
 /// </summary>
 internal sealed partial class DealPage : PageFrame
 {
@@ -27,7 +27,7 @@ internal sealed partial class DealPage : PageFrame
     private const float TileWide = (Wide - (2 * BoardEdge) - ((Columns - 1) * TileGap)) / Columns;
     private const int TicksBetweenLooks = 40;
 
-    // After so many ticks without the messenger, the rules refused the order.
+    // After so many ticks without the order in the list, the rules refused it.
     private const int TicksToLeave = 60;
 
     private readonly PlayState _play;
@@ -60,11 +60,11 @@ internal sealed partial class DealPage : PageFrame
     /// <summary>Builds the page again only when a word changed. The rules answer some times in a second, and after each click.</summary>
     public void Refresh()
     {
-        // The page of the neighbor shows the messenger now.
-        if (_sent?.IsOnTheWay(World) == true)
+        // The panel of the square shows the order now.
+        if (_sent?.IsOrdered(World) == true)
         {
             _sent = null;
-            _play.CloseDeals();
+            _play.ClosePages();
         }
         else if (_sent is not null && World.Now - _sentAt > TicksToLeave)
         {
@@ -83,7 +83,7 @@ internal sealed partial class DealPage : PageFrame
         }
         var draft = _play.Draft;
 
-        // Somebody can be free at any moment. The player must not wait for that.
+        // The square can be ready or taken down at any moment.
         var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null, DealRules.IsTimeToGo(World));
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
@@ -91,7 +91,7 @@ internal sealed partial class DealPage : PageFrame
             (_seen, _seenAt) = (now, World.Now);
             if (offer is not null && DealRows.Theirs(World, Texts, draft.City) is { } theirs)
             {
-                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{string.Join('|', theirs.Yes.Effects.Concat(theirs.No.Effects))};{theirs.Obstacle}", page => Theirs(page, theirs));
+                Look(draft.City, $"{theirs.Person};{string.Join('|', theirs.Gives.Concat(theirs.Gets))};{string.Join('|', theirs.Have)};{string.Join('|', theirs.Yes.Effects.Concat(theirs.No.Effects))};{theirs.Obstacle};{theirs.NeedsSquare}", page => Theirs(page, theirs));
             }
             else
             {
@@ -139,7 +139,7 @@ internal sealed partial class DealPage : PageFrame
         page.AddChild(Guess(guess));
         page.AddChild(new PartLine());
         var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
-        var leaves = draft.IsPresent ? DealRows.Leaves(World, Texts) : null;
+        var leaves = DealRows.Leaves(World, Texts);
         var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? leaves ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null || _sent is not null);
         var cancel = DealLook.Button("CancelDeal", Texts["deal.cancel"], "", ButtonWide, () =>
         {
@@ -171,6 +171,10 @@ internal sealed partial class DealPage : PageFrame
         if (offer.Risk.Length > 0)
         {
             page.AddChild(Style.Paragraph(offer.Risk, Wide, Style.Small, Style.SoftInk));
+        }
+        if (offer.NeedsSquare)
+        {
+            page.AddChild(DealLook.Gold("BuildSquare", Texts["step.Square"], Sign.Build, _play.BuildSquare, new(Texts["step.Square"], Texts["refusal.NeedsSquare"])));
         }
 
         // The button itself says what the answer does. A tip alone comes too late.
@@ -323,7 +327,7 @@ internal sealed partial class DealPage : PageFrame
         return row;
     }
 
-    // The rules answer a moment later. The draft stays until a messenger has it.
+    // The rules answer a moment later. The draft stays until the square has it.
     private void Send(DealDraft draft)
     {
         // In a pause the order waits, and a second click must not send a second one.

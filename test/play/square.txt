@@ -1,0 +1,34 @@
+# options: --scene=hamlet --also=Square --messengers=1 --orders=yes --neighbor=egypt,rome --size=1280x720 --quality=low
+# The square of a city shows the neighbors, who came to deal, and each order with its state. Every button of the list does what it says.
+wait 1
+view Square 24 0 45
+click Square
+wait 0.6
+shot square.png
+expect part:Neighbor0
+expect part:Neighbor1
+expect part:Order3
+expect orders:3
+# A new order for the second neighbor ends in the same list, and Esc comes back to it.
+click part:Deal1
+wait 0.5
+expect part:AddGive
+key Esc
+wait 0.3
+expect relation:0
+expect part:Order0
+# The name of a neighbor leads to its page.
+click part:Neighbor0
+wait 0.3
+expect relation:1
+key Esc
+expect relation:0
+# The cross of an answer only takes the line away.
+click part:CloseOrder0
+until order:Yes:0 5
+expect promises:1
+click part:CloseOrder0
+until order:No:0 5
+expect orders:3
+click part:CloseOrder0
+until orders:2 5
