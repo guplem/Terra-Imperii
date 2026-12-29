@@ -28,6 +28,10 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
     /// <summary>The same for wood when no store has any. A cold home is worse than a long way.</summary>
     private const int LastWay = 2 * Farthest;
 
+    /// <summary>So many woods are looked at when the nearest trees stand behind a river, and a tree of the same wood is so near.</summary>
+    private const int MostWoods = 8;
+    private const int SameWood = 80;
+
     // To cut is hard, and a walk to the store brings other goods too. So the land must need only two thirds of the time.
     private const int LandCounts = 3;
     private const int StoreCounts = 2;
@@ -154,6 +158,10 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         {
             (best, way) = (second, other);
         }
+        if (way > farthest && farthest > Farthest && OnThisSide(here, door, city, isFree, farthest) is { } better)
+        {
+            (best, way) = better;
+        }
         if (way > farthest)
         {
             return null;
@@ -164,6 +172,31 @@ internal sealed class OwnHands(World world, Ways ways, Ledger ledger, TreeMap tr
         var cut = Ticks(person, CostMap.Straight(here, best.At)) + Cut(person) + Falling.Ticks;
         var errand = FirstLoad.Cut(best.Tree.Id) with { Amount = Math.Min(lift, logs) };
         return (errand, new(cut + Ticks(person, way), cut + Ticks(person, (long)way * ((2 * walks) - 1)), logs));
+    }
+
+    // The nearest trees can stand behind a river. Then this looks at one tree of each wood, the nearest wood first.
+    private ((Entity Tree, Cell At, int Apart) Best, int Way)? OnThisSide(Cell here, Cell door, int city, Func<Cell, bool> isFree, int farthest)
+    {
+        List<Cell> seen = [];
+        foreach (var (tree, cell, apart) in trees.Read(world).Select(item => (item.Item1, item.Item2, Apart: CostMap.Straight(item.Item2, door)))
+            .Where(item => item.Apart <= farthest).OrderBy(item => item.Apart).ThenBy(item => item.Item1.Id))
+        {
+            if (seen.Count >= MostWoods)
+            {
+                return null;
+            }
+            if (seen.Exists(other => CostMap.Straight(other, cell) < SameWood) || ledger.Claims(tree.Id) > 0 || world.Has<Felling>(tree)
+                || !isFree(cell) || IsInAYard(city, cell) || !ways.CanReach(world, here, cell))
+            {
+                continue;
+            }
+            if (ways.Distance(world, cell, door) is var way && way <= farthest)
+            {
+                return ((tree, cell, apart), way);
+            }
+            seen.Add(cell);
+        }
+        return null;
     }
 
     // The nearest food that grows near the home, and as much of it as the home takes.
