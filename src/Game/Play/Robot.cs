@@ -262,13 +262,9 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
         {
             return Part(text[5..])?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No part of a panel has the name {text[5..]}.");
         }
-        if (text.Split(':') is [("close" or "pin") and var mark, var marked])
+        if (NoticePlace(text) is { } onRow)
         {
-            return NoticeMarkAt(mark, marked);
-        }
-        if (text.Split(':') is ["notice", var kind, .. var place])
-        {
-            return NoticeRow(kind, place is [var row] ? (int)Number(row) : 0);
+            return onRow;
         }
         if (text.Split('.')[0] is "menu" or "together" or "saves" or "keys" or "language" or "letters" or "sounds" or "quality" or "screen" or "limit" or "setup" or "trip" or "credits")
         {

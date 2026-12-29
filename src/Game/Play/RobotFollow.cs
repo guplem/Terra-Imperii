@@ -48,13 +48,17 @@ internal sealed partial class Robot
     private IReadOnlyList<NoticePlate> NoticeRows(string kind) =>
         GetParent().FindChildren("*", owned: false).OfType<NoticeStack>().FirstOrDefault(stack => stack.IsVisibleInTree())?.PlatesOf(kind) ?? [];
 
-    // The ✕ or the pin of the first row of a kind: `close:NoHome` or `pin:FamilyCame`.
-    private Vector2 NoticeMarkAt(string mark, string kind) =>
-        NoticeRows(kind).Count == 0 ? throw new InvalidOperationException($"No row says {kind}.")
-        : mark == "close" ? NoticeRows(kind)[0].RemoveAt : NoticeRows(kind)[0].PinAt ?? throw new InvalidOperationException($"The row {kind} has no pin.");
+    // A row, or a mark of the first row of a kind: `notice:NoHome:1`, `close:NoHome` or `pin:FamilyCame`. Else null.
+    private Vector2? NoticePlace(string text) => text.Split(':') switch
+    {
+        ["notice", var kind, .. var place] => NoticeRows(kind).ElementAtOrDefault(place is [var row] ? (int)Number(row) : 0)?.GetGlobalRect().GetCenter()
+            ?? throw new InvalidOperationException($"No row says {kind}."),
+        ["close", var kind] => FirstRow(kind).RemoveAt,
+        ["pin", var kind] => FirstRow(kind).PinAt ?? throw new InvalidOperationException($"The row {kind} has no pin."),
+        _ => null,
+    };
 
-    private Vector2 NoticeRow(string kind, int number) =>
-        NoticeRows(kind).ElementAtOrDefault(number)?.GetGlobalRect().GetCenter() ?? throw new InvalidOperationException($"No row {number} says {kind}.");
+    private NoticePlate FirstRow(string kind) => NoticeRows(kind) is [var first, ..] ? first : throw new InvalidOperationException($"No row says {kind}.");
 
     private static float Tell(float beside)
     {
