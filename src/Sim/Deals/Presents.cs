@@ -11,7 +11,7 @@ namespace Terra.Sim.Deals;
 internal static class Presents
 {
     /// <summary>So many people carry one present at the same time. The others have work at home.</summary>
-    private const int Carriers = 3;
+    internal const int Carriers = 3;
 
     /// <summary>The people of this city carry its presents. The carriers of a computer city bring all that it promised, so only the city of the player needs this.</summary>
     public static bool AreCarried(int city) => city == Ownership.FirstCity;
@@ -29,15 +29,21 @@ internal static class Presents
         }
         // All goods of one present share the three people.
         var parts = DealRules.PromisesOf(world, new(promise.Deal)).Select(item => item.Entity.Id).ToArray();
-        int[] onTheWay = [.. world.All<Journey>().Where(item => item.Component is { Purpose: Purpose.BringGift, Stage: not Stage.Return }).Select(item => item.Component.Subject).Where(parts.Contains)];
-        var load = promise.Part.Load;
-        var most = Math.Min(Carriers - onTheWay.Length, promise.Left - onTheWay.Count(subject => subject == entity.Id));
-        for (var i = 0; i < most && JourneySteps.InStores(world, promise.Giver, load.Good) >= load.Amount; i++)
+        Journey[] onTheWay = [.. world.All<Journey>().Select(item => item.Component).Where(item => item is { Purpose: Purpose.BringGift, Stage: not Stage.Return } && parts.Contains(item.Subject))];
+        var missing = promise.Missing - onTheWay.Where(walk => walk.Subject == entity.Id).Sum(walk => walk.Gives.Amount);
+        for (var i = onTheWay.Length; i < Carriers && missing > 0; i++)
         {
+            // The rest of a load can be small, because a weak person carries only a part.
+            var load = promise.Part.Load with { Amount = Math.Min(missing, promise.Part.Load.Amount) };
+            if (JourneySteps.InStores(world, promise.Giver, load.Good) < load.Amount)
+            {
+                break;
+            }
             if (!Envoys.Send(world, promise.Giver, new(promise.Taker, Purpose.BringGift, entity.Id, Stage.Load, world.Now, load, Load.None)))
             {
                 break;
             }
+            missing -= load.Amount;
         }
     }
 }

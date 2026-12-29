@@ -124,6 +124,17 @@ public sealed class PeaceLengthTests
         Assert.Equal(0, Price(Peaces.Year));
     }
 
+    // The season ends before the player has the price of a year.
+    [Fact]
+    public void A_year_settles_the_bad_words_also_after_a_season_that_is_over()
+    {
+        Relations.Remember(_town.World, _town.City, 0, RelationPart.Trust, RelationCause.Insult, -20, 100);
+        var before = _town.Feels.Points(RelationCause.Insult);
+        Assert.True(before < -5);
+        _town.Agree(0, [DealPart.Peace]);
+        Assert.InRange(_town.Feels.Points(RelationCause.Insult), before / 2 - 1, before / 2 + 1);
+    }
+
     [Fact]
     public void Three_years_end_after_three_years()
     {

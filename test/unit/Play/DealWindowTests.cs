@@ -107,7 +107,7 @@ public sealed class DealWindowTests
         draft.Change(true, DealPart.Goods(Good.Wood, 1), 11);
         var guess = Guess(town, draft);
         Assert.Equal(("We can give only 6 logs.", "Already promised: 24 logs.", null as bool?), (guess.Words, guess.Reason, guess.IsYes));
-        Assert.Equal("The stores do not have so much", Obstacle(town, draft));
+        Assert.Equal("Not that much is free", Obstacle(town, draft));
     }
 
     [Fact]

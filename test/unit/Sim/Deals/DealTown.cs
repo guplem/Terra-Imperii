@@ -120,5 +120,9 @@ internal sealed class DealTown
         }
     }
 
+    /// <summary>All of a good that a city has, also in hands and on the ground at its store.</summary>
+    public int Total(Good good, int city) => Ownership.All<Stock>(World, city).Sum(item => item.Component.Held[good])
+        + Ownership.All<Hands>(World, city).Sum(item => item.Component.Holds(good));
+
     public int People(bool isOurs) => Ownership.All<Needs>(World, Side(isOurs)).Count;
 }

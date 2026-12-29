@@ -81,7 +81,7 @@ public static class DealRules
     internal static int Owed(World world, int giver, Good good, DealParts parts, int? taker = null) =>
         parts.Items.Where(part => part.Kind == DealKind.Goods && part.Load.Good == good).Sum(part => part.Load.Amount * part.Loads)
         + world.All<Promise>().Where(item => item.Component.Giver == giver && (taker ?? item.Component.Taker) == item.Component.Taker && item.Component.Part.Kind == DealKind.Goods && item.Component.Part.Load.Good == good)
-            .Sum(item => item.Component.Part.Load.Amount * item.Component.Left);
+            .Sum(item => item.Component.Missing);
 
     /// <summary>
     /// The pieces that one city can teach the other one today, and that nobody promised yet. One of a closed stage of the pupil is here

@@ -77,9 +77,14 @@ internal sealed partial class RelationPage
         var isSure = _asked == deal.Id;
         var key = deal.IsBreach ? "deal.stop" : "deal.let-go";
         var head = Style.Row(6, title);
-        if (!isSure)
+        if (isSure)
         {
-            head.AddChild(Cross($"StopDeal{number}", () => Stop(deal.Id), () => new(Texts[key], $"{Texts[$"{key}.help"]} {(deal.IsBreach ? deal.Cost : "")}".TrimEnd())));
+            head.AddChild(Cross("KeepDeal", () => _asked = 0, () => new(Texts["deal.keep"])));
+        }
+        else
+        {
+            // A cross only hides a row. This one has words, because it can cost much. The first click shows the price.
+            head.AddChild(TipLayer.For(new WordButton(Style.Text($"{Texts[key]}…", Style.Small, Style.SoftInk), () => Stop(deal.Id)) { Name = $"StopDeal{number}", IsBare = true, SizeFlagsVertical = SizeFlags.ShrinkCenter }, () => new(Texts[key], $"{Texts[$"{key}.help"]} {(deal.IsBreach ? deal.Cost : "")}".TrimEnd())));
         }
         var all = Style.Column(4, head);
         if (!deal.IsPresent)
@@ -128,7 +133,9 @@ internal sealed partial class RelationPage
             words.AddChild(Style.Paragraph(part.Card.Line, width - PartSize - 6, Style.Mark, Style.SoftInk));
         }
         words.AddChild(Style.Paragraph(part.State, width - PartSize - 6, Style.Mark, color));
-        var row = Style.Row(6, DealLook.Picture(_studio, part.Card.Part, PartSize), words);
+        var picture = DealLook.Picture(_studio, part.Card.Part, PartSize);
+        picture.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        var row = Style.Row(6, picture, words);
         row.Name = $"{who}{part.Card.Id}"; // A robot looks for both sides.
         return TipLayer.For(row, () => new($"{part.Card.Name}: {part.State}", part.More.Length > 0 ? part.More : part.Card.Text));
     }

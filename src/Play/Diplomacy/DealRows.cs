@@ -75,12 +75,12 @@ public static class DealRows
         if (DealTalks.Offered(world, us, city) is { } deal)
         {
             var isBack = world.All<Journey>().Any(item => item.Component.Stage == Stage.Return && item.Component.Purpose == Purpose.Propose && Ownership.Of(world, item.Entity) == us && item.Component.Host == city);
-            return new(DealWords.Both(world, texts, deal.Gives, deal.Gets, city), texts[isBack ? "deal.row.back" : "deal.row.going"], false, deal.Since);
+            return new(DealWords.Both(world, texts, deal.Gives, deal.Gets, city, us), texts[isBack ? "deal.row.back" : "deal.row.going"], false, deal.Since);
         }
         // After a yes to another offer, nobody thinks of the old no.
         return DealTalks.LastReply(world, city, us) is { Why: not Objection.None } reply && world.Now - reply.At < DealTalks.Season
             && !DealRules.Between(world, us, city).Any(item => item.Deal.State == DealState.Agreed && item.Deal.Since > reply.At && !item.Deal.IsPresentOf(us))
-            ? new(DealWords.Both(world, texts, reply.Gives, reply.Gets, city), texts["deal.row.no", DealWords.Why(texts, reply.Why, reply.Gets, reply.About.Items is [var part, ..] ? part : null)], true, reply.At)
+            ? new(DealWords.Both(world, texts, reply.Gives, reply.Gets, city, us), texts["deal.row.no", DealWords.Why(texts, reply.Why, reply.Gets, reply.About.Items is [var part, ..] ? part : null)], true, reply.At)
             : null;
     }
 
@@ -124,25 +124,56 @@ public static class DealRows
         {
             var lost = deal.LostBy(giver).Items.FirstOrDefault(item => item with { Loads = part.Loads } == part);
             return lost is null ? new(card, Done(texts, part, isOurs), Count(texts, part, 0), Level.Good, "")
-                : new(card, texts["deal.state.lost"], Count(texts, part, lost.Loads), Level.Bad, texts["deal.state.lost.help"]);
+                : new(card, texts["deal.state.lost"], Count(texts, part, lost.Whole.Amount), Level.Bad, texts["deal.state.lost.help"]);
         }
         var until = CityWords.Date(texts, promise.Due);
-        var debt = world.All<Agreement>().Select(item => item.Component).FirstOrDefault(item => item.Reason == known.Entity.Id);
+        var debts = world.All<Agreement>().Where(item => item.Component.Reason == known.Entity.Id).ToArray();
 
         // The giver keeps its word for a year, but the place is for ever.
         var state = promise.Land != 0 ? texts["deal.state.ever"]
             : promise.IsLasting ? texts["deal.state.until", until]
-            // Nobody walks now, so the line must not say that somebody does.
-            : debt is not null && debt.Pause != Pause.None ? texts[debt.PauseKey]
-            : part.Kind == DealKind.Goods && deal.IsPresentOf(giver) && isOurs ? Carry(world, texts, known.Entity)
+            : part.Kind == DealKind.Goods && deal.IsPresentOf(giver) && isOurs ? Walk(world, texts, known.Entity, promise, true, "deal.state.carry")
+            : part.Kind == DealKind.Goods ? Carry(world, texts, debts.Length > 0 ? debts[0] : null, isOurs)
+            : part.Kind == DealKind.Knowledge || (part.Kind == DealKind.People && Later(world) is not null) ? Walk(world, texts, known.Entity, promise, isOurs, $"deal.state.{part.Kind}.{(isOurs ? "ours" : "theirs")}")
             : texts[$"deal.state.{part.Kind}.{(isOurs ? "ours" : "theirs")}"];
-        return new(card, state, Count(texts, part, promise.Left), Level.Low, promise.IsLasting ? "" : texts["deal.state.before", until]);
+        return new(card, state, Count(texts, part, promise.Missing), Level.Low, promise.IsLasting ? "" : texts["deal.state.before", until]);
     }
 
-    // Our people leave in the morning, so in the evening nobody is on the way yet.
-    private static string Carry(World world, Texts texts, Entity promise) =>
-        texts[DealRules.IsTimeToGo(world) || world.All<Journey>().Any(item => item.Component is { Purpose: Purpose.BringGift, Stage: not Stage.Return } && item.Component.Subject == promise.Id) ? "deal.state.carry"
-            : Clock.IsWinter(world.Now) ? "deal.state.carry.spring" : "deal.state.carry.morning"];
+    /// <summary>When our people can leave with a present: "Leaves in the morning". It is null when they can go now.</summary>
+    public static string? Leaves(World world, Texts texts) => Later(world) is { } later ? texts[$"deal.state.carry.{later}"] : null;
+
+    private static string? Later(World world) => DealRules.IsTimeToGo(world) ? null : Clock.IsWinter(world.Now) ? "spring" : "morning";
+
+    // Whoever walks for the promise is on the way, or somebody says why not. In the evening and in winter nobody leaves.
+    private static string Walk(World world, Texts texts, Entity promise, Promise known, bool isOurs, string going)
+    {
+        if (world.All<Journey>().Any(item => item.Component.Stage != Stage.Return && item.Component.Subject == promise.Id))
+        {
+            return texts[going];
+        }
+        return Later(world) is { } later ? texts[$"deal.state.{(isOurs ? "carry" : "come")}.{later}"]
+            : known.Part.Kind == DealKind.Goods && DealRules.Stock(world, known.Giver, known.Part.Load.Good).Stored < known.Part.Load.Amount ? texts["deal.state.wait.goods"]
+            : texts[isOurs ? "deal.state.wait.ours" : "deal.state.wait.theirs"];
+    }
+
+    // The carriers of the neighbor go for both sides. After one trip, they come again on the next morning.
+    private static string Carry(World world, Texts texts, (Entity Entity, Agreement Component)? debt, bool isOurs)
+    {
+        var coming = texts[isOurs ? "deal.state.Goods.ours" : "deal.state.Goods.theirs"];
+        if (debt is not var (entity, owed))
+        {
+            return Later(world) is { } later ? texts[$"deal.state.come.{later}"] : coming;
+        }
+        Journey[] walks = [.. world.All<Journey>().Select(item => item.Component).Where(item => item.Purpose == Purpose.Trade && item.Subject == entity.Id)];
+
+        // The goods left our store, although they are not there yet.
+        return isOurs && walks.Any(walk => walk is { Stage: Stage.Return, Answer: Choice.Accept }) ? texts["deal.state.Goods.taken"]
+            : walks.Any(walk => walk.Stage != Stage.Return) ? coming
+            : owed.Pause != Pause.None ? texts[owed.PauseKey]
+            : Later(world) is { } next ? texts[$"deal.state.come.{next}"]
+            : owed.Next > world.Now ? texts["deal.state.come.morning"]
+            : coming;
+    }
 
     private static string Done(Texts texts, DealPart part, bool isOurs) => part.Kind switch
     {
@@ -150,5 +181,5 @@ public static class DealRows
         _ => texts[$"deal.done.{part.Kind}"],
     };
 
-    private static string Count(Texts texts, DealPart part, int left) => part.Kind == DealKind.Goods ? texts["goods.of", part.Load.Amount * (part.Loads - left), part.Whole.Amount] : "";
+    private static string Count(Texts texts, DealPart part, int missing) => part.Kind == DealKind.Goods ? texts["goods.of", part.Whole.Amount - missing, part.Whole.Amount] : "";
 }

@@ -3,12 +3,12 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
-using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
 using Terra.Sim.Paths;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 
 namespace Terra.Sim.Diplomacy;
@@ -141,9 +141,7 @@ internal static class JourneySteps
             return act;
         }
         var held = world.Get<Hands>(person).Holds(journey.Gives.Good);
-        // A load of a present counts as a whole one, so a part of it stays at home. The usual work puts it away again.
-        var isEnough = journey.Purpose == Purpose.BringGift && world.Has<Promise>(new(journey.Subject)) ? held >= journey.Gives.Amount : held > 0;
-        if (isEnough || journey.Gives.Amount == 0)
+        if (held > 0 || journey.Gives.Amount == 0)
         {
             return Turn(world, person, journey with { Stage = Stage.Go, Gives = journey.Gives with { Amount = held } });
         }
@@ -154,7 +152,9 @@ internal static class JourneySteps
     // One store can hold a part of the goods and the next one the rest.
     private static Act? Take(World world, Ways ways, Entity person, int city, Load load)
     {
+        // A weak person goes with what the hands can hold, and does not wait at the store for the rest.
         var missing = load.Amount - world.Get<Hands>(person).Holds(load.Good);
+        missing = missing > 0 ? Math.Min(missing, Carriers.Room(world, person, load.Good)) : 0;
         return missing > 0 && Store(world, city, store => world.Get<Stock>(store).Held[load.Good] > 0) is { } store
             ? ErrandSteps.GoTo(world, ways, person, store)
                 ?? Act.Take(store, load.Good, Math.Min(missing, world.Get<Stock>(store).Held[load.Good]))

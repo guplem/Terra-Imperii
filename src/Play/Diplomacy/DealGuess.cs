@@ -80,7 +80,7 @@ public static class DealGuess
         : DealRules.Running(world, draft.Us, draft.City) >= DealRules.Most ? "EnoughDeals"
         : null;
 
-    private static string? Free(World world, int us) => Envoys.CanGo(world, us) ? null : "nobody";
+    private static string? Free(World world, int us) => Envoys.CanGo(world, us) ? null : Clock.TimeOfDay(world.Now) >= Calendar.TicksPerDay / 2 ? "tired" : "nobody";
 
     // The first good of which we offer more than we can still promise.
     private static (Good Good, int Stored, int Promised)? Lacks(World world, DealDraft draft)

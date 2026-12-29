@@ -131,8 +131,12 @@ public sealed record Deal(
 /// <param name="Left">The loads that are still missing. For a family: 1 until the first of them is there.</param>
 /// <param name="Due">On this tick, a promise with an end must be kept, and a lasting one is over.</param>
 /// <param name="Land">The number of the <see cref="Grant"/>, or 0.</param>
-public sealed record Promise(int Deal, int Giver, int Taker, DealPart Part, int Left, long Due, int Land = 0)
+/// <param name="Extra">The goods that are there already from the next load. A weak person carries a part of one.</param>
+public sealed record Promise(int Deal, int Giver, int Taker, DealPart Part, int Left, long Due, int Land = 0, int Extra = 0)
 {
+    /// <summary>The goods that are still missing.</summary>
+    public int Missing => Part.Kind == DealKind.Goods ? (Part.Load.Amount * Left) - Extra : 0;
+
     /// <summary>It goes on for one year, and nobody has to do anything for it.</summary>
     public bool IsLasting => Land != 0 || DealKinds.Of(Part.Kind).Rhythm == DealRhythm.Lasting;
 }

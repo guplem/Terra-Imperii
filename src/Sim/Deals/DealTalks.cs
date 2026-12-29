@@ -167,6 +167,12 @@ public static class DealTalks
         foreach (var (entity, offer) in world.All<OwnOffer>())
         {
             var isOver = world.Now - offer.At > OfferLasts || !Ownership.HasPeople(world, offer.From) || !Ownership.HasPeople(world, offer.To);
+            if (!isOver && IsVisiting(world, offer))
+            {
+                // One messenger of a city talks at a time. The offer comes after the visit, also when that is long.
+                world.Set(entity, offer with { At = offer.At + DealSystem.Interval });
+                continue;
+            }
             if (!isOver && !IsHeld(world, offer) && Offer(world, offer.From, offer.To, offer.Gives, offer.Gets, true) is { } journey)
             {
                 isOver = Envoys.Send(world, offer.From, journey);
@@ -196,15 +202,16 @@ public static class DealTalks
         }
     }
 
-    // One messenger of a city talks at a time. Soldiers and closed doors stop the talk, but not the one about peace.
-    private static bool IsHeld(World world, OwnOffer offer)
+    private static bool IsVisiting(World world, OwnOffer offer)
     {
         var city = offer.From;
-        return Ownership.All<Journey>(world, city).Any(item => item.Component.Host == offer.To && item.Component.Choices.Count > 0)
-            || DealRules.Running(world, city, offer.To) >= DealRules.Most
-            || (offer.Gives.Find(DealKind.Peace) is null && offer.Gets.Find(DealKind.Peace) is null
-                && (Relations.Of(world, city, offer.To).Stance == Stance.Closed || Raids.Of(world, city, offer.To) != null));
+        return Ownership.All<Journey>(world, city).Any(item => item.Component.Host == offer.To && item.Component.Stage != Stage.Return && item.Component.Choices.Count > 0);
     }
+
+    // Soldiers and closed doors stop the talk, but not the one about peace.
+    private static bool IsHeld(World world, OwnOffer offer) => DealRules.Running(world, offer.From, offer.To) >= DealRules.Most
+        || (offer.Gives.Find(DealKind.Peace) is null && offer.Gets.Find(DealKind.Peace) is null
+            && (Relations.Of(world, offer.From, offer.To).Stance == Stance.Closed || Raids.Of(world, offer.From, offer.To) != null));
 
     // They came with their own price for it, and we did not want it.
     private static bool IsSilent(World world, Deal deal) =>

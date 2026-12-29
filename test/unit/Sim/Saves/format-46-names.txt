@@ -433,6 +433,7 @@ record Terra.Sim.Deals.OwnOffer
 record Terra.Sim.Deals.Promise
   Deal Number
   Due Number
+  Extra Number
   Giver Number
   Land Number
   Left Number

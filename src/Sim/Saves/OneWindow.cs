@@ -19,6 +19,10 @@ internal static class OneWindow
         {
             saved.AddField(Part, "Seasons", part => $"{part["Kind"]}" == "Peace" ? 4L : 0L);
         }
+        if (Has(saved, Word))
+        {
+            saved.AddField(Word, "Extra", _ => 0L);
+        }
         if (Has(saved, Bond))
         {
             saved.AddField(Bond, "IsAnswer", _ => 0L);

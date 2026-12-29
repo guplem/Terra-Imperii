@@ -278,7 +278,7 @@ public sealed class DealWordTests
     public void Two_deals_are_enough_and_empty_stores_promise_nothing()
     {
         var town = new DealTown([(Good.Bread, 90)]);
-        Assert.Equal("The stores do not have so much", Obstacle(town, Draft(town, [Wood], Stone)));
+        Assert.Equal("Not that much is free", Obstacle(town, Draft(town, [Wood], Stone)));
         var draft = Draft(town, [DealPart.Goods(Good.Bread, 1)], Stone);
 
         // A peace and news only last, so they stop nothing.

@@ -1,12 +1,15 @@
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
+using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Cities;
+using Terra.Sim.Work;
 using Xunit;
 
 namespace Terra.Sim.Tests.Deals;
@@ -70,6 +73,52 @@ public sealed class PresentTests
         Assert.Equal(Refusal.EnoughDeals, DealTalks.Propose(_town.World, 0, _town.City, one, new([DealPart.Goods(Good.Bread, 1)])));
         Assert.Equal(Refusal.None, DealTalks.Propose(_town.World, 0, _town.City, one, DealParts.None));
         Assert.Equal(2, DealRules.Running(_town.World, 0, _town.City));
+    }
+
+    // Three people carry it for days, and the last good waits for its turn.
+    [Fact]
+    public void A_large_present_of_several_goods_comes_whole()
+    {
+        var town = new DealTown([(Good.Wood, 70), (Good.Bread, 200), (Good.Stone, 70)], [(Good.Bread, 90)]);
+        foreach (var (person, _) in Ownership.All<Needs>(town.World, 0).Skip(1))
+        {
+            town.World.Set(person, new Controlled()); // Only one has free hands.
+        }
+        Assert.Equal(Refusal.None, DealTalks.Propose(town.World, 0, town.City, new([DealPart.Goods(Good.Wood, 12), DealPart.Goods(Good.Stone, 12), DealPart.Goods(Good.Bread, 12)]), DealParts.None));
+        town.Until(() => town.World.All<Deal>().Count == 0 || town.IsNews(NoticeKind.PartLapsed), 60 * Day);
+        Assert.False(town.IsNews(NoticeKind.PartLapsed));
+    }
+
+    // A weak person carries two of three sacks. The number on the screen says so, and somebody brings the rest.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Weak_people_bring_all_of_it_in_more_walks(bool isPresent)
+    {
+        var town = new DealTown([(Good.Grain, 60), (Good.Bread, 90)], [(Good.Bread, 90)]);
+        foreach (var (person, citizen) in town.World.All<Citizen>())
+        {
+            town.World.Set(person, citizen with { Strength = 44 });
+        }
+        var (whole, had) = (DealPart.Goods(Good.Grain, 2).Whole.Amount, town.Town.Stored(town.Theirs, Good.Grain));
+        town.Agree(0, [DealPart.Goods(Good.Grain, 2)], isPresent ? [] : [DealPart.Goods(Good.Bread, 1)]);
+        town.Until(() => town.World.All<Deal>().Count == 0, 6 * Day);
+        Assert.False(town.IsNews(NoticeKind.PartLapsed));
+        town.Run(Day / 2);
+        Assert.True(town.Total(Good.Grain, town.City) >= had + whole - 1, $"{town.Total(Good.Grain, town.City)}");
+    }
+
+    // Two carriers can pass the look at the store, and the first one takes the last goods.
+    [Fact]
+    public void A_carrier_with_empty_hands_brings_no_load()
+    {
+        var town = new DealTown([(Good.Stone, 2), (Good.Bread, 90)]);
+        town.Agree(0, [DealPart.Goods(Good.Stone, 1)], DealPart.Peace);
+        town.Until(() => town.World.All<Journey>().Any(item => item.Component is { Purpose: Purpose.Trade, Stage: Stage.Collect }), 2 * Day);
+        town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Bread, 60))));
+        town.Until(() => town.World.All<Journey>().Count == 0, Day);
+        Assert.Equal(1, town.World.All<Promise>().First(item => item.Component.Part.Kind == DealKind.Goods).Component.Left);
+        Assert.False(town.IsNews(NoticeKind.TradeMissed));
     }
 
     [Fact]

@@ -38,8 +38,8 @@ public static class DealWords
         parts.Items.Count == 0 ? texts["deal.part.nothing"] : texts.List([.. parts.Items.Select(part => Name(world, texts, part, giver))]);
 
     /// <summary>What we give and what we get, in one line: "4 logs for 2 stones".</summary>
-    public static string Both(World world, Texts texts, DealParts gives, DealParts gets, int city) =>
-        texts["deal.for", List(world, texts, gives, Ownership.FirstCity), List(world, texts, gets, city)];
+    public static string Both(World world, Texts texts, DealParts gives, DealParts gets, int city, int us) =>
+        texts["deal.for", List(world, texts, gives, us), List(world, texts, gets, city)];
 
     /// <summary>What happens to a city that breaks its word.</summary>
     public static string Cost(World world, Texts texts, bool hasPeace) => string.Join(' ', ((string[])

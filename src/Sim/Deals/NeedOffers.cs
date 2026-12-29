@@ -186,7 +186,7 @@ internal static class NeedOffers
     public static bool IsWoodComing(World world, int city) => Coming(world, city, Good.Wood) > 0;
 
     private static int Coming(World world, int city, Good good) => world.All<Promise>().Select(item => item.Component)
-        .Where(promise => promise.Taker == city && promise.Part.Kind == DealKind.Goods && promise.Part.Load.Good == good).Sum(promise => promise.Left * promise.Part.Load.Amount);
+        .Where(promise => promise.Taker == city && promise.Part.Kind == DealKind.Goods && promise.Part.Load.Good == good).Sum(promise => promise.Missing);
 
     private static int Loads(StoreNews stores, Good good, int reserve) => Market.Spare(stores, good, reserve) / Market.Most(good);
 

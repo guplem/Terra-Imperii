@@ -124,6 +124,7 @@ internal static class RuleNotices
             NoticeKind.NoFamilies when neighbor is { } city =>
                 $"{texts[notice.Key, RelationWords.ClosedTo(world, texts)]}. {RelationWords.WayOut(world, texts, city)}",
             NoticeKind.DoorsClosed when neighbor is { } city => $"{texts[notice.Key, name]}. {RelationWords.WayOut(world, texts, city)}",
+            NoticeKind.PeaceEnded when neighbor is { } city && Relations.Of(world, city, Ownership.FirstCity).Stance == Stance.Open => texts["notice.PeaceEnded.open", name],
             NoticeKind.DoorsOpened or NoticeKind.TradeStopped or NoticeKind.TradeWaits or NoticeKind.ViewShared or NoticeKind.ViewEnded or NoticeKind.PeaceEnded => texts[notice.Key, name],
             NoticeKind.TradeMissed or NoticeKind.GiftCame => texts[notice.Key, notice.Count, name],
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig when dug is not null =>

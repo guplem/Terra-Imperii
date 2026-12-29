@@ -32,7 +32,7 @@ internal sealed partial class DealPage : PageFrame
 
     private readonly PlayState _play;
     private readonly IconStudio _studio;
-    private (int, DealParts, DealParts, string?, bool?, int?, string?, bool) _seen;
+    private (int, DealParts, DealParts, string?, bool?, int?, string?, bool, bool) _seen;
     private long _seenAt = long.MinValue;
     private DealDraft? _sent;
     private long _sentAt;
@@ -84,7 +84,7 @@ internal sealed partial class DealPage : PageFrame
         var draft = _play.Draft;
 
         // Somebody can be free at any moment. The player must not wait for that.
-        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null);
+        var now = (draft.City, draft.Gives, draft.Gets, DealGuess.Obstacle(World, Texts, draft), _play.Board, offer, draft.Limit, _sent is not null, DealRules.IsTimeToGo(World));
         // A new page takes the button away below a finger that is still down, and the click gets lost.
         if (!Input.IsMouseButtonPressed(MouseButton.Left) && (now != _seen || _seenAt == long.MinValue || Math.Abs(World.Now - _seenAt) > TicksBetweenLooks))
         {
@@ -96,7 +96,7 @@ internal sealed partial class DealPage : PageFrame
             else
             {
                 var (guess, board) = (DealGuess.Of(World, Texts, draft), _play.Board is { } side ? DealBoard.Of(World, Texts, draft, side) : null);
-                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{_sent is not null};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
+                Look(draft.City, $"{draft.Gives};{draft.Gets};{now.Item4};{guess};{_play.Board};{_sent is not null};{DealRules.IsTimeToGo(World)};{string.Join('|', board ?? [])}", page => Ours(page, draft, guess, now.Item4, board));
             }
         }
         Put();
@@ -125,12 +125,12 @@ internal sealed partial class DealPage : PageFrame
     // Our new deal.
     private void Ours(VBoxContainer page, DealDraft draft, GuessLine guess, string? obstacle, IReadOnlyList<DealCard>? board)
     {
-        VBoxContainer Side(bool isOffer) => List(Texts[isOffer ? "deal.title.offer" : "deal.title.ask"],
+        Control[] Side(bool isOffer) => List(Texts[isOffer ? "deal.title.offer" : "deal.title.ask"],
         [
             .. DealWords.Cards(World, Texts, draft.Side(isOffer), isOffer ? draft.Us : draft.City).Select(card => OurCard(draft, card, isOffer)),
             TipLayer.For(new AddPlace(Texts["deal.add"], SideWide, _play.Board == isOffer, () => _play.Board = _play.Board == isOffer ? null : isOffer) { Name = isOffer ? "AddGive" : "AddGet" }, () => new(Texts["deal.add"], Texts["deal.add.help"])),
         ]);
-        page.AddChild(Style.Row(Gap, Side(true), DealLook.Arrows(), Side(false)));
+        page.AddChild(Beside(Side(true), Side(false)));
         if (board is not null)
         {
             page.AddChild(Board(draft, board, _play.Board == true));
@@ -139,7 +139,8 @@ internal sealed partial class DealPage : PageFrame
         page.AddChild(Guess(guess));
         page.AddChild(new PartLine());
         var (word, help) = draft.IsPresent ? ("deal.send.present", "deal.send.present.help") : ("deal.send.messenger", "deal.send.help");
-        var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null || _sent is not null);
+        var leaves = draft.IsPresent ? DealRows.Leaves(World, Texts) : null;
+        var send = DealLook.Button("SendDeal", Texts["deal.send"], obstacle ?? leaves ?? Texts[word], ButtonWide, () => Send(draft), true, obstacle is not null || _sent is not null);
         var cancel = DealLook.Button("CancelDeal", Texts["deal.cancel"], "", ButtonWide, () =>
         {
             draft.Clear();
@@ -159,8 +160,8 @@ internal sealed partial class DealPage : PageFrame
             words.AddThemeFontOverride("font", Style.Title);
             page.AddChild(words);
         }
-        VBoxContainer Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], cards.Count == 0 ? [Style.Text(TopBar.Capital(Texts["deal.part.nothing"]), Style.Body, Style.SoftInk)] : [.. cards.Select(card => Card(card, Amount(card)))]);
-        page.AddChild(Style.Row(Gap, Side("deal.title.they-offer", offer.Gives), DealLook.Arrows(), Side("deal.title.they-ask", offer.Gets)));
+        Control[] Side(string title, IReadOnlyList<DealCard> cards) => List(Texts[title], cards.Count == 0 ? [Style.Text(TopBar.Capital(Texts["deal.part.nothing"]), Style.Body, Style.SoftInk)] : [.. cards.Select(card => Card(card, Amount(card)))]);
+        page.AddChild(Beside(Side("deal.title.they-offer", offer.Gives), Side("deal.title.they-ask", offer.Gets)));
         foreach (var line in offer.Have)
         {
             Control sign = line.Part is { } part ? DealLook.Picture(_studio, part, 24) : new Glyph(Sign.Warning, 19, Style.Care);
@@ -185,11 +186,26 @@ internal sealed partial class DealPage : PageFrame
         _play.CloseDeals();
     }
 
-    private static VBoxContainer List(string title, IReadOnlyList<Control> cards)
+    private static Control[] List(string title, IReadOnlyList<Control> cards) => [Style.Text(title, Style.Body, Style.TerracottaDark), .. cards];
+
+    // Both sides line up, also when one card is higher than the other. The arrows stand beside the first cards.
+    private static VBoxContainer Beside(Control[] left, Control[] right)
     {
-        var list = Style.Column(6, [Style.Text(title, Style.Body, Style.TerracottaDark), .. cards]);
-        list.CustomMinimumSize = new(SideWide, 0);
-        return list;
+        var all = Style.Column(6);
+        for (var i = 0; i < Math.Max(left.Length, right.Length); i++)
+        {
+            var arrows = DealLook.Arrows();
+            arrows.Modulate = i == 1 ? Colors.White : Colors.Transparent;
+            all.AddChild(Style.Row(Gap, Cell(left, i), arrows, Cell(right, i)));
+        }
+        return all;
+    }
+
+    private static VBoxContainer Cell(Control[] side, int row)
+    {
+        var cell = Style.Column(0, row < side.Length ? [side[row]] : []);
+        cell.CustomMinimumSize = new(SideWide, 0);
+        return cell;
     }
 
     private static Label? Amount(DealCard card) => card.IsGoods ? Strong($"{card.Amount}") : null;

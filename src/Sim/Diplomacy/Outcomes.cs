@@ -76,7 +76,7 @@ internal static class Outcomes
         {
             Present(world, journey.Host, from, journey.Gives);
         }
-        Promises.Carried(world, new(journey.Subject));
+        Promises.Carried(world, new(journey.Subject), journey.Gives.Amount);
     }
 
     // A present brings trust, and pays for the wrongs on the land.
@@ -181,7 +181,7 @@ internal static class Outcomes
                 Trust(RelationCause.RefusedPeace, -5);
                 break;
             case (Purpose.Trade, _):
-                Exchange(world, city, journey, Trust);
+                Exchange(world, city, person, journey, Trust);
                 break;
         }
     }
@@ -292,12 +292,17 @@ internal static class Outcomes
         });
 
     // A carrier is home. One load less is missing, or the goods were not there.
-    private static void Exchange(World world, int city, Journey journey, Action<RelationCause, int> trust)
+    private static void Exchange(World world, int city, Entity person, Journey journey, Action<RelationCause, int> trust)
     {
         var entity = new Entity(journey.Subject);
         if (!world.TryGet<Agreement>(entity, out var debt))
         {
             return; // It ended while the carrier was on the way.
+        }
+        var units = journey.Gives.Amount > 0 ? journey.Gives.Amount : world.Get<Hands>(person).Holds(journey.Gets.Good);
+        if (units == 0 && journey.Answer == Choice.Accept && world.Has<Promise>(new(debt.Reason)))
+        {
+            return; // Another carrier took the last of it a moment before. That is nobody's fault, and the goods can come again.
         }
         if (journey.Answer == Choice.Accept)
         {
@@ -313,7 +318,7 @@ internal static class Outcomes
             if (world.Has<Promise>(new(debt.Reason)))
             {
                 Exchanged(world, city, journey.Host);
-                Promises.Carried(world, new(debt.Reason));
+                Promises.Carried(world, new(debt.Reason), units);
             }
             return;
         }

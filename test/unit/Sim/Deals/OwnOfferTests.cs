@@ -119,6 +119,23 @@ public sealed class OwnOfferTests
     }
 
     [Fact]
+    public void Their_own_offer_comes_after_a_long_visit_and_does_not_wait_for_somebody_who_goes_home()
+    {
+        var other = Ownership.All<Citizen>(_town.World, _town.City)[0].Entity;
+        _town.World.Set(_town.World.Create(), new OwnOffer(_town.City, 0, Stones, Log, _town.World.Now));
+        for (var i = 0; i < Day; i += 100)
+        {
+            _town.World.Set(other, new Journey(0, Purpose.Visit, 0, Stage.Wait, _town.World.Now, Load.None, Load.None));
+            _town.Run(100);
+        }
+        Assert.Single(_town.World.All<OwnOffer>());
+        _town.World.Set(other, new Journey(0, Purpose.Visit, 0, Stage.Return, _town.World.Now, Load.None, Load.None));
+        _town.Rest();
+        DealTalks.SendOwnOffers(_town.World);
+        Assert.Single(_town.World.All<Deal>());
+    }
+
+    [Fact]
     public void Each_offer_that_they_refused_stays_refused_for_a_season()
     {
         Ask();

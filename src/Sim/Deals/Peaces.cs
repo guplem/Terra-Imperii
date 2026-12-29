@@ -52,21 +52,19 @@ public static class Peaces
     internal static void Make(World world, Entity entity, Deal deal)
     {
         var (a, b) = (deal.From, deal.To);
-        var before = Find(world, a, b);
-        foreach (var (promise, known) in before)
+        foreach (var (promise, known) in Find(world, a, b))
         {
             Replace(world, promise, new(known.Deal));
         }
         foreach (var (victim, offender) in ((int, int)[])[(a, b), (b, a)])
         {
             OldWrongs.Settle(world, entity, victim, offender);
-            var wasClosed = Relations.Of(world, victim, offender).Stance == Stance.Closed;
-            if (wasClosed)
+            if (Relations.Of(world, victim, offender).Stance == Stance.Closed)
             {
                 Relations.Change(world, victim, offender, relation => relation with { Stance = Stance.Open, Since = world.Now, NextOffer = 0 });
             }
-            // A short one opened the doors before, and the longer one settles what is behind them.
-            if (!IsShort(deal) && (wasClosed || before.Length > 0))
+            // A short one can open the doors long before, and the longer one settles what is behind them.
+            if (!IsShort(deal))
             {
                 Relations.Reconcile(world, victim, offender);
             }

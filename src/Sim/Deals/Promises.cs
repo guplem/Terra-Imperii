@@ -26,7 +26,7 @@ internal static class Promises
         var land = part.Kind == DealKind.Land && Ownership.Of(world, new(part.Place)) == taker
             ? GiveLand(world, giver, taker, world.Get<Building>(new(part.Place)).Middle)
             : 0;
-        var promise = new Promise(deal.Id, giver, taker, part, left, Deadline(world.Now, DaysFor(world, giver, taker, part)), land);
+        var promise = new Promise(deal.Id, giver, taker, part, left, Deadline(world.Now, DaysFor(world, deal, giver, taker, part)), land);
         world.Set(world.Create(), promise.IsLasting ? promise with { Due = part.Kind == DealKind.Peace ? Peaces.Ends(world, part) : world.Now + Calendar.TicksPerYear } : promise);
         if (part.Kind == DealKind.Land && land == 0)
         {
@@ -74,6 +74,10 @@ internal static class Promises
         {
             DealRules.Keep(world, entity);
         }
+        else if (promise.Part.Kind == DealKind.Goods && world.All<Journey>().Any(item => item.Component.Subject == entity.Id && item.Component.Stage != Stage.Return))
+        {
+            return; // Somebody is on the way with it.
+        }
         else if (IsNobodysFault(world, promise))
         {
             DealRules.Forget(world, entity);
@@ -110,21 +114,30 @@ internal static class Promises
         world.Destroy(entity);
     }
 
-    /// <summary>One load of the promise is in the store of the other city.</summary>
-    public static void Carried(World world, Entity entity)
+    /// <summary>So many goods of the promise are in the store of the other city.</summary>
+    public static void Carried(World world, Entity entity, int units)
     {
         if (!world.TryGet<Promise>(entity, out var promise))
         {
             return;
         }
-        var left = promise.Left - 1;
+        var whole = Math.Max(1, promise.Part.Load.Amount);
+        var (left, extra) = (promise.Left - ((promise.Extra + units) / whole), (promise.Extra + units) % whole);
         if (left <= 0)
         {
             DealRules.Keep(world, entity);
             return;
         }
         // While the goods come, nobody counts the days.
-        world.Set(entity, promise with { Left = left, Due = Math.Max(promise.Due, Deadline(world.Now)) });
+        world.Set(entity, promise with { Left = left, Extra = extra });
+        foreach (var (other, known) in DealRules.PromisesOf(world, new(promise.Deal)))
+        {
+            // The same people carry the other goods of this side, one after the other.
+            if (known.Giver == promise.Giver && known.Part.Kind == DealKind.Goods)
+            {
+                world.Set(other, known with { Due = Math.Max(known.Due, Deadline(world.Now)) });
+            }
+        }
     }
 
     /// <summary>The carriers came many times, and the goods were never there.</summary>
@@ -152,8 +165,13 @@ internal static class Promises
     public static bool IsTimeToGo(World world) => !Clock.IsWinter(world.Now) && Clock.TimeOfDay(world.Now) <= LastStart;
 
     // Many loads need more than one walk of the carriers.
-    private static int DaysFor(World world, int giver, int taker, DealPart part)
+    private static int DaysFor(World world, Entity deal, int giver, int taker, DealPart part)
     {
+        if (Presents.IsOne(world, new(deal.Id, giver, taker, part, 0, 0)))
+        {
+            var all = world.Get<Deal>(deal).GivenBy(giver).Items.Where(item => item.Kind == DealKind.Goods).Sum(item => item.Loads);
+            return DealKinds.DaysToKeep + ((all - 1) / Presents.Carriers);
+        }
         var carriers = Market.CarriersOfPromises(Ownership.All<Needs>(world, giver == Ownership.FirstCity ? taker : giver).Count);
         return DealKinds.DaysToKeep + Math.Max(0, (part.Loads - 1) / carriers);
     }
@@ -166,9 +184,12 @@ internal static class Promises
         }
         // The people of a neighbor carry on both ways.
         var isFetched = promise.Giver == Ownership.FirstCity;
+
+        // First the rest of a load that a weak person did not carry.
+        var (load, loads) = promise.Extra > 0 ? (promise.Part.Load with { Amount = promise.Part.Load.Amount - promise.Extra }, 1) : (promise.Part.Load, promise.Left);
         world.Set(world.Create(), new Agreement(
             isFetched ? promise.Taker : promise.Giver, isFetched ? promise.Giver : promise.Taker,
-            isFetched ? Load.None : promise.Part.Load, isFetched ? promise.Part.Load : Load.None, promise.Left, world.Now, promise.Due, entity.Id));
+            isFetched ? Load.None : load, isFetched ? load : Load.None, loads, world.Now, promise.Due, entity.Id));
     }
 
     private static void Land(World world, Entity entity, Promise promise)
