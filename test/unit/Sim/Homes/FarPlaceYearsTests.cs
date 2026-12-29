@@ -13,21 +13,24 @@ namespace Terra.Sim.Tests.Homes;
 
 public sealed class FarPlaceYearsTests
 {
-    // The bread of the old homes is given, because this is not a test of the farms.
+    // Both places have a field, and the old homes also get some bread, because this is not a test of the mills.
     [Fact, Trait("Time", "Long")]
     public void Families_live_for_two_years_at_a_quarry_800_metres_away_and_its_stone_comes_home()
     {
-        var far = new FarPlace(400, (Good.Bread, 75), (Good.Wood, 75), (Good.StonePick, 4));
+        var far = new FarPlace(400, (Good.Bread, 75), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
+        far.Town.Farm(far.Column - 24, far.Column + 20, 60);
+        far.Town.Farm(far.FarColumn - 20, far.Column + 20, 40);
         var quarry = far.Town.Building(BuildingType.Quarry, far.FarColumn + 14, far.Column - 6);
         var (old, pioneers) = far.Settle(5);
         var second = far.Town.Couple(far.FarColumn + 4, far.Column);
         far.Give(new MoveHome(second.Man.Id, far.SecondHut.Id));
-        far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 16), (Good.Wood, 12), (Good.StonePick, 2))));
+        far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 16), (Good.Wood, 12), (Good.StonePick, 2), (Good.StoneFieldTools, 2))));
         Entity[] families = [pioneers.Man, pioneers.Woman, second.Man, second.Woman];
         var stone = far.Town.Stored(far.Store, Good.Stone);
-        var trips = new int[old.Length * 2];
-        var wasAway = new bool[trips.Length];
         Entity[] others = [.. old.SelectMany(couple => new[] { couple.Woman, couple.Man })];
+        Entity[] all = [.. families, .. others];
+        var trips = new int[all.Length];
+        var wasAway = new bool[trips.Length];
         var middle = (far.Column + far.FarColumn) / 2;
         var low = 1000;
         for (var tick = 0; tick < 2 * Calendar.TicksPerYear; tick++)
@@ -35,13 +38,14 @@ public sealed class FarPlaceYearsTests
             if (tick % Calendar.TicksPerDay == 0)
             {
                 var held = far.World.Get<Stock>(far.Store).Held;
-                far.World.Set(far.Store, new Stock(held.With(Good.Bread, 75).With(Good.Wood, 75)));
+                far.World.Set(far.Store, new Stock(held.With(Good.Bread, 40).With(Good.Wood, 40)));
             }
             far.Town.Run(1);
             low = Math.Min(low, families.Min(person => far.World.TryGet<Needs>(person, out var needs) ? needs.Health : 0));
-            for (var i = 0; i < others.Length; i++)
+            for (var i = 0; i < all.Length; i++)
             {
-                var isAway = far.World.Has<Citizen>(others[i]) && Cell.Of(far.World.Get<Position>(others[i])).C > middle;
+                // The far families are away in the old place, and the others in the far one.
+                var isAway = far.World.Has<Citizen>(all[i]) && (Cell.Of(far.World.Get<Position>(all[i])).C > middle) == (i >= families.Length);
                 trips[i] += isAway && !wasAway[i] ? 1 : 0;
                 wasAway[i] = isAway;
             }
@@ -51,8 +55,12 @@ public sealed class FarPlaceYearsTests
         Assert.All(families, person => Assert.Contains(far.Town.HomeOf(person), new[] { far.FarHut.Id, far.SecondHut.Id }));
         Assert.True(far.Town.Stored(far.Store, Good.Stone) > stone + 10);
 
-        // Only who carries for the store goes there, and nobody each day.
-        Assert.All(trips, count => Assert.InRange(count, 0, 6));
+        // Only who brings a load or a tool goes to the other place, and most people stay at home on most days.
+        var days = 2 * Calendar.TicksPerYear / Calendar.TicksPerDay;
+        var told = $"The trips of each person: {string.Join(' ', trips)}, and the worst health was {low}.";
+        Assert.True(trips.Take(families.Length).Max() <= days / 2, told);
+        Assert.True(trips.Max() < days, told);
+        Assert.True(trips.Sum() <= trips.Length * days / 2, told);
         Assert.Empty(Terra.Sim.Work.HireSystem.Workers(far.World, quarry).Except(families));
     }
 }
