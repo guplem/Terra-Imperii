@@ -56,6 +56,10 @@ public enum BuildingType : byte
 
     /// <summary>Trodden earth with a banner, where the city deals with its neighbors.</summary>
     Square,
+
+    // The second stage of Rome: posts and beams, with mud between them.
+    TimberHouse,
+    TimberTemple,
 }
 
 public static class BuildingKinds
@@ -355,6 +359,10 @@ public static class BuildingKinds
         },
         // Square: a post with the cloth of the city in a foot of stone, and two benches. One thing of its pay is one walk to a neighbor.
         new(5, 5, Amounts.Of((Good.Wood, 3), (Good.Stone, 1)), 15_000, 1_500) { Role = Role.Square, Stage = 1, Jobs = 3, Pay = new(1, 25) { Bring = 5 } },
+        // TimberHouse: a frame of beams on field stones, with a bed for each child too
+        new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Straw, 6), (Good.Stone, 4)), 90_000, 2_000) { Role = Role.Home, Stage = 2, Home = new(6, 8) },
+        // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
+        new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

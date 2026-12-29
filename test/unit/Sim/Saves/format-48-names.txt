@@ -145,6 +145,8 @@ enum Terra.Sim.Buildings.BuildingType
   StoneBridge
   Store
   Temple
+  TimberHouse
+  TimberTemple
   ToolBench
   TrainingClearing
   TrainingGround
@@ -955,6 +957,7 @@ enum Terra.Sim.Knowledge.Piece
   AxeHeads 11
   Bricks 8
   Calendar 5
+  Carpentry 25
   Crane 10
   DomeOven 13
   FrameSaw 12

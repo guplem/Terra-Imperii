@@ -21,8 +21,12 @@ internal static class Rome
             BuildingType.Store,
             BuildingType.WoodCamp,
             BuildingType.Quarry,
-            BuildingType.Farm,
-            BuildingType.Mill,
+
+            // A house of timber and clay. Three people cannot work more land.
+            { BuildingType.Farm, shared => shared with { Cost = Amounts.Of((Good.Wood, 10), (Good.Clay, 6)), MostPlots = 80 } },
+
+            // Posts, walls of mud and a roof of straw. Only the stones that grind are of stone.
+            { BuildingType.Mill, shared => shared with { Cost = Amounts.Of((Good.Wood, 8), (Good.Straw, 4), (Good.Stone, 4)) } },
 
             // Its thick walls keep the heat, so a log lasts twice as long as in an oven.
             { BuildingType.Bakery, shared => shared with { LogTicks = Calendar.TicksPerDay / 2 } },
@@ -32,10 +36,10 @@ internal static class Rome
             BuildingType.BrickHouse,
             BuildingType.Temple,
             BuildingType.Market,
-            BuildingType.School,
+            { BuildingType.School, shared => shared with { Cost = Amounts.Of((Good.Wood, 12), (Good.Straw, 6)) } },
             BuildingType.TrainingGround,
-            BuildingType.Sheepfold,
-            BuildingType.Weaver,
+            { BuildingType.Sheepfold, shared => shared with { Cost = Amounts.Of((Good.Wood, 8), (Good.Straw, 4)) } },
+            { BuildingType.Weaver, shared => shared with { Cost = Amounts.Of((Good.Wood, 10), (Good.Straw, 4)) } },
             BuildingType.Footbridge,
             BuildingType.GatherersCamp,
             BuildingType.ToolBench,
@@ -47,6 +51,8 @@ internal static class Rome
             BuildingType.StoneBridge,
             BuildingType.TrainingClearing,
             BuildingType.Square,
+            BuildingType.TimberHouse,
+            BuildingType.TimberTemple,
         },
 
         // Towns that were neighbors of Rome.

@@ -40,6 +40,10 @@ internal static class Rome
             [BuildingType.StoneBridge] = "stone-bridge",
             [BuildingType.TrainingClearing] = "humble/training-clearing",
             [BuildingType.Square] = "humble/square",
+
+            // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
+            [BuildingType.TimberHouse] = "timber/house",
+            [BuildingType.TimberTemple] = "timber/temple",
         },
         new(
             NameRule.RomanFamily,

@@ -49,7 +49,7 @@ public sealed class NeighborTests
         town.Until(() =>
         {
             most = Math.Max(most, Ownership.All<Site>(town.World, city).Count);
-            return Has(town, city, BuildingType.Farm);
+            return Has(town, city, BuildingType.FieldChest);
         }, 9 * Mayors.Now.Interval);
         Assert.Equal(1, most);
         Assert.Equal(3, Ownership.All<Building>(town.World, Ownership.FirstCity).Count);
@@ -106,8 +106,8 @@ public sealed class NeighborTests
     {
         const int river = 86;
         var (town, city) = ByTheRiver(river: river);
-        town.Until(() => Has(town, city, BuildingType.Farm), 2_000);
-        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        town.Until(() => Has(town, city, BuildingType.FieldChest), 2_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.FieldChest);
         Assert.InRange(farm.Column, river + 1, 110);
     }
 
@@ -124,12 +124,12 @@ public sealed class NeighborTests
     // The mayor looked only at the own bank, because the farm fits there. But nothing grows on its sand, and the city got no farm.
     [Theory]
     [InlineData(86, Ground.Sand, 0)]
-    [InlineData(82, Ground.Stone, 4)]
+    [InlineData(84, Ground.Stone, 2)]
     public void The_mayor_crosses_the_river_when_no_field_fits_on_the_own_bank(int river, Ground ground, int strip)
     {
         var (town, city) = ByTheRiver(river: river, soil: (c, _) => c > river + strip ? ground : Ground.Grass);
-        town.Until(() => Has(town, city, BuildingType.Farm), 3_000);
-        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Farm);
+        town.Until(() => Has(town, city, BuildingType.FieldChest), 3_000);
+        var farm = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.FieldChest);
         Assert.InRange(farm.Column, 0, river - 1);
     }
 

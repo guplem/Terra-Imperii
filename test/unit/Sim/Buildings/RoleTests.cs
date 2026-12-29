@@ -44,7 +44,7 @@ public sealed partial class RoleTests
 
     [Fact]
     public void The_simplest_home_comes_first() =>
-        Assert.Equal([BuildingType.Hut, BuildingType.BrickHouse], PeopleKinds.Of(Civilization.Rome).All(Role.Home));
+        Assert.Equal([BuildingType.Hut, BuildingType.TimberHouse, BuildingType.BrickHouse], PeopleKinds.Of(Civilization.Rome).All(Role.Home));
 
     // A rule that names one building forgets the next one with the same role.
     [Fact]

@@ -109,6 +109,7 @@ public sealed class PromiseTests
     public void A_cancelled_farm_takes_its_field_away()
     {
         var town = new SmallTown();
+        town.Know(BuildingType.Farm);
         var field = Farms.Suggest(town.World, new(BuildingType.Farm, 20, 20, 0), 12);
         town.Order(new PlaceFarm(20, 20, 0, field));
         town.Run(1);

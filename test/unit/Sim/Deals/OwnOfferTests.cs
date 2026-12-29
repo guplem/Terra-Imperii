@@ -84,7 +84,8 @@ public sealed class OwnOfferTests
 
         // About another thing they talk.
         Ask(gets: new([DealPart.Goods(Good.Stone, 2), DealPart.Goods(Good.Bread, 1)]));
-        _town.Until(() => IsWaiting, Day);
+        // Their people also build now, so the messenger can wait for the next morning.
+        _town.Until(() => IsWaiting, 2 * Day);
         _town.Until(() => _town.World.All<Silence>().Count == 0, 3 * Day);
     }
 
