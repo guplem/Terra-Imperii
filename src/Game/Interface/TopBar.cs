@@ -42,6 +42,7 @@ internal sealed partial class TopBar : HFlowContainer
     private readonly Figure _idle = new("00");
     private readonly Figure _fixed = new("00");
     private HBoxContainer? _fixedPlace;
+    private bool _hadFixed;
     private readonly List<SlotButton> _speeds = [];
     private readonly Glyph _face = new(Sign.Happy, SignSide);
     private readonly ChestPlate _chest;
@@ -106,7 +107,8 @@ internal sealed partial class TopBar : HFlowContainer
         _fixed.Say($"{pinned}", pinned == 0 ? Style.SoftInk : null);
 
         // A city with no order of the player has nothing to show here. After the first one it stays, or the whole bar jumps.
-        _fixedPlace!.Visible |= pinned > 0;
+        _hadFixed |= pinned > 0;
+        _fixedPlace!.Visible = _hadFixed;
         _chest.Refresh();
         _neighbors.Refresh();
         _life!.IsActive = _play.IsLifeOpen;
