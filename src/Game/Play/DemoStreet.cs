@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Goods;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -20,5 +21,10 @@ internal static partial class Demo
     {
         Order(world, Street.Select(place => (isTimber ? place.Timber : place.Mud, place.East, place.South, place.Turn)));
         Finish(world);
+        foreach (var (store, _) in world.All<Building>().Where(item => item.Component.Type == BuildingType.Store))
+        {
+            // Enough to build one more thing there.
+            world.Set(store, new Stock(Saved.With(Good.Clay, 20)));
+        }
     }
 }
