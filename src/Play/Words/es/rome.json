@@ -1,11 +1,13 @@
 {
   "civilization.Rome": "Roma",
   "learned.Rome.TimberHouse": "Casa romana de madera",
+  "learned.Rome.TimberHouse.inside": "casa romana de madera",
   "learned.Rome.BrickHouse": "Casa romana de ladrillo",
   "learned.Rome.BrickHouse.inside": "casa romana de ladrillo",
   "learned.Rome.StoneBridge": "Puente romano de piedra",
   "learned.Rome.StoneBridge.inside": "puente romano de piedra",
   "learned.Rome.TimberTemple": "Templo romano de madera",
+  "learned.Rome.TimberTemple.inside": "templo romano de madera",
   "learned.Rome.Temple": "Templo romano",
   "learned.Rome.Temple.inside": "templo romano"
 }

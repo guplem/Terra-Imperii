@@ -222,7 +222,7 @@ public sealed class WishListTests
     [Theory]
     [InlineData(BuildingType.DugWell)]
     [InlineData(BuildingType.Market)]
-    [InlineData(BuildingType.BrickHouse)]
+    [InlineData(BuildingType.TimberHouse)]
     public void A_loaded_game_still_gives_the_thanks_for_a_building_that_is_just_ready(BuildingType type)
     {
         var town = PeopleWishTests.Quarter(4);
@@ -245,9 +245,9 @@ public sealed class WishListTests
     public void A_loaded_game_keeps_the_wish_of_a_family_without_a_hut()
     {
         var town = PeopleWishTests.Quarter(1);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
         town.World.Destroy(new(wish.Homes[0]));
-        town.Site(BuildingType.BrickHouse, 30, 30);
+        town.Site(BuildingType.TimberHouse, 30, 30);
         var list = List(wish.State);
         Look(town, list);
         Assert.Equal(wish.Key, list.Followed?.Key);
@@ -258,8 +258,8 @@ public sealed class WishListTests
     public void A_late_family_still_says_thank_you()
     {
         var town = PeopleWishTests.Quarter(4);
-        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.BrickHouse);
-        var house = town.Building(BuildingType.BrickHouse, 40, 40);
+        var wish = PeopleWishes.Find(town.World).First(item => item.Build == BuildingType.TimberHouse);
+        var house = town.Building(BuildingType.TimberHouse, 40, 40);
         wish = wish.Judge(town.World).Look(town.World);
         for (var i = 0; i < 900; i++)
         {

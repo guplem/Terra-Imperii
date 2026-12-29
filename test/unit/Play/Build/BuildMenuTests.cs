@@ -38,12 +38,12 @@ public sealed class BuildMenuTests
         Enum.GetValues<MenuType>().SelectMany(type => Enumerable.Range(0, Culture.PeopleOf(world).Stages.Count).Select(stage => (type, stage)));
 
     [Theory]
-    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:BrickHouse W:Store E:Well", "Q:BrickHouse W:Store E:Well")]
+    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse", "Q:TimberHouse W:Store E:Well A:BrickHouse")]
     [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
     [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold")]
     [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
-    [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:Shrine W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
+    [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:TimberTemple W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
     [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround", "Q:TrainingGround")]
     public void The_type_and_the_stage_are_two_filters(MenuType type, string village, string town, string city)
     {
@@ -174,8 +174,8 @@ public sealed class BuildMenuTests
         var menu = new OpenMenu(Of());
         menu.Replace(BuildingType.Hut);
         Assert.Equal((MenuType.Essentials, Town), (menu.Type, menu.Stage));
-        Assert.Equal(BuildingType.BrickHouse, menu.Shown[0].Design.Type);
-        Assert.Equal(BuildingType.BrickHouse, menu.Better);
+        Assert.Equal(BuildingType.TimberHouse, menu.Shown[0].Design.Type);
+        Assert.Equal(BuildingType.TimberHouse, menu.Better);
 
         // The best one has nothing better, so the player sees the stage of before.
         menu.Replace(BuildingType.Temple);
@@ -184,13 +184,13 @@ public sealed class BuildMenuTests
         Assert.Equal((MenuType.Essentials, Village, null), (menu.Type, menu.Stage, menu.Better));
     }
 
-    // The large farm needs a field of its own, so the tool cannot offer it, and the page of the player stays.
+    // The large farm takes over the field.
     [Fact]
-    public void The_replace_tool_offers_nothing_that_it_cannot_make()
+    public void The_replace_tool_offers_the_farmhouse_for_the_field_with_a_chest()
     {
         var menu = new OpenMenu(Of());
         menu.Replace(BuildingType.FieldChest);
-        Assert.Equal((MenuType.Food, Village, null), (menu.Type, menu.Stage, menu.Better));
+        Assert.Equal((MenuType.Food, Town, BuildingType.Farm), (menu.Type, menu.Stage, menu.Better));
     }
 
     // A goal can ask for a building of another stage. The next look into the menu is still at the stage of the player.
@@ -266,7 +266,7 @@ public sealed class BuildMenuTests
     {
         var menu = new OpenMenu(Of());
         menu.Replace(BuildingType.Hut);
-        Assert.Equal(new MenuMarks(true, null, true), menu.MarksOf(BuildingType.BrickHouse));
+        Assert.Equal(new MenuMarks(true, null, true), menu.MarksOf(BuildingType.TimberHouse));
         Assert.False(menu.MarksOf(new Design(BuildingType.BrickHouse, Civilization.Egypt)).IsBetter);
     }
 
@@ -276,7 +276,7 @@ public sealed class BuildMenuTests
         var world = Of();
         var villa = new Design(BuildingType.BrickHouse, Civilization.Egypt);
         KnowledgeRules.Change(world, 0, known => known.With(new(Piece.WalledGarden, Learning.Full, Way.Trade, 0, null, Holders.None)));
-        Assert.Equal(["Q:Hut W:Shelter E:DugWell", "Q:BrickHouse W:Store E:Well Z:EgyptBrickHouse"], [Page(world, MenuType.Essentials, Village), Page(world, MenuType.Essentials, Town)]);
+        Assert.Equal(["Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse Z:EgyptBrickHouse"], [Page(world, MenuType.Essentials, Village), Page(world, MenuType.Essentials, Town)]);
         Assert.Equal(CardSign.Bed, MenuSigns.Of(world, villa).Sign);
     }
 

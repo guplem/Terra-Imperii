@@ -161,7 +161,7 @@ public sealed class KnowledgeWordTests
         _town.Settler(30, 30);
         _town.Run(1);
         KnowledgeSheet Sheet(params Order[] waiting) => KnowledgeSheet.Of(_town.World, English, waiting);
-        Assert.Equal((0, 20, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
+        Assert.Equal((0, 21, true), (Sheet().Cards.Count(card => card.Nearness == Nearness.Known), Sheet().Cards.Count, Sheet().NeedsSchool));
         Assert.Equal("There is no school", Sheet().Now.Words);
         Assert.StartsWith("There is no school yet.", Sheet().Now.More);
         Assert.Equal((10, 10, 10), Sheet().Cards.Single(card => card.Piece == Piece.Mortar).Price is var (lessons, goods) ? (lessons, goods[Good.Wood], goods[Good.Bread]) : default);

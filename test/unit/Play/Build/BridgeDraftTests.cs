@@ -76,7 +76,7 @@ public sealed class BridgeDraftTests
     {
         var bridge = Construction.Found(_town.World, Drag(new(41, 20), null).Building, true);
         Assert.Equal([Command.BuildAnother, Command.Demolish, Command.Center], Commands.Shared(_town.World, [bridge.Id]));
-        Assert.False(Replacing.CanBecome(BuildingType.Footbridge));
+        Assert.False(Replacing.CanBecome(BuildingType.Hut, BuildingType.Footbridge));
     }
 
     [Theory]
