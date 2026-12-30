@@ -71,7 +71,6 @@ internal sealed partial class TaskBoard
         (_world, _city, _ways, _ledger, _foraging, _wishes) = (world, city, ways, ledger, foraging, wishes);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
-        // The logs of a feast burn in the middle of a tick, and nobody else takes them.
         foreach (var (pile, content) in Ownership.All<Pile>(world, city).Where(item => !Pastimes.StageFeast.IsKept(world, item.Entity)))
         {
             _sources[(int)content.Good].Add(pile);

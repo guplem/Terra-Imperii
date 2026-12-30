@@ -114,7 +114,7 @@ public sealed class StageFeast(World world, Ways ways)
         .Where(item => item.Component is { FeastAt: >= 0 } reached && (reached.LitAt >= 0 || (world.Now >= reached.FeastAt && world.Now < reached.FeastAt + Evening)))
         .Select(item => item.Component.Feast).OfType<Position>().Select(Cell.Of);
 
-    /// <summary>These logs wait for the fire of this evening, so no carrier takes them.</summary>
+    /// <summary>These logs wait for the fire of this evening, so no carrier takes them. They burn in the middle of a tick, and then nobody may look for them.</summary>
     internal static bool IsKept(World world, Entity pile) => world.TryGet<Pile>(pile, out var logs) && logs.Good == Good.Wood
         && StageRules.Reached(world, Ownership.Of(world, pile)) is { Feast: { } middle } reached && world.Now < reached.FeastAt + Evening
         && Reach.Near(world.Get<Position>(pile), middle, AtTheMiddle);
