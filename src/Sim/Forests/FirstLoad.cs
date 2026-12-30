@@ -15,6 +15,7 @@ namespace Terra.Sim.Forests;
 /// <summary>
 /// A tree by order must serve for something, so the same person carries the first load of it: home when it lacks wood, else
 /// to the site where the person works, or to the nearest store. The screen asks the same rule before the click.
+/// When the people of a site cut a tree with no order, the load is for the site: see <see cref="FirstLogs"/>.
 /// </summary>
 /// <param name="world">The world.</param>
 /// <param name="ways">The ways.</param>
@@ -37,11 +38,12 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
     /// <param name="from">The pile, or the tree that will give it.</param>
     /// <param name="at">The cell where the logs lie.</param>
     /// <param name="logs">The logs there.</param>
-    public Errand? Of(Entity person, Entity from, Cell at, int logs)
+    /// <param name="isForSite">The people of a site cut the tree for it, with no order of the player.</param>
+    public Errand? Of(Entity person, Entity from, Cell at, int logs, bool isForSite = false)
     {
         // The rule for an errand puts the old load down first.
         var lift = Hands.Empty.Room(Good.Wood, Body.MostWeight(world.Get<Citizen>(person), world.Now));
-        if (Math.Min(lift, logs) <= 0 || Place(person, at) is not { } into)
+        if (Math.Min(lift, logs) <= 0 || ((isForSite ? OwnSite(person, at) : null) ?? Place(person, at)) is not { } into)
         {
             return null;
         }
@@ -71,10 +73,10 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
                 continue;
             }
             rule ??= new(world, ways);
-            if (rule.Of(person, pile, Cell.Of(world.Get<Position>(pile)), rule._ledger.Available(pile, Good.Wood)) is { } load)
+            var isOrder = Sent.Is(world, person);
+            if (rule.Of(person, pile, Cell.Of(world.Get<Position>(pile)), rule._ledger.Available(pile, Good.Wood), !isOrder) is { } load)
             {
                 // It is still the order of the player, and the panel of the person says so.
-                var isOrder = Sent.Is(world, person);
                 world.Set(person, load);
                 if (isOrder)
                 {
@@ -112,7 +114,7 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
         {
             return home;
         }
-        if (Crews.SiteOf(world, person) is { } site && HasRoom(site) && ways.CanReach(world, at, Reach.Goal(world, site)))
+        if (OwnSite(person, at) is { } site)
         {
             return site;
         }
@@ -121,6 +123,9 @@ public sealed class FirstLoad(World world, Ways ways, IReadOnlyCollection<int>? 
             .OrderBy(place => Apart(Reach.Goal(world, place), at)).ThenBy(place => place.Id)
             .Select(place => (Entity?)place).FirstOrDefault();
     }
+
+    private Entity? OwnSite(Entity person, Cell at) =>
+        Crews.SiteOf(world, person) is { } site && HasRoom(site) && ways.CanReach(world, at, Reach.Goal(world, site)) ? site : null;
 
     private bool HasRoom(Entity place) => _ledger.Room(place, Good.Wood) > 0;
 

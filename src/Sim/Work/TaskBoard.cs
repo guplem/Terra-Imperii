@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Paths;
@@ -54,6 +55,7 @@ internal sealed partial class TaskBoard
     private readonly Ways _ways;
     private readonly Ledger _ledger;
     private readonly Foraging _foraging;
+    private readonly FirstLogs _firstLogs;
     private readonly List<Entity>[] _sources = [.. Enumerable.Range(0, GoodKinds.Count).Select(_ => new List<Entity>())];
 
     // The places that want each good and are no store and no site.
@@ -66,9 +68,9 @@ internal sealed partial class TaskBoard
     private readonly Func<Entity, Good, int> _wishes;
     private int _version = 1;
 
-    public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging, Func<Entity, Good, int> wishes)
+    public TaskBoard(World world, int city, Ways ways, Ledger ledger, Foraging foraging, FirstLogs firstLogs, Func<Entity, Good, int> wishes)
     {
-        (_world, _city, _ways, _ledger, _foraging, _wishes) = (world, city, ways, ledger, foraging, wishes);
+        (_world, _city, _ways, _ledger, _foraging, _firstLogs, _wishes) = (world, city, ways, ledger, foraging, firstLogs, wishes);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city).Where(item => !Pastimes.StageFeast.IsKept(world, item.Entity)))
@@ -302,7 +304,7 @@ internal sealed partial class TaskBoard
         }
         if (offer.Kind != ErrandKind.Haul)
         {
-            return Promise(new(offer.Kind, offer.To.Id), person);
+            return Promise(offer is { Kind: ErrandKind.Chop, Good: Good.Wood } ? FirstLoad.Cut(offer.To.Id) : new(offer.Kind, offer.To.Id), person);
         }
         var lift = Hands.Empty.Room(offer.Good, Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
         var most = Math.Min(Available(offer, offer.From), Room(offer));

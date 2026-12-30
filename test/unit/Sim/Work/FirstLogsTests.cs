@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 using Xunit;
@@ -30,6 +31,20 @@ public sealed class FirstLogsTests
             _town.Order(new AssignJob(person.Id, site.Id));
         }
         _town.Until(() => !World.Has<Site>(site), 20_000);
+    }
+
+    // The first load of a tree by order goes to a home that lacks wood. Here, the site is the reason for the tree.
+    [Fact]
+    public void The_first_load_goes_to_the_site_and_not_to_the_empty_home_of_the_person()
+    {
+        var site = _town.Site(BuildingType.ChoppingPlace, 20, 20);
+        var person = _town.Person(22, 28);
+        World.Set(person, new Resident(_town.Building(BuildingType.Hut, 40, 10).Id));
+        Trees(1);
+        _town.Order(new AssignJob(person.Id, site.Id));
+        _town.Until(() => World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Chop), 2_000);
+        _town.Until(() => World.All<Errand>().Any(item => item.Component.Kind == ErrandKind.Haul), 5_000);
+        Assert.Equal(site.Id, World.Get<Errand>(person).To);
     }
 
     [Fact]
