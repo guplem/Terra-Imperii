@@ -128,7 +128,7 @@ public sealed class SelectionTests
         _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
         _town.Run(1);
         var texts = Texts.Load("en");
-        Assert.Equal("Next here: Brick house. The families stay until the city has the materials.", BuildingWords.State(world, texts, hut.Id));
+        Assert.Equal("Next here: Brick house. The families stay until the materials are here.", BuildingWords.State(world, texts, hut.Id));
         Assert.Equal([Command.BuildAnother, Command.KeepBuilding, Command.Center], Commands.Shared(world, [hut.Id]));
         _town.Order(Assert.Single(CommandOrders.Of(world, Command.KeepBuilding, [hut.Id])));
         _town.Run(1);

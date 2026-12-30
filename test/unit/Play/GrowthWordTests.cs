@@ -164,10 +164,10 @@ public sealed class GrowthWordTests
     // Each reason that hurts has something that helps. When nothing can help, the words say so.
     [Theory]
     [InlineData(MoodCause.Hungry, 1, "hunger. Plough a small field", BuildingType.FieldChest)]
-    [InlineData(MoodCause.Hungry, 80, "hunger. The city has enough, but the homes are far from it. A store nearer to them makes the way short", null)]
+    [InlineData(MoodCause.Hungry, 80, "hunger. There is enough, but the homes are far from it. A store nearer to them makes the way short", null)]
     [InlineData(MoodCause.Porridge, 80, "meals without bread. Plough a small field", BuildingType.FieldChest)]
     [InlineData(MoodCause.Cold, 1, "the cold. Build a chopping place", BuildingType.ChoppingPlace)]
-    [InlineData(MoodCause.Cold, 80, "the cold. The city has enough, but the homes are far from it. A store nearer to them makes the way short", null)]
+    [InlineData(MoodCause.Cold, 80, "the cold. There is enough, but the homes are far from it. A store nearer to them makes the way short", null)]
     [InlineData(MoodCause.Thirsty, 80, "thirst. Build a well on blue ground near the homes", BuildingType.DugWell)]
     [InlineData(MoodCause.WaterFar, 80, "water far from home. Build a well on blue ground near the homes", BuildingType.DugWell)]
     [InlineData(MoodCause.Homeless, 80, "the lack of a home. Build a hut", BuildingType.Hut)]
@@ -349,12 +349,12 @@ public sealed class GrowthWordTests
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
         var site = Site(40);
         var need = BuildingKinds.Of(BuildingType.Well, Civilization.Egypt).Cost[Good.Stone];
-        Assert.Equal($"The city has all of it: {need} stones. The people of the site will bring it", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal($"Well: the city has the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
+        Assert.Equal($"You have all of it: {need} stones. The people of the site will bring it", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal($"Well: you have the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
         town.World.Set(carrier, new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2));
-        Assert.Equal("On the way: 2 stones. The rest lies ready in the city", BuildingWords.State(town.World, English, site.Id));
-        Assert.Equal("Well: 2 stones on the way. The rest lies ready in the city", Goals.Words(town.World, English, step));
+        Assert.Equal("On the way: 2 stones. The rest lies ready", BuildingWords.State(town.World, English, site.Id));
+        Assert.Equal("Well: 2 stones on the way. The rest lies ready", Goals.Words(town.World, English, step));
         town.World.Set(town.Person(31, 34), new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, need));
         Assert.Equal($"On the way: {need} stones", BuildingWords.State(town.World, English, site.Id));
         Assert.Equal($"Well: {need} stones on the way", Goals.Words(town.World, English, step));

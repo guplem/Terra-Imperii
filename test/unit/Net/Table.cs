@@ -138,13 +138,14 @@ internal sealed class Table : IDisposable
 {
     public const string Version = "1.2.3";
     public const long City = 81_726_354;
+    public const string Imperium = "Imperium Aurelium";
     private const double Step = 0.05;
 
     public Table(World? world = null)
     {
         Work = new(Time);
         Door = new(() => Time.Seconds);
-        Host = new Host(Door, "Livia", Version, Time, City) { Beside = Work.Start };
+        Host = new Host(Door, "Livia", Version, Time, City, Imperium) { Beside = Work.Start };
         HostComputer = new(Host);
         HostComputer.Open(world ?? NewGame.Create(GameChoices.Land(12), []));
     }

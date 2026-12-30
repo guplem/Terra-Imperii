@@ -56,7 +56,7 @@ public sealed class CoinSheetTests
     public void The_page_says_how_many_families_the_city_fed_yesterday()
     {
         var town = Selling();
-        Assert.DoesNotContain(Look(town).More, line => line.StartsWith("Yesterday the city gave", StringComparison.Ordinal));
+        Assert.DoesNotContain(Look(town).More, line => line.Contains("could not pay", StringComparison.Ordinal));
         town.World.Set(FamilyUnits.HeadOf(town.World, town.Couples[0].Man), new Purse(0, town.World.Now / Calendar.TicksPerDay, PurseDay.None, PurseDay.None with { Given = 500 }));
         Assert.Contains(English["drain.Fed.families", 1], Look(town).More);
     }

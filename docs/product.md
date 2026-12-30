@@ -18,6 +18,14 @@ Terra Imperii is a city builder with the controls of a real-time strategy (RTS) 
 4. **Fluid control.** An Age of Empires 4 player feels at home in the first minute. [P]
 5. **A living, polished world.** Small events, sound, animation and feedback make the world feel alive. [P]
 
+## What the player leads
+
+- The player leads an imperium, like the name of the game, and not a city. Few texts on the screen say "city". [P] (#576)
+- A new game has the name of the imperium. [P] The page of a new game proposes a Latin one, such as "Imperium Aurelium", and the player can write another. The curtain, the saves, the charts and the achievements show it. [A] (#576)
+- "Imperium" and "imperio" name the whole: a new game, the achievements and the page of the charts. Playing together speaks of a "game" ("partida"), because the player opens, joins and closes a game, and only its help says that all lead one imperium. Most sentences need no such word: they speak of "your people", of "you", or only of the thing. A neighbor has its name, or it is "the neighbor". [A] (#576)
+- "City" and "ciudad" stay for the third stage and for a real place, such as the achievement "A city of brick". `ImperiumWordTests` has the short list of these texts. "City builder" stays as the kind of game, on the web page too, because players search for it. [A] (#576)
+- In this file and in the code, a city is the people of one player or of one neighbor with all that they have. A person who plays never reads this meaning. [A]
+
 ## The games that inspire it
 
 The person loves these games and wants the best of each, not a copy. [P]
@@ -327,6 +335,7 @@ A job has a target. The target is a place or another entity. [P]
 
 ## The stages of the city
 
+- The stages say how far the imperium has grown, and they keep their names: village, town and city. [P] (#576)
 - A hamlet becomes a town and then a city, as the ages open in Age of Empires. The village has mud, wood and straw, the town has brick, and the city has good stone and large works. [P] (#505)
 - Only the number of the people opens a stage. Knowledge never does. [P] Inside an open stage, knowledge and materials open single buildings as before. [A] A home, food, wood and a good mood bring each person, so the number proves all of them. [A]
 - The town needs 20 people. [P] The city needs 50. [A] `bun run measure-rules --growing=60` measured it on 60 lands: a good player has 20 people after 59 minutes in the mean, mostly at the first spring, because no family comes in winter. A careless one has them after 45. 18 people come after 43 and 39 minutes. A good player has 50 people after about 145 minutes. No city with a player stayed closed. The numbers are in `CityStage`.
@@ -551,7 +560,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - The page shows only what works today. A new choice comes with its part of the game. The two choices of the view are behind "More". [A]
 - With fog or with a map to explore, only the cities that we met have a flag in the bar and a page. Before we meet anybody, there is one gray flag with no name, so nothing tells how many there are. [A]
 - A small person on a flag says that a messenger of this city waits. The key N opens the page of that city first. [A]
-- Each city has its own card on this page: one is the player, and each neighbor has another one. So nobody is confused about whom a setting is for. [P] A place without a neighbor has no settings, only a button that adds one. [P] The card of a neighbor shows its civilization, its flag and its location. [P] (#496)
+- Each city has its own card on this page: one is the player, and each neighbor has another one. So nobody is confused about whom a setting is for. [P] The card of the player has the name of the imperium. [A] (#576) A place without a neighbor has no settings, only a button that adds one. [P] The card of a neighbor shows its civilization, its flag and its location. [P] (#496)
 - The card of a neighbor has its skill and its location in sight and its character behind an arrow, and a button that takes it away. The others then move up and keep their choices. The flag belongs to the number, so "Neighbor 2" always has the same one. What counts for the whole world stays behind "More". [A] (#496) (#497)
 - A neighbor with no room on the land keeps its card, but the card says so and shows no settings. On a land with more room, it is back with its choices. [A] (#496)
 - The location of a neighbor is unknown, known, or a place that the player chooses, on the card of each neighbor. It is unknown at the start, also with "See all". [P] (#497) Unknown means that chance chose the place and nothing on the page tells it. After the start, a player who sees all can go there with the camera. [P]
@@ -571,7 +580,7 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 - The curtain never waits for the player to read. [A]
 - The last city lives behind the start menu, and "Continue" enters it with no break. [P] Behind the menu, nobody gets hungry, no goods change and no time passes. People still walk and work there in the picture. Only the game moves this camera. After "Continue", it flies to the place that the player left, and the player can take it at once. [A] (#334, #302)
 - "Surprise me" can choose a civilization. It appears when there are two or more. [A]
-- Friends who play together begin a new city on the same page. [A]
+- Friends who play together begin a new game on the same page. [A]
 
 ## Look
 
@@ -633,9 +642,9 @@ The person wants to explore this part. [P] The coins came with #408, #353, #354 
 
 - Local network first. The design must allow internet play later. [P]
 - The speed is always normal in multiplayer. [P]
-- First step: two to four players care for one city, and all give orders to the same people. A city for each player comes later. [A]
+- First step: two to four players lead one imperium together, and all give orders to the same people. A city for each player comes later. [A]
 - When two players want the same citizen, the first one leads that citizen. Nobody else can move the citizen until the citizen is free. [A]
-- Only the host saves the city. When the host leaves, the city closes for all. [A]
+- Only the host saves the game. When the host leaves, the game closes for all. [A]
 - When a computer is late, the others wait and read its name. After one minute, the others go on without it. [A]
 - A player has a Roman name first and can change it. The game never sends the name of the computer account. [A]
 
@@ -651,11 +660,11 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - Achievements exist inside a game (by branch: power, war, welfare and others) and for the whole profile. Both can be exported. [P]
 - Today there are three branches: welfare, families and crafts. A new branch comes with its part of the game, so the page never shows an empty branch. [A]
 - Each achievement is a count with a goal that stays possible for ever, so a mistake never closes a branch. The page always says what is missing, and no text asks the player to hurry. [A]
-- A complete branch wins the city. The game says it once, and the city goes on. [P for the win, A for the rest]
+- A complete branch wins the game. The game says it once, and the imperium goes on. [P for the win, A for the rest]
 - After the first goals, a plate offers up to three wishes: two from the people and the nearest achievement. The player follows one or none. Nothing has a clock, and a closed plate leaves a small button. [A]
 - A wish of the people comes from a real reason of their mood, and the rules must allow the building at a place that helps them. Hungry, cold or ill people have no such wish, because the warnings speak then. [A]
 - When half of the homes that asked have it, the people nearby cheer, petals fall and somebody says thank you. [A]
-- The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the city of each achievement, also from an old save or the save of a friend. [A]
+- The profile is a file on the computer of the player, with no account and no internet. It keeps the first time and the imperium of each achievement, also from an old save or the save of a friend. [A]
 
 ## Performance
 
@@ -681,11 +690,11 @@ Falling trees, stones and bodies use physics near the camera. Physics is only vi
 - A click says the name of the pet and its family. In direct control, the player can stroke it. No order goes to a pet. [A]
 - Horses are no pets of a house. They wait for a stable, and the turkeys of the Maya and the Aztecs wait for these peoples. [A]
 
-## The life of the city
+## The life of the imperium
 
-- A page shows how the city changes over time, so the player understands a problem before it hurts. [P]
+- A page shows how the imperium changes over time, so the player understands a problem before it hurts. [P] Its title is the name of the imperium. [A] (#576)
 - It has four pages: people, food and wood, work, and mood. One sentence above each chart says how it is, how it changed and why. [A]
-- It begins with the last day, and it can show the last year or the whole city. Marks show new buildings, a hunger and a hard winter. [A]
+- It begins with the last day, and it can show the last year or the whole game. Marks show new buildings, a hunger and a hard winter. [A]
 - The key L, a button and the signs of the top bar open it. A click on a problem or a reason goes there or selects the people. [A]
 - A long history keeps fewer old samples, but a total never loses a birth or a loaf. A city from an old save begins its history when it opens. [A]
 - Color is never the only sign: each line also has its own dashes and dots. [A]

@@ -25,6 +25,7 @@ public sealed class Host : Party
 
     private readonly IDoor _door;
     private readonly long _city;
+    private readonly string _imperium;
     private readonly List<Peer> _peers = [];
     private readonly OrderQueue _orders = new();
     private readonly TurnBook _turns = new();
@@ -35,11 +36,12 @@ public sealed class Host : Party
     private int _ids;
     private long _pumped;
 
-    /// <param name="city">The number of the city in its saves. The guests need it for the name of the city.</param>
-    public Host(IDoor door, string name, string version, TimeProvider? time = null, long city = 1)
+    /// <param name="city">The number of the city in its saves. The guests need it for their saves.</param>
+    /// <param name="imperium">The name that the player gave to the imperium.</param>
+    public Host(IDoor door, string name, string version, TimeProvider? time = null, long city = 1, string imperium = "")
         : base(version, time)
     {
-        (_door, _city) = (door, city);
+        (_door, _city, _imperium) = (door, city, imperium);
         Players = [new(0, PlayerNames.Clean(name))];
         _pumped = Time.GetTimestamp();
     }
@@ -307,7 +309,7 @@ public sealed class Host : Party
             byte[] bytes;
             try
             {
-                bytes = CityFile.Write(snapshot.World, Version, _city);
+                bytes = CityFile.Write(snapshot.World, Version, _city, _imperium);
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {

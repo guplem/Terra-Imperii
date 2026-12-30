@@ -96,7 +96,7 @@ internal abstract partial class MenuLayer : CanvasLayer
     protected virtual (string Title, string Begin) NewWords => ("menu.new", "menu.begin");
 
     /// <summary>The page of a new game calls it. The menu of a shared city also opens the city to the other players.</summary>
-    protected virtual void Begin(GameChoices choices) => Leave(() => Session.New(choices));
+    protected virtual void Begin(GameChoices choices, string imperium) => Leave(() => Session.New(choices, imperium));
 
     /// <summary>The room for the parts of a page on this screen, without its margins.</summary>
     protected Vector2 PageRoom => GetViewport().GetVisibleRect().Size - (Vector2.One * 2 * (AroundPage + PageMargin));

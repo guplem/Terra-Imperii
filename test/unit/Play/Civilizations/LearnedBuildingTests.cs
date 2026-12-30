@@ -148,7 +148,7 @@ public sealed class LearnedBuildingTests
             _town.Child(26 + i, 36, 5 + i, couple);
         }
         _town.Until(() => World.All<Resident>().Count == 5, Calendar.TicksPerDay);
-        const string learn = "No young couple has a free bed at home. A timber house has one more bed. First the city must learn: Carpentry";
+        const string learn = "No young couple has a free bed at home. A timber house has one more bed. First your people must learn: Carpentry";
         Assert.Equal((learn, BuildingType.TimberHouse), Beds());
 
         // The villa of others does not open the own house, so the words do not change.

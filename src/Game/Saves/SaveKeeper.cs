@@ -192,6 +192,7 @@ internal sealed partial class SaveKeeper(PlayState play, Start start, Rewards re
     public SaveHeader Header() => new()
     {
         City = start.Header.City,
+        Imperium = start.Header.Imperium,
         Version = Hud.Version,
         SavedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
         Played = (long)_played,

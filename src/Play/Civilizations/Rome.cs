@@ -59,9 +59,17 @@ internal static class Rome
         },
         "roman")
     {
+        // Correct Latin: the name of an old family, or what a ruler hopes for. The curtain, the saves and the charts show it.
         Cities = new(
-            ["Aelia", "Aemilia", "Antonia", "Aurelia", "Caecilia", "Claudia", "Cornelia", "Domitia", "Fabia", "Flavia", "Horatia", "Iulia", "Livia", "Marcia", "Octavia", "Pompeia", "Sempronia", "Tullia", "Ulpia", "Valeria"],
-            ["Alba", "Augusta", "Aurea", "Clara", "Concordia", "Copia", "Felix", "Firma", "Florentia", "Fortuna", "Pacata", "Pia", "Placentia", "Potentia", "Prima", "Salutaris", "Serena", "Silvana", "Tranquilla", "Valentia"]),
+            ["Imperium"],
+            [
+                "Aelium", "Aemilium", "Antonium", "Aurelium", "Caecilium", "Calpurnium", "Cassium", "Claudium", "Cornelium", "Domitium",
+                "Fabium", "Flavium", "Furium", "Horatium", "Iulium", "Iunium", "Licinium", "Livium", "Marcium", "Octavium",
+                "Pompeium", "Sempronium", "Septimium", "Sergium", "Servilium", "Sulpicium", "Terentium", "Tullium", "Ulpium", "Valerium",
+                "Augustum", "Aureum", "Beatum", "Clarum", "Fecundum", "Felix", "Firmum", "Florens", "Fortunatum", "Iustum",
+                "Laetum", "Modestum", "Novum", "Pacatum", "Placidum", "Potens", "Rusticum", "Salutare", "Serenum", "Silvestre",
+                "Tranquillum",
+            ]),
         Boards = [BuildingType.Store, BuildingType.Warehouse],
         Clothes = Clothes.Roman,
 

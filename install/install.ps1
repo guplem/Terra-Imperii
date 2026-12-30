@@ -63,7 +63,7 @@ $install = {
     if (@($sums)[0] -notmatch '^# version (\d+\.\d+\.\d+)$') { throw 'The release has no version.' }
     $version = $Matches[1]
     $state.Version = $version
-    Step 'city' 'Downloading the city'
+    Step 'city' 'Downloading the game'
     Save-File $zip
     Step 'launcher' 'Downloading the launcher'
     Save-File $launcher
@@ -75,7 +75,7 @@ $install = {
     $target = Join-Path $root "versions\$version"
     # Always a fresh copy, so this command also repairs a damaged game.
     $fresh = "$target.$([guid]::NewGuid().ToString('N')).tmp"
-    Step 'unpack' 'Unpacking the city'
+    Step 'unpack' 'Unpacking the game'
     $list = [IO.Compression.ZipFile]::OpenRead((Join-Path $work $zip))
     try { foreach ($entry in $list.Entries) { $state.Size += $entry.Length } }
     finally { $list.Dispose() }

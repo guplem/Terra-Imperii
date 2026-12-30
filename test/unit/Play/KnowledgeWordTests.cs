@@ -170,7 +170,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((false, $"Known by {Name(0)}, {Name(1)}, {Name(2)} and 2 more"), (With(5).IsInDanger, With(5).Text));
         Assert.Equal((false, $"Known by {Name(0)} and {Name(1)}"), (With(2).IsInDanger, With(2).Text));
         Assert.Equal([people[0].Id, people[1].Id], With(2).People);
-        Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that the city does not forget it"), (With(1).IsInDanger, With(1).Text));
+        Assert.Equal((true, $"Only {Name(0)} knows this. Build a school, so that nobody forgets it"), (With(1).IsInDanger, With(1).Text));
         Assert.Equal((true, "Nobody alive knows this. There is still time: a school saves it"), (With(0).IsInDanger, With(0).Text));
         _town.Building(BuildingType.School, 20, 20);
         Assert.Equal((false, "Nobody alive knows this, but the school or the building itself keeps it"), (With(0).IsInDanger, With(0).Text));
@@ -215,7 +215,7 @@ public sealed class KnowledgeWordTests
         Assert.Equal((Level.Good, "Homes need bread first", "The school teaches: Lime mortar. One lesson is left. The homes need the bread first. Another farm or oven helps."), (Sheet().Now.Level, Sheet().Now.Words, Sheet().Now.More));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
         Assert.All(Sheet().Cards, card => Assert.Equal((Nearness.Known, 0), (card.Nearness, card.Price.Lessons)));
-        Assert.Equal((25, "The city knows all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
+        Assert.Equal((25, "Your people know all that is near. The school keeps it."), (Sheet().Cards.Count, Sheet().Now.More));
     }
 
     [Fact]
@@ -352,6 +352,6 @@ public sealed class KnowledgeWordTests
         _town.Run(1);
         Assert.Equal("The homes need the bread first", BuildingWords.State(_town.World, English, school.Id));
         Know([.. PieceKinds.All.Select(kind => new Learning(kind.Piece, Learning.Full, Way.Old, 0, null, Holders.None))]);
-        Assert.StartsWith("The city knows all that is near", BuildingWords.State(_town.World, English, school.Id));
+        Assert.StartsWith("Your people know all that is near", BuildingWords.State(_town.World, English, school.Id));
     }
 }

@@ -66,7 +66,7 @@ internal static class Together
         // Another computer never joins a robot or a picture. So Windows does not ask the person about its firewall.
         var only = Settings.IsOfPlayer ? null : IPAddress.Loopback;
         var door = new TcpDoor(only: only);
-        var host = new Host(door, Name, Hud.Version, city: city.Header.City);
+        var host = new Host(door, Name, Hud.Version, city: city.Header.City, imperium: city.Header.Imperium);
         host.Start();
         (_party, _beacon) = (host, new Beacon(host, Hud.Version, door.Port, only: only));
         Address = Finder.OwnAddresses().Select(address => door.Port == TcpWire.Port ? address : string.Create(CultureInfo.InvariantCulture, $"{address}:{door.Port}")).FirstOrDefault("");
@@ -88,7 +88,8 @@ internal static class Together
     {
         var world = SaveFile.Read(city, []);
         using var file = new MemoryStream(city);
-        return new(world, (seen ?? new()) with { City = SaveFile.ReadHeader(file).Header.City, Speed = 1 }, Turns: guest);
+        var header = SaveFile.ReadHeader(file).Header;
+        return new(world, (seen ?? new()) with { City = header.City, Imperium = header.Imperium, Speed = 1 }, Turns: guest);
     }
 
     /// <summary>The next scene has these players. All other connections end.</summary>

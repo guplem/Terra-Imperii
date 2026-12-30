@@ -109,20 +109,25 @@ public static class MessengerWords
     public static string Quote(string words) => words.EndsWith('?') || words.EndsWith('!') ? $"“{words}”" : $"“{words}.”";
 
     /// <summary>What a person does for a journey, such as "Goes home with your answer".</summary>
-    public static string Doing(Texts texts, Journey journey) => texts[journey switch
+    public static string Doing(Texts texts, Journey journey)
     {
-        { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
-        { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look or Purpose.Fetch } => "journey.home",
-        { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
-        { Purpose: Purpose.Teach } => "journey.teach",
-        { Purpose: Purpose.Settle } => "journey.settle",
-        { Purpose: Purpose.Propose } => "journey.deal",
-        { Purpose: Purpose.Trade } => "journey.trade",
-        { Purpose: Purpose.BringGift } => "journey.gift",
-        { Purpose: Purpose.Fetch } => "journey.fetch",
-        { Purpose: Purpose.Look } => "journey.look",
-        _ => "journey.message",
-    }];
+        // The player also reads what the people of a neighbor do, and some of them come to the player.
+        var us = journey.Host == Ownership.FirstCity ? ".us" : "";
+        return texts[journey switch
+        {
+            { Stage: Stage.Wait, Answer: Choice.None } => "journey.waits",
+            { Stage: Stage.Return, Purpose: Purpose.Trade or Purpose.BringGift or Purpose.Teach or Purpose.Look or Purpose.Fetch } => "journey.home",
+            { Stage: Stage.Wait or Stage.Return or Stage.Collect, Choices.Count: > 0 } => "journey.answer",
+            { Purpose: Purpose.Teach } => $"journey.teach{us}",
+            { Purpose: Purpose.Settle } => $"journey.settle{us}",
+            { Purpose: Purpose.Propose } => $"journey.deal{us}",
+            { Purpose: Purpose.Trade } => "journey.trade",
+            { Purpose: Purpose.BringGift } => $"journey.gift{us}",
+            { Purpose: Purpose.Fetch } => "journey.fetch",
+            { Purpose: Purpose.Look } => "journey.look",
+            _ => $"journey.message{us}",
+        }];
+    }
 
     /// <summary>The answers with their results. It copies the world, so ask only one time for each messenger.</summary>
     public static IReadOnlyList<AnswerCard> Answers(World world, Texts texts, int person)

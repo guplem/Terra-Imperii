@@ -1,9 +1,9 @@
 namespace Terra.Play.Civilizations;
 
-/// <summary>The names of the cities, in two parts, such as "Aurelia Valentia".</summary>
+/// <summary>The names that a new imperium can have, in two parts, such as "Imperium Aurelium".</summary>
 public sealed record CityBook(IReadOnlyList<string> First, IReadOnlyList<string> Second)
 {
-    /// <param name="city">The number that all saves of the city share, so a city always has the same name.</param>
+    /// <param name="city">The number that all saves of one game share, so it always has the same name.</param>
     public string Of(long city)
     {
         var number = (ulong)city;

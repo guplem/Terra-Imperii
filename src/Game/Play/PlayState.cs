@@ -35,6 +35,9 @@ internal sealed partial class PlayState(SimWorld world, GameClock clock, CityVie
 
     public GameClock Clock => clock;
 
+    /// <summary>The name of the imperium that the player leads.</summary>
+    public required string Imperium { get; init; }
+
     /// <summary>The players of a shared city, or null when the player is alone.</summary>
     public Party? Party => clock.Turns as Party;
 
