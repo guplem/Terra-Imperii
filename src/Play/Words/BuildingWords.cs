@@ -1,3 +1,4 @@
+using Terra.Play.Build;
 using Terra.Sim.Asks;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
@@ -69,7 +70,10 @@ public static class BuildingWords
         }
         if (world.TryGet<HomeChange>(entity, out var change) && HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait)
         {
-            return new($"state.change.{wait}", Name(world, texts, change.Next));
+            var name = Name(world, texts, change.Next);
+            return wait != ChangeWait.Goods ? new($"state.change.{wait}", name)
+                : BuildMenu.LackWords(world, texts, Culture.DesignOf(world, change.Next)) is { } lack ? new("state.change.material", name, lack)
+                : new("state.change.Goods", name, Price(texts, HomeChange.LacksOf(world, entity)));
         }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
         {

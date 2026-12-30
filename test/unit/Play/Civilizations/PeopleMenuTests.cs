@@ -5,6 +5,7 @@ using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
+using Terra.Sim.Terrain;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -39,6 +40,16 @@ public sealed class PeopleMenuTests
         town.World.Set(store, Stock.Empty);
         town.Building(BuildingType.ClayPit, 30, 30);
         Assert.Null(Lacks(BuildingType.Oven));
+    }
+
+    // A people can learn the house of another one, and make none of its bricks. A kiln is no answer for it.
+    [Fact]
+    public void A_material_that_the_people_never_make_has_true_words()
+    {
+        var design = new Design(BuildingType.BrickHouse, Civilization.Rome);
+        var egypt = NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, []);
+        Assert.Equal("Needs bricks and tiles, and your people make none", BuildMenu.LackWords(egypt, Texts.Load("en"), design));
+        Assert.Equal("Needs bricks: build a kiln", BuildMenu.LackWords(new SmallTown().World, Texts.Load("en"), BuildingType.BrickHouse));
     }
 
     // The save is older than the clay, and its land stays as it is. So the menu and the goals never send the player to look for it.

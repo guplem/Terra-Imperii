@@ -1,4 +1,5 @@
 using Terra.Play.Cities;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
@@ -127,7 +128,8 @@ public static class BuildMenu
 
     /// <summary>
     /// The material that opens this building: the city has none, and no place that digs or burns it. It is null for a material of
-    /// the start, such as stone. The player can build anyway, and the site waits.
+    /// the start, such as stone. The player can build anyway, and the site waits. A building of another people can need a material
+    /// that nobody here makes.
     /// </summary>
     public static Good? LacksMaterial(World world, Design design)
     {
@@ -135,7 +137,7 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && people.Buildings.Any(type => Gives(people.Of(type), good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+            if (cost[good] > 0 && (IsMade(people, good) || (design.People is { } inventors && IsMade(PeopleKinds.Of(inventors), good))) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
                 && !world.Ours<Building>().Any(item => Gives(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
@@ -143,6 +145,12 @@ public static class BuildMenu
         }
         return null;
     }
+
+    /// <summary>What to do for the material that opens this building, or null when nothing is missing. See <see cref="LacksMaterial"/>.</summary>
+    public static string? LackWords(World world, Texts texts, Design design) => LacksMaterial(world, design) is not { } material ? null
+        : IsMade(Culture.PeopleOf(world), material) ? texts[$"missing.{material}"] : texts["missing.no-maker", texts[$"good.{material}"]];
+
+    private static bool IsMade(PeopleKind people, Good good) => people.Buildings.Any(type => Gives(people.Of(type), good));
 
     // Straw and logs lie on the land, so they are no such material.
     private static bool Gives(BuildingKind kind, Good good) => kind.Digs == good || kind.RecipeFor(good) is not null;

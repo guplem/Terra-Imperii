@@ -4,6 +4,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Living;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Homes;
 
@@ -15,8 +16,14 @@ public enum ChangeWait
     /// <summary>The city lacks goods for the new house.</summary>
     Goods,
 
-    /// <summary>Its people would sleep outside in the cold, or another family is without a home now.</summary>
+    /// <summary>Its people would sleep outside in the cold.</summary>
     Beds,
+
+    /// <summary>Another family is without a home now.</summary>
+    Turn,
+
+    /// <summary>Goods, a grave or a feast are on the ground of the new house.</summary>
+    Place,
 }
 
 /// <summary>
@@ -60,13 +67,54 @@ public sealed record HomeChange(long Since, Building Next)
         }
     }
 
-    private static ChangeWait WaitOf(World world, Entity home, Building next, int city) =>
-        !HasGoods(world, next, city) ? ChangeWait.Goods : !HasBeds(world, home, city) ? ChangeWait.Beds : ChangeWait.None;
+    /// <summary>The old home is nearly gone, but its new house has no place now. Then it opens again and waits. True when it stays.</summary>
+    internal static bool ComesBack(World world, Entity home)
+    {
+        if (world.Get<Building>(home).Kind.Home is null || world.Get<Demolition>(home).Next is not { Kind.Home: not null } next || HasPlace(world, home, next, Ownership.Of(world, home)))
+        {
+            return false;
+        }
+        Demolishing.Stop(world, home);
+        world.Set(home, new HomeChange(world.Now, next));
+        return true;
+    }
 
-    // What the sites and the other homes that change still need is not free.
-    private static bool HasGoods(World world, Building next, int city) => GoodKinds.All.All(good => next.Kind.Cost[good] == 0 || next.Kind.Cost[good]
-        + Ownership.All<Site>(world, city).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)))
-        + Ownership.All<Demolition>(world, city).Sum(item => item.Component.Next?.Kind.Cost[good] ?? 0) <= Pantry.Count(world, city, good));
+    /// <summary>What the city lacks for the new house of this home. A site could not get it, so the home stays.</summary>
+    public static Amounts LacksOf(World world, Entity home) =>
+        world.TryGet<HomeChange>(home, out var change) ? Lacks(world, change.Next, Ownership.Of(world, home)) : Amounts.Empty;
+
+    // To look at the place is the slowest question, so it comes last.
+    private static ChangeWait WaitOf(World world, Entity home, Building next, int city) =>
+        Lacks(world, next, city).Total > 0 ? ChangeWait.Goods
+        : HasBeds(world, home, city) ? HasPlace(world, home, next, city) ? ChangeWait.None : ChangeWait.Place
+
+        // In warm months, one family can wait outside for its new house.
+        : Clock.SeasonOf(world.Now) >= Season.Autumn ? ChangeWait.Beds
+        : IsAnyChanging(world, city) ? ChangeWait.Turn
+        : HasPlace(world, home, next, city) ? ChangeWait.None : ChangeWait.Place;
+
+    private static bool HasPlace(World world, Entity home, Building next, int city) => Placement.Check(world, next, city, home) == Refusal.None;
+
+    // The sites and the other homes that change take their part first, and so do the fires of the winter. The goods in a home, and
+    // those that somebody already fetches, do not count.
+    private static Amounts Lacks(World world, Building next, int city)
+    {
+        var (ledger, lacks) = (new Ledger(world), Amounts.Empty);
+        foreach (var good in GoodKinds.All.Where(good => next.Kind.Cost[good] > 0))
+        {
+            var free = Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? Math.Max(0, ledger.Available(item.Entity, good)) : 0)
+                + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
+            var promised = Ownership.All<Site>(world, city).Sum(item => Math.Max(0, ledger.Room(item.Entity, good)))
+                + Ownership.All<Demolition>(world, city).Sum(item => item.Component.Next?.Kind.Cost[good] ?? 0)
+                + (good == Good.Wood ? ForFires(world, city) : 0);
+            lacks = lacks.With(good, Math.Max(0, next.Kind.Cost[good] + promised - free));
+        }
+        return lacks;
+    }
+
+    // In the warm months there is still time to cut them.
+    private static int ForFires(World world, int city) => Clock.SeasonOf(world.Now) < Season.Autumn ? 0
+        : Ownership.All<Household>(world, city).Sum(item => Math.Max(0, Pantry.WinterNeed(world.Now) - world.Get<Stock>(item.Entity).Held[Good.Wood]));
 
     private static bool HasBeds(World world, Entity home, int city)
     {
@@ -75,10 +123,9 @@ public sealed record HomeChange(long Since, Building Next)
             return true;
         }
         var beds = Ownership.All<Building>(world, city).Where(item => item.Entity != home && Storage.IsReady(world, item.Entity)).Sum(item => item.Component.Kind.Home?.Beds ?? 0);
-        return beds >= Ownership.All<Needs>(world, city).Count || (Clock.SeasonOf(world.Now) < Season.Autumn && !IsAnyChanging(world, city));
+        return beds >= Ownership.All<Needs>(world, city).Count;
     }
 
-    // In warm months, one family can wait outside for its new house.
     private static bool IsAnyChanging(World world, int city) => Ownership.All<Building>(world, city)
         .Any(item => world.TryGet<Demolition>(item.Entity, out var down) ? down.Next?.Kind.Home is not null : item.Component.Kind.Home is not null && world.Has<Site>(item.Entity) && world.Has<Heir>(item.Entity));
 }

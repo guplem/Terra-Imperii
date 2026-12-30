@@ -129,4 +129,105 @@ public sealed class HomeChangeTests
         Assert.Null(World.Get<Demolition>(huts[1]).Next);
         Assert.False(World.Has<HomeChange>(huts[1]));
     }
+
+    // Each hut alone has room for a brick house. All of them together have not.
+    [Fact]
+    public void Homes_that_do_not_fit_together_do_not_cost_a_home()
+    {
+        var wide = World.Get<Building>(_town.Building(BuildingType.Hut, 100, 100)).Columns + 1;
+        var huts = Enumerable.Range(0, 5).Select(i => _town.Building(BuildingType.Hut, 20 + (i * wide), 20)).ToArray();
+        _town.Building(BuildingType.Store, 30, 84, 0, (Good.Bricks, 80), (Good.Wood, 80), (Good.Stone, 60));
+        _town.Building(BuildingType.Store, 46, 84, 0, (Good.Bread, 80), (Good.Wood, 80));
+        _town.Building(BuildingType.DugWell, 60, 70, 0, (Good.Water, 8));
+        _town.Know(BuildingType.BrickHouse);
+        for (var i = 0; i < 6; i++)
+        {
+            _town.Person(30 + i, 60);
+        }
+        foreach (var hut in huts)
+        {
+            _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        }
+        _town.Run(1);
+        var refused = World.All<RefusedOrder>().Count;
+        Assert.InRange(refused, 1, 4);
+        _town.Until(() => Houses == 5 - refused, 2 * Day);
+        Assert.Equal(6, World.All<Building>().Count(item => item.Component.Kind.Home is not null));
+    }
+
+    // A house comes here, also when its hut still stands.
+    [Fact]
+    public void Nothing_takes_the_ground_of_a_house_that_a_home_waits_for()
+    {
+        var hut = Street(1, (3 * Day) + 200)[0];
+        var next = Demolishing.Successor(World, World.Get<Building>(hut), new(BuildingType.BrickHouse));
+        var free = next.Cells().First(cell => !World.Get<Building>(hut).Cells().Contains(cell));
+        Building Way() => new(BuildingType.Road, free.C, free.R, 0);
+        Assert.Equal(Refusal.None, Placement.Check(World, Way(), Ownership.FirstCity));
+        Change([hut]);
+        Assert.Equal(Refusal.HouseComesHere, Placement.Check(World, Way(), Ownership.FirstCity));
+        _town.Order(new CancelSite(hut.Id));
+        _town.Run(1);
+        Assert.Equal(Refusal.None, Placement.Check(World, Way(), Ownership.FirstCity));
+    }
+
+    // Goods or a feast can come to the ground at any moment, and nobody forbids that.
+    [Fact]
+    public void A_home_stays_while_something_lies_on_the_ground_of_its_house()
+    {
+        var hut = Street(1, 200)[0];
+        var next = Demolishing.Successor(World, World.Get<Building>(hut), new(BuildingType.BrickHouse));
+        var free = next.Cells().First(cell => !World.Get<Building>(hut).Cells().Contains(cell));
+        World.Set(hut, new HomeChange(World.Now, next));
+        var pile = Piles.Drop(World, free.Center, Good.Bricks, 1);
+        Assert.Equal(ChangeWait.Place, HomeChange.WaitOf(World, hut));
+        World.Destroy(pile);
+        Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, hut));
+        _town.Until(() => World.Has<Demolition>(hut), 200);
+        while (World.Has<Demolition>(hut))
+        {
+            // Always there, so also at the moment when the hut would be gone.
+            pile = World.Has<Pile>(pile) ? pile : Piles.Drop(World, free.Center, Good.Bricks, 1);
+            _town.Run(1);
+        }
+        Assert.True(Storage.IsReady(World, hut));
+        Assert.Equal(next, World.Get<HomeChange>(hut).Next);
+    }
+
+    // The logs beside a fire stay there, and no carrier brings them to a site.
+    [Fact]
+    public void Only_goods_that_a_site_can_get_let_a_home_change()
+    {
+        var hut = _town.Building(BuildingType.Hut, 20, 20);
+        var store = _town.Building(BuildingType.Store, 30, 84, 0, (Good.Bricks, 80), (Good.Wood, 7), (Good.Stone, 60));
+        var home = _town.Building(BuildingType.Hut, 50, 20);
+        _town.Settler(50, 30);
+        _town.Know(BuildingType.BrickHouse);
+        _town.Until(() => World.Has<Household>(home) || World.Has<Household>(hut), 200);
+        World.Set(World.Has<Household>(home) ? home : hut, new Stock(Amounts.Empty.With(Good.Wood, 6)));
+        World.Set(store, new Stock(Amounts.Empty.With(Good.Wood, 7).With(Good.Bricks, 80).With(Good.Stone, 60)));
+        Change([hut]);
+        Assert.Equal(ChangeWait.Goods, HomeChange.WaitOf(World, hut));
+        Assert.Equal(1, HomeChange.LacksOf(World, hut)[Good.Wood]);
+        Assert.Equal(1, HomeChange.LacksOf(World, hut).Total);
+        World.Set(store, new Stock(Amounts.Empty.With(Good.Wood, 8).With(Good.Bricks, 80).With(Good.Stone, 60)));
+        Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, hut));
+        _town.Site(BuildingType.Hut, 80, 80);
+        Assert.Equal(ChangeWait.Goods, HomeChange.WaitOf(World, hut));
+    }
+
+    [Fact]
+    public void A_family_that_the_player_gave_a_home_gets_the_new_house()
+    {
+        var huts = Street(2, 200);
+        var one = World.All<Resident>().First(item => item.Component.Home == huts[0].Id).Entity;
+        _town.Order(new MoveHome(one.Id, huts[0].Id));
+        _town.Run(1);
+        Assert.Equal(huts[0].Id, World.Get<ChosenHome>(one).Home);
+        Change([huts[0]]);
+        _town.Until(() => Houses == 1, 2 * Day);
+        var house = World.All<Building>().Single(item => item.Component.Type == BuildingType.BrickHouse).Entity;
+        _town.Run(200);
+        Assert.Equal((house.Id, house.Id), (World.Get<ChosenHome>(one).Home, World.Get<Resident>(one).Home));
+    }
 }

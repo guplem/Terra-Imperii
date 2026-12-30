@@ -306,6 +306,7 @@ enum Terra.Sim.Core.Refusal
   GraveInTheWay
   HandsEmpty
   HandsFull
+  HouseComesHere
   InDeepWater
   LaterStage
   LeavesTheCity

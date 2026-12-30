@@ -172,6 +172,11 @@ public static class Demolishing
             world.Set(entity, new WorkDone(done));
             return false;
         }
+        // Something can lie on the ground of the new house by now. The family keeps the home that it has.
+        if (Homes.HomeChange.ComesBack(world, entity))
+        {
+            return false;
+        }
         Finish(world, entity);
         return true;
     }

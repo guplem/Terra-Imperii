@@ -32,6 +32,9 @@ public enum Command
     /// <summary>The importance of the work, for all workplaces of this type.</summary>
     ChangeImportance,
     KeepBuilding,
+
+    /// <summary>A home that waits for its new house stays as it is.</summary>
+    KeepHome,
     CancelSite,
 
     /// <summary>People work at this site before all others.</summary>
@@ -65,7 +68,7 @@ public static class Commands
         Command.Remember => 'X',
         Command.TakeControl or Command.ChangeImportance => 'T',
         Command.CancelSite or Command.Demolish or Command.KeepBuilding => 'X',
-        Command.Hold => 'Z',
+        Command.Hold or Command.KeepHome => 'Z',
 
         // The same key for a person and for a place, and beside no key that takes something away.
         Command.Fix or Command.FixWorkers => 'G',
@@ -94,7 +97,7 @@ public static class Commands
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
             [Command.ShowWorkers, Command.FixWorkers, Command.ChangeImportance, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
-        Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.KeepBuilding, Command.Center],
+        Thing.Building => [Command.BuildAnother, Command.Replace, Command.KeepHome, Command.Demolish, Command.Center],
         _ => [Command.Center],
     };
 
@@ -107,8 +110,9 @@ public static class Commands
         Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
         // The field of an old farm belongs to the new one already.
-        Command.KeepBuilding => !selected.Any(id => FarmChange.IsReplaced(world, new(id))) && selected.Any(id => world.Has<Demolition>(new(id)) || world.Has<HomeChange>(new(id))),
-        Command.Replace or Command.Demolish => !selected.Any(id => world.Has<HomeChange>(new(id))),
+        Command.KeepBuilding => !selected.Any(id => FarmChange.IsReplaced(world, new(id))) && selected.Any(id => world.Has<Demolition>(new(id))),
+        Command.KeepHome => selected.Any(id => world.Has<HomeChange>(new(id))),
+        Command.Replace => !selected.Any(id => world.Has<HomeChange>(new(id))),
         Command.ChangeImportance => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
         _ => true,
     };

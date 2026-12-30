@@ -131,4 +131,7 @@ public enum Refusal : byte
 
     /// <summary>Only a square takes an order to deal, and only its people fetch the goods of a neighbor. See <c>Sim.Deals.Squares</c>.</summary>
     NeedsSquare,
+
+    /// <summary>A home near here waits for its new house, which is larger. See <c>Sim.Homes.HomeChange</c>.</summary>
+    HouseComesHere,
 }
