@@ -23,7 +23,7 @@ click Temple
 wait 0.5
 expect part:GoodWood
 expect short:Wood
-move part:GoodStone
+move part:GoodBlock
 wait 1
 expect part:Tip
 key Space
@@ -32,5 +32,5 @@ speed 12
 until short:Wood:0 120
 key Space
 wait 1
-expect short:Stone
+expect short:Block
 expect part:Tip
