@@ -26,9 +26,10 @@ internal static class Egypt
             ["Kha", "Sennedjem", "Khabekhenet", "Ramose", "Neferhotep", "Nebnefer", "Pashed", "Qaha", "Huy", "Baki", "Harnefer", "Amenemope", "Nakhtamun", "Qen", "Nebre", "Khonsu", "Piay", "Nakhtmin", "Irynefer", "Neferabu"]),
         "egyptian")
     {
-        // Walls with plaster. The ones of timber are for a land with woods.
+        // Walls with plaster. The ones of timber are for a land with woods. The quarry is the cut rock of the large one of Rome.
         Borrowed = new Dictionary<BuildingType, string>
         {
+            [BuildingType.Quarry] = "quarry",
             [BuildingType.Farm] = "farm-house",
             [BuildingType.Mill] = "mill",
             [BuildingType.School] = "school",

@@ -158,7 +158,7 @@ internal static class RuleNotices
     {
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
-        var help = Help(world, notice, next is not null, dug?.Kind.Digs ?? Good.Stone);
+        var help = Help(world, notice, next is not null, dug);
         int? neighbor = notice.City == 0 ? null : notice.City;
         var name = neighbor is { } known ? NeighborNews.InWords(world, texts, known) : "";
         var target = NoticeThings.Of(world, notice);
@@ -186,7 +186,7 @@ internal static class RuleNotices
             NoticeKind.TradeMissed or NoticeKind.GiftCame => texts[notice.Key, notice.Count, name],
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig when dug is not null =>
                 string.Join(". ", ((string?[])[
-                    texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? texts[$"units.{dug.Kind.Digs}", notice.Count] : notice.Count, BuildingWords.Name(world, texts, dug)],
+                    texts[notice.Key, notice.Kind == NoticeKind.LittleLeftToDig ? DigWords.Units(texts, dug, notice.Count) : notice.Count, BuildingWords.Name(world, texts, dug)],
                     DigWords.Next(world, texts, dug, next)]).OfType<string>()),
             // The place itself is gone.
             NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => texts[$"short.{notice.Kind}"],
@@ -284,7 +284,7 @@ internal static class RuleNotices
         notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
     // The building that ends the problem, if nobody builds it already and the people know it.
-    private static BuildingType? Help(World world, RuleNotice notice, bool hasNext, Good dug)
+    private static BuildingType? Help(World world, RuleNotice notice, bool hasNext, Building? dug)
     {
         var people = Culture.PeopleOf(world);
         BuildingType? help = notice.Kind switch
@@ -294,7 +294,7 @@ internal static class RuleNotices
             NoticeKind.HomesFull => IsPlanned(Role.Home) ? null : people.First(Role.Home),
             NoticeKind.NoTrees or NoticeKind.FewTrees => IsPlanned(Role.Wood) || ImportanceWords.HasFreeCamp(world) ? null : people.First(Role.Wood),
             NoticeKind.DryFields or NoticeKind.DryYear => IsPlanned(Role.Canal) ? null : people.First(Role.Canal),
-            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || DigRights.HasPlace(world, Ownership.FirstCity, dug) ? null : people.First(dug == Good.Clay ? Role.Clay : Role.Stone),
+            NoticeKind.LittleLeftToDig or NoticeKind.NothingLeftToDig => !hasNext || dug is null || DigRights.HasPlace(world, Ownership.FirstCity, dug.Role) ? null : people.First(dug.Role),
             NoticeKind.FewClothes => new[] { Role.Herd, Role.Weaver }
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
             // The words say it: a way or a store on this side.

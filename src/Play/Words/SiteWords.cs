@@ -1,6 +1,7 @@
 using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -35,6 +36,29 @@ public static class SiteWords
             }
         }
         return lacks;
+    }
+
+    /// <summary>The workplace that gives the material of a site, or null for a good that nobody digs or cuts.</summary>
+    public static BuildingType? Maker(World world, Good good) => good switch
+    {
+        Good.Stone => First(world, Role.Stone),
+        Good.Clay => First(world, Role.Clay),
+        Good.Wood => First(world, Role.Wood),
+        Good.Block => First(world, Role.Blocks),
+        _ => null,
+    };
+
+    private static BuildingType? First(World world, Role role) => Culture.PeopleOf(world) is var people && people.All(role).Count > 0 ? people.First(role) : null;
+
+    /// <summary>The city has the workplace of <see cref="Maker"/>, ready or not.</summary>
+    public static bool HasMaker(World world, BuildingType maker) => world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker));
+
+    /// <summary>What the city lacks for a site, and the workplace that gives it. A lack with no way out would be a riddle.</summary>
+    public static string LacksWords(World world, Texts texts, Good good, int amount)
+    {
+        var words = texts["site.good.lacks", texts[$"units.{good}", amount]];
+        return Maker(world, good) is not { } maker ? words
+            : $"{words} {(HasMaker(world, maker) ? texts["site.good.from", texts[$"building.{maker}"]] : texts["site.good.from-new", texts[$"building.{maker}"], texts.PathTo(world, maker)])}";
     }
 
     /// <summary>The city has more of this good than it leaves for this site, because older sites come first.</summary>

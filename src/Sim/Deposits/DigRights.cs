@@ -51,9 +51,14 @@ public static class DigRights
             })];
     }
 
-    /// <summary>The city has a place where it can dig for some years more, or builds one.</summary>
-    public static bool HasPlace(World world, int city, Good good) => Ownership.All<Building>(world, city)
-        .Any(item => item.Component.Kind.Digs == good && Digging.Under(world, item.Component) is null or (_, { IsLow: false }));
+    /// <summary>The city has a place where it can dig the material for some years more, or builds one.</summary>
+    internal static bool HasPlace(World world, int city, Good material) => HasPlace(world, city, building => building.Kind.Digs == material);
+
+    /// <summary>The same for one kind of work. A pit is no help when the large quarry is empty.</summary>
+    public static bool HasPlace(World world, int city, Role role) => HasPlace(world, city, building => building.Role == role);
+
+    private static bool HasPlace(World world, int city, Func<Building, bool> fits) => Ownership.All<Building>(world, city)
+        .Any(item => fits(item.Component) && Digging.Under(world, item.Component) is null or (_, { IsLow: false }));
 
     internal static void Grant(World world, int city, int zone)
     {

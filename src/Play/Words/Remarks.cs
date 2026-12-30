@@ -63,7 +63,7 @@ internal static class Remarks
             var lacks = SiteWords.Lacks(world, entity, there ??= SiteWords.There(world));
             foreach (var good in GoodKinds.All.Where(good => lacks[good] > 0).Take(1))
             {
-                var help = Maker(world, good) is { } maker && Culture.PeopleOf(world).Builds(maker) && !world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker)) ? maker : (BuildingType?)null;
+                var help = SiteWords.Maker(world, good) is { } maker && !SiteWords.HasMaker(world, maker) ? maker : (BuildingType?)null;
 
                 // The camp needs wood itself, so without a first tree nothing goes on.
                 var isStuck = building.Role == Role.Wood && good == Good.Wood && help is null
@@ -107,14 +107,5 @@ internal static class Remarks
 
     private static bool NeedsRoom(World world, Good good) =>
         !world.Ours<Building>().Any(item => Storage.IsStore(world, item.Entity) && Storage.Room(world, item.Entity, good) > 0)
-        && (Maker(world, good) is not { } maker || ImportanceWords.Enough(world, maker) is null);
-
-    // Where the material for a site comes from.
-    private static BuildingType? Maker(World world, Good good) => good switch
-    {
-        Good.Stone => Culture.PeopleOf(world).First(Role.Stone),
-        Good.Clay => Culture.PeopleOf(world).First(Role.Clay),
-        Good.Wood => Culture.PeopleOf(world).First(Role.Wood),
-        _ => null,
-    };
+        && (SiteWords.Maker(world, good) is not { } maker || ImportanceWords.Enough(world, maker) is null);
 }

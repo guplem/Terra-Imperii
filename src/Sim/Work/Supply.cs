@@ -35,6 +35,7 @@ public static class Supply
     private const int SpareLogs = 40;
 
     /// <summary>The stones for the next buildings. Each home adds one more, because a larger city builds more.</summary>
+    private const int SpareBlocks = 24;
     private const int SpareStones = 40;
 
     /// <summary>Below one part of so many of its goal, a city has too little wood in any season.</summary>
@@ -115,7 +116,7 @@ public static class Supply
         Good.Stone => SpareStones,
 
         // Enough for the next large building. More of them would only keep people from other work.
-        Good.Block => Culture.PeopleOf(world, city).MostCost(good),
+        Good.Block => SpareBlocks,
         _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
     };
 
