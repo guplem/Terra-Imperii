@@ -96,6 +96,30 @@ public sealed class FoodWayOutTests
         Assert.Equal(StepKind.Look, Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food).Way!.Kind);
     }
 
+    // A field is no answer while another bush is ripe, and the button must not change for one look.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(8)]
+    public void After_the_last_berry_of_a_bush_the_button_never_names_another_way_for_a_moment(int others)
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        for (var i = 0; i <= others; i++)
+        {
+            town.Wild(WildType.BerryBush, 16 + (i * 2), 24);
+        }
+        var step = Look(town, Food).Step!;
+        Assert.Equal(StepKind.Look, step.Kind);
+        foreach (var bush in others == 1 ? town.World.All<Wild>().Select(item => item.Entity).ToArray() : [new Entity(step.Thing)])
+        {
+            town.World.Destroy(bush);
+        }
+        var next = Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food).Way;
+        Assert.True(others == 1 ? next is null : next is { Kind: StepKind.Look } && next.Thing != step.Thing, $"{next}");
+        WayOut.Wait(town.World);
+        next = Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food).Way;
+        Assert.Equal(others == 1 ? StepKind.Build : StepKind.Look, next!.Kind);
+    }
+
     // What somebody sows in autumn feeds nobody soon. The player does not know what the neighbor has, so the words only say to ask.
     [Fact]
     public void In_autumn_with_nothing_in_the_land_the_button_shows_the_square()

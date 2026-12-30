@@ -68,9 +68,9 @@ public sealed class WayOutTests
         }
     }
 
-    private static Entity Camp(SmallTown town, bool hasTrees = true)
+    private static Entity Camp(SmallTown town, int trees = 12)
     {
-        for (var i = 0; hasTrees && i < 12; i++)
+        for (var i = 0; i < trees; i++)
         {
             town.Tree(44 + (i % 4 * 2), 12 + (i / 4 * 2));
         }
@@ -100,7 +100,7 @@ public sealed class WayOutTests
     public void Woodcutters_with_no_trees_get_another_place()
     {
         var (town, _) = Village();
-        var camp = Camp(town, hasTrees: false);
+        var camp = Camp(town, trees: 0);
         var (row, step) = Look(town, Fuel);
         Assert.True(town.World.Has<BareCamp>(camp));
         Assert.Equal((StepKind.Build, BuildingType.ChoppingPlace), (step!.Kind, step.Build));
@@ -196,6 +196,21 @@ public sealed class WayOutTests
         var (row, step) = Look(town, Fuel);
         Assert.Null(step);
         Assert.EndsWith("The woodcutters bring enough before the snow", row.Text, StringComparison.Ordinal);
+    }
+
+    // Two hands cut fast, but they cannot cut a tree that is not there.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Woodcutters_with_too_few_trees_left_promise_nothing(int trees)
+    {
+        var (town, _) = Village();
+        town.Building(BuildingType.Hut, 4, 40);
+        FillCamp(town, Camp(town, trees));
+        var (row, step) = Look(town, Fuel);
+        Assert.Equal((StepKind.Build, BuildingType.ChoppingPlace), (step!.Kind, step.Build));
+        Assert.EndsWith("beside a forest", row.Text, StringComparison.Ordinal);
     }
 
     // The sites take their logs first, so the winter gets only what comes after them.
