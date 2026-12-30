@@ -144,6 +144,36 @@ public sealed class StageFeastTests
         Assert.Equal(0, town.Total(Good.Wood));
     }
 
+    // The lighter came too late with the wood. After the evening the logs are for everybody, so nobody burns them.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Nobody_lights_logs_that_are_no_more_for_the_feast(bool isLate)
+    {
+        var (town, people) = Eve();
+        if (isLate)
+        {
+            // Nobody can come before the evening is over.
+            foreach (var person in people)
+            {
+                town.World.Set(person, new Controlled());
+            }
+            town.WaitUntil(Start + StageFeast.Evening + 5);
+        }
+        var heap = Piles.Drop(town.World, SmallTown.At(26, 32), Good.Wood, StageFeast.Logs, isLate ? Ownership.FirstCity : 7);
+        var feast = new StageFeast(town.World, new Ways());
+        var lighter = people[0];
+        town.World.Set(lighter, SmallTown.At(26, 28));
+        if (!isLate)
+        {
+            town.WaitUntil(Start + 5);
+            town.World.Set(lighter, SmallTown.At(26, 28));
+        }
+        feast.Step(lighter, new Visit(Deed.Celebrate, 0, 0, 20, StageRules.Reached(town.World)!.Feast));
+        Assert.True(town.World.Has<Pile>(heap));
+        Assert.Equal(-1, StageRules.Reached(town.World)!.LitAt);
+    }
+
     // The wood arrives after half of the evening. It burns all the same, and no heap stays there.
     [Fact]
     public void A_store_that_is_far_away_only_makes_the_fire_later()

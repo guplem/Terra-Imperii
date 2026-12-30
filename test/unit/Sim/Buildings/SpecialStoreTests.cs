@@ -182,6 +182,33 @@ public sealed class SpecialStoreTests
         Assert.Equal((0, 0, 1), (town.Stored(armory, Good.Spear), town.Stored(armory, Good.Shield), town.Stored(armory, Good.HardenedSpear)));
     }
 
+    // The ground that people take down is like each other place: its arms are for the others.
+    [Fact]
+    public void A_training_ground_that_goes_away_gives_its_arms_to_the_other_one()
+    {
+        var town = new SmallTown();
+        var old = town.Building(BuildingType.TrainingGround, 30, 30, 0, (Good.Spear, 4));
+        var ground = town.Building(BuildingType.TrainingGround, 30, 44);
+        for (var i = 0; i < 4; i++)
+        {
+            town.World.Set(town.Person(26 + i, 40), new Job(ground.Id, false));
+        }
+        town.Order(new Demolish(old.Id));
+        town.Run(2);
+        Assert.Equal((0, true), (Racks.Stay(town.World, old, Good.Spear), Storage.Offers(town.World, old, Good.Spear)));
+        town.Until(() => town.Stored(ground, Good.Spear) == 4, 3_000);
+    }
+
+    [Fact]
+    public void Only_a_store_that_keeps_logs_can_be_full_of_them()
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Granary, 30, 30);
+        town.Building(BuildingType.Armory, 40, 30);
+        Piles.Drop(town.World, SmallTown.At(20, 20), Good.Wood, 1);
+        Assert.Equal(SupplyLevel.Low, Supply.Of(town.World, 0, BuildingType.WoodCamp));
+    }
+
     // A goods heap of a store that goes away must find its way to the stores that are left.
     [Fact]
     public void The_goods_of_a_demolished_yard_and_armory_lie_there_until_another_store_takes_them()

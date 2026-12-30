@@ -26,7 +26,7 @@ public sealed class StageFeast(World world, Ways ways)
 
     /// <summary>It goes on so long after the sunset, when the fire is the light.</summary>
     internal const int Late = 250;
-    private const int Evening = Early + Late;
+    internal const int Evening = Early + Late;
 
     /// <summary>The wood of the fire: as much as one adult carries.</summary>
     public const int Logs = 2;
