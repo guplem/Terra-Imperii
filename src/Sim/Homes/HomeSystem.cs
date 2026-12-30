@@ -115,7 +115,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
             }
         }
         var terms = new Terms(world);
-        var stores = StoreWork.Ready(world, city);
+        var stores = StoreWork.WithFood(world, city);
         // One look at the buildings of the city for all homes: a look for each home made megabytes of lists.
         var (temples, markets) = (Services(world, city, Role.Temple), Services(world, city, Role.Market));
         foreach (var (home, building, people) in homes.All())

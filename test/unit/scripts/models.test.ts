@@ -87,7 +87,8 @@ const people: Record<string, number> = {
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
-const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*)?$/;
+const stock =
+  /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*(_staggered)?(_hung|_upright)?(_then\d)?)?$/;
 
 // These places lie in a pool. A walk ends at the height of its water, over the feet of the guest.
 const pools: Record<string, { water: number; places: string[] }> = {
@@ -349,8 +350,11 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
     },
   );
   expect([0, 2]).toContain(numbered.filter((marker) => marker.startsWith("Corner")).length);
-  // Each good has one place, so the game never chooses between two.
-  expect(new Set(goods.map((marker) => marker.split("_")[0])).size).toBe(goods.length);
+  // Each good has one first place, and the next ones say their turn: 2, 3 and so on. So the game never chooses between two.
+  for (const places of Map.groupBy(goods, (marker) => marker.split("_")[0]).values()) {
+    const turns = places.map((marker) => Number(/_then(\d)$/.exec(marker)?.[1] ?? 1)).sort();
+    expect(turns).toEqual(places.map((_, index) => index + 1));
+  }
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
   expect(works.length).toBeGreaterThan(0);
   if (name in people) expect(works.length).toBe(people[name]!);

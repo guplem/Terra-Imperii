@@ -35,7 +35,7 @@ public sealed class StockPlaceTests
         {
             foreach (var (good, most) in Limits(type, builders, isSite))
             {
-                Assert.True(stock.Of(good, isSite).Most(GoodLooks.Of(good, builders)) >= most, $"{most} {good} do not fit. Site: {isSite}.");
+                Assert.True(stock.Filled(good, isSite, most, GoodLooks.Of(good, builders)).Sum(place => place.Units) >= most, $"{most} {good} do not fit. Site: {isSite}.");
             }
         }
     }
@@ -87,6 +87,8 @@ public sealed class StockPlaceTests
         Assert.Equal((Good.Grain, false, new Form(6, 3, 2, Units: 3), 1), StockPlaces.Read("StockGrain_6x3x2_each3", Civilization.Rome));
         Assert.Equal((Good.Water, false, new Form(8, 1, 1, Bend: 1.38f), 1), StockPlaces.Read("StockWater_8x1x1_bend138", Civilization.Rome));
         Assert.Equal((Good.Wood, true, GoodLooks.Wood.Loose, 1), StockPlaces.Read("SiteWood", Civilization.Rome));
+        Assert.Equal((Good.Stone, false, new Form(5, 3, 2, Units: 7, IsStaggered: true), 1), StockPlaces.Read("StockStone_5x3x2_each7_staggered", Civilization.Rome));
+        Assert.Equal((Good.Shield, false, new Form(3, 2, 1, Units: 7), 1), StockPlaces.Read("StockShield_3x2x1_each7_hung_then2", Civilization.Rome));
 
         // Without a form, it is the usual pile of the people who built it.
         Assert.All(Enum.GetValues<Civilization>(), people => Assert.Equal(GoodLooks.Of(Good.Bread, people).Loose, StockPlaces.Read("StockBread", people).Form));
@@ -116,6 +118,26 @@ public sealed class StockPlaceTests
         // A good with no marker lies at the store, and a site has its own place.
         Assert.True(tool.Place.Origin.IsEqualApprox(new(1, 0.1f, 2)));
         Assert.True(stock.Of(Good.Wood, true).Place.Origin.Z > 5);
+    }
+
+    [Fact]
+    public void A_shield_hangs_on_a_wall_a_spear_stands_and_the_last_units_lie_at_the_next_place()
+    {
+        var stock = new StockPlaces(new(new Dictionary<string, Transform3D>
+        {
+            ["Store"] = Transform3D.Identity,
+            ["StockShield_1x1x2_hung"] = new(Basis.Identity, new(0, 1, 0)),
+            ["StockSpear_1x3x1_upright"] = new(Basis.Identity, new(3, 1, 0)),
+            ["StockGrain_1x1x1_each4"] = new(Basis.Identity, new(0, 0.2f, 4)),
+            ["StockGrain_1x1x1_each5_then2"] = new(Basis.Identity, new(0, 0.2f, 6)),
+        }, Transform3D.Identity), new(-5, -5, 10, 10), Civilization.Rome);
+        Vector3[] Places(Good good, int units) => [.. Boxes(stock, Civilization.Rome, good, units, false).Select(item => item.Box.Middle)];
+        var shields = Places(Good.Shield, 2);
+        Assert.True(shields[1].Z - shields[0].Z is > 0.05f and < 0.12f && Math.Abs(shields[1].Y - shields[0].Y) < 0.05f, "The second shield hangs before the first one.");
+        var spears = Places(Good.Spear, 3);
+        Assert.True(Math.Abs(spears[2].X - spears[0].X) > 0.3f && Math.Abs(spears[2].Y - spears[0].Y) < 0.05f, "The spears stand side by side.");
+        Assert.Equal([4], Places(Good.Grain, 4).Select(place => (int)Math.Round(place.Z)));
+        Assert.Equal([4, 6], Places(Good.Grain, 7).Select(place => (int)Math.Round(place.Z)));
     }
 
     [Fact]
@@ -155,7 +177,17 @@ public sealed class StockPlaceTests
     /// <summary>The goods of a full building, each one as a box.</summary>
     internal static IEnumerable<(Good Good, Box Box)> Boxes(StockPlaces stock, Civilization builders, Good good, int amount, bool isSite)
     {
-        var shelf = stock.Of(good, isSite);
+        foreach (var (shelf, units) in stock.Filled(good, isSite, amount, GoodLooks.Of(good, builders)))
+        {
+            foreach (var box in Boxes(shelf, builders, good, units))
+            {
+                yield return (good, box);
+            }
+        }
+    }
+
+    private static IEnumerable<Box> Boxes(Goods.Shelf shelf, Civilization builders, Good good, int amount)
+    {
         var stack = shelf.OnGround ? shelf.Place.Translated(new(0, Skin, 0)) : shelf.Place;
         foreach (var unit in Stacks.Of(GoodLooks.Of(good, builders), amount, 5, shelf.Form))
         {
@@ -167,13 +199,13 @@ public sealed class StockPlaceTests
 
             // A log turns around its own axis, but its box does not.
             var turn = good == Good.Wood ? stack.Basis : place.Basis.Orthonormalized();
-            yield return (good, new(new(turn, foot + new Vector3(0, (body.Y + Uneven) / 2, 0)), (body - new Vector3(Touch, Uneven, Touch)) / 2));
+            yield return new(new(turn, foot + (turn.Y * ((body.Y + Uneven) / 2))), (body - new Vector3(Touch, Uneven, Touch)) / 2);
         }
         if (good == Good.Wood)
         {
             foreach (var (post, _) in Stacks.Posts(amount, shelf.Form))
             {
-                yield return (good, new(new(stack.Basis, stack * new Vector3(post.X, (post.Y + Uneven) / 2, post.Z)), new(0.02f, (post.Y - Uneven) / 2, 0.02f)));
+                yield return new(new(stack.Basis, stack * new Vector3(post.X, (post.Y + Uneven) / 2, post.Z)), new(0.02f, (post.Y - Uneven) / 2, 0.02f));
             }
         }
     }

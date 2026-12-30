@@ -207,7 +207,7 @@ public sealed class ImportanceWordTests
     public void A_full_shelf_is_only_worth_a_word_when_no_store_has_room_for_a_good_that_the_city_needs()
     {
         _town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 80), (Good.Bread, 80));
-        Assert.Equal(["The store has no more room for bread"], Lines());
+        Assert.Equal(["No store has more room for bread. Build a granary"], Lines());
         _town.Building(BuildingType.Store, 40, 20);
         Assert.Empty(Lines());
     }

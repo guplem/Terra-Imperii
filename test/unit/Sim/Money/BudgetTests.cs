@@ -259,7 +259,8 @@ public sealed class BudgetTests
     private static void PayAll(CoinTown town, int percent)
     {
         int Of(int coins) => coins * percent / 100;
-        foreach (var type in Enum.GetValues<BuildingType>().Where(type => BuildingKinds.Of(type, default).Jobs > 0 || type == BuildingType.Market))
+        // Only what stands in the town: a pay for each building of the game would change the numbers of all people who come later.
+        foreach (var type in town.World.All<Building>().Select(item => item.Component.Type).Where(type => BuildingKinds.Of(type, default).Jobs > 0 || type == BuildingType.Market).Distinct().Order().ToArray())
         {
             var usual = PayRules.KindOf(PaidWork.Place, type).Usual;
             PayRules.Choose(town.World, Ownership.FirstCity, PaidWork.Place, type, usual with { Coins = Of(usual.Coins), Bring = Of(usual.Bring) });

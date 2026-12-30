@@ -71,7 +71,7 @@ internal sealed partial class TaskBoard
         (_world, _city, _ways, _ledger, _foraging, _wishes) = (world, city, ways, ledger, foraging, wishes);
         List<(Entity, Good)> needs = [];
         List<(Entity, Good)> extras = [];
-        foreach (var (pile, content) in Ownership.All<Pile>(world, city))
+        foreach (var (pile, content) in Ownership.All<Pile>(world, city).Where(item => !Pastimes.StageFeast.IsKept(world, item.Entity)))
         {
             if (Pastimes.StageFeast.IsKept(world, pile))
             {
@@ -348,7 +348,7 @@ internal sealed partial class TaskBoard
             if ((isStore || !isNeeded) && held[good] > 0 && Storage.Offers(_world, building, good))
             {
                 _sources[(int)good].Add(building);
-                if (!isStore && !Storage.IsOnTable(kind, good) && GoodKinds.Of(good).Stored)
+                if (!isStore && !Storage.IsOnTable(kind, good) && (GoodKinds.Of(good).Stored || GoodKinds.IsArm(good)))
                 {
                     extras.Add((building, good));
                 }

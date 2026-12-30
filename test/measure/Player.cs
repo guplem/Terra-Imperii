@@ -153,6 +153,10 @@ internal sealed class Player(bool isGood)
         int All(Role role) => buildings.Count(item => item.Building.Role == role);
         var isTown = people >= TownPeople;
 
+        // A special store comes when the general ones have too little room, as the game advises.
+        int Room(Sim.Goods.Good good) => buildings.Where(item => Storage.IsStore(world, item.Entity)).Sum(item => Storage.Limit(world, item.Entity, good));
+        bool IsNearlyFull(params Sim.Goods.Good[] goods) => goods.Any(good => buildings.Where(item => Storage.IsStore(world, item.Entity)).Sum(item => Storage.Held(world, item.Entity, good)) * 4 >= Room(good) * 3 && Room(good) > 0);
+
         // Carpentry comes some time after the town.
         var hasBeams = Knows(world, BuildingType.Farm);
         BuildingType Best(BuildingType better, BuildingType usual) => CanBrick(world, better) ? better : usual;
@@ -174,7 +178,9 @@ internal sealed class Player(bool isGood)
             (BuildingType.Oven, All(Role.Kitchen) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
-            (Best(BuildingType.Warehouse, BuildingType.Store), isTown && Has(BuildingType.Store) + Has(BuildingType.Warehouse) < 1 + (people / 45)),
+            (BuildingType.Yard, Has(BuildingType.Yard) == 0 && Supply.Goal(world, Ownership.FirstCity, Sim.Goods.Good.Wood) > Room(Sim.Goods.Good.Wood)),
+            (BuildingType.Granary, Has(BuildingType.Granary) == 0 && IsNearlyFull(Sim.Goods.Good.Bread, Sim.Goods.Good.Grain)),
+            (Best(BuildingType.Warehouse, BuildingType.Store), isTown && Has(BuildingType.Store) + Has(BuildingType.Warehouse) + Has(BuildingType.Granary) + Has(BuildingType.Yard) < 1 + (people / 45)),
             (BuildingType.Kiln, isTown && Has(BuildingType.Kiln) == 0),
             (BuildingType.BrickHouse, isTown && Has(BuildingType.BrickHouse) == 0),
             (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),

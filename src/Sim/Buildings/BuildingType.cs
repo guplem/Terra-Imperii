@@ -59,6 +59,11 @@ public enum BuildingType : byte
     /// <summary>A cut rock with steps and a crane. It gives blocks, and a <see cref="Quarry"/> small stones.</summary>
     BlockQuarry,
 
+    // The special stores: see StoreKinds.
+    Granary,
+    Yard,
+    Armory,
+
     // The town of brick.
     /// <summary>A tall oven that burns bricks and tiles.</summary>
     Kiln,

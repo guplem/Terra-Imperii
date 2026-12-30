@@ -66,7 +66,7 @@ internal sealed class StoreLook
         }
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
         {
-            if (GoodKinds.Of(content.Good).Stored && !Pastimes.StageFeast.IsKept(world, pile) && !Homes.OwnLogs.IsKept(world, pile))
+            if ((GoodKinds.Of(content.Good).Stored || GoodKinds.IsArm(content.Good)) && !Pastimes.StageFeast.IsKept(world, pile) && !Homes.OwnLogs.IsKept(world, pile))
             {
                 Add(pile, content.Good, content.Amount, isLate: TaskBoard.Late(world, pile) > 0, isFresh: world.Now - content.Since < Fresh);
             }
@@ -90,7 +90,7 @@ internal sealed class StoreLook
         var isStore = Storage.IsStore(_world, place);
         foreach (var good in GoodKinds.All)
         {
-            if (held[good] == 0 || !GoodKinds.Of(good).Stored)
+            if (held[good] == 0 || !(GoodKinds.Of(good).Stored || GoodKinds.IsArm(good)))
             {
                 continue;
             }
@@ -103,7 +103,7 @@ internal sealed class StoreLook
             }
             else if (!Storage.IsOnTable(building.Kind, good) && Storage.Offers(_world, place, good) && !Storage.Wants(_world, place, good))
             {
-                Add(place, good, held[good], PickUps.IsFull(_world, _city, place, good));
+                Add(place, good, held[good] - (GoodKinds.IsArm(good) ? Combat.Racks.Stay(_world, place, good) : 0), PickUps.IsFull(_world, _city, place, good));
             }
         }
     }

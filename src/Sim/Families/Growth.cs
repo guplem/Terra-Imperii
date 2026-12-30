@@ -124,7 +124,7 @@ public static class Growth
     private static int FoodForFamily(World world, int city)
     {
         var near = new FoodNear(world, city, ArrivalBeds);
-        if (Work.StoreWork.Ready(world, city).Count < 2)
+        if (Work.StoreWork.WithFood(world, city).Count < 2)
         {
             return near.All;
         }

@@ -207,7 +207,10 @@ public static class Raids
 
     // Only the arms that such a place makes. The spears of a clearing are for the defense, also when a training ground keeps
     // them, so a hamlet threatens nobody.
-    private static bool HasArms(World world, int city) => Ownership.All<Stock>(world, city).Any(item =>
-        world.Get<Building>(item.Entity).Kind.Drill is { SendsSoldiers: true } drill && Storage.IsReady(world, item.Entity)
-        && GoodKinds.All.Where(GoodKinds.IsArm).Sum(good => good == Good.Shield || drill.Made[good] == 0 ? 0 : item.Component.Held[good]) >= LeastParty);
+    private static bool HasArms(World world, int city)
+    {
+        Good[] arms = [.. GoodKinds.Weapons.Where(arm => Racks.IsForWar(world, city, arm))];
+        return arms.Length > 0 && Ownership.All<Stock>(world, city).Any(item => Storage.IsReady(world, item.Entity)
+            && (world.Get<Building>(item.Entity).Kind.Drill is { SendsSoldiers: true } || Racks.Keeps(world, item.Entity, arms[0])) && arms.Sum(arm => item.Component.Held[arm]) >= LeastParty);
+    }
 }

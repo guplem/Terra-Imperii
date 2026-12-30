@@ -204,6 +204,10 @@ internal static class RuleNotices
         {
             (help, text) = (null, $"{text}. {texts["notice.help.no-water"]}");
         }
+        if (notice.Kind == NoticeKind.GoodsWait && Waiting(world, notice) is { } good && StoreChoice.HasRoom(world, good))
+        {
+            text = $"{text}. {texts["notice.help.carry"]}";
+        }
         if (notice.Kind is NoticeKind.LittleFood or NoticeKind.LittleFuel or NoticeKind.Freezing && JobWords.FixedBeside(world, notice.Kind == NoticeKind.LittleFood) is > 0 and var others)
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
@@ -283,6 +287,10 @@ internal static class RuleNotices
     private static string More(Texts texts, string newest, string key, RuleNotice notice) =>
         notice.Count == 1 ? newest : $"{newest}. {texts[key, notice.Count - 1]}";
 
+    // The good that lies ready at the first full place.
+    private static Good? Waiting(World world, RuleNotice notice) => world.TryGet<Building>(new(notice.Place), out var full)
+        ? GoodKinds.All.Where(good => full.Kind.Makes(good) || full.Kind.Gathers == good).OrderByDescending(good => Storage.Held(world, new(notice.Place), good)).Select(good => (Good?)good).FirstOrDefault() : null;
+
     // The building that ends the problem, if nobody builds it already and the people know it.
     private static BuildingType? Help(World world, RuleNotice notice, bool hasNext, Building? dug)
     {
@@ -299,6 +307,8 @@ internal static class RuleNotices
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
             // The words say it: a way or a store on this side.
             NoticeKind.StoreFar when HasNoStore(world, notice) => null,
+            // Another shelf helps only when all are full. Else somebody has to carry it.
+            NoticeKind.GoodsWait when Waiting(world, notice) is { } good => StoreChoice.HasRoom(world, good) || StoreChoice.IsPlanned(world, good) ? null : StoreChoice.For(world, good),
             NoticeKind.GoodsWait or NoticeKind.StoreFar => IsPlanned(Role.Store) ? null : people.First(Role.Store),
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,

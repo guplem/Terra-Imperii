@@ -28,16 +28,14 @@ namespace Terra.Game.Play;
 /// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
 /// `--scene=mud`, `--scene=timber` and `--scene=brick` give the same street in the three stages of the city,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with only carpentry learned,
-/// `--scene=carts` adds a stable and heaps far away for its animals,
+/// `--scene=carts` adds a stable and heaps far away for its animals, and `--scene=stores` a full and an empty store of each special kind,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
 /// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
 /// `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
-/// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no.
-/// `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
-/// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the
-/// rules open them, with the feast.
+/// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no. `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
+/// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the rules open them, with the feast.
 /// `--bring=Quarry` puts three people there, and `--bring=Temple` fills it with visitors. `--knows=Mortar,Arch` gives a scene some knowledge.
 /// </summary>
 internal static partial class Demo
@@ -93,14 +91,14 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"first", "mud", "timber", "brick", "village", "hamlet", "carts", "far", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "mud", "timber", "brick", "village", "hamlet", "carts", "stores", "far", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" or "brick" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" => TownStage, _ => 0 });
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" or "brick" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" or "stores" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
         if (scene is not (null or "first"))
         {
@@ -131,14 +129,14 @@ internal static partial class Demo
             Order(rules, [(Enum.Parse<BuildingType>(alone), 0, 14, 0)]);
             Finish(rules);
         }
-        if (scene is "village" or "hamlet" or "town" or "carts" or "far")
+        if (scene is "village" or "hamlet" or "town" or "carts" or "far" or "stores")
         {
             rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
         }
-        if (scene is "hamlet" or "carts" or "far")
+        if (scene is "hamlet" or "carts" or "far" or "stores")
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             if (Arguments.Value("also") is { } more)
@@ -162,6 +160,10 @@ internal static partial class Demo
             DemoCarts.Order(rules, LeanOf(0));
             Finish(rules);
             DemoCarts.Fill(rules);
+        }
+        if (scene == "stores")
+        {
+            DemoStores.Prepare(rules, () => Finish(rules));
         }
         if (scene == "far")
         {

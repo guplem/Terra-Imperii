@@ -52,7 +52,7 @@ public static class PieceKinds
         // The store and the farm name no inventors: each people without this piece builds its own from the start.
         new(Piece.Carpentry, Realm.Hands)
         {
-            Opens = [new(BuildingType.TimberHouse, Civilization.Rome), BuildingType.Store, BuildingType.Farm, new(BuildingType.TimberTemple, Civilization.Rome)],
+            Opens = [new(BuildingType.TimberHouse, Civilization.Rome), BuildingType.Store, BuildingType.Granary, BuildingType.Armory, BuildingType.Farm, new(BuildingType.TimberTemple, Civilization.Rome)],
         },
     ];
 

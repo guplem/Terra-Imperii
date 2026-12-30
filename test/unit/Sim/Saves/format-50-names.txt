@@ -118,6 +118,7 @@ record Terra.Sim.Buildings.Building
   Turn Number
   Type Name Terra.Sim.Buildings.BuildingType
 enum Terra.Sim.Buildings.BuildingType
+  Armory
   Bakery
   BlockQuarry
   BrickHouse
@@ -130,6 +131,7 @@ enum Terra.Sim.Buildings.BuildingType
   FieldChest
   Footbridge
   GatherersCamp
+  Granary
   HuntersCamp
   Hut
   Kiln
@@ -157,6 +159,7 @@ enum Terra.Sim.Buildings.BuildingType
   Weaver
   Well
   WoodCamp
+  Yard
 record Terra.Sim.Buildings.Deck
   BankRise Number
   Most Number

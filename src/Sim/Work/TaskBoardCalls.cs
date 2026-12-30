@@ -106,9 +106,12 @@ internal sealed partial class TaskBoard
     // A store gives to another store only what is over its least: see `StoreNeeds.Keeps`. A home, a site and a workshop can take all.
     // A home gets what it can pay, or what the city gives it. The tables of a market are for families, so no other place takes
     // from them, and two markets never exchange their bread.
-    private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? _ledger.Available(from, offer.Good) is > 0 and var left ? Math.Min(left, _wishes(offer.To, offer.Good)) : 0
-        : IsTable(from, offer.Good) ? 0 : _ledger.Available(from, offer.Good)
+    private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? Free(from, offer.Good) is > 0 and var left ? Math.Min(left, _wishes(offer.To, offer.Good)) : 0
+        : IsTable(from, offer.Good) ? 0 : Free(from, offer.Good)
         - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? StoreNeeds.Keeps(_world, from, offer.To, offer.Good) : offer.Keeps);
+
+    // A place to train keeps the arms of its own rack.
+    private int Free(Entity from, Good good) => _ledger.Available(from, good) - (GoodKinds.IsArm(good) ? Combat.Racks.Stay(_world, from, good) : 0);
 
     private bool IsWorth(Offer offer, Entity from, Cell start) => Math.Min(Room(offer), Available(offer, from)) is > 0 and var amount
         && (!offer.IsForStore || !Storage.IsStore(_world, from) || LongHaul.IsWorth(_world, start, Reach(offer.To), offer.To, offer.Good, amount));

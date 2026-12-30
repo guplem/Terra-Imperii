@@ -85,9 +85,11 @@ public sealed class LaterBuildingTests
             var people = PeopleKinds.Of(civilization);
             foreach (var all in Enum.GetValues<Role>().Select(people.All))
             {
+                // `SpecialStoreTests` compares a store for one kind of goods with the general one.
                 skipped.AddRange(
                     from later in all.Index()
                     from simple in all.Take(later.Index)
+                    where people.Of(later.Item).Keeps.SequenceEqual(people.Of(simple).Keeps)
                     where !compared.Contains((civilization, simple, later.Item)) && !compared.Contains((civilization, later.Item, simple))
                     select $"{civilization}: {simple} and {later.Item}, {(people.Alike(later.Item).Contains(simple) ? "same stage" : "other work")}");
             }

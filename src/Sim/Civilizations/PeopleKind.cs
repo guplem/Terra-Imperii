@@ -69,7 +69,7 @@ public sealed class PeopleKind
             ? Enumerable.Range(1, deck.Most + (2 * deck.Ramp)).Select(kind.Along).ToArray()
             : null)];
         (Buildings, Towns, Book, Carriers) = ([.. buildings], towns, book, carriers);
-        _roles = [.. Enum.GetValues<Role>().Select(role => (BuildingType[])[.. Buildings.Where(type => BuildingKinds.RoleOf(type) == role).OrderBy(type => Of(type).Stage)])];
+        _roles = [.. Enum.GetValues<Role>().Select(role => (BuildingType[])[.. Buildings.Where(type => BuildingKinds.RoleOf(type) == role).OrderBy(type => Of(type).Keeps.Count > 0).ThenBy(type => Of(type).Stage)])];
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
     }
@@ -137,7 +137,7 @@ public sealed class PeopleKind
 
     public bool Builds(BuildingType type) => _builds[(int)type];
 
-    /// <summary>Their buildings for this role, the simplest first. Empty when they have none.</summary>
+    /// <summary>Their buildings for this role, the simplest first. The special stores come after the general ones. Empty when they have none.</summary>
     public IReadOnlyList<BuildingType> All(Role role) => _roles[(int)role];
 
     /// <summary>
@@ -159,11 +159,12 @@ public sealed class PeopleKind
     private int FirstStage(Func<BuildingType, bool> isWanted) => Stages.Index().FirstOrDefault(stage => stage.Item.Buildings.Any(isWanted)).Index;
 
     /// <summary>
-    /// The buildings that do the same work as this one, the simplest first: the same role and the same good. All arms are one
+    /// The buildings that do the same work as this one, the simplest first: the same role and the same good. A special store is no better
+    /// general one, because it keeps other goods. All arms are one
     /// kind of work, because a better place makes better ones.
     /// </summary>
     public IEnumerable<BuildingType> Alike(BuildingType type) => All(BuildingKinds.RoleOf(type))
-        .Where(other => Of(other).Gathers == Of(type).Gathers && (Of(type).Drill is not null || Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order())));
+        .Where(other => Of(other).Gathers == Of(type).Gathers && Of(other).Keeps.SequenceEqual(Of(type).Keeps) && (Of(type).Drill is not null || Of(other).Recipes.Select(recipe => recipe.Out).Order().SequenceEqual(Of(type).Recipes.Select(recipe => recipe.Out).Order())));
 
     /// <summary>
     /// The numbers of a building as these people make it. For one that they never build, it is the shared row, so that a

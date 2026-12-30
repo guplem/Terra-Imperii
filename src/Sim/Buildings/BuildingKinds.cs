@@ -289,6 +289,9 @@ public static class BuildingKinds
         // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
         new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
         DigKinds.BlockQuarry,
+        StoreKinds.Granary,
+        StoreKinds.Yard,
+        StoreKinds.Armory,
         // Kiln: a tall oven, and a roof where the wet bricks dry. One fire burns a whole stack, so a batch is four units.
         new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Clay, 12)), 60_000, 2_500)
         {
@@ -308,7 +311,7 @@ public static class BuildingKinds
             Stage = 3,
             Jobs = 6,
             Pay = new(0, 0) { Bring = 7 },
-            ShelfLimit = 160,
+            ShelfLimit = 140,
         },
         // EstateFarm: a house and a barn around a yard
         new(7, 6, Amounts.Of((Good.Wood, 10), (Good.Bricks, 20)), 150_000, 2_500)
