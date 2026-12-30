@@ -89,7 +89,10 @@ internal sealed class Reader(World world, bool isDeaf)
     // The first row whose button does something. Who pressed a button once waits until that row is gone or says another thing.
     private void Read()
     {
-        var shown = _list.Update(world, _texts, Pause / (double)World.TicksPerSecond);
+        // The search for food in the land runs beside the game. Here the same land must give the same table each time.
+        _list.Update(world, _texts, Pause / (double)World.TicksPerSecond);
+        WayOut.Wait(world);
+        var shown = _list.Update(world, _texts);
         foreach (var row in NoticeList.Shown(shown).Where(row => !isDeaf || !OfLacks.Contains(row.Key)))
         {
             if (NextSteps.Of(world, _texts, _list.All, row.Target, row.Id) is { } step && Take(row, step))

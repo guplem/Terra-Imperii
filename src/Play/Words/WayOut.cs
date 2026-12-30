@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using RuleNotice = Terra.Sim.Notices.Notice;
 using Terra.Play.Build;
 using Terra.Play.Cities;
@@ -13,8 +12,6 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
-using Terra.Sim.Paths;
-using Terra.Sim.Wilds;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -26,16 +23,14 @@ namespace Terra.Play.Words;
 /// <param name="Thing">What the button selects, or 0.</param>
 public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = null, int Thing = 0)
 {
-    // To look for ways takes some time, and a plant does not run away.
-    private const int Stays = 2 * World.TicksPerSecond;
-
-    private static readonly ConditionalWeakTable<World, Land> Lands = [];
+    /// <summary>Waits until the search for food in the land has its answer. The screen never does it.</summary>
+    public static void Wait(World world) => FoodLook.Wait(world);
 
     /// <summary>The way out of the problem, or null when the player can do nothing that helps now.</summary>
     internal static WayOut? Of(World world, Texts texts, RuleNotice notice) => notice.Kind switch
     {
         NoticeKind.LittleFuel => Wood(world, texts),
-        NoticeKind.Freezing when RuleNotices.MissingLogs(world) is not null => Wood(world, texts),
+        NoticeKind.Freezing when RuleNotices.LacksLogs(world) => Wood(world, texts),
 
         // Hungry people beside full stores live too far away, and more food does not reach them.
         NoticeKind.LittleFood when Pantry.FoodDays(world) < Enough => Food(world, texts),
@@ -69,8 +64,9 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
                 : new(StepKind.Build, texts["notice.help.logs-room"], store);
         }
 
-        // Full places that cut enough before the winter need only time. Else a small village builds one place after the other.
-        return Coming(world, camps) >= Pantry.MissingWinterLogs(world) ? new(null, texts["notice.help.cutters"]) : Repair(world, texts, weak);
+        // Full places that cut enough before the snow need only time. Else a small village builds one place after the other. The open
+        // sites take their logs too, so the cutters must bring both.
+        return Coming(world, camps) >= Pantry.MissingFuel(world) + Pantry.ForSites(world) ? new(null, texts["notice.help.cutters"]) : Repair(world, texts, weak);
     }
 
     // What the woodcutters of now bring until the first snow, when they cut as much as a busy camp does in a usual year.
@@ -83,15 +79,18 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
     private static WayOut? Food(World world, Texts texts)
     {
         var (people, city, isWinter) = (Culture.PeopleOf(world), Ownership.FirstCity, Clock.IsWinter(world.Now));
-        var land = Lands.GetOrCreateValue(world);
-        if (land.Plants(world) is { } plants)
+        if (FoodLook.Of(world) is not { } land)
+        {
+            return null;
+        }
+        if (land.Plants is { } plants)
         {
             return new(StepKind.Look, texts["notice.help.plants"], Thing: plants.Id);
         }
 
         // A hunt feeds at once, in each season.
         var hunt = people.All(Role.Hunt).Count == 0 ? null : WeakPlace.Of(world, people.First(Role.Hunt));
-        var hasGame = hunt is not null && land.HasGame(world, hunt.Place != 0 && Storage.IsReady(world, new(hunt.Place)) ? new Entity(hunt.Place) : null);
+        var hasGame = hunt is not null && land.HasGame;
         if (hasGame && hunt!.Place != 0)
         {
             return Repair(world, texts, hunt);
@@ -121,7 +120,7 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
             }
         }
 
-        // In winter, no messenger leaves. A neighbor with closed doors gives nothing.
+        // In winter, nobody leaves for a neighbor. A neighbor with closed doors gives nothing.
         var closed = Relations.ClosedTo(world, city);
         return !isWinter && Squares.Has(world, city) && SquareRows.Neighbors(world, texts).Any(neighbor => neighbor.Obstacle is null && !closed.Contains(neighbor.City))
             ? new(StepKind.Square, texts["notice.help.deal"]) : null;
@@ -138,30 +137,4 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
 
     private static bool AreFull(World world, Role role) => world.Ours<Building>()
         .All(item => item.Component.Role != role || !Storage.IsReady(world, item.Entity) || HireSystem.Workers(world, item.Entity).Count >= item.Component.Kind.Jobs);
-
-    // What grows and lives around the stores of one world.
-    private sealed class Land
-    {
-        private readonly FoodAround _food = new(new Ways());
-        private (long At, Entity? Source) _plants = (-1, null);
-        private (long At, Entity? Camp, bool Has) _game = (-1, null, false);
-
-        public Entity? Plants(World world)
-        {
-            if (_plants.At != world.Now / Stays || (_plants.Source is { } last && (!world.TryGet<Wild>(last, out var wild) || WildRules.Left(wild, world.Now) == 0)))
-            {
-                _plants = (world.Now / Stays, _food.Plants(world, Ownership.FirstCity));
-            }
-            return _plants.Source;
-        }
-
-        public bool HasGame(World world, Entity? camp)
-        {
-            if (_game.At != world.Now / Stays || _game.Camp != camp)
-            {
-                _game = (world.Now / Stays, camp, _food.HasGame(world, Ownership.FirstCity, camp));
-            }
-            return _game.Has;
-        }
-    }
 }

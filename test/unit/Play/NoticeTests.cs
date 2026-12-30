@@ -78,6 +78,8 @@ public sealed class NoticeTests
         var person = _town.Settler(20, 20, needs: new(0, 900, 900, 900, 500, Good.Bread));
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 4));
         Tell(NoticeKind.LittleFood, Severity.Warning, 0);
+        CityWords.AllNotices(World, English);
+        WayOut.Wait(World);
         Assert.Equal("There is little food: for 1.0 days. Plough a small field", CityWords.AllNotices(World, English)[0].Text);
         World.Destroy(World.All<RuleNotice>()[0].Entity);
         Tell(NoticeKind.LittleFood, Severity.Danger, 1, place: person.Id);

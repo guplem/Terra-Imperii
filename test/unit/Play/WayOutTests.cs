@@ -13,6 +13,7 @@ using Terra.Sim.Living;
 using Terra.Sim.Notices;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Deals;
 using Terra.Sim.Tests.Living;
 using Terra.Sim.Wilds;
 using Terra.Sim.Work;
@@ -46,9 +47,17 @@ public sealed class WayOutTests
     private static (Notice Row, NextStep? Step) Look(SmallTown town, string key)
     {
         town.Run(100);
-        var all = CityWords.AllNotices(town.World, English);
+        var all = Told(town.World);
         var row = Assert.Single(all, notice => notice.Key == key);
         return (row, NextSteps.Of(town.World, English, all, row.Target, row.Id));
+    }
+
+    // The first look at the list begins the search for food in the land, and the next one has its answer.
+    private static IReadOnlyList<Notice> Told(World world)
+    {
+        CityWords.AllNotices(world, English);
+        WayOut.Wait(world);
+        return CityWords.AllNotices(world, English);
     }
 
     private static void FillCamp(SmallTown town, Entity camp)
@@ -207,7 +216,7 @@ public sealed class WayOutTests
         Assert.True(Pantry.MissingFuel(town.World) <= 0);
         Assert.True(Pantry.MissingWinterLogs(town.World) > 0);
         Assert.Null(step);
-        Assert.EndsWith("homes need wood", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith("home needs wood", row.Text, StringComparison.Ordinal);
     }
 
     // More woodcutters would only make another heap.
@@ -316,6 +325,34 @@ public sealed class WayOutTests
         var (row, step) = Look(town, Food);
         Assert.Null(step);
         Assert.DoesNotContain("field", row.Text, StringComparison.Ordinal);
+    }
+
+    // A new map of the ways takes too long for one picture. Until it is there, the notice says only what is true already.
+    [Fact]
+    public void The_first_look_at_the_land_never_stops_the_picture()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Wild(WildType.BerryBush, 16 + (i * 2), 24);
+        }
+        town.Run(100);
+        var first = Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food);
+        Assert.Null(first.Way);
+        WayOut.Wait(town.World);
+        Assert.Equal(StepKind.Look, Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food).Way!.Kind);
+    }
+
+    // What somebody sows in autumn feeds nobody soon. The player does not know what the neighbor has, so the words only say to ask.
+    [Fact]
+    public void In_autumn_with_nothing_in_the_land_the_button_shows_the_square()
+    {
+        var town = new DealTown();
+        town.Run((2 * Day) - (int)town.World.Now);
+        town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Wood, 70))));
+        var (row, step) = Look(town.Town, Food);
+        Assert.Equal((StepKind.Square, "See the square"), (step!.Kind, step.Text));
+        Assert.EndsWith("Ask a neighbor for food with a deal at the square", row.Text, StringComparison.Ordinal);
     }
 
     [Fact]
