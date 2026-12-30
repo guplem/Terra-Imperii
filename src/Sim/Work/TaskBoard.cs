@@ -132,8 +132,7 @@ internal sealed partial class TaskBoard
     {
         var here = Cell.Of(at);
         var own = job.Workplace;
-        var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
-        var strength = Body.MostWeight(_world.Get<Citizen>(person), _world.Now);
+        var (isAdult, strength) = (Body.IsAdult(_world.Get<Citizen>(person), _world.Now), Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
         var site = Crews.IsSite(_world, new(own)) ? own : 0;
         var home = site == 0 ? Reach(new(own)) : (Cell?)null;
         while (true)

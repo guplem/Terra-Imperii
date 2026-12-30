@@ -17,6 +17,7 @@ def build(m):
     _loose(b)
     _screen(b)
     _mat(m.roof)
+    _seat(m.interior)
     _things(b)
     m.marker("Door", 0.0, -2.75, 0)
     m.work((-0.75, 0.75, 0.02, 180), (0.95, 0.8, 0.02, 180))
@@ -40,6 +41,7 @@ def _site(parts):
     _loose(three)
     _screen(three)
     _mat(three)
+    _seat(three)
 
 
 def _ground(b):
@@ -80,15 +82,19 @@ def _loose(b):
 
 
 def _screen(b):
-    """A mat of straw on three sticks keeps the sun from the water and the food."""
+    """The sticks of the mat that keeps the sun from the water and the food."""
     for x in (-2.6, -1.9):
         sticks.fork(b, x, -0.05, 1.2, 0.05, turn=90, bend=0.015)
     sticks.branch(b, (-2.75, -0.05, 1.18), (-1.75, -0.05, 1.2), 0.04, bend=0.01, sides=6)
-    straw.bundle(b, -2.25, -0.35, 0.02, 0.6)
 
 
 def _mat(b):
     b.beam((-2.25, -0.03, 1.21), (-2.25, 0.62, 0.42), 0.95, 0.06, c.STRAW, up=(0, 1, 0))
+
+
+def _seat(b):
+    """Who rests sits on straw in the shadow of the mat."""
+    straw.bundle(b, -2.25, -0.35, 0.02, 0.6)
 
 
 def _things(b):
