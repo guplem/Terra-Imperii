@@ -48,15 +48,18 @@ internal sealed partial class TaskBoard
 
     // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
-        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, ShelfRules.OwnLeast(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
+        ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, StoreNeeds.Least(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
         : _ledger.Room(offer.To, offer.Good);
 
-    // A store gives to another store only what is over the least that the player fixed. A home, a site and a workshop can take all.
+    // A store gives to another store only what is over its least: see `StoreNeeds.Keeps`. A home, a site and a workshop can take all.
     // A home gets what it can pay, or what the city gives it. The tables of a market are for families, so no other place takes
     // from them, and two markets never exchange their bread.
     private int Available(Offer offer, Entity from) => _world.Has<Household>(offer.To) ? _ledger.Available(from, offer.Good) is > 0 and var left ? Math.Min(left, _wishes(offer.To, offer.Good)) : 0
         : IsTable(from, offer.Good) ? 0 : _ledger.Available(from, offer.Good)
-        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, offer.Good) : offer.Keeps);
+        - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? StoreNeeds.Keeps(_world, from, offer.To, offer.Good) : offer.Keeps);
+
+    private bool IsWorth(Offer offer, Entity from, Cell start) => Math.Min(Room(offer), Available(offer, from)) is > 0 and var amount
+        && (!offer.IsForStore || !Storage.IsStore(_world, from) || LongHaul.IsWorth(_world, start, Reach(offer.To), offer.To, offer.Good, amount));
 
     // The home can pay all that these hands leave there, or the city gives it. Any other place takes what has room.
     private bool TakesAll(Entity place, Good good, int units) =>
@@ -117,6 +120,9 @@ internal sealed partial class TaskBoard
         public int Keeps { get; init; }
 
         public Cell Start { get; set; }
+
+        /// <summary>From store to store over a long way, so it begins in the morning.</summary>
+        public bool IsForMorning { get; set; }
 
         public int Base { get; set; }
 

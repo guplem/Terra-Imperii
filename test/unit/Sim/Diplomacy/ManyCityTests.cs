@@ -133,8 +133,8 @@ public sealed partial class ManyCityTests
         List<(int City, bool IsOurs)> came = [];
         HashSet<int> waiting = [];
 
-        // In one land of twelve, the first visit between two of them comes only a little after the first year.
-        while (world.Now < Calendar.TicksPerYear || (came.TrueForAll(item => item.IsOurs) && world.Now < Calendar.TicksPerYear * 5 / 4))
+        // In one land of twelve, the first visit between two of them comes only a little after the first year. So does the last opinion.
+        while (world.Now < Calendar.TicksPerYear || ((came.TrueForAll(item => item.IsOurs) || world.All<Relation>().Count < 9) && world.Now < Calendar.TicksPerYear * 5 / 4))
         {
             foreach (var (person, journey) in world.All<Journey>())
             {

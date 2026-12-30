@@ -50,7 +50,7 @@ move 640,300
 shot person-pinned.png
 click part:Workplace
 shot person-at-work.png
-click part:Worker0
+click part:Pinned
 expect fixed:1
 click part:Pin
 expect fixed:0

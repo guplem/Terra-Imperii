@@ -209,6 +209,7 @@ public static class Demolishing
             var site = Construction.Found(world, next, false, city);
             world.Set(site, new Borders.Heir(age));
             Crews.Hand(world, people, site);
+            Homes.Moves.Hand(world, entity, site);
         }
         else if (city == Ownership.FirstCity)
         {

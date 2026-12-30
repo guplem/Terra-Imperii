@@ -121,6 +121,7 @@ public sealed partial class SmartClick(World world)
             // Who holds goods brings them, and the others become carriers. A child only walks there.
             Thing.Building when !kind.IsForeign && Storage.IsStore(world, new(target)) =>
                 kind.HasJobs && adults.Count > 0 && !adults.Any(id => world.Get<Hands>(new(id)).Load != Good.None) ? Employ(adults, new(target)) : Deliver(people, new(target)),
+            Thing.Building when Move(people, new(target)) is { } move => move,
             Thing.Building when Amuse(people, new(target)) is { } visit => visit,
             Thing.Stone => Response.No("order.stone-needs-quarry"),
             _ => Go(people, ground, place),

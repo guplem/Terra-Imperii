@@ -3,6 +3,8 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
+using Terra.Sim.Paths;
+using Terra.Sim.Terrain;
 
 namespace Terra.Sim.Work;
 
@@ -20,6 +22,9 @@ internal sealed partial class TaskBoard
 
     /// <summary>When the city has little food, a meal comes before each other good.</summary>
     private const int FoodFirst = 2_000;
+
+    /// <summary>In the cost of a way. Who is there already takes a load home at any time, for example after a meal.</summary>
+    private const int AtTheSource = 400;
 
     private SortedSet<int>? _served;
     private bool? _isHungry;
@@ -93,4 +98,12 @@ internal sealed partial class TaskBoard
         }
         return false;
     }
+
+    // A home or a pile beside another store is work for the people of that one.
+    private bool IsForNearer(Offer offer, int own, Cell home) =>
+        _stores.Count > 1 && offer.To.Id != own && StoreNeeds.IsLong(home, offer.Start) && HasNearerStore(offer.Start, own, Apart(home, offer.Start) / 2);
+
+    // On its own, because the question before is asked for each person and each offer, and a search makes an object each time.
+    private bool HasNearerStore(Cell start, int own, int apart) =>
+        _stores.Exists(store => store.Id != own && Served.Contains(store.Id) && Apart(Reach(store), start) < apart);
 }

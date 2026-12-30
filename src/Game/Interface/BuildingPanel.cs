@@ -230,6 +230,7 @@ internal sealed partial class SelectionPanel
         if (isReady && Storage.IsStore(World, place))
         {
             parts.AddChild(Shelves(place, true));
+            parts.AddChild(Say(() => World.Has<Building>(place) ? StoreWords.Near(World, Texts, place) : null));
             parts.AddChild(Say(() => CarrierWords.Of(World, Texts, place)));
         }
         else if (isReady && building.Kind.Home is null)

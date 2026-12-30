@@ -136,7 +136,8 @@ internal sealed partial class SelectionPanel
             var home = FamilyWords.HomeOf(World, id);
             var family = FamilyWords.Of(World, id);
             var pet = PetList.With(World, id) is [var first, ..] ? first : null;
-            var now = $"{home}|{pet?.Id}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
+            var isChosen = home != 0 && _play.IsHomeFixed(id);
+            var now = $"{home}{isChosen}|{pet?.Id}|{string.Join(',', family.Select(relative => $"{relative.Id}{Looks.IsWarm(World, relative.Id)}{Kind.Of(World, relative.Id).Thing}"))}";
             if (now == before)
             {
                 return;
@@ -148,7 +149,9 @@ internal sealed partial class SelectionPanel
                 row.AddChild(new Tile(_studio.Of(building), () => Visit(home))
                 {
                     Name = "Home",
-                    Tip = () => new(BuildingWords.Name(World, Texts, building), TopBar.Capital(HomeWords.Food(World, Texts, home))),
+                    HasPin = isChosen,
+                    Turn = () => _play.TurnHome(id),
+                    Tip = () => new(BuildingWords.Name(World, Texts, building), $"{TopBar.Capital(HomeWords.Food(World, Texts, home))}\n{Texts[isChosen ? "home.keeper.release" : "home.fix"]}"),
                 });
             }
             else

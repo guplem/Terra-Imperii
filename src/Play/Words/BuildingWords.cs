@@ -75,6 +75,7 @@ public static class BuildingWords
         {
             return StoreWork.StateOf(world, entity) switch
             {
+                StoreState.NoWay => new("state.store-no-way"),
                 StoreState.NoRoom => new("state.store-full"),
                 StoreState.Idle => new(StoreWork.IsMet(world, entity) ? "state.store-done" : "state.store-idle"),
                 StoreState.Serves => new("state.store-serves"),

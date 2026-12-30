@@ -890,6 +890,8 @@ record Terra.Sim.History.Samples
   _items List Thing Terra.Sim.History.Sample
 record Terra.Sim.Homes.Basket
   Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Homes.ChosenHome
+  Home Number
 record Terra.Sim.Homes.Crockery
   Until Number
 record Terra.Sim.Homes.Hearth
@@ -903,6 +905,10 @@ record Terra.Sim.Homes.Household
 record Terra.Sim.Homes.Keeper
   Chosen Number
   Person Number
+record Terra.Sim.Homes.NearStore
+  Metres Number
+  Others Thing Terra.Sim.Homes.StoreIds
+  Store Number
 record Terra.Sim.Homes.NoTree
   Until Number
 record Terra.Sim.Homes.OwnLogs
@@ -911,6 +917,8 @@ record Terra.Sim.Homes.OwnLogs
   Why Name Terra.Sim.Work.OwnReason
 record Terra.Sim.Homes.Resident
   Home Number
+record Terra.Sim.Homes.StoreIds
+  _stores Numbers
 record Terra.Sim.Homes.Table
   Last Thing Terra.Sim.Goods.Amounts
 record Terra.Sim.Hunting.Carries
@@ -1283,6 +1291,8 @@ enum Terra.Sim.Notices.NoticeKind
   SoldiersCome
   SoldiersGather
   SoldiersLeft
+  StoreFar
+  StoreRunsOut
   TheyBrokeADeal
   Thirsty
   TradeMissed
@@ -1360,6 +1370,9 @@ record Terra.Sim.Orders.GoOut
   Building Number
   Person Number
 record Terra.Sim.Orders.HoldFeast
+record Terra.Sim.Orders.MoveHome
+  Home Number
+  Person Number
 record Terra.Sim.Orders.PendingOrder
   City Number
   Order Thing Terra.Sim.Orders.Order
@@ -1652,9 +1665,16 @@ record Terra.Sim.Work.StoreCall
   People Number
   Since Number
   State Name Terra.Sim.Work.StoreState
+record Terra.Sim.Work.StoreNeed
+  Homes Number
+  IsEmpty Number
+  IsHungry Number
+  Least Thing Terra.Sim.Goods.Amounts
+  People Number
 enum Terra.Sim.Work.StoreState
   Idle
   NoRoom
+  NoWay
   Serves
   Waits
 record Terra.Sim.Work.ToolWear

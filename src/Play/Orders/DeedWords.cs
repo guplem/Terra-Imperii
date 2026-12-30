@@ -1,3 +1,4 @@
+using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Play.Selections;
 using Terra.Play.Words;
@@ -48,7 +49,7 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
     public bool IsRefused => Sign == Answer.No;
 
     /// <summary>The people stay there until the player releases them, or until the site is ready.</summary>
-    public bool HasPin => Orders.Any(order => order is AssignJob { IsForADay: false } or ChooseKeeper);
+    public bool HasPin => Orders.Any(order => order is AssignJob { IsForADay: false } or ChooseKeeper or MoveHome);
 
     /// <summary>The things of the world that the orders touch, for the marks on the ground.</summary>
     public IReadOnlyList<int> Touched { get; } =
@@ -58,6 +59,7 @@ public sealed record Foretold(Answer Sign, string Title, string Result, Lasts La
             Send send => (int[])[send.Errand.To, send.Errand.From],
             AssignJob job => [job.Workplace],
             ChooseKeeper keeper => [keeper.Home],
+            MoveHome move => [move.Home],
             GoOut visit => [visit.Building],
             _ => [],
         }).Where(id => id != 0).Distinct(),
@@ -86,6 +88,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         ["order.demolish"] = (Lasts.Once, (words, response, target) => (words.Named(IsDay(response) ? "deed.help-day" : "deed.demolish", target), words.TakeDown(response, target))),
         ["order.work"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
         ["order.work-some"] = (Lasts.FromNowOn, (words, response, target) => words.Work(response, target)),
+        ["order.live-here"] = (Lasts.FromNowOn, (words, response, target) => (words.Say("deed.live-here"), words.MoveIn(response, target))),
         ["order.keep-home"] = (Lasts.FromNowOn, (words, _, _) => (words.Say("deed.keep-home"), words.Say("deed.keep-home.then"))),
         ["order.carry"] = (Lasts.Once, (words, response, _) => words.Carry(response)),
         ["order.cart-home"] = (Lasts.Once, (words, _, _) => (words.Say("deed.cart-home"), words.Say("deed.cart-home.then"))),
@@ -105,7 +108,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
     public static readonly IReadOnlyList<string> Refusals =
     [
         "order.no-way", "order.no-store", "order.stone-needs-quarry", "order.cart-led", "order.out-full", "order.out-young",
-        "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need",
+        "order.no-child", "order.no-traveller", "order.no-enemy", "order.no-friend", "order.family-shelf", "order.bring-where", "order.no-need", "order.home-full",
         .. GatherClick.Refusals, .. HuntClick.Refusals,
     ];
 
@@ -132,6 +135,22 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         var (title, result) = row(this, response, target);
         var some = response.Orders.Count < selected && response.Orders.Count > 0 && Doers(response).First() is AssignJob or GoOut ? texts["deed.some", response.Orders.Count, selected] : "";
         return new(response.Answer, title, Sentences(Before(response), result, some), lasts, response.Orders, target == 0 && response.Text == "order.go" && !EndsDuty(response) && Swimmers(response) == 0);
+    }
+
+    // Whom the player sent to a far work still goes there, and a home far from each store has long walks for the food.
+    private string MoveIn(Response response, int home)
+    {
+        var person = response.Orders.OfType<MoveHome>().First().Person;
+        var family = Moves.Family(world, new(person));
+        var place = world.Get<Building>(new(home));
+        var walkers = family.Count(one => world.TryGet<Job>(one, out var job) && HireSystem.Stays(world, one)
+            && world.TryGet<Building>(new(job.Workplace), out var work) && HomeSystem.Metres(place, work) > NearStore.LongWalk);
+        // The same number as in the notice, because a river can lie before a near store.
+        var isFar = world.TryGet<NearStore>(new(home), out var near) && near.Metres > NearStore.LongWalk;
+        return Sentences(
+            texts[family.Count == 1 ? "deed.live-here.then.one" : "deed.live-here.then", family.Count, PersonWords.Name(world, texts, person)],
+            walkers > 0 ? texts["deed.live-here.far-work"] : "",
+            isFar ? texts["deed.live-here.no-store"] : "");
     }
 
     // The old load and the old weapons, which the rules take away without a question.
@@ -179,6 +198,7 @@ public sealed class DeedWords(World world, Texts texts, Ways ways, Territory bor
         Perform perform => perform.Person,
         AssignJob assign => assign.Person,
         ChooseKeeper keeper => keeper.Person,
+        MoveHome move => move.Person,
         GoOut visit => visit.Person,
         StartDuty duty => duty.Person,
         _ => 0,

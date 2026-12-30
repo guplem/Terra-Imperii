@@ -1,3 +1,4 @@
+using Terra.Play.Orders;
 using Terra.Play.Words;
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
@@ -263,6 +264,12 @@ public sealed class CityWordTests
         hints.Gave(town.World, new PlaceBuilding(BuildingType.Hut, 1, 1, 0));
         Assert.Equal("hint.wood-camp", hints.Key);
         hints.Gave(town.World, new PlaceBuilding(BuildingType.WoodCamp, 20, 20, 0));
+        Assert.Equal("hint.people", hints.Key);
+
+        // Only a tree or a site gives the wood that the next words speak of.
+        hints.Gave(town.World, new Response(Answer.Work, "order.live-here", [new MoveHome(1, 2)]));
+        hints.Gave(town.World, new Response(Answer.Work, "order.work", [new AssignJob(1, store.Id)]));
+        hints.Gave(town.World, new Send(1, new(ErrandKind.Drink, 2)));
         Assert.Equal("hint.people", hints.Key);
         hints.Gave(town.World, new Send(1, new(ErrandKind.Chop, 2)));
         Assert.Equal("hint.first-log", hints.Key);

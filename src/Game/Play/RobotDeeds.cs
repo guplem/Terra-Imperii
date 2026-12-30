@@ -59,9 +59,17 @@ internal sealed partial class Robot
         "holds" => play.World.Get<Hands>(new(play.Selection.Items[0])).Holds(Enum.Parse<Good>(parts[1])) == number,
         "job" => play.World.TryGet<Job>(new(play.Selection.Items[0]), out var job) && job.IsFixed && play.World.Get<Building>(new(job.Workplace)).Type == Meant(parts[1]),
         "fixed" => play.Selection.Items.Count(id => play.HoldOf(id) is JobHold.Fixed or JobHold.Day) == number,
+        "home-chosen" => play.IsHomeFixed(play.Selection.Items[0]) == (number == 1),
         "pinned" => play.AllFixed().Count == number,
         _ => null,
     };
+
+    // A failed game then tells what was there in place of it.
+    private static string Told(string text)
+    {
+        GD.Print($"ROBOT   {text}");
+        return text;
+    }
 
     // A failed game then tells what the person did.
     private static bool Says(Errand errand)

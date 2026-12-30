@@ -93,14 +93,14 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"first", "mud", "timber", "village", "hamlet", "carts", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "mud", "timber", "village", "hamlet", "carts", "far", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" => TownStage, _ => 0 });
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
         if (scene is not (null or "first"))
         {
@@ -131,14 +131,14 @@ internal static partial class Demo
             Order(rules, [(Enum.Parse<BuildingType>(alone), 0, 14, 0)]);
             Finish(rules);
         }
-        if (scene is "village" or "hamlet" or "town" or "carts")
+        if (scene is "village" or "hamlet" or "town" or "carts" or "far")
         {
             rules.Set(Ownership.All<Building>(rules, Ownership.FirstCity).First(item => item.Component.Role == Role.Store).Entity, new Stock(Saved));
             Order(rules, Village);
             Road(rules, scene == "town" ? 24 : 9);
             rules.Tick();
         }
-        if (scene is "hamlet" or "carts")
+        if (scene is "hamlet" or "carts" or "far")
         {
             Order(rules, [(BuildingType.Store, 14, 2, 1), (BuildingType.ToolBench, 2, 14, 0)]);
             if (Arguments.Value("also") is { } more)
@@ -160,6 +160,10 @@ internal static partial class Demo
             DemoCarts.Order(rules, LeanOf(0));
             Finish(rules);
             DemoCarts.Fill(rules);
+        }
+        if (scene == "far")
+        {
+            DemoFar.Prepare(rules, () => Finish(rules));
         }
         if (scene == "town")
         {
