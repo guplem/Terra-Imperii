@@ -21,11 +21,11 @@ namespace Terra.Game.Play;
 /// </summary>
 internal static class DemoLack
 {
-    public static void Prepare(SimWorld world)
+    public static SimWorld Prepared(SimWorld world)
     {
         if (Arguments.Value("lacks") is not { } lack)
         {
-            return;
+            return world;
         }
         var isWood = Enum.Parse<Good>(lack == "Food" ? nameof(Good.Bread) : lack) == Good.Wood;
         var homes = world.Ours<Household>().Select(item => item.Entity).ToArray();
@@ -45,6 +45,7 @@ internal static class DemoLack
             }
         }
         Pin(world, stores[0], isWood ? [] : Culture.PeopleOf(world).FoodChain);
+        return world;
     }
 
     // These places get all their people, and everybody else goes to the store.

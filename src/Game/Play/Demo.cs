@@ -216,13 +216,12 @@ internal static partial class Demo
         }
         Offer(rules);
         FillSquare(rules);
-        DemoLack.Prepare(rules);
         Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {
             Bring(rules, Enum.Parse<BuildingType>(place));
         }
-        world.Become(rules.Copy([]));
+        world.Become(DemoLack.Prepared(rules).Copy([]));
     }
 
     private static void TeachFor(SimWorld world, IEnumerable<BuildingType> types) =>
