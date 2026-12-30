@@ -82,14 +82,21 @@ def _loose(b):
 
 
 def _screen(b):
-    """The sticks of the mat that keeps the sun from the water and the food."""
-    for x in (-2.6, -1.9):
-        sticks.fork(b, x, -0.05, 1.2, 0.05, turn=90, bend=0.015)
-    sticks.branch(b, (-2.75, -0.05, 1.18), (-1.75, -0.05, 1.2), 0.04, bend=0.01, sides=6)
+    """Four thin posts for the mat. It keeps the sun from the water and the food."""
+    for x in (-2.8, -1.6):
+        for y, high in ((-0.95, 2.52), (0.5, 2.22)):
+            sticks.fork(b, x, y, high, 0.05, turn=90, bend=0.015)
+    for y, high in ((-0.95, 2.5), (0.5, 2.2)):
+        sticks.branch(b, (-3.0, y, high), (-1.4, y, high + 0.02), 0.04, bend=0.01, sides=6)
 
 
 def _mat(b):
-    b.beam((-2.25, -0.03, 1.21), (-2.25, 0.62, 0.42), 0.95, 0.06, c.STRAW, up=(0, 1, 0))
+    """Five strips of straw. No two are equally long, because somebody made them by hand."""
+    ends = ((-1.3, 0.62), (-1.12, 0.8), (-1.26, 0.7), (-1.16, 0.84), (-1.34, 0.66))
+    for k, (front, back) in enumerate(ends):
+        x = -2.84 + 0.32 * k
+        lift = 0.03 * (k % 2)
+        b.beam((x, front, 2.6 + lift - 0.2 * (front + 1.25)), (x, back, 2.6 + lift - 0.2 * (back + 1.25)), 0.34, 0.07, c.STRAW, up=(0, 0, 1))
 
 
 def _seat(b):
