@@ -91,12 +91,12 @@ internal sealed partial class CityPlanner
     private HomeStep? BetterHome()
     {
         var season = Clock.SeasonOf(_world.Now);
-        if ((_plans.Climbs && season > Season.Summer)
+        if ((_plans.Climbs && (season > Season.Summer || _prospect.Beds < _prospect.People))
             || _prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
-        var free = _plans.Climbs && _prospect.Beds >= _mayor.MostBeds && IsEarly(season) ? int.MaxValue : _prospect.Beds - _prospect.People;
+        var free = _plans.Climbs && (_prospect.Beds >= _mayor.MostBeds || HasAllHomes) && IsEarly(season) ? int.MaxValue : _prospect.Beds - _prospect.People;
         var homes = _prospect.Buildings.Where(item => item.Building.Kind.Home is { } home && free >= home.Beds).ToArray();
         homes = _plans.Climbs ? [.. homes.OrderBy(item => item.Building.Kind.Home!.Comfort)] : homes;
         HomeStep? elsewhere = null;
@@ -116,6 +116,11 @@ internal sealed partial class CityPlanner
         }
         return elsewhere;
     }
+
+    // Each home becomes the best one some day, and a better one has more beds. So a town that knows it grows by better homes, and not by more
+    // of them. Else its last huts would stay for ever.
+    private bool HasAllHomes => _prospect.Homes >= (_mayor.MostBeds + _plans.MoreBeds)
+        / _people.All(Role.Home).Where((type, i) => i == 0 || (Knows(type) && CanSaveFor(type))).Max(type => _people.Of(type).Home!.Beds);
 
     // From the middle of the summer on, the house could be late, and its family would meet the cold outside.
     private bool IsEarly(Season season) => season == Season.Spring || (season == Season.Summer && Clock.TimeOfDay(_world.Now) < Calendar.TicksPerDay / 2);

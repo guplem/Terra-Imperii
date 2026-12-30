@@ -292,7 +292,9 @@ internal sealed partial class CityPlanner
     {
         if (wish.Want == Want.Beds)
         {
-            return _prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds);
+            // Newcomers can take the beds of a family that waits for its new house. Nobody of it may meet the winter outside.
+            return (_plans.Climbs && _prospect.Beds < _prospect.People)
+                || (_prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds) && !(_plans.Climbs && HasAllHomes));
         }
         var people = _prospect.Ahead;
         if (wish.Want == Want.BetterHome)

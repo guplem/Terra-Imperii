@@ -215,7 +215,8 @@ A bridge is a building with a `Deck` in its row of `BuildingKinds`, and with a `
 1. `Prospect` says how the city is in some days: people, food, winter wood, the forest and the way to the water. A `Fear` is a number from 0 to 100.
 2. `PlanTable` gives the points of each `Wish`. A fear or the character of the city makes a wish louder. Nothing asks for a mill or a bakery by name. See "Add a wish of a computer city".
 3. `CityPlanner` takes the wish on top. When the goods are not there, it saves for it: `CityPlan` keeps the goal in the state. It also chooses what the school teaches: first what a closed wish needs, then what the character likes.
-4. `Places` compares some allowed places by the walks of the people. `Paving` puts roads on the worn paths.
+4. `Places` compares some allowed places by the walks of the people. `StrawGround` keeps the high grass free. `Paving` puts roads on the worn paths.
+5. `Treasurer` looks at the money one time in some days: prices, tax, pay and the stores that sell.
 
 ## The deals
 
@@ -454,15 +455,15 @@ A piece that is not in the book of a people comes to it only by trade. Then it h
 A computer city builds only what its table asks for. `CityPlannerTests` fails when a people has a building with no wish.
 
 - **A building:** one row in `Sim/Cities/Planning/PlanTable.cs`, such as `new(Role.Temple, 48) { From = 30 }`. The number is its points. `From` is the number of people, and `PeopleForOne` gives a larger city more of them.
-- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces its homes, and a building by one with a larger `Reach`, such as a shrine by a temple. The other old buildings stay \*.
+- **A better building for an old role** needs no row. When the city wants a new building for the role, it takes the best one that it knows and can pay. It replaces its homes, and a building by one with a larger `Reach`, such as a shrine by a temple. A town with nothing else to do replaces the others too, while a second building of the same work is open.
 - **A good:** one row such as `new(Good.Clothes, 22) { From = 55 }`. The city then builds each workplace from the first step on, so the steps need no rows.
 - **A good that only a building costs** needs no row. The city builds its workplaces when it wants that building. A good for each day, such as oil, does need a row.
-- **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for.
+- **A home** needs no row. The city takes the home with the highest `Stage` that it knows and can spare the goods for. The row `Want.BetterHome` changes the old ones, one at a time.
 - **A building that waits for knowledge** needs nothing more. The city learns its piece in the school, the wish with the most points first.
 - **A character:** `Taste` names the trait that wants it more and earlier.
 - **A new kind of place,** such as a harbor, needs a line in `Places.Find`. A workplace on stone finds its place already.
 
-Then play `bun run rivals mayor-6-normal` and `bun run rivals skills`: each new building takes hands from the food.
+Then play `bun run rivals mayor-7-normal` and `bun run rivals skills`: each new building takes hands from the food.
 
 ## Add an achievement
 

@@ -96,6 +96,34 @@ public sealed class ClimbingTests
         Assert.Empty(Builds(town, Climbs(BetterHome), mostBeds: 10));
     }
 
+    // Ten beds and two more: two homes of timber are the whole town. So a third home never comes, and both huts change.
+    [Fact]
+    public void A_town_with_all_its_homes_grows_by_better_homes_and_not_by_more_of_them()
+    {
+        var town = Town(huts: 2);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Settler(14 + i, 60);
+        }
+        Plans plans = new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MoreBeds = 0 };
+        Assert.IsType<Replace>(Assert.Single(Builds(town, plans, mostBeds: 12)));
+        Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, plans, mostBeds: 18)));
+    }
+
+    // Newcomers took the beds of a family that waited for its house. Two children froze in one of the measured winters.
+    [Fact]
+    public void Somebody_with_no_bed_gets_a_home_before_any_home_changes()
+    {
+        var town = Town(huts: 2);
+        for (var i = 0; i < 9; i++)
+        {
+            town.Settler(14 + i, 60);
+        }
+        Plans plans = new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MoreBeds = 2 };
+        Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, plans, mostBeds: 10)));
+        Assert.Empty(Builds(town, Climbs(BetterHome), mostBeds: 10));
+    }
+
     // A store stands so near that the wider house has no room.
     [Fact]
     public void A_hut_in_a_narrow_street_moves_to_another_place()

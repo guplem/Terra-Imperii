@@ -38,7 +38,7 @@ public sealed class Plans
     /// </summary>
     public bool Climbs { get; init; }
 
-    /// <summary>A better home can have more beds, so the town may have so many beds more than <see cref="Mayor.MostBeds"/>.</summary>
+    /// <summary>A better home can have more beds, so a town that climbs may have so many beds more than <see cref="Mayor.MostBeds"/>.</summary>
     public int MoreBeds { get; init; }
 
     /// <summary>The days between two looks at the money of the city. A weak leader changes its prices too late. With 0, it keeps the usual ones for ever.</summary>
