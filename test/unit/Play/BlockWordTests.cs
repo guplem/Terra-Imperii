@@ -56,6 +56,46 @@ public sealed class BlockWordTests
         Assert.Equal(Good.Block, BuildMenu.LacksMaterial(town.World, BuildingType.Temple));
     }
 
+    // One temple is ready and nobody plans another one, so the words say why the large quarry rests.
+    [Fact]
+    public void A_large_quarry_with_no_plan_says_why_it_rests()
+    {
+        var town = Rocky();
+        town.Building(BuildingType.Store, 4, 4);
+        town.Building(BuildingType.Temple, 20, 20);
+        var quarry = town.Building(BuildingType.BlockQuarry, 44, 30);
+        Assert.Equal("No building needs blocks now", BuildingWords.State(town.World, English, quarry.Id));
+        Assert.Equal("No building needs blocks", BuildingNow.Of(town.World, English, quarry.Id).Words);
+    }
+
+    // The quarry for the blocks is no building of Egypt. The city learned it with the temple, and its own quarry keeps its name.
+    [Fact]
+    public void A_city_of_Egypt_with_the_temple_of_Rome_reads_where_the_blocks_come_from()
+    {
+        var town = Rocky();
+        Culture.Settle(town.World, Civilization.Egypt);
+        town.Run(1);
+        var words = English.In(Civilization.Egypt);
+        var temple = new Design(BuildingType.Temple, Civilization.Rome);
+        Discovery.Add(town.World, 0, Piece.Arch, Learning.Full, Way.Trade, default, () => []);
+        Assert.Equal(Good.Block, BuildMenu.LacksMaterial(town.World, temple));
+        var site = Construction.Found(town.World, Culture.Plan(town.World, temple, 20, 20, 0), false);
+        string Tip() => GoodCounts.Site(town.World, words, site).Single(count => count.Good == Good.Block).More;
+        Assert.Equal("You lack 24 blocks. Comes from: Roman large quarry (B, Town, Materials, then Z).", Tip());
+        var worker = town.Person(40, 30);
+        town.World.Set(worker, new Terra.Sim.Work.Job(Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Quarry, 44, 10, 0), true).Id, true));
+        Assert.Equal("Works in the quarry", PersonWords.Own(town.World, English, worker));
+    }
+
+    // Small stones and logs also come from the hands of anybody, so no line says that they come from one place.
+    [Fact]
+    public void The_words_for_small_stones_name_no_single_place()
+    {
+        var town = Rocky();
+        var site = town.Site(BuildingType.BlockQuarry, 44, 30);
+        Assert.Equal("You lack 6 stones.", GoodCounts.Site(town.World, English, site).Single(count => count.Good == Good.Stone).More);
+    }
+
     // Three units of the ground make one block, so the panel counts blocks and not stones.
     [Fact]
     public void A_large_quarry_counts_its_ground_in_blocks()

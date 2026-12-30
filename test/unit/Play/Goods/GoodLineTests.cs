@@ -117,7 +117,7 @@ public sealed class GoodLineTests
         World.Set(site, new Stock(Amounts.Of((Good.Wood, 2), (Good.Stone, 5))));
         Assert.Equal(["At the site: Wood 2 of 6, Stone 5 of 8", "You lack: !Stone 3"], Inside(site));
         string[] Tips() => [.. GoodLines.Inside(World, English, site)[0].Signs.Select(sign => sign.More)];
-        Assert.Equal(["The rest is ready. The people of the site will bring it.", "You lack 3 stones. Comes from: Stone pit (B, Village, Materials, then W)."], Tips());
+        Assert.Equal(["The rest is ready. The people of the site will bring it.", "You lack 3 stones."], Tips());
         World.Set(site, Stock.Empty);
         Assert.Equal("The site waits for goods", BuildingWords.StateBesideGoods(World, English, site.Id));
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 20), (Good.Stone, 8))));

@@ -7,7 +7,9 @@ namespace Terra.Game.Goods;
 internal static class BlockMeshes
 {
     private const float Bevel = 0.025f;
-    private static readonly Color Pale = new("dccdae");
+
+    // The stone of the rock in the quarry. A more pale one looks like paper in the sun.
+    private static readonly Color Pale = new("b2986c");
     private static readonly Vector3 Size = new(0.5f, 0.29f, 0.33f);
 
     public static Vector3 Room { get; } = Size + new Vector3(0.05f, 0.005f, 0.05f);
@@ -49,7 +51,7 @@ internal static class BlockMeshes
     // The narrow faces between two sides, and the small triangles at the eight corners.
     private static void Edges(Sculpt sculpt, Transform3D at, Vector3 half, Vector3 middle)
     {
-        var edge = Pale.Lightened(0.25f);
+        var edge = Pale.Lightened(0.18f);
         Vector3 On(int axis, Vector3 sign)
         {
             var place = (half - (Vector3.One * Bevel)) * sign;
