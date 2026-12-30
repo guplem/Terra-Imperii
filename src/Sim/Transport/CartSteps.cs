@@ -77,7 +77,9 @@ internal static class CartSteps
         for (var far = kind.Pole * StraightIn / 100; far >= kind.Pole; far -= Land.CellSize)
         {
             var before = building.Walls.Out(door.Aside, door.Ahead + far);
-            if (roads.CanReach(world, Cell.Of(at), Cell.Of(before)) && IsOpen(world, roads, before, building.Entrance.Center))
+
+            // Before a door near the edge, the land can end too soon.
+            if (Placement.TheLand(world).Has(Cell.Of(before)) && roads.CanReach(world, Cell.Of(at), Cell.Of(before)) && IsOpen(world, roads, before, building.Entrance.Center))
             {
                 return Act.WalkTo(before);
             }
