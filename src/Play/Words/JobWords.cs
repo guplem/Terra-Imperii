@@ -67,5 +67,5 @@ public static class JobWords
         && world.TryGet<Building>(new(item.Component.Workplace), out var place)
         && (world.Has<Waits>(item.Entity) || Crews.IsSite(world, new(item.Component.Workplace)) || !(isFood
             ? place.Role is Role.Gather or Role.Hunt || Supply.MakesFood(world, Ownership.FirstCity, place.Type)
-            : place.Type == BuildingType.WoodCamp)));
+            : place.Role == Role.Wood)));
 }

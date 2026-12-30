@@ -8,6 +8,7 @@ using Terra.Play.Words;
 using Terra.Sim.Combat;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Wilds;
 
 namespace Terra.Game.Interface;
 
@@ -46,7 +47,7 @@ internal sealed partial class SelectionPanel
             return;
         }
         var step = _play.Selection.Items is [var only] ? _play.StepOf(only) : null;
-        var isOther = (step?.Kind, step?.Text, step?.City, step?.Piece) != (_step?.Kind, _step?.Text, _step?.City, _step?.Piece);
+        var isOther = (step?.Kind, step?.Text, step?.City, step?.Piece, step?.Build) != (_step?.Kind, _step?.Text, _step?.City, _step?.Piece, _step?.Build);
         _step = step;
         if (!isOther)
         {
@@ -60,7 +61,8 @@ internal sealed partial class SelectionPanel
         }
         Control picture = step.Build is { } type ? TopBar.Picture(_studio.Of(new Design(type, Culture.Of(World))), StepPicture)
             : step.Kind == StepKind.Neighbor ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
-            : new Glyph(step.Kind == StepKind.Coins ? Sign.Coin : Sign.Knowledge, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            : World.TryGet<Wild>(new(step.Thing), out var plants) ? TopBar.Picture(_studio.Of(plants.Kind.Good), StepPicture)
+            : new Glyph(step.Kind switch { StepKind.Coins => Sign.Coin, StepKind.Square => Sign.Trade, _ => Sign.Knowledge }, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var words = Style.Text(step.Text, Style.Body);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _stepPlace.AddChild(TipLayer.For(

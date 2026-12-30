@@ -123,10 +123,11 @@ internal static class RuleNotices
 
     /// <summary>
     /// The notice about the logs for the winter. The camps count the trees that somebody cuts now, and the notice does not.
-    /// So it is quiet while the camps say that the wood is enough.
+    /// So it is quiet while the camps say that the wood is enough. Its number is the one of now, as on each other place of the screen.
     /// </summary>
     public static RuleNotice? MissingLogs(World world) =>
-        Find(world, NoticeKind.LittleFuel) is { } notice && ImportanceWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
+        Find(world, NoticeKind.LittleFuel) is { } notice && Pantry.MissingWinterLogs(world) is > 0 and var missing
+            && ImportanceWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice with { Count = missing } : null;
 
     // The rules keep the news longer than the screen shows it.
     private static long ToldAt(RuleNotice notice) => notice.Until > 0 ? notice.Until - Sim.Notices.News.Lasts : notice.Since;
@@ -156,6 +157,7 @@ internal static class RuleNotices
     /// <param name="id">The same row keeps it.</param>
     internal static Notice Say(World world, Texts texts, RuleNotice notice, string id)
     {
+        notice = notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is { } logs ? logs : notice;
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
         var help = Help(world, notice, next is not null, dug);
@@ -169,7 +171,7 @@ internal static class RuleNotices
             NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "notice.StoreFar.no-way.one" : "notice.StoreFar.no-way", notice.Count],
             NoticeKind.StoreRunsOut => $"{texts[notice.Count == 1 ? $"{notice.Key}.one" : notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
-            NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
+            NoticeKind.Freezing when Pantry.MissingFuel(world) > 0 && MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
             NoticeKind.Birth => texts["short.Birth"],
@@ -212,6 +214,12 @@ internal static class RuleNotices
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
         }
+        if ((notice.Kind == NoticeKind.LittleFuel || (notice.Kind == NoticeKind.Freezing && MissingLogs(world) is not null)) && Pantry.ForSites(world) is > 0 and var walls)
+        {
+            text = $"{text}. {texts["notice.fuel.sites", texts["units.Wood", walls]]}";
+        }
+        var way = WayOut.Of(world, texts, notice);
+        text = way is null ? text : $"{text}. {way.Help}";
         var isFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered);
         return new(
             help is null ? text : $"{text}. {texts[notice.Kind == NoticeKind.StoreFar ? "notice.help.store-near" : $"notice.help.{help}"]}",
@@ -227,6 +235,7 @@ internal static class RuleNotices
             Weight = ((int)notice.Severity * 2) + (notice is { Kind: NoticeKind.LittleFood, Count: > 0 } or { Kind: NoticeKind.SoldiersCome } ? 1 : 0),
             City = neighbor,
             Piece = notice.Piece,
+            Way = way,
             IsFavorite = isFavorite,
         };
     }

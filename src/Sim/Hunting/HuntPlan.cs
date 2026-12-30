@@ -31,6 +31,9 @@ internal sealed class HuntPlan(Ways ways)
     /// <summary>Some animals live near the camp that its people can take.</summary>
     public bool HasGame(World world, Entity camp) => Best(world, camp, _ => true, _ => false) is not null;
 
+    /// <summary>The same around a door of the city, for a camp that nobody built yet.</summary>
+    public bool HasGame(World world, int city, Cell door) => Best(world, city, door, HuntRules.FarthestWay, _ => true, _ => false) is not null;
+
     /// <summary>A herd of small animals near a home, for a family that hunts with stones, or null.</summary>
     public Entity? ForHome(World world, int city, Cell door, int farthest, Func<int, bool> isTaken) => Best(world, city, door, farthest, herd => herd.Life.IsSmall, isTaken);
 

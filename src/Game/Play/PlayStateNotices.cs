@@ -1,6 +1,7 @@
 using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Core;
+using Terra.Sim.Work;
 using Notice = Terra.Play.Words.Notice;
 
 namespace Terra.Game.Play;
@@ -54,7 +55,7 @@ internal sealed partial class PlayState
     }
 
     /// <summary>What the player can do now about the notice of this thing, or null.</summary>
-    public NextStep? StepOf(int thing) => NextSteps.Of(world, texts, Notices, thing, _last.Selection == Selection.Version ? _last.Row : null);
+    public NextStep? StepOf(int thing) => NextSteps.Of(world, texts, Notices, thing, _last.Selection == Selection.Version ? _last.Row : null, clock.Waiting);
 
     /// <summary>The button of the next step.</summary>
     public async void Take(NextStep step)
@@ -70,6 +71,13 @@ internal sealed partial class PlayState
             case StepKind.Neighbor:
                 ClosePages();
                 OpenRelation(step.City);
+                return;
+            case StepKind.Look:
+                Selection.Set([step.Thing]);
+                GoTo([step.Thing]);
+                return;
+            case StepKind.Importance when step.Build is { } work:
+                Choose(work, Importance.High);
                 return;
         }
         if (step.Kind == StepKind.Square)
