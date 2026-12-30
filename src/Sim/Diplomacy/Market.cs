@@ -111,9 +111,9 @@ internal static class Market
         return Relations.Of(world, city, payer?.Of ?? Ownership.FirstCity).Trust >= Relation.Warm ? load with { Amount = Math.Max(1, load.Amount / 2) } : load;
     }
 
-    // A village has no use for blocks before it can build with them.
-    private static bool CanUse(World world, int city, Good good) => GoodKinds.Of(good).Group != GoodGroup.Building || good == Good.Wood
-        || Culture.PeopleOf(world, city) is var people && people.Buildings.Any(type => people.Of(type).Cost[good] > 0 && KnowledgeRules.Check(world, type, city) == Refusal.None);
+    /// <summary>The city has a use for it now. A village wants no blocks before it can build with them.</summary>
+    internal static bool CanUse(World world, int city, Good good) =>
+        GoodKinds.Of(good).Group != GoodGroup.Building || good == Good.Wood ? Culture.PeopleOf(world, city).Uses(good) : OpenDesigns.Need(world, good, city);
 
     // A full load of the good that the city lacks most, out of those that the other one has.
     private static Load Useful(World world, int city, StoreNews? payer, int loads)

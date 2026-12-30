@@ -14,6 +14,7 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Sight;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
@@ -244,8 +245,8 @@ public static class Goals
             return texts["goal.building", name];
         }
         var (wait, goods) = SiteWords.Waits(world, texts, site);
-        return wait == "site-waits" && IsWaitingForStone(world, goal) && StoneAdvice(world, SiteWords.Lacks(world, site, SiteWords.There(world))[Good.Block] > 0 ? Good.Block : Good.Stone) is { } advice
-            ? texts[advice, name, goods]
+        return wait == "site-waits" && IsWaitingForStone(world, goal) && (SiteWords.Lacks(world, site, SiteWords.There(world))[Good.Block] > 0 ? Good.Block : Good.Stone) is var good && StoneAdvice(world, good) is { } advice
+            ? texts[advice, name, goods, SiteWords.PathToMaker(world, texts, good)]
             : texts[$"notice.{wait}", name, goods];
     }
 
@@ -264,7 +265,11 @@ public static class Goals
             return null;
         }
         var quarries = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(maker)).ToArray();
-        return quarries.Any(item => Storage.IsReady(world, item.Entity)) ? $"goal.waits.{maker}"
+        var ready = quarries.Where(item => Storage.IsReady(world, item.Entity)).ToArray();
+
+        // The importance only fills free places. With all of them taken, only one more quarry gives more.
+        return ready.Length > 0 && ready.All(item => ImportanceWords.OpenJobs(world, item.Entity) == 0) ? $"goal.waits.{maker}-full"
+            : ready.Length > 0 ? Importances.Of(world, Ownership.FirstCity, maker) == Importance.High ? $"goal.waits.{maker}-people" : $"goal.waits.{maker}"
             : quarries.Any(item => world.Has<Site>(item.Entity)) ? $"goal.waits.{maker}-site"
             : $"notice.needs.{maker}";
     }

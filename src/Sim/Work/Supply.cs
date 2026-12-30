@@ -35,8 +35,10 @@ public static class Supply
     private const int SpareLogs = 40;
 
     /// <summary>The stones for the next buildings. Each home adds one more, because a larger city builds more.</summary>
-    private const int SpareBlocks = 24;
     private const int SpareStones = 40;
+
+    /// <summary>The blocks for the next temple, while the city plans one. See <see cref="PlansBlocks"/>.</summary>
+    private const int SpareBlocks = 24;
 
     /// <summary>Below one part of so many of its goal, a city has too little wood in any season.</summary>
     private const int LowShare = 3;
@@ -115,10 +117,16 @@ public static class Supply
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
 
-        // Enough for the next large building. More of them would only keep people from other work.
-        Good.Block => SpareBlocks,
+        Good.Block => PlansBlocks(world, city) ? SpareBlocks : 0,
         _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
     };
+
+    /// <summary>
+    /// The city still needs its first building of blocks, or its mayor saves for the next one. A mayor places only what lies in the
+    /// stores, and the player places a site first. Without a plan, only a site asks for blocks, and the people of the large quarry do other work.
+    /// </summary>
+    public static bool PlansBlocks(World world, int city) =>
+        (Culture.Home(world, city) is { } home && world.Has<Cities.Planning.CityPlan>(home)) || !Ownership.All<Building>(world, city).Any(item => item.Component.Kind.Cost[Good.Block] > 0);
 
     // All fires together: the homes for a winter, and the ovens and kilns for a day. The homes come first: see WorkFire.
     private static int ForFires(World world, int city, Good good) => ForHomes(world, city, good) + (good == Good.Wood ? WorkFire.Wood(world, city) : 0);

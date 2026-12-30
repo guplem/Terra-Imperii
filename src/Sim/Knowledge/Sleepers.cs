@@ -27,7 +27,7 @@ public static class Sleepers
     {
         var people = Culture.Of(world, city);
         var kind = PieceKinds.Of(piece);
-        var stage = Gains.IsFor(Gains.Of(piece, people), people) ? 0 : Books.Opens(people, kind).Select(design => StageRules.Of(world, design, city)).DefaultIfEmpty().Min();
+        var stage = Gains.IsFor(kind.Gain, people) ? 0 : Books.Opens(people, kind).Select(design => StageRules.Of(world, design, city)).DefaultIfEmpty().Min();
         return Books.Row(people, piece).Needs.Select(need => StageOf(world, city, need)).Append(stage).Max();
     }
 

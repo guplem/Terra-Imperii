@@ -2,7 +2,8 @@ namespace Terra.Sim.Saves;
 
 /// <summary>
 /// The save step for the small stone pit and the blocks. The quarry of a Roman city gave small stones, so it is a pit now, at the same
-/// door. A temple that people build needs blocks, so the stones on its site become blocks. No city loses what it already brought.
+/// door. A temple that people build needs blocks, so its stones become blocks: those on the site, those on the way, and as many in the stores
+/// of the city as it still needs. So a city that had all stones for its temple needs no new quarry for it.
 /// </summary>
 internal static class SmallPits
 {
@@ -48,13 +49,39 @@ internal static class SmallPits
             done["Amount"] = (long)done["Amount"]! / 2;
         }
         FreeThird(saved);
-        var temples = All(saved, Place).Where(item => sites.Contains(item.Id) && Is(item.Thing, "Temple")).Select(item => item.Id).ToHashSet();
-        foreach (var (_, stock) in All(saved, Goods).Where(item => temples.Contains(item.Id)))
+        var stocks = All(saved, Goods).ToDictionary(item => item.Id, item => item.Thing);
+        foreach (var (temple, _) in All(saved, Place).Where(item => sites.Contains(item.Id) && Is(item.Thing, "Temple") && stocks.ContainsKey(item.Id)))
         {
-            var held = (SavedThing)stock["Held"]!;
-            held["_of"] = Cut(saved, (SavedAmounts)held["_of"]!);
+            var missing = NewBlocks - Cut(saved, stocks[temple], OnTheWay(saved, temple), NewBlocks);
+            foreach (var (store, _) in All(saved, Place).Where(item => !sites.Contains(item.Id) && item.Thing["Type"]!.ToString() is "Store" or "Shelter" or "Quarry"
+                && CityOf(saved, item.Id) == CityOf(saved, temple) && stocks.ContainsKey(item.Id)))
+            {
+                missing -= Cut(saved, stocks[store], 0, missing);
+            }
         }
     }
+
+    // The stones in the hands and on the carts of people who bring them to the site. They count as if they were there already, because
+    // a block is another load. Who carried them has empty hands now, and looks for the next work.
+    private static long OnTheWay(SavedWorld saved, int temple)
+    {
+        var hands = All(saved, "Terra.Sim.Citizens.Hands").ToDictionary(item => (long)item.Id, item => item.Thing);
+        var carts = All(saved, "Terra.Sim.Transport.Carrier").ToDictionary(item => (long)item.Id, item => item.Thing);
+        var stones = 0L;
+        foreach (var (person, errand) in All(saved, "Terra.Sim.Work.Errand").Where(item => $"{item.Thing["Kind"]}" == "Haul" && (long)item.Thing["To"]! == temple && $"{item.Thing["Good"]}" == "Stone"))
+        {
+            var load = (long)errand["By"]! is not 0 and var cart ? carts.GetValueOrDefault(cart) : hands.GetValueOrDefault(person);
+            if (load is not null && $"{load["Load"]}" == "Stone")
+            {
+                var names = ((SavedName)load["Load"]!).Kind;
+                (stones, load["Amount"], load["Load"]) = (stones + (long)load["Amount"]!, 0L, new SavedName(names, SavedWorld.Find(names, "None")));
+            }
+            errand["From"] = 0L;
+        }
+        return stones;
+    }
+
+    private static long CityOf(SavedWorld saved, int thing) => All(saved, "Terra.Sim.Cities.Owner").Where(item => item.Id == thing).Select(item => (long)item.Thing["City"]!).FirstOrDefault();
 
     // The old quarry had three jobs, and the pit has two. The third person looks for other work. Whom the player sent stays
     // before anybody who came alone.
@@ -80,20 +107,27 @@ internal static class SmallPits
 
     private static bool Is(SavedThing building, string type) => $"{building["Type"]}" == type && $"{building["Builders"]}" == "Rome";
 
-    private static SavedAmounts Cut(SavedWorld saved, SavedAmounts held)
+    /// <summary>Makes blocks of the stones in a stock, and of some more. It gives the number of the new blocks.</summary>
+    private static long Cut(SavedWorld saved, SavedThing stock, long more, long most)
     {
-        var stones = held.Items.Where(item => $"{item.Name}" == "Stone").Sum(item => item.Amount);
-        if (stones == 0)
+        var thing = (SavedThing)stock["Held"]!;
+        var held = (SavedAmounts)thing["_of"]!;
+        var stones = held.Items.Where(item => $"{item.Name}" == "Stone").Sum(item => item.Amount) + more;
+        var blocks = Math.Min(most, ((stones * NewBlocks) + OldStones - 1) / OldStones);
+        if (blocks <= 0)
         {
-            return held;
+            return 0;
         }
         var names = saved.Kinds.First(kind => kind.Name == Names);
         if (!names.Fields.Contains("Block"))
         {
             names.Fields.Add("Block");
         }
-        var blocks = ((stones * NewBlocks) + OldStones - 1) / OldStones;
-        return new([.. held.Items.Where(item => $"{item.Name}" != "Stone"), (new SavedName(names, SavedWorld.Find(names, "Block")), blocks)]);
+        var left = Math.Max(0, stones - (((blocks * OldStones) + NewBlocks - 1) / NewBlocks));
+        var stone = new SavedName(names, SavedWorld.Find(names, "Stone"));
+        var before = held.Items.Where(item => $"{item.Name}" == "Block").Sum(item => item.Amount);
+        thing["_of"] = new SavedAmounts([.. held.Items.Where(item => $"{item.Name}" is not ("Stone" or "Block")), .. left > 0 ? [(stone, left)] : Array.Empty<(SavedName, long)>(), (new SavedName(names, SavedWorld.Find(names, "Block")), before + blocks)]);
+        return blocks;
     }
 
     private static (int Id, SavedThing Thing)[] All(SavedWorld saved, string kind) =>

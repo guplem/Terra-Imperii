@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
+using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -93,12 +94,15 @@ public sealed class OldQuarryTests
         Assert.Equal(2, SmallTown.TotalOf(world, Good.Wood));
     }
 
-    // The builders brought 20 of the 30 stones, and one of them has two more in the hands.
-    [Fact]
-    public void A_half_built_temple_goes_on_with_blocks_and_loses_no_stone()
+    // The builders brought 20 of the 30 stones, one of them has two more, and the last 8 lie in the store. So the city had all of
+    // them, and it needs no quarry for blocks now.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_half_built_temple_with_all_its_stones_gets_ready_with_no_quarry(bool hasCart)
     {
         var town = new SmallTown();
-        var store = town.Building(BuildingType.Store, 10, 20, 0, (Good.Block, 8), (Good.Stone, 5));
+        var store = town.Building(BuildingType.Store, 10, 20, 0, (Good.Stone, 12));
         var site = town.Site(BuildingType.Temple, 30, 20);
         town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8), (Good.Stone, 20))));
         town.World.Set(site, new WorkDone(170_000));
@@ -107,17 +111,27 @@ public sealed class OldQuarryTests
         {
             town.World.Set(person, new Job(site.Id, true));
         }
-        town.World.Set(people[0], new Hands(Good.Stone, 2, Good.None));
-        town.World.Set(people[0], new Errand(ErrandKind.Haul, site.Id, 0, Good.Stone, 2));
-        town.World.Set(town.Person(12, 30), new Job(store.Id, true));
+        var cart = town.World.Create();
+        if (hasCart)
+        {
+            town.World.Set(cart, SmallTown.At(25, 30));
+            town.World.Set(cart, new Carrier(CarrierType.HandCart, store.Id, people[0].Id, Good.Stone, 2, SmallTown.At(26, 30)));
+        }
+        else
+        {
+            town.World.Set(people[0], new Hands(Good.Stone, 2, Good.None));
+        }
+        town.World.Set(people[0], new Errand(ErrandKind.Haul, site.Id, store.Id, Good.Stone, 2, hasCart ? cart.Id : 0));
         var world = Open(town.World);
-        Assert.Equal((8, 16, 0), (world.Get<Stock>(site).Held[Good.Wood], world.Get<Stock>(site).Held[Good.Block], world.Get<Stock>(site).Held[Good.Stone]));
+        Amounts Held(Entity place) => world.Get<Stock>(place).Held;
+        Assert.Equal((8, 18, 0), (Held(site)[Good.Wood], Held(site)[Good.Block], Held(site)[Good.Stone]));
+        Assert.Equal((6, 4), (Held(store)[Good.Block], Held(store)[Good.Stone]));
         for (var i = 0; i < 20_000 && !Storage.IsReady(world, site); i++)
         {
             world.Tick();
         }
         Assert.True(Storage.IsReady(world, site));
-        Assert.Equal((0, 7), (SmallTown.TotalOf(world, Good.Block), SmallTown.TotalOf(world, Good.Stone)));
+        Assert.Equal((0, 4), (SmallTown.TotalOf(world, Good.Block), SmallTown.TotalOf(world, Good.Stone)));
     }
 
     [Fact]

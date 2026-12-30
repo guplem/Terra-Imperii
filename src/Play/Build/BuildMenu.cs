@@ -137,7 +137,7 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && people.Buildings.Any(type => IsFrom(people.Of(type), good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+            if (cost[good] > 0 && OpenDesigns.Kinds(world).Any(kind => IsFrom(kind, good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
                 && !world.Ours<Building>().Any(item => IsFrom(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
@@ -162,7 +162,7 @@ public static class BuildMenu
     public static IEnumerable<Design> All(World world) => Cells.SelectMany(cell => cell.Designs).Where(design => IsHere(world, design));
 
     /// <summary>The numbers of a building as this city makes it.</summary>
-    public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
+    public static BuildingKind KindOf(World world, Design design) => OpenDesigns.KindOf(world, design);
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
     public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);

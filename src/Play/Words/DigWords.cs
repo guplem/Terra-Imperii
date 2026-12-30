@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Sight;
 
 namespace Terra.Play.Words;
@@ -98,9 +99,6 @@ public static class DigWords
     }
 
     // One zone gives stones and blocks, and a block takes more of it.
-    private static int Dug(World world, GoodsLog log, Good material)
-    {
-        var people = Culture.PeopleOf(world);
-        return people.Buildings.Select(type => people.Of(type)).Where(kind => kind.Digs == material).DistinctBy(kind => kind.Recipe!.Out).Sum(kind => log.Made[kind.Recipe!.Out] * kind.GroundForOne);
-    }
+    private static int Dug(World world, GoodsLog log, Good material) =>
+        OpenDesigns.Kinds(world).Where(kind => kind.Digs == material).DistinctBy(kind => kind.Recipe!.Out).Sum(kind => log.Made[kind.Recipe!.Out] * kind.GroundForOne);
 }

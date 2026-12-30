@@ -7,6 +7,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Terrain;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Transport;
 using Terra.Sim.Work;
 using Xunit;
@@ -60,13 +61,12 @@ public sealed class BlockTests
     }
 
     [Fact]
-    public void Wedges_give_one_thing_to_each_people()
+    public void Wedges_open_the_large_quarry_and_still_make_all_digging_faster()
     {
-        Assert.Equal((Gain.None, Gain.Digging), (Gains.Of(Piece.Wedges, Civilization.Rome), Gains.Of(Piece.Wedges, Civilization.Egypt)));
         var town = Rocky();
         town.Run(1);
         KnowledgeRules.Teach(town.World, [Piece.Wedges]);
-        Assert.Equal(100, Gains.Percent(town.World, Ownership.FirstCity, Gain.Digging));
+        Assert.Equal((120, Refusal.None), (Gains.Percent(town.World, Ownership.FirstCity, Gain.Digging), KnowledgeRules.Check(town.World, BuildingType.BlockQuarry, Ownership.FirstCity)));
     }
 
     // Two people of the store carry 12 blocks over 90 m. No block gets lost, with a cart and without one.
@@ -160,6 +160,39 @@ public sealed class BlockTests
         town.Site(BuildingType.Temple, 20, 10);
         town.Site(BuildingType.Temple, 20, 20);
         Assert.Equal(SupplyLevel.Low, Of(BuildingType.BlockQuarry));
+    }
+
+    // The large quarry gives no small stones, so a city with only that one still looks for a place, asks the neighbor and buys.
+    [Fact]
+    public void A_large_quarry_is_no_place_for_small_stones()
+    {
+        var town = Rocky();
+        town.Building(BuildingType.BlockQuarry, 44, 30);
+        Assert.False(DigRights.HasPlace(town.World, Ownership.FirstCity, Good.Stone));
+        town.Building(BuildingType.Quarry, 44, 10);
+        Assert.True(DigRights.HasPlace(town.World, Ownership.FirstCity, Good.Stone));
+    }
+
+    // One temple is enough for a small town. Then its people do other work, until another site asks for blocks.
+    [Fact]
+    public void The_large_quarry_rests_when_nobody_plans_a_building_of_blocks()
+    {
+        var town = Rocky();
+        town.Building(BuildingType.Store, 6, 28);
+        var quarry = town.Building(BuildingType.BlockQuarry, 44, 30);
+        for (var i = 0; i < 4; i++)
+        {
+            town.Settler(40 + i, 28);
+        }
+        town.Run(40);
+        Assert.NotEmpty(HireSystem.Workers(town.World, quarry));
+        town.Building(BuildingType.Temple, 20, 10);
+        town.Building(BuildingType.WoodCamp, 10, 10);
+        town.Tree(12, 18);
+        Assert.Equal(SupplyLevel.Plenty, Supply.Of(town.World, Ownership.FirstCity, BuildingType.BlockQuarry));
+        town.Until(() => HireSystem.Workers(town.World, quarry).Count == 0, 2_000);
+        town.Site(BuildingType.Temple, 20, 40);
+        Assert.Equal(SupplyLevel.Low, Supply.Of(town.World, Ownership.FirstCity, BuildingType.BlockQuarry));
     }
 
     // The last piece of a zone is smaller, but nobody works for nothing.

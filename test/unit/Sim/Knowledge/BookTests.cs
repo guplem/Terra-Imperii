@@ -71,8 +71,8 @@ public sealed class BookTests
             }
         });
         // Who learns the temple from another people needs its blocks too, so the large quarry comes with both.
-        var designs = PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.Type != BuildingType.BlockQuarry).ToArray();
-        Assert.Equal(designs, designs.Distinct());
+        var twice = PieceKinds.All.SelectMany(kind => kind.Opens.Select(design => (kind.Piece, design))).GroupBy(item => item.design).Where(group => group.Count() > 1).SelectMany(group => group);
+        Assert.Equal([(Piece.Wedges, new Design(BuildingType.BlockQuarry, Civilization.Rome)), (Piece.Arch, new(BuildingType.BlockQuarry, Civilization.Rome))], twice);
     }
 
     [Theory]

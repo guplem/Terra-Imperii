@@ -66,7 +66,7 @@ public static class Books
     public static bool Helps(Civilization people, Piece piece)
     {
         var kind = PieceKinds.Of(piece);
-        return Opens(people, kind).Count > 0 || Gains.IsFor(Gains.Of(piece, people), people) || PieceKinds.All.Any(next => Row(people, next.Piece) is var row && row.Needs.Contains(piece)
+        return Opens(people, kind).Count > 0 || Gains.IsFor(kind.Gain, people) || PieceKinds.All.Any(next => Row(people, next.Piece) is var row && row.Needs.Contains(piece)
             && (row.TradeDays > 0 || PeopleKinds.Of(people).Row(next.Piece) is not null) && Helps(people, next.Piece));
     }
 }

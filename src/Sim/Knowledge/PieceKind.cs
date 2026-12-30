@@ -18,10 +18,7 @@ public sealed class PieceKind(Piece piece, Realm realm)
     /// </summary>
     public IReadOnlyList<Design> Opens { get; init; } = [];
 
-    /// <summary>
-    /// The number that it makes better, or None. When it also opens a building, only a people without that building gets the
-    /// better number: a piece gives one thing. <see cref="Gains.Of(Piece, Civilizations.Civilization)"/> knows it.
-    /// </summary>
+    /// <summary>The number that it makes better, or None. A piece can also do both.</summary>
     public Gain Gain { get; init; }
 
     /// <summary>What it adds to that number, in percent of the first value.</summary>
