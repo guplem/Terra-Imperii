@@ -6,6 +6,7 @@ using Terra.Sim.Cities.Planning;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Terrain;
 using Calendar = Terra.Sim.Core.Calendar;
 
@@ -68,8 +69,20 @@ internal static class Patience
             }
         }
         return (longest, string.Join(", ", Ownership.Cities(world).Where(city => city != Ownership.FirstCity).Select(city =>
-            $"{GrownCity.People(world, city)} people and {string.Join(" ", Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Cost[Good.Bricks] > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).Select(group => $"{group.Count()} {group.Key}"))}")));
+            $"{GrownCity.People(world, city)} people in {Homes(world, city)}, and {string.Join(" ", Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is null && item.Component.Kind.Cost[Good.Bricks] > 0 && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).Select(group => $"{group.Count()} {group.Key}"))}")));
     }
+
+    // The best home that the city may build, when it has none of them yet.
+    private static BuildingType? BetterHome(World world, int city)
+    {
+        var best = Culture.PeopleOf(world, city).All(Role.Home).Skip(1).Where(type => KnowledgeRules.Check(world, new(type, Culture.Of(world, city)), city) == Refusal.None)
+            .Select(type => (BuildingType?)type).LastOrDefault();
+        return Ownership.All<Building>(world, city).Any(item => item.Component.Type == best) ? null : best;
+    }
+
+    // All homes, so that two versions can be compared.
+    private static string Homes(World world, int city) => string.Join(" ", Ownership.All<Building>(world, city)
+        .Where(item => item.Component.Kind.Home is not null && Storage.IsReady(world, item.Entity)).GroupBy(item => item.Component.Type).OrderBy(group => group.Key).Select(group => $"{group.Count()} {group.Key}"));
 
     private static IEnumerable<(int Id, string Way, BuildingType Type, Good Good)> Waits(World world, int city)
     {
@@ -80,6 +93,15 @@ internal static class Patience
             foreach (var good in GoodKinds.All.Where(good => cost[good] > 0 && Terra.Sim.Homes.Pantry.Count(world, city, good) < cost[good]))
             {
                 yield return (city, "saves", plan.Goal, good);
+            }
+        }
+        // A better home is not a wish of the plan, so nobody saves for it: the city only waits until it has enough.
+        if (BetterHome(world, city) is { } better)
+        {
+            var cost = Culture.PeopleOf(world, city).Of(better).Cost;
+            foreach (var good in GoodKinds.All.Where(good => cost[good] > 0 && Terra.Sim.Work.Supply.Spare(world, city, good) < cost[good]))
+            {
+                yield return (city, "better home", better, good);
             }
         }
         foreach (var (site, _) in Ownership.All<Site>(world, city))

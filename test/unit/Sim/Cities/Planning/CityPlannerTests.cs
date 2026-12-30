@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -200,6 +201,22 @@ public sealed class CityPlannerTests
             town.Building(BuildingType.Hut, 40, 48);
             return [.. Decide(town, With(wishes, houses: 1)).Cast<Replace>().Select(order => order.Type)];
         }
+    }
+
+    // A grown city has no free bed. In the cold months it would order a change that only waits.
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(2, 0)]
+    public void A_city_with_full_homes_changes_them_in_the_warm_months(int season, int changes)
+    {
+        var town = Town((Good.Wood, 60), (Good.Stone, 14), (Good.Bricks, 16));
+        var hut = town.Building(BuildingType.Hut, 40, 40);
+        for (var i = 0; Ownership.All<Needs>(town.World, Ownership.FirstCity).Count < town.World.Get<Building>(hut).Kind.Home!.Beds; i++)
+        {
+            town.Settler(30 + i, 60);
+        }
+        town.WaitUntil(season * Calendar.TicksPerDay);
+        Assert.Equal(changes, Decide(town, With([], houses: 1)).OfType<Replace>().Count());
     }
 
     [Fact]
