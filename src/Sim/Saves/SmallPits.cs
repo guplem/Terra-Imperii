@@ -9,6 +9,7 @@ internal static class SmallPits
     private const string Place = "Terra.Sim.Buildings.Building";
     private const string Where = "Terra.Sim.Core.Position";
     private const string Goods = "Terra.Sim.Goods.Stock";
+    private const string Work = "Terra.Sim.Work.Job";
     private const string Names = "Terra.Sim.Goods.Good";
 
     // The numbers of both versions are written here, because the tables can change again. A cell is 2 m.
@@ -16,6 +17,7 @@ internal static class SmallPits
     private const long OldWide = 6;
     private const long OldDeep = 5;
     private const long NewSide = 3;
+    private const int PitJobs = 2;
     private const long OldStones = 30;
     private const long NewBlocks = 24;
 
@@ -45,12 +47,22 @@ internal static class SmallPits
         {
             done["Amount"] = (long)done["Amount"]! / 2;
         }
+        FreeThird(saved);
         var temples = All(saved, Place).Where(item => sites.Contains(item.Id) && Is(item.Thing, "Temple")).Select(item => item.Id).ToHashSet();
         foreach (var (_, stock) in All(saved, Goods).Where(item => temples.Contains(item.Id)))
         {
             var held = (SavedThing)stock["Held"]!;
             held["_of"] = Cut(saved, (SavedAmounts)held["_of"]!);
         }
+    }
+
+    // The old quarry had three jobs, and the pit has two. The third person looks for other work. Whom the player sent stays
+    // before anybody who came alone.
+    private static void FreeThird(SavedWorld saved)
+    {
+        var quarries = All(saved, Place).Where(item => Is(item.Thing, "Quarry")).Select(item => (long)item.Id).ToHashSet();
+        saved.Remove(Work, All(saved, Work).Where(item => quarries.Contains((long)item.Thing["Workplace"]!)).GroupBy(item => (long)item.Thing["Workplace"]!)
+            .SelectMany(crew => crew.OrderByDescending(item => (long)item.Thing["IsFixed"]!).ThenBy(item => item.Id).Skip(PitJobs)).Select(item => (long)item.Id).ToHashSet());
     }
 
     // The door stays where it was, because the ways of the people lead there.

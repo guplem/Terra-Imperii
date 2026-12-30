@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Citizens;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Saves;
@@ -42,6 +43,34 @@ public sealed class OldQuarryTests
         Assert.All(pit.Cells(), cell => Assert.True(cell.C >= 40 && cell.R >= 20 && cell.C < 40 + (turn % 2 == 0 ? 6 : 5) && cell.R < 20 + (turn % 2 == 0 ? 5 : 6), $"{cell}"));
         Assert.Equal(11, SmallTown.TotalOf(world, Good.Stone));
         Assert.Equal(Good.Stone, pit.Kind.Recipe!.Out);
+    }
+
+    // The player sent the last one, so another person goes.
+    [Fact]
+    public void The_third_worker_of_an_old_quarry_is_free_for_other_work()
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 36 ? Ground.Stone : Ground.Grass);
+        var quarry = town.Building(BuildingType.Quarry, 40, 20);
+        Entity[] people = [.. Enumerable.Range(0, 3).Select(i => town.Person(36 + i, 30))];
+        for (var i = 0; i < 3; i++)
+        {
+            town.World.Set(people[i], new Job(quarry.Id, true) { IsFixed = i == 2 });
+        }
+        Assert.Equal([people[0], people[2]], HireSystem.Workers(Open(town.World), quarry).OrderBy(person => person.Id));
+    }
+
+    // A slanted building turns around its middle.
+    [Fact]
+    public void A_slanted_quarry_stays_on_its_old_ground()
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 36 ? Ground.Stone : Ground.Grass);
+        var quarry = town.Building(BuildingType.Quarry, 40, 20);
+        town.World.Set(quarry, town.World.Get<Building>(quarry) with { Slant = new(30, 400, -300) });
+        town.World.Set(quarry, new Position(86_400, 44_700));
+        var world = Open(town.World);
+        var pit = world.Get<Building>(quarry);
+        Assert.Equal(pit.Middle, world.Get<Position>(quarry));
+        Assert.True(Digging.Apart(pit.Middle, new(86_400, 44_700)) <= 2);
     }
 
     // Nine tenths of the old work are done, and all 6 logs came. The pit costs 4, and 2 of them come back.
