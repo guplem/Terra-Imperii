@@ -182,6 +182,31 @@ public sealed class SpecialStoreTests
         Assert.Equal((0, 0, 1), (town.Stored(armory, Good.Spear), town.Stored(armory, Good.Shield), town.Stored(armory, Good.HardenedSpear)));
     }
 
+    // A goods heap of a store that goes away must find its way to the stores that are left.
+    [Fact]
+    public void The_goods_of_a_demolished_yard_and_armory_lie_there_until_another_store_takes_them()
+    {
+        var town = new SmallTown();
+        var yard = town.Building(BuildingType.Yard, 30, 30, 0, (Good.Wood, 30), (Good.Block, 12));
+        var armory = town.Building(BuildingType.Armory, 40, 30, 0, (Good.Spear, 9), (Good.StoneAxe, 3));
+        for (var i = 0; i < 3; i++)
+        {
+            town.Person(26 + i, 40);
+        }
+        town.Order(new Demolish(yard.Id));
+        town.Order(new Demolish(armory.Id));
+        town.Until(() => !town.World.Has<Building>(yard) && !town.World.Has<Building>(armory), 4_000);
+        town.Run(50);
+        Assert.Equal((12, 9, 3), (town.Total(Good.Block), town.Total(Good.Spear), town.Total(Good.StoneAxe)));
+        Assert.True(town.Total(Good.Wood) >= 30);
+        var (newYard, newArmory) = (town.Building(BuildingType.Yard, 20, 50), town.Building(BuildingType.Armory, 40, 50));
+        town.Carrier(newYard, 22, 46);
+        town.Carrier(newArmory, 42, 46);
+        town.Until(() => (town.Stored(newYard, Good.Block), town.Stored(newArmory, Good.Spear), town.Stored(newArmory, Good.StoneAxe)) == (12, 9, 3), 6_000);
+        Assert.Equal(12, town.Stored(newYard, Good.Block));
+        Assert.Equal((9, 3), (town.Stored(newArmory, Good.Spear), town.Stored(newArmory, Good.StoneAxe)));
+    }
+
     [Fact]
     public void A_computer_city_wants_a_yard_when_it_grows_and_an_armory_only_with_soldiers()
     {
