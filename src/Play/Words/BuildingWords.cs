@@ -67,6 +67,10 @@ public static class BuildingWords
             var share = Demolishing.Progress(world, entity) / 10;
             return demolition.Next is { } next ? new("state.replace", Name(world, texts, next), share) : new("state.demolition", share);
         }
+        if (world.TryGet<HomeChange>(entity, out var change) && HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait)
+        {
+            return new($"state.change.{wait}", Name(world, texts, change.Next));
+        }
         if (HomeWords.IsHome(world, id) && HomeWords.People(world, id).Count == 0)
         {
             return new("state.home-empty");

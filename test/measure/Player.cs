@@ -175,6 +175,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
             (Best(BuildingType.Warehouse, BuildingType.Store), isTown && Has(BuildingType.Store) + Has(BuildingType.Warehouse) < 1 + (people / 45)),
             (BuildingType.Kiln, isTown && Has(BuildingType.Kiln) == 0),
+            (BuildingType.BrickHouse, isTown && Has(BuildingType.BrickHouse) == 0),
             (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),
             (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),
             (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),

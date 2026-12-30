@@ -5,6 +5,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Lives;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 
 namespace Terra.Play.Orders;
@@ -33,7 +34,7 @@ public static class CommandOrders
         Command.First => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new GoFirst(id, !IsFirst(world, selected)))],
         Command.Hold => FightClick.Hold(world, selected.Where(id => Kind.Of(world, id) is { Thing: Thing.Adult, IsForeign: false })),
         Command.CancelSite => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Site).Select(id => new CancelSite(id))],
-        Command.KeepBuilding => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Demolition).Select(id => new CancelSite(id))],
+        Command.KeepBuilding => [.. selected.Where(id => Kind.Of(world, id) is { IsForeign: false, Thing: Thing.Demolition or Thing.Building } && (world.Has<Demolition>(new(id)) || world.Has<HomeChange>(new(id)))).Select(id => new CancelSite(id))],
         Command.Demolish => [.. selected.Where(id => Kind.Of(world, id).Thing == Thing.Building).Select(id => new Demolish(id))],
         Command.PutDown =>
         [

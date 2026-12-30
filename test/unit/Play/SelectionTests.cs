@@ -1,10 +1,13 @@
+using Terra.Play.Orders;
 using Terra.Play.Selections;
+using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests;
+using Terra.Sim.Tests.Living;
 using Terra.Sim.Work;
 using Xunit;
 
@@ -111,6 +114,25 @@ public sealed class SelectionTests
         world.Set(new(hut), new Demolition(0, null));
         Assert.Equal([Command.KeepBuilding, Command.Center], Commands.Shared(world, [hut]));
         Assert.Equal([Command.BuildAnother, Command.Demolish, Command.Center], Commands.Shared(world, [_town.Building(BuildingType.Road, 5, 5).Id]));
+    }
+
+    // The street changes one home after the other, and each family stays until then.
+    [Fact]
+    public void A_home_that_waits_for_its_new_house_says_why_and_the_player_can_keep_it()
+    {
+        var world = _town.World;
+        var hut = _town.Building(BuildingType.Hut, 20, 20);
+        _town.Settler(20, 30);
+        _town.Know(BuildingType.BrickHouse);
+        _town.Until(() => world.Has<Terra.Sim.Homes.Household>(hut), 200);
+        _town.Order(new Replace(hut.Id, BuildingType.BrickHouse));
+        _town.Run(1);
+        var texts = Texts.Load("en");
+        Assert.Equal("Next here: Brick house. The families stay until the city has the materials.", BuildingWords.State(world, texts, hut.Id));
+        Assert.Equal([Command.BuildAnother, Command.KeepBuilding, Command.Center], Commands.Shared(world, [hut.Id]));
+        _town.Order(Assert.Single(CommandOrders.Of(world, Command.KeepBuilding, [hut.Id])));
+        _town.Run(1);
+        Assert.Contains(Command.Replace, Commands.Shared(world, [hut.Id]));
     }
 
     [Fact]

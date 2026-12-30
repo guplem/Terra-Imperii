@@ -154,6 +154,11 @@ public static class Construction
             Demolishing.Stop(world, site);
             return Refusal.None;
         }
+        if (world.Has<Homes.HomeChange>(site))
+        {
+            world.Remove<Homes.HomeChange>(site);
+            return Refusal.None;
+        }
         if (!world.Has<Site>(site))
         {
             return Refusal.Gone;

@@ -5,6 +5,7 @@ using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Farming;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Selections;
@@ -93,7 +94,7 @@ public static class Commands
         Thing.Building when BuildingKinds.IsOpen(kind.Type) => [Command.BuildAnother, Command.Demolish, Command.Center],
         Thing.Building when kind.HasJobs =>
             [Command.ShowWorkers, Command.FixWorkers, Command.ChangeImportance, Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
-        Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.Center],
+        Thing.Building => [Command.BuildAnother, Command.Replace, Command.Demolish, Command.KeepBuilding, Command.Center],
         _ => [Command.Center],
     };
 
@@ -106,7 +107,8 @@ public static class Commands
         Command.ShowWorkers or Command.FixWorkers => selected.Any(id => HireSystem.Workers(world, new(id)).Count > 0),
         Command.BuildAnother => selected.Select(id => Kind.Of(world, id)).Select(kind => (kind.Type, kind.Builders)).Distinct().Count() == 1,
         // The field of an old farm belongs to the new one already.
-        Command.KeepBuilding => !selected.Any(id => FarmChange.IsReplaced(world, new(id))),
+        Command.KeepBuilding => !selected.Any(id => FarmChange.IsReplaced(world, new(id))) && selected.Any(id => world.Has<Demolition>(new(id)) || world.Has<HomeChange>(new(id))),
+        Command.Replace or Command.Demolish => !selected.Any(id => world.Has<HomeChange>(new(id))),
         Command.ChangeImportance => selected.Select(id => Kind.Of(world, id).Role).Distinct().Count() == 1,
         _ => true,
     };

@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Panels;
@@ -48,6 +49,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         {
             return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad)
                 : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad)
+                : HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait ? new(texts[$"brief.change.{wait}"], Level.Good)
                 : AllGoesWell;
         }
         var state = BuildingWords.StateOf(world, texts, id);

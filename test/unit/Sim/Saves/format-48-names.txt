@@ -900,6 +900,9 @@ record Terra.Sim.Homes.Crockery
   Until Number
 record Terra.Sim.Homes.Hearth
   LitUntil Number
+record Terra.Sim.Homes.HomeChange
+  Next Thing Terra.Sim.Buildings.Building
+  Since Number
 record Terra.Sim.Homes.Household
   EatsGrain Number
   HasMarket Number

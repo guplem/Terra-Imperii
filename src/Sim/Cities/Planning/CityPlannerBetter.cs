@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -37,7 +38,7 @@ internal sealed partial class CityPlanner
     // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
     private Replace? BetterHome()
     {
-        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || _world.Has<HomeChange>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }

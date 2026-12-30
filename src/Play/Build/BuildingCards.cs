@@ -102,6 +102,7 @@ public static class BuildingCards
         [
             change is null ? null : texts["replace.fits", change.Fits.Count, change.Fits.Count + change.Refused.Count],
             change is { Fits.Count: > 0 } && BuildingKinds.RoleOf(design.Type) == Role.Farm ? texts["replace.field"] : null,
+            change is { Fits.Count: > 0 } && BuildingKinds.RoleOf(design.Type) == Role.Home ? texts["replace.home"] : null,
             missing.Total > 0 && lacks.Length == 0 ? texts["missing.wait"] : null,
             CoinWords.TooDear(world, texts, coins),
         ];

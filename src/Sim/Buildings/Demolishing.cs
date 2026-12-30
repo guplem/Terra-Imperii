@@ -85,6 +85,10 @@ public static class Demolishing
         {
             return Refusal.WrongPlace;
         }
+        if (world.Has<Homes.HomeChange>(old))
+        {
+            return Refusal.NotReady;
+        }
         // A farm needs a field, and only another farm has one.
         return next.Role == Role.Farm ? FarmChange.Check(world, old, next, city) : Placement.Check(world, next, city, old);
     }
@@ -94,6 +98,10 @@ public static class Demolishing
     {
         var city = Ownership.Of(world, old);
         var next = Successor(world, world.Get<Building>(old), design, city);
+        if (next.Kind.Home is not null && world.Get<Building>(old).Kind.Home is not null)
+        {
+            return Homes.HomeChange.Begin(world, old, next);
+        }
         if (next.Role != Role.Farm)
         {
             return Start(world, old, next);
@@ -117,6 +125,7 @@ public static class Demolishing
             return Refusal.OnlyWayOver;
         }
         world.Remove<WorkDone>(entity);
+        world.Remove<Homes.HomeChange>(entity);
 
         // The work in the building is over. To take it down is another work.
         Crews.Release(world, entity);

@@ -55,7 +55,7 @@ internal static class Growing
             foreach (var type in Steps)
             {
                 int[] all = [.. lives.Select(life => life.First.GetValueOrDefault(type, -1)).Where(at => at >= 0).Order()];
-                Console.WriteLine($"| {type} | {Mean(all)} | {(all.Length == 0 ? "" : $"{all[0]} | {all[(all.Length - 1) / 2]} | {all[^1]}")} | {lands - all.Length} |");
+                Console.WriteLine($"| {type} | {(all.Length == 0 ? " | | | " : $"{Mean(all)} | {all[0]} | {all[(all.Length - 1) / 2]} | {all[^1]}")} | {lands - all.Length} |");
             }
             if (hasAll)
             {

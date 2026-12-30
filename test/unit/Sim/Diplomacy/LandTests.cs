@@ -17,7 +17,7 @@ namespace Terra.Sim.Tests.Diplomacy;
 public sealed class LandTests
 {
     private const int Day = Calendar.TicksPerDay;
-    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30)];
+    private static readonly (Good, int)[] Full = [(Good.Wood, 60), (Good.Bread, 60), (Good.Grain, 30), (Good.Stone, 10), (Good.Bricks, 30)];
     private static readonly (Good, int)[] Fed = [(Good.Bread, 60)];
 
     [Fact]

@@ -232,6 +232,7 @@ public sealed class BookTests
     {
         var town = new SmallTown();
         var house = town.Building(BuildingType.BrickHouse, 30, 30);
+        town.Building(BuildingType.Store, 44, 30, 0, (Good.Wood, 80), (Good.Stone, 80), (Good.Clay, 80), (Good.Straw, 80));
         town.Run(1);
         Teach(town, Piece.WalledGarden);
         Assert.Equal(Refusal.WrongPlace, Demolishing.CheckReplace(town.World, house, BuildingType.BrickHouse));
