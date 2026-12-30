@@ -17,12 +17,13 @@ key B
 key Q
 expect mode:Placing
 look place:Hut:-10,16
-click place:Hut:-10,16
+shift-click place:Hut:-10,16
 look place:Hut:0,20
-click place:Hut:0,20
+shift-click place:Hut:0,20
 look place:Hut:10,18
 click place:Hut:10,18
 key Esc
 key Esc
+expect site:Hut:3
 read-notices LittleFuel,LittleFood,Freezing 60
 shot first-year.png

@@ -60,6 +60,9 @@ internal sealed partial class Robot
                 }
             }
             await GoOn();
+
+            // The list keeps a row that is over while the pointer is on it.
+            await Move(GetViewport().GetVisibleRect().GetCenter());
             play.Clock.Speed = FastSpeed;
             var next = Math.Min(end, play.World.Now + TicksOfPause);
             while (play.World.Now < next)
@@ -77,7 +80,7 @@ internal sealed partial class Robot
         await Seconds(0.5f);
         var row = (NoticeRows(kind) is [var first, ..] ? first : null)?.Notice;
         if (row is null || play.Selection.Items is not [var thing] || play.StepOf(thing) is not { } step || Part("NextStep") is null
-            || (step.Kind is StepKind.Look or StepKind.Importance && !done.Add($"{step.Kind}{step.Thing}{step.Build}")))
+            || step.Why != row.Text || (step.Kind is StepKind.Look or StepKind.Importance && !done.Add($"{step.Kind}{step.Thing}{step.Build}")))
         {
             return;
         }
