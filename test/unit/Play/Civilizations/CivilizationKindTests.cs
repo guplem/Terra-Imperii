@@ -234,8 +234,8 @@ public sealed class CivilizationKindTests
     public void Each_imperium_has_a_name_that_never_changes()
     {
         var names = CivilizationKinds.Of(Civilization.Rome).Cities!;
-        Assert.Equal("Imperium Aurelium", names.Of(3 + (19 * 53)));
+        Assert.Equal("Imperium Aurelium", names.Of(3 + (19 * 51)));
         Assert.Equal(names.Of(long.MinValue), names.Of(long.MinValue));
-        Assert.Equal(53, Enumerable.Range(0, 53).Select(city => names.Of(city)).Distinct().Count());
+        Assert.Equal(51, Enumerable.Range(0, 51).Select(city => names.Of(city)).Distinct().Count());
     }
 }

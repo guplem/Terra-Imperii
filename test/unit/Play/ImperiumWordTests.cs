@@ -1,7 +1,10 @@
 using System.Text.RegularExpressions;
 using Terra.Play.Civilizations;
+using Terra.Play.Diplomacy;
 using Terra.Play.Words;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Saves;
 using Xunit;
 
@@ -44,6 +47,19 @@ public sealed partial class ImperiumWordTests
         // A people from a later version of the game, or a save from before the choices.
         Assert.StartsWith("Imperium ", SaveWords.Name(header with { Civilization = "Mars" }), StringComparison.Ordinal);
         Assert.StartsWith("Imperium ", SaveWords.Name(new()), StringComparison.Ordinal);
+    }
+
+    // The same journey goes to a neighbor or comes to the player, and the player reads both.
+    [Theory]
+    [InlineData(Purpose.Settle, "Goes to live with the neighbors, with the whole family", "Comes to live with you, with the whole family")]
+    [InlineData(Purpose.Teach, "Goes to teach the neighbors", "Comes to teach your people")]
+    [InlineData(Purpose.BringGift, "Takes a present to a neighbor", "Brings you a present")]
+    [InlineData(Purpose.Propose, "Takes a deal to a neighbor", "Brings you a deal")]
+    [InlineData(Purpose.Greet, "Takes a message to a neighbor", "Brings you a message")]
+    public void Who_travels_goes_to_a_neighbor_or_comes_to_the_player(Purpose purpose, string away, string toUs)
+    {
+        string To(int host) => MessengerWords.Doing(Texts.Load("en"), new Journey(host, purpose, 0, Stage.Go, 0, Load.None, Load.None));
+        Assert.Equal((away, toUs), (To(Ownership.FirstCity + 1), To(Ownership.FirstCity)));
     }
 
     [Fact]

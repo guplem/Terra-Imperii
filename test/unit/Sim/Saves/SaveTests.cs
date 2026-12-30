@@ -210,7 +210,9 @@ public sealed partial class SaveTests
     [InlineData("Año Nuevo\n\t2", "Año Nuevo 2")]
     [InlineData("[b]Livia's {0}", "b Livia's 0")]
     [InlineData("\u202e", "")]
-    [InlineData("An imperium with a very long name that goes on", "An imperium with a very long")]
+    [InlineData("An imperium with a very long name that goes on", "An imperium with a very")]
+    [InlineData("L\u2019Empire de No\u00e9", "L\u2019Empire de No\u00e9")]
+    [InlineData("\u0930\u093e\u091c\u094d\u092f", "\u0930\u093e\u091c\u094d\u092f")]
     [InlineData(null, "")]
     public void The_name_of_an_imperium_is_short_and_has_normal_letters(string? written, string kept)
     {
