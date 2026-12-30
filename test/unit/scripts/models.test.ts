@@ -87,7 +87,8 @@ const people: Record<string, number> = {
 };
 
 // A good in the building or beside its site, with the form of the stack. art/buildings/AGENTS.md explains it.
-const stock = /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*(_staggered)?(_hung|_upright)?(_then\d)?)?$/;
+const stock =
+  /^(Stock|Site)[A-Z][A-Za-z]+(_\d+x\d+x\d+(_posts)?(_(apart|each|bend|blocks)\d+)*(_staggered)?(_hung|_upright)?(_then\d)?)?$/;
 
 // These places lie in a pool. A walk ends at the height of its water, over the feet of the guest.
 const pools: Record<string, { water: number; places: string[] }> = {
