@@ -48,7 +48,7 @@ public sealed class NewBuildingTests
     {
         var people = PeopleKinds.Of(Builders);
         Assert.Equal([BuildingType.Hut, BuildingType.TimberHouse, BuildingType.LongHouse, BuildingType.BrickHouse], people.All(Role.Home));
-        Assert.Equal([BuildingType.SmallFarm, BuildingType.Farm], people.All(Role.Farm));
+        Assert.Equal([BuildingType.SmallFarm, BuildingType.Farm, BuildingType.EstateFarm], people.All(Role.Farm));
         Assert.Equal((BuildingType.SmallStore, BuildingType.SmallFarm), (people.First(Role.Store), people.First(Role.Farm)));
         Assert.Equal([Role.Farm, Role.Mill, Role.Kitchen], people.FoodChain);
     }
