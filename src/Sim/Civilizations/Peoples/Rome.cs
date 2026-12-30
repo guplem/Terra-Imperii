@@ -20,7 +20,22 @@ internal static class Rome
             BuildingType.Shrine,
             BuildingType.Store,
             BuildingType.WoodCamp,
-            BuildingType.Quarry,
+
+            // A shallow hole for two people. The rock with the crane gives the blocks.
+            {
+                BuildingType.Quarry, shared => shared with
+                {
+                    Width = 3,
+                    Depth = 3,
+                    Cost = Amounts.Of((Good.Wood, 4)),
+                    Work = 25_000,
+                    MostRise = 3_500,
+                    Stage = 1,
+                    Jobs = 2,
+                    Rock = 1_800,
+                }
+            },
+            BuildingType.BlockQuarry,
 
             // A house of timber and clay.
             { BuildingType.Farm, shared => shared with { Cost = Amounts.Of((Good.Wood, 10), (Good.Clay, 6)) } },
@@ -34,7 +49,7 @@ internal static class Rome
             BuildingType.Road,
             BuildingType.Canal,
             BuildingType.BrickHouse,
-            BuildingType.Temple,
+            { BuildingType.Temple, shared => shared with { Cost = Amounts.Of((Good.Wood, 8), (Good.Block, 24)) } },
             BuildingType.Market,
             { BuildingType.School, shared => shared with { Cost = Amounts.Of((Good.Wood, 12), (Good.Straw, 6)) } },
             BuildingType.TrainingGround,

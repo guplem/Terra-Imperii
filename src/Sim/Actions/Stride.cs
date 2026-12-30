@@ -22,12 +22,6 @@ public static partial class Stride
     // From the middle of a normal tree to the middle of the body.
     private const int Trunk = 650;
 
-    /// <summary>
-    /// The back of a quarry is rock. The middle of the body stays this far from the back side, in millimetres. A test
-    /// compares it with the model.
-    /// </summary>
-    public const int Rock = 4_000;
-
     /// <summary>The longest step of a tick at this place, in millimetres.</summary>
     public static int Pace(World world, Ways ways, Entity person, Position at)
     {
@@ -73,25 +67,26 @@ public static partial class Stride
     {
         foreach (var (entity, building) in world.All<Building>())
         {
-            if (building.Role != Role.Stone || !building.Holds(from) || IsOnlyPlanned(world, entity))
+            if (building.Kind.Rock is 0 || !building.Holds(from) || IsOnlyPlanned(world, entity))
             {
                 continue;
             }
+            var rock = building.Kind.Rock;
             if (building.Slant != null)
             {
                 var walls = building.Walls;
                 var ((_, before), (aside, ahead)) = (walls.Into(from), walls.Into(to));
-                var least = Math.Min(before, Rock - walls.HalfDeep);
+                var least = Math.Min(before, rock - walls.HalfDeep);
                 return ahead >= least ? to : walls.Out(aside, least);
             }
             var (left, top) = (building.Column * Land.CellSize, building.Row * Land.CellSize);
             var (right, bottom) = (left + (building.Columns * Land.CellSize), top + (building.Rows * Land.CellSize));
             return building.Turn switch
             {
-                0 => to with { Z = Math.Max(to.Z, Math.Min(from.Z, top + Rock)) },
-                1 => to with { X = Math.Min(to.X, Math.Max(from.X, right - Rock)) },
-                2 => to with { Z = Math.Min(to.Z, Math.Max(from.Z, bottom - Rock)) },
-                _ => to with { X = Math.Max(to.X, Math.Min(from.X, left + Rock)) },
+                0 => to with { Z = Math.Max(to.Z, Math.Min(from.Z, top + rock)) },
+                1 => to with { X = Math.Min(to.X, Math.Max(from.X, right - rock)) },
+                2 => to with { Z = Math.Min(to.Z, Math.Max(from.Z, bottom - rock)) },
+                _ => to with { X = Math.Max(to.X, Math.Min(from.X, left + rock)) },
             };
         }
         return to;

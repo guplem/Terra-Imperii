@@ -19,9 +19,10 @@ public sealed class DigGroundTests
         var town = new SmallTown(ground: (c, r) => (c > 40 && r > 40) || (c < 12 && r < 12) ? Ground.Stone : Ground.Grass);
         var near = (await Nearest(town.World, SmallTown.At(20, 20)))!;
         Assert.True(near.Column < 12, near.ToString());
-        town.Building(BuildingType.Quarry, 2, 2);
-        town.Building(BuildingType.Quarry, 6, 7);
-        town.Building(BuildingType.Quarry, 0, 7);
+        for (var i = 0; i < 16; i++)
+        {
+            town.Building(BuildingType.Quarry, i % 4 * 3, i / 4 * 3);
+        }
         var next = (await Nearest(town.World, SmallTown.At(20, 20)))!;
         Assert.True(next.Column >= 40, next.ToString());
     }

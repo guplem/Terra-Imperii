@@ -61,7 +61,7 @@ public sealed class GoodLineTests
         Assert.Equal(["Needs: Wood 1 of 3, Flour 3 of 4, !Water 0 of 4", "Makes: Bread 12 of 36"], Inside(bakery));
         Assert.Equal("Needs: wood 1 of 3, flour 3 of 4, water 0 of 4", GoodLines.Inside(World, English, bakery)[0].Name);
         var quarry = _town.Building(BuildingType.Quarry, 40, 20, 0, (Good.StonePick, 1), (Good.Wood, 2));
-        Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 3"], Inside(quarry));
+        Assert.Equal(["Makes: Stone 0 of 12", "Keeps: Wood 2, StonePick 1 of 2"], Inside(quarry));
         Assert.Equal(["Makes: Grain 0 of 40", "Keeps: WoodFieldTools 0 of 3"], Inside(_town.Farm(10, 40, 16)));
         Assert.Equal(["Needs: !Wood 0 of 8, !Bread 0 of 8", "Makes:  | lessons"], Inside(_town.Building(BuildingType.School, 40, 40)));
     }
@@ -101,8 +101,9 @@ public sealed class GoodLineTests
     [Fact]
     public void A_site_behind_older_sites_does_not_say_that_the_city_lacks_goods()
     {
-        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20), (Good.Stone, 20));
-        _town.Site(BuildingType.Temple, 60, 20);
+        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 20), (Good.Stone, 14));
+        _town.Site(BuildingType.Bakery, 60, 20);
+        _town.Site(BuildingType.Bakery, 60, 40);
         var site = _town.Site(BuildingType.Bakery, 20, 20);
         Assert.Equal(["At the site: Wood 0 of 6, Stone 0 of 8", "Still missing: !Stone 8"], Inside(site));
         Assert.Equal("The site waits for 8 stones. Other sites come first.", GoodLines.Inside(World, English, site)[1].Signs[0].More);

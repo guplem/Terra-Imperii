@@ -40,7 +40,7 @@ public sealed class BuildMenuTests
     [Theory]
     [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse", "Q:TimberHouse W:Store E:Well A:BrickHouse")]
     [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
-    [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold")]
+    [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry")]
     [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
     [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:TimberTemple W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
@@ -284,7 +284,7 @@ public sealed class BuildMenuTests
     [Fact]
     public void Each_building_that_a_people_can_learn_has_a_cell_of_its_own()
     {
-        Design[] all = [.. PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null)];
+        Design[] all = [.. PieceKinds.All.SelectMany(kind => kind.Opens).Where(design => design.People is not null).Distinct()];
         Assert.All((Civilization[])[Civilization.Rome, Civilization.Egypt], people =>
         {
             var cells = all.Where(design => design.People != people).Select(BuildMenu.CellOf).ToArray();

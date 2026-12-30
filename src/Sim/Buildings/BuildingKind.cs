@@ -190,8 +190,23 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>What a city with coins pays the people who work here. A place with work needs its own row.</summary>
     public Money.PayKind Pay { get; init; } = Money.PayKind.ForTime;
 
-    /// <summary>What it takes out of the ground, or nothing. It stands only in a zone that has it.</summary>
-    public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? recipe.Out : Good.None;
+    /// <summary>
+    /// What it takes out of the ground, or nothing. It stands only in a zone that has it. One material can give two goods, so
+    /// for what its people make, ask its recipe.
+    /// </summary>
+    public Good Digs => Recipe is { Deed: Deed.Dig } recipe ? (DigsFrom == Good.None ? recipe.Out : DigsFrom) : Good.None;
+
+    /// <summary>The material of its zone, when it has another name than what its people make from it.</summary>
+    public Good DigsFrom { get; init; }
+
+    /// <summary>The units of the material for one unit of the good.</summary>
+    public int GroundForOne { get; init; } = 1;
+
+    /// <summary>
+    /// The back of it is rock. The middle of a body stays this far from the back side, in millimetres. A test compares it with the
+    /// model. With 0, people walk everywhere in it.
+    /// </summary>
+    public int Rock { get; init; }
 
     /// <summary>People walk over it.</summary>
     public bool Open { get; init; }

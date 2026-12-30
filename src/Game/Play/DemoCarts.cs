@@ -1,3 +1,4 @@
+using Terra.Game.Shell;
 using Terra.Play.Build;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
@@ -12,7 +13,7 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
-/// <summary>A stable beside the first village, and far away a heap of stone for the oxen and one of wood for the donkey.</summary>
+/// <summary>A stable beside the first village, and far away a heap of stone for the oxen (`--heap=Block` for blocks) and one of wood for the donkey.</summary>
 internal static class DemoCarts
 {
     private const int Far = 42;
@@ -41,7 +42,7 @@ internal static class DemoCarts
             var held = world.Get<Stock>(store).Held;
             world.Set(store, new Stock(held.With(Good.Stone, -held[Good.Stone]).With(Good.Wood, 8 - held[Good.Wood])));
         }
-        Heap(world, new(start.C + Far, start.R + 12), Good.Stone, 24);
+        Heap(world, new(start.C + Far, start.R + 12), Enum.TryParse<Good>(Arguments.Value("heap"), out var good) ? good : Good.Stone, 24);
         Heap(world, new(start.C - Far, start.R + 6), Good.Wood, 6);
     }
 

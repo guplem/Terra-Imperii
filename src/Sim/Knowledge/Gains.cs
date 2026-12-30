@@ -38,7 +38,7 @@ public static class Gains
     }
 
     /// <summary>These people do the work that the gain makes better.</summary>
-    internal static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
+    public static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
     {
         Gain.None => false,
         Gain.Grinding => kind.Maker(Good.Flour) is not null,

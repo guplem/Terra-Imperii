@@ -37,6 +37,9 @@ public static class Supply
     /// <summary>The stones for the next buildings. Each home adds one more, because a larger city builds more.</summary>
     private const int SpareStones = 40;
 
+    /// <summary>The blocks for the next temple, while the city plans one. See <see cref="PlansBlocks"/>.</summary>
+    private const int SpareBlocks = 24;
+
     /// <summary>Below one part of so many of its goal, a city has too little wood in any season.</summary>
     private const int LowShare = 3;
 
@@ -50,6 +53,7 @@ public static class Supply
         Role.Wood => OfWood(world, city),
         Role.Stone => OfDug(world, city, Good.Stone),
         Role.Clay => OfDug(world, city, Good.Clay),
+        Role.Blocks => OfDug(world, city, Good.Block),
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
         Role.Hunt => HuntPlan.Level(world, city),
@@ -61,7 +65,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Clay or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
+        Role.Stone or Role.Clay or Role.Blocks or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -112,8 +116,17 @@ public static class Supply
     {
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
+
+        Good.Block => PlansBlocks(world, city) ? SpareBlocks : 0,
         _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
     };
+
+    /// <summary>
+    /// The city still needs its first building of blocks, or its mayor saves for the next one. A mayor places only what lies in the
+    /// stores, and the player places a site first. Without a plan, only a site asks for blocks, and the people of the large quarry do other work.
+    /// </summary>
+    public static bool PlansBlocks(World world, int city) =>
+        (Culture.Home(world, city) is { } home && world.Has<Cities.Planning.CityPlan>(home)) || !Ownership.All<Building>(world, city).Any(item => item.Component.Kind.Cost[Good.Block] > 0);
 
     // All fires together: the homes for a winter, and the ovens and kilns for a day. The homes come first: see WorkFire.
     private static int ForFires(World world, int city, Good good) => ForHomes(world, city, good) + (good == Good.Wood ? WorkFire.Wood(world, city) : 0);
@@ -191,7 +204,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
-    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
+    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -222,6 +235,7 @@ public static class Supply
         Role.Wood => Good.Wood,
         Role.Stone => Good.Stone,
         Role.Clay => Good.Clay,
+        Role.Blocks => Good.Block,
         _ => null,
     };
 

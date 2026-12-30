@@ -102,6 +102,10 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         BuildingNow Named(string key, Func<Good, bool> isNamed, Level level)
         {
             Good[] goods = [.. GoodKinds.All.Where(isNamed)];
+            if (lacks.Total > 0 && goods is [var only] && SiteWords.Maker(world, only) is { } maker && !SiteWords.HasMaker(world, maker) && texts.Has($"brief.needs.{maker}"))
+            {
+                return new(texts[$"brief.needs.{maker}"], level);
+            }
             return new(texts[key, goods.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], goods.Select(good => texts[$"good.{good}"]))], level);
         }
     }

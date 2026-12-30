@@ -25,7 +25,7 @@ internal sealed partial class TaskBoard
         foreach (var (_, building) in Ownership.All<Building>(_world, _city))
         {
             // With a quarry its workers make their own, and a bench makes all. It also keeps the search below out of a large city.
-            if (building.Role is Role.Stone or Role.Tools)
+            if (building.Role is Role.Stone or Role.Blocks or Role.Tools)
             {
                 return null;
             }

@@ -70,7 +70,7 @@ internal sealed class CameraRoom(LandView land, GoodsView goods, CityView city)
                 continue;
             }
             var site = view.Transform.AffineInverse();
-            if (view.Building.Role is Role.Stone or Role.Water or Role.Herd)
+            if (view.Building.Role is Role.Stone or Role.Blocks or Role.Water or Role.Herd)
             {
                 var near = _spare.Count > 0 ? _spare[^1] : new Faces([]);
                 _spare.Remove(near);

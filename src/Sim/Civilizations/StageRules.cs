@@ -91,6 +91,6 @@ public static class StageRules
         {
             return Digging.Exists(world, kind.Digs);
         }
-        return !GoodKinds.All.Any(good => kind.Cost[good] > 0 && people.Buildings.Any(place => people.Of(place).Digs == good) && !Digging.Exists(world, good));
+        return !GoodKinds.All.Any(good => kind.Cost[good] > 0 && people.Buildings.Any(place => people.Of(place) is { Digs: not Good.None } digger && digger.Makes(good) && !Digging.Exists(world, digger.Digs)));
     }
 }

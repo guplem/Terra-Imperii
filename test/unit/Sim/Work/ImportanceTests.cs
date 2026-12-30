@@ -64,7 +64,7 @@ public sealed class ImportanceTests
         Choose(BuildingType.WoodCamp, Importance.Low);
         var quarry = Quarry();
         _town.Run(100);
-        Assert.Equal(3, Workers(quarry).Length);
+        Assert.Equal(2, Workers(quarry).Length);
         Assert.Contains(sent, Workers(_camp));
         Assert.Equal(new Job(_camp.Id, true), World.Get<Job>(new(sent)));
     }
@@ -76,7 +76,7 @@ public sealed class ImportanceTests
         Choose(BuildingType.Quarry, Importance.High);
         People(6);
         _town.Run(40);
-        Assert.Equal(3, Workers(quarry).Length);
+        Assert.Equal(2, Workers(quarry).Length);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ImportanceTests
         var quarry = Quarry();
         Choose(BuildingType.Quarry, Importance.High);
         _town.Run(60);
-        Assert.Equal(3, Workers(quarry).Length);
+        Assert.Equal(2, Workers(quarry).Length);
         Assert.Contains(before[0], Workers(_camp));
     }
 
@@ -123,7 +123,7 @@ public sealed class ImportanceTests
         var quarry = Quarry();
         Choose(BuildingType.Quarry, Importance.High);
         People(7);
-        _town.Until(() => Workers(quarry).Length == 3, 200);
+        _town.Until(() => Workers(quarry).Length == 2, 200);
         var pit = _town.Building(BuildingType.ClayPit, 20, 44);
         _town.Until(() => Workers(pit).Length == 1, 200);
         Assert.NotEmpty(Workers(quarry));
@@ -151,8 +151,8 @@ public sealed class ImportanceTests
         town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, bread), (Good.Wood, 60));
         town.Building(BuildingType.School, 10, 10, 0, (Good.Bread, 8), (Good.Wood, 8));
         town.Building(BuildingType.ClayPit, 10, 30);
-        var quarry = town.Building(BuildingType.Quarry, 44, 44, 0, (Good.StonePick, 3));
-        town.Order(new ChooseImportance(BuildingType.Quarry, Importance.High));
+        var quarry = town.Building(BuildingType.BlockQuarry, 44, 44, 0, (Good.StonePick, 3));
+        town.Order(new ChooseImportance(BuildingType.BlockQuarry, Importance.High));
         town.Run(20);
         for (var i = 0; i < 7; i++)
         {

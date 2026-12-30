@@ -93,11 +93,21 @@ public sealed class GoalTests
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 60))));
         _town.Site(BuildingType.Temple, 30, 40);
         Assert.Equal(("Store", null), Next());
-        Assert.Equal("Store: the site waits for 4 stones. Your quarry gives too little. Set its importance to high.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: the site waits for 4 stones. Your stone pit gives too little. Set its importance to high.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+
+        // The importance only fills free places, so then it helps no more.
+        _town.Order(new Terra.Sim.Orders.ChooseImportance(BuildingType.Quarry, Importance.High));
+        _town.Run(1);
+        Assert.Equal("Store: the site waits for 4 stones. Your stone pit needs more people. Send somebody there.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        for (var i = 0; i < World.Get<Building>(quarry).Kind.Jobs; i++)
+        {
+            World.Set(_town.Person(40 + i, 48), new Job(quarry.Id, true));
+        }
+        Assert.Equal("Store: the site waits for 4 stones. Your stone pit has no free place for more people. Dig another stone pit (B, Village, Materials, then W).", Goals.Words(World, Texts.Load("en"), _goals.Current));
         World.Destroy(quarry);
-        Assert.Equal("Store: it needs 4 stones. Build a quarry", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: it needs 4 stones. Dig a stone pit", Goals.Words(World, Texts.Load("en"), _goals.Current));
         _town.Site(BuildingType.Quarry, 40, 50);
-        Assert.Equal("Store: the site waits for 4 stones. The stone comes when the quarry is ready.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: the site waits for 4 stones. The stone comes when the stone pit is ready.", Goals.Words(World, Texts.Load("en"), _goals.Current));
         World.Remove<Site>(site);
         Assert.Equal(("GoodLife", "Store"), Next());
     }

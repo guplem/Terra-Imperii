@@ -163,7 +163,7 @@ public static class PersonWhy
 
     private static string OfCraft(World world, Texts texts, Entity person, Building workshop) => AskRules.Of(world, new(world.Get<Errand>(person).To)).Any(line => !line.IsBring) ? texts["why.asked"] : workshop.Kind.Recipe?.Deed switch
     {
-        Deed.Dig => OfStock(world, texts, person, workshop.Kind.Digs),
+        Deed.Dig => OfStock(world, texts, person, workshop.Kind.Recipe.Out),
         Deed.Bake => texts[$"why.Craft.{workshop.Type}", CityWords.Days(texts, Pantry.FoodDays(world, 0, Ownership.Of(world, person)))],
         _ => texts[$"why.Craft.{workshop.Type}"],
     };

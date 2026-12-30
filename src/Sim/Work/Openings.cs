@@ -271,7 +271,7 @@ internal sealed class Openings
             return Rank.FirstOfShort;
         }
         // A wall, a pot and the hunt can wait, and a cold home cannot. So all cutters come before the first digger.
-        if (isFirst && !place.IsShort && place.Building.Role is (Role.Stone or Role.Clay or Role.Potter or Role.Hunt) && _lacksFuel.Value)
+        if (isFirst && !place.IsShort && place.Building.Role is (Role.Stone or Role.Clay or Role.Blocks or Role.Potter or Role.Hunt) && _lacksFuel.Value)
         {
             return Rank.Usual;
         }

@@ -162,7 +162,7 @@ public sealed class NoticeListTests
         var row = Assert.Single(All, notice => notice.Key == "notice.no-workers");
         Assert.Equal((mill.Id, "2 places without workers"), (row.Target, row.Line));
         Assert.Contains("Mill: nobody works here", row.Text, StringComparison.Ordinal);
-        Assert.Contains("Quarry: nobody works here", row.Text, StringComparison.Ordinal);
+        Assert.Contains("Stone pit: nobody works here", row.Text, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -110,7 +110,9 @@ public static class DealJudge
     private static DealParts? Price(World world, int judge, int other, DealParts gets, int missing, bool isAtHome, Eyes eyes)
     {
         var all = gets;
-        foreach (var good in GoodKinds.Traded.OrderBy(good => Market.Share(eyes.Stores, good)).ThenBy(good => good))
+        // Who guesses from far knows only what these people can build at all.
+        bool IsUseful(Good good) => eyes.Listener is null ? Market.CanUse(world, judge, good) : Culture.PeopleOf(world, judge).Uses(good);
+        foreach (var good in GoodKinds.Traded.Where(IsUseful).OrderBy(good => Market.Share(eyes.Stores, good)).ThenBy(good => good))
         {
             var before = all.Items.FirstOrDefault(part => part.Kind == DealKind.Goods && part.Load.Good == good);
             var one = Load(eyes, DealPart.Goods(good, 1).Load);

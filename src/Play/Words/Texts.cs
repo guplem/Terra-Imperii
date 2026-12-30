@@ -66,7 +66,7 @@ public sealed partial class Texts
     public string KeyOf(KeyAction action) => NameOf(Chosen[action]);
 
     /// <summary>The way from the city to this building in the menu, such as "B, Town, Food, then Q".</summary>
-    public string PathTo(World world, BuildingType type) => PathTo(type, Culture.PeopleOf(world).Stages[StageRules.Of(world, type)], name => name);
+    public string PathTo(World world, Design design) => PathTo(design, Culture.PeopleOf(world).Stages[StageRules.Of(world, design)], name => name);
 
     // A text with a way inside knows no land. It never names a building whose stage depends on the land.
     private string PathTo(BuildingType type, Func<string, string> safe)
@@ -77,11 +77,11 @@ public sealed partial class Texts
 
     // The menu opens at the first type, so the way does not name it. The stage is always the one that the player left, and it
     // comes first, because a type with nothing in that stage does not open.
-    private string PathTo(BuildingType type, CityStage stage, Func<string, string> safe)
+    private string PathTo(Design design, CityStage stage, Func<string, string> safe)
     {
-        var tab = BuildMenu.CellOf(type)!.Type;
+        var tab = BuildMenu.CellOf(design)!.Type;
         return WithKeys(Find(tab == default ? "menu.path.first" : "menu.path")!, safe)
-            .Replace("{0}", safe(KeyOf(KeyActions.Of(type)!)), StringComparison.Ordinal)
+            .Replace("{0}", safe(KeyOf(KeyActions.Of(design)!)), StringComparison.Ordinal)
             .Replace("{1}", this[$"stage.{stage.Name}"], StringComparison.Ordinal)
             .Replace("{2}", this[$"menu.{tab}"], StringComparison.Ordinal);
     }

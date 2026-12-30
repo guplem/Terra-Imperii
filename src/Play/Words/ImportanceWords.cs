@@ -92,8 +92,9 @@ public static class ImportanceWords
     }
 
     /// <summary>Why nobody makes more of it: the city has enough, or the stores have as much as the player wants.</summary>
-    internal static Saying EnoughOf(World world, Texts texts, Good good, string key) => Supply.IsOwn(world, Ownership.FirstCity, good)
-        ? new($"{key}.own", texts[$"good.{good}"])
+    internal static Saying EnoughOf(World world, Texts texts, Good good, string key) =>
+        good == Good.Block && Supply.Goal(world, Ownership.FirstCity, good) == 0 ? new($"{key}.no-plan", texts[$"good.{good}"])
+        : Supply.IsOwn(world, Ownership.FirstCity, good) ? new($"{key}.own", texts[$"good.{good}"])
         : new(key, texts[$"good.{good}"]);
 
     /// <summary>The city can use more of this work, and the place can give it.</summary>

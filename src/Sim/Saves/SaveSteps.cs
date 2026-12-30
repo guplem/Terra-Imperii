@@ -360,6 +360,8 @@ internal static class SaveSteps
         OneWindow.Open,
         // 48: the people of a square carry each deal.
         SquareDeals.Begin,
+        // 49: the quarry of a Roman city is a small pit, and a temple needs blocks.
+        SmallPits.Dig,
     ];
 
     // Not each old save has the kind.

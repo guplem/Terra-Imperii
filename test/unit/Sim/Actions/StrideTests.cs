@@ -107,7 +107,7 @@ public sealed class StrideTests
     public void The_rock_of_a_quarry_stops_it_and_lets_it_out(int turn)
     {
         var town = new SmallTown();
-        var quarry = town.World.Get<Building>(town.Building(BuildingType.Quarry, 30, 30, turn))!;
+        var quarry = town.World.Get<Building>(town.Building(BuildingType.BlockQuarry, 30, 30, turn))!;
         var (door, middle) = (quarry.Door.Center, quarry.Middle);
         var (awayX, awayZ) = turn switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
         var me = town.Puppet(10, 10);
@@ -117,7 +117,7 @@ public sealed class StrideTests
         // It slides along the rock, and the last step ends exactly before it.
         var depth = quarry.Kind.Depth * Land.CellSize;
         var place = Place(town, me);
-        Assert.Equal((depth / 2) - Stride.Rock, ((place.X - middle.X) * awayX) + ((place.Z - middle.Z) * awayZ));
+        Assert.Equal((depth / 2) - quarry.Kind.Rock, ((place.X - middle.X) * awayX) + ((place.Z - middle.Z) * awayZ));
         Assert.InRange(Math.Abs(((place.X - door.X) * awayZ) + ((place.Z - door.Z) * awayX)), 1_300, 1_500);
 
         // A worker who stands in the rock can come out.
@@ -130,10 +130,10 @@ public sealed class StrideTests
     public void A_quarry_has_no_rock_before_the_work_starts()
     {
         var town = new SmallTown();
-        var site = town.Site(BuildingType.Quarry, 30, 30);
+        var site = town.Site(BuildingType.BlockQuarry, 30, 30);
         var quarry = town.World.Get<Building>(site)!;
         var (door, middle) = (quarry.Door.Center, quarry.Middle);
-        var rock = middle.Z - (quarry.Kind.Depth * Land.CellSize / 2) + Stride.Rock;
+        var rock = middle.Z - (quarry.Kind.Depth * Land.CellSize / 2) + quarry.Kind.Rock;
         var me = town.Puppet(10, 10);
         town.World.Set(me, door);
         Go(town, me, new(door.X, rock - 2_000));
@@ -154,10 +154,10 @@ public sealed class StrideTests
     public void Nobody_walks_into_the_rock_of_a_quarry_from_outside(int turn)
     {
         var town = new SmallTown();
-        var quarry = town.World.Get<Building>(town.Building(BuildingType.Quarry, 30, 30, turn))!;
+        var quarry = town.World.Get<Building>(town.Building(BuildingType.BlockQuarry, 30, 30, turn))!;
         var middle = quarry.Middle;
         var (awayX, awayZ) = turn switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
-        var inRock = (quarry.Kind.Depth * Land.CellSize / 2) - (Stride.Rock / 2);
+        var inRock = (quarry.Kind.Depth * Land.CellSize / 2) - (quarry.Kind.Rock / 2);
         var me = town.Puppet(10, 10);
         foreach (var (back, side) in ((int, int)[])[(inRock, 12_000), (inRock, -12_000), (12_000, 0)])
         {

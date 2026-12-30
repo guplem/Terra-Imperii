@@ -1,9 +1,11 @@
 using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
@@ -36,6 +38,36 @@ public static class SiteWords
         }
         return lacks;
     }
+
+    /// <summary>The workplace that gives the material of a site, or null for a good that nobody digs or cuts.</summary>
+    public static BuildingType? Maker(World world, Good good) => MakerOf(world, good)?.Type;
+
+    // Also one that the city learned from another people.
+    private static Design? MakerOf(World world, Good good) => good switch
+    {
+        Good.Stone => OpenDesigns.For(world, Role.Stone),
+        Good.Clay => OpenDesigns.For(world, Role.Clay),
+        Good.Wood => OpenDesigns.For(world, Role.Wood),
+        Good.Block => OpenDesigns.For(world, Role.Blocks),
+        _ => null,
+    };
+
+    /// <summary>The city has the workplace of <see cref="Maker"/>, ready or not.</summary>
+    public static bool HasMaker(World world, BuildingType maker) => world.Ours<Building>().Any(item => item.Component.Role == BuildingKinds.RoleOf(maker));
+
+    /// <summary>
+    /// What the city lacks for a site, and the workplace that gives it, because a lack with no way out would be a riddle. People also
+    /// bring logs and small stones with no workplace, so the words name only a good that comes from one place.
+    /// </summary>
+    public static string LacksWords(World world, Texts texts, Good good, int amount)
+    {
+        var words = texts["site.good.lacks", texts[$"units.{good}", amount]];
+        return good is not (Good.Clay or Good.Block) || MakerOf(world, good) is not { } maker ? words
+            : $"{words} {(HasMaker(world, maker.Type) ? texts["site.good.from", BuildingWords.Name(texts, maker)] : texts["site.good.from-new", BuildingWords.Name(texts, maker), texts.PathTo(world, maker)])}";
+    }
+
+    /// <summary>The way in the menu to the workplace of <see cref="Maker"/>, or nothing.</summary>
+    internal static string PathToMaker(World world, Texts texts, Good good) => MakerOf(world, good) is { } maker ? texts.PathTo(world, maker) : "";
 
     /// <summary>The city has more of this good than it leaves for this site, because older sites come first.</summary>
     public static bool IsBehind(World world, Entity site, Good good, Amounts there, Amounts lacks) =>

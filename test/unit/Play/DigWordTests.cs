@@ -95,9 +95,9 @@ public sealed class DigWordTests
     }
 
     [Theory]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "Quarry: the ground comes to its end. It has 120 stones. The next zone is 80 m to the east. Open a quarry there", true)]
-    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "Quarry: the ground comes to its end. It has 120 stones. There is no other good place. A neighbor can bring you stone", false)]
-    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "Quarry: the ground is empty. The next zone is 80 m to the east. Open a quarry there", true)]
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 1_000, "Stone pit: the ground comes to its end. It has 120 stones. The next zone is 80 m to the east. Dig a stone pit there", true)]
+    [InlineData(NoticeKind.LittleLeftToDig, 120, 0, "Stone pit: the ground comes to its end. It has 120 stones. There is no other good place. A neighbor can bring you stone", false)]
+    [InlineData(NoticeKind.NothingLeftToDig, 1, 1_000, "Stone pit: the ground is empty. The next zone is 80 m to the east. Dig a stone pit there", true)]
     public async Task The_notice_names_the_next_zone(NoticeKind kind, int count, int other, string text, bool builds)
     {
         var (town, _) = Land(120, other);
@@ -130,8 +130,8 @@ public sealed class DigWordTests
 
     // The rich zone lies where nobody was. The message must not tell it.
     [Theory]
-    [InlineData("en", "Quarry: the ground is empty. We know no other zone. To look for one, select somebody and right-click far away")]
-    [InlineData("es", "Cantera: el suelo está vacío. No conocemos otra zona. Para buscarla, selecciona a alguien y haz clic derecho lejos")]
+    [InlineData("en", "Stone pit: the ground is empty. We know no other zone. To look for one, select somebody and right-click far away")]
+    [InlineData("es", "Cantera pequeña: el suelo está vacío. No conocemos otra zona. Para buscarla, selecciona a alguien y haz clic derecho lejos")]
     public async Task On_a_map_to_explore_the_notice_says_that_we_must_look_for_the_next_zone(string language, string text)
     {
         var zones = (int c, int r) => c < 16 ? (1, 10) : c >= 118 ? (2, 100) : (0, 0);

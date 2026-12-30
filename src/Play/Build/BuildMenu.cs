@@ -64,6 +64,10 @@ public static class BuildMenu
         new(MenuType.Materials, 'E', BuildingType.ClayPit),
         new(MenuType.Materials, 'R', BuildingType.Sheepfold),
 
+        // It gives another good than the pit, and a town wants both. So it has a cell of its own below it.
+        new(MenuType.Materials, 'S', BuildingType.BlockQuarry),
+        new(MenuType.Materials, 'Z', new Design(BuildingType.BlockQuarry, Civilization.Rome)),
+
         new(MenuType.Workshops, 'Q', BuildingType.ToolBench),
         new(MenuType.Workshops, 'W', BuildingType.Potter),
         new(MenuType.Workshops, 'E', BuildingType.Weaver),
@@ -133,14 +137,16 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && people.Buildings.Any(type => people.Of(type).Digs == good) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
-                && !world.Ours<Building>().Any(item => item.Component.Kind.Digs == good && Storage.IsReady(world, item.Entity)))
+            if (cost[good] > 0 && OpenDesigns.Kinds(world).Any(kind => IsFrom(kind, good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+                && !world.Ours<Building>().Any(item => IsFrom(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
             }
         }
         return null;
     }
+
+    private static bool IsFrom(BuildingKind digger, Good good) => digger.Digs != Good.None && digger.Makes(good);
 
     /// <summary>The simplest building of the role that this land can give.</summary>
     internal static BuildingType First(World world, Role role)
@@ -156,7 +162,7 @@ public static class BuildMenu
     public static IEnumerable<Design> All(World world) => Cells.SelectMany(cell => cell.Designs).Where(design => IsHere(world, design));
 
     /// <summary>The numbers of a building as this city makes it.</summary>
-    public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
+    public static BuildingKind KindOf(World world, Design design) => OpenDesigns.KindOf(world, design);
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
     public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);
