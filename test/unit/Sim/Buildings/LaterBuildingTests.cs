@@ -89,7 +89,7 @@ public sealed class LaterBuildingTests
                     from later in all.Index()
                     from simple in all.Take(later.Index)
 
-                    // `SpecialStoreTests` compares a store for one kind of goods with the general one.
+                        // `SpecialStoreTests` compares a store for one kind of goods with the general one.
                     where people.Of(later.Item).Keeps.SequenceEqual(people.Of(simple).Keeps)
                     where !compared.Contains((civilization, simple, later.Item)) && !compared.Contains((civilization, later.Item, simple))
                     select $"{civilization}: {simple} and {later.Item}, {(people.Alike(later.Item).Contains(simple) ? "same stage" : "other work")}");
