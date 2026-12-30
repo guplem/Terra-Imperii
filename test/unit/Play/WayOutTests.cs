@@ -153,7 +153,7 @@ public sealed class WayOutTests
             town.World.Set(person, new Job(town.World.All<Building>().First(item => item.Component.Role == Role.Store).Entity.Id, true));
         }
         var (row, step) = Look(town, Fuel);
-        Assert.Equal((StepKind.Look, camp.Id, "See the free places"), (step!.Kind, step.Thing, step.Text));
+        Assert.Equal((StepKind.Look, camp.Id, "See where people are missing"), (step!.Kind, step.Thing, step.Text));
         Assert.Contains("pinned people are busy elsewhere", row.Text, StringComparison.Ordinal);
     }
 
@@ -176,7 +176,38 @@ public sealed class WayOutTests
         FillCamp(town, Camp(town));
         var (row, step) = Look(town, Fuel);
         Assert.Null(step);
-        Assert.EndsWith("The woodcutters are cutting more", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith("The woodcutters bring enough before the snow", row.Text, StringComparison.Ordinal);
+    }
+
+    // The sites take their logs first, so the winter gets only what comes after them.
+    [Fact]
+    public void Woodcutters_who_cut_only_for_the_open_sites_do_not_bring_enough()
+    {
+        var (town, _) = Village();
+        FillCamp(town, Camp(town));
+        for (var i = 0; i < 10; i++)
+        {
+            town.Site(BuildingType.Hut, 4 + (i % 5 * 6), 2 + (i / 5 * 6));
+        }
+        Assert.Equal((StepKind.Build, BuildingType.ChoppingPlace), (Look(town, Fuel).Step!.Kind, Look(town, Fuel).Step!.Build));
+    }
+
+    // The store has the logs of the winter. Somebody must carry them, and one more tree helps nobody.
+    [Fact]
+    public void A_cold_home_beside_enough_logs_asks_for_no_woodcutters()
+    {
+        var (town, _) = Village(day: 3, logs: 30);
+        for (var i = 0; i < 6; i++)
+        {
+            town.Site(BuildingType.Hut, 4 + (i * 6), 4);
+        }
+        var person = town.World.All<Resident>()[0].Entity;
+        town.World.Set(person, town.World.Get<Needs>(person) with { Warmth = 0, Health = 500 });
+        var (row, step) = Look(town, "notice.Freezing");
+        Assert.True(Pantry.MissingFuel(town.World) <= 0);
+        Assert.True(Pantry.MissingWinterLogs(town.World) > 0);
+        Assert.Null(step);
+        Assert.EndsWith("homes need wood", row.Text, StringComparison.Ordinal);
     }
 
     // More woodcutters would only make another heap.
