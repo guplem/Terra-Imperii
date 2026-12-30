@@ -71,7 +71,8 @@ internal sealed class HomeChanges(Ways ways)
     }
 
     /// <summary>
-    /// In the warm months, one family can wait outside for its new house. But the house must be ready before the cold.
+    /// In the warm months, one family can wait outside for its new house. But nobody begins a house that
+    /// would not be ready before the cold. It is an estimate, so a house can still be a little late.
     /// </summary>
     public static bool IsBeforeTheCold(World world, Ways ways, Building old, Building next, int city)
     {

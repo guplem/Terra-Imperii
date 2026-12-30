@@ -1379,7 +1379,7 @@
   "place.trees.one": "{0} tree must fall first",
   "replace.fits": "{0} of {1} fit",
   "replace.field": "The field stays, with all that grows there. The new farmhouse stands beside it, and until it is ready, people work in the old one.",
-  "replace.home": "Each family stays until the materials are there. With no free beds, one family at a time sleeps outside, and only when its house can be ready before the autumn.",
+  "replace.home": "Each family stays until the materials are there. With no free beds, one family at a time sleeps outside, and no such change begins in autumn or winter.",
   "replace.tight": "Some homes stand too close to each other for this house. They stay as they are.",
   "place.partly": "{0} parts do not fit",
   "place.partly.one": "{0} part does not fit",

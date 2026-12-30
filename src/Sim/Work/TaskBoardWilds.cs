@@ -31,7 +31,7 @@ internal sealed partial class TaskBoard
         foreach (var (site, good) in needs)
         {
             if (_world.Has<Site>(site) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0
-                && (!_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0) || Share(site, good) == 0))
+                && (!_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0 && _ways.CanReach(_world, Reach(source), Reach(site))) || Share(site, good) == 0))
             {
                 Gather(good, Reach(site), FarFrom(_world, SiteOrder.Since(_world, site)), site.Id);
             }
