@@ -216,6 +216,7 @@ internal static partial class Demo
         }
         Offer(rules);
         FillSquare(rules);
+        DemoLack.Prepare(rules);
         Bury(rules, deaths);
         if (Arguments.Value("bring") is { } place)
         {

@@ -1,0 +1,38 @@
+# options: --scene=first --also=Hut,Hut,Hut,Hut --citizens=20 --lacks=Wood --play-for=930 --size=1280x720 --quality=low --language=es
+# The homes miss logs for the winter, and the player sent everybody to the store. The first button raises the priority of the
+# woodcutters. Then the next one shows their place, and a click on a free place there sends somebody.
+wait 1
+# This closes the goals, because the goal of the wood says the same in summer.
+read-notices None 0.1
+expect importance:ChoppingPlace:Normal
+until notice:LittleFuel 30
+click notice:LittleFuel
+wait 1
+move part:NextStep
+until part:Tip 3
+shot way-out-priority.png
+click part:NextStep
+wait 1
+expect importance:ChoppingPlace:High
+expect workers:ChoppingPlace:0
+move ground:0,0
+click notice:LittleFuel
+wait 1
+move part:NextStep
+until part:Tip 3
+shot way-out-people.png
+click part:NextStep
+wait 1
+expect part:ImportanceChoppingPlaceHigh
+expect part:FreeJob0
+
+# Everybody is fixed at the store, so nobody can come. The notice says it, and the player releases them there. Then the click on
+# the free place sends somebody.
+look Shelter
+click Shelter
+key G
+click ChoppingPlace
+expect pinned:0
+click part:FreeJob0
+until workers:ChoppingPlace:1 5
+shot way-out-sent.png
