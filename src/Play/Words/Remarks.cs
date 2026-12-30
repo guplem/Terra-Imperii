@@ -93,7 +93,7 @@ internal static class Remarks
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
-                foreach (var good in GoodKinds.All.Where(good => building.Kind.Stores(good) && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
+                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && building.Kind.Stores(good) && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
                     var help = StoreChoice.IsPlanned(world, good) ? null : StoreChoice.For(world, good);
                     var text = texts["notice.store-full", texts[$"good.{good}"]];

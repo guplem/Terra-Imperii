@@ -1,0 +1,35 @@
+using Terra.Play.Build;
+using Terra.Play.Cities;
+using Terra.Sim.Buildings;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Orders;
+using SimWorld = Terra.Sim.Core.World;
+
+namespace Terra.Game.Play;
+
+/// <summary>A yard and a granary beside each other, once full and once empty, and a full armory. A player must see the difference from far.</summary>
+internal static class DemoStores
+{
+    private static readonly (BuildingType Type, int East, int South)[] Places =
+        [(BuildingType.Yard, 24, -14), (BuildingType.Yard, 32, -14), (BuildingType.Granary, 24, -4), (BuildingType.Granary, 30, -4), (BuildingType.Armory, 36, -4)];
+
+    public static void Prepare(SimWorld world, Action finish)
+    {
+        foreach (var (type, east, south) in Places)
+        {
+            if (Demo.Near(world, type, east, south, 0) is { } draft)
+            {
+                OrderSystem.Give(world, draft.Order);
+                world.Tick();
+            }
+        }
+        finish();
+        foreach (var (type, _, _) in Places.DistinctBy(place => place.Type))
+        {
+            var store = world.Ours<Building>().First(item => item.Component.Type == type);
+            var all = GoodKinds.All.Where(store.Component.Kind.Stores).Select(good => (good, Storage.Limit(world, store.Entity, good)));
+            world.Set(store.Entity, new Stock(Amounts.Of([.. all])));
+        }
+    }
+}
