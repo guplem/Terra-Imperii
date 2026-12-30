@@ -29,6 +29,9 @@ public enum Length
 public sealed record Notice(
     string Text, int Target, BuildingType? Build = null, Severity Severity = Severity.Info, Position? At = null, string Key = "")
 {
+    /// <summary>Only what is wrong, without what helps.</summary>
+    public string Problem { get; init; } = Text;
+
     /// <summary>At most five words for the row on the screen.</summary>
     public string Line { get; init; } = "";
 

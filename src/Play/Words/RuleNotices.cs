@@ -204,6 +204,8 @@ internal static class RuleNotices
             NoticeKind.ChestFalls => $"{texts[notice.Key]}. {texts["budget.help"]} {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
             _ => texts[notice.Key, notice.Count],
         };
+        var problem = text;
+
         // A well near these homes would find nothing, so the way out is another place for the homes.
         if (notice.Kind == NoticeKind.WaterFar && help is not null && !GroundWater.IsAround(world, notice.At, WellReach))
         {
@@ -228,6 +230,7 @@ internal static class RuleNotices
             help is null ? text : $"{text}. {texts[notice.Kind == NoticeKind.StoreFar ? "notice.help.store-near" : $"notice.help.{help}"]}",
             target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
         {
+            Problem = problem,
             Line = LineOf(world, texts, notice, name),
             Id = id,
             Since = ToldAt(notice),

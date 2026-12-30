@@ -215,7 +215,7 @@ public sealed class FoodWayOutTests
     {
         var (town, _) = Village(logs: 60, bread: 8);
         var texts = Texts.Load(language);
-        var row = new Notice("Tip", 7, Key: Food) { Problem = "Problem", Way = new(StepKind.Importance, "", BuildingType.HuntersCamp) };
+        var row = new Words.Notice("Tip", 7, Key: Food) { Problem = "Problem", Way = new(StepKind.Importance, "", BuildingType.HuntersCamp) };
         var step = NextSteps.Of(town.World, texts, [row], 7)!;
         Assert.Equal(words, step.Text);
         Assert.EndsWith(". Problem", step.Tip, StringComparison.Ordinal);

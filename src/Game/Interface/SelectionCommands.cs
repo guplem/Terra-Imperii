@@ -79,7 +79,7 @@ internal sealed partial class SelectionPanel
                 }
             })
             { Name = "NextStep", SizeFlagsHorizontal = SizeFlags.ShrinkBegin },
-            () => new(step.Text, _step?.Why ?? "")));
+            () => new(step.Text, _step?.Tip ?? "")));
     }
 
     private void ShowCommands()

@@ -48,6 +48,9 @@ public enum StepKind
 /// <param name="Thing">What the player selects, for <see cref="StepKind.Look"/>.</param>
 public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None, int Thing = 0)
 {
+    /// <summary>The words over the button. When the click changes something at once, they say that first.</summary>
+    public string Tip { get; init; } = Why;
+
     /// <summary>The choice that the button makes for the player, or null when it only opens or shows something.</summary>
     public ChooseImportance? Choice => Kind == StepKind.Importance && Build is { } work ? new(work, Importance.High) : null;
 }
@@ -81,6 +84,11 @@ public static class NextSteps
 
     private static NextStep? StepOf(World world, Texts texts, Notice notice) => notice switch
     {
+        // The button can stand in the panel of another place with a priority of its own, so it names the work.
+        { Way: { Kind: StepKind.Importance, Type: { } work } way } => new(StepKind.Importance, texts["step.importance", texts[$"building.{work}"]], notice.Text, work, Thing: way.Thing)
+        {
+            Tip = $"{texts["step.importance.help"]}. {notice.Problem}",
+        },
         { Way: { Kind: { } kind } way } => new(kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
@@ -94,7 +102,6 @@ public static class NextSteps
     {
         StepKind.Build => $"step.{way.Type}",
         StepKind.Square => "step.square",
-        StepKind.Importance => "step.importance",
         _ => world.Has<Site>(new(way.Thing)) ? "step.site" : world.Has<Wild>(new(way.Thing)) ? "step.plants" : "step.people",
     };
 }
