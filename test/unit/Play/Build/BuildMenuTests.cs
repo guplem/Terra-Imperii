@@ -38,13 +38,13 @@ public sealed class BuildMenuTests
         Enum.GetValues<MenuType>().SelectMany(type => Enumerable.Range(0, Culture.PeopleOf(world).Stages.Count).Select(stage => (type, stage)));
 
     [Theory]
-    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse", "Q:TimberHouse W:Store E:Well A:BrickHouse")]
+    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell R:Yard", "Q:TimberHouse W:Store E:Well R:Yard S:Granary A:BrickHouse", "Q:TimberHouse W:Store E:Well R:Yard S:Granary A:BrickHouse")]
     [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
     [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold S:BlockQuarry")]
     [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
     [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:TimberTemple W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
-    [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround", "Q:TrainingGround")]
+    [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround W:Armory", "Q:TrainingGround W:Armory")]
     public void The_type_and_the_stage_are_two_filters(MenuType type, string village, string town, string city)
     {
         var world = Of();
@@ -276,7 +276,7 @@ public sealed class BuildMenuTests
         var world = Of();
         var villa = new Design(BuildingType.BrickHouse, Civilization.Egypt);
         KnowledgeRules.Change(world, 0, known => known.With(new(Piece.WalledGarden, Learning.Full, Way.Trade, 0, null, Holders.None)));
-        Assert.Equal(["Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse Z:EgyptBrickHouse"], [Page(world, MenuType.Essentials, Village), Page(world, MenuType.Essentials, Town)]);
+        Assert.Equal(["Q:Hut W:Shelter E:DugWell R:Yard", "Q:TimberHouse W:Store E:Well R:Yard S:Granary A:BrickHouse Z:EgyptBrickHouse"], [Page(world, MenuType.Essentials, Village), Page(world, MenuType.Essentials, Town)]);
         Assert.Equal(CardSign.Bed, MenuSigns.Of(world, villa).Sign);
     }
 
