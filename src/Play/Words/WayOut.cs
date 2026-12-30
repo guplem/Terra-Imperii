@@ -23,8 +23,8 @@ namespace Terra.Play.Words;
 /// <param name="Thing">What the button selects, or 0.</param>
 public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = null, int Thing = 0)
 {
-    /// <summary>Waits until the search for food in the land has its answer. The screen never does it.</summary>
-    public static void Wait(World world) => FoodLook.Wait(world);
+    /// <summary>Waits until the search in the land has its answer. The screen never does it.</summary>
+    public static void Wait(World world) => LandLook.Wait(world);
 
     /// <summary>The way out of the problem, or null when the player can do nothing that helps now.</summary>
     internal static WayOut? Of(World world, Texts texts, RuleNotice notice) => notice.Kind switch
@@ -64,26 +64,33 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
                 : new(StepKind.Build, texts["notice.help.logs-room"], store);
         }
 
+        if (LandLook.Of(world) is not { } land || camps.Any(camp => !land.Logs.ContainsKey(camp.Id)))
+        {
+            return null;
+        }
+
         // Full places that cut enough before the snow need only time. Else a small village builds one place after the other. The open
-        // sites take their logs too, so the cutters must bring both.
-        return Coming(world, camps) >= Pantry.MissingFuel(world) + Pantry.ForSites(world) ? new(null, texts["notice.help.cutters"]) : Repair(world, texts, weak);
+        // sites take their logs too, so the cutters must bring both. And nobody cuts a tree that is not there.
+        var needed = Pantry.MissingFuel(world) + Pantry.ForSites(world);
+        return camps.Sum(camp => Math.Min(Coming(world, camp), land.Logs[camp.Id])) >= needed ? new(null, texts["notice.help.cutters"])
+            : Repair(world, texts, weak, land.Logs.Values.Sum() < needed ? texts["growth.advice.trees"] : null);
     }
 
-    // What the woodcutters of now bring until the first snow, when they cut as much as a busy camp does in a usual year.
-    private static long Coming(World world, IReadOnlyList<Entity> camps)
+    // What the woodcutters of this place bring until the first snow, when they cut as much as a busy camp does in a usual year.
+    private static long Coming(World world, Entity camp)
     {
         var left = Math.Max(0, Calendar.TicksPerYear - Calendar.TicksPerDay - (world.Now % Calendar.TicksPerYear));
-        return camps.Sum(camp => HireSystem.Workers(world, camp).Count) * (long)WoodNear.OfACutter * left / Calendar.TicksPerYear;
+        return HireSystem.Workers(world, camp).Count * (long)WoodNear.OfACutter * left / Calendar.TicksPerYear;
     }
 
     private static WayOut? Food(World world, Texts texts)
     {
         var (people, city, isWinter) = (Culture.PeopleOf(world), Ownership.FirstCity, Clock.IsWinter(world.Now));
-        if (FoodLook.Of(world) is not { } land)
+        if (LandLook.Of(world) is not { IsOver: false } land)
         {
             return null;
         }
-        if (land.Plants is { } plants)
+        if (land.Plants is [var plants, ..])
         {
             return new(StepKind.Look, texts["notice.help.plants"], Thing: plants.Id);
         }

@@ -20,9 +20,12 @@ public sealed class FoodAround(Ways ways)
     /// The ripe plants with the shortest walk to a store that has room for them, or null. The city knows them, and nobody is on
     /// the way to them.
     /// </summary>
-    public Entity? Plants(World world, int city)
+    /// <param name="world">The world.</param>
+    /// <param name="city">The city.</param>
+    /// <param name="without">Plants that the caller knows already.</param>
+    public Entity? Plants(World world, int city, IReadOnlyCollection<Entity> without)
     {
-        var taken = Ownership.All<Errand>(world, city).Where(item => item.Component.Kind == ErrandKind.Gather).Select(item => item.Component.To).ToHashSet();
+        var taken = Ownership.All<Errand>(world, city).Where(item => item.Component.Kind == ErrandKind.Gather).Select(item => item.Component.To).Concat(without.Select(plants => plants.Id)).ToHashSet();
         var (best, found) = (int.MaxValue, default(Entity?));
         foreach (var (store, door) in Stores(world, city))
         {
