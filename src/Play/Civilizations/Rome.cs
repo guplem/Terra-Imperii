@@ -71,7 +71,7 @@ internal static class Rome
                 "Laetum", "Modestum", "Novum", "Pacatum", "Placidum", "Potens", "Rusticum", "Salutare", "Serenum", "Silvestre",
                 "Tranquillum",
             ]),
-        Boards = [BuildingType.Store, BuildingType.Granary, BuildingType.Armory],
+        Boards = [BuildingType.Store, BuildingType.Granary],
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.

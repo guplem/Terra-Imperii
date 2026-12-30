@@ -38,7 +38,7 @@ public sealed class SpecialStoreWordTests
     // The other store is the general one that the player can build at the same time.
     [Theory]
     [InlineData(BuildingType.Granary, "room for 120 more of each dry food than the store", "sitio para 120 más de cada comida seca que el almacén")]
-    [InlineData(BuildingType.Yard, "room for 70 more of each building good than the shelter", "sitio para 70 más de cada material que el cobertizo")]
+    [InlineData(BuildingType.Yard, "room for at least 70 more of each building good than the shelter", "sitio para al menos 70 más de cada material que el cobertizo")]
     [InlineData(BuildingType.Armory, "room for 24 more of each tool than the store", "sitio para 24 más de cada herramienta que el almacén")]
     public void The_card_compares_it_with_the_general_store_of_its_stage(BuildingType type, string english, string spanish) =>
         Assert.Equal((english, spanish), (Row(type, CardPart.Better, English), Row(type, CardPart.Better, Spanish)));
@@ -98,6 +98,48 @@ public sealed class SpecialStoreWordTests
         CarelessTown(12, 60);
         _town.Building(BuildingType.Yard, 2, 30);
         Assert.Null(Advice("notice.wood-room"));
+    }
+
+    // The number of the card is the one of the panel, also for the clay, and no store gets the praise of another one.
+    [Theory]
+    [InlineData(BuildingType.Yard, 150)]
+    [InlineData(BuildingType.Armory, 40)]
+    public void The_room_of_the_card_is_the_room_of_the_panel(BuildingType type, int room)
+    {
+        var store = _town.Building(type, 20, 20);
+        Assert.All(ShelfRows.Of(World, English, [], store), row => Assert.Equal((row.Good, room), (row.Good, Storage.Limit(World, store, row.Good))));
+    }
+
+    [Fact]
+    public void The_granary_has_its_large_room_for_the_dry_food_only()
+    {
+        var granary = _town.Building(BuildingType.Granary, 20, 20);
+        Assert.Equal((200, 200, ShelfRules.MostFlour, ShelfRules.MostPots), (Storage.Limit(World, granary, Good.Grain), Storage.Limit(World, granary, Good.Bread), Storage.Limit(World, granary, Good.Flour), Storage.Limit(World, granary, Good.Pot)));
+        Assert.Equal("Keeps much food, and some flour and pots.", English["about.Granary"]);
+    }
+
+    [Theory]
+    [InlineData(Good.Grain, BuildingType.Granary)]
+    [InlineData(Good.Clay, BuildingType.Yard)]
+    [InlineData(Good.Flour, BuildingType.Shelter)]
+    [InlineData(Good.Pot, BuildingType.Shelter)]
+    public void The_advice_is_the_store_that_truly_has_more_room(Good good, BuildingType type)
+    {
+        StageRules.Open(World, 1);
+        KnowledgeRules.Teach(World, [Piece.Carpentry]);
+        Assert.Equal(type, StoreChoice.For(World, good));
+    }
+
+    // The pit is full although the shelf is free, so somebody has to carry.
+    [Fact]
+    public void A_full_place_needs_people_and_not_a_store_as_long_as_a_store_has_room()
+    {
+        var pit = _town.Building(BuildingType.ClayPit, 20, 20, 0, (Good.Clay, 10));
+        World.Set(World.Create(), new Terra.Sim.Notices.Notice(Terra.Sim.Notices.NoticeKind.GoodsWait, Terra.Sim.Notices.Severity.Info, SmallTown.At(20, 20), pit.Id, 1, World.Now, 0));
+        var store = _town.Building(BuildingType.Shelter, 40, 20);
+        Assert.Equal((null, true), (Advice("notice.GoodsWait")!.Build, Advice("notice.GoodsWait")!.Text.EndsWith(English["notice.help.carry"], StringComparison.Ordinal)));
+        World.Set(store, new Stock(Amounts.Of((Good.Clay, 40))));
+        Assert.Equal(BuildingType.Yard, Advice("notice.GoodsWait")!.Build);
     }
 
     // Before, a store with no shelf for a good was full of it.

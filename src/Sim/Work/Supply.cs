@@ -311,13 +311,13 @@ public static class Supply
         return false;
     }
 
-    // Whatever comes now stays in the open field. A city without a store has no shelf that could be full.
+    // Whatever comes now stays in the open field. A city without a store for it has no shelf that could be full.
     private static bool HasNoRoom(World world, int city, Good good, int coming)
     {
         var (hasStore, room) = (false, 0);
-        foreach (var (store, _) in Ownership.All<Building>(world, city))
+        foreach (var (store, building) in Ownership.All<Building>(world, city))
         {
-            if (Storage.IsStore(world, store))
+            if (building.Kind.Stores(good) && Storage.IsStore(world, store))
             {
                 (hasStore, room) = (true, room + Math.Max(0, Storage.Room(world, store, good)));
             }

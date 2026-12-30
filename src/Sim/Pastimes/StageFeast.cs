@@ -190,13 +190,14 @@ public sealed class StageFeast(World world, Ways ways)
 
     // Before the feast, and nobody else is on the way with the wood.
     private bool LacksWood(Entity person, Position middle, StageReached reached) => world.Now < reached.FeastAt && world.Now >= reached.FeastAt - Ahead
-        && !world.All<Visit>().Any(item => item.Component.Deed == Deed.Celebrate && item.Component.Spot == middle && item.Entity != person) && Heap(middle) is null;
+        && !world.All<Visit>().Any(item => item.Component.Deed == Deed.Celebrate && item.Component.Spot == middle && item.Entity != person) && Heap(person, middle) is null;
 
-    private Entity? Heap(Position middle)
+    // Only logs that wait for this fire. All others belong to everybody, or to a neighbor.
+    private Entity? Heap(Entity person, Position middle)
     {
-        foreach (var (pile, content) in world.All<Pile>())
+        foreach (var (pile, _) in Ownership.All<Pile>(world, Ownership.Of(world, person)))
         {
-            if (content.Good == Good.Wood && Reach.Near(world.Get<Position>(pile), middle, AtTheMiddle))
+            if (IsKept(world, pile) && Reach.Near(world.Get<Position>(pile), middle, AtTheMiddle))
             {
                 return pile;
             }
@@ -271,7 +272,12 @@ public sealed class StageFeast(World world, Ways ways)
     // Two logs of the city to the middle. Then the wood burns, and it is no heap that somebody carries away.
     private Act? Light(Entity person, Position at, Position middle, StageReached reached)
     {
-        if (Heap(middle) is { } heap)
+        if (world.Now >= reached.FeastAt + Evening)
+        {
+            // Then the logs are for everybody again. See `IsKept`.
+            return null;
+        }
+        if (Heap(person, middle) is { } heap)
         {
             // Nobody stands in the flames, and nobody lights them before the evening.
             if (Reach.Near(at, middle, 1_800) || world.Now < reached.FeastAt)

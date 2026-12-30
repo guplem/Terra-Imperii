@@ -204,6 +204,10 @@ internal static class RuleNotices
         {
             (help, text) = (null, $"{text}. {texts["notice.help.no-water"]}");
         }
+        if (notice.Kind == NoticeKind.GoodsWait && Waiting(world, notice) is { } good && StoreChoice.HasRoom(world, good))
+        {
+            text = $"{text}. {texts["notice.help.carry"]}";
+        }
         if (notice.Kind is NoticeKind.LittleFood or NoticeKind.LittleFuel or NoticeKind.Freezing && JobWords.FixedBeside(world, notice.Kind == NoticeKind.LittleFood) is > 0 and var others)
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
@@ -303,8 +307,8 @@ internal static class RuleNotices
                 .Where(wanted => !world.Ours<Building>().Any(item => item.Component.Role == wanted)).Select(wanted => (BuildingType?)people.First(wanted)).FirstOrDefault(),
             // The words say it: a way or a store on this side.
             NoticeKind.StoreFar when HasNoStore(world, notice) => null,
-            // A special store has much more room for just these goods.
-            NoticeKind.GoodsWait when Waiting(world, notice) is { } good => StoreChoice.IsPlanned(world, good) ? null : StoreChoice.For(world, good),
+            // Another shelf helps only when all are full. Else somebody has to carry it.
+            NoticeKind.GoodsWait when Waiting(world, notice) is { } good => StoreChoice.HasRoom(world, good) || StoreChoice.IsPlanned(world, good) ? null : StoreChoice.For(world, good),
             NoticeKind.GoodsWait or NoticeKind.StoreFar => IsPlanned(Role.Store) ? null : people.First(Role.Store),
             NoticeKind.WaterFar => IsPlanned(Role.Water) ? null : people.First(Role.Water),
             _ => null,

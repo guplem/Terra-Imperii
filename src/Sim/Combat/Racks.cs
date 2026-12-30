@@ -31,8 +31,8 @@ internal static class Racks
         return false;
     }
 
-    /// <summary>The arms of a place to train that stay there. Without an armory, nobody takes any of them away.</summary>
-    public static int Stay(World world, Entity ground, Good arm) => !world.TryGet<Building>(ground, out var building) || building.Kind.Drill is not { } drill ? 0
+    /// <summary>The arms of a place to train that stay there. Without an armory, nobody takes any of them away, except from a place that people take down.</summary>
+    public static int Stay(World world, Entity ground, Good arm) => !world.TryGet<Building>(ground, out var building) || building.Kind.Drill is not { } drill || world.Has<Demolition>(ground) ? 0
         : HasArmory(world, Ownership.Of(world, ground), arm) ? drill.Made[arm] : int.MaxValue;
 
     /// <summary>What the armories of the city want of this arm: a few, or the number of the player. An old arm that a better place no longer makes counts for nothing.</summary>

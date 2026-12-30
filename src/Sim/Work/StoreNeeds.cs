@@ -22,7 +22,8 @@ public sealed record StoreNeed(Amounts Least, int People, int Homes, bool IsHung
 /// <summary>
 /// The least of each good in each store. A store below its least calls the good from a store above its own. The player fixes the
 /// number, or it follows the homes that are nearest to the store. So bread goes to homes beside a far quarry, and stone comes back.
-/// A home beside a granary counts for the food there, and for the wood in the nearest store that has any.
+/// A home beside a granary counts for the food there, and for the wood in the nearest store that has any. A yard has no homes of its own,
+/// because nobody eats there. It works for the homes of the store of food beside it.
 /// With one store of food, or with no home near any store, only the numbers of the player count.
 /// </summary>
 internal static class StoreNeeds
@@ -94,6 +95,10 @@ internal static class StoreNeeds
                 }
             }
         }
+        foreach (var yard in shelves.Where(shelf => !shelf.Kind.StoresFood))
+        {
+            yard.Homes = Math.Max(yard.Homes, HomesBeside(world, yard, shelves));
+        }
         if (!Array.Exists(shelves, shelf => shelf.Homes > 0))
         {
             foreach (var store in stores)
@@ -133,6 +138,19 @@ internal static class StoreNeeds
             }
         }
         return best;
+    }
+
+    private static int HomesBeside(World world, Shelf yard, Shelf[] shelves)
+    {
+        var (homes, least) = (0, NearStore.LongWalk);
+        foreach (var shelf in shelves)
+        {
+            if (shelf.Kind.StoresFood && HomeSystem.Metres(world.Get<Building>(yard.Store), world.Get<Building>(shelf.Store)) is var way && way < least)
+            {
+                (homes, least) = (shelf.Homes, way);
+            }
+        }
+        return homes;
     }
 
     // What people carry to a store lies there soon, so nobody calls it a second time.
