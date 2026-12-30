@@ -384,7 +384,7 @@ internal sealed partial class TaskBoard
             if ((isStore || !isNeeded) && held[good] > 0 && Storage.Offers(_world, building, good))
             {
                 _sources[(int)good].Add(building);
-                if (!isStore && !Storage.IsOnTable(kind, good) && GoodKinds.Of(good).Stored)
+                if (!isStore && !Storage.IsOnTable(kind, good) && (GoodKinds.Of(good).Stored || GoodKinds.IsArm(good)))
                 {
                     extras.Add((building, good));
                 }

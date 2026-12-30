@@ -51,8 +51,9 @@ internal static class PeopleProblems
     private static int[] Worst(IEnumerable<(Entity Entity, Needs Needs)> people) =>
         [.. people.OrderBy(item => item.Needs.Health).ThenBy(item => item.Entity.Id).Select(item => item.Entity.Id)];
 
-    private static int[] Stores(World world) =>
-        [.. Ownership.All<Building>(world, City).Where(item => Storage.IsStore(world, item.Entity)).Select(item => item.Entity.Id)];
+    // A click on the notice leads to a store that keeps the good.
+    private static int[] Stores(World world, Good good) =>
+        [.. Ownership.All<Building>(world, City).Where(item => Storage.IsStore(world, item.Entity) && item.Component.Kind.Stores(good)).Select(item => item.Entity.Id)];
 
     private static void Food(World world, (Entity Entity, Needs Needs)[] people, Findings findings)
     {
@@ -63,13 +64,13 @@ internal static class PeopleProblems
             return;
         }
         var isDanger = days < VeryLittleFood || hungry.Length > 0;
-        findings.Add(NoticeKind.LittleFood, isDanger ? Severity.Danger : Severity.Warning, hungry.Length, hungry.Length > 0 ? hungry : Stores(world));
+        findings.Add(NoticeKind.LittleFood, isDanger ? Severity.Danger : Severity.Warning, hungry.Length, hungry.Length > 0 ? hungry : Stores(world, Good.Bread));
     }
 
     // All the bread of the land helps nobody who lives half a day away from it.
     private static void FarHomes(World world, Findings findings)
     {
-        var stores = StoreWork.Ready(world, City);
+        var stores = StoreWork.WithFood(world, City);
         if (stores.Count == 0)
         {
             return;
@@ -135,7 +136,7 @@ internal static class PeopleProblems
             Season.Autumn => Severity.Warning,
             _ => Severity.Danger,
         };
-        findings.Add(NoticeKind.LittleFuel, severity, missing, [.. Stores(world), .. homes.Select(item => item.Entity.Id)]);
+        findings.Add(NoticeKind.LittleFuel, severity, missing, [.. Stores(world, Good.Wood), .. homes.Select(item => item.Entity.Id)]);
     }
 
     // Advice, and in autumn a warning for a city that already began with sheep. Nobody must keep them. The first year has other cares, and in winter it is too late.

@@ -20,7 +20,7 @@ internal sealed class FoodNear(World world, int city, int guests = 0, bool withC
 {
     private const int ForEver = 100_000;
 
-    private readonly List<Entity> _stores = StoreWork.Ready(world, city);
+    private readonly List<Entity> _stores = StoreWork.WithFood(world, city);
     private (long Food, long Need)[]? _near;
     private int? _all;
 

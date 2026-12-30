@@ -64,8 +64,8 @@ public static class Gains
     /// <param name="place">Where the work happens, when the text names the place. Without it, it is the simplest one.</param>
     public static int Shown(Gain gain, int percent, Civilization people, BuildingType? place = null)
     {
-        // A text says "a store" and "a farm", so it means the usual ones and not a shelter or a small field.
-        BuildingKind Best(Role role) => PeopleKinds.Of(people) is var kind && kind.All(role) is [.., var last] ? kind.Of(last) : First(role);
+        // A text says "a store" and "a farm", so it means the usual ones and not a shelter, a granary or a small field.
+        BuildingKind Best(Role role) => PeopleKinds.Of(people) is var kind && kind.Alike(kind.First(role)).ToArray() is [.., var last] ? kind.Of(last) : First(role);
         BuildingKind First(Role role) => PeopleKinds.Of(people).Of(PeopleKinds.Of(people).First(role));
 
         // Another people can make the good in another place. When nobody makes it, the shared row is the measure.

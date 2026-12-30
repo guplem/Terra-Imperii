@@ -290,6 +290,10 @@ internal sealed partial class CityPlanner
             return _prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds);
         }
         var people = _prospect.Ahead;
+        if (wish.After != Role.None && !_prospect.Buildings.Any(item => item.Building.Role == wish.After))
+        {
+            return false;
+        }
         if (people < wish.From - (TastePeople * _character.Strength(wish.Taste) / 100))
         {
             return false;

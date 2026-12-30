@@ -22,7 +22,8 @@ public sealed record StoreNeed(Amounts Least, int People, int Homes, bool IsHung
 /// <summary>
 /// The least of each good in each store. A store below its least calls the good from a store above its own. The player fixes the
 /// number, or it follows the homes that are nearest to the store. So bread goes to homes beside a far quarry, and stone comes back.
-/// With one store, or with no home near any store, only the numbers of the player count.
+/// A home beside a granary counts for the food there, and for the wood in the nearest store that has any.
+/// With one store of food, or with no home near any store, only the numbers of the player count.
 /// </summary>
 internal static class StoreNeeds
 {
@@ -78,14 +79,18 @@ internal static class StoreNeeds
     /// <summary>Keeps <see cref="StoreNeed"/> true.</summary>
     internal static void Look(World world, int city, IReadOnlyList<Entity> stores)
     {
-        var shelves = stores.Select(store => new Shelf(store, world.Get<Stock>(store).Held)).ToArray();
-        if (stores.Count > 1)
+        var shelves = stores.Select(store => new Shelf(store, world.Get<Building>(store).Kind, world.Get<Stock>(store).Held)).ToArray();
+        if (Array.FindAll(shelves, shelf => shelf.Kind.StoresFood).Length > 1)
         {
             foreach (var (home, household) in Ownership.All<Household>(world, city))
             {
                 if (world.TryGet<NearStore>(home, out var near) && Array.Find(shelves, shelf => shelf.Store.Id == near.Store) is { } its)
                 {
                     (its.People, its.Homes) = (its.People + household.People, its.Homes + 1);
+                    if (!its.Kind.Stores(Good.Wood) && NearestWithWood(world, home, shelves) is { } other)
+                    {
+                        other.Homes++;
+                    }
                 }
             }
         }
@@ -114,6 +119,20 @@ internal static class StoreNeeds
                 world.Set(shelf.Store, next);
             }
         }
+    }
+
+    // The straight line is enough: the granary beside the home is there, so this side of the river has a store too.
+    private static Shelf? NearestWithWood(World world, Entity home, Shelf[] shelves)
+    {
+        var (best, least) = ((Shelf?)null, int.MaxValue);
+        foreach (var shelf in shelves)
+        {
+            if (shelf.Kind.Stores(Good.Wood) && HomeSystem.Metres(world.Get<Building>(home), world.Get<Building>(shelf.Store)) is var way && way < least)
+            {
+                (best, least) = (shelf, way);
+            }
+        }
+        return best;
     }
 
     // What people carry to a store lies there soon, so nobody calls it a second time.
@@ -183,9 +202,11 @@ internal static class StoreNeeds
     private static int Held(World world, Entity store, Good good) => world.Get<Stock>(store).Held[good];
 
     // One store during a look.
-    private sealed class Shelf(Entity store, Amounts held)
+    private sealed class Shelf(Entity store, BuildingKind kind, Amounts held)
     {
         public Entity Store => store;
+
+        public BuildingKind Kind => kind;
 
         public Amounts Held => held;
 

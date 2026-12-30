@@ -65,6 +65,11 @@ public enum BuildingType : byte
 
     /// <summary>A cut rock with steps and a crane. It gives blocks, and a <see cref="Quarry"/> small stones.</summary>
     BlockQuarry,
+
+    // The special stores: see StoreKinds.
+    Granary,
+    Yard,
+    Armory,
 }
 
 public static class BuildingKinds
@@ -348,6 +353,9 @@ public static class BuildingKinds
         // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
         new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
         DigKinds.BlockQuarry,
+        StoreKinds.Granary,
+        StoreKinds.Yard,
+        StoreKinds.Armory,
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

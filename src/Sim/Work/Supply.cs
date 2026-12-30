@@ -183,7 +183,7 @@ public static class Supply
         var (homes, housed) = (0L, 0L);
         foreach (var (other, need) in world.All<StoreNeed>())
         {
-            if (need.Homes > 0 && Ownership.Of(world, other) == city && (other == store || !ShelfRules.IsOwn(world, other, good)))
+            if (need.Homes > 0 && Ownership.Of(world, other) == city && world.Get<Building>(other).Kind.Stores(good) && (other == store || !ShelfRules.IsOwn(world, other, good)))
             {
                 (homes, housed) = (homes + need.Homes, housed + 1);
             }
@@ -212,7 +212,7 @@ public static class Supply
         var (own, stores, free) = (0, 0, 0);
         foreach (var (store, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Kind.ShelfLimit == 0 || !Storage.IsStore(world, store))
+            if (!building.Kind.Stores(good) || !Storage.IsStore(world, store))
             {
                 continue;
             }

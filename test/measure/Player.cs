@@ -38,6 +38,10 @@ internal sealed class Player(bool isGood)
     // A village is small, and then its places get larger.
     private const int TownPeople = 22;
 
+    // Then the shelter of the start has no room for the winter wood.
+    private const int YardPeople = 16;
+    private const int GranaryPeople = 30;
+
     // The school teaches what opens these, in this order.
     private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.BlockQuarry, BuildingType.Temple];
 
@@ -143,6 +147,8 @@ internal sealed class Player(bool isGood)
             (BuildingType.Oven, All(Role.Kitchen) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
+            (BuildingType.Yard, people >= YardPeople && Has(BuildingType.Yard) == 0),
+            (BuildingType.Granary, people >= GranaryPeople && Has(BuildingType.Granary) == 0),
             (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
             (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),
             (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),

@@ -19,6 +19,12 @@ internal static class Rome
             BuildingType.DugWell,
             BuildingType.Shrine,
             BuildingType.Store,
+
+            // Each one keeps one kind of goods, and much more of it.
+            BuildingType.Granary,
+            BuildingType.Yard,
+            BuildingType.Armory,
+
             BuildingType.WoodCamp,
 
             // A shallow hole for two people. The rock with the crane gives the blocks.
