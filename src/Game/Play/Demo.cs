@@ -193,6 +193,13 @@ internal static partial class Demo
         {
             KnowledgeRules.Teach(rules, pieces.Split(',').Select(Enum.Parse<Piece>));
         }
+        if (Arguments.Value("bricks") is { } bricks)
+        {
+            foreach (var (store, stock) in rules.Ours<Stock>().Where(item => Storage.IsStore(rules, item.Entity)).ToArray())
+            {
+                rules.Set(store, stock with { Held = stock.Held.With(Good.Bricks, int.Parse(bricks, CultureInfo.InvariantCulture)) });
+            }
+        }
         foreach (var (market, building) in rules.Ours<Building>().Where(item => Terra.Sim.Money.Shops.Sells(rules, item.Entity)))
         {
             // The tables of the scene are full, so the pay begins with the first seller.
