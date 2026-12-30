@@ -334,6 +334,7 @@ A zone is a `Deposit` in `src/Sim/Deposits`: its good, what is left and its hear
 
 1. `Sim/Deposits/MaterialKinds.cs`: one row with the good, the ground that shows it, where nature puts it, and the sizes of its zones.
 2. A building with a recipe of the deed `Dig` for this good ("Add a building"). Then the shining ground, the texts of the plan and the panel, and the end of a zone work.
+   A place can give another good than the ground has: `DigsFrom` in its row names the material, and `GroundForOne` how much of it one piece takes. The large quarry cuts blocks out of the zones of stone this way. `Rock` says how far a leader of a body can walk into its cut.
 3. A ground with another look: `Ground` in `Sim/Terrain`, and its color in `Game/Land/terrain.gdshaderinc` \*.
 4. Its sign on the drawn map: `Material` and `MaterialOf` in `Play/Maps/Drawing/MaterialZone.cs`, and its form in `LandHand.cs`. Then `bun run maps --pictures`.
 5. The talks look at each row of `MaterialKinds`. A city always asks for stone, and for any other material only when it found no own place (`DigTalks.Needs`). A computer city opens a place for the good that its plans lack (`CityPlanner`). The old `MayorSystem` knows only stone, and its rows never change \*.
