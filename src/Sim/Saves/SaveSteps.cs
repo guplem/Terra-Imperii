@@ -364,6 +364,8 @@ internal static class SaveSteps
         SmallPits.Dig,
         // 50: some buildings of Rome need bricks, and the sites that stand have them.
         PaidBricks.Lay,
+        // 51: each city counts what it did. An older game begins with its opening.
+        LateStatistics.Begin,
     ];
 
     // Not each old save has the kind.

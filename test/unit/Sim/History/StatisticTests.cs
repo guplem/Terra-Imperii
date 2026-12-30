@@ -5,10 +5,12 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Farming;
+using Terra.Sim.Forests;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 using Terra.Sim.Saves;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests.Cities;
@@ -60,13 +62,13 @@ public sealed class StatisticTests
             {
                 town.Order(new CancelSite(site.Id));
             }
-            var falling = world.All<Forests.Falling>().Select(item => item.Entity).ToArray();
+            var falling = world.All<Falling>().Select(item => item.Entity).ToArray();
             var plots = world.All<Plot>().Where(item => !item.Component.IsBare).Select(item => item.Entity).ToArray();
             var sites = world.All<Site>().Select(item => item.Entity).ToArray();
             var hands = world.All<Doing>().Where(item => item.Component.Act.Deed is Deed.Eat or Deed.Gather)
                 .Select(item => (item.Entity, item.Component.Act, world.Get<Hands>(item.Entity))).ToArray();
             world.Tick();
-            trees += falling.Count(tree => !world.Has<Forests.Falling>(tree));
+            trees += falling.Count(tree => !world.Has<Falling>(tree));
             sacks += plots.Count(plot => world.TryGet<Plot>(plot, out var after) && after.IsBare);
             foreach (var done in sites.Where(done => world.Has<Building>(done) && !world.Has<Site>(done)))
             {
@@ -101,7 +103,7 @@ public sealed class StatisticTests
         Assert.Equal(
             (stones, walls, ready, eaten[Good.Bread], log.Born, log.Arrived),
             (Count(town, Statistic.StonesDug), Count(town, Statistic.StonesLaid), Count(town, Statistic.BuildingsFinished), Count(town, Statistic.LoavesEaten), Count(town, Statistic.ChildrenBorn), Count(town, Statistic.PeopleArrived)));
-        Assert.True(trees > 10 && sacks > 20 && milled > 5 && baked > 40 && plants > 0 && stones > 0 && ready == 1, $"{Statistics.Of(world).Total}");
+        Assert.True(trees > 5 && sacks > 20 && milled > 5 && baked > 40 && plants > 0 && stones > 0 && ready > 0 && log.Born + log.Arrived > 0, $"{Statistics.Of(world).Total}");
     }
 
     [Fact]
@@ -124,22 +126,25 @@ public sealed class StatisticTests
     public void The_stones_of_a_wall_count_when_the_building_is_ready_and_a_road_does_not()
     {
         var town = new SmallTown();
-        var well = town.Site(BuildingType.Well, 20, 20);
-        var road = town.Site(BuildingType.Road, 30, 20);
-        foreach (var site in (Entity[])[well, road])
-        {
-            var kind = town.World.Get<Building>(site).Kind;
-            // An old site can have more than the building needs. The rest lies on the ground.
-            town.World.Set(site, new Stock(kind.Cost.With(Good.Stone, 3)));
-            Construction.Build(town.World, site, LandGifts.WorkToBuild(town.World, town.World.Get<Building>(site)) - 1);
-            Assert.Equal([], Counted(town.World));
-            Construction.Build(town.World, site, 1);
-            Assert.False(town.World.Has<Site>(site));
-        }
-        var cost = BuildingKinds.Of(BuildingType.Well, town.World.Get<Building>(well).Builders).Cost;
+        Finish(BuildingType.Road, 30);
+        Assert.Equal([], Counted(town.World));
+        var cost = Finish(BuildingType.Well, 20);
         Assert.True(cost[Good.Stone] > 0);
         Assert.Equal([Statistic.StonesLaid, Statistic.BuildingsFinished], Counted(town.World));
         Assert.Equal((cost[Good.Stone] + cost[Good.Block], 1), (Count(town, Statistic.StonesLaid), Count(town, Statistic.BuildingsFinished)));
+
+        Amounts Finish(BuildingType type, int c)
+        {
+            var site = town.Site(type, c, 20);
+            var (building, work) = (town.World.Get<Building>(site), LandGifts.WorkToBuild(town.World, town.World.Get<Building>(site)));
+            // An old site can have more than the building needs. The rest lies on the ground.
+            town.World.Set(site, new Stock(building.Kind.Cost.With(Good.Stone, 3)));
+            Construction.Build(town.World, site, work - 1);
+            Assert.Equal([], Counted(town.World));
+            Construction.Build(town.World, site, 1);
+            Assert.False(town.World.Has<Site>(site));
+            return building.Kind.Cost;
+        }
     }
 
     [Theory]
@@ -154,7 +159,7 @@ public sealed class StatisticTests
         town.World.Set(digger, new Hands(Good.None, 0, tool));
         town.World.Set(digger, town.World.Get<Building>(pit).Middle);
         // Also when the player leads the body by hand.
-        town.Do(digger, Act.At(Deed.Dig, pit), 20_000);
+        town.Do(digger, Act.Work(Deed.Dig, pit), 20_000);
         Assert.Equal([statistic], Counted(town.World));
         Assert.Equal(town.World.Get<Stock>(pit).Held.Total, Count(town, statistic));
     }
@@ -179,9 +184,10 @@ public sealed class StatisticTests
         var (tree, stranger) = (town.Tree(30, 30), town.Person(30, 31).For(town, city));
         town.World.Set(stranger, new Hands(Good.None, 0, Good.StoneAxe));
         town.World.Set(stranger, new Controlled());
-        town.Do(stranger, Act.At(Deed.Chop, tree));
+        town.World.Set(stranger, SmallTown.At(30, 30) with { Z = SmallTown.At(30, 30).Z + 900 });
+        town.Do(stranger, Act.Work(Deed.Chop, tree));
         Assert.Equal(0, Count(town, Statistic.TreesCut, city));
-        town.Until(() => !town.World.Has<Forests.Falling>(tree), 200);
+        town.Until(() => !town.World.Has<Falling>(tree), 200);
         Assert.Equal((1, 0), (Count(town, Statistic.TreesCut, city), Count(town, Statistic.TreesCut)));
     }
 

@@ -3,6 +3,7 @@ using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Money;
@@ -106,6 +107,7 @@ public sealed class MigrationSystem(Ways ways) : ISystem
             world.Set(child, new Family(0, mother.Id, father.Id));
         }
         CityLog.Change(world, city, log => log with { Arrived = log.Arrived + 2 + children });
+        Statistics.Add(world, city, Statistic.PeopleArrived, 2 + children);
         News.Report(world, NoticeKind.FamilyCame, Severity.Info, home.Building.Entrance.Center, mother.Id, 2 + children, city, then: father.Id);
     }
 
