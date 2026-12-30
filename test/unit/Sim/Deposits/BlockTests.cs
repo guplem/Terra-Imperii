@@ -96,21 +96,37 @@ public sealed class BlockTests
         Assert.True(inHands == 1 || hasCart);
     }
 
-    // An old carrier cannot lift a block. The search for work must end, and the other goods still come.
+    // Only the people of a site bring its goods. So a site with weak people would stop for ever if they left the blocks.
+    [Theory]
+    [InlineData(BuildingType.Temple, Good.Block, 4, 60, 42)]
+    [InlineData(BuildingType.Hut, Good.Wood, 1, 72, 30)]
+    public void A_site_with_only_weak_people_still_gets_ready(BuildingType type, Good good, int count, int age, int strength)
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 6, 28, 0, (Good.Wood, 30), (Good.Straw, 30), (Good.Block, 40));
+        var site = town.Site(type, 20, 30);
+        for (var i = 0; i < count; i++)
+        {
+            var person = town.Person(14 + i, 40, age, strength);
+            Assert.True(Citizens.Body.MostWeight(town.World.Get<Citizens.Citizen>(person), town.World.Now) < GoodKinds.Of(good).Weight);
+            town.World.Set(person, new Job(site.Id, true));
+        }
+        town.Until(() => Storage.IsReady(town.World, site), 48_000);
+    }
+
+    // A strong person can take the blocks at any time, so a weak one first does what is easy.
     [Fact]
-    public void Who_is_too_weak_for_a_block_leaves_it_and_does_other_work()
+    public void Who_is_weak_for_a_block_first_does_lighter_work_that_is_farther_away()
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 6, 28);
         town.Run(1);
         var weak = town.Person(12, 36, 75, 10);
         town.World.Set(weak, new Job(store.Id, true));
-        Piles.Drop(town.World, SmallTown.At(16, 34), Good.Block, 2);
-        Piles.Drop(town.World, SmallTown.At(20, 34), Good.Bread, 4);
-        town.Until(() => town.Stored(store, Good.Bread) == 4, 4_000);
-        town.Run(500);
+        Piles.Drop(town.World, SmallTown.At(14, 35), Good.Block, 2);
+        Piles.Drop(town.World, SmallTown.At(22, 34), Good.Straw, 4);
+        town.Until(() => town.Stored(store, Good.Straw) == 4, 4_000);
         Assert.Equal((0, 2), (town.Stored(store, Good.Block), town.Total(Good.Block)));
-        town.Carrier(store, 12, 36);
         town.Until(() => town.Stored(store, Good.Block) == 2, 4_000);
     }
 

@@ -141,7 +141,7 @@ internal sealed partial class TaskBoard
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own) || (offer.Kind == ErrandKind.Haul && GoodKinds.Of(offer.Good).Weight > strength))
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
                 {
                     continue;
                 }
@@ -151,7 +151,7 @@ internal sealed partial class TaskBoard
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base;
+                var score = Apart(here, offer.Start) + offer.Base + (offer.Kind == ErrandKind.Haul && GoodKinds.Of(offer.Good).Weight > strength ? TooHeavy : 0);
                 if (site != 0)
                 {
                     score -= offer.Kind == ErrandKind.Chop ? 2 * NextStep : offer.Kind is ErrandKind.Build or ErrandKind.Demolish ? NextStep : 0;
