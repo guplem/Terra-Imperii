@@ -92,6 +92,28 @@ public sealed class HomeChangeTests
         _town.Until(() => Houses == 2, 2 * Day);
     }
 
+    // A house that begins at the end of the summer is not ready before the cold. So this hut waits too.
+    [Theory]
+    [InlineData((2 * Day) - 300)]
+    [InlineData((2 * Day) - 2_500)]
+    public void With_no_free_bed_nobody_leaves_a_hut_too_late_in_the_summer(long from)
+    {
+        var huts = Street(2, from);
+        Change(huts);
+        Assert.All(huts, hut => Assert.Equal(ChangeWait.Beds, HomeChange.WaitOf(World, hut)));
+        _town.Run(1_000);
+        Assert.Equal(World.All<Needs>().Count, People(huts));
+    }
+
+    [Fact]
+    public void In_the_middle_of_the_warm_months_a_house_is_ready_before_the_cold()
+    {
+        var huts = Street(1, Day);
+        Change(huts);
+        Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, huts[0]));
+        _town.Until(() => Houses == 1, (int)((2 * Day) - World.Now));
+    }
+
     [Fact]
     public void Nobody_leaves_a_hut_before_the_goods_of_the_new_house_are_in_the_city()
     {
