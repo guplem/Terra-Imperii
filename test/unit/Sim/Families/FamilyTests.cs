@@ -4,6 +4,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Goods;
+using Terra.Sim.History;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Moods;
@@ -88,6 +89,7 @@ public sealed class FamilyTests
             town.World.Set(store, new Stock(Amounts.Of((Good.Bread, bread), (Good.Wood, wood))));
         }
         Assert.Equal(comes, CityLog.Of(town.World).Arrived >= 2);
+        Assert.Equal(CityLog.Of(town.World).Arrived, Statistics.Of(town.World).Total[Statistic.PeopleArrived]);
         if (comes)
         {
             var guest = town.World.All<Needs>()[^1].Entity;
