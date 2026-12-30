@@ -78,7 +78,7 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         // sites take their logs too, so the cutters must bring both. And nobody cuts a tree that is not there.
         var needed = Pantry.MissingFuel(world) + Pantry.ForSites(world);
         return camps.Sum(camp => Math.Min(Coming(world, camp), land.Logs[camp.Id])) >= needed ? new(null, texts["notice.help.cutters"])
-            : Repair(world, texts, weak, camps.Sum(camp => land.Logs[camp.Id]) < needed ? texts["growth.advice.trees"] : null);
+            : Repair(world, texts, weak, camps.Sum(camp => land.Logs[camp.Id]) < needed ? texts["growth.advice.few-trees"] : null);
     }
 
     // What the woodcutters of this place bring until the first snow, when they cut as much as a busy camp does in a usual year.
@@ -100,13 +100,16 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
         {
             return pick;
         }
-        var isNew = false;
+        BuildingType? young = null;
         WayOut? Next(WeakPlace weak)
         {
             // A place that is ready since a short time brings nothing yet, so nobody knows if the city needs another one.
-            var waits = weak.Lack == PlaceLack.More && IsNew(world, BuildingKinds.RoleOf(weak.Type));
-            isNew |= waits;
-            return waits ? null : Repair(world, texts, weak);
+            if (weak.Lack == PlaceLack.More && Newest(world, BuildingKinds.RoleOf(weak.Type)) is { } type)
+            {
+                young = type;
+                return null;
+            }
+            return Repair(world, texts, weak);
         }
 
         // A hunt feeds at once, in each season.
@@ -147,11 +150,13 @@ public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = nu
             ? new(StepKind.Square, texts["notice.help.deal"])
 
             // A few berries are little, but better than no answer.
-            : isNew ? new(null, texts["notice.help.new-place"]) : pick;
+            : young is { } place ? new(null, texts["notice.help.new-place", texts[$"building.{place}"]]) : pick;
     }
 
-    private static bool IsNew(World world, Role role) => CityHistory.Of(world)?.Marks.Items
-        .Any(mark => mark.Kind == MarkKind.Built && BuildingKinds.RoleOf(mark.Type) == role && world.Now - mark.At < Calendar.TicksPerDay) == true;
+    // The place of this kind that got ready last, when that was less than a season ago. It is null when no such place stands any more.
+    private static BuildingType? Newest(World world, Role role) => CityHistory.Of(world)?.Marks.Items
+        .LastOrDefault(mark => mark.Kind == MarkKind.Built && BuildingKinds.RoleOf(mark.Type) == role && world.Now - mark.At < Calendar.TicksPerDay
+            && world.Ours<Building>().Any(item => item.Component.Type == mark.Type && Storage.IsReady(world, item.Entity)))?.Type;
 
     // One button for what a kind of work lacks, or null when the city cannot build the place. A place that stands still for another
     // reason than its people gets no second one. Only a field grows with nobody.

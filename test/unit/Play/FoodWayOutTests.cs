@@ -188,7 +188,7 @@ public sealed class FoodWayOutTests
         CityHistory.Built(town.World, Ownership.FirstCity, town.World.Get<Building>(town.Building(BuildingType.Hut, 4, 40)));
         var (row, step) = Look(town, Food);
         Assert.Null(step);
-        Assert.EndsWith("A new place needs time: Small field", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith("A new place needs time: Farm", row.Text, StringComparison.Ordinal);
     }
 
     [Fact]
