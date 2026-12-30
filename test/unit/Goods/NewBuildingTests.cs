@@ -59,7 +59,7 @@ public sealed class NewBuildingTests
         // On some lands, such as 10 and 15, the huts already give all the beds that the city wants. Then it needs no better home.
         var (world, city) = Play(Builders, 4, land: 13);
         Assert.True(Count(world, city, BuildingType.TimberHouse) + Count(world, city, BuildingType.LongHouse) + Count(world, city, BuildingType.BrickHouse) > 0, "No better home.");
-        Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) > 0, "Not both kinds of farms.");
+        Assert.True(Count(world, city, BuildingType.SmallFarm) > 0 && Count(world, city, BuildingType.Farm) + Count(world, city, BuildingType.EstateFarm) > 0, "Not both kinds of farms.");
         Assert.True(Ownership.All<Needs>(world, city).Count > 20);
         Assert.True(Ownership.All<Building>(world, city).Where(item => item.Component.Kind.Home is { Beds: >= 6 })
             .Any(item => world.Has<Household>(item.Entity)), "Nobody lives in a better home.");

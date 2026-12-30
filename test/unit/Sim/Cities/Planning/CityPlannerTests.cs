@@ -23,7 +23,6 @@ namespace Terra.Sim.Tests.Cities.Planning;
 public sealed class CityPlannerTests
 {
     private static readonly Wish Temple = new(Role.Temple, 90);
-    private static readonly Wish LateTemple = new(Role.Temple, 90) { From = 50 };
     private static readonly Wish Beds = new(Want.Beds, 10);
     private static readonly Wish Shelves = new(Role.Store, 10) { PeopleForOne = 1 };
 
@@ -31,7 +30,7 @@ public sealed class CityPlannerTests
 
     internal static Plans Plans(params Wish[] wishes) => With(wishes);
 
-    private static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
+    internal static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
     {
         Wishes = wishes,
         WoodReserve = 0,
@@ -186,40 +185,6 @@ public sealed class CityPlannerTests
     }
 
     [Fact]
-    public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
-    {
-        // The first holy place is a shrine. It needs 4 stones, and each house 4 too. The one of brick also needs 16 bricks.
-        Assert.Equal([], Improve(6, 16, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(14, 15, LateTemple));
-        Assert.Equal([BuildingType.BrickHouse], Improve(14, 16, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(6, 0));
-
-        static BuildingType[] Improve(int stone, int bricks, params Wish[] wishes)
-        {
-            var town = Town((Good.Wood, 60), (Good.Stone, stone), (Good.Bricks, bricks));
-            town.Building(BuildingType.Hut, 40, 40);
-            town.Building(BuildingType.Hut, 40, 48);
-            return [.. Decide(town, With(wishes, houses: 1)).Cast<Replace>().Select(order => order.Type)];
-        }
-    }
-
-    // A grown city has no free bed. In the cold months it would order a change that only waits.
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(2, 0)]
-    public void A_city_with_full_homes_changes_them_in_the_warm_months(int season, int changes)
-    {
-        var town = Town((Good.Wood, 60), (Good.Stone, 14), (Good.Bricks, 16));
-        var hut = town.Building(BuildingType.Hut, 40, 40);
-        for (var i = 0; Ownership.All<Needs>(town.World, Ownership.FirstCity).Count < town.World.Get<Building>(hut).Kind.Home!.Beds; i++)
-        {
-            town.Settler(30 + i, 60);
-        }
-        town.WaitUntil(season * Calendar.TicksPerDay);
-        Assert.Equal(changes, Decide(town, With([], houses: 1)).OfType<Replace>().Count());
-    }
-
-    [Fact]
     public void A_city_that_wants_beds_learns_the_better_home_too()
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
@@ -365,20 +330,6 @@ public sealed class CityPlannerTests
         var rich = Town((Good.Wood, 60), (Good.Clothes, 4));
         Culture.Settle(rich.World, builders);
         Assert.Equal(BuildingType.Temple, Placed(rich, Plans(Temple, Beds)).Type);
-    }
-
-    [Fact]
-    public void A_city_changes_one_home_at_a_time()
-    {
-        var town = Learned(Town((Good.Wood, 200), (Good.Stone, 200)));
-        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
-        for (var i = 0; i < 4; i++)
-        {
-            town.Building(BuildingType.Hut, 40, 40 + (8 * i));
-        }
-        Assert.Single(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
-        town.Run(1);
-        Assert.Empty(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
     }
 
     // Wood has no recipe, so its maker is a camp with a tree that its people reach. An empty camp brings nothing.

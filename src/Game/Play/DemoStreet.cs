@@ -1,4 +1,8 @@
+using System.Globalization;
+using Terra.Game.Shell;
+using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Goods;
 using SimWorld = Terra.Sim.Core.World;
 
@@ -29,6 +33,18 @@ internal static partial class Demo
         {
             // Enough to build one more thing there.
             world.Set(store, new Stock(Saved.With(Good.Clay, 20)));
+        }
+    }
+
+    /// <summary>`--bricks=60` fills the stores, so a robot sees a red roof in a short time.</summary>
+    private static void AddBricks(SimWorld rules)
+    {
+        if (Arguments.Value("bricks") is { } bricks)
+        {
+            foreach (var (store, stock) in rules.Ours<Stock>().Where(item => Storage.IsStore(rules, item.Entity)).ToArray())
+            {
+                rules.Set(store, stock with { Held = stock.Held.With(Good.Bricks, int.Parse(bricks, CultureInfo.InvariantCulture)) });
+            }
         }
     }
 }
