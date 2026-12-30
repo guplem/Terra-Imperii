@@ -49,7 +49,7 @@ public sealed class BuildingCardTests
     [InlineData(BuildingType.BrickHouse, "To build: 7 h of work | up to 4 builders")]
     [InlineData(BuildingType.Road, "To build: 30 min for each 2 m | up to 4 builders")]
     [InlineData(BuildingType.Farm, "Makes: up to 80 sacks of grain each harvest")]
-    [InlineData(BuildingType.BrickHouse, "Gives: 6 beds | +20 mood")]
+    [InlineData(BuildingType.BrickHouse, "Gives: 8 beds | +20 mood")]
     [InlineData(BuildingType.Bakery, "Makes: bread | with flour, water and wood")]
     [InlineData(BuildingType.Temple, "Use: up to 16 visitors")]
     [InlineData(BuildingType.Temple, "Where: less than 100 m from the homes")]

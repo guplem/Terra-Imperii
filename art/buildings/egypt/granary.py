@@ -45,6 +45,7 @@ def build(m):
         m.marker(f"Stock{tool}_1x1x16", -4.06 + (n - 2) * 0.37, -4.331, 0.03, 90)
     m.marker("StockWool_2x2x2_each10", 1.916, 2.023, 0.03)
     m.marker("StockClothes_2x2x2_each10", -1.916, 2.023, 0.03)
+    m.marker("StockBricks_5x2x4_each2", 3.8, -6.25, 0)
     m.marker("StockStraw_1x3x6_each5", 6.05, -6.1, 0.03)
     m.marker("StockBerries_1x1x3", -5.6, 4.2, 0.03)
     m.marker("StockGreens_1x1x3", 5.6, 4.2, 0.03)

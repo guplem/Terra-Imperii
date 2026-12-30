@@ -45,6 +45,8 @@ public sealed class CityWordTests
     public void A_calm_warning_says_which_good_is_missing()
     {
         var town = new SmallTown();
+        Piles.Drop(town.World, SmallTown.At(26, 20), Good.Wood, 4);
+        Piles.Drop(town.World, SmallTown.At(26, 24), Good.Bricks, 4);
         var site = town.Site(BuildingType.Well, 20, 20);
         Assert.Empty(CityWords.Notices(town.World, English));
         town.Run(1_000);
@@ -126,7 +128,9 @@ public sealed class CityWordTests
         var goals = new GoalList();
         var well = Step(town, "Well");
         var site = town.Site(BuildingType.Well, 10, 10);
-        Assert.Equal("Well: it needs 6 stones. Build a quarry", Goals.Words(town.World, English, well));
+        Piles.Drop(town.World, SmallTown.At(12, 14), Good.Wood, 4);
+        Piles.Drop(town.World, SmallTown.At(14, 14), Good.Bricks, 4);
+        Assert.Equal("Well: it needs 8 stones. Build a quarry", Goals.Words(town.World, English, well));
         town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, well), StringComparison.Ordinal);
         Assert.Equal((-1, well), (goals.Update(town.World), goals.Current));

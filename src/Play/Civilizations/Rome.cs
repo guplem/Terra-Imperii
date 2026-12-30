@@ -41,6 +41,11 @@ internal static class Rome
             [BuildingType.TrainingClearing] = "humble/training-clearing",
             [BuildingType.Square] = "humble/square",
 
+            // Walls of brick and roofs of tiles.
+            [BuildingType.Kiln] = "kiln",
+            [BuildingType.Warehouse] = "warehouse",
+            [BuildingType.EstateFarm] = "estate-farm",
+
             // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
             [BuildingType.TimberHouse] = "timber/house",
             [BuildingType.TimberTemple] = "timber/temple",
@@ -57,7 +62,7 @@ internal static class Rome
         Cities = new(
             ["Aelia", "Aemilia", "Antonia", "Aurelia", "Caecilia", "Claudia", "Cornelia", "Domitia", "Fabia", "Flavia", "Horatia", "Iulia", "Livia", "Marcia", "Octavia", "Pompeia", "Sempronia", "Tullia", "Ulpia", "Valeria"],
             ["Alba", "Augusta", "Aurea", "Clara", "Concordia", "Copia", "Felix", "Firma", "Florentia", "Fortuna", "Pacata", "Pia", "Placentia", "Potentia", "Prima", "Salutaris", "Serena", "Silvana", "Tranquilla", "Valentia"]),
-        Boards = [BuildingType.Store],
+        Boards = [BuildingType.Store, BuildingType.Warehouse],
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.

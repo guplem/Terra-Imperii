@@ -120,7 +120,7 @@ public sealed class GoalTests
         AddFirstSteps(huts: 3);
         AddFood();
         _town.Building(BuildingType.Quarry, 40, 50);
-        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
+        _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60), (Good.Bricks, 60));
         _town.Site(BuildingType.BrickHouse, 20, 20);
         Assert.Equal(("Homes", null), Next());
         _town.Site(BuildingType.BrickHouse, 20, 30);

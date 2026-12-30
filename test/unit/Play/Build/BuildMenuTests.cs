@@ -38,10 +38,10 @@ public sealed class BuildMenuTests
         Enum.GetValues<MenuType>().SelectMany(type => Enumerable.Range(0, Culture.PeopleOf(world).Stages.Count).Select(stage => (type, stage)));
 
     [Theory]
-    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse", "Q:TimberHouse W:Store E:Well A:BrickHouse")]
-    [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
+    [InlineData(MenuType.Essentials, "Q:Hut W:Shelter E:DugWell", "Q:TimberHouse W:Store E:Well A:BrickHouse", "Q:TimberHouse W:Warehouse E:Well A:BrickHouse")]
+    [InlineData(MenuType.Food, "Q:FieldChest W:GatherersCamp E:HuntersCamp A:Mill S:Oven", "Q:Farm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery", "Q:EstateFarm W:GatherersCamp E:HuntersCamp A:Mill S:Bakery")]
     [InlineData(MenuType.Materials, "Q:ChoppingPlace W:Quarry E:ClayPit", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold", "Q:WoodCamp W:Quarry E:ClayPit R:Sheepfold")]
-    [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver", "Q:ToolBench W:Potter E:Weaver")]
+    [InlineData(MenuType.Workshops, "Q:ToolBench W:Potter", "Q:ToolBench W:Potter E:Weaver R:Kiln", "Q:ToolBench W:Potter E:Weaver R:Kiln")]
     [InlineData(MenuType.Ways, "W:Canal E:Footbridge", "Q:Road W:Canal E:Footbridge R:Stable", "Q:Road W:Canal E:Footbridge R:Stable A:StoneBridge")]
     [InlineData(MenuType.Community, "Q:Shrine A:Square", "Q:TimberTemple W:School E:Market A:Square", "Q:Temple W:School E:Market A:Square")]
     [InlineData(MenuType.Military, "Q:TrainingClearing", "Q:TrainingGround", "Q:TrainingGround")]

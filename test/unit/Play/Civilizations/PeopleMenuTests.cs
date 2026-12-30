@@ -31,7 +31,7 @@ public sealed class PeopleMenuTests
         town.Deposit(1, 100, Good.Clay);
         var store = town.Building(BuildingType.Store, 10, 10);
         Good? Lacks(BuildingType type) => BuildMenu.LacksMaterial(town.World, new(type));
-        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.Well)));
+        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.DugWell)));
 
         // A trade can bring it too.
         town.World.Set(store, new Stock(Amounts.Of((Good.Clay, 1))));

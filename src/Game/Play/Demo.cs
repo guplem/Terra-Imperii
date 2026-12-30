@@ -26,7 +26,7 @@ namespace Terra.Game.Play;
 /// <summary>
 /// Prepares a world for a picture or a measure, before the first frame. `--scene=village` orders some buildings,
 /// `--scene=first` gives the first buildings of mud and straw, and `--also=Hut` more of them,
-/// `--scene=mud` and `--scene=timber` give the same street with the first buildings and with the ones that replace them,
+/// `--scene=mud`, `--scene=timber` and `--scene=brick` give the same street in the three stages of the city,
 /// `--scene=hamlet` gives the same ones ready and two full stores, with only carpentry learned,
 /// `--scene=carts` adds a stable and heaps far away for its animals,
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
@@ -93,14 +93,14 @@ internal static partial class Demo
     }
 
     /// <param name="world">A new game.</param>
-    /// <param name="scene">"first", "mud", "timber", "village", "hamlet", "carts", "far", "town", "crossing" or null.</param>
+    /// <param name="scene">"first", "mud", "timber", "brick", "village", "hamlet", "carts", "far", "town", "crossing" or null.</param>
     /// <param name="people">The number of people, or 0 for the normal one.</param>
     /// <param name="seconds">How long the rules run before the first picture.</param>
     /// <param name="deaths">So many of the oldest people die after that, and the rules run until each one has a stone.</param>
     public static void Prepare(SimWorld world, string? scene, int people, double seconds, int deaths = 0)
     {
         AddPeople(world, people, Ownership.FirstCity);
-        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" => TownStage, _ => 0 });
+        OpenStages(world, Ownership.FirstCity, scene switch { "town" or "crossing" or "brick" => Culture.PeopleOf(world).Stages.Count - 1, "mud" or "timber" or "village" or "hamlet" or "carts" or "far" => TownStage, _ => 0 });
         var rules = world.Copy(GameRules.Systems());
         if (scene is not (null or "first"))
         {
@@ -108,9 +108,9 @@ internal static partial class Demo
             rules.Tick();
             KnowledgeRules.Teach(rules, [Piece.Carpentry]);
         }
-        if (scene is "mud" or "timber")
+        if (scene is "mud" or "timber" or "brick")
         {
-            AddStreet(rules, scene == "timber");
+            AddStreet(rules, place => scene == "mud" ? place.Mud : scene == "timber" ? place.Timber : place.Brick);
         }
         if (scene == "first")
         {
@@ -168,8 +168,7 @@ internal static partial class Demo
         if (scene == "town")
         {
             // A town of this size learned its large buildings long ago.
-            BuildingType[] large = [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market];
-            KnowledgeRules.Teach(rules, large.Select(type => KnowledgeRules.Lacks(rules, type)).OfType<PieceKind>().Select(kind => kind.Piece));
+            TeachFor(rules, [BuildingType.BrickHouse, BuildingType.Temple, BuildingType.Market]);
             Order(rules, [(BuildingType.BrickHouse, -26, -6, 0), (BuildingType.Temple, 24, 0, 0), (BuildingType.Market, 14, 22, 0), (BuildingType.Sheepfold, 20, -18, 0), (BuildingType.Weaver, 14, 8, 0)]);
             for (var i = 0; i < 26; i++)
             {
@@ -220,6 +219,9 @@ internal static partial class Demo
         }
         world.Become(rules.Copy([]));
     }
+
+    private static void TeachFor(SimWorld world, IEnumerable<BuildingType> types) =>
+        KnowledgeRules.Teach(world, types.Select(type => KnowledgeRules.Lacks(world, type)).OfType<PieceKind>().Select(kind => kind.Piece).Distinct());
 
     // The one with the longest story dies last, so a robot finds that grave first.
     private static void Bury(SimWorld world, int deaths)

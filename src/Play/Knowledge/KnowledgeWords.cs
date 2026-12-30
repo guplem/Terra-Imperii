@@ -132,9 +132,17 @@ public static class KnowledgeWords
         return people.All(Role.Water).LastOrDefault(wells.Contains, people.First(Role.Water));
     }
 
-    // What the city could build with it. The buildings of a closed stage come only after those of an open one, so they are not named.
-    private static IReadOnlyList<Design> Opens(World world, PieceKind kind) =>
-        Books.Opens(Culture.Of(world), kind) is var all && all.Where(design => StageRules.IsOpen(world, design)).ToArray() is { Length: > 0 } open ? open : all;
+    // What the city could build with it. The buildings of a later stage come only after those of an earlier one, so they are not named.
+    private static IReadOnlyList<Design> Opens(World world, PieceKind kind)
+    {
+        var all = Books.Opens(Culture.Of(world), kind);
+        if (all.Count == 0)
+        {
+            return all;
+        }
+        var last = Math.Max(StageRules.Last(world), all.Min(design => StageRules.Of(world, design)));
+        return [.. all.Where(design => StageRules.Of(world, design) <= last)];
+    }
 
     private static string Names(Texts texts, IReadOnlyList<Design> designs) => string.Join(texts["and"], designs.Select(design => BuildingWords.Name(texts, design)));
 

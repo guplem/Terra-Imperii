@@ -77,10 +77,8 @@ public sealed class KnowledgeWordTests
 
     // The bucket of the later well fills two jars, so the number is only true with the name of the well.
     [Theory]
-    [InlineData(Civilization.Rome, Piece.WellPulley, new BuildingType[0], "at the dug well, a person draws 97 jars, not 75")]
-    [InlineData(Civilization.Rome, Piece.WellPulley, new[] { BuildingType.DugWell }, "at the dug well, a person draws 97 jars, not 75")]
-    [InlineData(Civilization.Rome, Piece.WellPulley, new[] { BuildingType.DugWell, BuildingType.Well }, "at the well, a person draws 195 jars, not 150")]
     [InlineData(Civilization.Egypt, Piece.Shaduf, new BuildingType[0], "at the well, a person draws 195 jars, not 150")]
+    [InlineData(Civilization.Egypt, Piece.Shaduf, new[] { BuildingType.Well }, "at the well, a person draws 195 jars, not 150")]
     public void The_gain_of_water_counts_at_the_best_well_of_the_city(Civilization people, Piece piece, BuildingType[] wells, string text)
     {
         Culture.Settle(_town.World, people);
@@ -90,6 +88,11 @@ public sealed class KnowledgeWordTests
         }
         Assert.Equal($"In ten minutes of work {text}", KnowledgeWords.Gives(_town.World, English, PieceKinds.Of(piece)));
     }
+
+    // The pulley hangs over the lined well, so the card of that well says how much more water it gives.
+    [Fact]
+    public void In_Rome_the_pulley_opens_a_well_and_promises_no_other_gain() =>
+        Assert.Equal("It opens: Well", KnowledgeWords.Gives(_town.World, English, PieceKinds.Of(Piece.WellPulley)));
 
     [Fact]
     public void A_building_that_nobody_knows_says_what_is_missing()

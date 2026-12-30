@@ -1,4 +1,4 @@
-"""A home of brick and plaster for one family: a kitchen, a bedroom and a porch with a vine."""
+"""A home of brick and plaster for two families: a kitchen, a bedroom and a porch with a vine."""
 
 from kit import furniture, joinery, palette as c, props, roofs, stages, walls
 
@@ -26,22 +26,22 @@ def build(m):
     _rooms(m.interior)
     m.marker("Door", X0 + 1.75, Y0 - 1.0, 0)
     m.work((-2.6, 1.27, 0.12, 180), (-1.3, -1.4, 0.12, 180), (2.0, Y0 - 1.15, 0, 0))
-    m.beds((1.25, 1.45, 0.59), (2.78, 1.45, 0.59))
+    m.beds((1.25, 1.45, 0.59), (2.78, 1.45, 0.59), (2.4, -1.53, 0.59, 90))
     m.marker("Store", -0.6, 1.5)
-    m.marker("Mat1", 2.15, -0.15, 0.14, 90)
-    m.marker("Mat2", 2.15, -0.8, 0.14, 90)
-    m.marker("Seat1", -2.4, -0.68, 0.12, 180)
-    m.marker("Seat2", -1.6, -0.68, 0.12, 180)
-    m.marker("Seat3", -2.4, 0.68, 0.12)
-    m.marker("Seat4", -1.6, 0.68, 0.12)
+    m.marker("Mat1", 2.15, 0.1, 0.14, 90)
+    m.marker("Mat2", 2.15, -0.55, 0.14, 90)
+    for n, x in enumerate((-2.9, -2.3, -1.7)):
+        m.marker(f"Seat{2 * n + 1}", x, -0.68, 0.12, 180)
+        m.marker(f"Seat{2 * n + 2}", x, 0.68, 0.12)
     m.marker("Smoke", -2.35, 1.7, 3.5)  # the fire is at one side of the kitchen
+    m.marker("SiteBricks", -2.4, -4.85, 0)
     m.marker("StockWood_2x1x4_posts", 4.312, 0.226, 0, 90)
-    m.marker("StockBread_1x1x2_each12", -0.17, 1.1, 0.12)
-    m.marker("StockGrain_1x1x1_each7", -0.17, -0.1, 0.12)
-    m.marker("StockBerries_1x1x1_each7", -0.2, 0.5, 0.12)
-    m.marker("StockGreens_1x1x1_each7", -0.9, 0.5, 0.12)
+    m.marker("StockBread_1x1x2_each16", -0.17, 1.1, 0.12)
+    m.marker("StockGrain_1x1x1_each10", -0.17, -0.1, 0.12)
+    m.marker("StockBerries_1x1x1_each10", -0.2, 0.5, 0.12)
+    m.marker("StockGreens_1x1x1_each10", -0.9, 0.5, 0.12)
     m.marker("StockPot_1x1x1", -1.12, 1.54, 0.12)
-    m.marker("StockMeat_1x1x1_each7", -0.6, -0.45, 0.12)
+    m.marker("StockMeat_1x1x1_each10", -0.6, -0.45, 0.12)
     stages.brick_site(m, stages.Shape(corners, H, RISE, door=(0, 1.75)))
 
 
@@ -73,19 +73,18 @@ def _rooms(i):
     furniture.fire(i, -2.75, 2.0, 0.98, 0.42)
     props.pot(i, -1.95, 2.05, 0.98, 0.32)
     props.pot(i, -1.6, 2.1, 0.98, 0.22, c.IRON)
-    furniture.table(i, -2.0, 0.0, 0.12, 1.6, 0.8, color=c.PALE_WOOD)
-    furniture.bench(i, -2.0, 0.68, 0.12, 1.4)
-    furniture.bench(i, -2.0, -0.68, 0.12, 1.4)
-    for x in (-2.4, -1.75):
+    furniture.table(i, -2.3, 0.0, 0.12, 2.0, 0.8, color=c.PALE_WOOD)
+    furniture.bench(i, -2.3, 0.68, 0.12, 1.85)
+    furniture.bench(i, -2.3, -0.68, 0.12, 1.85)
+    for x in (-2.85, -2.05):
         props.loaf(i, x, 0.05, 0.87, 0.3)
-    props.pot(i, -1.4, 0.12, 0.87, 0.22)
+    props.pot(i, -1.6, 0.12, 0.87, 0.22)
     furniture.shelf(i, -0.45, 2.22, 0.12, w=1.0, h=1.7, rows=4, goods=lambda p, x, y, z: props.jar(p, x, y, z, 0.27))
     props.dolium(i, -0.1, -1.5, 0.12, 0.8)
     props.sack(i, -3.1, -1.55, 0.12, 0.6, open_top=c.GRAIN)
     # The bedroom.
-    furniture.rug(i, 2.15, 0.1, 0.12, 1.7, 1.2)
+    furniture.rug(i, 2.15, -0.2, 0.12, 1.9, 1.3)
     furniture.bed(i, 1.25, 1.4, 0.12, blanket=c.TEAL)
     furniture.bed(i, 2.78, 1.4, 0.12, blanket=c.RED)
-    furniture.chest(i, 2.6, -1.65, 0.12, 1.0, turn=180)
-    furniture.stool(i, 1.2, -1.45, 0.12)
+    furniture.bed(i, 2.4, -1.53, 0.12, turn=90, blanket=c.OCHRE)
     furniture.lamp(i, 2.02, 2.15, 0.12)
