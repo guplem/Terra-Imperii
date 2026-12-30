@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Terrain;
 using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
@@ -23,6 +24,11 @@ internal static class DemoStores
                 OrderSystem.Give(world, draft.Order);
                 world.Tick();
             }
+        }
+        // The builders of a true city cut these trees first.
+        foreach (var (tree, _) in world.All<Felling>().ToArray())
+        {
+            world.Destroy(tree);
         }
         finish();
         foreach (var (type, _, _) in Places.DistinctBy(place => place.Type))
