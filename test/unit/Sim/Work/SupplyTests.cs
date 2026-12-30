@@ -176,12 +176,12 @@ public sealed class SupplyTests
             town.Building(BuildingType.Store, 30, 30, 0, (Good.Stone, 10), (Good.Wood, 20), (Good.Bread, 800));
             town.Building(BuildingType.WoodCamp, 10, 10);
             town.Tree(12, 18);
-            var quarry = town.Building(BuildingType.Quarry, 44, 44);
+            var quarry = town.Building(BuildingType.BlockQuarry, 44, 44);
             for (var i = 0; i < 6; i++)
             {
                 town.Settler(20 + i, 30);
             }
-            town.Order(new ChooseImportance(BuildingType.Quarry, importance));
+            town.Order(new ChooseImportance(BuildingType.BlockQuarry, importance));
             town.Run(20);
             return Workers(town, quarry);
         }

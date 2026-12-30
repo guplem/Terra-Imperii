@@ -23,7 +23,7 @@ internal static class SmallPits
 
     public static void Dig(SavedWorld saved)
     {
-        var sites = Ids(saved, "Terra.Sim.Buildings.Site");
+        var sites = All(saved, "Terra.Sim.Buildings.Site").Select(item => item.Id).ToHashSet();
         var places = All(saved, Where).ToDictionary(item => item.Id, item => item.Thing);
         foreach (var (id, building) in All(saved, Place))
         {
@@ -95,8 +95,6 @@ internal static class SmallPits
         var blocks = ((stones * NewBlocks) + OldStones - 1) / OldStones;
         return new([.. held.Items.Where(item => $"{item.Name}" != "Stone"), (new SavedName(names, SavedWorld.Find(names, "Block")), blocks)]);
     }
-
-    private static HashSet<int> Ids(SavedWorld saved, string kind) => [.. All(saved, kind).Select(item => item.Id)];
 
     private static (int Id, SavedThing Thing)[] All(SavedWorld saved, string kind) =>
         [.. saved.Stores.Where(store => store.Things.Count > 0 && store.Things[0].Kind.Name == kind).SelectMany(store => store.Ids.Zip(store.Things))];
