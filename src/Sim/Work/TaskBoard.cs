@@ -73,6 +73,11 @@ internal sealed partial class TaskBoard
         List<(Entity, Good)> extras = [];
         foreach (var (pile, content) in Ownership.All<Pile>(world, city))
         {
+            if (Pastimes.StageFeast.IsKept(world, pile))
+            {
+                // Nobody may take it, and it can burn before the end of this tick.
+                continue;
+            }
             _sources[(int)content.Good].Add(pile);
             if (content.Good != Good.Wood || Late(world, pile) > 0 || !GoesToCamp(world.Get<Position>(pile), content.Amount))
             {
