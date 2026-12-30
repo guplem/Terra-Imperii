@@ -103,6 +103,7 @@ public sealed class KnowledgeTests
     public void A_hungry_city_brings_no_bread_to_the_school()
     {
         var (town, school) = Class();
+        town.Building(BuildingType.Hut, 44, 44);
         Assert.True(Storage.Wants(town.World, school, Good.Bread));
         foreach (var (entity, _) in town.World.All<Stock>())
         {
@@ -110,7 +111,15 @@ public sealed class KnowledgeTests
         }
         Assert.False(Storage.Wants(town.World, school, Good.Bread));
         Assert.True(Storage.Wants(town.World, school, Good.Wood));
+
+        // The notice of the player also counts the logs of the open sites. The school stops only for a home that can get cold.
         town.World.Set(town.World.Create(), new Notice(NoticeKind.LittleFuel, Severity.Warning, new(0, 0), 0, 3, 0, 0));
+        Assert.True(Storage.Wants(town.World, school, Good.Wood));
+        town.WaitUntil(Day);
+        foreach (var (entity, _) in town.World.All<Stock>())
+        {
+            town.World.Set(entity, Stock.Empty);
+        }
         Assert.False(Storage.Wants(town.World, school, Good.Wood));
     }
 

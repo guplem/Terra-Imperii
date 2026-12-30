@@ -74,16 +74,17 @@ public sealed class NoticeTests
     [InlineData(3, Severity.Warning)]
     public void Open_sites_that_need_the_logs_of_the_winter_give_the_notice_but_change_no_work(int day, Severity severity)
     {
-        var (town, store) = Hamlet(2, 1);
+        var (town, store) = Hamlet(2, 1, (Good.Bread, 80), (Good.Wood, 40));
         town.WaitUntil(day * Day);
-        town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 40))));
-        town.Run(100);
-        Assert.Null(Find(town, NoticeKind.LittleFuel));
         for (var i = 0; i < 6; i++)
         {
             town.Site(BuildingType.Hut, 4 + (i * 6), 4);
         }
-        town.Run(100);
+
+        // With the logs at home, no wall can take them.
+        FillStores(6);
+        Assert.Null(Find(town, NoticeKind.LittleFuel));
+        FillStores(0);
         Assert.Equal(severity, Find(town, NoticeKind.LittleFuel)?.Severity);
         Assert.Equal(Pantry.MissingWinterLogs(town.World), Find(town, NoticeKind.LittleFuel)!.Count);
 
@@ -93,6 +94,18 @@ public sealed class NoticeTests
         // The cutters and the school follow only the homes.
         Assert.True(Pantry.MissingFuel(town.World) <= 0);
         Assert.False(Schools.IsShort(town.World, Good.Wood, Ownership.FirstCity));
+
+        void FillStores(int atHome)
+        {
+            // Up to the next look of the rules. Nobody carries far in so short a time.
+            town.Run(50);
+            foreach (var (home, _) in town.World.All<Household>())
+            {
+                town.World.Set(home, new Stock(Amounts.Of((Good.Wood, atHome))));
+            }
+            town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 80), (Good.Wood, 30))));
+            town.Run(50);
+        }
     }
 
     [Fact]
