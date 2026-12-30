@@ -12,7 +12,7 @@ namespace Terra.Game.Play;
 internal static class DemoStores
 {
     private static readonly (BuildingType Type, int East, int South)[] Places =
-        [(BuildingType.Yard, 24, -14), (BuildingType.Yard, 32, -14), (BuildingType.Granary, 24, -4), (BuildingType.Granary, 30, -4), (BuildingType.Armory, 36, -4)];
+        [(BuildingType.Armory, 24, -24), (BuildingType.Granary, 24, -15), (BuildingType.Granary, 34, -21), (BuildingType.Yard, 24, -4), (BuildingType.Yard, 32, -4)];
 
     public static void Prepare(SimWorld world, Action finish)
     {

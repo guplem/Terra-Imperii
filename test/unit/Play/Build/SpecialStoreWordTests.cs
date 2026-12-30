@@ -29,7 +29,7 @@ public sealed class SpecialStoreWordTests
         string.Join(" | ", BuildingCards.Of(World, texts, new(type)).Rows.Single(row => row.Part == part).Items.Select(item => item.Text));
 
     [Theory]
-    [InlineData(BuildingType.Granary, "room: 200 of each food", "sitio: 200 de cada comida")]
+    [InlineData(BuildingType.Granary, "room: 200 of each dry food", "sitio: 200 de cada comida seca")]
     [InlineData(BuildingType.Yard, "room: 150 of each building good", "sitio: 150 de cada material de obra")]
     [InlineData(BuildingType.Armory, "room: 40 of each tool and weapon", "sitio: 40 de cada herramienta y arma")]
     public void The_card_says_what_it_keeps_and_how_much(BuildingType type, string english, string spanish) =>
@@ -37,7 +37,7 @@ public sealed class SpecialStoreWordTests
 
     // The other store is the general one that the player can build at the same time.
     [Theory]
-    [InlineData(BuildingType.Granary, "room for 120 more of each food than the store", "sitio para 120 más de cada comida que el almacén")]
+    [InlineData(BuildingType.Granary, "room for 120 more of each dry food than the store", "sitio para 120 más de cada comida seca que el almacén")]
     [InlineData(BuildingType.Yard, "room for 70 more of each building good than the shelter", "sitio para 70 más de cada material que el cobertizo")]
     [InlineData(BuildingType.Armory, "room for 24 more of each tool than the store", "sitio para 24 más de cada herramienta que el almacén")]
     public void The_card_compares_it_with_the_general_store_of_its_stage(BuildingType type, string english, string spanish) =>

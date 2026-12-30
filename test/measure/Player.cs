@@ -149,7 +149,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
             (BuildingType.Yard, Has(BuildingType.Yard) == 0 && Supply.Goal(world, Ownership.FirstCity, Sim.Goods.Good.Wood) > Room(Sim.Goods.Good.Wood)),
             (BuildingType.Granary, Has(BuildingType.Granary) == 0 && IsNearlyFull(Sim.Goods.Good.Bread, Sim.Goods.Good.Grain)),
-            (BuildingType.Store, isTown && Has(BuildingType.Store) + Has(BuildingType.Granary) < 1 + (people / 45)),
+            (BuildingType.Store, isTown && Has(BuildingType.Store) + Has(BuildingType.Granary) + Has(BuildingType.Yard) < 1 + (people / 45)),
             (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),
             (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),
             (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),
