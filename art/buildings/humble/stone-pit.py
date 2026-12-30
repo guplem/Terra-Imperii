@@ -68,7 +68,7 @@ def _rock(b, cuts):
             high = (1.5 - 0.95 * side**1.6) * r.uniform(0.82, 1.14)
             x, y = 0.05 + 2.42 * math.cos(turn), 0.72 + 1.42 * math.sin(turn)
             wide = r.uniform(1.0, 1.32)
-            b.lump(x, y, -0.12, (wide, wide * 0.9, high), RAW, sides=r.choice((6, 7)), rough=0.24, vary=0.09)
+            b.lump(x, y, -0.09, (wide, wide * 0.9, high), RAW, sides=r.choice((6, 7)), rough=0.24, vary=0.09)
             # Only the back is as high as a person's belt, so the grass is there.
             if side < 0.86:
                 b.lump(x * 1.02, y + 0.42, high * 0.62, (wide * 1.05, 0.85, high * 0.3), c.EARTH, sides=8, rough=0.2)
