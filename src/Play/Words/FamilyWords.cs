@@ -2,6 +2,7 @@ using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Families;
 using Terra.Sim.Homes;
+using Terra.Sim.Orders;
 
 namespace Terra.Play.Words;
 
@@ -48,4 +49,8 @@ public static class FamilyWords
 
     /// <summary>The building where the person lives, or 0.</summary>
     public static int HomeOf(World world, int person) => world.TryGet<Resident>(new(person), out var resident) ? resident.Home : 0;
+
+    /// <summary>The player gave the family of this person its home, also with an order that still waits.</summary>
+    public static bool IsHomeChosen(World world, IEnumerable<Order> waiting, int person) =>
+        waiting.OfType<MoveHome>().LastOrDefault(order => order.Person == person) is { } last ? last.Home != 0 : Moves.ChosenFor(world, new(person)) != 0;
 }

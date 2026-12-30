@@ -65,7 +65,7 @@ internal sealed partial class Robot
     // `life:Food` (the page of our own city is open there), `life:0`, `importance:WoodCamp:High`, or `traveller` (one of them speaks at the store).
     // Also `flock:Herd` while the shepherd watches the sheep on the grass, and `flock:home`.
     private bool? Life(string[] parts, int number) => parts[0] == "traveller" ? GrowthWords.Speaker(play.World) is not null
-        : parts[0] == "shelf" ? play.ShelvesOf(new(play.Selection.Items[0])).First(row => $"{row.Good}" == parts[1]) is var row && $"{row.Least}:{row.Most}:{(row.IsOwn ? "own" : "city")}".EndsWith(string.Join(':', parts[2..]), StringComparison.Ordinal)
+        : parts[0] == "shelf" ? play.ShelvesOf(new(play.Selection.Items[0])).First(row => $"{row.Good}" == parts[1]) is var row && Told($"{row.Least}:{row.Most}:{(row.IsOwn ? "own" : "city")}").EndsWith(string.Join(':', parts[2..]), StringComparison.Ordinal)
         // The city lacks this good for the site that is selected.
         : parts[0] == "short" ? Terra.Play.Panels.GoodCounts.Site(play.World, play.Texts, new(play.Selection.Items[0])).Any(good => $"{good.Good}" == parts[1] && good.IsShort) == (number != 0)
         // The line below the name of the selected building, such as `now:site-people`.

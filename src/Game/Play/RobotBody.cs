@@ -264,8 +264,9 @@ internal sealed partial class Robot
     }
 
     // A part of a panel by its name, such as `Notice0`, `Relative0`, `Home`, `Resident0` or `Page1`.
+    // `Pinned` is the first face with a pin: a colleague can stand before it.
     private Control? Part(string name) =>
-        GetParent().FindChildren(name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree() && !IsClosing(part));
+        GetParent().FindChildren(name == "Pinned" ? "Worker*" : name, owned: false).OfType<Control>().FirstOrDefault(part => part.IsVisibleInTree() && !IsClosing(part) && (name != "Pinned" || part is Tile { HasPin: true }));
 
     // It is on the screen for a moment, but the player cannot use it any more.
     private static bool IsClosing(Node? part)

@@ -78,7 +78,7 @@ public static class LifeWords
                 ? [LifePage.Work, LifePage.Food] : [LifePage.Work]
         : Enum.TryParse<NoticeKind>(notice.Key.Split('.')[^1], out var kind) ? kind switch
         {
-            NoticeKind.LittleFood or NoticeKind.DiedOfHunger => [LifePage.Food, LifePage.People, LifePage.Mood],
+            NoticeKind.LittleFood or NoticeKind.StoreFar or NoticeKind.StoreRunsOut or NoticeKind.DiedOfHunger => [LifePage.Food, LifePage.People, LifePage.Mood],
             NoticeKind.LittleFuel or NoticeKind.NoTrees or NoticeKind.FewTrees => [LifePage.Food],
             NoticeKind.Freezing or NoticeKind.DiedOfCold => [LifePage.Food, LifePage.People, LifePage.Mood],
             NoticeKind.Thirsty or NoticeKind.DiedOfThirst or NoticeKind.DiedInCombat or NoticeKind.FamilyLeft or NoticeKind.NoHome or NoticeKind.Unhappy => [LifePage.People, LifePage.Mood],

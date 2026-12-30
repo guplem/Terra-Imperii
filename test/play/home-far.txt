@@ -1,0 +1,48 @@
+# A family gets a home far away with one right click, and it stays there. The store near it says who lives there.
+# options: --scene=far --play-for=5 --size=1280x720 --quality=low --cut-trees=2000
+wait 1
+pause on
+click person
+expect selected:1
+view Store:1 60 30 50
+shot far-place.png
+
+# An empty home says how to give it to somebody.
+key Escape
+view Hut:6 30 30 50
+click Hut:6
+expect part:HowToMove
+shot far-empty.png
+key Escape
+view Store 45 30 45
+click person
+expect selected:1
+view Hut:6 30 30 50
+move Hut:6
+wait 1
+shot far-home-pointer.png
+right Hut:6
+expect answer:order.live-here
+pause off
+speed 4
+wait 8
+pause on
+click Hut:6
+expect selected:1
+shot far-home.png
+
+# The pin at the home says that the player chose it, and a right click takes it back.
+click part:Resident0
+expect selected:1
+expect home-chosen:1
+shot far-home-pin.png
+right part:Home
+wait 0.5
+expect home-chosen:0
+key Escape
+view Store:1 60 30 50
+click Store:1
+expect selected:1
+click part:More
+wait 1
+shot far-store.png

@@ -107,6 +107,12 @@ internal sealed partial class PlayState
     /// <summary>Fixes the keeper of a home, or lets the family choose again.</summary>
     public void TurnKeeper(int home) => Give([new ChooseKeeper(home, IsKeeperFixed(home) ? 0 : KeeperWords.Of(world, home))]);
 
+    /// <summary>The player chose the home of this family.</summary>
+    public bool IsHomeFixed(int person) => FamilyWords.IsHomeChosen(world, clock.Waiting, person);
+
+    /// <summary>Fixes the home of a family, or lets the family look for a better one again.</summary>
+    public void TurnHome(int person) => Give([new MoveHome(person, IsHomeFixed(person) ? 0 : FamilyWords.HomeOf(world, person))]);
+
     /// <summary>What a store or a workplace holds, wants and takes, with the orders that still wait.</summary>
     public IReadOnlyList<ShelfRow> ShelvesOf(Entity place) => ShelfRows.Of(world, texts, clock.Waiting, place);
 

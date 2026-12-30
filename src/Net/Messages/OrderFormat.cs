@@ -104,6 +104,9 @@ internal static class OrderFormat
             case PlaceBridge bridge:
                 Start(to, 22, (int)bridge.Type, bridge.From.C, bridge.From.R, bridge.Turn, Number(bridge.Builders));
                 break;
+            case MoveHome move:
+                Start(to, 43, move.Person, move.Home);
+                break;
             case GoOut visit:
                 Start(to, 23, visit.Person, visit.Building);
                 break;
@@ -210,6 +213,7 @@ internal static class OrderFormat
             40 => new ChoosePay(Known<PaidWork>(from), Known<BuildingType>(from), Rate(from)),
             41 => new ChooseOwnPay(from.Int(), from.Count(1) == 1 ? Rate(from) : NoRate(from)),
             42 => new CloseDeal(from.Int()),
+            43 => new MoveHome(from.Int(), from.Int()),
             _ => throw new DamagedException($"The order {kind} is not known."),
         };
     }

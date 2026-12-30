@@ -111,6 +111,12 @@ public enum NoticeKind : byte
     /// <summary>It lasts like a problem: people will have no warm clothes in the next winter. The count is their number.</summary>
     FewClothes,
 
+    /// <summary>It lasts like a problem: homes a long walk from each store. The count is their number.</summary>
+    StoreFar,
+
+    /// <summary>It lasts like a problem: the food near one store ends soon, and the others have enough. The place is that store. The count is the people who live near it.</summary>
+    StoreRunsOut,
+
     /// <summary>It lasts like a problem: the ground under a quarry is nearly empty. Each place has its own. The count is the units that are left.</summary>
     LittleLeftToDig,
 

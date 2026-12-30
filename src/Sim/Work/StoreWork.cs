@@ -21,6 +21,9 @@ public enum StoreState : byte
     /// <summary>A shelf is full to the top, and more of the good waits outside.</summary>
     NoRoom,
 
+    /// <summary>The homes near it need a good, and no way leads to the store that has it.</summary>
+    NoWay,
+
     /// <summary>Nothing waits for the store itself, but a home or a stable near it lacks something.</summary>
     Serves,
 }
@@ -49,7 +52,7 @@ public static class StoreWork
     internal const int FreeShare = 8;
 
     /// <summary>So many people come that all the goods are home in this time.</summary>
-    private const int Shift = Calendar.TicksPerDay / 12;
+    internal const int Shift = Calendar.TicksPerDay / 12;
 
     /// <summary>With nothing left to bring, a person stays for so long. Else people change their work with each load.</summary>
     private const int Patience = Calendar.TicksPerDay / 4;
@@ -85,6 +88,7 @@ public static class StoreWork
         {
             return;
         }
+        StoreNeeds.Look(world, city, stores);
         var look = new StoreLook(world, ways, city, stores);
         foreach (var store in stores)
         {
