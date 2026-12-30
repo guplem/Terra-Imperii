@@ -183,9 +183,12 @@ public sealed class FoodWayOutTests
         CityHistory.Built(town.World, Ownership.FirstCity, town.World.Get<Building>(field));
         Fill(town, town.Building(BuildingType.Mill, 40, 20));
         Fill(town, town.Building(BuildingType.Bakery, 50, 20));
+
+        // Something else can come after it, and that is not what the food waits for.
+        CityHistory.Built(town.World, Ownership.FirstCity, town.World.Get<Building>(town.Building(BuildingType.Hut, 4, 40)));
         var (row, step) = Look(town, Food);
         Assert.Null(step);
-        Assert.EndsWith("What you built last needs time", row.Text, StringComparison.Ordinal);
+        Assert.EndsWith("A new place needs time: Small field", row.Text, StringComparison.Ordinal);
     }
 
     [Fact]

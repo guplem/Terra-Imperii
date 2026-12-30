@@ -217,6 +217,22 @@ public sealed class WayOutTests
         Assert.EndsWith("beside a forest", row.Text, StringComparison.Ordinal);
     }
 
+    // The camp still says that its people work in the forest, so the notice must not say that the forest is gone.
+    [Theory]
+    [InlineData("en", 0, "The woodcutters have no trees near")]
+    [InlineData("en", 2, "The woodcutters have too few trees near")]
+    [InlineData("es", 0, "A los leñadores no les quedan árboles cerca")]
+    [InlineData("es", 2, "A los leñadores les quedan muy pocos árboles cerca")]
+    public void No_trees_and_too_few_trees_are_two_different_texts(string language, int trees, string words)
+    {
+        var (town, _) = Village();
+        town.Building(BuildingType.Hut, 4, 40);
+        FillCamp(town, Camp(town, trees));
+        Look(town, Fuel);
+        var row = Assert.Single(CityWords.AllNotices(town.World, Texts.Load(language)), notice => notice.Key == Fuel);
+        Assert.Contains($"{words}.", row.Text, StringComparison.Ordinal);
+    }
+
     // The sites take their logs first, so the winter gets only what comes after them.
     [Fact]
     public void Woodcutters_who_cut_only_for_the_open_sites_do_not_bring_enough()
