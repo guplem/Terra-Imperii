@@ -17,6 +17,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     private const int LookAround = 600;
 
     private readonly Springs _springs = new(ways);
+    private readonly HomeChanges _changes = new(ways);
 
     public void Tick(World world)
     {
@@ -32,7 +33,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
 
     private void Tick(World world, int city)
     {
-        HomeChange.Start(world, city);
+        _changes.Start(world, city);
         var homes = new HomeList(world, city);
 
         // Who has a home from the player comes first, so nobody else takes the beds of a house that is ready again.

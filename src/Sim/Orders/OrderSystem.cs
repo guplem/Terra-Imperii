@@ -26,6 +26,7 @@ namespace Terra.Sim.Orders;
 public sealed class OrderSystem(Ways ways) : ISystem
 {
     private readonly Homes.HomeSystem _homes = new(ways);
+    private readonly Homes.HomeChanges _changes = new(ways);
 
     private const int RefusalStays = 5 * World.TicksPerSecond;
 
@@ -243,10 +244,10 @@ public sealed class OrderSystem(Ways ways) : ISystem
         return refusal;
     }
 
-    private static Refusal Exchange(World world, Entity old, Design design)
+    private Refusal Exchange(World world, Entity old, Design design)
     {
         var refusal = Demolishing.CheckReplace(world, old, design);
-        return refusal == Refusal.None ? Demolishing.Replace(world, old, design) : refusal;
+        return refusal == Refusal.None ? Demolishing.Replace(world, _changes, old, design) : refusal;
     }
 
     private static Refusal SendTo(World world, Entity person, Errand errand)

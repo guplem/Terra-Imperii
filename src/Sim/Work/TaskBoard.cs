@@ -253,6 +253,7 @@ internal sealed partial class TaskBoard
             return;
         }
         // Most offers stay as they were: look for a partner only when the last one is used up.
+        offer.Share = offer.Site == 0 ? int.MaxValue : Share(offer.To, offer.Good);
         if (offer.IsOpen && IsWorth(offer, offer.From, offer.Start))
         {
             return;

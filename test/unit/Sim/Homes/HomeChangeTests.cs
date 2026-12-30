@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Homes;
 using Terra.Sim.Living;
 using Terra.Sim.Orders;
+using Terra.Sim.Paths;
 using Terra.Sim.Tests.Living;
 using Xunit;
 
@@ -50,6 +51,9 @@ public sealed class HomeChangeTests
         _town.Run(1);
         Assert.Empty(World.All<RefusedOrder>());
     }
+
+    // The homes look again some seconds after a change.
+    private void Look() => new HomeChanges(new Ways()).Start(World, Ownership.FirstCity);
 
     private int Houses => World.All<Building>().Count(item => item.Component.Type == BuildingType.BrickHouse && Storage.IsReady(World, item.Entity));
 
@@ -202,9 +206,9 @@ public sealed class HomeChangeTests
         var free = next.Cells().First(cell => !World.Get<Building>(hut).Cells().Contains(cell));
         World.Set(hut, new HomeChange(World.Now, next));
         var pile = Piles.Drop(World, free.Center, Good.Bricks, 1);
+        Look();
         Assert.Equal(ChangeWait.Place, HomeChange.WaitOf(World, hut));
         World.Destroy(pile);
-        Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, hut));
         _town.Until(() => World.Has<Demolition>(hut), 200);
         while (World.Has<Demolition>(hut))
         {
@@ -229,13 +233,17 @@ public sealed class HomeChangeTests
         World.Set(World.Has<Household>(home) ? home : hut, new Stock(Amounts.Empty.With(Good.Wood, 6)));
         World.Set(store, new Stock(Amounts.Empty.With(Good.Wood, 7).With(Good.Bricks, 80).With(Good.Stone, 60)));
         Change([hut]);
+        Look();
         Assert.Equal(ChangeWait.Goods, HomeChange.WaitOf(World, hut));
         Assert.Equal(1, HomeChange.LacksOf(World, hut)[Good.Wood]);
         Assert.Equal(1, HomeChange.LacksOf(World, hut).Total);
         World.Set(store, new Stock(Amounts.Empty.With(Good.Wood, 8).With(Good.Bricks, 80).With(Good.Stone, 60)));
-        Assert.Equal(ChangeWait.None, HomeChange.WaitOf(World, hut));
-        _town.Site(BuildingType.Hut, 80, 80);
+        var site = _town.Site(BuildingType.Hut, 80, 80);
+        Look();
         Assert.Equal(ChangeWait.Goods, HomeChange.WaitOf(World, hut));
+        World.Destroy(site);
+        Look();
+        Assert.True(World.Has<Demolition>(hut));
     }
 
     [Fact]

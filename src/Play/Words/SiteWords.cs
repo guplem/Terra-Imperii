@@ -2,6 +2,7 @@ using Terra.Play.Cities;
 using Terra.Play.Goods;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Cities;
 using Terra.Sim.Citizens;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -29,7 +30,7 @@ public static class SiteWords
         var lacks = Amounts.Empty;
         foreach (var good in GoodKinds.All)
         {
-            var older = world.Ours<Site>().Where(item => SiteOrder.IsBefore(world, item.Entity, site)).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, good)));
+            var older = SiteOrder.Promised(world, Ownership.FirstCity, site, good, other => Storage.Room(world, other, good));
             var missing = Storage.Room(world, site, good) - Math.Max(0, there[good] - older);
             if (missing > 0)
             {

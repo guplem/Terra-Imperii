@@ -61,19 +61,19 @@ internal sealed partial class CityPlanner
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 
     // The people of the old home need another bed until the new one is ready. So the city changes one home at a time. A grown city
-    // never has a free bed, and in the warm months one family can wait outside. See HomeChange.
+    // never has a free bed, and in the warm months one family can wait outside. See HomeChanges.
     private Replace? BetterHome()
     {
         if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || _world.Has<HomeChange>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
-        var isWarm = Clock.SeasonOf(_world.Now) < Season.Autumn;
         foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
         {
             var old = _prospect.Buildings.FirstOrDefault(item => item.Building.Kind.Home is { } home && home.Comfort < _people.Of(better).Home!.Comfort
-                && (isWarm || _prospect.Beds - _prospect.People >= home.Beds) && Storage.IsReady(_world, item.Entity)
-                && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None).Entity;
+                && Storage.IsReady(_world, item.Entity) && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None
+                && (_prospect.Beds - _prospect.People >= home.Beds
+                    || HomeChanges.IsBeforeTheCold(_world, _ways, item.Building, Demolishing.Successor(_world, item.Building, new(better), _city), _city))).Entity;
             if (old != default)
             {
                 return new Replace(old.Id, better);

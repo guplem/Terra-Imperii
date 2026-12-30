@@ -26,6 +26,12 @@ public sealed class LandTests
         var (town, city, _, _) = Neighbors.Two(Full, Fed);
         town.Meet(city);
         var hut = town.Building(BuildingType.Hut, 78, 60);
+
+        // Free beds, so the new house begins at once in each season.
+        for (var i = 0; i < 4; i++)
+        {
+            town.Building(BuildingType.Hut, 24, 40 + (i * 12));
+        }
         town.Until(() => town.Messenger(Purpose.Complain) != 0, 2 * Day);
         town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(hut.Id, BuildingType.BrickHouse));

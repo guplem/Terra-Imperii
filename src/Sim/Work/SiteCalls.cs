@@ -44,10 +44,29 @@ internal static class SiteCalls
         var ledger = new Ledger(world);
         var free = new int[GoodKinds.Count];
         var known = new bool[GoodKinds.Count];
-        foreach (var (site, _) in sites.OrderByDescending(item => world.Has<FirstSite>(item.Entity)).ThenBy(item => item.Entity.Id))
+        int Take(Good good, int units)
+        {
+            if (!known[(int)good])
+            {
+                (known[(int)good], free[(int)good]) = (true, Free(world, ledger, city, good, CanGo));
+            }
+            var here = Math.Min(units, free[(int)good]);
+            free[(int)good] -= here;
+            return here;
+        }
+        foreach (var site in SiteOrder.All(world, city))
         {
             if (!CanGo(site))
             {
+                continue;
+            }
+            if (world.TryGet<Demolition>(site, out var old))
+            {
+                // Its goods are for the new building, so no newer site calls people for them.
+                foreach (var good in GoodKinds.All.Where(good => old.Next!.Kind.Cost[good] > 0))
+                {
+                    Take(good, old.Next!.Kind.Cost[good]);
+                }
                 continue;
             }
             var work = trees.GetValueOrDefault(site.Id) + (Construction.CanBuild(world, site) ? Up(Construction.WorkNow(world, site), Share) : 0);
@@ -57,15 +76,10 @@ internal static class SiteCalls
                 {
                     continue;
                 }
-                if (!known[(int)good])
-                {
-                    (known[(int)good], free[(int)good]) = (true, Free(world, ledger, city, good, CanGo));
-                }
                 var coming = Math.Min(room, ledger.Coming(site, good));
-                var here = Math.Min(room - coming, free[(int)good]);
-                free[(int)good] -= here;
+                var here = Take(good, room - coming);
                 work += Up(coming + here, GoodKinds.Of(good).MostInLoad);
-                if (coming + here == 0 && WildKinds.Goods.Contains(good) && foraging.Nearest(world, city, Reach.Goal(world, site), good, TaskBoard.FarFrom(world, site), _ => false) is not null)
+                if (coming + here == 0 && WildKinds.Goods.Contains(good) && foraging.Nearest(world, city, Reach.Goal(world, site), good, TaskBoard.FarFrom(world, SiteOrder.Since(world, site)), _ => false) is not null)
                 {
                     work++;
                 }
@@ -77,7 +91,8 @@ internal static class SiteCalls
 
     private static int People(World world, Entity site, int work) => Math.Min(Crews.Places(world, site), work);
 
-    private static int Free(World world, Ledger ledger, int city, Good good, Func<Entity, bool> canGo) =>
+    /// <summary>What lies free in the city, at the places from which it can come.</summary>
+    internal static int Free(World world, Ledger ledger, int city, Good good, Func<Entity, bool> canGo) =>
         Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good && canGo(item.Entity) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0)
         + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) && canGo(item.Entity) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
 

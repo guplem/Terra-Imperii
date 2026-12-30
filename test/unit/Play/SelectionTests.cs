@@ -137,6 +137,7 @@ public sealed class SelectionTests
         var now = Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id);
         Assert.Equal(("Needs a brick kiln", Terra.Play.Words.Level.Low), (now.Words, now.Level));
         _town.Building(BuildingType.Store, 40, 20, 0, (Good.Bricks, 14), (Good.Stone, 4), (Good.Wood, 8));
+        _town.Run(100);
         Assert.Equal("Next here: Brick house. It waits for 2 loads of bricks, and its people stay until then", BuildingWords.State(world, texts, hut.Id));
         Assert.Equal("Needs a brick kiln", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
 

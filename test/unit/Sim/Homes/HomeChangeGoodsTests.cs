@@ -73,6 +73,7 @@ public sealed class HomeChangeGoodsTests
         Assert.True(World.Has<Demolition>(hut));
         _town.Run(later);
         var newer = _town.Site(BuildingType.BrickHouse, 30, 20);
+        _town.Order(new AssignJob(_town.Person(32, 40).Id, newer.Id));
         _town.Until(
             () =>
             {

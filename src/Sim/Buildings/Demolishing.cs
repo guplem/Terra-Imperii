@@ -94,13 +94,13 @@ public static class Demolishing
     }
 
     /// <summary>The order of the player: the old building goes, and the new one comes. The caller checks it first.</summary>
-    internal static Refusal Replace(World world, Entity old, Design design)
+    internal static Refusal Replace(World world, Homes.HomeChanges homes, Entity old, Design design)
     {
         var city = Ownership.Of(world, old);
         var next = Successor(world, world.Get<Building>(old), design, city);
         if (next.Kind.Home is not null && world.Get<Building>(old).Kind.Home is not null)
         {
-            return Homes.HomeChange.Begin(world, old, next);
+            return homes.Begin(world, old, next);
         }
         if (next.Role != Role.Farm)
         {
@@ -110,7 +110,12 @@ public static class Demolishing
         return Refusal.None;
     }
 
-    internal static Refusal Start(World world, Entity entity, Building? next)
+    /// <summary>People begin to take the building down.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="entity">The building.</param>
+    /// <param name="next">The building that comes in its place, or null.</param>
+    /// <param name="since">The tick of the order, when it is older than now.</param>
+    internal static Refusal Start(World world, Entity entity, Building? next, long? since = null)
     {
         if (!world.Has<Building>(entity))
         {
@@ -129,7 +134,7 @@ public static class Demolishing
 
         // The work in the building is over. To take it down is another work.
         Crews.Release(world, entity);
-        world.Set(entity, new Demolition(world.Now, next));
+        world.Set(entity, new Demolition(since ?? world.Now, next));
         return Refusal.None;
     }
 
@@ -173,7 +178,7 @@ public static class Demolishing
             return false;
         }
         // Something can lie on the ground of the new house by now. The family keeps the home that it has.
-        if (Homes.HomeChange.ComesBack(world, entity))
+        if (Homes.HomeChanges.ComesBack(world, entity))
         {
             return false;
         }
@@ -185,7 +190,7 @@ public static class Demolishing
     {
         var building = world.Get<Building>(entity);
         var city = Ownership.Of(world, entity);
-        var next = world.Get<Demolition>(entity).Next;
+        var (since, next) = world.Get<Demolition>(entity);
         var held = world.TryGet<Stock>(entity, out var stock) ? stock.Held : Amounts.Empty;
         var farm = FarmChange.After(world, entity);
         FarmChange.Leave(world, entity);
@@ -222,6 +227,7 @@ public static class Demolishing
         {
             var site = Construction.Found(world, next, false, city);
             world.Set(site, new Borders.Heir(age));
+            world.Set(site, new Ordered(since));
             Crews.Hand(world, people, site);
             Homes.Moves.Hand(world, entity, site);
         }

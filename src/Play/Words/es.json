@@ -1379,7 +1379,7 @@
   "place.trees.one": "Antes hay que talar {0} árbol",
   "replace.fits": "Caben {0} de {1}",
   "replace.field": "El campo se queda, con todo lo que crece en él. La nueva casa de labranza se levanta al lado y, hasta que esté lista, la gente trabaja en la antigua.",
-  "replace.home": "Cada familia se queda hasta que haya materiales. Sin camas libres, una familia cada vez duerme fuera en primavera y verano. En los meses fríos, todas esperan.",
+  "replace.home": "Cada familia se queda hasta que haya materiales. Sin camas libres, una familia cada vez duerme fuera, y solo si su casa puede estar lista antes del otoño.",
   "replace.tight": "Algunos hogares están demasiado juntos para esta casa. Se quedan como están.",
   "place.partly": "{0} partes no caben",
   "place.partly.one": "{0} parte no cabe",
