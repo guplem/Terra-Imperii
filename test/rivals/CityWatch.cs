@@ -75,6 +75,7 @@ internal sealed class CityWatch(World world, int city, int place)
         {
             Mayor = mayor,
             Land = land,
+            Character = Character.Of(world, city),
             Place = place,
             Log = _log,
             Days = _days,

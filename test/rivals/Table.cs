@@ -100,7 +100,7 @@ internal static class Table
         var text = new StringBuilder();
         foreach (var city in game.Cities)
         {
-            text.Append(CultureInfo.InvariantCulture, $"\nLand {game.Land}, place {city.Place + 1}, led by {city.Mayor}\n\n");
+            text.Append(CultureInfo.InvariantCulture, $"\nLand {game.Land}, place {city.Place + 1}, led by {city.Mayor}. It is {city.Character.Temper}, {city.Character.Desire} ({city.Character.Greed} of 100) and {city.Character.Manner}.\n\n");
             text.Append("day season people mood food fuel wood stone  what happened\n");
             foreach (var day in city.Days)
             {

@@ -2332,7 +2332,7 @@
   "setup.trait.Hot": "Con mucho genio",
   "setup.trait.Hot.help": "Se enfadan pronto, y vuelven pronto a quejarse.",
   "setup.trait.Greedy": "Codiciosos",
-  "setup.trait.Greedy.help": "Les gustan los bienes, y sus almacenes están llenos. En su mercado venden caro. El comercio los calma.",
+  "setup.trait.Greedy.help": "Les gustan los bienes: construyen pronto sus almacenes y los quieren llenos. En su mercado venden caro. El comercio los calma.",
   "setup.trait.Proud": "Orgullosos",
   "setup.trait.Proud.help": "Quieren respeto, y construyen pronto su templo. Les gusta pagar bien.",
   "setup.trait.Open": "Abiertos",

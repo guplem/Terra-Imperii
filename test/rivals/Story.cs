@@ -1,4 +1,5 @@
 using Terra.Sim.Buildings;
+using Terra.Sim.Diplomacy;
 using Terra.Sim.Families;
 
 namespace Terra.Rivals;
@@ -41,6 +42,9 @@ internal sealed record Story
 
     /// <summary>0 for the place of the player, 1 for the one of the neighbor.</summary>
     public required int Place { get; init; }
+
+    /// <summary>What it likes. Its prices, its pay and its stores show it.</summary>
+    public Character Character { get; init; } = Character.Usual;
 
     public required CityLog Log { get; init; }
 
