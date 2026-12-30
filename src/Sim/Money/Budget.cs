@@ -42,7 +42,7 @@ public enum WorkPart : byte
 /// <param name="Tax">0 is none.</param>
 public sealed record Budget(int Food = 1, int Fuel = 1, int Comfort = 1, int Tax = 0)
 {
-    /// <summary>What a city has at the start, and what a computer city keeps.</summary>
+    /// <summary>What a city has at the start.</summary>
     public static Budget Normal { get; } = new();
 
     public int this[CoinLever lever] => lever switch

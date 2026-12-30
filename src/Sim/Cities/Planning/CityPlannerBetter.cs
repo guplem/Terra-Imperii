@@ -107,7 +107,7 @@ internal sealed partial class CityPlanner
         {
             var kind = _people.Of(better).Home!;
             foreach (var (entity, old) in homes.Where(item => item.Building.Kind.Home!.Comfort < kind.Comfort
-                && (!_plans.Climbs || _prospect.Beds + kind.Beds - item.Building.Kind.Home.Beds <= _mayor.MostBeds + _plans.MoreBeds)))
+                && (!_plans.Climbs || LeavesRoom(kind, item.Building.Kind.Home))))
             {
                 if (Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
                 {
@@ -125,10 +125,17 @@ internal sealed partial class CityPlanner
         return elsewhere;
     }
 
-    // Each home becomes the best one some day, and a better one has more beds. So a town that knows it grows by better homes, and not by more
-    // of them. Else its last huts would stay for ever.
-    private bool HasAllHomes => _prospect.Homes >= (_mayor.MostBeds + _plans.MoreBeds)
-        / _people.All(Role.Home).Where((type, i) => i == 0 || (Knows(type) && CanSaveFor(type))).Max(type => _people.Of(type).Home!.Beds);
+    // A better home has more beds. So from here on, a town that climbs grows by better homes, and not by more of them.
+    private bool HasAllHomes => _prospect.Homes >= _plans.MostHomes;
+
+    // Each hut that is left must still become a house one day, and the simplest house has more beds than a hut. So the first houses may not
+    // take all the beds that the town may have. Else its last huts would stay for ever.
+    private bool LeavesRoom(HomeKind better, HomeKind old)
+    {
+        var (hut, house) = (_people.Of(_people.First(Role.Home)).Home!, _people.Of(_people.All(Role.Home)[1]).Home!);
+        var huts = _prospect.Buildings.Count(item => item.Building.Type == _people.First(Role.Home)) - (old == hut ? 1 : 0);
+        return _prospect.Beds + better.Beds - old.Beds + (huts * (house.Beds - hut.Beds)) <= _mayor.MostBeds + _plans.MoreBeds;
+    }
 
     // From the middle of the summer on, the house could be late, and its family would meet the cold outside.
     private bool IsEarly(Season season) => season == Season.Spring || (season == Season.Summer && Clock.TimeOfDay(_world.Now) < Calendar.TicksPerDay / 2);

@@ -41,6 +41,9 @@ public sealed class Plans
     /// <summary>A better home can have more beds, so a town that climbs may have so many beds more than <see cref="Mayor.MostBeds"/>.</summary>
     public int MoreBeds { get; init; }
 
+    /// <summary>The most homes of a town that climbs. With so many, it grows by better homes, and not by more of them.</summary>
+    public int MostHomes { get; init; } = int.MaxValue;
+
     /// <summary>The days between two looks at the money of the city. A weak leader changes its prices too late. With 0, it keeps the usual ones for ever.</summary>
     public int MoneyDays { get; init; }
 

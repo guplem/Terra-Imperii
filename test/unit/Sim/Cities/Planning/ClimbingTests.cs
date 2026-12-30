@@ -88,15 +88,7 @@ public sealed class ClimbingTests
         Assert.Equal(changes, Builds(town, Climbs(BetterHome), mostBeds).OfType<Replace>().Any());
     }
 
-    [Fact]
-    public void Better_homes_have_more_beds_only_up_to_a_limit()
-    {
-        var town = Town(huts: 4);
-        Assert.Single(Builds(town, Climbs(BetterHome), mostBeds: 11).OfType<Replace>());
-        Assert.Empty(Builds(town, Climbs(BetterHome), mostBeds: 10));
-    }
-
-    // Ten beds and two more: two homes of timber are the whole town. So a third home never comes, and both huts change.
+    // Else the town would fill its beds with huts, and the last ones could never change.
     [Fact]
     public void A_town_with_all_its_homes_grows_by_better_homes_and_not_by_more_of_them()
     {
@@ -105,9 +97,26 @@ public sealed class ClimbingTests
         {
             town.Settler(14 + i, 60);
         }
-        Plans plans = new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MoreBeds = 0 };
-        Assert.IsType<Replace>(Assert.Single(Builds(town, plans, mostBeds: 12)));
-        Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, plans, mostBeds: 18)));
+        Plans Homes(int most) => new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MostHomes = most };
+        Assert.IsType<Replace>(Assert.Single(Builds(town, Homes(2), mostBeds: 18)));
+        Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, Homes(3), mostBeds: 18)));
+    }
+
+    // Ten beds. A house of brick has eight, and one of timber has six. The other hut also needs one more bed on its day.
+    [Theory]
+    [InlineData(14, BuildingType.BrickHouse)]
+    [InlineData(13, BuildingType.TimberHouse)]
+    [InlineData(12, BuildingType.TimberHouse)]
+    public void The_first_houses_leave_enough_beds_so_that_the_last_hut_can_change_too(int mostBeds, BuildingType better)
+    {
+        var town = Town(huts: 2, known: [Piece.Carpentry, Piece.Bricks]);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Settler(14 + i, 60);
+        }
+        Plans plans = new() { Wishes = [BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MostHomes = 2 };
+        Assert.Equal(better, Assert.IsType<Replace>(Assert.Single(Builds(town, plans, mostBeds))).Type);
+        Assert.Empty(Builds(town, plans, mostBeds: 11));
     }
 
     // Newcomers took the beds of a family that waited for its house. Two children froze in one of the measured winters.

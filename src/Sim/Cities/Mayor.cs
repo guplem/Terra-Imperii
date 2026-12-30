@@ -145,7 +145,7 @@ public static class Mayors
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 4,
-            Plans = new() { Wishes = PlanTable.SimpleClimb, Forgets = 50, BetterHomesFrom = 4, Climbs = true, MoneyDays = 6, MoreBeds = 10 },
+            Plans = new() { Wishes = PlanTable.SimpleClimb, Forgets = 50, BetterHomesFrom = 4, Climbs = true, MoneyDays = 6, MoreBeds = 16, MostHomes = 12 },
         },
         new("mayor-7-normal")
         {
@@ -155,7 +155,7 @@ public static class Mayors
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 5,
-            Plans = new() { Wishes = PlanTable.SimpleClimb, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3, Climbs = true, MoneyDays = 4, MoreBeds = 10 },
+            Plans = new() { Wishes = PlanTable.SimpleClimb, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3, Climbs = true, MoneyDays = 4, MoreBeds = 16, MostHomes = 12 },
         },
         new("mayor-7-hard")
         {
@@ -165,7 +165,7 @@ public static class Mayors
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 6,
-            Plans = new() { Wishes = PlanTable.UsualClimb, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2, Climbs = true, MoneyDays = 2, MoreBeds = 10 },
+            Plans = new() { Wishes = PlanTable.UsualClimb, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2, Climbs = true, MoneyDays = 2, MoreBeds = 16, MostHomes = 12 },
         },
         new("mayor-7-very-hard")
         {
@@ -175,7 +175,7 @@ public static class Mayors
             SoilPerPerson = 130,
             MostDetour = 200,
             SpareBeds = 15,
-            Plans = new() { Wishes = PlanTable.EarlyClimb, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1, Climbs = true, MoneyDays = 1, MoreBeds = 10 },
+            Plans = new() { Wishes = PlanTable.EarlyClimb, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1, Climbs = true, MoneyDays = 1, MoreBeds = 16, MostHomes = 12 },
         },
     ];
 
