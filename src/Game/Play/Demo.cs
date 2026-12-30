@@ -32,8 +32,7 @@ namespace Terra.Game.Play;
 /// `--scene=town` gives forty ready ones, `--citizens=100` adds people, and `--play-for=120` runs the rules for that
 /// many seconds of the game. `--scene=crossing` gives a bridge, and `--bridge=400` stops its work there.
 /// `--deaths=8` lets the oldest people die after `--play-for`. `--neighbors=60` makes each other city larger. `--almost=Crafts` gives all achievements of a branch but the first one.
-/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms.
-/// `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
+/// `--raid=5` begins a raid of the first neighbor, and gives us so many trained soldiers with arms. `--messengers=2` puts a messenger of so many neighbors at our square, or at our store when the city has no square.
 /// `--orders=yes` gives the square of the city orders for two neighbors, with a yes and a no. `--slant=30` (or `mixed`) turns its buildings. `--hunt=Deer` gives a hunters' camp with spears, and a herd near it.
 /// A scene opens the stages of the city that its buildings and its people earned long ago. `--stage=0` leaves them closed, so the rules open them, with the feast.
 /// `--bring=Quarry` puts three people there, and `--bring=Temple` fills it with visitors. `--knows=Mortar,Arch` gives a scene some knowledge.

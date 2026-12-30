@@ -29,7 +29,7 @@ public sealed class AdvantageTests
         (Civilization.Rome, BuildingType.Bakery, "burns half as much wood | as the clay oven", "gasta la mitad de leña | que el horno de barro"),
         (Civilization.Rome, BuildingType.StoneBridge, "carts can cross it, unlike | the wooden bridge", "pasan carros, y por | el puente de madera | no"),
         (Civilization.Rome, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
-        (Civilization.Rome, BuildingType.Warehouse, "room for 80 more of most goods | than the store", "sitio para 80 más de casi todo | que el almacén"),
+        (Civilization.Rome, BuildingType.Warehouse, "room for 60 more of most goods | than the store", "sitio para 60 más de casi todo | que el almacén"),
         (Civilization.Rome, BuildingType.EstateFarm, "up to 40 more sacks each harvest | than the farm", "hasta 40 sacos más por cosecha | que la granja"),
         (Civilization.Egypt, BuildingType.TrainingGround, "better weapons | than the training clearing", "mejores armas | que el claro de entrenamiento"),
         (Civilization.Egypt, BuildingType.BrickHouse, "20 more mood and 1 more bed | than the house", "20 de ánimo más y 1 cama más | que la casa"),
