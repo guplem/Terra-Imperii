@@ -125,8 +125,9 @@ internal sealed partial class CityPlanner
         return elsewhere;
     }
 
-    // A better home has more beds. So from here on, a town that climbs grows by better homes, and not by more of them.
-    private bool HasAllHomes => _prospect.Homes >= _plans.MostHomes;
+    // A better home has more beds. So from here on, a town that climbs grows by better homes, and not by more of them. A town with no
+    // stone on its land stays a town of huts until somebody lets it dig, so it builds as many of them as it needs.
+    private bool HasAllHomes => _prospect.Homes >= _plans.MostHomes && _people.All(Role.Home).Skip(1).Any(type => Knows(type) && CanSaveFor(type));
 
     // Each hut that is left must still become a house one day, and the simplest house has more beds than a hut. So the first houses may not
     // take all the beds that the town may have. Else its last huts would stay for ever.

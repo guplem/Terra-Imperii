@@ -100,6 +100,14 @@ public sealed class ClimbingTests
         Plans Homes(int most) => new() { Wishes = [Beds, BetterHome], WoodReserve = 0, BetterHomesFrom = 1, Climbs = true, MostHomes = most };
         Assert.IsType<Replace>(Assert.Single(Builds(town, Homes(2), mostBeds: 18)));
         Assert.IsType<PlaceBuilding>(Assert.Single(Builds(town, Homes(3), mostBeds: 18)));
+
+        // With no stone, no better home will ever come.
+        var bare = Town(stone: 0, huts: 2);
+        for (var i = 0; i < 9; i++)
+        {
+            bare.Settler(14 + i, 60);
+        }
+        Assert.Equal(BuildingType.Hut, Assert.IsType<PlaceBuilding>(Assert.Single(Builds(bare, Homes(2), mostBeds: 18))).Type);
     }
 
     // Ten beds. A house of brick has eight, and one of timber has six. The other hut also needs one more bed on its day.
