@@ -234,8 +234,8 @@ public sealed class NeighborTests
             height: (c, r) => 5_000 + (c > river ? 800 * Math.Max(0, r - 5) : 0));
         Hurry(town, city);
         town.World.Destroy(Ownership.All<Building>(town.World, city).Single(item => item.Component.Type == BuildingType.Well).Entity);
-        town.Until(() => Has(town, city, BuildingType.Well), 3_000);
-        var well = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.Well);
+        town.Until(() => Has(town, city, BuildingType.DugWell), 3_000);
+        var well = Ownership.All<Building>(town.World, city).Select(item => item.Component).Single(building => building.Type == BuildingType.DugWell);
         Assert.InRange(well.Column, 0, river - 1);
     }
 

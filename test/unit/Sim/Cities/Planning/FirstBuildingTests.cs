@@ -57,8 +57,10 @@ public sealed class FirstBuildingTests
 
         static Replace[] Improve(int blocks, bool isYoung = false, bool hasQuarry = true)
         {
-            var town = Neighbors.Two([(Good.Wood, 60), (Good.Block, blocks)], []).Town;
+            var town = Neighbors.Two([(Good.Wood, 60), (Good.Block, blocks), (Good.Bricks, 12)], []).Town;
             town.Building(BuildingType.Shrine, 40, 40);
+            town.Building(BuildingType.ClayPit, 50, 50);
+            town.Building(BuildingType.Kiln, 50, 40);
             if (hasQuarry)
             {
                 town.Building(BuildingType.BlockQuarry, 40, 50);

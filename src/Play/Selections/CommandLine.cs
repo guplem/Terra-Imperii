@@ -16,7 +16,7 @@ public sealed record CommandLine(IReadOnlyList<Command> Commands, Command? Last,
     private static readonly Command[] Order =
     [
         Command.GiveWork, Command.ShowWorkers, Command.First, Command.FixWorkers, Command.TakeControl, Command.ChangeImportance, Command.Attack, Command.Hold,
-        Command.BuildAnother, Command.Replace, Command.Remember, Command.Center, Command.PutDown,
+        Command.BuildAnother, Command.Replace, Command.KeepHome, Command.Remember, Command.Center, Command.PutDown,
     ];
 
     private static readonly Command[] Ends = [Command.Fix, Command.KeepBuilding, Command.CancelSite, Command.Demolish];

@@ -17,7 +17,14 @@ public static class PieceKinds
         // Wooden wedges split a rock in a straight line. All digging is faster with them, and only with them people cut blocks.
         new(Piece.Wedges, Realm.Stone) { Opens = [new(BuildingType.BlockQuarry, Civilization.Rome)], Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
-        new(Piece.Bricks, Realm.Stone) { Opens = [new(BuildingType.BrickHouse, Civilization.Rome)] },
+        new(Piece.Bricks, Realm.Stone)
+        {
+            Opens =
+            [
+                new(BuildingType.Kiln, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Rome),
+                BuildingType.Warehouse, BuildingType.EstateFarm,
+            ],
+        },
 
         // A people that learns the temple from Rome needs its blocks too, so this piece brings the quarry for them.
         new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome), new(BuildingType.BlockQuarry, Civilization.Rome)] },
@@ -28,7 +35,9 @@ public static class PieceKinds
         new(Piece.DomeOven, Realm.Hands) { Gain = Gain.Bread, Percent = 20 },
         new(Piece.Millstones, Realm.Hands) { Gain = Gain.Grinding, Percent = 25 },
         new(Piece.WaterWheel, Realm.Hands) { Gain = Gain.Grinding, Percent = 40 },
-        new(Piece.WellPulley, Realm.Hands) { Gain = Gain.Water, Percent = 30 },
+
+        // Rome builds it over the lined well, which has the gain in its row. It names no inventors, so other peoples hang it over their own well.
+        new(Piece.WellPulley, Realm.Hands) { Opens = [BuildingType.Well], Gain = Gain.Water, Percent = 30, IsGainInBuilding = true },
 
         new(Piece.Writing, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
         new(Piece.Weights, Realm.People) { Opens = [BuildingType.Market] },

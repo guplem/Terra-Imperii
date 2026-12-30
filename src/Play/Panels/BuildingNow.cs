@@ -3,6 +3,7 @@ using Terra.Play.Words;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Work;
 
 namespace Terra.Play.Panels;
@@ -48,6 +49,7 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         {
             return HomeWords.FoodDays(world, id) == 0 ? new(texts["brief.no-food"], Level.Bad)
                 : HomeWords.Firewood(world, texts, id).Level == Level.Bad ? new(texts["brief.no-wood"], Level.Bad)
+                : HomeChange.WaitOf(world, entity) is not ChangeWait.None and var wait ? OfChange(world, texts, entity, wait)
                 : AllGoesWell;
         }
         var state = BuildingWords.StateOf(world, texts, id);
@@ -95,19 +97,26 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         // Its people bring what the city has. Only a good that the city lacks stops the work.
         var (lacks, comes) = (SiteWords.Lacks(world, site, SiteWords.There(world)), SiteWords.Comes(world, site));
         return LacksPeople(world, site) ? new(texts[lacks.Total == 0 ? "brief.site-people" : "brief.site-both"], Level.Low)
-            : comes.Total > 0 ? Named("brief.site-brings", good => comes[good] > 0, Level.Good)
-            : lacks.Total > 0 ? Named("brief.site-goods", good => lacks[good] > 0, Level.Low)
-            : Named("brief.site-brings", good => Storage.Room(world, site, good) > 0, Level.Good);
+            : comes.Total > 0 ? Named(texts, "brief.site-brings", good => comes[good] > 0, Level.Good)
+            : lacks.Total > 0 ? OfLacks(world, texts, lacks)
+            : Named(texts, "brief.site-brings", good => Storage.Room(world, site, good) > 0, Level.Good);
+    }
 
-        BuildingNow Named(string key, Func<Good, bool> isNamed, Level level)
-        {
-            Good[] goods = [.. GoodKinds.All.Where(isNamed)];
-            if (lacks.Total > 0 && goods is [var only] && SiteWords.Maker(world, only) is { } maker && !SiteWords.HasMaker(world, maker) && texts.Has($"brief.needs.{maker}"))
-            {
-                return new(texts[$"brief.needs.{maker}"], level);
-            }
-            return new(texts[key, goods.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], goods.Select(good => texts[$"good.{good}"]))], level);
-        }
+    // The new house of a home needs its goods before anybody touches the old one, so the words are those of a site.
+    private static BuildingNow OfChange(World world, Texts texts, Entity home, ChangeWait wait) =>
+        wait != ChangeWait.Goods ? new(texts[$"brief.change.{wait}"], Level.Good)
+        : HomeChange.LacksOf(world, home) is var lacks ? OfLacks(world, texts, lacks) : AllGoesWell;
+
+    // With no workplace for a good, its name alone would be a riddle. The other goods come alone, so this is the one to say.
+    private static BuildingNow OfLacks(World world, Texts texts, Amounts lacks) =>
+        GoodKinds.All.Where(good => lacks[good] > 0).Select(good => SiteWords.Maker(world, good)).FirstOrDefault(maker => maker is { } type && !SiteWords.HasMaker(world, type) && texts.Has($"brief.needs.{type}")) is { } missing
+            ? new(texts[$"brief.needs.{missing}"], Level.Low)
+            : Named(texts, "brief.site-goods", good => lacks[good] > 0, Level.Low);
+
+    private static BuildingNow Named(Texts texts, string key, Func<Good, bool> isNamed, Level level)
+    {
+        Good[] goods = [.. GoodKinds.All.Where(isNamed)];
+        return new(texts[key, goods.Length > MostNames ? texts["site.goods"] : string.Join(texts["and"], goods.Select(good => texts[$"good.{good}"]))], level);
     }
 
     private static BuildingNow OfPeople(World world, Texts texts, Entity place) =>

@@ -225,7 +225,7 @@ public static class CostEstimates
         // brings to them is no longer in a store.
         private int Promised(Good good)
         {
-            var units = Ownership.All<Site>(world, city).Sum(item => SiteOrder.IsBefore(world, item.Entity, site) ? Math.Max(0, _ledger.Room(item.Entity, good)) : 0);
+            var units = SiteOrder.Promised(world, city, site, good, other => _ledger.Room(other, good));
             return units + (GoodKinds.Of(good).Home == HomeUse.Winter ? Pantry.WinterWishes(world, city, _ledger) : 0);
         }
 

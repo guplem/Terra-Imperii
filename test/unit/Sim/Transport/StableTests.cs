@@ -180,6 +180,20 @@ public sealed class StableTests
         town.Until(() => Beasts.IsInStall(town.World, oxen), 3_000);
     }
 
+    // The ground before this door ends after two cells. The straight way in began beyond the map, and the game stopped.
+    [Fact]
+    public void An_ox_cart_comes_to_a_door_at_the_edge_of_the_land()
+    {
+        var town = new SmallTown();
+        var door = new Building(BuildingType.Store, 6, 28, 0).Entrance.R - 28;
+        var store = town.Building(BuildingType.Store, 6, 62 - door);
+        town.Building(BuildingType.Stable, 30, 40);
+        town.Run(1);
+        Piles.Drop(town.World, SmallTown.At(50, 50), Good.Stone, 24);
+        town.Person(28, 52);
+        town.Until(() => town.Stored(store, Good.Stone) == 24, 9_000);
+    }
+
     [Fact]
     public void Egypt_has_the_donkey_and_no_cart_and_the_maya_have_no_animal() =>
         Assert.Equal([CarrierType.Donkey], PeopleKinds.Of(Civilization.Egypt).Carriers);

@@ -1,0 +1,31 @@
+# options: --scene=mud --citizens=24 --knows=Bricks --bricks=100 --size=1280x720 --quality=low
+# Select five huts and change all of them with one order. The families stay until a bed is free, and nobody loses a home.
+notices closed
+wait 1
+expect ready:Hut:5
+click Hut
+shift-click Hut:1
+shift-click Hut:2
+shift-click Hut:3
+shift-click Hut:4
+expect selected:5
+key C
+expect mode:Replacing
+click part:Stage1
+wait 0.5
+# The card says before the click what happens with the families.
+move part:BuildBrickHouse
+wait 1
+shot red-street-card.png
+expect says:replace.home
+key A
+expect mode:Normal
+until down:Hut 5
+speed 30
+until ready:BrickHouse:5 1200
+speed 1
+view BrickHouse 30 20 35
+wait 1
+shot red-street.png
+expect ready:BrickHouse:5
+expect down:Hut:0

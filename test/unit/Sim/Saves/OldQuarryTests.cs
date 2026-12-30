@@ -13,13 +13,16 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Saves;
 
-// Before format 49, the large quarry gave small stones, and a temple cost 30 of them.
+// Before format 49, the large quarry gave small stones, and a temple cost 30 of them. Before format 50, nothing needed bricks.
 public sealed class OldQuarryTests
 {
     private static World Open(World old)
     {
         var saved = SavedWorld.Of(SaveFile.Payload(old));
-        SaveSteps.All[48 - 1](saved);
+        foreach (var step in SaveSteps.All.Skip(48 - 1))
+        {
+            step(saved);
+        }
         return saved.Build(GameRules.Systems());
     }
 
@@ -132,6 +135,29 @@ public sealed class OldQuarryTests
         }
         Assert.True(Storage.IsReady(world, site));
         Assert.Equal((0, 4), (SmallTown.TotalOf(world, Good.Block), SmallTown.TotalOf(world, Good.Stone)));
+    }
+
+    // The city that began them paid the older price, and it has no kiln.
+    [Theory]
+    [InlineData(BuildingType.BrickHouse)]
+    [InlineData(BuildingType.Well)]
+    public void A_site_of_an_old_save_waits_for_no_bricks(BuildingType type)
+    {
+        var town = new SmallTown();
+        town.Building(BuildingType.Store, 10, 20, 0, (Good.Wood, 8), (Good.Stone, 12));
+        var site = town.Site(type, 30, 20);
+        town.Building(BuildingType.BrickHouse, 40, 40);
+        for (var i = 0; i < 3; i++)
+        {
+            town.World.Set(town.Person(26 + i, 30), new Job(site.Id, true));
+        }
+        var world = Open(town.World);
+        Assert.Equal(world.Get<Building>(site).Kind.Cost[Good.Bricks], SmallTown.TotalOf(world, Good.Bricks));
+        for (var i = 0; i < 20_000 && !Storage.IsReady(world, site); i++)
+        {
+            world.Tick();
+        }
+        Assert.True(Storage.IsReady(world, site));
     }
 
     [Fact]

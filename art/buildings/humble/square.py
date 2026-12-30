@@ -35,6 +35,7 @@ def build(m):
     # The heavy ones lie on the ground, at the two sides.
     m.marker("StockWood_4x1x4_posts_apart120", -4.0, 1.05, 0, 90)
     m.marker("StockStone_1x2x3", 4.1, 1.15, 0)
+    m.marker("StockBricks_2x2x3_each2", 4.1, -1.25, 0)
     m.marker("StockBlock_1x2x3", 4.1, -0.05, 0)
     m.marker("StockStraw_1x2x3_each4", -3.97, 3.3, TOP, 90)
     m.marker("StockGrain_3x2x1_each3", -2.78, 3.3, TOP)
@@ -65,7 +66,7 @@ def _ground(b):
     line = [(-3.9, -3.0), (-1.9, -4.05), (0.1, -4.55), (2.1, -3.95), (4.0, -2.9), (4.6, -0.5), (4.65, 2.2), (4.3, 4.25), (0.6, 4.6), (-4.1, 4.3), (-4.7, 2.0), (-4.55, -0.8)]
     furniture.ground(b, [tuple(q) for q in furniture._soft(line)], 0.02, soft=0, floor=False)
     # Many people stand and walk in the middle, so the stones lie at the edge.
-    keep = [(0, -2.0, 2.6), (0, 1.0, 2.6), (*POST, 1.2), (-4.05, 1.05, 1.6), (4.0, 1.15, 1.4), *((x, y, 2.1) for x, y, _w, _d in RACKS), *((x, y, 1.4) for x, y, _turn in SEATS)]
+    keep = [(0, -2.0, 2.6), (0, 1.0, 2.6), (*POST, 1.2), (-4.05, 1.05, 1.6), (4.0, 1.15, 1.4), (4.1, -0.45, 1.0), *((x, y, 2.1) for x, y, _w, _d in RACKS), *((x, y, 1.4) for x, y, _turn in SEATS)]
     yard.field_stones(b, line, 9, keep=keep)
 
 

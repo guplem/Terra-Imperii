@@ -1,8 +1,14 @@
 // The way of the bread and of the clothes on the web page, from the land to the finished thing.
 
-import { flock, loop, workTown, type Item } from "./showcase-item.ts";
+import { flock, loop, quiet, workTown, type Item } from "./showcase-item.ts";
 
 const day = [...workTown, "--time=10.5"];
+const street = (stage: string): string[] => [
+  `--scene=${stage}`,
+  "--citizens=30",
+  "--neighbor=0",
+  "--time=10.5",
+];
 
 export const goods: readonly Item[] = [
   {
@@ -65,5 +71,18 @@ export const goods: readonly Item[] = [
       },
     ],
     video: { seconds: 10, rate: 1300, mostKilobytes: 1700 },
+  },
+  {
+    // The same street in the village, in the town and with roofs of red tiles. The camera stays, so only the houses change.
+    ...loop,
+    name: "street",
+    options: street("mud"),
+    steps: [],
+    clips: ["mud", "timber", "brick"].map((stage) => ({
+      seconds: 4,
+      options: street(stage),
+      steps: [...quiet, "roofs closed", "view ground:2,0 44 28 34", "wait 5"],
+    })),
+    video: { seconds: 9, rate: 1300, mostKilobytes: 1700 },
   },
 ];

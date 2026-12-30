@@ -145,6 +145,26 @@ public sealed class BuildTests
         Assert.Equal((false, true), (Replacing.CanBecome(BuildingType.Hut, BuildingType.Farm), Replacing.CanBecome(BuildingType.FieldChest, BuildingType.Farm)));
     }
 
+    // The player knows it before the click, and so do the rules after it.
+    [Fact]
+    public void Homes_that_have_no_room_for_larger_houses_together_say_so_before_the_order()
+    {
+        var wide = _town.World.Get<Building>(_town.Building(BuildingType.Hut, 40, 50)).Columns + 1;
+        int[] huts = [.. Enumerable.Range(0, 5).Select(i => _town.Building(BuildingType.Hut, 10 + (i * wide), 20).Id)];
+        _town.Know(BuildingType.BrickHouse);
+        var change = Replacing.Of(_town.World, huts, BuildingType.BrickHouse);
+        Assert.InRange(change.Fits.Count, 1, 4);
+        Assert.All(change.Refused, item => Assert.Equal(Refusal.HouseComesHere, item.Reason));
+        var texts = Terra.Play.Words.Texts.Load("en");
+        Assert.Contains(texts["replace.tight"], BuildingCards.Of(_town.World, texts, BuildingType.BrickHouse, change: change).Note, StringComparison.Ordinal);
+        foreach (var order in change.Response.Orders)
+        {
+            _town.Order(order);
+        }
+        _town.Run(1);
+        Assert.Empty(_town.World.All<RefusedOrder>());
+    }
+
     [Fact]
     public void A_plan_does_not_fit_where_another_one_waits_for_the_end_of_the_pause()
     {

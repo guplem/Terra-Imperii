@@ -49,7 +49,7 @@ const withFire = names.filter((name) => /Fire1/.test(Object.keys(markersOf(name)
 const sleepers: Record<string, number> = {
   ...{
     hut: 2,
-    "brick-house": 2,
+    "brick-house": 3,
     domus: 3,
     "farm-house": 2,
     "humble/hut": 2,
@@ -192,7 +192,7 @@ test("only the store, the temple, the market, the training ground and the square
   const withBanner = names.filter((name) => "Banner1" in markersOf(name));
   expect(withBanner.sort()).toEqual([
     ...["egypt/granary", "egypt/market", "egypt/temple", "humble/square"],
-    ...["market-stalls", "store", "temple", "timber/store", "timber/temple", "training-ground"],
+    ...["market-stalls", "store", "temple", "timber/store", "timber/temple", "training-ground", "warehouse"],
   ]);
   for (const name of withBanner) {
     const { markers, pieces } = readModel(readFileSync(join(models, `${name}.glb`)));

@@ -38,12 +38,13 @@ def build(m):
     m.marker("Store", 0, 3.4, FLOOR)
     for n, x in enumerate((-1.98, 1.98), 1):
         m.marker(f"Banner{n}", x, Y0 - 0.17, 3.3)
-    # Wood and stone are too heavy for the floor. They stand beside the walls, so the site is wider than the model. The
+    # Wood, stone and bricks are too heavy for the floor. They stand beside the walls, so the site is wider than the model. The
     # rest stays dry in the bays, at the two sides of the way through the middle.
     m.marker("Corner1", -5.494, -7.518, 0)
     m.marker("Corner2", 6.271, 6.6, 0)
     m.marker("StockWood_3x1x8_posts_apart120_blocks4", 5.682, -3.048, 0, 90)
     m.marker("StockStone_3x1x4_each2_blocks4", -5.3, -3.989, 0, 90)
+    m.marker("StockBricks_4x2x5_each2", -5.2, 5.5, 0, 90)
     m.marker("StockBlock_2x2x4_blocks5", -2.2, 6.2, 0)
     m.marker("StockGrain_6x3x2_each3", -3.024, 3.211, FLOOR, 90)
     m.marker("StockFlour_6x3x2_each3", -3.024, -0.812, FLOOR, 90)

@@ -13,6 +13,48 @@ namespace Terra.Sim.Work;
 /// <summary>How loud a place calls for goods, and how much of them an offer moves.</summary>
 internal sealed partial class TaskBoard
 {
+    /// <summary>The place for goods that are already in the hands: the own site, someone who needs them, then a store.</summary>
+    /// <param name="good">The good.</param>
+    /// <param name="units">What the hands hold.</param>
+    /// <param name="here">Where the person stands.</param>
+    /// <param name="site">The site where the person works, or 0. Nobody brings goods to another one.</param>
+    public Entity? PlaceFor(Good good, int units, Cell here, int site = 0)
+    {
+        if (site != 0 && _ledger.Room(new(site), good) > 0 && _ways.CanReach(_world, here, Reach(new(site))))
+        {
+            return new(site);
+        }
+        Entity? best = null;
+        var bestScore = int.MaxValue;
+        void See(Entity into, int bonus)
+        {
+            var goal = Reach(into);
+            var score = Apart(here, goal) - bonus;
+            if (score < bestScore && _ledger.Room(into, good) > 0 && _ways.CanReach(_world, here, goal))
+            {
+                (best, bestScore) = (into, score);
+            }
+        }
+        foreach (var store in _stores)
+        {
+            // Less than for a home, because it comes first.
+            See(store, Math.Min(OwnShelf, Call(store, good)));
+        }
+        if (best != null && GoodKinds.Of(good).IsFresh)
+        {
+            // The player reads that the berries go to the store. From there, all homes get some.
+            return best;
+        }
+        foreach (var place in _wants[(int)good])
+        {
+            if (TakesAll(place, good, units))
+            {
+                See(place, NeedFirst + Pantry.Hurry(_world, place, good));
+            }
+        }
+        return best;
+    }
+
     private Errand Promise(Errand errand, Entity person)
     {
         _ledger.Add(errand, _world.Get<Hands>(person));
@@ -49,7 +91,17 @@ internal sealed partial class TaskBoard
     // A store asks only for its least or for what the player asked, so two stores never fill each other to the top.
     private int Room(Offer offer) => offer.IsForStore
         ? Math.Min(_ledger.Room(offer.To, offer.Good), Math.Max(offer.Asked, StoreNeeds.Least(_world, offer.To, offer.Good) - _world.Get<Stock>(offer.To).Held[offer.Good]) - _ledger.Coming(offer.To, offer.Good))
-        : _ledger.Room(offer.To, offer.Good);
+        : Math.Min(_ledger.Room(offer.To, offer.Good), offer.Share);
+
+    // The most that a site may take, because the older ones come first. A house whose family is out already counts as one of them.
+    private int Share(Entity site, Good good)
+    {
+        var goal = Reach(site);
+        bool CanCome(Entity other) => _ways.CanReach(_world, Reach(other), goal);
+        var promised = SiteOrder.Promised(_world, _city, site, good, other => _ledger.Room(other, good), CanCome);
+        return promised == 0 ? int.MaxValue
+            : Math.Max(0, _sources[(int)good].Sum(source => CanCome(source) ? Math.Max(0, _ledger.Available(source, good)) : 0) - promised);
+    }
 
     // A store gives to another store only what is over its least: see `StoreNeeds.Keeps`. A home, a site and a workshop can take all.
     // A home gets what it can pay, or what the city gives it. The tables of a market are for families, so no other place takes
@@ -118,6 +170,9 @@ internal sealed partial class TaskBoard
 
         /// <summary>The store whose own people bring this good up to its goal, or 0. Nobody else sees the offer.</summary>
         public int ForStore { get; init; }
+
+        /// <summary>The most that the site may take now: see <see cref="TaskBoard.Share"/>.</summary>
+        public int Share { get; set; } = int.MaxValue;
 
         /// <summary>The units that stay at the source.</summary>
         public int Keeps { get; init; }

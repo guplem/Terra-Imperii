@@ -162,8 +162,11 @@ public static class Placement
                 return problem;
             }
         }
-        return Refusal.None;
+        return ComingGround.All(world, instead).Any(item => !isHidden(item.Old) && !IsApart(building, item.Next)) ? Refusal.HouseComesHere : Refusal.None;
     }
+
+    /// <summary>Two new buildings that can stand beside each other, with a way to both doors.</summary>
+    public static bool IsApart(Building one, Building other) => !Overlap(one, other) && Doors(one, other) == Refusal.None;
 
     private static Refusal Problem(World world, Building building, Entity entity, Building other, int city)
     {
@@ -173,6 +176,12 @@ public static class Placement
         {
             return Refusal.SomethingInTheWay;
         }
+        return Doors(building, other) is not Refusal.None and var closed ? closed
+            : world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers) ? Refusal.SomethingInTheWay : Refusal.None;
+    }
+
+    private static Refusal Doors(Building building, Building other)
+    {
         // Nobody wants to wade to a door.
         if (building.Role == Role.Canal && !other.Kind.Open && building.Covers(other.Entrance))
         {
@@ -219,7 +228,7 @@ public static class Placement
         {
             return Refusal.NoWayIn;
         }
-        return world.TryGet<Field>(entity, out var field) && field.Cells.Any(building.Covers) ? Refusal.SomethingInTheWay : Refusal.None;
+        return Refusal.None;
     }
 
     internal static bool Overlap(Building a, Building b) =>

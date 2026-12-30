@@ -32,10 +32,11 @@ public sealed class SpecialStoreTests
     {
         var town = new SmallTown();
         var store = town.Building(BuildingType.Store, 4, 4);
+        var warehouse = town.Building(BuildingType.Warehouse, 4, 20);
         foreach (var (type, own, most) in new (BuildingType, Good[], int)[]
         {
             (BuildingType.Granary, [Good.Grain, Good.Bread, Good.Flour, Good.Berries, Good.Greens, Good.Meat, Good.Pot], 200),
-            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block], 150),
+            (BuildingType.Yard, [Good.Wood, Good.Stone, Good.Straw, Good.Clay, Good.Block, Good.Bricks], 150),
             (BuildingType.Armory, [Good.StoneAxe, Good.StonePick, Good.WoodSpear, Good.Spear, Good.Sling, Good.Shield, Good.HardenedSpear], 40),
         })
         {
@@ -43,7 +44,7 @@ public sealed class SpecialStoreTests
             foreach (var good in GoodKinds.All)
             {
                 Assert.True(Room(town, special, good) == (own.Contains(good) || (type == BuildingType.Armory && GoodKinds.IsTool(good)) || (type == BuildingType.Armory && GoodKinds.IsArm(good)) ? most : 0), $"{type}: {good}");
-                Assert.True(Room(town, special, good) == 0 || Room(town, special, good) > Room(town, store, good), $"{type}: {good}");
+                Assert.True(Room(town, special, good) == 0 || Room(town, special, good) > Math.Max(Room(town, store, good), Room(town, warehouse, good)), $"{type}: {good}");
             }
         }
 
@@ -78,8 +79,8 @@ public sealed class SpecialStoreTests
     {
         Assert.All(Special, type => Assert.True(PeopleKinds.Of(Civilization.Rome).Builds(type) && !PeopleKinds.Of(Civilization.Egypt).Builds(type)));
         var people = PeopleKinds.Of(Civilization.Rome);
-        Assert.Equal([BuildingType.Shelter, BuildingType.Store], people.All(Role.Store).Take(2));
-        Assert.Equal([BuildingType.Shelter, BuildingType.Store], people.Alike(BuildingType.Shelter));
+        Assert.Equal([BuildingType.Shelter, BuildingType.Store, BuildingType.Warehouse], people.All(Role.Store).Take(3));
+        Assert.Equal([BuildingType.Shelter, BuildingType.Store, BuildingType.Warehouse], people.Alike(BuildingType.Shelter));
         Assert.All(Special, type => Assert.Equal([type], people.Alike(type)));
     }
 

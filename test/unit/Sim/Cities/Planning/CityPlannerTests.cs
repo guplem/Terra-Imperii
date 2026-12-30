@@ -7,6 +7,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Diplomacy;
 using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
+using Terra.Sim.Living;
 using Terra.Sim.Orders;
 using Terra.Sim.Paths;
 using Terra.Sim.Terrain;
@@ -22,7 +23,6 @@ namespace Terra.Sim.Tests.Cities.Planning;
 public sealed class CityPlannerTests
 {
     private static readonly Wish Temple = new(Role.Temple, 90);
-    private static readonly Wish LateTemple = new(Role.Temple, 90) { From = 50 };
     private static readonly Wish Beds = new(Want.Beds, 10);
     private static readonly Wish Shelves = new(Role.Store, 10) { PeopleForOne = 1 };
 
@@ -30,7 +30,7 @@ public sealed class CityPlannerTests
 
     internal static Plans Plans(params Wish[] wishes) => With(wishes);
 
-    private static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
+    internal static Plans With(Wish[] wishes, int daysAhead = 0, int forgets = 0, int sites = 1, int moreFood = 0, int houses = 0, int roads = 0) => new()
     {
         Wishes = wishes,
         WoodReserve = 0,
@@ -78,7 +78,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_city_saves_its_blocks_for_the_wish_on_top()
     {
-        var town = Town((Good.Wood, 14), (Good.Stone, 4), (Good.Block, 16));
+        var town = Town((Good.Wood, 14), (Good.Stone, 4), (Good.Block, 16), (Good.Bricks, 12));
         // Without a large quarry, nobody would ever bring the rest. So the gods get a shrine.
         Assert.Equal(BuildingType.Shrine, Placed(town, Plans(Shelves, Temple)).Type);
         town.Building(BuildingType.BlockQuarry, 60, 20);
@@ -86,13 +86,13 @@ public sealed class CityPlannerTests
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
         // There is enough wood for the hut and the temple, but not for the store and the temple.
         Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds, Temple)).Type);
-        Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Block, 24)), Plans(Shelves, Temple)).Type);
+        Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Block, 24), (Good.Bricks, 12)), Plans(Shelves, Temple)).Type);
     }
 
     [Fact]
     public void A_little_more_need_does_not_change_the_plan_but_a_large_one_does()
     {
-        var town = Town((Good.Wood, 60), (Good.Stone, 2), (Good.Block, 2));
+        var town = Town((Good.Wood, 60), (Good.Stone, 2), (Good.Block, 2), (Good.Bricks, 12));
         town.Building(BuildingType.BlockQuarry, 60, 20);
         town.Building(BuildingType.Quarry, 70, 20);
         Decide(town, Plans(Temple));
@@ -131,7 +131,7 @@ public sealed class CityPlannerTests
         town.Building(BuildingType.ToolBench, 60, 20, 0, (Good.Stone, 60));
         Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds)).Type);
         // With its blocks in the store, it is work like any other.
-        var rich = Town((Good.Wood, 60), (Good.Block, 60));
+        var rich = Town((Good.Wood, 60), (Good.Block, 60), (Good.Bricks, 12));
         rich.World.Set(rich.Site(BuildingType.Temple, 40, 50), new Site(-Calendar.TicksPerDay));
         Assert.Empty(Decide(rich, Plans(Beds)));
     }
@@ -186,24 +186,6 @@ public sealed class CityPlannerTests
     }
 
     [Fact]
-    public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
-    {
-        // The first holy place is a shrine. It needs 4 stones, the house of timber 4, and the one of brick 12.
-        Assert.Equal([], Improve(6, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(14, LateTemple));
-        Assert.Equal([BuildingType.BrickHouse], Improve(16, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(6));
-
-        static BuildingType[] Improve(int stone, params Wish[] wishes)
-        {
-            var town = Town((Good.Wood, 60), (Good.Stone, stone));
-            town.Building(BuildingType.Hut, 40, 40);
-            town.Building(BuildingType.Hut, 40, 48);
-            return [.. Decide(town, With(wishes, houses: 1)).Cast<Replace>().Select(order => order.Type)];
-        }
-    }
-
-    [Fact]
     public void A_city_that_wants_beds_learns_the_better_home_too()
     {
         var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60)]);
@@ -220,7 +202,7 @@ public sealed class CityPlannerTests
 
         BuildingType First(int greed)
         {
-            var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 60), (Good.Block, 24)]);
+            var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 60), (Good.Block, 24), (Good.Bricks, 12)]);
             town.World.Set(new Entity(city), new Character(50, greed, 50));
             for (var i = 0; i < 3; i++)
             {
@@ -283,7 +265,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_city_builds_the_best_home_that_it_knows()
     {
-        var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90)));
+        var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90), (Good.Bricks, 32)));
         KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Pieces = Learnings.None });
         Assert.Equal(BuildingType.Hut, Build(Decide(town, With([Beds], houses: 1))));
         KnowledgeRules.Teach(town.World, [Piece.Carpentry]);
@@ -350,20 +332,6 @@ public sealed class CityPlannerTests
         var rich = Town((Good.Wood, 60), (Good.Clothes, 4));
         Culture.Settle(rich.World, builders);
         Assert.Equal(BuildingType.Temple, Placed(rich, Plans(Temple, Beds)).Type);
-    }
-
-    [Fact]
-    public void A_city_changes_one_home_at_a_time()
-    {
-        var town = Learned(Town((Good.Wood, 200), (Good.Stone, 200)));
-        KnowledgeRules.Teach(town.World, [Piece.Bricks]);
-        for (var i = 0; i < 4; i++)
-        {
-            town.Building(BuildingType.Hut, 40, 40 + (8 * i));
-        }
-        Assert.Single(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
-        town.Run(1);
-        Assert.Empty(Decide(town, With([], houses: 1, sites: 3)).OfType<Replace>());
     }
 
     // Wood has no recipe, so its maker is a camp with a tree that its people reach. An empty camp brings nothing.

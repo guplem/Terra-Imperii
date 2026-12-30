@@ -24,7 +24,7 @@ public sealed class ClimbingTests
 
     private static SmallTown Town(int stone = 40, int huts = 0, params Piece[] known)
     {
-        var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stone), (Good.Straw, 12), (Good.Bread, 80)], []).Town;
+        var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stone), (Good.Straw, 12), (Good.Bricks, 80), (Good.Bread, 80)], []).Town;
         town.Wild(WildType.Reeds, 5, 90);
         KnowledgeSystem.Begin(town.World);
         KnowledgeRules.Teach(town.World, known.Length == 0 ? [Piece.Carpentry] : known);
@@ -143,9 +143,13 @@ public sealed class ClimbingTests
     [Fact]
     public void A_town_with_nothing_else_to_do_builds_the_better_place_when_another_one_works_meanwhile()
     {
-        var town = Town();
+        var town = Town(known: [Piece.WellPulley]);
         town.World.Destroy(town.World.All<Building>().First(item => item.Component.Type == BuildingType.Well).Entity);
         town.Building(BuildingType.Quarry, 60, 20);
+        town.Building(BuildingType.Kiln, 60, 30);
+        town.Building(BuildingType.ClayPit, 60, 40);
+        town.Building(BuildingType.WoodCamp, 30, 60);
+        town.Tree(40, 70);
         var well = town.Building(BuildingType.DugWell, 30, 30);
         Assert.Empty(Builds(town, Climbs()));
         town.Building(BuildingType.Well, 40, 60);
@@ -157,7 +161,7 @@ public sealed class ClimbingTests
     public void The_large_temple_gets_its_own_place_when_the_shrine_has_too_little_room()
     {
         var town = Town(known: [Piece.Wedges, Piece.Arch]);
-        town.World.Set(town.World.All<Building>()[0].Entity, new Stock(Amounts.Of((Good.Wood, 60), (Good.Block, 40))));
+        town.World.Set(town.World.All<Building>()[0].Entity, new Stock(Amounts.Of((Good.Wood, 60), (Good.Block, 40), (Good.Bricks, 60))));
         town.Building(BuildingType.BlockQuarry, 60, 10);
         town.Building(BuildingType.Quarry, 70, 10);
         town.Building(BuildingType.Shrine, 40, 40);

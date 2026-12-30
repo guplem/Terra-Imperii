@@ -105,7 +105,7 @@ internal sealed partial class Robot
         "profile" => PlayerProfile.Keeper.Now.Count >= number,
 
         // `says:achievements.exported`: these words are on the screen, up to their first value.
-        "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.StartsWith(words, StringComparison.Ordinal)),
+        "says" => play.Texts[key].Split('{')[0] is var words && Of<Label>().Any(label => label.IsVisibleInTree() && label.Text.Split('\n').Any(line => line.StartsWith(words, StringComparison.Ordinal))),
         "same" => (play.World.Now, play.Clock.Whole.StateHash()) == _remembered,
         "played" => GetParent<GameView>().IsPlayed == (number > 0),
         "saved" => GetParent().GetChildren().OfType<SaveKeeper>().Single().Written >= number,

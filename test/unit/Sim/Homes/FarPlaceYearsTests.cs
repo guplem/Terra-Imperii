@@ -13,12 +13,32 @@ namespace Terra.Sim.Tests.Homes;
 
 public sealed class FarPlaceYearsTests
 {
+    private const int FarPeople = 4;
+
+    // The limits of the trips are for the mean of these distances, in cells. The walks of one town follow chance: with one distance
+    // alone, a third of all distances were over a limit, before and after a change that has nothing to do with it.
+    private static readonly int[] Distances = [380, 390, 400, 410, 420];
+
     // Both places have a field. The old store has food for a hard winter, because this is not a test of the mills. Each day it gets
     // more bread than its own people eat, but less than the people of both places.
     [Fact, Trait("Time", "Long")]
     public void Families_live_for_two_years_at_a_quarry_800_metres_away_and_its_stone_comes_home()
     {
-        var far = new FarPlace(400, (Good.Bread, 250), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
+        var trips = new int[Distances.Length][];
+        Parallel.For(0, Distances.Length, i => trips[i] = Live(Distances[i]));
+
+        // Only who brings a load or a tool goes to the other place, and most people stay at home on most days.
+        const int days = 2 * Calendar.TicksPerYear / Calendar.TicksPerDay;
+        var told = $"The trips of each person: {string.Join(" | ", trips.Select(town => string.Join(' ', town)))}.";
+        Assert.True(trips.Average(town => town.Take(FarPeople).Sum()) <= FarPeople * days / 2, told);
+        Assert.All(trips, town => Assert.True(town.Max() < days, told));
+        Assert.True(trips.Average(town => town.Sum()) <= trips[0].Length * days / 2, told);
+    }
+
+    // The trips of each person in two years. The far families come first.
+    private static int[] Live(int cells)
+    {
+        var far = new FarPlace(cells, (Good.Bread, 250), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
         far.Town.Farm(far.Column - 24, far.Column + 20, 60);
         far.Town.Farm(far.FarColumn - 20, far.Column + 20, 40);
         // Two small pits have work for all four people of the far place.
@@ -53,16 +73,11 @@ public sealed class FarPlaceYearsTests
             }
         }
         // Who walks in the cold of a winter evening feels it, and is well again a day later.
-        Assert.True(low > 500, $"The worst health was {low}.");
+        Assert.True(low > 500, $"The worst health was {low}, with {cells} cells between the places.");
         Assert.All(families, person => Assert.Contains(far.Town.HomeOf(person), new[] { far.FarHut.Id, far.SecondHut.Id }));
         Assert.True(far.Town.Stored(far.Store, Good.Stone) > stone + 10);
 
-        // Only who brings a load or a tool goes to the other place, and most people stay at home on most days.
-        var days = 2 * Calendar.TicksPerYear / Calendar.TicksPerDay;
-        var told = $"The trips of each person: {string.Join(' ', trips)}, and the worst health was {low}.";
-        Assert.True(trips.Take(families.Length).Sum() <= families.Length * days / 2, told);
-        Assert.True(trips.Max() < days, told);
-        Assert.True(trips.Sum() <= trips.Length * days / 2, told);
         Assert.Empty(quarries.SelectMany(quarry => Terra.Sim.Work.HireSystem.Workers(far.World, quarry)).Except(families));
+        return trips;
     }
 }

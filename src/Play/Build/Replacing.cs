@@ -18,11 +18,29 @@ public sealed record Replacing(Design Design, IReadOnlyList<int> Fits, IReadOnly
 
     public static Replacing Of(World world, IEnumerable<int> buildings, Design design)
     {
-        var checks = buildings.Select(id => (id, Reason: Demolishing.CheckReplace(world, new(id), design))).ToArray();
-        return new(
-            design,
-            [.. checks.Where(check => check.Reason == Refusal.None).Select(check => check.id)],
-            [.. checks.Where(check => check.Reason != Refusal.None)]);
+        List<int> fits = [];
+        List<(int, Refusal)> refused = [];
+        List<Building> coming = [];
+        foreach (var id in buildings)
+        {
+            var reason = Demolishing.CheckReplace(world, new(id), design);
+            if (reason == Refusal.None)
+            {
+                // Each of two huts can have room for a larger house, and both together have not.
+                var next = Demolishing.Successor(world, world.Get<Building>(new(id)), design);
+                reason = coming.All(other => Placement.IsApart(next, other)) ? Refusal.None : Refusal.HouseComesHere;
+                coming.AddRange(reason == Refusal.None ? [next] : []);
+            }
+            if (reason == Refusal.None)
+            {
+                fits.Add(id);
+            }
+            else
+            {
+                refused.Add((id, reason));
+            }
+        }
+        return new(design, fits, refused);
     }
 
     public Response Response => Fits.Count > 0

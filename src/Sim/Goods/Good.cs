@@ -59,6 +59,8 @@ public enum Good : byte
 
     /// <summary>A stone with flat sides, as large as one person can carry. A small stone is no help in a wall of them.</summary>
     Block,
+    /// <summary>Burned clay for walls and roofs. One unit has some bricks and some tiles.</summary>
+    Bricks,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -261,6 +263,8 @@ public static class GoodKinds
 
         // Block: a normal adult lifts 45 kg, and each load of a cart goes through the hands. So a heavier one would never move.
         new(30, 2, 1, true) { Group = GoodGroup.Building, Price = 14, IsTraded = true },
+        // Bricks and tiles: a small stack on a board
+        new(6, 2, 4, true) { Group = GoodGroup.Building, Price = 4, IsTraded = true },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

@@ -37,7 +37,7 @@ public sealed class HistorySystem : ISystem
                 (MarkKind Kind, int Count)? trouble = notice switch
                 {
                     { Kind: NoticeKind.LittleFood, Count: > 0 } => (MarkKind.Hunger, notice.Count),
-                    { Kind: NoticeKind.Freezing } => (MarkKind.HardWinter, notice.Count),
+                    { Kind: NoticeKind.Freezing, Severity: Severity.Danger } => (MarkKind.HardWinter, notice.Count),
 
                     // This notice counts all people with no home, and only some of them freeze.
                     { Kind: NoticeKind.NoHome, Severity: Severity.Danger } => (MarkKind.HardWinter, FreezingOutside(world)),

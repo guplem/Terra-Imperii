@@ -143,9 +143,15 @@ internal sealed partial class StockPlaces
     private static Form Usual(Good good, bool isSite, Civilization builders) => isSite && (good is Good.Stone or Good.Block) ? SiteStone : GoodLooks.Of(good, builders).Loose;
 
     // At the front, where the carriers come from and where no rope is. The stones or the blocks lie beside the wood: no price has both.
+    // The bricks lie beside them.
     private Shelf Site(Good good)
     {
-        var x = good is Good.Stone or Good.Block ? Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f) : _ground.End.X - 1.4f;
+        var x = good switch
+        {
+            Good.Stone or Good.Block => Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f),
+            Good.Bricks => Mathf.Max(_ground.End.X - 6.4f, _ground.Position.X + 0.8f),
+            _ => _ground.End.X - 1.4f,
+        };
         return new(At(new(x, 0, _ground.End.Y + 0.3f)), Usual(good, true, _builders), 1, true);
     }
 

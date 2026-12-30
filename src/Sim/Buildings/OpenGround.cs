@@ -26,6 +26,13 @@ internal static class OpenGround
                 closed[cell] = false;
             }
         }
+        foreach (var (old, next) in ComingGround.All(world, instead))
+        {
+            foreach (var cell in isHidden(old) ? [] : next.Cells())
+            {
+                closed[cell] = false;
+            }
+        }
         foreach (var cell in planned.Cells())
         {
             closed[cell] = true;

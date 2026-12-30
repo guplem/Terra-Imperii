@@ -72,10 +72,10 @@ public sealed class PeopleKind
         _roles = [.. Enum.GetValues<Role>().Select(role => (BuildingType[])[.. Buildings.Where(type => BuildingKinds.RoleOf(type) == role).OrderBy(type => Of(type).Keeps.Count > 0).ThenBy(type => Of(type).Stage)])];
         _rows = [.. Enum.GetValues<Piece>().Select(piece => book.SingleOrDefault(row => row.Piece == piece))];
         FoodChain = BestChain();
-        _most = [.. Enum.GetValues<Good>().Select(good => Buildings.Select(type => Of(type).Cost[good]).DefaultIfEmpty().Max())];
     }
 
-    private readonly int[] _most;
+    // For each stage and each good. The stages of a people come after the constructor.
+    private int[][]? _most;
 
     /// <summary>In the order of the types.</summary>
     public IReadOnlyList<BuildingType> Buildings { get; }
@@ -187,8 +187,9 @@ public sealed class PeopleKind
         || (GoodKinds.Of(good) is { IsWorn: true } or { Home: HomeUse.Kept } && Maker(good) is not null)
         || Buildings.Any(type => Of(type) is var kind && (kind.Cost[good] > 0 || kind.In[good] > 0));
 
-    /// <summary>The most units of the good that one of their buildings takes.</summary>
-    internal int MostCost(Good good) => _most[(int)good];
+    /// <summary>The most units of the good that one of their buildings takes, up to this stage.</summary>
+    internal int MostCost(Good good, int stage) => (_most ??= [.. Stages.Select((_, last) => (int[])[.. Enum.GetValues<Good>()
+        .Select(each => Buildings.Where(type => StageOf(type) <= last).Select(type => Of(type).Cost[each]).DefaultIfEmpty().Max())])])[stage][(int)good];
 
     // The best food that these people make from the field on. Bread is no help when nobody grows its grain.
     private List<Role> BestChain()

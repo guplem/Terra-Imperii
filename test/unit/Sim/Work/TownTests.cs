@@ -210,7 +210,7 @@ public sealed class TownTests
     public void Builders_with_a_narrow_site_go_in_by_the_door_and_finish_it()
     {
         var town = new SmallTown();
-        town.Building(BuildingType.Store, 20, 20, 0, (Good.Stone, 6));
+        town.Building(BuildingType.Store, 20, 20, 0, (Good.Wood, 4), (Good.Stone, 8), (Good.Bricks, 4));
         for (var i = 0; i < 6; i++)
         {
             town.Person(20 + i, 26);

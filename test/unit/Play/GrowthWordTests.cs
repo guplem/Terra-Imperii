@@ -343,10 +343,12 @@ public sealed class GrowthWordTests
     public void A_site_says_whether_the_goods_are_missing_or_only_not_there_yet()
     {
         var town = new SmallTown();
+        // The well of Egypt is only of stone, so the sentences speak of one good.
+        Culture.Settle(town.World, Civilization.Egypt);
         var step = Enumerable.Range(0, Goals.Steps(town.World).Count).Single(i => Goals.Steps(town.World)[i].Name == "Well");
         var store = town.Building(BuildingType.Store, 28, 28, 0, (Good.Stone, 60));
-        var site = town.Site(BuildingType.Well, 40, 28);
-        var need = BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost[Good.Stone];
+        var site = Site(40);
+        var need = BuildingKinds.Of(BuildingType.Well, Civilization.Egypt).Cost[Good.Stone];
         Assert.Equal($"You have all of it: {need} stones. The people of the site will bring it", BuildingWords.State(town.World, English, site.Id));
         Assert.Equal($"Well: you have the {need} stones. Only the walk to the site is missing", Goals.Words(town.World, English, step));
         var carrier = town.Person(30, 34);
@@ -361,9 +363,11 @@ public sealed class GrowthWordTests
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, need - 2))));
         town.World.Set(carrier, new Hands(Good.Stone, 2, Good.None));
         Assert.StartsWith("On the way", BuildingWords.State(town.World, English, site.Id));
-        var second = town.Site(BuildingType.Well, 48, 28);
+        var second = Site(48);
         Assert.Equal($"The site waits for {need} stones", BuildingWords.State(town.World, English, second.Id));
         town.World.Set(store, new Stock(Amounts.Of((Good.Stone, 1))));
         Assert.Equal($"The site waits for {need - 3} stones", BuildingWords.State(town.World, English, site.Id));
+
+        Entity Site(int column) => Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Well, column, 28, 0), false);
     }
 }

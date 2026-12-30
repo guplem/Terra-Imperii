@@ -1,4 +1,4 @@
-"""The yard: open ground with a low fence for logs, stones, clay and blocks. Only the straw has a roof, because rain spoils it."""
+"""The yard: open ground with a low fence for logs, stones, clay, blocks and bricks. Only the straw has a roof, because rain spoils it."""
 
 import math
 
@@ -33,6 +33,7 @@ def build(m):
     m.marker("StockStone_5x3x2_each7_staggered", 3.25, 3.4, 0)
     m.marker("StockBlock_4x4x5_blocks2", -4.45, -2.85, 0, 90)
     m.marker("StockStraw_2x3x5_each5", *STRAW, 0.13, 90)
+    m.marker("StockBricks_3x2x5_each5", -4.5, 0.95, 0)
     m.marker("StockClay_4x2x2_each10", 3.65, -2.75, 0)
     m.marker("SiteWood_3x1x2", 2.9, -6.0, 0)
     _site(m.stages)
@@ -63,7 +64,7 @@ def _roof(part):
 def _ground(b):
     line = [(-5.6, -4.3), (-2.0, -4.55), (0.0, -4.95), (2.0, -4.55), (5.6, -4.3), (5.8, 0.0), (5.6, 4.6), (0.0, 4.8), (-5.6, 4.6), (-5.8, 0.0)]
     furniture.ground(b, [tuple(q) for q in furniture._soft(line)], 0.02, soft=0, floor=False)
-    keep = [(0, -3.4, 1.7), (0.3, -0.6, 1.7), (-4.3, 3.1, 1.9), (-1.6, 3.1, 1.9), (0.0, 3.1, 1.9), (3.2, 3.4, 2.2), (-4.4, -1.8, 2.5), (*STRAW, 1.7), (3.6, -2.7, 1.8), (*LIFT, 1.2)]
+    keep = [(0, -3.4, 1.7), (0.3, -0.6, 1.7), (-4.3, 3.1, 1.9), (-1.6, 3.1, 1.9), (0.0, 3.1, 1.9), (3.2, 3.4, 2.2), (-4.4, -1.8, 2.5), (-4.5, 0.95, 1.2), (*STRAW, 1.7), (3.6, -2.7, 1.8), (*LIFT, 1.2)]
     yard.field_stones(b, line, 6, keep=keep)
 
 

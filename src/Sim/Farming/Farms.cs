@@ -212,6 +212,13 @@ public static class Farms
                 }
             }
         }
+        foreach (var (old, next) in ComingGround.All(world))
+        {
+            if (!(viewer is { } city && Sights.IsHidden(world, city, old.Id)))
+            {
+                Add(next);
+            }
+        }
         return taken;
     }
 

@@ -166,7 +166,7 @@ public sealed class AchievementTests
         Work(world, BuildingType.Mill);
         Work(world, BuildingType.Bakery);
         Assert.Equal(new Progress(2, 3), Of(world, Achievement.OwnBread));
-        Assert.Equal(new Progress(2, 13), Of(world, Achievement.AllCrafts));
+        Assert.Equal(new Progress(2, 14), Of(world, Achievement.AllCrafts));
         foreach (var (entity, _) in world.All<Building>())
         {
             world.Set(entity, new Site(0));
@@ -189,17 +189,17 @@ public sealed class AchievementTests
     public void A_city_of_brick_has_no_hut()
     {
         var world = Empty();
-        for (var i = 0; i < 15; i++)
+        for (var i = 0; i < 10; i++)
         {
             Building(world, BuildingType.BrickHouse);
         }
         Assert.True(Of(world, Achievement.CityOfBrick).IsDone);
         var hut = Building(world, BuildingType.Hut);
-        Assert.Equal(new Progress(15, 16), Of(world, Achievement.CityOfBrick));
+        Assert.Equal(new Progress(10, 11), Of(world, Achievement.CityOfBrick));
 
         // The player can take back the order to demolish it.
         world.Set(hut, new Demolition(0, null));
-        Assert.Equal(new Progress(15, 16), Of(world, Achievement.CityOfBrick));
+        Assert.Equal(new Progress(10, 11), Of(world, Achievement.CityOfBrick));
         world.Destroy(hut);
         Assert.True(Of(world, Achievement.CityOfBrick).IsDone);
     }

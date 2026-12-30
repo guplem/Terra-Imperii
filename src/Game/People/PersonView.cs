@@ -183,6 +183,9 @@ public enum Load : byte
     GreensBasket,
     StoneBasket,
     ClayBasket,
+
+    /// <summary>Bricks and tiles on the arms, on a small board.</summary>
+    Bricks,
     Straw,
 
     /// <summary>The basket of a home keeper on the way to the store.</summary>

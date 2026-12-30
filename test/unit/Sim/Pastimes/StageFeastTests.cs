@@ -102,6 +102,22 @@ public sealed class StageFeastTests
         Assert.True(Cheering(town).Length >= people.Length - 2);
     }
 
+    // The fire begins while others look for their next errand in the same tick. The heap was still in the list, and the game stopped.
+    [Fact]
+    public void Who_looks_for_wood_while_the_fire_begins_does_not_see_its_heap()
+    {
+        var (town, people) = Eve();
+        var world = town.World;
+        var heap = Piles.Drop(world, SmallTown.At(26, 32), Good.Wood, StageFeast.Logs);
+        Assert.True(StageFeast.IsKept(world, heap));
+        var job = new Job(town.Site(BuildingType.Hut, 44, 40).Id, true);
+        world.Set(people[0], job);
+        var ways = new Ways();
+        var board = new TaskBoard(world, Ownership.FirstCity, ways, new Ledger(world), new Terra.Sim.Wilds.Foraging(ways), (_, _) => 0);
+        world.Destroy(heap);
+        Assert.Null(board.Best(people[0], world.Get<Position>(people[0]), job));
+    }
+
     // Two logs from the store. They burn, so nobody finds them there tomorrow.
     [Fact]
     public void Somebody_brings_wood_and_lights_a_fire_in_the_middle()

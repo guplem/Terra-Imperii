@@ -5,6 +5,7 @@ using Terra.Play.Selections;
 using Terra.Play.Words;
 using Terra.Sim.Achievements;
 using Terra.Sim.Buildings;
+using Terra.Sim.Terrain;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -31,7 +32,7 @@ public sealed class PeopleMenuTests
         town.Deposit(1, 100, Good.Clay);
         var store = town.Building(BuildingType.Store, 10, 10);
         Good? Lacks(BuildingType type) => BuildMenu.LacksMaterial(town.World, new(type));
-        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.Well)));
+        Assert.Equal((Good.Clay, Good.Clay, null, null), (Lacks(BuildingType.Oven), Lacks(BuildingType.Potter), Lacks(BuildingType.ClayPit), Lacks(BuildingType.DugWell)));
 
         // A trade can bring it too.
         town.World.Set(store, new Stock(Amounts.Of((Good.Clay, 1))));
@@ -39,6 +40,16 @@ public sealed class PeopleMenuTests
         town.World.Set(store, Stock.Empty);
         town.Building(BuildingType.ClayPit, 30, 30);
         Assert.Null(Lacks(BuildingType.Oven));
+    }
+
+    // A people can learn the house of another one, and make none of its bricks. A kiln is no answer for it.
+    [Fact]
+    public void A_material_that_the_people_never_make_has_true_words()
+    {
+        var design = new Design(BuildingType.BrickHouse, Civilization.Rome);
+        var egypt = NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, []);
+        Assert.Equal("Needs bricks and tiles: only a neighbor can sell them", BuildMenu.LackWords(egypt, Texts.Load("en"), design));
+        Assert.Equal("Needs bricks: build a kiln", BuildMenu.LackWords(new SmallTown().World, Texts.Load("en"), BuildingType.BrickHouse));
     }
 
     // The save is older than the clay, and its land stays as it is. So the menu and the goals never send the player to look for it.
@@ -84,7 +95,7 @@ public sealed class PeopleMenuTests
         Assert.Equal(["Well", "Quarry", "Market", "Homes", "Store", "Winter"], Goals.Steps(World).Select(goal => goal.Name));
         var roman = new SmallTown(8);
         roman.Deposit(1, 100, Good.Clay);
-        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "Coins", "School", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
+        Assert.Equal(["Straw", "Tools", "NewHome", "Well", "Shrine", "ClayPit", "Mill", "Oven", "FirstBread", "Quarry", "Homes", "Store", "Winter", "Coins", "School", "Kiln", "BrickHouse", "GoodLife"], Goals.Steps(roman.World).Select(goal => goal.Name));
         var english = Texts.Load("en");
         Assert.Equal("You need this too: Market (B, Town, Community, then E).", Goals.Words(World, english, 2));
         Assert.Equal(("Market", "More homes"), (Goals.Name(World, english, 2), Goals.Name(World, english, 3)));

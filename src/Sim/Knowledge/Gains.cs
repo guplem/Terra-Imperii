@@ -29,13 +29,19 @@ public static class Gains
         var all = 100;
         foreach (var item in known.Pieces.Items)
         {
-            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && !Sleepers.IsHidden(world, city, item.Piece))
+            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && IsFor(kind, Culture.Of(world, city)) && !Sleepers.IsHidden(world, city, item.Piece))
             {
                 all += kind.Percent;
             }
         }
         return all;
     }
+
+    /// <summary>
+    /// The piece itself makes the work of these people better. Sometimes the building that it opens for them already has the gain in its
+    /// row, and nothing counts two times.
+    /// </summary>
+    public static bool IsFor(PieceKind piece, Civilization people) => IsFor(piece.Gain, people) && !(piece.IsGainInBuilding && Books.Opens(people, piece).Count > 0);
 
     /// <summary>These people do the work that the gain makes better.</summary>
     public static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch

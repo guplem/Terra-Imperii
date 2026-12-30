@@ -42,6 +42,11 @@ internal static class Rome
             [BuildingType.TrainingClearing] = "humble/training-clearing",
             [BuildingType.Square] = "humble/square",
 
+            // Walls of brick and roofs of tiles.
+            [BuildingType.Kiln] = "kiln",
+            [BuildingType.Warehouse] = "warehouse",
+            [BuildingType.EstateFarm] = "estate-farm",
+
             // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
             [BuildingType.TimberHouse] = "timber/house",
             [BuildingType.TimberTemple] = "timber/temple",
@@ -71,7 +76,7 @@ internal static class Rome
                 "Laetum", "Modestum", "Novum", "Pacatum", "Placidum", "Potens", "Rusticum", "Salutare", "Serenum", "Silvestre",
                 "Tranquillum",
             ]),
-        Boards = [BuildingType.Store, BuildingType.Granary],
+        Boards = [BuildingType.Store, BuildingType.Warehouse, BuildingType.Granary],
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.

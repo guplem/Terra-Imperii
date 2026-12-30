@@ -3,6 +3,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
+using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Lives;
@@ -123,6 +124,7 @@ public sealed class CivilizationTests
 
         // A Roman house in an Egyptian city, such as one that the city took over.
         var foreign = town.Building(BuildingType.Hut, 45, 45);
+        Materials(town);
         town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(foreign.Id, BuildingType.BrickHouse));
         town.Run(1);
@@ -133,10 +135,10 @@ public sealed class CivilizationTests
     [Fact]
     public void Another_civilization_can_need_a_larger_site_for_the_same_work()
     {
-        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well, Civilization.Rome), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
-        Assert.Equal((2, 2), (roman.Width, roman.Depth));
-        Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
-        Assert.Equal(roman, egyptian with { Width = 2, Depth = 2 });
+        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Temple, Civilization.Rome), BuildingKinds.Of(BuildingType.Temple, Civilization.Egypt));
+        Assert.Equal((5, 6), (roman.Width, roman.Depth));
+        Assert.Equal((5, 8), (egyptian.Width, egyptian.Depth));
+        Assert.Equal(roman, egyptian with { Depth = 6, Cost = roman.Cost });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
@@ -150,12 +152,16 @@ public sealed class CivilizationTests
         var town = Egyptian();
         var house = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Hut, 30, 30, 0), true);
         var entrance = town.World.Get<Building>(house).Entrance;
+        Materials(town);
         town.Know(BuildingType.BrickHouse);
         town.Order(new Replace(house.Id, BuildingType.BrickHouse));
         town.Run(1);
         var villa = town.World.Get<Demolition>(house).Next!;
         Assert.Equal((entrance, 7, 9), (villa.Entrance, villa.Columns, villa.Rows));
     }
+
+    // A home waits until all of the new one is in the city.
+    private static void Materials(SmallTown town) => town.Building(BuildingType.Store, 10, 45, 0, [.. GoodKinds.All.Where(good => good != Good.None).Select(good => (good, 80))]);
 
     [Fact]
     public void The_hash_knows_who_built_a_building()

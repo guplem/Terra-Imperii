@@ -53,6 +53,7 @@ public static class Supply
         Role.Wood => OfWood(world, city),
         Role.Stone => OfDug(world, city, Good.Stone),
         Role.Clay => OfDug(world, city, Good.Clay),
+        Role.Kiln => OfDug(world, city, Good.Bricks),
         Role.Blocks => OfDug(world, city, Good.Block),
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
@@ -65,7 +66,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Clay or Role.Blocks or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
+        Role.Stone or Role.Clay or Role.Blocks or Role.Kiln or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -111,14 +112,15 @@ public static class Supply
     /// <summary>What a city wants to have of a good for its buildings when each site has its goods, before the player fixes a number.</summary>
     public static int Usual(World world, int city, Good good) => ForFires(world, city, good) + SpareOf(world, city, good);
 
-    // For straw and clay, it is twice what the largest building of these people takes, and what the animals eat.
+    // For all others, it is twice what the largest building of the open stages takes, and what the animals eat. So a village keeps
+    // no goods for a city, and nobody waits for bricks before there is a kiln.
     private static int SpareOf(World world, int city, Good good) => good switch
     {
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
-
         Good.Block => PlansBlocks(world, city) ? SpareBlocks : 0,
-        _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
+        Good.Bricks when !HasAny(world, city, Role.Kiln) => 0,
+        _ => (2 * Culture.PeopleOf(world, city).MostCost(good, StageRules.Last(world, city))) + Fodder(world, city, good),
     };
 
     /// <summary>
@@ -204,7 +206,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
-    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block;
+    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block or Good.Bricks;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -229,12 +231,13 @@ public static class Supply
         return (own, stores, free);
     }
 
-    /// <summary>The good that this workplace takes out of the land until the city has enough of it, or null for all others.</summary>
+    /// <summary>The material of the builders that this workplace gives until the city has enough of it, or null for all others.</summary>
     public static Good? GoodOf(BuildingType type) => BuildingKinds.RoleOf(type) switch
     {
         Role.Wood => Good.Wood,
         Role.Stone => Good.Stone,
         Role.Clay => Good.Clay,
+        Role.Kiln => Good.Bricks,
         Role.Blocks => Good.Block,
         _ => null,
     };
@@ -323,6 +326,20 @@ public static class Supply
             }
         }
         return hasStore && coming + Ownership.All<Pile>(world, city).Sum(item => item.Component.Good == good ? item.Component.Amount : 0) >= room;
+    }
+
+    private static bool HasAny(World world, int city, Role role)
+    {
+        // As below, with no new memory.
+        var all = world.All<Building>();
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].Component.Role == role && Ownership.Of(world, all[i].Entity) == city)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int Fodder(World world, int city, Good good)

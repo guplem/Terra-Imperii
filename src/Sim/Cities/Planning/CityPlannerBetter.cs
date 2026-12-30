@@ -2,6 +2,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
+using Terra.Sim.Homes;
 using Terra.Sim.Orders;
 using Terra.Sim.Work;
 
@@ -92,12 +93,14 @@ internal sealed partial class CityPlanner
     {
         var season = Clock.SeasonOf(_world.Now);
         if ((_plans.Climbs && (season > Season.Summer || _prospect.Beds < _prospect.People))
-            || _prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+            || _prospect.Buildings.Any(item => item.Building.Kind.Home != null
+                && (_world.Has<Demolition>(item.Entity) || _world.Has<HomeChange>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
-        var free = _plans.Climbs && (_prospect.Beds >= _mayor.MostBeds || HasAllHomes) && IsEarly(season) ? int.MaxValue : _prospect.Beds - _prospect.People;
-        var homes = _prospect.Buildings.Where(item => item.Building.Kind.Home is { } home && free >= home.Beds).ToArray();
+        var free = _prospect.Beds - _prospect.People;
+        var canWait = !_plans.Climbs || ((_prospect.Beds >= _mayor.MostBeds || HasAllHomes) && IsEarly(season));
+        var homes = _prospect.Buildings.Where(item => item.Building.Kind.Home is { } home && (canWait || free >= home.Beds)).ToArray();
         homes = _plans.Climbs ? [.. homes.OrderBy(item => item.Building.Kind.Home!.Comfort)] : homes;
         HomeStep? elsewhere = null;
         foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
@@ -108,7 +111,12 @@ internal sealed partial class CityPlanner
             {
                 if (Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
                 {
-                    return new(entity, better, true);
+                    if (free >= old.Kind.Home!.Beds
+                        || HomeChanges.IsBeforeTheCold(_world, _ways, old, Demolishing.Successor(_world, old, new(better), _city), _city))
+                    {
+                        return new(entity, better, true);
+                    }
+                    continue;
                 }
                 // The street can be too narrow for a larger house. Only a hut is worth a move to another place.
                 elsewhere ??= _plans.Climbs && old.Type == _people.First(Role.Home) ? new(entity, better, false) : null;
@@ -196,5 +204,5 @@ internal sealed partial class CityPlanner
         && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || (_plans.Climbs && HasMaker(good)
             // Somebody here brings more of it. Nobody digs more than the city ever keeps, so no city waits for more than that.
             ? Spare(good) >= Math.Max(cost[good], Math.Min(cost[good] * _plans.BetterHomesFrom, Supply.Usual(_world, _city, good)))
-            : Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom)));
+            : Spare(good) >= Later[good] + Math.Max(cost[good], Math.Min(cost[good] * _plans.BetterHomesFrom, Supply.Usual(_world, _city, good)))));
 }

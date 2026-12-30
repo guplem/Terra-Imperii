@@ -53,6 +53,9 @@ public enum Role : byte
     /// <summary>It makes pots.</summary>
     Potter,
 
+    /// <summary>It burns bricks and tiles from clay.</summary>
+    Kiln,
+
     /// <summary>Its people hunt.</summary>
     Hunt,
 
