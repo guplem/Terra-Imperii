@@ -26,8 +26,8 @@ public sealed class ForeignNeighborTests
         }
         Assert.InRange(Ownership.All<Needs>(world, city).Count, 3 * atStart, 200);
 
-        // Each step of its food stands. A shrine needs no knowledge, and the temple of Egypt does.
-        var roles = Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity)).Select(item => item.Component.Role).ToHashSet();
+        // Each step of its food stands. A shrine needs no knowledge, and the temple of Egypt does. A temple of stone can rise in the place of the old one just now.
+        var roles = Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity) || item.Component.Role == Role.Temple).Select(item => item.Component.Role).ToHashSet();
         HashSet<Role> wanted = [.. PeopleKinds.Of(people).FoodChain, Role.Water, Role.Store, .. people == Civilization.Rome ? [Role.Temple] : (Role[])[]];
         Assert.Superset(wanted, roles);
     }

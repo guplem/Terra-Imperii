@@ -22,7 +22,8 @@ def build(m):
     # Another people digs small stones here. A Roman quarry gives blocks. No city uses both places.
     m.marker("StockStone_3x2x2", 0.2, -3.25, 0.02)
     m.marker("StockBlock_3x2x2", 0.2, -3.25, 0.02)
-    m.marker("StockStonePick_1x1x3", -2.4, -3.3, 0.02)
+    m.marker("StockStonePick_1x1x4", -2.4, -3.3, 0.02)
+    m.marker("SiteStone_2x1x2", -3.2, -5.3, 0)
     _site(m.stages)
 
 

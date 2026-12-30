@@ -1,4 +1,4 @@
-"""The stone pit: a low rock in the grass that two people break with picks. It has no crane and no roof, and it is smaller than a hut."""
+"""The stone pit: a low rock in the grass that two people break with picks. It has no crane, and it is smaller than a hut."""
 
 import math
 
@@ -16,6 +16,7 @@ def build(m):
     _rock(b, 2)
     _loose(b)
     _screen(b)
+    _mat(m.roof)
     _things(b)
     m.marker("Door", 0.0, -2.75, 0)
     m.work((-0.75, 0.75, 0.02, 180), (0.95, 0.8, 0.02, 180))
@@ -24,7 +25,7 @@ def build(m):
     m.marker("Corner2", 3, 3, 0)
     m.marker("StockStone_2x2x2", *HEAP, 0.02)
     m.marker("StockStonePick_1x1x2", *RAIL, 0.3)
-    m.marker("SiteWood_1x1x4", 0.1, -2.35, 0)
+    m.marker("SiteWood_3x1x2", 0.6, -3.75, 0)
     _site(m.stages)
 
 
@@ -38,6 +39,7 @@ def _site(parts):
         _ground(part)
     _loose(three)
     _screen(three)
+    _mat(three)
 
 
 def _ground(b):
@@ -82,8 +84,11 @@ def _screen(b):
     for x in (-2.6, -1.9):
         sticks.fork(b, x, -0.05, 1.2, 0.05, turn=90, bend=0.015)
     sticks.branch(b, (-2.75, -0.05, 1.18), (-1.75, -0.05, 1.2), 0.04, bend=0.01, sides=6)
-    b.beam((-2.25, -0.03, 1.21), (-2.25, 0.62, 0.42), 0.95, 0.06, c.STRAW, up=(0, 1, 0))
     straw.bundle(b, -2.25, -0.35, 0.02, 0.6)
+
+
+def _mat(b):
+    b.beam((-2.25, -0.03, 1.21), (-2.25, 0.62, 0.42), 0.95, 0.06, c.STRAW, up=(0, 1, 0))
 
 
 def _things(b):

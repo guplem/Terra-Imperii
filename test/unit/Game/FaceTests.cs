@@ -1,6 +1,5 @@
 using Godot;
 using Terra.Game.Buildings;
-using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
 using Xunit;
@@ -15,19 +14,24 @@ public sealed class FaceTests
     private const float Room = 0.15f;
 
     private static readonly Glb Quarry = new("quarry");
-    private static readonly Transform3D Fit = BuildingModel.Fitted(BuildingType.Quarry, Civilization.Rome, Quarry.Whole, Quarry.Box("Roof"), Quarry.Markers);
+    private static readonly Transform3D Fit = BuildingModel.Fitted(BuildingType.BlockQuarry, Civilization.Rome, Quarry.Whole, Quarry.Box("Roof"), Quarry.Markers);
 
     // The engine turns the triangles of a file around.
     private static readonly Faces Whole = new([.. Quarry.Triangles("Body").SelectMany(triangle => triangle.Reverse()).Select(corner => Fit * corner)]);
     private static readonly Faces Rock = Whole.Thick(ThinWall);
 
-    [Fact]
-    public void The_rules_stop_a_body_just_before_the_rock_of_the_model()
+    // The body of the rules is a point, 25 cm from its skin. The front of the rock is not one flat wall.
+    [Theory]
+    [InlineData(BuildingType.BlockQuarry, "quarry", 4)]
+    [InlineData(BuildingType.Quarry, "humble/stone-pit", 1.6f)]
+    public void The_rules_stop_a_body_just_before_the_rock_of_the_model(BuildingType type, string file, float half)
     {
-        // The body of the rules is a point, 25 cm from its skin. The front of the rock is not one flat wall.
-        var back = BuildingKinds.Of(BuildingType.Quarry, Civilization.Rome).Depth * SimLand.CellSize / 2;
-        var line = (Stride.Rock - back) / 1000f;
-        var free = Enumerable.Range(-10, 20).Select(i => Rock.FarTo(new(i * 0.4f, 0.6f, line), Vector3.Forward) ?? 9).ToArray();
+        var glb = new Glb(file);
+        var fit = BuildingModel.Fitted(type, Civilization.Rome, glb.Whole, glb.Box("Roof"), glb.Markers);
+        var rock = new Faces([.. glb.Triangles("Body").SelectMany(triangle => triangle.Reverse()).Select(corner => fit * corner)]).Thick(ThinWall);
+        var kind = BuildingKinds.Of(type, Civilization.Rome);
+        var line = (kind.Rock - (kind.Depth * SimLand.CellSize / 2)) / 1000f;
+        var free = Enumerable.Range(-10, 20).Select(i => rock.FarTo(new(i * half / 10, 0.6f, line), Vector3.Forward) ?? 9).ToArray();
         Assert.InRange(free.Min(), 0.1f, 0.5f);
         Assert.InRange(free.Order().ElementAt(free.Length / 2), 0.1f, 0.8f);
     }
