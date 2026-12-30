@@ -90,16 +90,20 @@ public static class Digging
     public static bool IsEndless(World world) =>
         !Placement.TheLand(world).HasZones || GameChoices.Of(world)?.Materials == Materials.Endless;
 
-    /// <summary>Takes units out of the ground. The answer is how many were there.</summary>
+    /// <summary>
+    /// Takes the ground for so many units of what the building makes. The answer is how many units it gives. The last piece of a
+    /// zone can be smaller than the others, and it still counts.
+    /// </summary>
     internal static int Take(World world, Building building, int units)
     {
         if (Under(world, building) is not var (entity, deposit) || IsEndless(world))
         {
             return units;
         }
-        var taken = Math.Min(units, deposit.Left);
+        var forOne = building.Kind.GroundForOne;
+        var taken = Math.Min(units * forOne, deposit.Left);
         world.Set(entity, deposit with { Left = deposit.Left - taken });
-        return taken;
+        return (taken + forOne - 1) / forOne;
     }
 
     internal static bool IsKnown(World world, int city, Deposit deposit) =>

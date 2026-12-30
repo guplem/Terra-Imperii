@@ -14,7 +14,9 @@ public static class PieceKinds
         new(Piece.ThreshingFloor, Realm.Earth) { Gain = Gain.Barn, Percent = 50 },
         new(Piece.Calendar, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
 
-        new(Piece.Wedges, Realm.Stone) { Gain = Gain.Digging, Percent = 20 },
+
+        // Wooden wedges split a rock in a straight line. Who builds no quarry for blocks digs faster with them.
+        new(Piece.Wedges, Realm.Stone) { Opens = [new(BuildingType.BlockQuarry, Civilization.Rome)], Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
         new(Piece.Bricks, Realm.Stone) { Opens = [new(BuildingType.BrickHouse, Civilization.Rome)] },
         new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome)] },

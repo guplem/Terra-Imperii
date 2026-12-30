@@ -56,6 +56,9 @@ public enum Good : byte
 
     /// <summary>The weapon of a hamlet: a pole with a point that the fire made hard. The last weapon is the weakest one.</summary>
     HardenedSpear,
+
+    /// <summary>A stone with flat sides, as large as one person can carry. A small stone is no help in a wall of them.</summary>
+    Block,
 }
 
 /// <summary>How the homes keep a good.</summary>
@@ -250,6 +253,9 @@ public static class GoodKinds
 
         // The hardened spear: an arm, so only a place to train keeps it
         new(2, 1, 1, false) { Group = GoodGroup.Arms, Arm = Arm.Weapon },
+
+        // Block: a normal adult lifts 45 kg, and each load of a cart goes through the hands. So a heavier one would never move.
+        new(30, 2, 1, true) { Group = GoodGroup.Building, Price = 14, IsTraded = true },
     ];
 
     /// <summary>The number of rows, with <see cref="Good.None"/>.</summary>

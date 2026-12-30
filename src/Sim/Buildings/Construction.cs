@@ -105,6 +105,7 @@ public static class Construction
         {
             return;
         }
+        var held = world.Get<Stock>(site).Held;
         world.Remove<Site>(site);
         world.Remove<WorkDone>(site);
         world.Remove<Stock>(site);
@@ -117,7 +118,7 @@ public static class Construction
             world.Remove<Costs.SiteWork>(site);
         }
         Open(world, site);
-        GiveBack(world, site);
+        GiveBack(world, site, held);
         // The builders make the arms too, from what is left of the wood and the stone.
         if (world.Get<Building>(site).Kind.Drill is { } drill)
         {
@@ -130,13 +131,17 @@ public static class Construction
         Farming.FarmChange.Open(world, site);
     }
 
-    // The goods lie where the builders put them.
-    private static void GiveBack(World world, Entity ready)
+    // The goods lie where the builders put them. The site of an old save can have more than the building costs now.
+    private static void GiveBack(World world, Entity ready, Amounts held)
     {
         var building = world.Get<Building>(ready);
-        foreach (var good in GoodKinds.All.Where(good => building.Kind.GivesBack[good] > 0))
+        foreach (var good in GoodKinds.All)
         {
-            var amount = building.Kind.GivesBack[good];
+            var amount = building.Kind.GivesBack[good] + Math.Max(0, held[good] - building.Kind.Cost[good]);
+            if (amount == 0)
+            {
+                continue;
+            }
             Piles.Drop(world, Crossings.StackOf(world, building).Center, good, amount, Ownership.Of(world, ready));
             GoodsLog.Make(world, Ownership.Of(world, ready), good, amount);
         }

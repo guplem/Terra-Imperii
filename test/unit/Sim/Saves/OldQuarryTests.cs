@@ -1,0 +1,117 @@
+using Terra.Sim.Buildings;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Knowledge;
+using Terra.Sim.Saves;
+using Terra.Sim.Terrain;
+using Terra.Sim.Work;
+using Xunit;
+
+namespace Terra.Sim.Tests.Saves;
+
+// Before format 49, the large quarry gave small stones, and a temple cost 30 of them.
+public sealed class OldQuarryTests
+{
+    private static World Open(World old)
+    {
+        var saved = SavedWorld.Of(SaveFile.Payload(old));
+        SaveSteps.All[48 - 1](saved);
+        return saved.Build(GameRules.Systems());
+    }
+
+    // The door of the old quarry, 6 cells wide and 5 deep.
+    private static Cell OldDoor(int turn) => turn switch { 0 => new(43, 25), 1 => new(39, 23), 2 => new(43, 19), _ => new(45, 23) };
+
+    private static Position OldMiddle(int turn) => turn % 2 == 0 ? new(86_000, 45_000) : new(85_000, 46_000);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void An_old_quarry_is_a_pit_at_the_same_door_and_keeps_its_stones(int turn)
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 36 ? Ground.Stone : Ground.Grass);
+        var quarry = town.Building(BuildingType.Quarry, 40, 20, turn, (Good.Stone, 11), (Good.StonePick, 2));
+        town.World.Set(quarry, OldMiddle(turn));
+        var world = Open(town.World);
+        var pit = world.Get<Building>(quarry);
+        Assert.Equal((OldDoor(turn), pit.Middle), (pit.Entrance, world.Get<Position>(quarry)));
+        Assert.All(pit.Cells(), cell => Assert.True(cell.C >= 40 && cell.R >= 20 && cell.C < 40 + (turn % 2 == 0 ? 6 : 5) && cell.R < 20 + (turn % 2 == 0 ? 5 : 6), $"{cell}"));
+        Assert.Equal(11, SmallTown.TotalOf(world, Good.Stone));
+        Assert.Equal(Good.Stone, pit.Kind.Recipe!.Out);
+    }
+
+    // Nine tenths of the old work are done, and all 6 logs came. The pit costs 4, and 2 of them come back.
+    [Fact]
+    public void A_half_built_quarry_gets_ready_and_gives_the_logs_back_that_it_does_not_need()
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 36 ? Ground.Stone : Ground.Grass);
+        town.Building(BuildingType.Store, 10, 20);
+        var site = town.Site(BuildingType.Quarry, 40, 20);
+        town.World.Set(site, OldMiddle(0));
+        town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 6))));
+        town.World.Set(site, new WorkDone(45_000));
+        town.World.Set(town.Person(38, 30), new Job(site.Id, true));
+        var world = Open(town.World);
+        for (var i = 0; i < 3_000 && !Storage.IsReady(world, site); i++)
+        {
+            world.Tick();
+        }
+        Assert.True(Storage.IsReady(world, site));
+        Assert.Equal(2, SmallTown.TotalOf(world, Good.Wood));
+    }
+
+    // The builders brought 20 of the 30 stones, and one of them has two more in the hands.
+    [Fact]
+    public void A_half_built_temple_goes_on_with_blocks_and_loses_no_stone()
+    {
+        var town = new SmallTown();
+        var store = town.Building(BuildingType.Store, 10, 20, 0, (Good.Block, 8), (Good.Stone, 5));
+        var site = town.Site(BuildingType.Temple, 30, 20);
+        town.World.Set(site, new Stock(Amounts.Of((Good.Wood, 8), (Good.Stone, 20))));
+        town.World.Set(site, new WorkDone(170_000));
+        Entity[] people = [.. Enumerable.Range(0, 3).Select(i => town.Person(26 + i, 30))];
+        foreach (var person in people)
+        {
+            town.World.Set(person, new Job(site.Id, true));
+        }
+        town.World.Set(people[0], new Hands(Good.Stone, 2, Good.None));
+        town.World.Set(people[0], new Errand(ErrandKind.Haul, site.Id, 0, Good.Stone, 2));
+        town.World.Set(town.Person(12, 30), new Job(store.Id, true));
+        var world = Open(town.World);
+        Assert.Equal((8, 16, 0), (world.Get<Stock>(site).Held[Good.Wood], world.Get<Stock>(site).Held[Good.Block], world.Get<Stock>(site).Held[Good.Stone]));
+        for (var i = 0; i < 20_000 && !Storage.IsReady(world, site); i++)
+        {
+            world.Tick();
+        }
+        Assert.True(Storage.IsReady(world, site));
+        Assert.Equal((0, 7), (SmallTown.TotalOf(world, Good.Block), SmallTown.TotalOf(world, Good.Stone)));
+    }
+
+    [Fact]
+    public void The_buildings_of_an_Egyptian_city_stay_as_they_were()
+    {
+        var town = new SmallTown(ground: (c, _) => c >= 36 ? Ground.Stone : Ground.Grass);
+        Culture.Settle(town.World, Civilization.Egypt);
+        var quarry = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Quarry, 40, 20, 0), true);
+        var temple = Construction.Found(town.World, Culture.Plan(town.World, BuildingType.Temple, 10, 20, 0), false);
+        town.World.Set(temple, new Stock(Amounts.Of((Good.Stone, 20))));
+        var world = Open(town.World);
+        Assert.Equal((town.World.Get<Building>(quarry), town.World.Get<Position>(quarry)), (world.Get<Building>(quarry), world.Get<Position>(quarry)));
+        Assert.Equal(20, world.Get<Stock>(temple).Held[Good.Stone]);
+        Assert.Equal((30, 0), (world.Get<Building>(temple).Kind.Cost[Good.Stone], world.Get<Building>(temple).Kind.Cost[Good.Block]));
+    }
+
+    // It opened nothing before, and a city that learned it can build the large quarry at once.
+    [Fact]
+    public void A_city_that_knew_the_wedges_can_build_the_large_quarry()
+    {
+        var town = new SmallTown();
+        town.Run(1);
+        KnowledgeRules.Teach(town.World, [Piece.Wedges]);
+        Assert.Equal(Refusal.None, KnowledgeRules.Check(Open(town.World), BuildingType.BlockQuarry, 0));
+    }
+}

@@ -159,7 +159,7 @@ public static class Grievances
     /// <summary>What a new building on foreign land is worth. A pit takes the stone or the clay away for ever.</summary>
     internal static int Weight(Role role) => role switch
     {
-        Role.Stone or Role.Clay => 30,
+        Role.Stone or Role.Clay or Role.Blocks => 30,
         Role.Wood or Role.Farm => 25,
         Role.Water => 12,
         _ => 20,

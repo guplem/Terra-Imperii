@@ -19,6 +19,10 @@ public static class Gains
     /// <summary>The work of a normal adult in this time.</summary>
     private const int TenMinutesOfWork = 100 * TenMinutes;
 
+    /// <summary>What the piece makes better for these people. It is nothing when it opens a building for them.</summary>
+    public static Gain Of(Piece piece, Civilization people) =>
+        PieceKinds.Of(piece) is var kind && kind.Gain != Gain.None && (kind.Opens.Count == 0 || Books.Opens(people, kind).Count == 0) ? kind.Gain : Gain.None;
+
     /// <summary>The number of this city in percent of the first one.</summary>
     public static int Percent(World world, int city, Gain gain)
     {
@@ -29,7 +33,8 @@ public static class Gains
         var all = 100;
         foreach (var item in known.Pieces.Items)
         {
-            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && !Sleepers.IsHidden(world, city, item.Piece))
+            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain
+                && (kind.Opens.Count == 0 || Of(item.Piece, Culture.Of(world, city)) == gain) && !Sleepers.IsHidden(world, city, item.Piece))
             {
                 all += kind.Percent;
             }

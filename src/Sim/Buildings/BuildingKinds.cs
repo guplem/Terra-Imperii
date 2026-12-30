@@ -13,6 +13,8 @@ public enum BuildingType : byte
     Hut,
     Store,
     WoodCamp,
+
+    /// <summary>It gives small stones. In Rome it is a small pit.</summary>
     Quarry,
     Farm,
     Mill,
@@ -60,6 +62,9 @@ public enum BuildingType : byte
     // The second stage of Rome: posts and beams, with mud between them.
     TimberHouse,
     TimberTemple,
+
+    /// <summary>A cut rock with steps and a crane. It gives blocks, and a <see cref="Quarry"/> small stones.</summary>
+    BlockQuarry,
 }
 
 public static class BuildingKinds
@@ -100,6 +105,7 @@ public static class BuildingKinds
             Tool = ToolUse.Pick,
             Recipes = [new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000)],
             OutputLimit = 12,
+            Rock = 4_000,
         },
         // Farm
         new(6, 5, Amounts.Of((Good.Wood, 5)), 30_000, 2_500)
@@ -364,6 +370,21 @@ public static class BuildingKinds
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Straw, 6), (Good.Stone, 4)), 90_000, 2_000) { Role = Role.Home, Stage = 2, Home = new(6, 8) },
         // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
         new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
+        // BlockQuarry: wedges split a block off, so it takes less time than its weight in small stones.
+        new(6, 5, Amounts.Of((Good.Wood, 10), (Good.Stone, 6)), 100_000, 6_000)
+        {
+            Role = Role.Blocks,
+            Stage = 4,
+            Jobs = 4,
+            Pay = new(1, 5),
+            Skill = Skill.Quarrying,
+            Tool = ToolUse.Pick,
+            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Block, 1, 60_000)],
+            DigsFrom = Good.Stone,
+            GroundForOne = 3,
+            OutputLimit = 12,
+            Rock = 4_000,
+        },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

@@ -133,6 +133,7 @@ internal sealed partial class TaskBoard
         var here = Cell.Of(at);
         var own = job.Workplace;
         var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
+        var strength = Body.MostWeight(_world.Get<Citizen>(person), _world.Now);
         var site = Crews.IsSite(_world, new(own)) ? own : 0;
         var home = site == 0 ? Reach(new(own)) : (Cell?)null;
         while (true)
@@ -141,7 +142,7 @@ internal sealed partial class TaskBoard
             var bestScore = int.MaxValue;
             foreach (var offer in _offers)
             {
-                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own))
+                if (offer.Site != site || (offer.ForStore != 0 && offer.ForStore != own) || (offer.Kind == ErrandKind.Haul && GoodKinds.Of(offer.Good).Weight > strength))
                 {
                     continue;
                 }

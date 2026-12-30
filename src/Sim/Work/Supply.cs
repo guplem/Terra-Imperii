@@ -50,6 +50,7 @@ public static class Supply
         Role.Wood => OfWood(world, city),
         Role.Stone => OfDug(world, city, Good.Stone),
         Role.Clay => OfDug(world, city, Good.Clay),
+        Role.Blocks => OfDug(world, city, Good.Block),
         Role.Potter => OfPots(world, city),
         Role.Gather => WildNeeds.Level(world, city),
         Role.Hunt => HuntPlan.Level(world, city),
@@ -61,7 +62,7 @@ public static class Supply
     public static Urgency UrgencyOf(Role role) => role switch
     {
         Role.Wood => Urgency.Wood,
-        Role.Stone or Role.Clay or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
+        Role.Stone or Role.Clay or Role.Blocks or Role.Gather or Role.Hunt or Role.Store => Urgency.None,
         _ => Urgency.Food,
     };
 
@@ -112,6 +113,9 @@ public static class Supply
     {
         Good.Wood => SpareLogs,
         Good.Stone => SpareStones,
+
+        // Enough for the next large building. More of them would only keep people from other work.
+        Good.Block => Culture.PeopleOf(world, city).MostCost(good),
         _ => (2 * Culture.PeopleOf(world, city).MostCost(good)) + Fodder(world, city, good),
     };
 
@@ -191,7 +195,7 @@ public static class Supply
         return free == 0 ? 0 : (Math.Max(0, Usual(world, city, good) - own) + free - 1) / free;
     }
 
-    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay;
+    internal static bool HasGoal(Good good) => good is Good.Wood or Good.Stone or Good.Straw or Good.Clay or Good.Block;
 
     // What the player asked for in all stores, the number of the stores, and those with the numbers of the city.
     private static (int Own, int Stores, int Free) Asked(World world, int city, Good good)
@@ -222,6 +226,7 @@ public static class Supply
         Role.Wood => Good.Wood,
         Role.Stone => Good.Stone,
         Role.Clay => Good.Clay,
+        Role.Blocks => Good.Block,
         _ => null,
     };
 

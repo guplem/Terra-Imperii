@@ -16,9 +16,9 @@ namespace Terra.Sim.Tests.Deposits;
 /// <summary>A small pit gives small stones, and a large quarry gives blocks from the same ground.</summary>
 public sealed class BlockTests
 {
-    private static SmallTown Rocky(int left = 1_000)
+    private static SmallTown Rocky(int left = 1_000, int stage = SmallTown.LastStage)
     {
-        var town = new SmallTown(ground: (c, _) => c >= 40 ? Ground.Stone : Ground.Grass, zones: (c, _) => c >= 40 ? (1, 60) : (0, 0));
+        var town = new SmallTown(ground: (c, _) => c >= 40 ? Ground.Stone : Ground.Grass, zones: (c, _) => c >= 40 ? (1, 60) : (0, 0), stage: stage);
         town.Deposit(1, left, heart: SmallTown.At(50, 30));
         return town;
     }
@@ -49,8 +49,7 @@ public sealed class BlockTests
         var (pit, quarry, hut) = (Kind(BuildingType.Quarry), Kind(BuildingType.BlockQuarry), Kind(BuildingType.Hut));
         Assert.True(pit.Width * pit.Depth <= hut.Width * hut.Depth);
         Assert.Equal((2, 4, Amounts.Of((Good.Wood, 4))), (pit.Jobs, quarry.Jobs, pit.Cost));
-        var town = Rocky();
-        StageRules.Open(town.World, 0);
+        var town = Rocky(stage: 0);
         town.Run(1);
         Assert.Equal(Refusal.None, KnowledgeRules.Check(town.World, BuildingType.Quarry, Ownership.FirstCity));
         Assert.Equal(Refusal.LaterStage, KnowledgeRules.Check(town.World, BuildingType.BlockQuarry, Ownership.FirstCity));

@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Goods;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Living;
 using Terra.Sim.Work;
 
@@ -110,11 +111,15 @@ internal static class Market
         return Relations.Of(world, city, payer?.Of ?? Ownership.FirstCity).Trust >= Relation.Warm ? load with { Amount = Math.Max(1, load.Amount / 2) } : load;
     }
 
+    // A village has no use for blocks before it can build with them.
+    private static bool CanUse(World world, int city, Good good) => GoodKinds.Of(good).Group != GoodGroup.Building || good == Good.Wood
+        || Culture.PeopleOf(world, city) is var people && people.Buildings.Any(type => people.Of(type).Cost[good] > 0 && KnowledgeRules.Check(world, type, city) == Refusal.None);
+
     // A full load of the good that the city lacks most, out of those that the other one has.
     private static Load Useful(World world, int city, StoreNews? payer, int loads)
     {
         var ours = StoreNews.Look(world, city, city);
-        var good = GoodKinds.Traded.OrderByDescending(item => payer?.Held[item] >= loads * Most(item))
+        var good = GoodKinds.Traded.Where(item => CanUse(world, city, item)).OrderByDescending(item => payer?.Held[item] >= loads * Most(item))
             .ThenBy(item => Share(ours, item)).ThenBy(item => item).First();
         return new(good, Most(good));
     }
