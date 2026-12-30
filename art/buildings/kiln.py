@@ -117,14 +117,15 @@ def _load(b):
     """Old tiles close the top of the full kiln. The heat goes out between them."""
     x0, y0 = _corners(KH)[0]
     x1, y1 = _corners(KH)[2]
-    b.box(KX, KY, KH - 0.06, x1 - x0 - 0.35, y1 - y0 - 0.35, 0.06, c.SOOT, bevel=0.0)
+    # Clay between the wall and the tiles keeps the heat in.
+    b.box(KX, KY, KH - 0.12, x1 - x0 - 0.2, y1 - y0 - 0.2, 0.14, RAW, bevel=0.0)
     rows, across = 5, 7
     for row in range(rows):
         for i in range(across):
             x = x0 + 0.42 + (x1 - x0 - 0.84) * i / (across - 1)
             y = y0 + 0.45 + (y1 - y0 - 0.9) * row / (rows - 1)
             high = 0.34 - 0.055 * (abs(i - (across - 1) / 2) ** 1.5) - 0.05 * abs(row - (rows - 1) / 2)
-            with b.placed(x, y, KH - 0.02, turn=b.rng.uniform(-9, 9)):
+            with b.placed(x, y, KH - 0.04, turn=b.rng.uniform(-9, 9)):
                 b.box(0, 0, 0, 0.4, 0.5, max(0.07, high + b.rng.uniform(-0.03, 0.03)), c.TILES, bevel=0.025)
 
 

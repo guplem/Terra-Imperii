@@ -78,16 +78,18 @@ def _roof(roof):
             roof.box(x + side * 0.05, y, LOW + 0.32, 0.12, 0.8, 0.08, c.BRICK, bevel=0.0)
     # The walls at the two ends, from the aisles up to the roof of the hall.
     for y, out in ((Y0, 1), (Y1, -1)):
-        roof.box(0, y + out * 0.17, H, 2 * AISLE - 0.02, 0.33, HIGH - H, c.CREAM, bevel=0.0)
+        roof.box(0, y + out * 0.155, H, 2 * AISLE + 0.02, 0.33, HIGH - H, c.CREAM, bevel=0.0)
         for s in (-1, 1):
             points = [(s * AISLE, H), (s * X1, H), (s * AISLE, LOW)]
             rings = [[(px, y + d, z) for px, z in points] for d in (0.0, out * 0.32)]
-            roof.loft(rings if s * out < 0 else rings[::-1], c.CREAM, smooth=False)
+            roof.loft(rings if s * out < 0 else rings[::-1], c.CREAM, smooth=False, bottom=True)
     for x in (-1.35, 0, 1.35):
         roof.box(x, Y0, LOW + 0.05, 0.42, 0.05, 0.75, c.SOOT, bevel=0.0)
         roof.box(x, Y0 - 0.03, LOW - 0.05, 0.6, 0.12, 0.09, c.BRICK, bevel=0.0)
         roof.box(x, Y0 - 0.03, LOW + 0.8, 0.6, 0.1, 0.12, c.BRICK, bevel=0.0)
-    roof.box(0, Y0 - 0.03, H + 0.02, 2 * AISLE, 0.07, 0.2, c.BRICK, bevel=0.0)
+    # A row of brick closes the joint between the walls and what stands on them.
+    for y, out in ((Y0, -1), (Y1, 1)):
+        roof.box(0, y + out * 0.02, H - 0.09, X1 - X0 - 0.1, 0.1, 0.2, c.BRICK, bevel=0.0)
 
 
 def _buttresses(b, corners):
