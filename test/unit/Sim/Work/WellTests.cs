@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Terra.Sim.Tests.Work;
 
-// The bucket of the later well fills two jars. So one person draws twice the water, and more jars stand there.
+// The bucket of the lined well fills two jars, and its pulley has a counterweight. So one person draws more than twice the water, and more jars stand there.
 public sealed class WellTests
 {
     private static int Jars(BuildingType type, int ticks)
@@ -23,11 +23,11 @@ public sealed class WellTests
     }
 
     [Fact]
-    public void One_person_draws_twice_the_water_in_the_same_time()
+    public void One_person_draws_more_than_twice_the_water_in_the_same_time()
     {
         var (simple, later) = (Jars(BuildingType.DugWell, 480), Jars(BuildingType.Well, 480));
         Assert.InRange(simple, 3, 6);
-        Assert.Equal(simple * 2, later);
+        Assert.InRange(later, (simple * 2) + 1, simple * 3);
     }
 
     [Fact]

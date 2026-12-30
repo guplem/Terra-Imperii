@@ -118,8 +118,9 @@ public sealed class StageTests
         KnowledgeRules.Teach(town.World, [Piece.Mortar, Piece.Wedges, Piece.WellPulley, Piece.Writing]);
         Piece[] Hidden() => [.. Culture.PeopleOf(town.World).Book.Select(row => row.Piece).Where(piece => Sleepers.IsHidden(town.World, Us, piece))];
 
-        // The crane needs the arch, and the accounts need the weights. Each other piece makes work better, so it has no stage.
-        Assert.Equal([Piece.Bricks, Piece.Arch, Piece.Crane, Piece.Carpentry, Piece.Weights, Piece.Accounts], Hidden());
+        // The crane needs the arch, the water wheel needs the pulley of the lined well, and the accounts need the weights. Each other
+        // piece makes work better, so it has no stage.
+        Assert.Equal([Piece.Bricks, Piece.Arch, Piece.Crane, Piece.Carpentry, Piece.WaterWheel, Piece.WellPulley, Piece.Weights, Piece.Accounts], Hidden());
         Assert.DoesNotContain(KnowledgeRules.Near(town.World, KnowledgeRules.Of(town.World)!), row => Hidden().Contains(row.Piece));
         Discovery.Practice(town.World, mason, Sim.Citizens.Skill.Building, 100_000);
         Assert.Equal(0, Progress(town, Piece.Bricks));

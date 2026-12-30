@@ -124,12 +124,14 @@ enum Terra.Sim.Buildings.BuildingType
   ChoppingPlace
   ClayPit
   DugWell
+  EstateFarm
   Farm
   FieldChest
   Footbridge
   GatherersCamp
   HuntersCamp
   Hut
+  Kiln
   Market
   Mill
   Oven
@@ -150,6 +152,7 @@ enum Terra.Sim.Buildings.BuildingType
   ToolBench
   TrainingClearing
   TrainingGround
+  Warehouse
   Weaver
   Well
   WoodCamp
@@ -791,6 +794,7 @@ record Terra.Sim.Goods.Amounts
 enum Terra.Sim.Goods.Good
   Berries
   Bread
+  Bricks
   Clay
   Clothes
   Flour

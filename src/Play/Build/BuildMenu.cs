@@ -45,7 +45,7 @@ public static class BuildMenu
     public static IReadOnlyList<MenuCell> Cells { get; } =
     [
         new(MenuType.Essentials, 'Q', BuildingType.Hut, BuildingType.TimberHouse),
-        new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store),
+        new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store, BuildingType.Warehouse),
         new(MenuType.Essentials, 'E', BuildingType.DugWell, BuildingType.Well),
 
         // It comes with the same stage as the house of timber, so it has a cell of its own below it.
@@ -53,7 +53,7 @@ public static class BuildMenu
         new(MenuType.Essentials, 'X', new Design(BuildingType.TimberHouse, Civilization.Rome)),
         new(MenuType.Essentials, 'Z', new(BuildingType.BrickHouse, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Egypt)),
 
-        new(MenuType.Food, 'Q', BuildingType.FieldChest, BuildingType.Farm),
+        new(MenuType.Food, 'Q', BuildingType.FieldChest, BuildingType.Farm, BuildingType.EstateFarm),
         new(MenuType.Food, 'W', BuildingType.GatherersCamp),
         new(MenuType.Food, 'E', BuildingType.HuntersCamp),
         new(MenuType.Food, 'A', BuildingType.Mill),
@@ -67,6 +67,8 @@ public static class BuildMenu
         new(MenuType.Workshops, 'Q', BuildingType.ToolBench),
         new(MenuType.Workshops, 'W', BuildingType.Potter),
         new(MenuType.Workshops, 'E', BuildingType.Weaver),
+        new(MenuType.Workshops, 'R', BuildingType.Kiln),
+        new(MenuType.Workshops, 'Z', new Design(BuildingType.Kiln, Civilization.Rome)),
 
         new(MenuType.Ways, 'Q', BuildingType.Road),
         new(MenuType.Ways, 'W', BuildingType.Canal),
@@ -124,8 +126,8 @@ public static class BuildMenu
         .SkipWhile(other => other != type).Skip(1).Where(other => StageRules.LandGives(world, other)).Select(other => (BuildingType?)other).FirstOrDefault();
 
     /// <summary>
-    /// The material that opens this building: the city has none, and no place that digs it. It is null for a material of the
-    /// start, such as stone. The player can build anyway, and the site waits.
+    /// The material that opens this building: the city has none, and no place that digs or burns it. It is null for a material of
+    /// the start, such as stone. The player can build anyway, and the site waits.
     /// </summary>
     public static Good? LacksMaterial(World world, Design design)
     {
@@ -133,14 +135,17 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && people.Buildings.Any(type => people.Of(type).Digs == good) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
-                && !world.Ours<Building>().Any(item => item.Component.Kind.Digs == good && Storage.IsReady(world, item.Entity)))
+            if (cost[good] > 0 && people.Buildings.Any(type => Gives(people.Of(type), good)) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+                && !world.Ours<Building>().Any(item => Gives(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
             }
         }
         return null;
     }
+
+    // Straw and logs lie on the land, so they are no such material.
+    private static bool Gives(BuildingKind kind, Good good) => kind.Digs == good || kind.RecipeFor(good) is not null;
 
     /// <summary>The simplest building of the role that this land can give.</summary>
     internal static BuildingType First(World world, Role role)

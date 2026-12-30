@@ -91,6 +91,7 @@ public static class StageRules
         {
             return Digging.Exists(world, kind.Digs);
         }
-        return !GoodKinds.All.Any(good => kind.Cost[good] > 0 && people.Buildings.Any(place => people.Of(place).Digs == good) && !Digging.Exists(world, good));
+        // Bricks need clay too, so each step to the material counts.
+        return !GoodKinds.All.Any(good => kind.Cost[good] > 0 && people.Makers(good).Any(maker => people.Of(maker).Digs is not Good.None and var dug && !Digging.Exists(world, dug)));
     }
 }

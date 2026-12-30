@@ -21,7 +21,7 @@ public static class PieceKinds
             Opens =
             [
                 new(BuildingType.Kiln, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Rome),
-                new(BuildingType.Warehouse, Civilization.Rome), new(BuildingType.EstateFarm, Civilization.Rome),
+                BuildingType.Warehouse, BuildingType.EstateFarm,
             ],
         },
         new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome)] },

@@ -187,15 +187,15 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_hut_becomes_a_house_only_when_enough_stone_stays_for_the_later_wishes()
     {
-        // The first holy place is a shrine. It needs 4 stones, the house of timber 4, and the one of brick 12.
-        Assert.Equal([], Improve(6, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(14, LateTemple));
-        Assert.Equal([BuildingType.BrickHouse], Improve(16, LateTemple));
-        Assert.Equal([BuildingType.TimberHouse], Improve(6));
+        // The first holy place is a shrine. It needs 4 stones, and each house 4 too. The one of brick also needs 16 bricks.
+        Assert.Equal([], Improve(6, 16, LateTemple));
+        Assert.Equal([BuildingType.TimberHouse], Improve(14, 15, LateTemple));
+        Assert.Equal([BuildingType.BrickHouse], Improve(14, 16, LateTemple));
+        Assert.Equal([BuildingType.TimberHouse], Improve(6, 0));
 
-        static BuildingType[] Improve(int stone, params Wish[] wishes)
+        static BuildingType[] Improve(int stone, int bricks, params Wish[] wishes)
         {
-            var town = Town((Good.Wood, 60), (Good.Stone, stone));
+            var town = Town((Good.Wood, 60), (Good.Stone, stone), (Good.Bricks, bricks));
             town.Building(BuildingType.Hut, 40, 40);
             town.Building(BuildingType.Hut, 40, 48);
             return [.. Decide(town, With(wishes, houses: 1)).Cast<Replace>().Select(order => order.Type)];
@@ -281,7 +281,7 @@ public sealed class CityPlannerTests
     [Fact]
     public void A_city_builds_the_best_home_that_it_knows()
     {
-        var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90)));
+        var town = Learned(Town((Good.Wood, 90), (Good.Stone, 90), (Good.Bricks, 32)));
         KnowledgeRules.Change(town.World, Ownership.FirstCity, known => known with { Pieces = Learnings.None });
         Assert.Equal(BuildingType.Hut, Build(Decide(town, With([Beds], houses: 1))));
         KnowledgeRules.Teach(town.World, [Piece.Carpentry]);

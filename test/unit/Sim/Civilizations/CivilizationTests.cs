@@ -133,10 +133,10 @@ public sealed class CivilizationTests
     [Fact]
     public void Another_civilization_can_need_a_larger_site_for_the_same_work()
     {
-        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Well, Civilization.Rome), BuildingKinds.Of(BuildingType.Well, Civilization.Egypt));
-        Assert.Equal((2, 2), (roman.Width, roman.Depth));
-        Assert.Equal((4, 3), (egyptian.Width, egyptian.Depth));
-        Assert.Equal(roman, egyptian with { Width = 2, Depth = 2 });
+        var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Temple, Civilization.Rome), BuildingKinds.Of(BuildingType.Temple, Civilization.Egypt));
+        Assert.Equal((5, 6), (roman.Width, roman.Depth));
+        Assert.Equal((5, 8), (egyptian.Width, egyptian.Depth));
+        Assert.Equal(roman, egyptian with { Depth = 6 });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));
