@@ -117,14 +117,16 @@ internal sealed partial class GoodsView : Node3D
                     }
                     var look = GoodLooks.Of(good, builders);
                     var (first, firstPost) = (_values[(look, isTheirs)].Count, _posts.Count);
-                    var shelf = view is null ? StockPlaces.OfBridge(builders, good) : view.Model.Stock.Of(good, isSite);
-                    var place = view is null ? bridge!.Store * shelf.Place : view.Transform * (isSite ? view.SitePlace(good) : shelf.Place);
-                    var amount = Math.Min(held, shelf.Most(look));
-                    if (shelf.OnGround)
+                    var beside = StockPlaces.OfBridge(builders, good);
+                    foreach (var (shelf, amount) in view is null ? [(beside, Math.Min(held, beside.Most(look)))] : view.Model.Stock.Filled(good, isSite, held, look))
                     {
-                        Remember(look, amount, entity.Id, place, shelf.Form);
+                        var place = view is null ? bridge!.Store * shelf.Place : view.Transform * (isSite ? view.SitePlace(good) : shelf.Place);
+                        if (shelf.OnGround)
+                        {
+                            Remember(look, amount, entity.Id, place, shelf.Form);
+                        }
+                        Put(look, amount, entity.Id, place, shelf.Form, shelf.OnGround, isTheirs);
                     }
-                    Put(look, amount, entity.Id, place, shelf.Form, shelf.OnGround, isTheirs);
                     if (isSite)
                     {
                         _sites.TryAdd(entity.Id, []);
