@@ -48,7 +48,7 @@ public sealed class PeopleMenuTests
     {
         var design = new Design(BuildingType.BrickHouse, Civilization.Rome);
         var egypt = NewGame.Create(GameChoices.Land(12) with { People = Civilization.Egypt }, []);
-        Assert.Equal("Needs bricks and tiles, and your people make none", BuildMenu.LackWords(egypt, Texts.Load("en"), design));
+        Assert.Equal("Needs bricks and tiles: only a neighbor can sell them", BuildMenu.LackWords(egypt, Texts.Load("en"), design));
         Assert.Equal("Needs bricks: build a kiln", BuildMenu.LackWords(new SmallTown().World, Texts.Load("en"), BuildingType.BrickHouse));
     }
 

@@ -135,10 +135,10 @@ public sealed class SelectionTests
         Assert.Equal("Next here: Brick house. Needs bricks: build a kiln", BuildingWords.Change(world, texts, hut));
         world.Set(hut, new Stock(Amounts.Of((Good.Bread, 8), (Good.Wood, 2))));
         var now = Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id);
-        Assert.Equal(("Needs materials", Terra.Play.Words.Level.Low), (now.Words, now.Level));
+        Assert.Equal(("Needs a brick kiln", Terra.Play.Words.Level.Low), (now.Words, now.Level));
         _town.Building(BuildingType.Store, 40, 20, 0, (Good.Bricks, 14), (Good.Stone, 4), (Good.Wood, 8));
         Assert.Equal("Next here: Brick house. It waits for 2 loads of bricks, and its people stay until then", BuildingWords.State(world, texts, hut.Id));
-        Assert.Equal("Needs bricks and tiles", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
+        Assert.Equal("Needs a brick kiln", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
 
         // Both are there, so nobody has to keep a home first to take it down.
         Command[] both = [Command.KeepHome, Command.Demolish];

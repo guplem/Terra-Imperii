@@ -132,7 +132,7 @@ internal sealed partial class TaskBoard
     {
         var here = Cell.Of(at);
         var own = job.Workplace;
-        var isAdult = Body.IsAdult(_world.Get<Citizen>(person), _world.Now);
+        var (isAdult, strength) = (Body.IsAdult(_world.Get<Citizen>(person), _world.Now), Body.MostWeight(_world.Get<Citizen>(person), _world.Now));
         var site = Crews.IsSite(_world, new(own)) ? own : 0;
         var home = site == 0 ? Reach(new(own)) : (Cell?)null;
         while (true)
@@ -151,7 +151,7 @@ internal sealed partial class TaskBoard
                 {
                     continue;
                 }
-                var score = Apart(here, offer.Start) + offer.Base;
+                var score = Apart(here, offer.Start) + offer.Base + (offer.Kind == ErrandKind.Haul && GoodKinds.Of(offer.Good).Weight > strength ? TooHeavy : 0);
                 if (site != 0)
                 {
                     score -= offer.Kind == ErrandKind.Chop ? 2 * NextStep : offer.Kind is ErrandKind.Build or ErrandKind.Demolish ? NextStep : 0;

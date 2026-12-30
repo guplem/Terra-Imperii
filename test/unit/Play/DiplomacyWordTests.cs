@@ -76,7 +76,7 @@ public sealed class DiplomacyWordTests
         var answers = MessengerWords.Answers(town.World, English, town.Messenger(Purpose.Warn));
         Assert.NotNull(answers.Single(answer => answer.Choice == Choice.Pay).Obstacle);
         Assert.Contains(answers.Single(answer => answer.Choice == Choice.Refuse).Effects, effect => effect is { Text: "They close their doors", IsGood: false });
-        Assert.Contains("quarry", MessengerWords.Says(town.World, English, town.Messenger(Purpose.Warn)), StringComparison.Ordinal);
+        Assert.Contains("stone pit", MessengerWords.Says(town.World, English, town.Messenger(Purpose.Warn)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -91,10 +91,10 @@ public sealed class DiplomacyWordTests
         Assert.Equal((8, 8), (meters["Trust"].Value, meters["Trust"].Change));
         Assert.Equal("You welcomed their messenger", meters["Trust"].Reasons[0].Text);
         Assert.Equal(8, meters["Trust"].Past[^1]);
-        Assert.StartsWith("Quarry west of their homes", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Stone pit west of their homes", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
         Assert.NotNull(meters["Grievances"].Reasons[0].At);
         Assert.Equal(Level.Bad, meters["Grievances"].Level);
-        Assert.Equal("Quarry on their land", RelationBrief.Bad([.. meters.Values])[0].Brief);
+        Assert.Equal("Stone pit on their land", RelationBrief.Bad([.. meters.Values])[0].Brief);
         Assert.Equal(Level.Low, RelationWords.LevelOf(town.World, city));
     }
 
@@ -293,8 +293,8 @@ public sealed class DiplomacyWordTests
         town.World.Set(trader, SmallTown.At(88, 58));
         town.Run(220);
         string Reason(string meter) => RelationWords.Meters(town.World, English, city).Single(item => item.Name == meter).Reasons[0].Text;
-        Assert.StartsWith("Quarry northwest of their homes. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
-        Assert.Equal("You build close to them. Their traders told them about your quarry", Reason("Fear"));
+        Assert.StartsWith("Stone pit northwest of their homes. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
+        Assert.Equal("You build close to them. Their traders told them about your stone pit", Reason("Fear"));
         Assert.Equal("One of our buildings stands on their land, and they do not like it.", RelationWords.Summary(town.World, English, city));
         town.World.Destroy(quarry);
         Assert.EndsWith("They did not see yet that it is gone", Reason("Grievances"), StringComparison.Ordinal);

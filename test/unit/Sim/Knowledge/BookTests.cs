@@ -70,8 +70,9 @@ public sealed class BookTests
                 Assert.False(design.Type is BuildingType.Farm or BuildingType.Road, $"{kind.Piece}");
             }
         });
-        var designs = PieceKinds.All.SelectMany(kind => kind.Opens).ToArray();
-        Assert.Equal(designs, designs.Distinct());
+        // Who learns the temple from another people needs its blocks too, so the large quarry comes with both.
+        var twice = PieceKinds.All.SelectMany(kind => kind.Opens.Select(design => (kind.Piece, design))).GroupBy(item => item.design).Where(group => group.Count() > 1).SelectMany(group => group);
+        Assert.Equal([(Piece.Wedges, new Design(BuildingType.BlockQuarry, Civilization.Rome)), (Piece.Arch, new(BuildingType.BlockQuarry, Civilization.Rome))], twice);
     }
 
     [Theory]

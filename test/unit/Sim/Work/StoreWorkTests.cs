@@ -128,18 +128,18 @@ public sealed class StoreWorkTests
         var town = new SmallTown();
         town.World.Set(town.Puppet(40, 40), Needs.Fresh);
         town.Building(BuildingType.Store, 4, 4);
-        var quarry = town.Building(BuildingType.Quarry, 30, 30, 0, (Good.Stone, 12));
+        var quarry = town.Building(BuildingType.BlockQuarry, 30, 30, 0, (Good.Block, 12));
         bool Calls() => town.World.All<Notice>().Any(item => item.Component.Kind == NoticeKind.GoodsWait);
         town.Run(Calendar.TicksPerDay / 4);
         Assert.False(Calls());
         town.Run(Calendar.TicksPerDay / 2);
         Assert.False(Calls());
 
-        // A temple needs more stone than the city has, and nobody takes these stones there.
+        // A temple needs more blocks than the city has, and nobody takes these blocks there.
         town.Site(BuildingType.Temple, 44, 10);
         town.Run(200);
         Assert.True(Calls());
-        town.Order(new FixShelf(quarry.Id, Good.Stone, 0, 0));
+        town.Order(new FixShelf(quarry.Id, Good.Block, 0, 0));
         town.World.Set(quarry, new Stock(Amounts.Empty));
         town.Run(100);
         Assert.False(Calls());

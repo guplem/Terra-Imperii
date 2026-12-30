@@ -72,7 +72,7 @@ public sealed class RewardTests
     public void The_page_names_the_workplaces_with_no_worker()
     {
         string Text() => AchievementWords.City(_world, English, Branch.Crafts).Single(line => line.Achievement == Achievement.AllCrafts).Text;
-        Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place, quarry, small field and 10 more.", Text());
+        Assert.Equal("Each kind of workplace has a worker. Still without a worker: chopping place, stone pit, small field and 11 more.", Text());
 
         BuildingType[] last = [BuildingType.ChoppingPlace, BuildingType.Mill, BuildingType.Weaver, BuildingType.Potter];
         foreach (var type in AchievementKinds.IdleCrafts(_world).Except(last))

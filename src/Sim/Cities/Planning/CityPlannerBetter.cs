@@ -19,6 +19,31 @@ internal sealed partial class CityPlanner
         if (order != null)
         {
             OrderSystem.Give(_world, order, 0, _city);
+            return;
+        }
+        OpenMaker();
+    }
+
+    // The city knows a better building and has everything else, but nobody here makes one of its goods. So it opens that workplace,
+    // such as the large quarry for the blocks of a temple.
+    private void OpenMaker()
+    {
+        foreach (var (_, old) in _prospect.Buildings.Where(item => item.Building.Kind.Reach > 0 && Storage.IsReady(_world, item.Entity)))
+        {
+            foreach (var better in _people.Alike(old.Type).Where(type => _people.Of(type).Reach > old.Kind.Reach && Knows(type)))
+            {
+                foreach (var maker in WishTypes.ForCost(_people, better).Where(type => Knows(type) && !HasAny(type)))
+                {
+                    var cost = _people.Of(maker).Cost;
+                    if (GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))
+                        && !(_world.TryGet<CityPlan>(Home, out var plan) && plan.NoPlace.Contains(maker)) && !Begin(Want.Building, maker, out var isLooking) && !isLooking)
+                    {
+                        // It fits nowhere now. The search takes long, so the city remembers it for a day.
+                        _world.Set(Home, Without(_world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None, maker));
+                    }
+                    return;
+                }
+            }
         }
     }
 

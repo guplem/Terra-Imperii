@@ -182,6 +182,7 @@ public sealed class StackTests
         Good.Water => new(0.4f, 0.6f, 0.4f),
         Good.Pot => new(0.36f, 0.4f, 0.36f),
         Good.Bricks => new(0.45f, 0.25f, 0.31f),
+        Good.Block => new(0.5f, 0.29f, 0.33f),
         _ => new(0.48f, 0.5f, 0.4f),
     };
 

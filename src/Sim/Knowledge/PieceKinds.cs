@@ -14,7 +14,8 @@ public static class PieceKinds
         new(Piece.ThreshingFloor, Realm.Earth) { Gain = Gain.Barn, Percent = 50 },
         new(Piece.Calendar, Realm.Earth) { Gain = Gain.Harvest, Percent = 20 },
 
-        new(Piece.Wedges, Realm.Stone) { Gain = Gain.Digging, Percent = 20 },
+        // Wooden wedges split a rock in a straight line. All digging is faster with them, and only with them people cut blocks.
+        new(Piece.Wedges, Realm.Stone) { Opens = [new(BuildingType.BlockQuarry, Civilization.Rome)], Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
         new(Piece.Bricks, Realm.Stone)
         {
@@ -24,7 +25,9 @@ public static class PieceKinds
                 BuildingType.Warehouse, BuildingType.EstateFarm,
             ],
         },
-        new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome)] },
+
+        // A people that learns the temple from Rome needs its blocks too, so this piece brings the quarry for them.
+        new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome), new(BuildingType.BlockQuarry, Civilization.Rome)] },
         new(Piece.Crane, Realm.Stone) { Gain = Gain.Building, Percent = 30 },
 
         new(Piece.AxeHeads, Realm.Hands) { Gain = Gain.ToolLife, Percent = 50 },
@@ -34,7 +37,7 @@ public static class PieceKinds
         new(Piece.WaterWheel, Realm.Hands) { Gain = Gain.Grinding, Percent = 40 },
 
         // Rome builds it over the lined well, which has the gain in its row. It names no inventors, so other peoples hang it over their own well.
-        new(Piece.WellPulley, Realm.Hands) { Opens = [BuildingType.Well], Gain = Gain.Water, Percent = 30 },
+        new(Piece.WellPulley, Realm.Hands) { Opens = [BuildingType.Well], Gain = Gain.Water, Percent = 30, IsGainInBuilding = true },
 
         new(Piece.Writing, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
         new(Piece.Weights, Realm.People) { Opens = [BuildingType.Market] },

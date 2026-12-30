@@ -43,6 +43,7 @@ def _places(m):
     m.marker("StockWood_3x1x8_posts_apart120_each2_blocks4", 6.2, -2.6, 0, 90)
     m.marker("StockStone_3x1x4_each4_blocks4", -5.8, -2.6, 0, 90)
     m.marker("StockBricks_4x2x5_each2_blocks2", -1.1, 8.05, 0)
+    m.marker("StockBlock_3x2x5_each3_blocks2", 3.1, 8.05, 0)
     m.marker("StockGrain_8x3x2_each5", -3.65, 4.6, FLOOR, 90)
     m.marker("StockFlour_8x3x2_each5", -3.65, 0.1, FLOOR, 90)
     m.marker("StockStraw_1x4x6_each7", -3.8, -3.55, FLOOR)

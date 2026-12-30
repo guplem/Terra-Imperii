@@ -181,7 +181,7 @@ public sealed class HistoryTests
 
     // For the save, before it presses the bytes together. Each sample counts each good and each reason of the mood, so more of
     // them need more. This city has all of them at once, and no real city does.
-    private const int MostBytes = 68_000;
+    private static int MostBytes => 29_000 + (2_000 * Goods.Count());
 
     private static Amounts Many { get; } = Amounts.Of([.. Goods.Select(good => (good, 900_000))]);
 

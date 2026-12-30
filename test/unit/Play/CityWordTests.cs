@@ -50,7 +50,7 @@ public sealed class CityWordTests
         var site = town.Site(BuildingType.Well, 20, 20);
         Assert.Empty(CityWords.Notices(town.World, English));
         town.Run(1_000);
-        Assert.Equal(("Well: it needs stone. Build a quarry", site.Id, BuildingType.Quarry, "Well waits for stone"), Said());
+        Assert.Equal(("Well: it needs stone. Dig a stone pit", site.Id, BuildingType.Quarry, "Well waits for stone"), Said());
         town.Site(BuildingType.Quarry, 40, 40);
         Assert.Equal(("Well: the site waits for stone", site.Id, null, "Well waits for stone"), Said());
         town.Building(BuildingType.Mill, 30, 30, 0, (Good.Grain, 1));
@@ -130,7 +130,7 @@ public sealed class CityWordTests
         var site = town.Site(BuildingType.Well, 10, 10);
         Piles.Drop(town.World, SmallTown.At(12, 14), Good.Wood, 4);
         Piles.Drop(town.World, SmallTown.At(14, 14), Good.Bricks, 4);
-        Assert.Equal("Well: it needs 8 stones. Build a quarry", Goals.Words(town.World, English, well));
+        Assert.Equal("Well: it needs 8 stones. Dig a stone pit", Goals.Words(town.World, English, well));
         town.World.Set(site, new Stock(BuildingKinds.Of(BuildingType.Well, Civilization.Rome).Cost));
         Assert.StartsWith("Well: work in progress", Goals.Words(town.World, English, well), StringComparison.Ordinal);
         Assert.Equal((-1, well), (goals.Update(town.World), goals.Current));

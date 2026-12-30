@@ -1,7 +1,7 @@
-# options: --scene=town --citizens=40 --play-for=200 --bring=Quarry
+# options: --scene=town --citizens=40 --play-for=200 --bring=BlockQuarry
 # In third person the camera never jumps, not at the rock of a quarry and not at a wall. A player turns 2 radians in a
 # second here, so each round needs about 3 seconds.
-view Quarry 12 0 55
+view BlockQuarry 12 0 55
 until person 60
 key Space
 wait 1
@@ -47,7 +47,7 @@ turn 110,0
 turn 110,0
 turn 110,0
 expect steady
-aim Quarry
+aim BlockQuarry
 watch
 hold W 2.5
 turn -110,0

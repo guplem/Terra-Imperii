@@ -1,10 +1,12 @@
 using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Sim.Buildings;
+using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Deposits;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Sight;
 
 namespace Terra.Play.Words;
@@ -35,11 +37,17 @@ public static class DigWords
         {
             return null;
         }
-        var units = texts[$"units.{deposit.Good}", deposit.Left];
+        var units = Units(texts, building, deposit.Left);
         return Years(world, deposit) is not { } years ? texts["dig.left", units]
             : years < 1 ? texts["dig.left-short", units]
             : texts["dig.left-years", units, texts["dig.years", years]];
     }
+
+    /// <summary>What so many units of the ground give in this building. The last piece is smaller, and it counts.</summary>
+    internal static string Units(Texts texts, Building digger, int ground) =>
+        texts[$"units.{Out(digger)}", (ground + digger.Kind.GroundForOne - 1) / digger.Kind.GroundForOne];
+
+    private static Good Out(Building digger) => digger.Kind.Recipe!.Out;
 
     /// <summary>At the speed of the last year, the ground is empty in less than a year.</summary>
     public static bool IsAlmostEmpty(World world, Building building) =>
@@ -54,7 +62,7 @@ public static class DigWords
         if (next is null)
         {
             return !DigGround.Of(world, old.Type).HasLooked ? null
-                : Vision.Of(world).IsMapKnown ? texts["dig.no-next", texts[$"good.{old.Kind.Digs}"]]
+                : Vision.Of(world).IsMapKnown ? texts["dig.no-next", texts[$"good.{Out(old)}"]]
                 : texts["dig.unknown"];
         }
         var metres = Math.Max(10, (Digging.Apart(old.Middle, next.Middle) + 5) / 10 * 10);
@@ -78,15 +86,19 @@ public static class DigWords
         {
             return null;
         }
-        var now = GoodsLog.Of(world).Made[deposit.Good];
+        var now = Dug(world, GoodsLog.Of(world), deposit.Good);
         var before = samples.Where(sample => sample.At >= world.Now - Calendar.TicksPerYear).MinBy(sample => sample.At);
-        if (before is null || world.Now - before.At < Calendar.TicksPerDay || now <= before.Goods.Made[deposit.Good])
+        if (before is null || world.Now - before.At < Calendar.TicksPerDay || now <= Dug(world, before.Goods, deposit.Good))
         {
             return null;
         }
         var zones = world.Ours<Building>().Where(item => item.Component.Kind.Digs == deposit.Good)
             .Select(item => Digging.Under(world, item.Component)?.Deposit).Where(zone => zone is { Left: > 0 }).Select(zone => zone!.Zone).Distinct().Count();
-        var inAYear = (now - before.Goods.Made[deposit.Good]) * (long)Calendar.TicksPerYear / (world.Now - before.At);
+        var inAYear = (now - Dug(world, before.Goods, deposit.Good)) * (long)Calendar.TicksPerYear / (world.Now - before.At);
         return (int)(deposit.Left * (long)Math.Max(1, zones) / Math.Max(1, inAYear));
     }
+
+    // One zone gives stones and blocks, and a block takes more of it.
+    private static int Dug(World world, GoodsLog log, Good material) =>
+        OpenDesigns.Kinds(world).Where(kind => kind.Digs == material).DistinctBy(kind => kind.Recipe!.Out).Sum(kind => log.Made[kind.Recipe!.Out] * kind.GroundForOne);
 }

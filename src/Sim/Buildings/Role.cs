@@ -61,4 +61,7 @@ public enum Role : byte
 
     /// <summary>Its people deal with the neighbors. See <c>Sim.Deals.Squares</c>.</summary>
     Square,
+
+    /// <summary>Its people split large blocks out of the rock.</summary>
+    Blocks,
 }

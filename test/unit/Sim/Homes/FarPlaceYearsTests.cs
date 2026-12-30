@@ -21,7 +21,8 @@ public sealed class FarPlaceYearsTests
         var far = new FarPlace(400, (Good.Bread, 250), (Good.Grain, 60), (Good.Wood, 75), (Good.StonePick, 4), (Good.StoneFieldTools, 6));
         far.Town.Farm(far.Column - 24, far.Column + 20, 60);
         far.Town.Farm(far.FarColumn - 20, far.Column + 20, 40);
-        var quarry = far.Town.Building(BuildingType.Quarry, far.FarColumn + 14, far.Column - 6);
+        // Two small pits have work for all four people of the far place.
+        Entity[] quarries = [.. Enumerable.Range(0, 2).Select(i => far.Town.Building(BuildingType.Quarry, far.FarColumn + 14, far.Column - 6 - (8 * i)))];
         var (old, pioneers) = far.Settle(5);
         var second = far.Town.Couple(far.FarColumn + 4, far.Column);
         far.Give(new MoveHome(second.Man.Id, far.SecondHut.Id));
@@ -62,6 +63,6 @@ public sealed class FarPlaceYearsTests
         Assert.True(trips.Take(families.Length).Sum() <= families.Length * days / 2, told);
         Assert.True(trips.Max() < days, told);
         Assert.True(trips.Sum() <= trips.Length * days / 2, told);
-        Assert.Empty(Terra.Sim.Work.HireSystem.Workers(far.World, quarry).Except(families));
+        Assert.Empty(quarries.SelectMany(quarry => Terra.Sim.Work.HireSystem.Workers(far.World, quarry)).Except(families));
     }
 }

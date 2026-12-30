@@ -96,6 +96,20 @@ public sealed class JudgeTests
         Assert.True(DealJudge.Of(town.World, town.City, 0, family, None).Wants!.Items.Sum(part => part.Loads) < price);
     }
 
+    // Nobody asks for blocks that it cannot build with yet.
+    [Fact]
+    public void A_neighbor_asks_for_blocks_only_when_it_can_build_with_them()
+    {
+        var (town, city, _, _) = Neighbors.Two([(Good.Block, 60)], DealTown.Rich);
+        town.Meet(city);
+        town.Run(1);
+        Load[] Wants() => [.. (DealJudge.Of(town.World, city, 0, Parts(DealPart.Goods(Good.Wood, 2)), None).Wants ?? None).Items.Select(part => part.Load)];
+        Assert.Empty(Wants());
+        KnowledgeRules.Teach(town.World, [Piece.Arch], city);
+        Assert.All(Wants(), load => Assert.Equal(Good.Block, load.Good));
+        Assert.NotEmpty(Wants());
+    }
+
     [Fact]
     public void It_says_why_it_cannot_agree()
     {

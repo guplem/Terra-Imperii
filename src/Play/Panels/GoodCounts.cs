@@ -44,7 +44,8 @@ public static class GoodCounts
         {
             var (held, most) = (Storage.Held(world, site, good), Storage.Limit(world, site, good));
             var more = held >= most ? texts["site.good.all"]
-                : lacks[good] > 0 ? texts[SiteWords.IsBehind(world, site, good, there, lacks) ? "site.good.behind" : "site.good.lacks", texts[$"units.{good}", lacks[good]]]
+                : lacks[good] > 0 && SiteWords.IsBehind(world, site, good, there, lacks) ? texts["site.good.behind", texts[$"units.{good}", lacks[good]]]
+                : lacks[good] > 0 ? SiteWords.LacksWords(world, texts, good, lacks[good])
                 : comes[good] > 0 ? texts["site.good.comes", texts[$"units.{good}", comes[good]]]
                 : texts["site.good.soon"];
             return Of(texts, good, texts["goods.of", held, most], more) with { IsShort = lacks[good] > 0, IsWhole = held >= most };

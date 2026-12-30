@@ -58,6 +58,7 @@ public sealed class CityStage(string name, int people, params IReadOnlyList<Buil
             BuildingType.Farm,
             BuildingType.Bakery,
             BuildingType.WoodCamp,
+            BuildingType.BlockQuarry,
             BuildingType.Sheepfold,
             BuildingType.Weaver,
             BuildingType.Road,

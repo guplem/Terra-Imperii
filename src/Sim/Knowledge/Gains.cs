@@ -38,13 +38,13 @@ public static class Gains
     }
 
     /// <summary>
-    /// The piece itself makes the work of these people better. When it opens a building of their own, that building has the gain, and
-    /// nothing counts two times.
+    /// The piece itself makes the work of these people better. Sometimes the building that it opens for them already has the gain in its
+    /// row, and nothing counts two times.
     /// </summary>
-    public static bool IsFor(PieceKind piece, Civilization people) => IsFor(piece.Gain, people) && (piece.Opens.Count == 0 || Books.Opens(people, piece).Count == 0);
+    public static bool IsFor(PieceKind piece, Civilization people) => IsFor(piece.Gain, people) && !(piece.IsGainInBuilding && Books.Opens(people, piece).Count > 0);
 
-    // These people do the work that the gain makes better.
-    private static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
+    /// <summary>These people do the work that the gain makes better.</summary>
+    public static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
     {
         Gain.None => false,
         Gain.Grinding => kind.Maker(Good.Flour) is not null,

@@ -98,14 +98,20 @@ public sealed record BuildingNow(string Words, Level Level, int Helper = 0)
         var (lacks, comes) = (SiteWords.Lacks(world, site, SiteWords.There(world)), SiteWords.Comes(world, site));
         return LacksPeople(world, site) ? new(texts[lacks.Total == 0 ? "brief.site-people" : "brief.site-both"], Level.Low)
             : comes.Total > 0 ? Named(texts, "brief.site-brings", good => comes[good] > 0, Level.Good)
-            : lacks.Total > 0 ? Named(texts, "brief.site-goods", good => lacks[good] > 0, Level.Low)
+            : lacks.Total > 0 ? OfLacks(world, texts, lacks)
             : Named(texts, "brief.site-brings", good => Storage.Room(world, site, good) > 0, Level.Good);
     }
 
     // The new house of a home needs its goods before anybody touches the old one, so the words are those of a site.
     private static BuildingNow OfChange(World world, Texts texts, Entity home, ChangeWait wait) =>
         wait != ChangeWait.Goods ? new(texts[$"brief.change.{wait}"], Level.Good)
-        : HomeChange.LacksOf(world, home) is var lacks ? Named(texts, "brief.site-goods", good => lacks[good] > 0, Level.Low) : AllGoesWell;
+        : HomeChange.LacksOf(world, home) is var lacks ? OfLacks(world, texts, lacks) : AllGoesWell;
+
+    // With no workplace for a good, its name alone would be a riddle. The other goods come alone, so this is the one to say.
+    private static BuildingNow OfLacks(World world, Texts texts, Amounts lacks) =>
+        GoodKinds.All.Where(good => lacks[good] > 0).Select(good => SiteWords.Maker(world, good)).FirstOrDefault(maker => maker is { } type && !SiteWords.HasMaker(world, type) && texts.Has($"brief.needs.{type}")) is { } missing
+            ? new(texts[$"brief.needs.{missing}"], Level.Low)
+            : Named(texts, "brief.site-goods", good => lacks[good] > 0, Level.Low);
 
     private static BuildingNow Named(Texts texts, string key, Func<Good, bool> isNamed, Level level)
     {

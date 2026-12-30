@@ -138,7 +138,7 @@ public sealed class CivilizationTests
         var (roman, egyptian) = (BuildingKinds.Of(BuildingType.Temple, Civilization.Rome), BuildingKinds.Of(BuildingType.Temple, Civilization.Egypt));
         Assert.Equal((5, 6), (roman.Width, roman.Depth));
         Assert.Equal((5, 8), (egyptian.Width, egyptian.Depth));
-        Assert.Equal(roman, egyptian with { Depth = 6 });
+        Assert.Equal(roman, egyptian with { Depth = 6, Cost = roman.Cost });
         var town = Egyptian();
         var well = new Building(BuildingType.Well, 20, 20, 1) { Builders = Civilization.Egypt };
         Assert.Equal((3, 4), (well.Columns, well.Rows));

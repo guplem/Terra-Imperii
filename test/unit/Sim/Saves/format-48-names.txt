@@ -124,14 +124,12 @@ enum Terra.Sim.Buildings.BuildingType
   ChoppingPlace
   ClayPit
   DugWell
-  EstateFarm
   Farm
   FieldChest
   Footbridge
   GatherersCamp
   HuntersCamp
   Hut
-  Kiln
   Market
   Mill
   Oven
@@ -152,7 +150,6 @@ enum Terra.Sim.Buildings.BuildingType
   ToolBench
   TrainingClearing
   TrainingGround
-  Warehouse
   Weaver
   Well
   WoodCamp
@@ -306,7 +303,6 @@ enum Terra.Sim.Core.Refusal
   GraveInTheWay
   HandsEmpty
   HandsFull
-  HouseComesHere
   InDeepWater
   LaterStage
   LeavesTheCity
@@ -795,7 +791,6 @@ record Terra.Sim.Goods.Amounts
 enum Terra.Sim.Goods.Good
   Berries
   Bread
-  Bricks
   Clay
   Clothes
   Flour
@@ -895,18 +890,12 @@ record Terra.Sim.History.Samples
   _items List Thing Terra.Sim.History.Sample
 record Terra.Sim.Homes.Basket
   Held Thing Terra.Sim.Goods.Amounts
-record Terra.Sim.Homes.Belongings
-  Old Number
-  Since Number
 record Terra.Sim.Homes.ChosenHome
   Home Number
 record Terra.Sim.Homes.Crockery
   Until Number
 record Terra.Sim.Homes.Hearth
   LitUntil Number
-record Terra.Sim.Homes.HomeChange
-  Next Thing Terra.Sim.Buildings.Building
-  Since Number
 record Terra.Sim.Homes.Household
   EatsGrain Number
   HasMarket Number

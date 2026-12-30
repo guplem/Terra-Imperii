@@ -65,6 +65,10 @@ public static class BuildMenu
         new(MenuType.Materials, 'E', BuildingType.ClayPit),
         new(MenuType.Materials, 'R', BuildingType.Sheepfold),
 
+        // It gives another good than the pit, and a town wants both. So it has a cell of its own below it.
+        new(MenuType.Materials, 'S', BuildingType.BlockQuarry),
+        new(MenuType.Materials, 'Z', new Design(BuildingType.BlockQuarry, Civilization.Rome)),
+
         new(MenuType.Workshops, 'Q', BuildingType.ToolBench),
         new(MenuType.Workshops, 'W', BuildingType.Potter),
         new(MenuType.Workshops, 'E', BuildingType.Weaver),
@@ -137,8 +141,9 @@ public static class BuildMenu
         var people = Culture.PeopleOf(world);
         foreach (var good in GoodKinds.All)
         {
-            if (cost[good] > 0 && (IsMade(people, good) || (design.People is { } inventors && IsMade(PeopleKinds.Of(inventors), good))) && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
-                && !world.Ours<Building>().Any(item => Gives(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
+            if (cost[good] > 0 && (IsMade(world, good) || (design.People is { } inventors && PeopleKinds.Of(inventors).Buildings.Any(type => IsFrom(BuildingKinds.Of(type, inventors), good))))
+                && people.Start.InTheStore[good] == 0 && Goods.CityGoods.Of(world, Ownership.FirstCity)[good] == 0
+                && !world.Ours<Building>().Any(item => IsFrom(item.Component.Kind, good) && Storage.IsReady(world, item.Entity)))
             {
                 return good;
             }
@@ -148,12 +153,17 @@ public static class BuildMenu
 
     /// <summary>What to do for the material that opens this building, or null when nothing is missing. See <see cref="LacksMaterial"/>.</summary>
     public static string? LackWords(World world, Texts texts, Design design) => LacksMaterial(world, design) is not { } material ? null
-        : IsMade(Culture.PeopleOf(world), material) ? texts[$"missing.{material}"] : texts["missing.no-maker", texts[$"good.{material}"]];
+        : IsMade(world, material) ? texts[$"missing.{material}"] : texts["missing.no-maker", texts[$"good.{material}"]];
 
-    private static bool IsMade(PeopleKind people, Good good) => people.Buildings.Any(type => Gives(people.Of(type), good));
+    // The city can have the workplace, and one for each good that it needs. A kiln with no clay in reach is no help.
+    private static bool IsMade(World world, Good good)
+    {
+        BuildingKind[] all = [.. OpenDesigns.Kinds(world)];
+        return all.Any(kind => kind.RecipeFor(good) is { } recipe && GoodKinds.All.All(need => recipe.In[need] == 0 || all.Any(maker => IsFrom(maker, need))));
+    }
 
     // Straw and logs lie on the land, so they are no such material.
-    private static bool Gives(BuildingKind kind, Good good) => kind.Digs == good || kind.RecipeFor(good) is not null;
+    private static bool IsFrom(BuildingKind maker, Good good) => maker.RecipeFor(good) is not null;
 
     /// <summary>The simplest building of the role that this land can give.</summary>
     internal static BuildingType First(World world, Role role)
@@ -169,7 +179,7 @@ public static class BuildMenu
     public static IEnumerable<Design> All(World world) => Cells.SelectMany(cell => cell.Designs).Where(design => IsHere(world, design));
 
     /// <summary>The numbers of a building as this city makes it.</summary>
-    public static BuildingKind KindOf(World world, Design design) => BuildingKinds.Of(design.Type, design.People ?? Culture.Of(world));
+    public static BuildingKind KindOf(World world, Design design) => OpenDesigns.KindOf(world, design);
 
     /// <summary>The units that the city does not have now. The player can build anyway, and the site waits.</summary>
     public static Amounts Missing(World world, Design design, int copies = 1) => Missing(world, KindOf(world, design).Cost, copies);

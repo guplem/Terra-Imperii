@@ -14,33 +14,9 @@ using Terra.Sim.Homes;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Notices;
 using Terra.Sim.Sight;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
-
-/// <summary>One goal: a number of ready buildings, or the wood for the winter.</summary>
-/// <param name="Name">The key of the texts is <c>goal.</c> and this name.</param>
-/// <param name="Count">How many ready buildings of these roles.</param>
-/// <param name="Roles">Any of them counts. It is empty for the goal of the wood.</param>
-public sealed record Goal(string Name, int Count, params Role[] Roles)
-{
-    /// <summary>The roles that its own text names.</summary>
-    public IReadOnlyList<Role> Names { get; init; } = Roles;
-
-    /// <summary>The buildings of this city for these roles, the simplest first. Each one counts.</summary>
-    public IReadOnlyList<BuildingType> Types { get; init; } = [];
-
-    /// <summary>Only buildings of this stage or a later one count. A shrine is no answer to a wish for a rich life.</summary>
-    public int LeastStage { get; init; }
-
-    /// <summary>Its own text names a role that these people lack, so a general one takes its place.</summary>
-    public bool IsGeneral { get; init; }
-
-    /// <summary>Only buildings with this good in their price count, such as a house of brick.</summary>
-    public Good MadeOf { get; init; }
-
-    /// <summary>The goal is the first piece of this good, and not a building.</summary>
-    public Good Makes { get; init; }
-}
 
 /// <summary>
 /// Calm goals after the first hints, from water to a good life. They read the world, so a player can do them in
@@ -197,6 +173,7 @@ public static class Goals
             other.Roles.Any(chain.Contains) && Ready(world, other) < other.Count && !IsWaitingForStone(world, other));
     }
 
+    // Small stones, blocks or bricks: all are slow to come, and only one workplace gives them.
     private static bool IsWaitingForStone(World world, Goal goal)
     {
         var sites = Sites(world, goal);
@@ -207,7 +184,7 @@ public static class Goals
         var there = SiteWords.There(world);
 
         // A site that also lacks logs does not only wait: the player can get more wood.
-        return sites.All(item => SiteWords.Lacks(world, item.Entity, there) is { Total: > 0 } lacks && lacks.Total == lacks[Good.Stone]);
+        return sites.All(item => SiteWords.Lacks(world, item.Entity, there) is { Total: > 0 } lacks && lacks.Total == lacks[Good.Stone] + lacks[Good.Block] + lacks[Good.Bricks]);
     }
 
     private static (Entity Entity, Building Component)[] Sites(World world, Goal goal) =>
@@ -249,8 +226,8 @@ public static class Goals
             return texts["goal.building", name];
         }
         var (wait, goods) = SiteWords.Waits(world, texts, site);
-        return wait == "site-waits" && IsWaitingForStone(world, goal) && StoneAdvice(world) is { } advice
-            ? texts[advice, name, goods]
+        return wait == "site-waits" && IsWaitingForStone(world, goal) && SiteWords.Slowest(SiteWords.Lacks(world, site, SiteWords.There(world))) is var good && StoneAdvice(world, good) is { } advice
+            ? texts[advice, name, goods, SiteWords.PathToMaker(world, texts, good)]
             : texts[$"notice.{wait}", name, goods];
     }
 
@@ -261,14 +238,21 @@ public static class Goals
         return places.Length == 0 ? texts[$"goal.{goal.Name}.none"] : texts[$"goal.{goal.Name}", BuildingWords.State(world, texts, places[0].Entity.Id)];
     }
 
-    // What brings the stone. A quarry that goes away gives none, and its own goal is done and does not come back.
-    private static string? StoneAdvice(World world)
+    // What brings the stones, the blocks or the bricks. A quarry that goes away gives none, and its own goal is done and does not come back.
+    private static string? StoneAdvice(World world, Good good)
     {
-        var quarries = world.Ours<Building>().Where(item => item.Component.Role == Role.Stone).ToArray();
-        return quarries.Any(item => Storage.IsReady(world, item.Entity)) ? "goal.waits.quarry"
-            : quarries.Any(item => world.Has<Site>(item.Entity)) ? "goal.waits.quarry-site"
-            : Culture.PeopleOf(world).All(Role.Stone).Count > 0 ? "notice.needs.Quarry"
-            : null;
+        if (SiteWords.Maker(world, good) is not { } maker)
+        {
+            return null;
+        }
+        var quarries = world.Ours<Building>().Where(item => item.Component.Role == BuildingKinds.RoleOf(maker)).ToArray();
+        var ready = quarries.Where(item => Storage.IsReady(world, item.Entity)).ToArray();
+
+        // The importance only fills free places. With all of them taken, only one more quarry gives more.
+        return ready.Length > 0 && ready.All(item => ImportanceWords.OpenJobs(world, item.Entity) == 0) ? $"goal.waits.{maker}-full"
+            : ready.Length > 0 ? Importances.Of(world, Ownership.FirstCity, maker) == Importance.High ? $"goal.waits.{maker}-people" : $"goal.waits.{maker}"
+            : quarries.Any(item => world.Has<Site>(item.Entity)) ? $"goal.waits.{maker}-site"
+            : $"notice.needs.{maker}";
     }
 
     /// <summary>The short name, for the moment when it is done.</summary>

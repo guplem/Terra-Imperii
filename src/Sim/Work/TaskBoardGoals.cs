@@ -23,6 +23,9 @@ internal sealed partial class TaskBoard
     /// <summary>When the city has little food, a meal comes before each other good.</summary>
     private const int FoodFirst = 2_000;
 
+    /// <summary>In the cost of a way. A weak person leaves one heavy unit to others while lighter work is near, but never for ever.</summary>
+    private const int TooHeavy = 600;
+
     /// <summary>In the cost of a way. Who is there already takes a load home at any time, for example after a meal.</summary>
     private const int AtTheSource = 400;
 

@@ -67,7 +67,7 @@ public static class PersonWords
 
     /// <summary>The own job alone, such as "Works in the mill" or "Builder at the farm", or nothing for a person with no job.</summary>
     public static string Own(World world, Texts texts, Entity person) =>
-        Crews.SiteOf(world, person) is { } site ? AtSite(world, texts, person, site) : world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? texts[$"job.{workplace.Type}"] : "";
+        Crews.SiteOf(world, person) is { } site ? AtSite(world, texts, person, site) : world.TryGet<Job>(person, out var job) && world.TryGet<Building>(new(job.Workplace), out var workplace) ? JobAt(texts, workplace) : "";
 
     private static string AtSite(World world, Texts texts, Entity person, Entity site) =>
         world.Get<Building>(site) is var place && world.Has<Site>(site)
@@ -78,7 +78,10 @@ public static class PersonWords
     public static string ForNow(World world, Texts texts, Entity person) =>
         PlaceParts.ForNow(world, person) is not (> 0 and var id) || world.Get<Building>(new(id)) is not { } place ? ""
         : Crews.IsSite(world, new(id)) ? AtSite(world, texts, person, new(id))
-        : texts[$"job.{place.Type}"];
+        : JobAt(texts, place);
+
+    // Each people has its own words for its places, such as the quarry of Egypt.
+    private static string JobAt(Texts texts, Building place) => texts.In(place.Builders)[$"job.{place.Type}"];
 
     /// <param name="world">The world.</param>
     /// <param name="texts">The words.</param>

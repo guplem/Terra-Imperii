@@ -91,7 +91,7 @@ public sealed class BudgetTests
         var before = Purses(town);
 
         // Each new family brings new coins, so the homes are full first.
-        town.Days(8);
+        town.Days(7);
         CoinRules.Change(town.World, Ownership.FirstCity, chest => chest with { Coins = 200_000 });
         var (foretold, hasNotice) = (0, false);
         for (var day = 0; day < 40 && town.Chest.Percent >= 100; day++)

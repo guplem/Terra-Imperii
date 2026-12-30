@@ -40,7 +40,7 @@ public sealed class DeedWordTests
         var spoken = DeedWords.Known.ToHashSet();
         var refused = DeedWords.Refusals.ToHashSet();
         Assert.Equal([], English.Keys.Where(key => key.StartsWith("order.", StringComparison.Ordinal))
-            .Where(key => !spoken.Contains(key) && !refused.Contains(key) && !Elsewhere.Contains(key)));
+            .Where(key => !spoken.Contains(key) && !refused.Contains(key) && !Elsewhere.Contains(key) && !key.Contains('@')));
         Assert.Equal([], spoken.Intersect(refused));
     }
 

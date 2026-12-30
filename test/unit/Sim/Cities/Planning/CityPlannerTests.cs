@@ -76,24 +76,25 @@ public sealed class CityPlannerTests
     }
 
     [Fact]
-    public void A_city_saves_its_stone_for_the_wish_on_top()
+    public void A_city_saves_its_blocks_for_the_wish_on_top()
     {
-        var town = Town((Good.Wood, 60), (Good.Stone, 20));
-        // Without a quarry, nobody would ever bring the rest. So the gods get a shrine.
+        var town = Town((Good.Wood, 14), (Good.Stone, 4), (Good.Block, 16), (Good.Bricks, 12));
+        // Without a large quarry, nobody would ever bring the rest. So the gods get a shrine.
         Assert.Equal(BuildingType.Shrine, Placed(town, Plans(Shelves, Temple)).Type);
-        town.Building(BuildingType.Quarry, 60, 20);
+        town.Building(BuildingType.BlockQuarry, 60, 20);
         Assert.Empty(Decide(town, Plans(Shelves, Temple)));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
-        // The hut needs only wood, and there is enough for both.
+        // There is enough wood for the hut and the temple, but not for the store and the temple.
         Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds, Temple)).Type);
-        Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Stone, 40)), Plans(Shelves, Temple)).Type);
+        Assert.Equal(BuildingType.Temple, Placed(Town((Good.Wood, 60), (Good.Block, 24), (Good.Bricks, 12)), Plans(Shelves, Temple)).Type);
     }
 
     [Fact]
     public void A_little_more_need_does_not_change_the_plan_but_a_large_one_does()
     {
-        var town = Town((Good.Wood, 60), (Good.Stone, 2));
-        town.Building(BuildingType.Quarry, 60, 20);
+        var town = Town((Good.Wood, 60), (Good.Stone, 2), (Good.Block, 2), (Good.Bricks, 12));
+        town.Building(BuildingType.BlockQuarry, 60, 20);
+        town.Building(BuildingType.Quarry, 70, 20);
         Decide(town, Plans(Temple));
         Decide(town, Plans(Temple, new(Role.Store, 95) { PeopleForOne = 1 }));
         Assert.Equal(BuildingType.Temple, town.World.All<CityPlan>()[0].Component.Goal);
@@ -129,8 +130,8 @@ public sealed class CityPlannerTests
         // Nobody may take the stones on a tool bench, so a well waited for one of them for years.
         town.Building(BuildingType.ToolBench, 60, 20, 0, (Good.Stone, 60));
         Assert.Equal(BuildingType.Hut, Placed(town, Plans(Beds)).Type);
-        // With its stone in the store, it is work like any other.
-        var rich = Town((Good.Wood, 60), (Good.Stone, 60));
+        // With its blocks in the store, it is work like any other.
+        var rich = Town((Good.Wood, 60), (Good.Block, 60), (Good.Bricks, 12));
         rich.World.Set(rich.Site(BuildingType.Temple, 40, 50), new Site(-Calendar.TicksPerDay));
         Assert.Empty(Decide(rich, Plans(Beds)));
     }
@@ -201,7 +202,7 @@ public sealed class CityPlannerTests
 
         BuildingType First(int greed)
         {
-            var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 60)]);
+            var (town, city, _, _) = Neighbors.Two([], [(Good.Wood, 60), (Good.Stone, 60), (Good.Block, 24), (Good.Bricks, 12)]);
             town.World.Set(new Entity(city), new Character(50, greed, 50));
             for (var i = 0; i < 3; i++)
             {
@@ -249,7 +250,8 @@ public sealed class CityPlannerTests
     {
         // Paving, canals and guards are no wish: the planner has rules for the first two, and the relation asks for the third. No city
         // of the computer needs a bridge yet. Its free hands gather what a site waits for, so it needs no camp for it.
-        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingClearing, BuildingType.TrainingGround];
+        // The better temple asks for the large quarry by itself.
+        BuildingType[] others = [BuildingType.GatherersCamp, BuildingType.BlockQuarry, BuildingType.Road, BuildingType.Canal, BuildingType.Footbridge, BuildingType.StoneBridge, BuildingType.TrainingClearing, BuildingType.TrainingGround];
         foreach (var people in Enum.GetValues<Civilization>().Select(PeopleKinds.Of))
         {
             foreach (var wishes in Mayors.Skills.Select(mayor => mayor.Plans!.Wishes))

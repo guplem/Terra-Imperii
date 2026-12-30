@@ -18,8 +18,11 @@ public sealed class PieceKind(Piece piece, Realm realm)
     /// </summary>
     public IReadOnlyList<Design> Opens { get; init; } = [];
 
-    /// <summary>The number that it makes better, or None.</summary>
+    /// <summary>The number that it makes better, or None. A piece can also do both.</summary>
     public Gain Gain { get; init; }
+
+    /// <summary>The row of the building that it opens already has the gain. So it helps only the people who build nothing with it.</summary>
+    public bool IsGainInBuilding { get; init; }
 
     /// <summary>What it adds to that number, in percent of the first value.</summary>
     public int Percent { get; init; }

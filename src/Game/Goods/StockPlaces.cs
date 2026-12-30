@@ -104,14 +104,15 @@ internal sealed partial class StockPlaces
     [GeneratedRegex(@"^(?<kind>Stock|Site)(?<good>[A-Z][A-Za-z]+)(_(?<wide>\d+)x(?<deep>\d+)x(?<high>\d+)(?<posts>_posts)?(_apart(?<apart>\d+))?(_each(?<each>\d+))?(_bend(?<bend>\d+))?(_blocks(?<blocks>\d+))?)?$")]
     private static partial Regex Mark();
 
-    private static Form Usual(Good good, bool isSite, Civilization builders) => isSite && good == Good.Stone ? SiteStone : GoodLooks.Of(good, builders).Loose;
+    private static Form Usual(Good good, bool isSite, Civilization builders) => isSite && (good is Good.Stone or Good.Block) ? SiteStone : GoodLooks.Of(good, builders).Loose;
 
-    // At the front, where the carriers come from and where no rope is. The stones lie beside the wood, and the bricks beside them.
+    // At the front, where the carriers come from and where no rope is. The stones or the blocks lie beside the wood: no price has both.
+    // The bricks lie beside them.
     private Shelf Site(Good good)
     {
         var x = good switch
         {
-            Good.Stone => Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f),
+            Good.Stone or Good.Block => Mathf.Max(_ground.End.X - 4.05f, _ground.Position.X + 1.2f),
             Good.Bricks => Mathf.Max(_ground.End.X - 6.4f, _ground.Position.X + 0.8f),
             _ => _ground.End.X - 1.4f,
         };

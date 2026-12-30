@@ -105,7 +105,8 @@ public static class GoodLines
             bool IsBehind(Good good) => SiteWords.IsBehind(world, building, good, stored, lacks);
             var comes = SiteWords.Comes(world, building);
             string More(Good good) => held[good] >= Limit(good) ? texts["site.good.all"]
-                : lacks[good] > 0 ? texts[IsBehind(good) ? "site.good.behind" : "site.good.lacks", texts[$"units.{good}", lacks[good]]]
+                : lacks[good] > 0 && IsBehind(good) ? texts["site.good.behind", texts[$"units.{good}", lacks[good]]]
+                : lacks[good] > 0 ? SiteWords.LacksWords(world, texts, good, lacks[good])
                 : comes[good] > 0 ? texts["site.good.comes", texts[$"units.{good}", comes[good]]]
                 : texts["site.good.soon"];
             GoodSign[] there = [.. Used(place.Kind.Cost).Select(good => Of(texts, good, held[good], Limit(good)) with { More = More(good) })];

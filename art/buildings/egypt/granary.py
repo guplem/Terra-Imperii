@@ -38,6 +38,7 @@ def build(m):
     # free, and the stones lie outside before the wall.
     m.marker("StockWood_7x1x7_posts_each2", 1.694, -2.364, 0.03, 90)
     m.marker("StockStone_6x1x4_each4", -4.034, -6.298, 0)
+    m.marker("StockBlock_3x2x5_each3", 2.2, -6.3, 0)
     m.marker("StockGrain_4x3x2_each5", 4.418, -0.63, 0.03)
     m.marker("StockFlour_4x3x2_each5", -2.138, -0.68, 0.03)
     m.marker("StockBread_5x1x3", 3.429, -4.482, 0.03)
@@ -45,7 +46,7 @@ def build(m):
         m.marker(f"Stock{tool}_1x1x16", -4.06 + (n - 2) * 0.37, -4.331, 0.03, 90)
     m.marker("StockWool_2x2x2_each10", 1.916, 2.023, 0.03)
     m.marker("StockClothes_2x2x2_each10", -1.916, 2.023, 0.03)
-    m.marker("StockBricks_5x2x4_each2", 3.8, -6.25, 0)
+    m.marker("StockBricks_4x2x5_each2", 4.45, -6.25, 0)
     m.marker("StockStraw_1x3x6_each5", 6.05, -6.1, 0.03)
     m.marker("StockBerries_1x1x3", -5.6, 4.2, 0.03)
     m.marker("StockGreens_1x1x3", 5.6, 4.2, 0.03)

@@ -35,7 +35,8 @@ def build(m):
     # The heavy ones lie on the ground, at the two sides.
     m.marker("StockWood_4x1x4_posts_apart120", -4.0, 1.05, 0, 90)
     m.marker("StockStone_1x2x3", 4.1, 1.15, 0)
-    m.marker("StockBricks_2x2x3_each2", 4.1, -0.45, 0)
+    m.marker("StockBricks_2x2x3_each2", 4.1, -1.25, 0)
+    m.marker("StockBlock_1x2x3", 4.1, -0.05, 0)
     m.marker("StockStraw_1x2x3_each4", -3.97, 3.3, TOP, 90)
     m.marker("StockGrain_3x2x1_each3", -2.78, 3.3, TOP)
     m.marker("StockPot_3x2x2", -1.27, 3.3, TOP)

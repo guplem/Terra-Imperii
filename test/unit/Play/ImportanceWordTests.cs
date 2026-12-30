@@ -221,7 +221,7 @@ public sealed class ImportanceWordTests
         _town.Order(waiting[0]);
         _town.Run(1);
         Assert.Equal(Importance.Low, ImportanceWords.Of(_town.World, [], BuildingType.Quarry));
-        Assert.Equal(3, ImportanceWords.OpenJobs(_town.World, _town.Building(BuildingType.Quarry, 40, 40)));
+        Assert.Equal(2, ImportanceWords.OpenJobs(_town.World, _town.Building(BuildingType.Quarry, 40, 40)));
 
         // The key goes through all of them.
         var (all, now) = (new HashSet<Importance>(), Importance.Normal);

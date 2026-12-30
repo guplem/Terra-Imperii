@@ -119,12 +119,12 @@ internal static class NeedOffers
         {
             return null;
         }
-        var (we, they) = (Culture.PeopleOf(world, city), Culture.PeopleOf(world, other));
+        var they = Culture.PeopleOf(world, other);
         // A player decides alone what to miss. The judge of a computer city keeps the usual part.
         var payment = other == Ownership.FirstCity ? NeedReserve : UsualReserve;
         // A friend gets a better price, and the partner of a greedy city a worse one.
         var price = 100 - Math.Clamp(relation.Trust / 2, -20, 20) + ((Character.Of(world, city).Greed - 50) * 6 / 10);
-        return Best(Foods(Topic.YourHunger, Outlook.People(world, city, other), theirs.FoodDays).Where(need => they.Uses(need.Good)).SelectMany(need => GoodKinds.Traded.Where(good => !Market.IsFood(good) && we.Uses(good))
+        return Best(Foods(Topic.YourHunger, Outlook.People(world, city, other), theirs.FoodDays).Where(need => they.Uses(need.Good)).SelectMany(need => GoodKinds.Traded.Where(good => !Market.IsFood(good) && Market.CanUse(world, city, good))
             .Select(good => Trade(need, Free(world, city, ours, need.Good, Market.HelpReserve), good, Loads(theirs, good, payment), price * 100 / Market.Wish(ours, good), Market.Share(ours, good)))));
     }
 

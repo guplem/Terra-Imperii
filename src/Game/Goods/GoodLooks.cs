@@ -81,6 +81,7 @@ internal static class GoodLooks
     {
         [Good.Wood] = new(GoodMeshes.Log, new(2.04f, Log, Log), new(5, 1, 5), Load.Log, Sound.LogDown) { Heap = Heap.Logs },
         [Good.Stone] = Heaped(GatheredMeshes.Stones, Load.StoneBasket, 2, Sound.StoneDown, GatheredMeshes.StoneSign),
+        [Good.Block] = new(BlockMeshes.Block, BlockMeshes.Room, new(3, 2, 3), Load.Block, Sound.StoneDown) { Turn = 0.05f, Photo = BlockMeshes.Sign, Tilt = 0.35f },
         [Good.Clay] = Heaped(GatheredMeshes.Clay, Load.ClayBasket, 2, Sound.SackDown, GatheredMeshes.ClaySign),
         [Good.Berries] = Heaped(GatheredMeshes.Berries, Load.BerryBasket, 6, Sound.BasketDown, GatheredMeshes.BerrySign),
         [Good.Greens] = Heaped(GatheredMeshes.Greens, Load.GreensBasket, 6, Sound.BasketDown, GatheredMeshes.GreensSign),

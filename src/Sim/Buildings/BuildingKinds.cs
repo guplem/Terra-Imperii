@@ -35,18 +35,7 @@ public static class BuildingKinds
             Gathers = Good.Wood,
             OutputLimit = 30,
         },
-        // Quarry
-        new(6, 5, Amounts.Of((Good.Wood, 6)), 50_000, 6_000)
-        {
-            Role = Role.Stone,
-            Stage = 2,
-            Jobs = 3,
-            Pay = new(2, 7),
-            Skill = Skill.Quarrying,
-            Tool = ToolUse.Pick,
-            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Stone, 1, 40_000)],
-            OutputLimit = 12,
-        },
+        DigKinds.Quarry,
         // Farm
         new(6, 5, Amounts.Of((Good.Wood, 5)), 30_000, 2_500)
         {
@@ -235,18 +224,7 @@ public static class BuildingKinds
         },
         // Shrine: a figure of oak below a roof of straw, and a stone for the gifts
         new(4, 4, Amounts.Of((Good.Wood, 6), (Good.Straw, 4), (Good.Stone, 4)), 60_000, 2_000) { Role = Role.Temple, Stage = 1, Reach = 60, Guests = new(9, 15) },
-        // ClayPit: a shallow hole in the red ground, with a roof of straw for the wet clay
-        new(5, 4, Amounts.Of((Good.Wood, 3), (Good.Straw, 2)), 20_000, 2_500)
-        {
-            Role = Role.Clay,
-            Stage = 1,
-            Jobs = 2,
-            Pay = new(2, 3),
-            Skill = Skill.Quarrying,
-            Tool = ToolUse.Spade,
-            Recipes = [new(Deed.Dig, Amounts.Empty, Good.Clay, 1, 12_000)],
-            OutputLimit = 12,
-        },
+        DigKinds.ClayPit,
         // Potter: an open roof with a table, and a small kiln
         new(5, 4, Amounts.Of((Good.Wood, 4), (Good.Straw, 4), (Good.Clay, 6)), 50_000, 2_500)
         {
@@ -310,6 +288,7 @@ public static class BuildingKinds
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Straw, 6), (Good.Stone, 4)), 90_000, 2_000) { Role = Role.Home, Stage = 2, Home = new(6, 8) },
         // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
         new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
+        DigKinds.BlockQuarry,
         // Kiln: a tall oven, and a roof where the wet bricks dry. One fire burns a whole stack, so a batch is four units.
         new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Clay, 12)), 60_000, 2_500)
         {

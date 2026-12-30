@@ -39,7 +39,7 @@ internal sealed class Player(bool isGood)
     private const int TownPeople = 22;
 
     // The school teaches what opens these, in this order.
-    private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.Temple, BuildingType.Well];
+    private static readonly BuildingType[] Learned = [BuildingType.BrickHouse, BuildingType.Market, BuildingType.BlockQuarry, BuildingType.Temple, BuildingType.Well];
 
     /// <summary>The good player does the goals of the game in their order: after the first store comes the market.</summary>
     public static bool FollowsGoals { get; set; }
@@ -124,8 +124,9 @@ internal sealed class Player(bool isGood)
     private static bool Knows(World world, BuildingType type) => KnowledgeRules.Check(world, type, Ownership.FirstCity) == Refusal.None;
 
     // While the city has no stone or straw for one thing, the player builds the next one that needs none.
+    // The large quarry makes its blocks for a site.
     private static bool HasAllBut(World world, Amounts cost) =>
-        GoodKinds.All.All(good => good == Sim.Goods.Good.Wood || cost[good] == 0 || Pantry.Count(world, Ownership.FirstCity, good) >= cost[good]);
+        GoodKinds.All.All(good => good is Sim.Goods.Good.Wood or Sim.Goods.Good.Block || cost[good] == 0 || Pantry.Count(world, Ownership.FirstCity, good) >= cost[good]);
 
     /// <summary>The bricks are here, and the city knows the building.</summary>
     private static bool CanBrick(World world, BuildingType type) => Knows(world, type) && HasAllBut(world, Culture.PeopleOf(world).Of(type).Cost);
@@ -182,6 +183,7 @@ internal sealed class Player(bool isGood)
             (BuildingType.HuntersCamp, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.HuntersCamp) == 0),
             (BuildingType.Market, FollowsGoals ? Has(BuildingType.Store) > 0 && Has(BuildingType.Market) == 0 : Coins > 0 ? Has(BuildingType.Market) < (people + 20) / 45 : people > 40 && Has(BuildingType.Market) == 0),
             (BuildingType.School, people > 25 && Has(BuildingType.School) == 0),
+            (BuildingType.BlockQuarry, people > 45 && Has(BuildingType.BlockQuarry) == 0),
             (BuildingType.Temple, people > 45 && Has(BuildingType.Temple) == 0),
             (Best(BuildingType.BrickHouse, hasBeams ? BuildingType.TimberHouse : BuildingType.Hut), beds < Math.Min(MostPeople, people + 5)),
             (BuildingType.TimberTemple, people > 40 && Has(BuildingType.TimberTemple) + Has(BuildingType.Temple) == 0),
@@ -214,7 +216,7 @@ internal sealed class Player(bool isGood)
         var middle = Cell.Of(Placement.TheLand(world).Start);
         var place = type switch
         {
-            BuildingType.Quarry or BuildingType.ClayPit => Dig(world, middle, type),
+            BuildingType.Quarry or BuildingType.BlockQuarry or BuildingType.ClayPit => Dig(world, middle, type),
             BuildingType.WoodCamp or BuildingType.ChoppingPlace => Forest(world, middle) is { } forest ? GrownCity.Find(world, forest, type) : null,
             _ => GrownCity.Find(world, middle, type),
         };

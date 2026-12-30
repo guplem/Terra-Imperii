@@ -19,9 +19,10 @@ public static class Books
 
     /// <summary>
     /// What a piece opens for the people of a city. A piece of the own book opens the own building, whoever
-    /// invented the piece. One that came from others opens the building of its inventors.
+    /// invented the piece. One that came from others opens the building of its inventors. What an earlier piece opened is not here.
     /// </summary>
-    public static IReadOnlyList<Design> Opens(Civilization people, PieceKind kind) => [.. kind.Opens.Select(design => Own(people, kind, design)).OfType<Design>()];
+    public static IReadOnlyList<Design> Opens(Civilization people, PieceKind kind) => [.. kind.Opens.Select(design => Own(people, kind, design)).OfType<Design>()
+        .Where(design => !Row(people, kind.Piece).Needs.Any(need => PieceKinds.Of(need) is var first && first.Opens.Any(other => other.Type == design.Type) && Opens(people, first).Contains(design)))];
 
     // With no inventors, only the own way exists, and it waits only for a piece of the own book.
     private static Design? Own(Civilization people, PieceKind kind, Design design) =>

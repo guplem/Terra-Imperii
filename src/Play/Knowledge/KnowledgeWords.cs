@@ -114,8 +114,17 @@ public static class KnowledgeWords
     {
         if (Opens(world, kind) is { Count: > 0 } designs)
         {
-            return texts["knowledge.opens", Names(texts, designs)];
+            return WithGain(world, texts, kind, texts["knowledge.opens", Names(texts, designs)]);
         }
+        return OfGain(world, texts, kind);
+    }
+
+    // The wedges do both. There is no hidden bonus, so the words say both.
+    private static string WithGain(World world, Texts texts, PieceKind kind, string opens) =>
+        Gains.IsFor(kind, Culture.Of(world)) ? $"{opens}. {OfGain(world, texts, kind)}" : opens;
+
+    private static string OfGain(World world, Texts texts, PieceKind kind)
+    {
         var now = Gains.Percent(world, Ownership.FirstCity, kind.Gain);
         var before = KnowledgeRules.Knows(world, kind.Piece) ? now - kind.Percent : now;
         BuildingType? place = kind.Gain == Gain.Water ? BestWell(world) : null;
@@ -162,7 +171,7 @@ public static class KnowledgeWords
         {
             case NoticeKind.Learned when KnowledgeRules.Of(world)?.Find(notice.Piece) is { } last:
                 var kind = PieceKinds.Of(last.Piece);
-                var gives = Opens(world, kind) is { Count: > 0 } designs ? texts["knowledge.now", Names(texts, designs)] : Gives(world, texts, kind);
+                var gives = Opens(world, kind) is { Count: > 0 } designs ? WithGain(world, texts, kind, texts["knowledge.now", Names(texts, designs)]) : Gives(world, texts, kind);
                 return texts[notice.Key, Name(texts, last.Piece), Story(world, texts, last), gives];
             case NoticeKind.NewIdea when world.Has<Citizen>(new(notice.Place)):
                 return texts[notice.Key, Name(texts, notice.Piece), PersonWords.Name(world, texts, notice.Place)];

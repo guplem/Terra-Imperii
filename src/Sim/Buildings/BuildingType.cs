@@ -6,6 +6,8 @@ public enum BuildingType : byte
     Hut,
     Store,
     WoodCamp,
+
+    /// <summary>It gives small stones. In Rome it is a small pit.</summary>
     Quarry,
     Farm,
     Mill,
@@ -53,6 +55,9 @@ public enum BuildingType : byte
     // The second stage of Rome: posts and beams, with mud between them.
     TimberHouse,
     TimberTemple,
+
+    /// <summary>A cut rock with steps and a crane. It gives blocks, and a <see cref="Quarry"/> small stones.</summary>
+    BlockQuarry,
 
     // The town of brick.
     /// <summary>A tall oven that burns bricks and tiles.</summary>
