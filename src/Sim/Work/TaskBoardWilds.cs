@@ -9,7 +9,7 @@ using Terra.Sim.Wilds;
 
 namespace Terra.Sim.Work;
 
-/// <summary>What people gather with no camp: what their own site waits for.</summary>
+/// <summary>What people take from the land with no camp: what their own site waits for.</summary>
 internal sealed partial class TaskBoard
 {
     /// <summary>In the cost of a way. For a new site, nobody goes farther than this.</summary>
@@ -30,10 +30,22 @@ internal sealed partial class TaskBoard
     {
         foreach (var (site, good) in needs)
         {
-            if (_world.Has<Site>(site) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0
-                && (!_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0 && _ways.CanReach(_world, Reach(source), Reach(site))) || Share(site, good) == 0))
+            var isWood = good == Good.Wood && FirstLogs.Wants(_world, _ledger, site);
+            if (!isWood && !(_world.Has<Site>(site) && WildKinds.Goods.Contains(good) && _ledger.Room(site, good) > 0))
+            {
+                continue;
+            }
+            if (_sources[(int)good].Exists(source => _ledger.Available(source, good) > 0 && _ways.CanReach(_world, Reach(source), Reach(site))) && Share(site, good) > 0)
+            {
+                continue;
+            }
+            if (!isWood)
             {
                 Gather(good, Reach(site), FarFrom(_world, SiteOrder.Since(_world, site)), site.Id);
+            }
+            else if (!FirstLogs.IsCutting(_world, _city, site) && _firstLogs.Tree(_world, site, id => _ledger.Claims(id) > 0) is { } tree)
+            {
+                _offers.Add(new(ErrandKind.Chop, good) { To = tree, Site = site.Id });
             }
         }
     }

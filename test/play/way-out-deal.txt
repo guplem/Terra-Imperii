@@ -1,0 +1,15 @@
+# options: --also=Square --neighbors=20 --lacks=Food --play-for=2500 --size=1280x720 --quality=low --language=es
+# In autumn, with empty stores and nothing in the land, the button of the notice shows the square. A deal begins there.
+wait 1
+read-notices None 0.1
+until notice:LittleFood 30
+click notice:LittleFood
+until part:NextStep 5
+wait 0.5
+move part:NextStep
+until part:Tip 3
+shot way-out-deal.png
+click part:NextStep
+wait 1.5
+expect part:Orders
+shot way-out-square.png

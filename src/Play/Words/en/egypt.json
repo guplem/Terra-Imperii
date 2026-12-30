@@ -40,7 +40,7 @@
   "goes.Build.Quarry@Egypt": "Goes to build the quarry",
   "does.Build.Quarry@Egypt": "Builds the quarry",
   "notice.needs.Quarry@Egypt": "{0}: it needs {1}. Build a quarry",
-  "goal.waits.Quarry@Egypt": "{0}: the site waits for {1}. Your quarry gives too little. Set its importance to high.",
+  "goal.waits.Quarry@Egypt": "{0}: the site waits for {1}. Your quarry gives too little. Set its priority to high.",
   "goal.waits.Quarry-site@Egypt": "{0}: the site waits for {1}. The stone comes when the quarry is ready.",
   "goal.waits.Quarry-full@Egypt": "{0}: the site waits for {1}. Your quarry has no free place for more people. Build another quarry ({2}).",
   "goal.waits.Quarry-people@Egypt": "{0}: the site waits for {1}. Your quarry needs more people. Send somebody there.",

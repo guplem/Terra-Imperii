@@ -90,14 +90,16 @@ public static class Schools
     public static bool IsShort(World world, Good good, int city)
     {
         var isFood = Needs.FoodIn(good) > 0;
-        // The warnings are only for the player. Another city looks at its own stores, with the same limits.
-        if (city != Ownership.FirstCity)
+        if (good == Good.Wood)
         {
-            return isFood ? Pantry.FoodDays(world, 0, city) < NoticeSystem.LittleFood
-                : good == Good.Wood && Clock.SeasonOf(world.Now) != Season.Spring && Pantry.MissingFuel(world, city) > 0;
+            // The notice also counts the logs of the open sites, and these close no school.
+            return Clock.SeasonOf(world.Now) != Season.Spring && Pantry.MissingFuel(world, city) > 0;
         }
-        var warning = isFood ? NoticeKind.LittleFood : NoticeKind.LittleFuel;
-        return (isFood || good == Good.Wood) && world.All<Notice>().Any(item => item.Component.Kind == warning);
+
+        // The warning is only for the player. Another city looks at its own stores, with the same limit.
+        return isFood && (city == Ownership.FirstCity
+            ? world.All<Notice>().Any(item => item.Component.Kind == NoticeKind.LittleFood)
+            : Pantry.FoodDays(world, 0, city) < NoticeSystem.LittleFood);
     }
 
     private static bool IsShort(World world, Entity school) => ForALesson(world, school).Any(good => IsShort(world, good, Ownership.Of(world, school)));

@@ -31,6 +31,7 @@ public sealed class HireSystem(Ways ways) : ISystem
 
     private readonly Woods _woods = new(ways);
     private readonly Wilds.Foraging _foraging = new(ways);
+    private readonly FirstLogs _firstLogs = new(ways, new(), new());
     private readonly Hunting.HuntPlan _hunting = new(ways);
     private readonly WorkWalks _walks = new(ways);
 
@@ -140,7 +141,7 @@ public sealed class HireSystem(Ways ways) : ISystem
     {
         var (people, adults, free) = Adults(world, city);
         StoreWork.Watch(world, ways, city);
-        var sites = SiteCalls.Of(world, ways, _foraging, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
+        var sites = SiteCalls.Of(world, ways, _foraging, _firstLogs, city, free.Count > 0 ? free : [.. Ownership.All<Job>(world, city).Select(item => item.Entity)]);
         var openings = new Openings(world, city, _woods, _foraging, _hunting, sites);
         var builders = openings.Builders;
         foreach (var (person, place) in openings.TooMany())

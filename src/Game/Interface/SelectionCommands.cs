@@ -8,6 +8,8 @@ using Terra.Play.Words;
 using Terra.Sim.Combat;
 using Terra.Sim.Buildings;
 using Terra.Sim.Civilizations;
+using Terra.Sim.Goods;
+using Terra.Sim.Wilds;
 
 namespace Terra.Game.Interface;
 
@@ -26,6 +28,9 @@ internal sealed partial class SelectionPanel
     private string _line = "";
     private MarginContainer? _stepPlace;
     private NextStep? _step;
+
+    // The picture of a step to some plants.
+    private Good _stepGood;
 
     // The same width for each selection, so nothing moves when another one comes.
     private VBoxContainer WithCommands(Control what)
@@ -46,8 +51,9 @@ internal sealed partial class SelectionPanel
             return;
         }
         var step = _play.Selection.Items is [var only] ? _play.StepOf(only) : null;
-        var isOther = (step?.Kind, step?.Text, step?.City, step?.Piece) != (_step?.Kind, _step?.Text, _step?.City, _step?.Piece);
-        _step = step;
+        var good = step is { Build: null } && World.TryGet<Wild>(new(step.Thing), out var plants) ? plants.Kind.Good : Good.None;
+        var isOther = (step?.Kind, step?.Text, step?.City, step?.Piece, step?.Build, good) != (_step?.Kind, _step?.Text, _step?.City, _step?.Piece, _step?.Build, _stepGood);
+        (_step, _stepGood) = (step, good);
         if (!isOther)
         {
             return;
@@ -60,7 +66,8 @@ internal sealed partial class SelectionPanel
         }
         Control picture = step.Build is { } type ? TopBar.Picture(_studio.Of(new Design(type, Culture.Of(World))), StepPicture)
             : step.Kind == StepKind.Neighbor ? new FlagSign(NeighborNews.FlagOf(World, step.City), StepFlag)
-            : new Glyph(step.Kind == StepKind.Coins ? Sign.Coin : Sign.Knowledge, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            : good != Good.None ? TopBar.Picture(_studio.Of(good), StepPicture)
+            : new Glyph(step.Kind switch { StepKind.Coins => Sign.Coin, StepKind.Square => Sign.Trade, _ => Sign.Knowledge }, StepFlag, Style.TerracottaDark) { SizeFlagsVertical = SizeFlags.ShrinkCenter };
         var words = Style.Text(step.Text, Style.Body);
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         _stepPlace.AddChild(TipLayer.For(
@@ -72,7 +79,7 @@ internal sealed partial class SelectionPanel
                 }
             })
             { Name = "NextStep", SizeFlagsHorizontal = SizeFlags.ShrinkBegin },
-            () => new(step.Text, _step?.Why ?? "")));
+            () => new(step.Text, _step?.Tip ?? "")));
     }
 
     private void ShowCommands()

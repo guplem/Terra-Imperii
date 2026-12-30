@@ -181,7 +181,7 @@ internal sealed partial class Robot(string file, PlayState play, LandView land, 
                 await Until(words[1], Number(words[2]));
                 break;
             default:
-                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words) && !await DoDeeds(words))
+                if (!await DoFilm(words) && !await DoBody(words) && !await DoSave(words) && !await DoFight(words) && !await DoLife(words) && !await DoDeeds(words) && !await DoYear(words))
                 {
                     throw new FormatException($"The robot does not know \"{words[0]}\".");
                 }

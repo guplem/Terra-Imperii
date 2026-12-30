@@ -48,6 +48,29 @@ public sealed class BuildingNowTests
         Assert.Equal(("", Level.Good, 0), (Now(bakery).Words, Now(bakery).Level, Now(bakery).Helper));
     }
 
+    // The first logs come from a tree near, so the site of the woodcutters is never a dead end. Another site waits for them.
+    [Fact]
+    public void The_site_of_the_woodcutters_says_how_it_gets_its_first_logs()
+    {
+        var site = _town.Site(BuildingType.ChoppingPlace, 40, 40);
+        var hut = _town.Site(BuildingType.Hut, 60, 40);
+        Assert.Equal("No trees near", Seen(site).Words);
+        _town.Tree(52, 44);
+        _town.Run(60);
+        Assert.Equal(("Add people to cut wood", Level.Low), (Seen(site).Words, Seen(site).Level));
+        Hire(site);
+        Hire(hut);
+        Assert.Equal(("Its people cut a tree", Level.Good), (Seen(site).Words, Seen(site).Level));
+        Assert.Equal("Needs wood and straw", Seen(hut).Words);
+
+        BuildingNow Seen(Entity place)
+        {
+            _ = Now(place);
+            WayOut.Wait(_town.World);
+            return Now(place);
+        }
+    }
+
     [Fact]
     public void A_full_stack_leads_to_the_store()
     {

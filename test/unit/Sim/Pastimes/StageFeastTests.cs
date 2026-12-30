@@ -113,7 +113,7 @@ public sealed class StageFeastTests
         var job = new Job(town.Site(BuildingType.Hut, 44, 40).Id, true);
         world.Set(people[0], job);
         var ways = new Ways();
-        var board = new TaskBoard(world, Ownership.FirstCity, ways, new Ledger(world), new Terra.Sim.Wilds.Foraging(ways), (_, _) => 0);
+        var board = new TaskBoard(world, Ownership.FirstCity, ways, new Ledger(world), new Terra.Sim.Wilds.Foraging(ways), new FirstLogs(ways, new(), new()), (_, _) => 0);
         world.Destroy(heap);
         Assert.Null(board.Best(people[0], world.Get<Position>(people[0]), job));
     }

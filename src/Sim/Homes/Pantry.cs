@@ -110,11 +110,33 @@ public static class Pantry
         return need == 0 ? 0 : Math.Min(100_000, Wood(world, city) * 100 / need);
     }
 
-    /// <summary>The logs that the homes still need for the winter, or for the rest of it. With enough wood, it is below zero.</summary>
-    public static int MissingFuel(World world, int city = Ownership.FirstCity)
+    /// <summary>
+    /// The logs that the homes still need for the winter, or for the rest of it. With enough wood, it is below zero. The work of the
+    /// people follows it. The player reads <see cref="MissingWinterLogs"/>.
+    /// </summary>
+    public static int MissingFuel(World world, int city = Ownership.FirstCity) => FireNeed(world, city) - Wood(world, city);
+
+    /// <summary>The same with <see cref="SafeLogs"/>: a site carries away the wood of the winter, and the player hears of it in time.</summary>
+    public static int MissingWinterLogs(World world, int city = Ownership.FirstCity) => FireNeed(world, city) - SafeLogs(world, city);
+
+    /// <summary>
+    /// The logs that stay for the fires when each open site took what it still needs. What lies in a home is safe, because nobody
+    /// takes it from there for a wall.
+    /// </summary>
+    public static int SafeLogs(World world, int city = Ownership.FirstCity)
+    {
+        var atHome = Ownership.All<Household>(world, city).Sum(item => world.Get<Stock>(item.Entity).Held[Good.Wood]);
+        return atHome + Math.Max(0, Wood(world, city) - atHome - ForSites(world, city));
+    }
+
+    /// <summary>The logs that the open sites still take.</summary>
+    public static int ForSites(World world, int city = Ownership.FirstCity) =>
+        Ownership.All<Site>(world, city).Sum(item => Math.Max(0, Storage.Room(world, item.Entity, Good.Wood)));
+
+    private static int FireNeed(World world, int city)
     {
         var left = Clock.IsWinter(world.Now) ? Calendar.TicksPerDay - Clock.TimeOfDay(world.Now) : Calendar.TicksPerDay;
-        return (Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay) - Wood(world, city);
+        return Ownership.All<Household>(world, city).Count * LogsPerWinterDay * left / Calendar.TicksPerDay;
     }
 
     /// <summary>

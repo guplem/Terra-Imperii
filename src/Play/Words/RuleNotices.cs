@@ -123,10 +123,14 @@ internal static class RuleNotices
 
     /// <summary>
     /// The notice about the logs for the winter. The camps count the trees that somebody cuts now, and the notice does not.
-    /// So it is quiet while the camps say that the wood is enough.
+    /// So it is quiet while the camps say that the wood is enough. Its number is the one of now, as on each other place of the screen.
     /// </summary>
     public static RuleNotice? MissingLogs(World world) =>
-        Find(world, NoticeKind.LittleFuel) is { } notice && ImportanceWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice : null;
+        Find(world, NoticeKind.LittleFuel) is { } notice && Pantry.MissingWinterLogs(world) is > 0 and var missing
+            && ImportanceWords.Enough(world, Culture.PeopleOf(world).First(Role.Wood)) is null ? notice with { Count = missing } : null;
+
+    /// <summary>The logs are the reason of the cold. When only the open sites take them, the city has enough, and somebody must carry them home.</summary>
+    internal static bool LacksLogs(World world) => Pantry.MissingFuel(world) > 0 && MissingLogs(world) is not null;
 
     // The rules keep the news longer than the screen shows it.
     private static long ToldAt(RuleNotice notice) => notice.Until > 0 ? notice.Until - Sim.Notices.News.Lasts : notice.Since;
@@ -156,6 +160,7 @@ internal static class RuleNotices
     /// <param name="id">The same row keeps it.</param>
     internal static Notice Say(World world, Texts texts, RuleNotice notice, string id)
     {
+        notice = notice.Kind == NoticeKind.LittleFuel && MissingLogs(world) is { } logs ? logs : notice;
         var dug = Dug(world, notice);
         var next = dug is null ? null : DigGround.Of(world, dug.Type).Next;
         var help = Help(world, notice, next is not null, dug);
@@ -166,10 +171,10 @@ internal static class RuleNotices
         {
             // With hungry people, the days of food are not the news. The food can also be too far away.
             NoticeKind.LittleFood when notice.Count > 0 => texts["notice.Hungry", notice.Count],
-            NoticeKind.LittleFood => texts[notice.Key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.LittleFood => texts[notice.Key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "notice.StoreFar.no-way.one" : "notice.StoreFar.no-way", notice.Count],
             NoticeKind.StoreRunsOut => $"{texts[notice.Count == 1 ? $"{notice.Key}.one" : notice.Key, notice.Count, CityWords.Days(texts, NearStore.FoodDays(world, new(notice.Place)))]}. {texts[WhyNoFood(world, new(notice.Place))]}",
-            NoticeKind.Freezing when MissingLogs(world) is { } fuel =>
+            NoticeKind.Freezing when LacksLogs(world) && MissingLogs(world) is { } fuel =>
                 texts[notice.Count == 1 ? "notice.Freezing.fuel-one" : "notice.Freezing.fuel", notice.Count, texts["units.Wood", fuel.Count]],
             NoticeKind.Birth when world.TryGet<Citizen>(new(notice.Place), out var child) => texts[$"notice.Birth.{child.Sex}", PersonWords.Name(world, texts, notice.Place)],
             NoticeKind.Birth => texts["short.Birth"],
@@ -199,6 +204,8 @@ internal static class RuleNotices
             NoticeKind.ChestFalls => $"{texts[notice.Key]}. {texts["budget.help"]} {CoinReasons.Say(world, texts)}".TrimEnd(' ', '.'),
             _ => texts[notice.Key, notice.Count],
         };
+        var problem = text;
+
         // A well near these homes would find nothing, so the way out is another place for the homes.
         if (notice.Kind == NoticeKind.WaterFar && help is not null && !GroundWater.IsAround(world, notice.At, WellReach))
         {
@@ -212,11 +219,18 @@ internal static class RuleNotices
         {
             text = $"{text}. {texts["notice.fixed-elsewhere", others]}";
         }
+        if ((notice.Kind == NoticeKind.LittleFuel || (notice.Kind == NoticeKind.Freezing && LacksLogs(world))) && Pantry.ForSites(world) is > 0 and var walls)
+        {
+            text = $"{text}. {texts["notice.fuel.sites", texts["units.Wood", walls]]}";
+        }
+        var way = WayOut.Of(world, texts, notice);
+        text = way is null ? text : $"{text}. {way.Help}";
         var isFavorite = world.Has<Remembered>(new(target)) || (world.TryGet<Grave>(new(target), out var grave) && grave.WasRemembered);
         return new(
             help is null ? text : $"{text}. {texts[notice.Kind == NoticeKind.StoreFar ? "notice.help.store-near" : $"notice.help.{help}"]}",
             target, help, notice.Severity, target != 0 || IsAboutPlace(notice.Kind) ? notice.At : null, notice.Key)
         {
+            Problem = problem,
             Line = LineOf(world, texts, notice, name),
             Id = id,
             Since = ToldAt(notice),
@@ -227,6 +241,7 @@ internal static class RuleNotices
             Weight = ((int)notice.Severity * 2) + (notice is { Kind: NoticeKind.LittleFood, Count: > 0 } or { Kind: NoticeKind.SoldiersCome } ? 1 : 0),
             City = neighbor,
             Piece = notice.Piece,
+            Way = way,
             IsFavorite = isFavorite,
         };
     }
@@ -240,7 +255,7 @@ internal static class RuleNotices
         var key = notice is { Kind: NoticeKind.LittleFood, Count: > 0 } ? "short.Hungry" : $"short.{notice.Kind}";
         return notice.Kind switch
         {
-            NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.Days(texts, Pantry.FoodDays(world))],
+            NoticeKind.LittleFood when notice.Count == 0 => texts[key, CityWords.HowLong(texts, Pantry.FoodDays(world))],
             NoticeKind.NewStage => texts[$"short.NewStage.{Culture.PeopleOf(world).Stages[notice.Count].Name}"],
             NoticeKind.Learned or NoticeKind.NewIdea or NoticeKind.Forgotten or NoticeKind.KnowledgeFades => texts[key, KnowledgeWords.Name(texts, notice.Piece)],
             NoticeKind.StoreFar when HasNoStore(world, notice) => texts[notice.Count == 1 ? "short.StoreFar.no-way.one" : "short.StoreFar.no-way", notice.Count],

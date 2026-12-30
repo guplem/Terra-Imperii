@@ -71,6 +71,7 @@ internal sealed partial class Planner
     private readonly Springs _springs;
     private readonly Pastures _pastures;
     private readonly Foraging _foraging;
+    private readonly FirstLogs _firstLogs;
     private readonly Terms _terms;
     private readonly NeedPlan _needs;
     private readonly WalkPlan _walks;
@@ -86,6 +87,7 @@ internal sealed partial class Planner
         _walks = new(world, ways, springs, _needs);
         _homes = new(world, ways, _ledger, _needs, _terms, new(world, ways, _ledger, trees, borders, foraging, hunting, _terms));
         _pastimes = new(world, ways, trees);
+        _firstLogs = new(ways, trees, borders);
         _own = new(world, ways, _ledger, trees, borders, foraging, hunting);
     }
 
@@ -93,7 +95,7 @@ internal sealed partial class Planner
     private TaskBoard Board(Entity person)
     {
         var city = Ownership.Of(_world, person);
-        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger, _foraging, _homes.Wishes);
+        return _boards.TryGetValue(city, out var board) ? board : _boards[city] = new(_world, city, _ways, _ledger, _foraging, _firstLogs, _homes.Wishes);
     }
 
     public void Next(Entity person, Citizen citizen)

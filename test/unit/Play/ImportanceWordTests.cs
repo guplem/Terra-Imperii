@@ -252,6 +252,6 @@ public sealed class ImportanceWordTests
         _town.Order(new ChooseImportance(BuildingType.ClayPit, Importance.Low));
         _town.Run(1);
         Assert.Equal((true, false), (before, ImportanceWords.LacksPeople(_town.World, quarry)));
-        Assert.Equal("Low importance: waits for somebody with nothing else to do", BuildingWords.State(_town.World, English, quarry.Id));
+        Assert.Equal("Low priority: waits for somebody with nothing else to do", BuildingWords.State(_town.World, English, quarry.Id));
     }
 }
