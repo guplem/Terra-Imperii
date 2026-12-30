@@ -1,6 +1,4 @@
-"""The armory: a low strong house with racks. The painted shields on its front say from far what it keeps."""
-
-import math
+"""The armory: a low strong house with racks. The shields and the spears of the city are at its front, so a player sees from far how many it has."""
 
 from kit import furniture, palette as c, walls
 
@@ -15,9 +13,10 @@ HALL = Room(-3.2, -1.75, 3.2, 3.35, 2.75, [
     [walls.slit(u, z=1.75, h=0.5) for u in (1.3, 3.8)],
 ], bays=1.6)
 X0, Y0, X1, Y1 = HALL.x0, HALL.y0, HALL.x1, HALL.y1
-PAINT = ((p.OCHRE_RED, p.LIME), (c.OCHRE, p.OCHRE_RED), (p.OCHRE_RED, c.OCHRE), (c.OCHRE, c.SOOT))
+RACK, SPEARS, SHIELDS = 2.08, Y0 - 0.66, 1.28  # at each side of the door: the middle, the line of the spears, the height of the shields
 SIDE, LOW, HIGH = 2.52, 0.86, 1.52  # the shelves at the right wall
 BACK = -0.35  # the shelf at the back wall
+BENCH = 0.5  # the low bench of the tools at the left wall
 
 
 def build(m):
@@ -33,16 +32,17 @@ def build(m):
     m.marker("Store", 0, 1.3, F)
     m.marker("Corner1", -4, -4, 0)
     m.marker("Corner2", 4, 4, 0)
-    # The tools of one kind lie on each other at the left, the arms at the right and the back.
+    # The tools of one kind lie on the bench at the left, and what a soldier takes is at the front.
     for n, tool in enumerate(("StoneAxe", "StonePick", "WoodSpade", "WoodFieldTools", "StoneFieldTools")):
-        m.marker(f"Stock{tool}_1x2x20", -2.3, -0.98 + n * 0.79, F)
-    m.marker("StockShield_2x2x10", 2.02, -0.6, F)
-    m.marker("StockSpear_1x10x1_each4", 1.8, 1.72, F, 90)
-    m.marker("StockHardenedSpear_1x5x8", SIDE, 1.72, LOW, 90)
-    m.marker("StockWoodSpear_1x5x8", SIDE, 1.72, HIGH, 90)
-    m.marker("StockStoneSpear_1x5x8", BACK, 2.7, F)
-    m.marker("StockSword_1x2x20", BACK - 0.45, 2.7, LOW)
-    m.marker("StockSling_1x2x20", BACK + 0.5, 2.7, LOW)
+        m.marker(f"Stock{tool}_1x2x5_each4", -2.3, -0.98 + n * 0.79, BENCH)
+    m.marker("StockShield_2x2x1_each5_hung", RACK, Y0 - 0.14, SHIELDS)
+    m.marker("StockShield_2x2x1_each5_hung_then2", -RACK, Y0 - 0.14, SHIELDS)
+    m.marker("StockSpear_1x7x1_each6_upright", RACK, SPEARS + 0.02, 1.0)
+    m.marker("StockHardenedSpear_1x14x1_each3_upright", -RACK, SPEARS + 0.02, 0.98)
+    m.marker("StockWoodSpear_1x5x2_each4", SIDE, 1.72, LOW, 90)
+    m.marker("StockStoneSpear_1x5x2_each4", SIDE, 1.72, HIGH, 90)
+    m.marker("StockSword_1x2x5_each4", BACK - 0.45, 2.7, LOW)
+    m.marker("StockSling_1x2x5_each4", BACK + 0.5, 2.7, LOW)
     m.marker("SiteWood_5x1x3", 2.6, -4.95, 0)
     m.marker("SiteStone_2x1x2", 0.4, -4.9, 0)
     frame.site(m, [HALL], [roof], _open)
@@ -53,41 +53,30 @@ def _open(part, stage):
         _shed(part)
 
 
-def _shield(b, x, z, size, colors):
-    """A round shield of boards and hide on the wall, with a painted ring and a knob of wood."""
-    y = Y0 - 0.12
-    ring, sign = colors
-    b.rod((x, y + 0.03, z), (x, y - 0.03, z), size, c.DARK_WOOD, sides=22)
-    b.rod((x, y - 0.03, z), (x, y - 0.05, z), size * 0.93, ring, sides=22)
-    b.rod((x, y - 0.05, z), (x, y - 0.066, z), size * 0.56, sign, sides=18)
-    b.rod((x, y - 0.066, z), (x, y - 0.082, z), size * 0.4, ring, sides=16)
-    b.lump(x, y - 0.1, z - size * 0.13, (size * 0.3, size * 0.26, size * 0.28), c.WOOD, sides=9, rough=0.02)
-
-
 def _shed(b):
-    """A rack before the front, under the eave: long poles stand in it for the next spears."""
+    """A rack at each side of the door. The spears of the city stand between its two rails, and an empty rack is empty."""
     for side in (-1, 1):
-        x = side * 2.35
-        for dx in (-0.62, 0.62):
-            sticks.branch(b, (x + dx, Y0 - 0.62, -0.03), (x + dx, Y0 - 0.62, 0.86), 0.05, bend=0.01, sides=6)
-        b.beam((x - 0.74, Y0 - 0.62, 0.8), (x + 0.74, Y0 - 0.62, 0.8), 0.07, 0.09, c.WOOD, bevel=0.01)
+        x = side * RACK
+        for dx in (-0.8, 0.8):
+            sticks.branch(b, (x + dx, SPEARS, -0.03), (x + dx, SPEARS, 0.98), 0.05, bend=0.01, sides=6)
+        for y in (SPEARS - 0.12, SPEARS + 0.09):
+            b.beam((x - 0.9, y, 0.84), (x + 0.9, y, 0.84), 0.06, 0.08, c.WOOD, bevel=0.01)
+        b.box(x, SPEARS - 0.015, -0.02, 1.74, 0.24, 0.05, c.DARK_WOOD, bevel=0.01)
 
 
 def _front(b):
-    for n, x in enumerate((-2.5, -1.45, 1.45, 2.5)):
-        _shield(b, x, 1.36 + (0.1 if n in (1, 2) else 0.0), 0.44, PAINT[n])
-    # Two crossed spears over the door.
+    """Pegs for the shields, and a painted board over the door. The board is the sign of the house, also when it is empty."""
     for side in (-1, 1):
-        a, e = (side * -0.95, Y0 - 0.13 - 0.03 * side, 2.2), (side * 0.95, Y0 - 0.13 - 0.03 * side, 2.62)
-        b.rod(a, e, 0.026, c.PALE_WOOD, sides=6)
-        way = [(q - o) / math.dist(a, e) for o, q in zip(a, e)]
-        b.lump(e[0] + way[0] * 0.07, e[1], e[2] + way[2] * 0.07 - 0.05, (0.2, 0.05, 0.09), p.FLINT, sides=6, small=True)
+        for dx in (-0.37, 0.37):
+            for z in (SHIELDS - 0.37, SHIELDS + 0.37):
+                b.rod((side * RACK + dx, Y0, z), (side * RACK + dx, Y0 - 0.13, z + 0.02), 0.022, c.DARK_WOOD, sides=6)
+    y = Y0 - 0.14
+    b.box(0, y, 2.2, 2.2, 0.06, 0.4, p.OCHRE_RED, bevel=0.01, bottom=True)
+    for k in range(6):
+        x = -0.9 + k * 0.36
+        b.beam((x - 0.17, y - 0.035, 2.29), (x, y - 0.035, 2.51), 0.02, 0.05, p.LIME, bevel=0.0)
+        b.beam((x, y - 0.035, 2.51), (x + 0.17, y - 0.035, 2.29), 0.02, 0.05, p.LIME, bevel=0.0)
     _shed(b)
-    r = b.rng
-    for side in (-1, 1):
-        for k in range(5):
-            x = side * 2.35 - 0.5 + k * 0.25
-            b.rod((x, Y0 - 0.86 + r.uniform(-0.04, 0.04), 0.0), (x + r.uniform(-0.05, 0.05), Y0 - 0.5, 1.02 + r.uniform(0, 0.12)), 0.024, c.PALE_WOOD, sides=6, end_color=p.TOP)
     yard.block(b, 1.15, Y0 - 1.35, 0.46, 0.24)
     yard.axe(b, 1.17, Y0 - 1.35, 0.42)
     yard.field_stones(b, [(-3.6, -3.4), (-1.2, -3.8), (1.2, -3.8), (3.6, -3.4), (3.7, 3.7), (-3.7, 3.7)], 6, keep=[(0, -3.0, 1.1), (1.15, -3.1, 0.6), (-2.35, -2.5, 1.0), (2.35, -2.5, 1.0)])
@@ -99,6 +88,10 @@ def _shelf(i, x0, y0, x1, y1, z):
 
 
 def _racks(i):
+    _shelf(i, -2.86, -1.42, -1.74, 2.62, BENCH)
+    for y in (-1.36, 0.6, 2.56):
+        for x in (-2.8, -1.8):
+            i.box(x, y, F, 0.09, 0.09, BENCH - 0.05 - F, c.WOOD, bevel=0.0)
     x0, x1, y0, y1 = SIDE - 0.27, SIDE + 0.33, 0.7, 2.75
     for z in (LOW, HIGH):
         _shelf(i, x0, y0, x1, y1, z)

@@ -6,15 +6,15 @@ from kit import furniture, palette as c, props, walls
 
 from craft import frame
 from craft.frame import Room
-from shared import palette as p, straw, yard
+from shared import palette as p, yard
 
 FLOOR, FOOT = 1.38, 1.26
-# Between the posts, the front is open, and so is the first part of each side. A player sees the sacks from far.
+# Between the posts, the front is open, and so are a part of each side and the middle of the back. A player sees the sacks from far.
 OPEN = [walls.gap(u, 1.72, 2.5, 0.12) for u in (1.08, 3.0, 4.92)]
 BARN = Room(-3.0, -1.8, 3.0, 4.35, 3.0, [
     OPEN,
     [walls.gap(1.25, 1.72, 2.5, 0.12), walls.slit(3.4, z=2.0, h=0.5), walls.slit(4.9, z=2.0, h=0.5)],
-    [walls.slit(u, z=2.0, h=0.5) for u in (1.5, 4.5)],
+    [walls.slit(1.08, z=2.0, h=0.5), walls.gap(3.0, 1.72, 2.5, 0.12), walls.slit(4.92, z=2.0, h=0.5)],
     [walls.slit(1.25, z=2.0, h=0.5), walls.slit(2.75, z=2.0, h=0.5), walls.gap(4.9, 1.72, 2.5, 0.12)],
 ], bays=1.6, foot=FOOT)
 X0, Y0, X1, Y1 = BARN.x0, BARN.y0, BARN.x1, BARN.y1
@@ -51,9 +51,13 @@ def build(m):
     m.marker("Store", 0, 2.3, FLOOR)
     m.marker("Corner1", -4, -5, 0)
     m.marker("Corner2", 4, 5, 0)
-    m.marker("StockGrain_4x5x3_each6", -1.63, -0.27, FLOOR)
+    # The last sacks stand behind the way and on the porch, so a player sees from far that no more goes in.
+    m.marker("StockGrain_4x5x3_each4", -1.63, -0.27, FLOOR)
+    m.marker("StockGrain_3x2x2_each4_then2", -0.45, 3.32, FLOOR)
+    m.marker("StockGrain_3x1x1_each3_then3", -1.8, -2.33, FLOOR)
+    m.marker("StockGrain_3x1x1_each3_then4", 1.8, -2.33, FLOOR)
     m.marker("StockBread_3x3x3_each8", 1.65, -0.42, FLOOR)
-    m.marker("StockFlour_4x5x3_each6", -1.63, 2.75, FLOOR)
+    m.marker("StockFlour_2x2x1_each4", -2.1, 2.0, FLOOR)
     m.marker("StockPot_2x2x2_each5", 2.2, 1.15, FLOOR)
     m.marker("StockBerries_1x1x3", 2.3, 2.0, FLOOR)
     m.marker("StockGreens_1x1x3", 2.3, 2.75, FLOOR)
@@ -103,21 +107,12 @@ def _porch(b):
 
 
 def _things(b):
-    # Sheaves of the harvest lean below the porch, and a basket waits to be full.
-    for x, y, turn, lean in ((-2.35, PORCH - 0.42, 0, -14), (-1.95, PORCH - 0.5, 30, -10), (-1.5, PORCH - 0.4, -20, -13)):
-        straw.bundle(b, x, y, 0.02, 0.95, turn=turn, lean=lean)
-    yard.basket(b, 1.45, PORCH - 0.55, 0.02, 0.6, fill=c.GRAIN)
-    yard.basket(b, 2.1, PORCH - 0.4, 0.02, 0.48, fill=c.FRUIT[3])
+    # Empty baskets wait for the next load. Nothing here looks like food, because only the true stock says how full it is.
+    yard.basket(b, 1.45, PORCH - 0.55, 0.02, 0.6)
+    yard.basket(b, 2.1, PORCH - 0.4, 0.02, 0.48)
     yard.field_stones(b, [(-3.6, -4.5), (-1.4, -4.9), (1.4, -4.9), (3.6, -4.5), (3.7, 4.6), (-3.7, 4.6)], 6, keep=[(0, -4.2, 1.2), (-1.9, -3.4, 0.9), (1.8, -3.4, 0.9)])
 
 
 def _inside(i):
-    # Onions and garlic hang from a pole under the straw, and a broom keeps the floor clean.
-    z = FOOT + BARN.height - 0.42
-    i.rod((-0.4, 3.95, z), (2.7, 3.95, z), 0.03, c.PALE_WOOD, sides=6)
-    for k in range(7):
-        x = -0.2 + k * 0.42
-        i.rod((x, 3.95, z - 0.18), (x, 3.95, z), 0.012, p.ROPE, sides=4)
-        i.lathe(x, 3.95, z - 0.62, [(0.02, 0), (0.09, 0.12), (0.07, 0.32), (0.02, 0.45)], (c.YELLOW, c.LEAF[0], c.STRAW[0])[k % 3], sides=6)
-    props.dolium(i, 0.55, 3.55, FLOOR, 0.6)
+    props.dolium(i, 1.35, 3.65, FLOOR, 0.6)
     yard.basket(i, 0.95, 1.3, FLOOR, 0.44)

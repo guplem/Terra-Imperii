@@ -112,7 +112,7 @@ internal static class GoodLooks
         [Good.HardenedSpear] = Long(HuntMeshes.WoodSpear, GoodSigns.HardenedSpears),
         [Good.Sword] = new(ArmMeshes.Sword, new(0.76f, 0.055f, 0.24f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sword, Tilt = 0.2f },
         [Good.Sling] = new(ArmMeshes.Sling, new(0.42f, 0.045f, 0.28f), new(1, 3, 6), Load.None, Sound.Tool) { Turn = 0.12f, Photo = GoodSigns.Sling, Tilt = 0.2f },
-        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool) { Tilt = 1.2f },
+        [Good.Shield] = new(ArmMeshes.Shield, new(0.74f, 0.085f, 0.74f), new(2, 1, 6), Load.None, Sound.Tool) { Turn = 0.12f, Tilt = 1.2f },
 
         [Good.Wool] = new(GoodMeshes.Bundle, Soft, new(3, 2, 2), Load.Sack, Sound.SackDown) { Turn = 0.12f, Photo = GoodSigns.WoolBall, Tilt = 0.2f },
         [Good.Clothes] = new(GoodMeshes.Folded, Soft, new(3, 2, 2), Load.Basket, Sound.SackDown) { Units = 5, Turn = 0.05f, Photo = GoodSigns.Tunic, Tilt = 0.2f },

@@ -349,8 +349,11 @@ function expectMarkers({ markers, pieces }: Model, name: string): void {
     },
   );
   expect([0, 2]).toContain(numbered.filter((marker) => marker.startsWith("Corner")).length);
-  // Each good has one place, so the game never chooses between two.
-  expect(new Set(goods.map((marker) => marker.split("_")[0])).size).toBe(goods.length);
+  // Each good has one first place, and the next ones say their turn: 2, 3 and so on. So the game never chooses between two.
+  for (const places of Map.groupBy(goods, (marker) => marker.split("_")[0]).values()) {
+    const turns = places.map((marker) => Number(/_then(\d)$/.exec(marker)?.[1] ?? 1)).sort();
+    expect(turns).toEqual(places.map((_, index) => index + 1));
+  }
   expect(works).toEqual(works.map((_, i) => `Work${i + 1}`));
   expect(works.length).toBeGreaterThan(0);
   if (name in people) expect(works.length).toBe(people[name]!);

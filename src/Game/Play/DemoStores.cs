@@ -9,11 +9,11 @@ using SimWorld = Terra.Sim.Core.World;
 
 namespace Terra.Game.Play;
 
-/// <summary>A yard and a granary beside each other, once full and once empty, and a full armory. A player must see the difference from far.</summary>
+/// <summary>A yard and a granary beside each other, and an armory, once full and once empty. A player must see the difference from far.</summary>
 internal static class DemoStores
 {
     private static readonly (BuildingType Type, int East, int South)[] Places =
-        [(BuildingType.Armory, 24, -24), (BuildingType.Granary, 24, -15), (BuildingType.Granary, 34, -21), (BuildingType.Yard, 24, -4), (BuildingType.Yard, 32, -4)];
+        [(BuildingType.Armory, 24, -24), (BuildingType.Armory, 34, -31), (BuildingType.Granary, 24, -15), (BuildingType.Granary, 34, -21), (BuildingType.Yard, 24, -4), (BuildingType.Yard, 32, -4)];
 
     public static void Prepare(SimWorld world, Action finish)
     {
