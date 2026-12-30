@@ -103,6 +103,19 @@ public sealed class BrickTests
         Assert.Equal((Refusal.None, 130), (KnowledgeRules.Check(world, BuildingType.Well, Ownership.FirstCity), Gains.Percent(world, Ownership.FirstCity, Gain.Water)));
     }
 
+    // Old saves have dug wells that lost the gain of the pulley. Only the kitchens use water, so nobody feels a sudden lack.
+    [Fact]
+    public void One_dug_well_with_no_pulley_still_gives_water_to_two_kitchens_with_every_gain()
+    {
+        var gains = 100 + PieceKinds.All.Where(piece => piece.Gain == Gain.Bread).Sum(piece => piece.Percent);
+        var draw = BuildingKinds.Shared(BuildingType.DugWell).Recipe!;
+        Assert.All((BuildingType[])[BuildingType.Oven, BuildingType.Bakery], type =>
+        {
+            var bake = Rome.Of(type).Recipe!;
+            Assert.True(draw.Work * 2 * bake.In[Good.Water] * gains < bake.Work * 100 * draw.Amount);
+        });
+    }
+
     // A village must not store the clay of a kiln that it cannot build.
     [Fact]
     public void A_city_keeps_goods_only_for_the_buildings_of_its_open_stages()
