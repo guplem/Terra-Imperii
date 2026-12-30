@@ -1,0 +1,28 @@
+# options: --menu=1 --size=1280x720 --quality=low
+# The first year from the menu. The goals are closed, and the player follows only the notices about wood and food.
+# Three more huts take the logs that the homes need, so the notices have something to say. Nobody may die.
+click menu.new
+wait 1
+click setup.number
+key Ctrl+A
+key 1
+key Enter
+reload
+expect menu:0
+expect land:1
+wait 2
+read-notices LittleFuel,LittleFood,Freezing 2
+expect part:GoalClose:0
+key B
+key Q
+expect mode:Placing
+look place:Hut:-10,16
+click place:Hut:-10,16
+look place:Hut:0,20
+click place:Hut:0,20
+look place:Hut:10,18
+click place:Hut:10,18
+key Esc
+key Esc
+read-notices LittleFuel,LittleFood,Freezing 60
+shot first-year.png
