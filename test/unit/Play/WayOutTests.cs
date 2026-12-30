@@ -126,8 +126,8 @@ public sealed class WayOutTests
     {
         var (town, camp) = BigVillage();
         var (row, step) = Look(town, Fuel);
-        Assert.Equal((StepKind.Importance, BuildingType.ChoppingPlace, "Raise the importance"), (step!.Kind, step.Build, step.Text));
-        Assert.Contains("Raise its importance", row.Text, StringComparison.Ordinal);
+        Assert.Equal((StepKind.Importance, BuildingType.ChoppingPlace, "Raise the priority"), (step!.Kind, step.Build, step.Text));
+        Assert.Contains("Raise its priority", row.Text, StringComparison.Ordinal);
 
         // In a pause, the order waits. The button must not ask for what the player just did.
         var order = new ChooseImportance(BuildingType.ChoppingPlace, Importance.High);
@@ -160,11 +160,56 @@ public sealed class WayOutTests
     [Fact]
     public void A_full_place_gets_one_more()
     {
-        var (town, _) = Village();
+        var (town, _) = Village(day: 2);
+        town.WaitUntil((3 * Day) - 1_000);
         FillCamp(town, Camp(town));
         var (row, step) = Look(town, Fuel);
         Assert.Equal((StepKind.Build, BuildingType.ChoppingPlace), (step!.Kind, step.Build));
         Assert.EndsWith("Build another chopping place", row.Text, StringComparison.Ordinal);
+    }
+
+    // Else a village of ten people reads "build another one" until it has four places for the wood.
+    [Fact]
+    public void Woodcutters_who_bring_enough_in_time_need_no_second_place()
+    {
+        var (town, _) = Village();
+        FillCamp(town, Camp(town));
+        var (row, step) = Look(town, Fuel);
+        Assert.Null(step);
+        Assert.EndsWith("The woodcutters are cutting more", row.Text, StringComparison.Ordinal);
+    }
+
+    // More woodcutters would only make another heap.
+    [Fact]
+    public void Logs_that_nobody_carries_away_ask_for_people_in_a_store_and_then_for_room()
+    {
+        var (town, camp) = BigVillage();
+        var store = town.World.All<Building>().First(item => item.Component.Type == BuildingType.Store).Entity;
+        town.World.Set(store, new Stock(Amounts.Of((Good.Bread, 200))));
+        town.World.Set(camp, new Stock(Amounts.Of((Good.Wood, 20))));
+        var (row, step) = Say();
+        Assert.Null(step);
+        Assert.EndsWith("Send more people to a store", row.Text, StringComparison.Ordinal);
+
+        // The player wants no log in the store, so more shelves are not the answer.
+        town.Order(new FixShelf(store.Id, Good.Wood, 0, 0));
+        town.Run(1);
+        (row, step) = Say();
+        Assert.Null(step);
+        Assert.Contains("you chose to keep fewer logs", row.Text, StringComparison.Ordinal);
+        town.Order(new FreeShelf(store.Id, Good.Wood));
+        town.Run(1);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Wood, Storage.Capacity(town.World, store, Good.Wood)))));
+        (row, step) = Say();
+        Assert.Equal(StepKind.Build, step!.Kind);
+        Assert.Contains(Good.Wood, GoodKinds.All.Where(PeopleKinds.Of(Civilization.Rome).Of(step.Build!.Value).Stores));
+        Assert.EndsWith("Build one", row.Text, StringComparison.Ordinal);
+
+        (Notice, NextStep?) Say()
+        {
+            var said = RuleNotices.Say(town.World, English, new(NoticeKind.LittleFuel, Severity.Info, SmallTown.At(9, 9), store.Id, 5, 0, 0), "row");
+            return (said, NextSteps.Of(town.World, English, [said], store.Id));
+        }
     }
 
     [Fact]

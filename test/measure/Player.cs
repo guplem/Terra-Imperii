@@ -217,7 +217,7 @@ internal sealed class Player(bool isGood)
             : null;
     }
 
-    private static bool Build(World world, BuildingType type)
+    internal static bool Build(World world, BuildingType type)
     {
         var middle = Cell.Of(Placement.TheLand(world).Start);
         var place = type switch

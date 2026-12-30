@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using RuleNotice = Terra.Sim.Notices.Notice;
+using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Play.Diplomacy;
 using Terra.Sim.Buildings;
@@ -19,11 +20,11 @@ using Terra.Sim.Work;
 namespace Terra.Play.Words;
 
 /// <summary>What helps best now against a lack of wood or food. The words of the notice and its button come from one answer.</summary>
-/// <param name="Kind">What the button does.</param>
+/// <param name="Kind">What the button does, or null when only time helps.</param>
 /// <param name="Help">What helps, for the tip.</param>
 /// <param name="Type">The building to build, or the one that the button is about.</param>
 /// <param name="Thing">What the button selects, or 0.</param>
-public sealed record WayOut(StepKind Kind, string Help, BuildingType? Type = null, int Thing = 0)
+public sealed record WayOut(StepKind? Kind, string Help, BuildingType? Type = null, int Thing = 0)
 {
     // To look for ways takes some time, and a plant does not run away.
     private const int Stays = 2 * World.TicksPerSecond;
@@ -47,11 +48,36 @@ public sealed record WayOut(StepKind Kind, string Help, BuildingType? Type = nul
     private static WayOut? Wood(World world, Texts texts)
     {
         var weak = WeakPlace.Of(world, Culture.PeopleOf(world).First(Role.Wood));
+        if (weak.Lack != PlaceLack.More)
+        {
+            return Repair(world, texts, weak);
+        }
+        Entity[] camps = [.. world.Ours<Building>().Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)
+            && !ImportanceWords.HasNoTrees(world, item.Entity)).Select(item => item.Entity)];
+        if (camps.Length == 0)
+        {
+            // With no trees near, the old places bring nothing.
+            return Repair(world, texts, weak, texts["growth.advice.trees"]);
+        }
+        if (camps.Any(camp => WorkGoods.IsNearlyFull(world, camp)))
+        {
+            // The cutters stop, because nobody carries their logs away. Another place would only have another heap.
+            return StoreChoice.HasRoom(world, Good.Wood) ? new(null, texts["notice.help.logs-wait"])
+                : world.Ours<Building>().Any(item => item.Component.Kind.Stores(Good.Wood) && Storage.IsStore(world, item.Entity) && Storage.Capacity(world, item.Entity, Good.Wood) > Storage.Held(world, item.Entity, Good.Wood))
+                    ? new(null, texts["notice.help.logs-number"])
+                : StoreChoice.IsPlanned(world, Good.Wood) || StoreChoice.For(world, Good.Wood) is not { } store ? null
+                : new(StepKind.Build, texts["notice.help.logs-room"], store);
+        }
 
-        // Another place beside the same bare ground brings nothing.
-        var isBare = weak.Lack == PlaceLack.More && world.Ours<Building>()
-            .Where(item => item.Component.Role == Role.Wood && Storage.IsReady(world, item.Entity)).All(item => ImportanceWords.HasNoTrees(world, item.Entity));
-        return Repair(world, texts, weak, isBare ? texts["growth.advice.trees"] : null);
+        // Full places that cut enough before the winter need only time. Else a small village builds one place after the other.
+        return Coming(world, camps) >= Pantry.MissingWinterLogs(world) ? new(null, texts["notice.help.cutters"]) : Repair(world, texts, weak);
+    }
+
+    // What the woodcutters of now bring until the first snow, when they cut as much as a busy camp does in a usual year.
+    private static long Coming(World world, IReadOnlyList<Entity> camps)
+    {
+        var left = Math.Max(0, Calendar.TicksPerYear - Calendar.TicksPerDay - (world.Now % Calendar.TicksPerYear));
+        return camps.Sum(camp => HireSystem.Workers(world, camp).Count) * (long)WoodNear.OfACutter * left / Calendar.TicksPerYear;
     }
 
     private static WayOut? Food(World world, Texts texts)
@@ -101,12 +127,17 @@ public sealed record WayOut(StepKind Kind, string Help, BuildingType? Type = nul
             ? new(StepKind.Square, texts["notice.help.deal"]) : null;
     }
 
-    // One button for what a kind of work lacks, or null when the city cannot build the place.
+    // One button for what a kind of work lacks, or null when the city cannot build the place. A place that stands still for another
+    // reason than its people gets no second one. Only a field grows with nobody.
     private static WayOut? Repair(World world, Texts texts, WeakPlace weak, string? words = null) => weak.Place == 0
-        ? KnowledgeRules.Check(world, weak.Type, Ownership.FirstCity) == Refusal.None ? new(StepKind.Build, words ?? weak.Say(texts), weak.Type) : null
+        ? (words is not null || weak.Lack == PlaceLack.None || BuildingKinds.RoleOf(weak.Type) == Role.Farm || AreFull(world, BuildingKinds.RoleOf(weak.Type)))
+            && KnowledgeRules.Check(world, weak.Type, Ownership.FirstCity) == Refusal.None ? new(StepKind.Build, words ?? weak.Say(texts), weak.Type) : null
         : weak.Lack != PlaceLack.Site && Importances.Of(world, Ownership.FirstCity, weak.Type) != Importance.High && Supply.CanMatter(world, Ownership.FirstCity, weak.Type)
             ? new(StepKind.Importance, texts["notice.help.importance", texts[$"building.{weak.Type}"]], weak.Type, weak.Place)
             : new(StepKind.Look, weak.Say(texts), weak.Type, weak.Place);
+
+    private static bool AreFull(World world, Role role) => world.Ours<Building>()
+        .All(item => item.Component.Role != role || !Storage.IsReady(world, item.Entity) || HireSystem.Workers(world, item.Entity).Count >= item.Component.Kind.Jobs);
 
     // What grows and lives around the stores of one world.
     private sealed class Land

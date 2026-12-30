@@ -77,7 +77,7 @@ public static class NextSteps
 
     private static NextStep? StepOf(World world, Texts texts, Notice notice) => notice switch
     {
-        { Way: { } way } => new(way.Kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
+        { Way: { Kind: { } kind } way } => new(kind, texts[KeyOf(world, way)], notice.Text, way.Type, Thing: way.Thing),
         { Build: { } type } => new(StepKind.Build, texts[$"step.{type}"], notice.Text, type),
         { Key: "notice.DealRefused", City: { } } when Squares.Has(world, Ownership.FirstCity) => new(StepKind.Square, texts["step.square"], notice.Text),
         { City: { } city } when RelationWords.IsOnThePage(notice) => new(StepKind.Neighbor, texts[RelationWords.IsAboutDeals(notice) ? "step.deal" : "step.neighbor"], notice.Text, City: city),

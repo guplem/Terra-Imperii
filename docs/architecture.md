@@ -37,7 +37,7 @@ A new part needs its test project in the list of `scripts/lib/check-plan.ts`. Wi
 
 ## The notices
 
-`Sim/Notices` finds the problems of the first city, and `News.Report` tells what happened at the place where it happens. Each `Notice` keeps the number of its person or place, the neighbor and the piece of knowledge. `NoticeThings.Of` says what is true at the moment of the click, because somebody can die or go away: first the thing, then the second one, then the school or the store. `NoticeRules` says which notices join. `Play/Words/RuleNotices` makes the words, `Remarks` adds what a building waits for, and `NoticeList` gives the order and the rows in sight. A new kind needs its thing, a `notice.` and a `short.` text in both languages, and a look at `RuleNotices.LengthOf`. `NoticeListTests` goes through all kinds.
+`Sim/Notices` finds the problems of the first city, and `News.Report` tells what happened at the place where it happens. Each `Notice` keeps the number of its person or place, the neighbor and the piece of knowledge. `NoticeThings.Of` says what is true at the moment of the click, because somebody can die or go away: first the thing, then the second one, then the school or the store. `NoticeRules` says which notices join. `Play/Words/RuleNotices` makes the words, `WayOut` finds what helps against a lack of wood or food, for the words and for the button. `Remarks` adds what a building waits for, and `NoticeList` gives the order and the rows in sight. A new kind needs its thing, a `notice.` and a `short.` text in both languages, and a look at `RuleNotices.LengthOf`. `NoticeListTests` goes through all kinds.
 
 ## The story of a life
 

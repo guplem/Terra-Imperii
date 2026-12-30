@@ -49,6 +49,9 @@ public sealed class WoodNear(Ways ways)
     /// </summary>
     internal const int UsualYear = 85;
 
+    /// <summary>The part of it that one person cuts. A camp has three.</summary>
+    public const int OfACutter = UsualYear / 3;
+
     /// <summary>A short walk, in the cost of the way: 60 metres.</summary>
     public const int Close = 300;
 

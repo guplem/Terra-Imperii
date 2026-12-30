@@ -96,7 +96,7 @@ public sealed class GoalTests
         World.Set(store, new Stock(Amounts.Of((Good.Wood, 60))));
         _town.Site(BuildingType.Temple, 30, 40);
         Assert.Equal(("Store", null), Next());
-        Assert.Equal("Store: the site waits for 4 stones. Your stone pit gives too little. Set its importance to high.", Goals.Words(World, Texts.Load("en"), _goals.Current));
+        Assert.Equal("Store: the site waits for 4 stones. Your stone pit gives too little. Set its priority to high.", Goals.Words(World, Texts.Load("en"), _goals.Current));
 
         // The importance only fills free places, so then it helps no more.
         _town.Order(new Terra.Sim.Orders.ChooseImportance(BuildingType.Quarry, Importance.High));

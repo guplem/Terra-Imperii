@@ -78,22 +78,24 @@ public sealed class NoticeTests
         var person = _town.Settler(20, 20, needs: new(0, 900, 900, 900, 500, Good.Bread));
         _town.Building(BuildingType.Store, 30, 30, 0, (Good.Bread, 4));
         Tell(NoticeKind.LittleFood, Severity.Warning, 0);
-        Assert.Equal("There is little food: for 1.0 days", CityWords.AllNotices(World, English)[0].Text);
+        Assert.Equal("There is little food: for 1.0 days. Plough a small field", CityWords.AllNotices(World, English)[0].Text);
         World.Destroy(World.All<RuleNotice>()[0].Entity);
         Tell(NoticeKind.LittleFood, Severity.Danger, 1, place: person.Id);
         var hungry = CityWords.AllNotices(World, English)[0];
-        Assert.Equal(("1 person is starving", person.Id), (hungry.Text, hungry.Target));
+        Assert.Equal(("1 person is starving. Plough a small field", person.Id), (hungry.Text, hungry.Target));
     }
 
     [Fact]
     public void The_cold_and_the_missing_wood_are_one_message()
     {
         var person = _town.Settler(20, 20, needs: new(900, 900, 900, 0, 500, Good.Bread));
-        World.Set(person, new Resident(_town.Building(BuildingType.Hut, 30, 30).Id));
+        var home = _town.Building(BuildingType.Hut, 30, 30, 0, (Good.Wood, 2));
+        World.Set(home, new Household(1, false, 10, false, false));
+        World.Set(person, new Resident(home.Id));
         Tell(NoticeKind.Freezing, Severity.Danger, 16, place: person.Id);
         Tell(NoticeKind.LittleFuel, Severity.Danger, 3);
         var notice = Assert.Single(CityWords.AllNotices(World, English));
-        Assert.Equal(("16 people are freezing. The homes still need 3 logs", person.Id), (notice.Text, notice.Target));
+        Assert.Equal(("16 people are freezing. The homes still need 3 logs. Build a chopping place", person.Id), (notice.Text, notice.Target));
         World.Set(person, new Mood(40, MoodReasons.None));
         Assert.Equal((40, Level.Bad), (CityState.Of(World).Mood, CityState.Of(World).Face));
     }
@@ -141,7 +143,7 @@ public sealed class NoticeTests
     {
         var home = _town.Building(BuildingType.Hut, 20, 20);
         World.Set(home, new Household(4, false, 10, false, false));
-        _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 8));
+        var store = _town.Building(BuildingType.Store, 30, 30, 0, (Good.Wood, 8));
         foreach (var column in Enumerable.Range(20, 5))
         {
             _town.Settler(column, 30, needs: new(600, 900, 900, 900, 900, Good.Bread));
@@ -150,7 +152,8 @@ public sealed class NoticeTests
         Assert.Equal((100, Level.Good, 160, Level.Good), (state.FoodDays, state.Food, state.FuelDays, state.Fuel));
         Assert.Equal((5, 5, Level.Low), (state.People, state.Beds, state.Homes));
         Tell(NoticeKind.LittleFood, Severity.Danger, 0);
-        Tell(NoticeKind.LittleFuel, Severity.Info, 9);
+        World.Set(store, Stock.Empty);
+        Tell(NoticeKind.LittleFuel, Severity.Info, 5);
         Tell(NoticeKind.NoHome, Severity.Warning, 1);
         state = CityState.Of(World);
         Assert.Equal((Level.Bad, Level.Low, Level.Bad), (state.Food, state.Fuel, state.Homes));
