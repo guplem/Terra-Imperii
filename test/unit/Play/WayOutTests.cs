@@ -135,8 +135,12 @@ public sealed class WayOutTests
     {
         var (town, camp) = BigVillage();
         var (row, step) = Look(town, Fuel);
-        Assert.Equal((StepKind.Importance, BuildingType.ChoppingPlace, "Raise the priority"), (step!.Kind, step.Build, step.Text));
+        Assert.Equal((StepKind.Importance, BuildingType.ChoppingPlace, "Chopping place: high priority"), (step!.Kind, step.Build, step.Text));
         Assert.Contains("Raise its priority", row.Text, StringComparison.Ordinal);
+
+        // The button can stand in the panel of a store, so it names the work, and its tip begins with what the click does.
+        Assert.StartsWith("People who are not pinned fill its free places first. The homes need", step.Tip, StringComparison.Ordinal);
+        Assert.Equal(2, step.Tip.Split(". ").Length);
 
         // In a pause, the order waits. The button must not ask for what the player just did.
         var order = step.Choice!;

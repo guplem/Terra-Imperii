@@ -207,6 +207,20 @@ public sealed class FoodWayOutTests
         Assert.Contains("right-click them", WildWords.State(town.World, English, town.Wild(type, 20, 24).Id), StringComparison.Ordinal);
     }
 
+    // The wood and the food use the same words, and only the name of the work is another one.
+    [Theory]
+    [InlineData("en", "Hunters' camp: high priority")]
+    [InlineData("es", "Campamento de cazadores: prioridad alta")]
+    public void The_button_for_the_priority_names_the_work(string language, string words)
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        var texts = Texts.Load(language);
+        var row = new Notice("Tip", 7, Key: Food) { Problem = "Problem", Way = new(StepKind.Importance, "", BuildingType.HuntersCamp) };
+        var step = NextSteps.Of(town.World, texts, [row], 7)!;
+        Assert.Equal(words, step.Text);
+        Assert.EndsWith(". Problem", step.Tip, StringComparison.Ordinal);
+    }
+
     private static void Fill(SmallTown town, Entity place)
     {
         for (var i = 0; i < town.World.Get<Building>(place).Kind.Jobs; i++)
