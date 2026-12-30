@@ -178,7 +178,11 @@ public static class BuildingCards
         {
             gives.Add(new(texts["card.deals"]) { Sign = CardSign.Deal });
         }
-        if (kind.ShelfLimit > 0)
+        if (kind.Keeps is [var group, ..])
+        {
+            gives.Add(new(texts[$"card.keeps.{group}", Room(world, kind.ShelfLimit)]));
+        }
+        else if (kind.ShelfLimit > 0)
         {
             if (kind.ShelfLimitOf(Good.Wood) != kind.ShelfLimit)
             {

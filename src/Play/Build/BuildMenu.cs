@@ -48,6 +48,10 @@ public static class BuildMenu
         new(MenuType.Essentials, 'W', BuildingType.Shelter, BuildingType.Store),
         new(MenuType.Essentials, 'E', BuildingType.DugWell, BuildingType.Well),
 
+        // A special store stands beside the general one, and it takes the place of none.
+        new(MenuType.Essentials, 'R', BuildingType.Yard),
+        new(MenuType.Essentials, 'S', BuildingType.Granary),
+
         // It comes with the same stage as the house of timber, so it has a cell of its own below it.
         new(MenuType.Essentials, 'A', BuildingType.BrickHouse),
         new(MenuType.Essentials, 'X', new Design(BuildingType.TimberHouse, Civilization.Rome)),
@@ -89,6 +93,7 @@ public static class BuildMenu
         new(MenuType.Community, 'Z', new(BuildingType.Temple, Civilization.Rome), new(BuildingType.Temple, Civilization.Egypt)),
 
         new(MenuType.Military, 'Q', BuildingType.TrainingClearing, BuildingType.TrainingGround),
+        new(MenuType.Military, 'W', BuildingType.Armory),
     ];
 
     /// <summary>The place of a building, or null when it is in no menu.</summary>

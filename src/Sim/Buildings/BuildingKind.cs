@@ -176,7 +176,13 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     public int BuildersShelfLimit { get; init; }
 
     /// <summary>For a special store: the kinds of goods that it keeps, and it takes no other ones. A general store has none here, and it takes all.</summary>
-    public IReadOnlyList<GoodGroup> Keeps { get; init; } = [];
+    public IReadOnlyList<GoodGroup> Keeps
+    {
+        get => _keeps;
+        init => _keeps = [.. value];
+    }
+
+    private readonly GoodGroup[] _keeps = [];
 
     /// <summary>It is a store, and it has shelves for this good.</summary>
     public bool Stores(Good good) => ShelfLimit > 0 && (Keeps.Count == 0 ? GoodKinds.Of(good).Stored : Keeps.Contains(GoodKinds.Of(good).Shelf) && (GoodKinds.Of(good).Stored || GoodKinds.IsArm(good)));

@@ -1,6 +1,8 @@
+using Terra.Play.Build;
 using Terra.Play.Cities;
 using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
 using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -91,9 +93,11 @@ internal static class Remarks
             else if (Storage.IsStore(world, entity))
             {
                 // Another store can still have room, and enough logs need no more shelves.
-                foreach (var good in GoodKinds.All.Where(good => GoodKinds.Of(good).Stored && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
+                foreach (var good in GoodKinds.All.Where(good => building.Kind.Stores(good) && Storage.Held(world, entity, good) >= Storage.Capacity(world, entity, good) && NeedsRoom(world, good)).Take(1))
                 {
-                    notices.Add(new(texts["notice.store-full", texts[$"good.{good}"]], entity.Id, Key: StoreFull)
+                    var help = StoreChoice.IsPlanned(world, good) ? null : StoreChoice.For(world, good);
+                    var text = texts["notice.store-full", texts[$"good.{good}"]];
+                    notices.Add(new(help is null ? text : $"{text}. {texts[$"step.{help}"]}", entity.Id, help, Key: StoreFull)
                     {
                         Line = texts["short.store-full", texts[$"good.{good}"]],
                         Id = $"store-full:{entity.Id}",
@@ -102,7 +106,36 @@ internal static class Remarks
                 }
             }
         }
+        if (WoodRoom(world, texts) is { } advice)
+        {
+            notices.Add(advice);
+        }
         return notices;
+    }
+
+    /// <summary>
+    /// In autumn, the woodcutters stop when the stores are full. When that is less than the winter needs, the player hears it while a
+    /// store for logs still helps. A few logs in empty stores have room enough, so there the notice about the fuel is the right one.
+    /// </summary>
+    private static Notice? WoodRoom(World world, Texts texts)
+    {
+        if (Clock.SeasonOf(world.Now) != Season.Autumn)
+        {
+            return null;
+        }
+        var (room, held, first) = (0, 0, 0);
+        foreach (var (store, building) in world.Ours<Building>().Where(item => item.Component.Kind.Stores(Good.Wood) && Storage.IsStore(world, item.Entity)))
+        {
+            (room, held, first) = (room + Storage.Limit(world, store, Good.Wood), held + Storage.Held(world, store, Good.Wood), first == 0 ? store.Id : first);
+        }
+        var goal = Supply.Goal(world, Ownership.FirstCity, Good.Wood);
+        return first == 0 || room >= goal || held * 2 < room || Supply.IsOwn(world, Ownership.FirstCity, Good.Wood) || StoreChoice.IsPlanned(world, Good.Wood)
+            || StoreChoice.For(world, Good.Wood) is not { } help ? null
+            : new($"{texts["notice.wood-room", texts["units.Wood", goal], room]}. {texts[$"step.{help}"]}", first, help, Key: "notice.wood-room")
+            {
+                Line = texts["short.wood-room"],
+                IsRemark = true,
+            };
     }
 
     private static bool NeedsRoom(World world, Good good) =>

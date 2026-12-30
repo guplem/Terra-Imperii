@@ -45,6 +45,11 @@ internal static class Rome
             // Posts of timber, walls of mud and roofs of straw. The models of brick and stone wait for later stages.
             [BuildingType.TimberHouse] = "timber/house",
             [BuildingType.TimberTemple] = "timber/temple",
+
+            // The special stores.
+            [BuildingType.Yard] = "humble/yard",
+            [BuildingType.Granary] = "timber/granary",
+            [BuildingType.Armory] = "timber/armory",
         },
         new(
             NameRule.RomanFamily,
@@ -66,7 +71,7 @@ internal static class Rome
                 "Laetum", "Modestum", "Novum", "Pacatum", "Placidum", "Potens", "Rusticum", "Salutare", "Serenum", "Silvestre",
                 "Tranquillum",
             ]),
-        Boards = [BuildingType.Store],
+        Boards = [BuildingType.Store, BuildingType.Granary, BuildingType.Armory],
         Clothes = Clothes.Roman,
 
         // Marble, bronze and terracotta.
