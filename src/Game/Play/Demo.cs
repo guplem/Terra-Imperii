@@ -45,7 +45,7 @@ internal static partial class Demo
     private static readonly (BuildingType Type, int East, int South, int Turn)[] Village =
     [
         (BuildingType.WoodCamp, -20, 14, 3), (BuildingType.Hut, -14, 6, 3), (BuildingType.Hut, 9, 9, 2),
-        (BuildingType.Well, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
+        (BuildingType.DugWell, 4, 2, 0), (BuildingType.Mill, 12, -14, 0), (BuildingType.Bakery, 3, -18, 0),
         (BuildingType.Hut, -15, -4, 3), (BuildingType.Quarry, 0, 0, 0),
     ];
 
@@ -366,7 +366,7 @@ internal static partial class Demo
         var (start, middle) = (Cell.Of(world.All<SimLand>()[0].Component.Start), Cell.Of(Ownership.Middle(world, city)));
         for (var i = 0; i < 16; i++)
         {
-            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => BuildingType.Well, _ => BuildingType.Hut };
+            var type = (i % 8) switch { 1 => BuildingType.Farm, 3 => BuildingType.Mill, 5 => BuildingType.Bakery, 7 => Culture.PeopleOf(rules, city).First(Role.Water), _ => BuildingType.Hut };
             if (Near(rules, type, middle.C - start.C + (i % 5 * 10) - 22, middle.R - start.R + (i / 5 * 11) - 16, i % 4, lean: LeanOf(i)) is { } draft)
             {
                 OrderSystem.Give(rules, draft.Order, 0, city);

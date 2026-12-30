@@ -8,6 +8,7 @@
 // With coins, the player also chooses the steps of the budget (#354): `--food=2 --fuel=2 --comfort=1 --tax=3`. The words are in `Budget`. `--comforts=0` builds no potter, weaver, sheep or hunters. `--good=1` leaves out the careless player. `--pay=80` pays 80 % of the usual number for each work, and `--day=1` pays all work for the day.
 // `bun run measure-rules --costs=20 [--first=1] [--years=3] [--all]` compares the promised work of each site with the true work.
 // `bun run measure-rules --starts=20 [--years=5]` prints the first two hours of a good player, and how long a neighbor saves for one building.
+// `bun run measure-rules --patience=20 [--first=1] [--years=5] [--all]` prints how long the computer cities wait for a good of a building. Do it after a new good that buildings need.
 // `bun run measure-rules --growing=60 [--first=1] [--years=6] [--all]` prints how many minutes a city needs for each number of people, with a good player, a careless one and none. The numbers of `CityStage` come from it.
 using System.Globalization;
 using Terra.Measure;
@@ -44,6 +45,11 @@ if (Option("seeds", 0) is var seeds and > 0)
 if (Option("growing", 0) is var growing and > 0)
 {
     Growing.Print(growing, Option("first", 1), Option("years", 6), args.Contains("--all"));
+    return;
+}
+if (Option("patience", 0) is var patience and > 0)
+{
+    Patience.Print(patience, Option("first", 1), Option("years", 5), args.Contains("--all"));
     return;
 }
 if (Option("starts", 0) is var starts and > 0)
