@@ -39,6 +39,22 @@ public static class Moves
     public static int ChosenFor(World world, Entity person) => world.TryGet<Resident>(person, out var home)
         && Family(world, person).Any(one => world.TryGet<ChosenHome>(one, out var chosen) && chosen.Home == home.Home) ? home.Home : 0;
 
+    /// <summary>The home of the choice is not ready now, because a better house takes its place.</summary>
+    internal static bool ComesBack(World world, int home) => world.TryGet<Building>(new(home), out var place)
+        && (world.TryGet<Demolition>(new(home), out var work) ? work.Next?.Kind.Home is not null : place.Kind.Home is not null && world.Has<Site>(new(home)));
+
+    /// <summary>The choice of the player goes on with the house that replaces the home.</summary>
+    internal static void Hand(World world, Entity home, Entity site)
+    {
+        foreach (var (person, chosen) in world.All<ChosenHome>())
+        {
+            if (chosen.Home == home.Id)
+            {
+                world.Set(person, new ChosenHome(site.Id));
+            }
+        }
+    }
+
     /// <param name="world">The world.</param>
     /// <param name="person">Somebody of the family.</param>
     /// <param name="home">The home, or 0: then the family stays, and can look for a better one again.</param>

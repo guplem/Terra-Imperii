@@ -34,7 +34,8 @@ internal static class StoreNeeds
 
     private const int Weight = 45;
 
-    public static int Least(World world, Entity store, Good good) => ShelfRules.IsOwn(world, store, good) || !world.TryGet<StoreNeed>(store, out var need)
+    /// <summary>Below it, the store calls the good. Where nobody lives, it is only what the player wants there.</summary>
+    public static int Least(World world, Entity store, Good good) => ShelfRules.IsOwn(world, store, good) || !world.TryGet<StoreNeed>(store, out var need) || need.Homes == 0
         ? ShelfRules.OwnLeast(world, store, good) : need.Least[good];
 
     public static bool Calls(World world, Entity store, Good good) => Held(world, store, good) < Least(world, store, good);
@@ -44,13 +45,22 @@ internal static class StoreNeeds
     /// While people still bring a good to the source because the player asked, nobody takes it away again. After that, it is like all
     /// other goods, and a least keeps it there.
     /// </summary>
-    public static int Keeps(World world, Entity source, Entity store, Good good) =>
-        AskRules.LeftToBring(world, source, good) > 0 || (!ShelfRules.IsOwn(world, store, good) && AskRules.LeftToBring(world, store, good) == 0 && IsBare(world, source) && !IsHungry(world, store))
-            ? Math.Max(Held(world, source, good), ShelfRules.OwnLeast(world, source, good))
-        : ShelfRules.IsOwn(world, store, good) || AskRules.LeftToBring(world, store, good) > 0 ? ShelfRules.OwnLeast(world, source, good) : Least(world, source, good);
+    public static int Keeps(World world, Entity source, Entity store, Good good)
+    {
+        var own = ShelfRules.OwnLeast(world, source, good);
+        if (AskRules.LeftToBring(world, source, good) > 0)
+        {
+            return Math.Max(Held(world, source, good), own);
+        }
+        if (ShelfRules.IsOwn(world, store, good) || AskRules.LeftToBring(world, store, good) > 0)
+        {
+            return own;
+        }
 
-    // The store of a camp where nobody lives works as if there were no other store.
-    private static bool IsBare(World world, Entity store) => world.TryGet<StoreNeed>(store, out var need) && need.Homes == 0;
+        // The store of a camp where nobody lives works as if there were no other store. It gives only food to a hungry one.
+        return !world.TryGet<StoreNeed>(source, out var need) || need.Homes > 0 ? Least(world, source, good)
+            : Needs.FoodIn(good) > 0 && IsHungry(world, store) ? Math.Max(need.Least[good], own) : Math.Max(Held(world, source, good), own);
+    }
 
     public static bool IsHungry(World world, Entity store) => world.TryGet<StoreNeed>(store, out var need) && need.IsHungry;
 

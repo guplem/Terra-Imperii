@@ -4,6 +4,7 @@ using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 
 namespace Terra.Play.Words;
 
@@ -41,17 +42,24 @@ public sealed class Hints
     public void Gave(World world, Order order)
     {
         _done[1] |= order is PlaceBuilding place && BuildingKinds.RoleOf(place.Type) == Role.Wood;
-        _done[2] |= order is AssignJob or Send && (_done[1] || HasCamp(world));
+        _done[2] |= IsForWood(world, order) && (_done[1] || HasCamp(world));
     }
 
-    /// <summary>Counts each answer that sends people to a work, also when the work can start only later.</summary>
+    // The words that follow speak of a tree, so another order must not end this step.
+    private static bool IsForWood(World world, Order order) => order switch
+    {
+        AssignJob job => world.Has<Site>(new(job.Workplace)),
+        Send send => send.Errand.Kind is ErrandKind.Chop or ErrandKind.Build,
+        _ => false,
+    };
+
+    /// <summary>Counts each order of an answer.</summary>
     public void Gave(World world, Response response)
     {
         foreach (var order in response.Orders)
         {
             Gave(world, order);
         }
-        _done[2] |= response.Answer is not (Answer.No or Answer.Go) && (_done[1] || HasCamp(world));
     }
 
     public void Skip() => Array.Fill(_done, true);

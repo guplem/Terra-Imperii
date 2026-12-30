@@ -114,16 +114,27 @@ public sealed class HomeClickTests
     public void The_warning_of_a_store_says_what_the_player_can_do()
     {
         string Text() => CityWords.AllNotices(_town.World, _texts).Single(notice => notice.Key == "notice.StoreRunsOut").Text;
-        _town.World.Set(_town.World.Create(), new Terra.Sim.Notices.Notice(NoticeKind.StoreRunsOut, Severity.Warning, _town.World.Get<Building>(_store).Middle, _store.Id, 4, 0, 0));
+        Warn();
         Assert.EndsWith("needs a farm, a camp or a hunt near it", Text());
         var other = _town.Building(BuildingType.Store, 60, 30, 0, (Good.Bread, 90));
-        _town.World.Set(_store, new Sim.Work.StoreNeed(Amounts.Empty, 4, 1, true, true));
-        _town.World.Set(other, new Sim.Work.StoreNeed(Amounts.Of((Good.Bread, 40)), 4, 1, false, false));
+        GiveMoreToTheOther();
         Assert.EndsWith("Send somebody to this store", Text());
         _town.Carrier(_store, 32, 32);
         Assert.EndsWith("build a farm near it", Text());
+        _town.WaitUntil(Clock.NightStart - 100);
+        Warn();
+        GiveMoreToTheOther();
+        Assert.EndsWith("leave for it in the morning", Text());
         _town.World.Set(_store, new Sim.Work.StoreCall(1, true, Sim.Work.StoreState.NoWay, 0));
         Assert.EndsWith("Build a road or a bridge", Text());
+
+        void Warn() => _town.World.Set(_town.World.Create(), new Terra.Sim.Notices.Notice(NoticeKind.StoreRunsOut, Severity.Warning, _town.World.Get<Building>(_store).Middle, _store.Id, 4, 0, 0));
+        void GiveMoreToTheOther()
+        {
+            _town.World.Set(other, new Stock(Amounts.Of((Good.Bread, 90))));
+            _town.World.Set(_store, new Sim.Work.StoreNeed(Amounts.Empty, 4, 1, true, true));
+            _town.World.Set(other, new Sim.Work.StoreNeed(Amounts.Of((Good.Bread, 40)), 4, 1, false, false));
+        }
     }
 
     [Fact]

@@ -1539,6 +1539,8 @@
   "notice.StoreRunsOut.none": "No other store has food to give. More food for this place needs a farm, a camp or a hunt near it",
   "notice.StoreRunsOut.no-way": "Another store has more, but no way leads from it to this one. Build a road or a bridge",
   "notice.StoreRunsOut.nobody": "Another store has more, but nobody works here who could bring it. Send somebody to this store",
+  "notice.StoreRunsOut.morning": "Another store has more. It is too late today for the way there and back, so the people of this store leave for it in the morning",
+  "notice.StoreRunsOut.spring": "Another store has more, but the way is too long for a cold winter day. People go when almost nothing is left here, or in spring",
   "notice.StoreRunsOut.slow": "Another store has more, but too few people bring it. Send more people to this store, or build a farm near it",
   "notice.WaterFar": "{0} homes are far from water",
   "notice.WaterFar.one": "{0} home is far from water",

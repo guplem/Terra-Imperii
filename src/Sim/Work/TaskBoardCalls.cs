@@ -58,6 +58,9 @@ internal sealed partial class TaskBoard
         : IsTable(from, offer.Good) ? 0 : _ledger.Available(from, offer.Good)
         - ((offer.IsForStore || IsTable(offer.To, offer.Good)) && Storage.IsStore(_world, from) ? StoreNeeds.Keeps(_world, from, offer.To, offer.Good) : offer.Keeps);
 
+    private bool IsWorth(Offer offer, Entity from, Cell start) => Math.Min(Room(offer), Available(offer, from)) is > 0 and var amount
+        && (!offer.IsForStore || !Storage.IsStore(_world, from) || LongHaul.IsWorth(_world, start, Reach(offer.To), offer.To, offer.Good, amount));
+
     // The home can pay all that these hands leave there, or the city gives it. Any other place takes what has room.
     private bool TakesAll(Entity place, Good good, int units) =>
         !_world.Has<Household>(place) || _wishes(place, good) >= Math.Min(units, _ledger.Room(place, good));

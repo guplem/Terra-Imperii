@@ -13,7 +13,8 @@ namespace Terra.Sim.Tests.Homes;
 
 public sealed class FarPlaceYearsTests
 {
-    // Both places have a field. The old store has food for a hard winter, and gets less bread than all eat, because this is not a test of the mills.
+    // Both places have a field. The old store has food for a hard winter, because this is not a test of the mills. Each day it gets
+    // more bread than its own people eat, but less than the people of both places.
     [Fact, Trait("Time", "Long")]
     public void Families_live_for_two_years_at_a_quarry_800_metres_away_and_its_stone_comes_home()
     {

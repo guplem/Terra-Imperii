@@ -33,7 +33,9 @@ public sealed class HomeSystem(Ways ways) : ISystem
     private void Tick(World world, int city)
     {
         var homes = new HomeList(world, city);
-        var units = FamilyUnits.All(world, city);
+
+        // Who has a home from the player comes first, so nobody else takes the beds of a house that is ready again.
+        Entity[][] units = [.. FamilyUnits.All(world, city).Select(unit => unit.ToArray()).OrderBy(unit => unit.Any(world.Has<ChosenHome>) ? 0 : 1)];
         var hasMoved = false;
         foreach (var unit in units)
         {
@@ -59,7 +61,7 @@ public sealed class HomeSystem(Ways ways) : ISystem
     }
 
     // It is true when a family that had a home moved to a better one. Only one family does this at a time.
-    private static bool Settle(World world, HomeList homes, IReadOnlyList<Entity> unit, bool hasMoved)
+    private static bool Settle(World world, HomeList homes, Entity[] unit, bool hasMoved)
     {
         if (homes.Chosen(unit) is { } chosen && unit.Any(person => homes.HomeOf(person) != chosen.Id))
         {
@@ -183,6 +185,9 @@ internal sealed class HomeList
     private readonly List<(Entity Home, Building Building, HomeKind Kind)> _homes = [];
     private readonly Dictionary<int, int> _people = [];
 
+    // The homes that somebody had until now, and that builders take down.
+    private readonly Dictionary<int, Building> _left = [];
+
     // One for all families: each new one looks at all people.
     private Terms? _terms;
 
@@ -202,6 +207,10 @@ internal sealed class HomeList
             if (!_people.TryGetValue(resident.Home, out var people))
             {
                 world.Remove<Resident>(person);
+                if (world.TryGet<Building>(new(resident.Home), out var before))
+                {
+                    _left[person.Id] = before;
+                }
                 continue;
             }
             _people[resident.Home] = people + 1;
@@ -224,12 +233,25 @@ internal sealed class HomeList
         var isPlain = CoinRules.Sells(_world, _city);
 
         // Who marries or grows up stays near the people and the work that they know, when a bed is free there.
-        return (HomeOf(unit[0]) is not 0 and var now ? Best(unit, (home, free) => free >= unit.Count && HomeSystem.Metres(home.Building, _world.Get<Building>(new(now))) <= NearStore.LongWalk, isPlain) : null)
+        return (Known(unit) is { } known ? Best(unit, (home, free) => free >= unit.Count && HomeSystem.Metres(home.Building, known) <= NearStore.LongWalk, isPlain) : null)
             ?? Best(unit, (home, free) => free >= unit.Count, isPlain);
     }
 
-    /// <summary>The player gave this home to the family.</summary>
-    public bool IsChosen(IReadOnlyList<Entity> unit, int home) => unit.Any(person => _world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home == home);
+    // The home of the family, or the place where it had one until builders came.
+    private Building? Known(IReadOnlyList<Entity> unit)
+    {
+        foreach (var person in unit)
+        {
+            if (_world.TryGet<ChosenHome>(person, out var chosen) && Moves.ComesBack(_world, chosen.Home))
+            {
+                return _world.Get<Building>(new(chosen.Home));
+            }
+        }
+        return HomeOf(unit[0]) is not 0 and var now ? _world.Get<Building>(new(now)) : _left.GetValueOrDefault(unit[0].Id);
+    }
+
+    /// <summary>The player gave this home to the family, or it only waits here until a better house stands in the place of that home.</summary>
+    public bool IsChosen(IReadOnlyList<Entity> unit, int home) => unit.Any(person => _world.TryGet<ChosenHome>(person, out var chosen) && (chosen.Home == home || Moves.ComesBack(_world, chosen.Home)));
 
     /// <summary>The home that the player gave to one of them, with a bed for each of them, or null. Of two such homes, it is the one of the older person.</summary>
     public Entity? Chosen(IReadOnlyList<Entity> unit)
@@ -318,7 +340,7 @@ internal sealed class HomeList
             }
             _people[home.Id]++;
             _world.Set(person, new Resident(home.Id));
-            if (_world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home != home.Id)
+            if (_world.TryGet<ChosenHome>(person, out var chosen) && chosen.Home != home.Id && !Moves.ComesBack(_world, chosen.Home))
             {
                 // That home has no bed for the family any more, or it is gone.
                 _world.Remove<ChosenHome>(person);

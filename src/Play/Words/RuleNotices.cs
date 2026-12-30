@@ -265,11 +265,16 @@ internal static class RuleNotices
         return place;
     }
 
-    // The reason says what the player can do. It speaks of other stores only when one of them has more than its own homes need.
-    private static string WhyNoFood(World world, Entity store) =>
-        !world.Ours<StoreNeed>().Any(item => item.Entity != store && GoodKinds.Foods.Any(food => world.Get<Stock>(item.Entity).Held[food] > item.Component.Least[food])) ? "notice.StoreRunsOut.none"
-        : StoreWork.StateOf(world, store) == StoreState.NoWay ? "notice.StoreRunsOut.no-way"
-        : HireSystem.Workers(world, store).Count == 0 ? "notice.StoreRunsOut.nobody" : "notice.StoreRunsOut.slow";
+    // The reason says what the player can do.
+    private static string WhyNoFood(World world, Entity store) => $"notice.StoreRunsOut.{LongHaul.Help(world, store) switch
+    {
+        StoreHelp.NoWay => "no-way",
+        StoreHelp.Nobody => "nobody",
+        StoreHelp.Morning => "morning",
+        StoreHelp.Spring => "spring",
+        StoreHelp.Slow => "slow",
+        _ => "none",
+    }}";
 
     // No way leads to any store. It is not only far.
     private static bool HasNoStore(World world, RuleNotice notice) => world.TryGet<NearStore>(new(notice.Place), out var near) && near.Store == 0;

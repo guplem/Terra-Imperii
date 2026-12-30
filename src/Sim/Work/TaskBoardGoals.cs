@@ -23,14 +23,8 @@ internal sealed partial class TaskBoard
     /// <summary>When the city has little food, a meal comes before each other good.</summary>
     private const int FoodFirst = 2_000;
 
-    private const int Morning = Calendar.TicksPerDay / 4;
-
     /// <summary>In the cost of a way. Who is there already takes a load home at any time, for example after a meal.</summary>
     private const int AtTheSource = 400;
-
-    // The way of a normal adult in a tick, in millimetres.
-    private const int EmptyPace = 230;
-    private const int FullPace = 140;
 
     private SortedSet<int>? _served;
     private bool? _isHungry;
@@ -112,14 +106,4 @@ internal sealed partial class TaskBoard
     // On its own, because the question before is asked for each person and each offer, and a search makes an object each time.
     private bool HasNearerStore(Cell start, int own, int apart) =>
         _stores.Exists(store => store.Id != own && Served.Contains(store.Id) && Apart(Reach(store), start) < apart);
-
-    // A haul from store to store begins when both ways fit into the day. Such a long one never fits, so it begins in the morning, because
-    // the way back takes the rest of the day. In winter it does so only for an empty store: the cold hurts more than a late meal.
-    private bool IsTimeFor(Cell from, Cell to, Entity store)
-    {
-        var millimetres = (long)Apart(from, to) * Land.CellSize / CostMap.Flat;
-        var today = Clock.TimeOfDay(_world.Now);
-        return today + (millimetres / EmptyPace) + (millimetres / FullPace) <= Clock.NightStart
-            || (today <= Morning && (!Clock.IsWinter(_world.Now) || StoreNeeds.IsEmpty(_world, store)));
-    }
 }

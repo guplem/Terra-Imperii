@@ -1539,6 +1539,8 @@
   "notice.StoreRunsOut.none": "Ningún otro almacén tiene comida de sobra. Para tener más, hace falta una granja, un campamento o caza cerca",
   "notice.StoreRunsOut.no-way": "Otro almacén tiene más, pero ningún camino lleva de él a este. Construye un camino o un puente",
   "notice.StoreRunsOut.nobody": "Otro almacén tiene más, pero aquí no trabaja nadie que pueda traerla. Envía a alguien a este almacén",
+  "notice.StoreRunsOut.morning": "Otro almacén tiene más. Hoy ya es tarde para ir y volver, así que la gente de este almacén sale por la mañana",
+  "notice.StoreRunsOut.spring": "Otro almacén tiene más, pero el camino es demasiado largo para un día frío de invierno. La gente irá cuando aquí no quede casi nada, o en primavera",
   "notice.StoreRunsOut.slow": "Otro almacén tiene más, pero la trae muy poca gente. Envía más gente a este almacén o construye una granja cerca",
   "notice.WaterFar": "{0} hogares están lejos del agua",
   "notice.WaterFar.one": "{0} hogar está lejos del agua",

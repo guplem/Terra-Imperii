@@ -253,7 +253,7 @@ internal sealed partial class TaskBoard
             return;
         }
         // Most offers stay as they were: look for a partner only when the last one is used up.
-        if (offer.IsOpen && Room(offer) > 0 && Available(offer, offer.From) > 0)
+        if (offer.IsOpen && IsWorth(offer, offer.From, offer.Start))
         {
             return;
         }
@@ -283,12 +283,12 @@ internal sealed partial class TaskBoard
             var start = Reach(source);
             // An old pile goes first, also when the shelf of the store is nearer. Else it lies there for ever.
             var apart = Apart(start, goal) - Late(_world, source);
-            if (apart < best && source != offer.To && Available(offer, source) > 0 && _ways.CanReach(_world, start, goal))
+            if (apart < best && source != offer.To && IsWorth(offer, source, start) && _ways.CanReach(_world, start, goal))
             {
                 (best, offer.From, offer.Start) = (apart, source, start);
             }
         }
-        offer.IsForMorning = offer.IsForStore && best != int.MaxValue && !IsTimeFor(offer.Start, goal, offer.To);
+        offer.IsForMorning = offer.IsForStore && best != int.MaxValue && !LongHaul.IsTime(_world, offer.Start, goal, offer.To);
 
         // The length of the delivery hardly counts: else a far place loses against each small chore, for ever.
         offer.Base = (best / 10) - (offer.Asked > 0 ? NeedFirst + Asked
