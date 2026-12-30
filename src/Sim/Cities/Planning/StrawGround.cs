@@ -27,7 +27,7 @@ internal sealed class StrawGround(World world, int city, Territory territory)
     /// <summary>A tuft is worth a walk of so many cells.</summary>
     private const int Tuft = 6;
 
-    private readonly Lazy<HashSet<Cell>> _grass = new(() => [.. Known(world, city, territory, Near)]);
+    private readonly Lazy<Dictionary<Cell, bool>> _grass = new(() => Known(world, city, territory, Near).Distinct().ToDictionary(cell => cell, _ => true));
 
     /// <summary>The land still gives straw.</summary>
     public bool IsLeft => _grass.Value.Count > 0 || Known(world, city, territory, Far).Any();
@@ -38,7 +38,7 @@ internal sealed class StrawGround(World world, int city, Territory territory)
     /// <summary>Enough grass stays when this ground is gone.</summary>
     public bool Keeps(IEnumerable<Cell> cells) => Lost(cells) is var lost && (lost == 0 || _grass.Value.Count - lost >= Least);
 
-    private int Lost(IEnumerable<Cell> cells) => cells.Count(_grass.Value.Contains);
+    private int Lost(IEnumerable<Cell> cells) => cells.Count(_grass.Value.ContainsKey);
 
     private static IEnumerable<Cell> Known(World world, int city, Territory territory, int range)
     {
