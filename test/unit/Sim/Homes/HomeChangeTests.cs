@@ -230,4 +230,48 @@ public sealed class HomeChangeTests
         _town.Run(200);
         Assert.Equal((house.Id, house.Id), (World.Get<ChosenHome>(one).Home, World.Get<Resident>(one).Home));
     }
+
+    // The family of a hut moves into the free one next to it, and later into the new house. Each time its logs and its bread go
+    // along. Without them, somebody walked through the winter night for a loaf, and lost health.
+    [Theory]
+    [InlineData(900)]
+    [InlineData(1600)]
+    [InlineData(2300)]
+    public void A_family_that_moves_in_winter_takes_its_logs_and_its_food_along(int hour)
+    {
+        var hut = _town.Building(BuildingType.Hut, 12, 20);
+        _town.Building(BuildingType.Store, 20, 44, 0, (Good.Bricks, 20), (Good.Wood, 40), (Good.Stone, 10), (Good.Bread, 80));
+        _town.Building(BuildingType.DugWell, 40, 36, 0, (Good.Water, 8));
+        _town.Know(BuildingType.BrickHouse);
+        _town.WaitUntil((3 * Day) + hour);
+        _town.Couple(20, 30);
+        _town.Couple(21, 30);
+        _town.Until(() => People([hut]) == 4, 400);
+        var other = _town.Building(BuildingType.Hut, 34, 20);
+        World.Set(hut, new Stock(Amounts.Of((Good.Wood, 6), (Good.Bread, 6))));
+        Change([hut]);
+        _town.Until(() => World.Has<Household>(other), 300);
+        _town.Until(() => World.Get<Stock>(other).Held is var held && held[Good.Wood] >= 4 && held[Good.Bread] > 0, 1_200);
+        while (World.Now < 4 * Day)
+        {
+            Assert.All(World.All<Needs>(), item => Assert.Equal(Needs.Full, item.Component.Health));
+            _town.Run(50);
+        }
+        _town.Until(() => Houses == 1, Day);
+    }
+
+    [Fact]
+    public void A_replaced_store_leaves_its_goods_to_the_town()
+    {
+        var store = _town.Building(BuildingType.Store, 20, 20, 0, (Good.Pot, 30), (Good.Clay, 20));
+        _town.Building(BuildingType.Store, 40, 20, 0, (Good.Wood, 40), (Good.Bricks, 40));
+        _town.Know(BuildingType.Warehouse);
+        for (var i = 0; i < 6; i++)
+        {
+            _town.Settler(30 + i, 40);
+        }
+        _town.Order(new Replace(store.Id, BuildingType.Warehouse));
+        _town.Until(() => World.All<Building>().Any(item => item.Component.Type == BuildingType.Warehouse && Storage.IsReady(World, item.Entity)), 3 * Day);
+        Assert.Equal((30, 20), (_town.Total(Good.Pot), _town.Total(Good.Clay)));
+    }
 }

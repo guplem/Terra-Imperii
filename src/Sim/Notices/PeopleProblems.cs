@@ -117,6 +117,14 @@ internal static class PeopleProblems
         if (frozen.Length > 0)
         {
             findings.Add(NoticeKind.Freezing, Severity.Danger, frozen.Length, frozen);
+            return;
+        }
+        // In time: nobody lost health yet, and somebody can still bring logs.
+        var cold = Worst(people.Where(item => Clock.IsWinter(world.Now) && item.Needs.Warmth < Needs.Urgent
+            && world.TryGet<Resident>(item.Entity, out var resident) && !Hearth.HasFuel(world, new(resident.Home))));
+        if (cold.Length > 0)
+        {
+            findings.Add(NoticeKind.Freezing, Severity.Warning, cold.Length, cold);
         }
     }
 

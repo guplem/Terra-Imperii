@@ -108,7 +108,7 @@ public static class PersonWhy
         }
         if (world.Has<Household>(into))
         {
-            return OfHome(world, texts, into, errand.Good);
+            return errand.Kind == ErrandKind.Fetch && world.Has<Belongings>(person) ? texts["why.moved"] : OfHome(world, texts, into, errand.Good);
         }
         if (Storage.IsStore(world, into))
         {

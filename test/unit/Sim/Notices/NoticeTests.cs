@@ -129,6 +129,20 @@ public sealed class NoticeTests
         Assert.Null(Find(town, NoticeKind.Freezing));
     }
 
+    // A family that moved into a house with no logs. The player can still help.
+    [Fact]
+    public void A_cold_home_has_a_warning_before_anybody_loses_health()
+    {
+        var town = new SmallTown();
+        town.WaitUntil(3 * Day);
+        var home = town.Building(BuildingType.Hut, 20, 30);
+        var cold = town.Settler(20, 26, needs: Needs.Fresh with { Warmth = Needs.Urgent - 1 });
+        town.World.Set(cold, new Controlled());
+        town.World.Set(cold, new Resident(home.Id));
+        town.Run(51);
+        Assert.Equal((Severity.Warning, Needs.Full), (Find(town, NoticeKind.Freezing)!.Severity, town.World.Get<Needs>(cold).Health));
+    }
+
     [Fact]
     public void Who_freezes_with_no_home_needs_a_home_and_not_wood()
     {

@@ -211,6 +211,7 @@ internal sealed class HomeList
                 if (world.TryGet<Building>(new(resident.Home), out var before))
                 {
                     _left[person.Id] = before;
+                    Belongings.Leave(world, person, resident.Home);
                 }
                 continue;
             }
@@ -338,6 +339,10 @@ internal sealed class HomeList
             if (before != 0)
             {
                 _people[before]--;
+                if (before != home.Id)
+                {
+                    Belongings.Leave(_world, person, before);
+                }
             }
             _people[home.Id]++;
             _world.Set(person, new Resident(home.Id));

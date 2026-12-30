@@ -40,6 +40,11 @@ internal sealed partial class Planner
             // Each tool goes back to its own workplace before the next job.
             return Bring(person, hands.Tool, hands, here, job);
         }
+        if (hands.Load == Good.None && hands.Tool == Good.None && Belongings.Next(_world, _ways, _ledger, person) is { } things)
+        {
+            _world.Remove<Waits>(person);
+            return things;
+        }
         var isAtSite = Crews.SiteOf(_world, person) is not null;
         if (isAtSite && hands.Load == Good.None)
         {

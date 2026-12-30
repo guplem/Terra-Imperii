@@ -831,6 +831,7 @@
   "why.tool-home": "The tool has its place there",
   "why.no-room": "No place has room for it",
   "why.fire": "It is winter, and the fire needs wood",
+  "why.moved": "The family moved, and its things are still in the old home",
   "why.winter-wood": "This home has {0} of {1} logs for the winter",
   "why.own.Wood.StoreIsFar": "It is for the winter fire at home, and quicker than a walk to the store",
   "why.own.Wood.NothingInStores": "It is for the winter fire at home, and no store had wood",

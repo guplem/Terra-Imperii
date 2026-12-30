@@ -28,7 +28,7 @@ internal static class Sales
         var hasNear = home != 0 && Shops.HasNear(world, new(home));
         var eats = errand.Kind == ErrandKind.Eat && from.Id != home && (hasNear || Shops.IsOpen(world, from));
         var dresses = errand.Kind == ErrandKind.Dress && (hasNear || Shops.Sells(world, from));
-        if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home))
+        if (eats || dresses || (errand.Kind is ErrandKind.Fetch or ErrandKind.Haul && hasNear && errand.To == home && !Belongings.AreIn(world, person, from.Id)))
         {
             var paid = Charge(world, eats || dresses ? [person] : People(world, home), from, good, units);
             world.Set(person, new Pay(world.Now, -paid));

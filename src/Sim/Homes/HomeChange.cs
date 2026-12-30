@@ -106,15 +106,11 @@ public sealed record HomeChange(long Since, Building Next)
                 + Ownership.All<Stock>(world, city).Sum(item => item.Component.Held[good] > 0 && Storage.Offers(world, item.Entity, good) ? Math.Max(0, ledger.Available(item.Entity, good)) : 0);
             var promised = Ownership.All<Site>(world, city).Sum(item => Math.Max(0, ledger.Room(item.Entity, good)))
                 + Ownership.All<Demolition>(world, city).Sum(item => item.Component.Next?.Kind.Cost[good] ?? 0)
-                + (good == Good.Wood ? ForFires(world, city) : 0);
+                + (good == Good.Wood ? Pantry.WinterWishes(world, city, ledger) : 0);
             lacks = lacks.With(good, Math.Max(0, next.Kind.Cost[good] + promised - free));
         }
         return lacks;
     }
-
-    // In the warm months there is still time to cut them.
-    private static int ForFires(World world, int city) => Clock.SeasonOf(world.Now) < Season.Autumn ? 0
-        : Ownership.All<Household>(world, city).Sum(item => Math.Max(0, Pantry.WinterNeed(world.Now) - world.Get<Stock>(item.Entity).Held[Good.Wood]));
 
     private static bool HasBeds(World world, Entity home, int city)
     {

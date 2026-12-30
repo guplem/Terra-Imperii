@@ -895,6 +895,9 @@ record Terra.Sim.History.Samples
   _items List Thing Terra.Sim.History.Sample
 record Terra.Sim.Homes.Basket
   Held Thing Terra.Sim.Goods.Amounts
+record Terra.Sim.Homes.Belongings
+  Old Number
+  Since Number
 record Terra.Sim.Homes.ChosenHome
   Home Number
 record Terra.Sim.Homes.Crockery
