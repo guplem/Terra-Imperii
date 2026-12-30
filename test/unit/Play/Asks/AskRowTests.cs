@@ -49,7 +49,7 @@ public sealed class AskRowTests
         var wood = Row(_ground, new AskFor(_ground.Id, Good.Spear, AskForm.Once, 2));
         Assert.Equal((false, "People bring wood"), (wood.Meter.IsShort, wood.Wait));
         var wool = Row(_ground, new AskFor(_ground.Id, Good.Sling, AskForm.Once, 2));
-        Assert.Equal((true, "The city has no wool to give"), (wool.Meter.IsShort, wool.Wait));
+        Assert.Equal((true, "You have no wool to spare"), (wool.Meter.IsShort, wool.Wait));
     }
 
     [Fact]

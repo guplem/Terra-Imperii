@@ -190,7 +190,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
     private IEnumerable<WorkStep> AddCity(Crowd crowd)
     {
         const string part = LoadingBar.City;
-        _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets };
+        _play = new PlayState(world, _clock, _city, camera, Language.Texts) { Pets = _pets, Imperium = SaveWords.Name(start.Header) };
         yield return part;
         AddChild(_direct = new DirectControl(_play, land, _people, _goods));
         yield return part;
@@ -272,7 +272,7 @@ public sealed partial class GameView(Start start, GameClock clock, LandView land
         {
             AddChild(new TogetherView(_play, party, keeper));
         }
-        AddChild(_rewards = new RewardView(_play, rewards, _menu, CityLook.Kind.Cities!.Of(start.Header.City), place => land.SurfaceAt(place.X, place.Y)));
+        AddChild(_rewards = new RewardView(_play, rewards, _menu, _play.Imperium, place => land.SurfaceAt(place.X, place.Y)));
         if (Arguments.Value("lead") is { } view)
         {
             // `--lead=first` or `--lead=third` starts in the body of a person, for a picture or a measure.

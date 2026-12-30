@@ -26,12 +26,13 @@ internal sealed partial class CityCards : VBoxContainer
     /// <param name="setup">The choices of the page.</param>
     /// <param name="texts">The words of the player.</param>
     /// <param name="width">The width of each card.</param>
-    public CityCards(GameSetup setup, Texts texts, float width)
+    /// <param name="name">The field for the name of the player's imperium.</param>
+    public CityCards(GameSetup setup, Texts texts, float width, Control name)
     {
         (_setup, _texts) = (setup, texts);
         Style.Quiet(this);
         AddThemeConstantOverride("separation", Gap);
-        _mine = new(setup, null, texts, width);
+        _mine = new(setup, null, texts, width, name);
         _neighbors = [.. Enumerable.Range(0, GameChoices.MostNeighbors).Select(place => new CityCard(setup, place, texts, width))];
         _add = new("menu.neighbors.add", texts["setup.neighbors.add"], Add, Style.Name, ButtonKind.Quiet) { IsFlush = true, Sign = Sign.Plus, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
         ChoiceStrip.Explain(_add, () => new(texts["setup.neighbors.add"], setup.HelpOfAdd(texts)));

@@ -47,9 +47,9 @@ for (const shell of shells) {
           look: ({ screen: now, sent }) => {
             const text = now.text();
             if (block.test(text)) pictures.add(JSON.stringify(now.cells.slice(0, 10)));
-            const step = /^(Downloading the city|Checking|Unpacking|Terra Imperii .* ready)/m.exec(text)?.[1];
+            const step = /^(Downloading the game|Checking|Unpacking|Terra Imperii .* ready)/m.exec(text)?.[1];
             if (step !== undefined) steps.add(step);
-            const megabytes = /Downloading the city +(\d+) of 6 MB/.exec(text)?.[1];
+            const megabytes = /Downloading the game +(\d+) of 6 MB/.exec(text)?.[1];
             if (megabytes !== undefined) numbers++;
             // The download is the first 84 parts of 100 in the bar.
             const percent = /(\d+)%/.exec(text)?.[1];
@@ -60,7 +60,7 @@ for (const shell of shells) {
         });
         expect(code).toBe(0);
         expect(pictures.size).toBeGreaterThan(8);
-        expect([...steps][0]).toBe("Downloading the city");
+        expect([...steps][0]).toBe("Downloading the game");
         expect(numbers).toBeGreaterThan(5);
         expect(tooMuch).toEqual([]);
         expect(wrongBar).toEqual([]);
@@ -108,7 +108,7 @@ for (const shell of shells) {
           command,
           look: ({ screen }) => texts.push(screen.text()),
         });
-        const downloads = texts.filter((text) => text.includes("Downloading the city"));
+        const downloads = texts.filter((text) => text.includes("Downloading the game"));
         expect(code).toBe(0);
         expect(downloads.length).toBeGreaterThan(5);
         expect(downloads.filter((text) => /[1-9]\d*%| of \d/.test(text))).toEqual([]);
@@ -125,7 +125,7 @@ for (const shell of shells) {
         const { screen, code } = await runInTerminal(from, {
           command: installCommand(shell, true),
           look: ({ screen: now }, terminal) => {
-            if (stopped || !/Downloading the city +\d/.test(now.text())) return;
+            if (stopped || !/Downloading the game +\d/.test(now.text())) return;
             stopped = true;
             terminal.write("\x03");
           },
@@ -166,7 +166,7 @@ for (const shell of shells) {
           command,
           columns: 100,
           look: ({ screen: now }, terminal) => {
-            if (narrow || !/Downloading the city +\d/.test(now.text())) return;
+            if (narrow || !/Downloading the game +\d/.test(now.text())) return;
             narrow = true;
             // Too narrow for any picture, so the drawing gives up.
             terminal.resize(22, 24);
@@ -174,7 +174,7 @@ for (const shell of shells) {
         });
         expect(narrow).toBe(true);
         expect(code).toBe(0);
-        expect(output).toContain("Unpacking the city...");
+        expect(output).toContain("Unpacking the game...");
         expect(screen.cursorShown).toBe(true);
         expect(existsSync(game(from))).toBe(true);
       },
@@ -208,10 +208,10 @@ for (const shell of shells) {
         expect(await child.exited).toBe(0);
         expect(output.trim().split("\n")).toEqual([
           "Downloading the list of files...",
-          "Downloading the city...",
+          "Downloading the game...",
           "Downloading the launcher...",
           "Checking each file...",
-          "Unpacking the city...",
+          "Unpacking the game...",
           `Adding the game to ${windows ? "the Start menu" : "your applications"}...`,
           `Terra Imperii 0.0.1 is ready. Open it from ${windows ? "the Start menu" : "your applications"}.`,
         ]);
@@ -282,7 +282,7 @@ test("TERRA_PLAIN=1 shows plain lines in a terminal too", async () => {
   const from = await released({ milliseconds: 100 });
   const { output, code } = await runInTerminal(from, { env: { TERRA_PLAIN: "1" } });
   expect(code).toBe(0);
-  expect(output).toContain("Unpacking the city...");
+  expect(output).toContain("Unpacking the game...");
   expect(output).not.toMatch(block);
 }, 120_000);
 

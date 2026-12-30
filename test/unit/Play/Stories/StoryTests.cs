@@ -64,11 +64,11 @@ public sealed class StoryTests
             "Had a daughter, Fabia",
             "Lost her husband, Decimus",
             "Lost her mother, Fabia",
-            "Came to the city in the spring of year 3",
+            "Came to live here in the spring of year 3",
         ], StoryWords.All(World, English, person.Id));
         Assert.Equal("Nació en el primer invierno, hija de Decimus y Fabia", StoryWords.All(World, Spanish, person.Id)[0]);
         Assert.Equal("Ha trabajado en la construcción durante 3 estaciones, y aprendió junto a Fabia", StoryWords.All(World, Spanish, person.Id)[2]);
-        Assert.Equal("Year 3: Came to the city in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
+        Assert.Equal("Year 3: Came to live here in the spring of year 3", StoryWords.WithYears(World, English, person.Id)[^1]);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class StoryTests
             new(LifeEvent.Came, 0), new(LifeEvent.Worked, 1, null, null, Skill.Building, 1, 0), new(LifeEvent.Worked, 2, null, null, Skill.Milling, 8, 9),
             new(LifeEvent.HadChild, 3, Man), new(LifeEvent.LostChild, 3, Man), new(LifeEvent.HadChild, 4, Woman), new(LifeEvent.LostPartner, 5, Man));
         Assert.Equal(
-            ["One of the first people of the city", "Has ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
+            ["One of the first people here", "Has ground grain for 2 years", "Lost her son, Decimus", "Had a daughter, Fabia", "Lost her husband, Decimus"],
             StoryWords.InBrief(World, English, person.Id));
     }
 

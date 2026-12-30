@@ -6,7 +6,7 @@ using Terra.Play.Words;
 
 namespace Terra.Game.Saves;
 
-/// <summary>One save of the list: the picture, the date, the people, and a button to export it.</summary>
+/// <summary>One save of the list: the picture, the name of the imperium, the date, the people, and a button to export it.</summary>
 internal sealed partial class SaveRow : HBoxContainer
 {
     public const float Height = 92;
@@ -23,11 +23,12 @@ internal sealed partial class SaveRow : HBoxContainer
         AddThemeConstantOverride("separation", 8);
         var row = new StoneButton("menu.save-row", "", open, Style.Lead, ButtonKind.Row) { Disabled = save.Problem is not null, CustomMinimumSize = new(0, Height), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         AddChild(row);
-        var title = save.Header is { } header ? SaveWords.When(header) : Path.GetFileName(save.Path);
+        var title = save.Header is { } header ? SaveWords.Name(header) : Path.GetFileName(save.Path);
         var words = Style.Column(3, Style.Text(title, Style.Part, Style.Ink, true));
-        if (save.Header is { } about && save.Problem is null)
+        if (save.Header is { } about)
         {
-            words.AddChild(Style.Text(SaveWords.About(texts, about), Style.Body));
+            var when = SaveWords.When(about);
+            words.AddChild(Style.Text(save.Problem is null ? $"{when} · {SaveWords.About(texts, about)}" : when, Style.Body));
         }
         if (save.Problem is { } problem)
         {

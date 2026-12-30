@@ -91,7 +91,7 @@ public sealed class DiplomacyWordTests
         Assert.Equal((8, 8), (meters["Trust"].Value, meters["Trust"].Change));
         Assert.Equal("You welcomed their messenger", meters["Trust"].Reasons[0].Text);
         Assert.Equal(8, meters["Trust"].Past[^1]);
-        Assert.StartsWith("Quarry west of their city", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Quarry west of their homes", meters["Grievances"].Reasons[0].Text, StringComparison.Ordinal);
         Assert.NotNull(meters["Grievances"].Reasons[0].At);
         Assert.Equal(Level.Bad, meters["Grievances"].Level);
         Assert.Equal("Quarry on their land", RelationBrief.Bad([.. meters.Values])[0].Brief);
@@ -293,7 +293,7 @@ public sealed class DiplomacyWordTests
         town.World.Set(trader, SmallTown.At(88, 58));
         town.Run(220);
         string Reason(string meter) => RelationWords.Meters(town.World, English, city).Single(item => item.Name == meter).Reasons[0].Text;
-        Assert.StartsWith("Quarry northwest of their city. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
+        Assert.StartsWith("Quarry northwest of their homes. Their traders told them about it.", Reason("Grievances"), StringComparison.Ordinal);
         Assert.Equal("You build close to them. Their traders told them about your quarry", Reason("Fear"));
         Assert.Equal("One of our buildings stands on their land, and they do not like it.", RelationWords.Summary(town.World, English, city));
         town.World.Destroy(quarry);

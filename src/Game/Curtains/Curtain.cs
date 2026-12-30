@@ -4,6 +4,7 @@ using Terra.Game.Interface;
 using Terra.Game.Saves;
 using Terra.Game.Shell;
 using Terra.Play.Civilizations;
+using Terra.Play.Words;
 using Terra.Play.Loading;
 using Terra.Play.Maps.Drawing;
 using Terra.Play.Setup;
@@ -163,7 +164,7 @@ internal sealed partial class Curtain : CanvasLayer
         var kind = CivilizationKinds.Filled(Culture.Of(world));
         var place = LandSheet.PlaceOf(world);
         _wanted = new(kind.Palette!.Band);
-        _name.Text = start.IsMenu ? "Terra Imperii" : kind.Cities!.Of(start.Header.City);
+        _name.Text = start.IsMenu ? "Terra Imperii" : SaveWords.Name(start.Header);
         _place.Text = start.IsMenu ? "" : place.Length > 0 ? Language.Texts[$"place.{place}"] : GameChoices.Of(world) is { } choices ? Language.Texts["saves.land", choices.Number] : "";
 
         // On a map to explore, the people know only the land around their first huts. The curtain tells no secret.

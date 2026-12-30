@@ -85,7 +85,7 @@ public sealed class LeadTests
         Assert.False(lead.IsOver);
         Play(clock, lead, 1.5f, new(1, 0));
         Assert.True(lead.IsOver);
-        Assert.Equal($"{lead.Name} is not here any more. You see the whole city again.", lead.End());
+        Assert.Equal($"{lead.Name} is not here any more. You see everything from above again.", lead.End());
         Assert.Equal(4, clock.Speed);
 
         // The city lives on, and the last steps of the body harm nobody.
@@ -109,6 +109,6 @@ public sealed class LeadTests
         using var clock = new GameClock(town.World, GameRules.Systems(), false);
         var lead = new Lead(clock, English, me.Id);
         Deaths.Die(clock.Shown, me, cause);
-        Assert.Equal($"{lead.Name} {words} after 31 years of life. You see the whole city again.", lead.End());
+        Assert.Equal($"{lead.Name} {words} after 31 years of life. You see everything from above again.", lead.End());
     }
 }

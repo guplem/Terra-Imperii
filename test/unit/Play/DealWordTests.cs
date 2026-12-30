@@ -234,9 +234,9 @@ public sealed class DealWordTests
         Assert.Contains("doors", Cost(Draft(town, [Wood], DealPart.Peace)), StringComparison.Ordinal);
 
         // With one neighbor, nobody else hears of it.
-        Assert.DoesNotContain("other cities", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
+        Assert.DoesNotContain("other neighbors", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
         town.Town.City(60, 20, "Cumae");
-        Assert.Contains("other cities", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
+        Assert.Contains("other neighbors", DealWords.Cost(town.World, English, true), StringComparison.Ordinal);
     }
 
     [Fact]

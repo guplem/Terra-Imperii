@@ -73,7 +73,7 @@ install_game() {
     return
   fi
   echo "$version" > "$work/version"
-  step city 0 "Downloading the city"
+  step city 0 "Downloading the game"
   run curl -fsSL -D "$work/headers" "$from/$zip" -o "$work/$zip"
   step launcher 0 "Downloading the launcher"
   run curl -fsSL "$from/$launcher" -o "$work/$launcher"
@@ -86,7 +86,7 @@ install_game() {
   # Always a fresh copy, so this command also repairs a damaged game.
   fresh="$target.$$.tmp"
   size="$(unzip -l "$work/$zip" | awk 'END { print $1 + 0 }')" || size=0
-  step unpack "${size:-0}" "Unpacking the city"
+  step unpack "${size:-0}" "Unpacking the game"
   run unzip -q "$work/$zip" -d "$fresh"
   step place 0 "Adding the game to your applications"
   # The old game stays complete until the new one stands in its place. `tidy` puts it back or deletes it.

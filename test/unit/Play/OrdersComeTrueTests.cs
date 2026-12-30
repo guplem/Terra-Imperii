@@ -130,7 +130,7 @@ public sealed class OrdersComeTrueTests
         Foretold Ask() => new SmartClick(World).At([me], site.Id, World.Get<Position>(site))! is var response ? new SmartClick(World).Words(English).Of(response, site.Id, 1) : default!;
         Assert.DoesNotContain("lacks", Ask().Result, StringComparison.Ordinal);
         World.Set(store, new Stock(Amounts.Empty));
-        Assert.Contains("The city lacks 1 log, and the site waits for it", Ask().Result, StringComparison.Ordinal);
+        Assert.Contains("You lack 1 log, and the site waits for it", Ask().Result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class OrdersComeTrueTests
         Piles.Drop(World, SmallTown.At(26, 24), Good.Wood, 1);
         var had = World.Get<Stock>(site).Held[Good.Wood];
         var deed = Click([_town.Person(20, 20).Id, _town.Person(21, 20).Id], site);
-        Assert.Contains("The city lacks 2 logs", deed.Result, StringComparison.Ordinal);
+        Assert.Contains("You lack 2 logs", deed.Result, StringComparison.Ordinal);
         _town.Until(() => OnTheWay(site) > 0, 50);
         Assert.Equal(1, OnTheWay(site));
         _town.Until(() => OnTheWay(site) == 0, Long);
