@@ -1,0 +1,132 @@
+using Terra.Play.Cities;
+using Terra.Play.Orders;
+using Terra.Play.Words;
+using Terra.Sim.Buildings;
+using Terra.Sim.Cities;
+using Terra.Sim.Citizens;
+using Terra.Sim.Civilizations;
+using Terra.Sim.Core;
+using Terra.Sim.Goods;
+using Terra.Sim.Herding;
+using Terra.Sim.Homes;
+using Terra.Sim.Living;
+using Terra.Sim.Notices;
+using Terra.Sim.Orders;
+using Terra.Sim.Tests;
+using Terra.Sim.Tests.Deals;
+using Terra.Sim.Tests.Living;
+using Terra.Sim.Wilds;
+using Terra.Sim.Work;
+using Xunit;
+using static Terra.Play.Tests.WayOutTests;
+using static Terra.Sim.Tests.Living.Settlers;
+
+namespace Terra.Play.Tests;
+
+/// <summary>What the notice about food says, from the plants near a store to a deal with a neighbor.</summary>
+public sealed class FoodWayOutTests
+{
+    private const string Food = "notice.LittleFood";
+    private static readonly Texts English = Texts.Load("en");
+
+    [Fact]
+    public void Ripe_plants_near_a_store_come_first_and_a_right_click_there_sends_somebody()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        for (var i = 0; i < 8; i++)
+        {
+            // Families gather too, and a bush with somebody on the way to it is no advice.
+            town.Wild(WildType.BerryBush, 16 + (i * 2), 24);
+        }
+        var (row, step) = Look(town, Food);
+        Assert.Equal((StepKind.Look, "See the plants"), (step!.Kind, step.Text));
+        Assert.Contains("right-click them", row.Text, StringComparison.Ordinal);
+        var person = town.World.All<Needs>()[0].Entity;
+        Assert.Equal(Answer.Carry, new SmartClick(town.World).At([person.Id], step.Thing, town.World.Get<Position>(new(step.Thing)))!.Answer);
+    }
+
+    [Theory]
+    [InlineData(WildType.BerryBush, 0)]
+    [InlineData(WildType.Greens, 1)]
+    [InlineData(WildType.HighGrass, 1)]
+    public void Plants_with_nothing_to_eat_now_are_no_way_out(WildType type, int day)
+    {
+        var (town, _) = Village(day, logs: 60, bread: 8);
+        town.Wild(type, 20, 24);
+        Assert.NotEqual(StepKind.Look, Look(town, Food).Step?.Kind);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Animals_near_the_city_bring_a_camp_of_hunters_in_each_season(int day)
+    {
+        var (town, _) = Village(day, logs: 60, bread: 4);
+        Game(town);
+        var (row, step) = Look(town, Food);
+        Assert.Equal((StepKind.Build, BuildingType.HuntersCamp, "Build a hunters' camp"), (step!.Kind, step.Build, step.Text));
+        Assert.EndsWith("Build a hunters' camp", row.Text, StringComparison.Ordinal);
+        var site = town.Site(BuildingType.HuntersCamp, 12, 28);
+        Assert.Equal((StepKind.Look, site.Id), (Look(town, Food).Step!.Kind, Look(town, Food).Step!.Thing));
+    }
+
+    [Fact]
+    public void In_winter_nobody_reads_that_a_field_or_a_neighbor_helps()
+    {
+        var (town, _) = Village(3, logs: 60, bread: 4);
+        town.Building(BuildingType.Square, 10, 20);
+        var (row, step) = Look(town, Food);
+        Assert.Null(step);
+        Assert.DoesNotContain("field", row.Text, StringComparison.Ordinal);
+    }
+
+    // A new map of the ways takes too long for one picture. Until it is there, the notice says only what is true already.
+    [Fact]
+    public void The_first_look_at_the_land_never_stops_the_picture()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        for (var i = 0; i < 8; i++)
+        {
+            town.Wild(WildType.BerryBush, 16 + (i * 2), 24);
+        }
+        town.Run(100);
+        var first = Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food);
+        Assert.Null(first.Way);
+        WayOut.Wait(town.World);
+        Assert.Equal(StepKind.Look, Assert.Single(CityWords.AllNotices(town.World, English), notice => notice.Key == Food).Way!.Kind);
+    }
+
+    // What somebody sows in autumn feeds nobody soon. The player does not know what the neighbor has, so the words only say to ask.
+    [Fact]
+    public void In_autumn_with_nothing_in_the_land_the_button_shows_the_square()
+    {
+        var town = new DealTown();
+        town.Run((2 * Day) - (int)town.World.Now);
+        town.World.Set(town.Ours, new Stock(Amounts.Of((Good.Wood, 70))));
+        var (row, step) = Look(town.Town, Food);
+        Assert.Equal((StepKind.Square, "See the square"), (step!.Kind, step.Text));
+        Assert.EndsWith("Ask a neighbor for food with a deal at the square", row.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void In_summer_the_field_that_is_missing_helps()
+    {
+        var (town, _) = Village(logs: 60, bread: 8);
+        Assert.Equal((StepKind.Build, BuildingType.FieldChest), (Look(town, Food).Step!.Kind, Look(town, Food).Step!.Build));
+    }
+
+    // Flour that waits feeds people sooner than each new field.
+    [Fact]
+    public void Flour_that_nobody_bakes_asks_for_the_oven()
+    {
+        var (town, store) = Village(2, logs: 60);
+        town.World.Set(store, new Stock(Amounts.Of((Good.Flour, 30), (Good.Wood, 60))));
+        var step = Look(town, Food).Step!;
+        Assert.Equal((StepKind.Build, Role.Kitchen), (step.Kind, BuildingKinds.RoleOf(step.Build!.Value)));
+    }
+
+    private static void Game(SmallTown town)
+    {
+        WildHerds.Add(town.World, HerdType.Deer, SmallTown.At(14, 34), 6, 0);
+    }
+}
