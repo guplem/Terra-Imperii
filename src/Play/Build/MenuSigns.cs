@@ -15,9 +15,18 @@ public static class MenuSigns
     public static CardItem Of(World world, Design design)
     {
         var kind = BuildMenu.KindOf(world, design);
-        var good = kind.Recipes is [var first, ..] ? first.Out : kind.Role == Role.Gather ? WildKinds.Goods[0] : kind.Gathers;
+        var good = kind.Recipes is [var first, ..] ? first.Out : kind.Role == Role.Gather ? WildKinds.Goods[0] : kind.Keeps is [var group, ..] ? Of(group) : kind.Gathers;
         return new("") { Good = good, Sign = good == Good.None ? Of(kind.Role) : CardSign.None };
     }
+
+    // The sign of a special store is its most important good.
+    private static Good Of(GoodGroup group) => group switch
+    {
+        GoodGroup.Food => Good.Grain,
+        GoodGroup.Building => Good.Wood,
+        GoodGroup.Tools => Good.Shield,
+        _ => Good.None,
+    };
 
     private static CardSign Of(Role role) => role switch
     {

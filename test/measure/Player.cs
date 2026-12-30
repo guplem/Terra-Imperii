@@ -123,6 +123,10 @@ internal sealed class Player(bool isGood)
         int All(Role role) => buildings.Count(item => item.Building.Role == role);
         var isTown = people >= TownPeople;
 
+        // A special store comes when the general ones have too little room, as the game advises.
+        int Room(Sim.Goods.Good good) => buildings.Where(item => Storage.IsStore(world, item.Entity)).Sum(item => Storage.Limit(world, item.Entity, good));
+        bool IsNearlyFull(params Sim.Goods.Good[] goods) => goods.Any(good => buildings.Where(item => Storage.IsStore(world, item.Entity)).Sum(item => Storage.Held(world, item.Entity, good)) * 4 >= Room(good) * 3 && Room(good) > 0);
+
         // Carpentry comes some time after the town.
         var hasBeams = KnowledgeRules.Check(world, BuildingType.Farm, Ownership.FirstCity) == Refusal.None;
         if (buildings.Any(item => !Storage.IsReady(world, item.Entity)))
@@ -143,7 +147,9 @@ internal sealed class Player(bool isGood)
             (BuildingType.Oven, All(Role.Kitchen) < 1 + (people / 45)),
             (BuildingType.ToolBench, people > 12 && Has(BuildingType.ToolBench) == 0),
             (BuildingType.Shrine, people > 14 && All(Role.Temple) == 0),
-            (BuildingType.Store, isTown && Has(BuildingType.Store) < 1 + (people / 45)),
+            (BuildingType.Yard, Has(BuildingType.Yard) == 0 && Supply.Goal(world, Ownership.FirstCity, Sim.Goods.Good.Wood) > Room(Sim.Goods.Good.Wood)),
+            (BuildingType.Granary, Has(BuildingType.Granary) == 0 && IsNearlyFull(Sim.Goods.Good.Bread, Sim.Goods.Good.Grain)),
+            (BuildingType.Store, isTown && Has(BuildingType.Store) + Has(BuildingType.Granary) + Has(BuildingType.Yard) < 1 + (people / 45)),
             (BuildingType.Potter, people > 25 && HasComforts && Has(BuildingType.Potter) == 0),
             (BuildingType.Sheepfold, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Sheepfold) == 0),
             (BuildingType.Weaver, Coins > 0 && HasComforts && CoinRules.Pays(world) && Has(BuildingType.Weaver) == 0),

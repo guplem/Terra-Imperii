@@ -70,13 +70,25 @@ public static class ShelfRules
     internal static int UsualMost(World world, Entity place, Good good)
     {
         var kind = GoodKinds.Of(good);
-        var isStore = (kind.IsFresh || kind.KeepsFresh > 0) && Storage.IsStore(world, place);
-        return Math.Min(Storage.Capacity(world, place, good), kind.IsFresh && (isStore || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? Fresh(world, place)
+        return Math.Min(Storage.Capacity(world, place, good), kind.IsFresh && (Storage.IsStore(world, place) || Storage.IsOnTable(world.Get<Building>(place).Kind, good)) ? Fresh(world, place)
             : kind.IsComfort && Storage.IsOnTable(world.Get<Building>(place).Kind, good) ? ThingsOnTable
-            : isStore ? MostPots
-            : good == Good.Clay && Storage.IsStore(world, place) ? MostClay
-            : good == Good.Flour && Storage.IsStore(world, place) ? MostFlour
+            : Storage.IsStore(world, place) ? MostInAStore(world.Get<Building>(place).Kind, good)
             : AskRules.Calls(world, place, good));
+    }
+
+    /// <summary>
+    /// The most of the good in a store when the player asks for nothing. For some goods it is less than the room, and all others have no limit. A
+    /// special store has no better use for more flour or pots, but the yard takes as much clay as fits: the pits stop at the goal of
+    /// the city, so nobody digs more for it.
+    /// </summary>
+    public static int MostInAStore(BuildingKind store, Good good)
+    {
+        var kind = GoodKinds.Of(good);
+        return kind.IsFresh ? FreshFood
+            : kind.KeepsFresh > 0 ? MostPots
+            : good == Good.Clay && store.Keeps.Count == 0 ? MostClay
+            : good == Good.Flour ? MostFlour
+            : int.MaxValue;
     }
 
     // Each pot on the shelf keeps a little more of the food that comes only for some time.

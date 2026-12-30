@@ -12,8 +12,9 @@ namespace Terra.Game.Goods;
 /// <param name="Apart">From one log to the next one, in logs. With more room between them, a rack is lower.</param>
 /// <param name="Units">The units that one piece stands for, or 0 for the usual number. A piece that is not full is smaller.</param>
 /// <param name="Bend">Not 0: the pieces stand on a part of a circle with this radius, away from its front.</param>
+/// <param name="IsStaggered">Each piece stands in the gap of four below it, so a full basket does not press on the heap of another one.</param>
 internal readonly record struct Form(
-    int Wide, int Deep, int Layers, bool HasPosts = false, float Apart = 1.02f, int Units = 0, float Bend = 0);
+    int Wide, int Deep, int Layers, bool HasPosts = false, float Apart = 1.02f, int Units = 0, float Bend = 0, bool IsStaggered = false);
 
 /// <summary>One piece of a good in a stack.</summary>
 /// <param name="Place">Its foot, in the space of the stack. The size is in it too.</param>
@@ -106,6 +107,7 @@ internal static class Stacks
         _ when form.Bend > 0 => Arc(form, look.Size.X),
         Heap.Logs => Logs(form),
         Heap.Sacks => Sacks(look, form),
+        _ when form.IsStaggered => Sacks(look, form),
         _ => Boxes(form.Wide, form.Deep, form.Layers, look.Size),
     };
 

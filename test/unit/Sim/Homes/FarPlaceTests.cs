@@ -68,6 +68,21 @@ public sealed class FarPlaceTests
         far.Town.Until(() => HireSystem.Workers(far.World, quarry).Count > 0, 3_000);
     }
 
+    // The yard has no homes of its own, because nobody eats there. It works for the homes of the store beside it.
+    [Fact]
+    public void Wood_and_stone_go_from_a_yard_to_the_far_homes()
+    {
+        var far = new FarPlace(120, (Good.Bread, 100));
+        var yard = far.Town.Building(BuildingType.Yard, far.Column + 16, far.Column - 20, 0, (Good.Wood, 80), (Good.Stone, 60));
+        far.World.Set(far.FarStore, new Stock(Amounts.Of((Good.Bread, 60))));
+        var (_, pioneers) = far.Settle(4);
+        far.World.Set(pioneers.Man, new Job(far.FarStore.Id, false));
+        far.Town.Until(() => far.Town.Stored(far.FarStore, Good.Wood) >= 6 && far.Town.Stored(far.FarStore, Good.Stone) >= 6, Calendar.TicksPerDay * 3);
+
+        // The yard keeps a part for its own homes.
+        Assert.True(far.Town.Stored(yard, Good.Wood) > 10 && far.Town.Stored(yard, Good.Stone) > 10);
+    }
+
     [Fact]
     public void Bread_goes_to_the_store_of_the_far_homes_and_stone_comes_back()
     {

@@ -96,7 +96,7 @@ internal sealed partial class TaskBoard
 
     // What this place can give to a workplace.
     private int Left(Entity from, Entity own, Good good) => IsTable(from, good) ? 0
-        : _ledger.Available(from, good) - (IsTable(own, good) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, good) : 0);
+        : Free(from, good) - (IsTable(own, good) && Storage.IsStore(_world, from) ? ShelfRules.OwnLeast(_world, from, good) : 0);
 
     // For so many batches the good lasts, with what is on the way. A log is no part of a batch, and a fire that burns needs none yet.
     private int BatchesOf(Entity place, Good good)

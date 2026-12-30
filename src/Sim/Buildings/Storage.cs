@@ -1,6 +1,7 @@
 using Terra.Sim.Actions;
 using Terra.Sim.Asks;
 using Terra.Sim.Cities;
+using Terra.Sim.Combat;
 using Terra.Sim.Core;
 using Terra.Sim.Deals;
 using Terra.Sim.Deposits;
@@ -17,15 +18,15 @@ namespace Terra.Sim.Buildings;
 /// <summary>What fits in a building, what it still wants, and what others can take from it.</summary>
 public static class Storage
 {
-    /// <summary>The most tools of each kind in a store. All others are at the work, so more are only spare ones.</summary>
+    /// <summary>The most tools of each kind in a general store. All others are at the work, so more are only spare ones.</summary>
     public const int ToolsOnARack = 16;
 
     /// <summary>What a new place to train has: the arms of its kind that the city lacks for all such places.</summary>
     internal static Stock NewRack(World world, int city, DrillKind drill) =>
         new(Amounts.Of([.. GoodKinds.All.Where(GoodKinds.IsArm).Select(good => (good, Math.Clamp(ArmsWanted(world, city, good) - Owned(world, city, good), 0, drill.Made[good])))]));
 
-    /// <summary>The units of an arm that the city wants for all its places to train.</summary>
-    internal static int ArmsWanted(World world, int city, Good good) => Ownership.All<Building>(world, city)
+    /// <summary>The units of an arm that the city wants for all its places to train and for its armories.</summary>
+    internal static int ArmsWanted(World world, int city, Good good) => Racks.Wanted(world, city, good) + Ownership.All<Building>(world, city)
         .Sum(item => item.Component.Kind.Drill is { } drill && !world.Has<Site>(item.Entity) ? drill.Made[good] : 0);
 
     /// <summary>Every unit of a good that the city has: in its buildings, on the ground and in hands.</summary>
@@ -34,11 +35,11 @@ public static class Storage
         + Ownership.All<Citizens.Hands>(world, city).Sum(item => item.Component.Holds(good));
 
     /// <summary>
-    /// The most units of the good that the building or the site takes. The player can set it lower than the room. That number only
-    /// stops the work on new arms: an arm that comes back from a soldier always finds its place.
+    /// The most units of the good that the building or the site takes. The player can set it lower than the room. In a place to
+    /// train, that number only stops the work on new arms: an arm that comes back from a soldier always finds its place.
     /// </summary>
     public static int Limit(World world, Entity entity, Good good) =>
-        !GoodKinds.IsArm(good) && ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
+        (!GoodKinds.IsArm(good) || IsStore(world, entity)) && ShelfRules.IsOwn(world, entity, good) ? ShelfRules.Of(world, entity, good).Most : ShelfRules.UsualMost(world, entity, good);
 
     /// <summary>The units of the good that fit, whatever the player wants.</summary>
     public static int Capacity(World world, Entity entity, Good good)
@@ -63,7 +64,8 @@ public static class Storage
         }
         if (kind.ShelfLimit > 0)
         {
-            return !GoodKinds.Of(good).Stored ? 0 : GoodKinds.IsTool(good) ? ToolsOnARack : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimitOf(good));
+            // Who counts well finds more room on the shelves. The rack of a general store stays as it is.
+            return kind.Keeps.Count == 0 && GoodKinds.IsTool(good) ? kind.ShelfLimitOf(good) : Gains.Of(world, entity, Gain.Shelves, kind.ShelfLimitOf(good));
         }
         if (IsOnTable(kind, good) && Shops.IsCounter(world, entity))
         {
@@ -117,6 +119,11 @@ public static class Storage
         {
             return Room(world, entity, good) > 0;
         }
+        if (kind.Drill is not null && GoodKinds.IsArm(good) && world.Get<Stock>(entity).Held[good] >= Racks.Stay(world, entity, good))
+        {
+            // The others lie in the armory. Else its people and those of this place would carry them back and forth.
+            return false;
+        }
         var isOwn = ShelfRules.IsOwn(world, entity, good);
         if (IsOnTable(kind, good))
         {
@@ -143,6 +150,7 @@ public static class Storage
             return world.Get<Stock>(entity).Held[good] > Squares.Kept(world, entity, good);
         }
         return world.Has<Demolition>(entity) || (!world.Has<Site>(entity) && (kind.ShelfLimit > 0 || (IsOnTable(kind, good) && Shops.IsCounter(world, entity)) || IsOutput(kind, good) || IsEmptyHome(world, entity)
+            || (kind.Drill is not null && GoodKinds.IsArm(good) && world.Get<Stock>(entity).Held[good] > Racks.Stay(world, entity, good))
             || (kind.Recipe?.Deed == Deed.Teach && Schools.IsShort(world, good, Ownership.Of(world, entity)))
 
             // The logs beside an oven keep a family warm when the city has no others.

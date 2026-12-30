@@ -10,6 +10,7 @@ internal static class ArmMeshes
     private static readonly Color Iron = new("b9bec4");
     private static readonly Color Bronze = new("c08a3c");
     private static readonly Color Leather = new("7a4a2a");
+    private static readonly Color Lime = new("e8dcc0");
     private static readonly Color Red = new("a83a2c");
 
     public static void Spear(Sculpt sculpt)
@@ -38,6 +39,13 @@ internal static class ArmMeshes
     {
         sculpt.Tube(Vector3.Zero, new(0, 0.05f, 0), 0.33f, 0.31f, 14, Bronze.Darkened(0.1f), Bronze);
         GoodMeshes.Disc(sculpt, new(0, 0.05f, 0), Vector3.Up, 0.31f, 14, Red, Red.Lightened(0.1f));
+        // A spine from edge to edge and a pale wing at each side of it. Rings alone look like a target for arrows.
+        foreach (var side in (int[])[-1, 1])
+        {
+            sculpt.Tube(new(0, 0.052f, side * 0.29f), new(0, 0.056f, side * 0.05f), 0.014f, 0.024f, 6, Bronze, Bronze.Lightened(0.1f));
+            sculpt.Tube(new(side * 0.09f, 0.049f, 0), new(side * 0.21f, 0.049f, 0.12f), 0.026f, 0.01f, 5, Lime, Lime);
+            sculpt.Tube(new(side * 0.09f, 0.049f, 0), new(side * 0.21f, 0.049f, -0.12f), 0.026f, 0.01f, 5, Lime, Lime);
+        }
         sculpt.Tube(new(0, 0.05f, 0), new(0, 0.075f, 0), 0.07f, 0.03f, 10, Bronze, Bronze.Lightened(0.15f));
     }
 }

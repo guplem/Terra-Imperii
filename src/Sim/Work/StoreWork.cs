@@ -80,6 +80,14 @@ public static class StoreWork
     internal static List<Entity> Ready(World world, int city) =>
         [.. Ownership.All<Building>(world, city).Where(item => item.Component.Role == Role.Store && Storage.IsReady(world, item.Entity)).Select(item => item.Entity)];
 
+    /// <summary>The same without the yards and the armories. Families look for the nearest of these.</summary>
+    internal static List<Entity> WithFood(World world, int city)
+    {
+        var stores = Ready(world, city);
+        stores.RemoveAll(store => !world.Get<Building>(store).Kind.StoresFood);
+        return stores;
+    }
+
     /// <summary>Keeps <see cref="StoreCall"/> true.</summary>
     internal static void Watch(World world, Paths.Ways ways, int city)
     {

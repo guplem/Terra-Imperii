@@ -37,7 +37,7 @@ public static class AskRules
 
     /// <summary>The player can ask the carriers to bring the good here: to a store and to a workplace. A home cares for itself, and the people of a site bring its goods.</summary>
     public static bool CanBring(World world, Entity place, Good good) =>
-        good != Good.None && GoodKinds.Of(good).Stored && world.TryGet<Building>(place, out var building) && world.Has<Stock>(place)
+        good != Good.None && (GoodKinds.Of(good).Stored || Combat.Racks.Keeps(world, place, good)) && world.TryGet<Building>(place, out var building) && world.Has<Stock>(place)
             && !world.Has<Site>(place) && building.Kind.Home is null && building.Role != Role.Square && Storage.Capacity(world, place, good) > 0 && !building.Kind.Makes(good);
 
     /// <summary>The player asked the workers here for something that is not ready, and the city has its materials.</summary>
@@ -93,7 +93,7 @@ public static class AskRules
             return room;
         }
         var city = Ownership.Of(world, place);
-        return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Makers(world, city, good).Sum(ground => ShelfRules.Of(world, ground, good).Most) - Storage.Owned(world, city, good));
+        return Math.Min(ShelfRules.Of(world, place, good).Most - Storage.Held(world, place, good), Racked(world, city, good) - Storage.Owned(world, city, good));
     }
 
     /// <summary>What the line waits for now.</summary>
@@ -239,6 +239,11 @@ public static class AskRules
             .Concat(ToolNeeds.Of(world, city, kind))
             .Where(item => item.Held < item.Least).OrderBy(item => item.Held * 1_000 / item.Least).ThenBy(item => item.Good).Select(item => (item.Good, item.Least - item.Held));
     }
+
+    // The room for an arm in the whole city: where people make it, and in the armories.
+    private static int Racked(World world, int city, Good arm) => Makers(world, city, arm)
+        .Concat(Ownership.All<Building>(world, city).Select(item => item.Entity).Where(place => Combat.Racks.Keeps(world, place, arm)))
+        .Sum(place => ShelfRules.Of(world, place, arm).Most);
 
     // A training ground also has room for the spears of a clearing. That is no reason to make more of them.
     private static IEnumerable<Entity> Makers(World world, int city, Good arm) => Ownership.All<Building>(world, city)

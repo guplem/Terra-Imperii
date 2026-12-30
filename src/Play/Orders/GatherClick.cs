@@ -44,7 +44,7 @@ internal static class GatherClick
         var at = world.Get<Position>(source);
         if (WildWords.PlaceFor(world, wild.Kind.Good, at, people.Count > 0 ? Crews.SiteOf(world, new(people[0])) : null) is not { } into)
         {
-            return Response.No(world.Ours<Stock>().Any(item => Storage.IsStore(world, item.Entity)) ? "order.gather.full" : "order.no-store");
+            return Response.No(world.Ours<Stock>().Any(item => Storage.IsStore(world, item.Entity) && world.Get<Building>(item.Entity).Kind.Stores(wild.Kind.Good)) ? "order.gather.full" : "order.no-store");
         }
         long Far(Entity thing)
         {

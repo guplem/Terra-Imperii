@@ -183,7 +183,7 @@ public static class Supply
         var (homes, housed) = (0L, 0L);
         foreach (var (other, need) in world.All<StoreNeed>())
         {
-            if (need.Homes > 0 && Ownership.Of(world, other) == city && (other == store || !ShelfRules.IsOwn(world, other, good)))
+            if (need.Homes > 0 && Ownership.Of(world, other) == city && world.Get<Building>(other).Kind.Stores(good) && (other == store || !ShelfRules.IsOwn(world, other, good)))
             {
                 (homes, housed) = (homes + need.Homes, housed + 1);
             }
@@ -212,7 +212,7 @@ public static class Supply
         var (own, stores, free) = (0, 0, 0);
         foreach (var (store, building) in Ownership.All<Building>(world, city))
         {
-            if (building.Kind.ShelfLimit == 0 || !Storage.IsStore(world, store))
+            if (!building.Kind.Stores(good) || !Storage.IsStore(world, store))
             {
                 continue;
             }
@@ -311,13 +311,13 @@ public static class Supply
         return false;
     }
 
-    // Whatever comes now stays in the open field. A city without a store has no shelf that could be full.
+    // Whatever comes now stays in the open field. A city without a store for it has no shelf that could be full.
     private static bool HasNoRoom(World world, int city, Good good, int coming)
     {
         var (hasStore, room) = (false, 0);
-        foreach (var (store, _) in Ownership.All<Building>(world, city))
+        foreach (var (store, building) in Ownership.All<Building>(world, city))
         {
-            if (Storage.IsStore(world, store))
+            if (building.Kind.Stores(good) && Storage.IsStore(world, store))
             {
                 (hasStore, room) = (true, room + Math.Max(0, Storage.Room(world, store, good)));
             }

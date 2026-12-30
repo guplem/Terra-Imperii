@@ -27,6 +27,9 @@ internal static class PlanTable
         new(Good.Stone, 50) { Fear = Fear.NoStone, FearPoints = 40, Taste = Trait.Greedy },
         new(Want.Beds, 35) { Fear = Fear.FullHomes, FearPoints = 40 },
         new(Role.Store, 45) { PeopleForOne = 45, Taste = Trait.Greedy },
+        new(Role.Store, 44) { Keeps = GoodGroup.Building, From = 18, PeopleForOne = 90, Taste = Trait.Greedy },
+        new(Role.Store, 43) { Keeps = GoodGroup.Food, From = 30, PeopleForOne = 90, Taste = Trait.Careful },
+        new(Role.Store, 21) { Keeps = GoodGroup.Arms, From = 40, After = Role.Training }, // Without soldiers, it would only cost.
         new(Role.Market, comfort) { From = comfortFrom, Taste = Trait.Open },
         new(Role.Temple, comfort - 2) { From = comfortFrom, Taste = Trait.Proud },
         new(Role.School, 47) { From = schoolFrom },

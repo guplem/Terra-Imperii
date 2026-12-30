@@ -57,6 +57,8 @@ public sealed class GatherWordTests
         Assert.Equal((Answer.No, "order.gather.BerryBush.empty"), (Click(bush, me).Answer, Click(bush, me).Text));
         var grass = _town.Wild(WildType.HighGrass, 44, 40);
         Assert.Equal((Answer.No, "order.no-store"), (Click(grass, me).Answer, Click(grass, me).Text));
+        _town.Building(BuildingType.Granary, 2, 20);
+        Assert.Equal((Answer.No, "order.no-store"), (Click(grass, me).Answer, Click(grass, me).Text));
         _town.Building(BuildingType.Store, 20, 20, 0, (Good.Straw, 80));
         Assert.Equal((Answer.No, "order.gather.full"), (Click(grass, me).Answer, Click(grass, me).Text));
     }

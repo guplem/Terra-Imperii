@@ -23,12 +23,17 @@ public static class Advantage
     public static string? Of(World world, Texts texts, Design design, BuildingKind kind)
     {
         var people = Culture.PeopleOf(world);
-        if (people.All(kind.Role).Where(type => type != design.Type && people.Of(type).Stage < kind.Stage).Select(type => (BuildingType?)type).LastOrDefault() is not { } simple)
+        if (Simple(people, design.Type) is not { } simple)
         {
             return null;
         }
         var before = people.Of(simple);
         var name = texts[$"the.{simple}"];
+        if (kind.Keeps is [var group, ..])
+        {
+            var good = GoodKinds.All.First(kind.Stores);
+            return texts["better.than", texts[$"better.room.{group}", BuildingCards.Room(world, kind.ShelfLimitOf(good)) - RoomOf(world, before, good)], name];
+        }
         if (kind.Deck is { TakesWheels: true } && before.Deck is { TakesWheels: false })
         {
             return texts["better.wheels", name];
@@ -39,6 +44,17 @@ public static class Advantage
             : ForGoods(world, texts, kind, before) is var (words, isTimes) ? texts[isTimes ? "better.as" : "better.than", words, name]
             : null;
     }
+
+    /// <summary>
+    /// The building that a player has instead: the last simpler one of the same role. A special store is beside the general one of
+    /// its own stage, and never beside another special one.
+    /// </summary>
+    internal static BuildingType? Simple(PeopleKind people, BuildingType type) => people.All(BuildingKinds.RoleOf(type))
+        .Where(other => other != type && people.Of(other).Keeps.Count == 0 && people.Of(other).Stage < people.Of(type).Stage + (people.Of(type).Keeps.Count > 0 ? 1 : 0))
+        .Select(other => (BuildingType?)other).LastOrDefault();
+
+    // The rack of the tools in a general store does not grow.
+    private static int RoomOf(World world, BuildingKind store, Good good) => GoodKinds.IsTool(good) ? store.ShelfLimitOf(good) : BuildingCards.Room(world, store.ShelfLimitOf(good));
 
     private static IEnumerable<string?> ForPeople(World world, Texts texts, BuildingKind kind, BuildingKind before)
     {

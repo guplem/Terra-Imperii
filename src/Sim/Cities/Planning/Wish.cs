@@ -70,6 +70,12 @@ public sealed class Wish(Want want, int points)
     /// <summary>Only for <see cref="Want.Building"/>.</summary>
     public Role Role { get; }
 
+    /// <summary>The city wants the special store for these goods. Without it, a wish for a store means a general one.</summary>
+    public GoodGroup Keeps { get; init; }
+
+    /// <summary>The wish comes only when the city has a building for this role.</summary>
+    public Role After { get; init; }
+
     /// <summary>Only for <see cref="Want.Good"/>.</summary>
     public Good Good { get; }
 

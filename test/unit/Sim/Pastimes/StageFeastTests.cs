@@ -24,10 +24,10 @@ public sealed class StageFeastTests
     private const int Day = Calendar.TicksPerDay;
 
     // The sun is low then, and it is not night.
-    private static readonly int Start = (int)StageFeast.Date(0);
+    internal static readonly int Start = (int)StageFeast.Date(0);
 
     // A town in the last minutes before the sunset, and its feast is this evening.
-    private static (SmallTown Town, Entity[] People) Eve(int before = 100)
+    internal static (SmallTown Town, Entity[] People) Eve(int before = 100)
     {
         var town = new SmallTown();
         town.WaitUntil(Start - before);

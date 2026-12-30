@@ -151,6 +151,11 @@ public sealed class GoodKind(int weight, int hands, int mostInLoad, bool stored)
 
     public GoodGroup Group { get; init; }
 
+    /// <summary>The special store that keeps it is the one for this group. The flour and the pots lie with the food, and the clothes with neither tools nor arms.</summary>
+    public GoodGroup Shelf { get => _shelf ?? Group; init => _shelf = value; }
+
+    private readonly GoodGroup? _shelf;
+
     /// <summary>What one unit is worth. A full load of each good is worth about the same, so both hands are full on both ways.</summary>
     public int Price { get; init; } = 1;
 
@@ -204,7 +209,7 @@ public static class GoodKinds
         new(15, 1, 3, true) { Group = GoodGroup.Food, Price = 4, HomePrice = 12, IsTraded = true, Meal = new(500, MoodCause.Porridge, -5), Home = HomeUse.WorseTimes, Crop = new() },
 
         // Flour: a sack
-        new(15, 1, 3, true) { Group = GoodGroup.Raw, Price = 4 },
+        new(15, 1, 3, true) { Group = GoodGroup.Raw, Shelf = GoodGroup.Food, Price = 4 },
 
         // Bread: a loaf, in a basket
         new(1, 1, 12, true) { Group = GoodGroup.Food, HomePrice = 4, IsTraded = true, Meal = new(150, MoodCause.Bread, 10), Home = HomeUse.EachDay },
@@ -229,7 +234,7 @@ public static class GoodKinds
         new(5, 1, 6, true) { Group = GoodGroup.Raw },
 
         // Clothes: a folded set
-        new(4, 1, 6, true) { Group = GoodGroup.Tools, HomePrice = 40, IsWorn = true, IsComfort = true },
+        new(4, 1, 6, true) { Group = GoodGroup.Tools, Shelf = GoodGroup.House, HomePrice = 40, IsWorn = true, IsComfort = true },
 
         // Berries and greens: a bowl, in a basket
         new(2, 1, 6, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 8, IsTraded = true, Meal = new(300, MoodCause.Berries, 10), Home = HomeUse.Fresh },
@@ -242,7 +247,7 @@ public static class GoodKinds
         new(10, 2, 2, true) { Group = GoodGroup.Building, Price = 6, IsTraded = true },
 
         // Pot
-        new(4, 2, 2, true) { Group = GoodGroup.House, Price = 7, HomePrice = 16, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3, IsComfort = true },
+        new(4, 2, 2, true) { Group = GoodGroup.House, Shelf = GoodGroup.Food, Price = 7, HomePrice = 16, IsTraded = true, Home = HomeUse.Kept, KeepsFresh = 3, IsComfort = true },
 
         // Meat: a piece in the skin. A whole deer lies over one shoulder.
         new(2, 1, 12, true) { Group = GoodGroup.Food, Price = 2, HomePrice = 12, IsTraded = true, Meal = new(300, MoodCause.Meat, 10), Home = HomeUse.Fresh, IsComfort = true },

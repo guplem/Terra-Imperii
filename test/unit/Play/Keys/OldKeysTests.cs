@@ -52,9 +52,9 @@ public sealed class OldKeysTests
 
     // The keys of the player stand in the way of each other here, so the cells swap. The key of the stages is new, and it moves nobody.
     [Theory]
-    [InlineData("Hut=T Well=S Quarry=E", "ClayPit")]
+    [InlineData("Hut=T Well=S Quarry=E", "ClayPit Granary")]
     [InlineData("Hut=T Quarry=Q TimberHouse=S", "TimberHouse ChoppingPlace WoodCamp")]
-    [InlineData("Quarry=Q TimberHouse=S", "ChoppingPlace WoodCamp")]
+    [InlineData("Quarry=Q TimberHouse=S", "ChoppingPlace WoodCamp Granary")]
     public void A_swap_of_the_cells_moves_only_its_own_and_names_them(string file, string moved)
     {
         (string Name, string Key)[] rows = [.. file.Split(' ').Select(row => (row.Split('=')[0], row.Split('=')[1]))];

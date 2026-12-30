@@ -175,8 +175,28 @@ public sealed record BuildingKind(int Width, int Depth, Amounts Cost, int Work, 
     /// <summary>For a store: the most units of a good that builders use. With 0, it is the same as for the others.</summary>
     public int BuildersShelfLimit { get; init; }
 
-    /// <summary>For a store: the most units of this good. A place for logs is only free ground, but food needs a dry floor.</summary>
-    public int ShelfLimitOf(Good good) => BuildersShelfLimit > 0 && GoodKinds.Of(good).Group == GoodGroup.Building ? BuildersShelfLimit : ShelfLimit;
+    /// <summary>For a special store: the kinds of goods that it keeps, and it takes no other ones. A general store has none here, and it takes all.</summary>
+    public IReadOnlyList<GoodGroup> Keeps
+    {
+        get => _keeps;
+        init => _keeps = [.. value];
+    }
+
+    private readonly GoodGroup[] _keeps = [];
+
+    /// <summary>It is a store, and it has shelves for this good.</summary>
+    public bool Stores(Good good) => ShelfLimit > 0 && (Keeps.Count == 0 ? GoodKinds.Of(good).Stored : Keeps.Contains(GoodKinds.Of(good).Shelf) && (GoodKinds.Of(good).Stored || GoodKinds.IsArm(good)));
+
+    /// <summary>It is a store, and people can eat from it.</summary>
+    public bool StoresFood => ShelfLimit > 0 && (Keeps.Count == 0 || Keeps.Contains(GoodGroup.Food));
+
+    /// <summary>
+    /// For a store: the most units of this good, before the city learns to count better. A place for logs is only free ground, but
+    /// food needs a dry floor. In a general store, all tools share one rack.
+    /// </summary>
+    public int ShelfLimitOf(Good good) => !Stores(good) ? 0
+        : Keeps.Count == 0 && GoodKinds.IsTool(good) ? Storage.ToolsOnARack
+        : BuildersShelfLimit > 0 && GoodKinds.Of(good).Group == GoodGroup.Building ? BuildersShelfLimit : ShelfLimit;
 
     /// <summary>The food of the animals that live here, as much as fits.</summary>
     public Amounts Fodder { get; init; } = Amounts.Empty;

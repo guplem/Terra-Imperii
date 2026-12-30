@@ -49,7 +49,7 @@ public static class BuildingCards
             Gives(world, texts, kind),
             Row(texts, CardPart.Work, Work(world, texts, kind)),
             Row(texts, CardPart.Use, Use(world, texts, kind)),
-            texts.Has($"card.where.{kind.Role}") ? Row(texts, CardPart.Where, new CardItem(texts[$"card.where.{kind.Role}", kind.Reach])) : null,
+            Where(texts, design.Type, kind),
             Advantage.Of(world, texts, design, kind) is { } more ? Row(texts, CardPart.Better, new CardItem(more)) : null,
         ];
         return new(
@@ -62,6 +62,10 @@ public static class BuildingCards
             IsLocked = KnowledgeRules.Check(world, design, Ownership.FirstCity) is Refusal.NotKnown or Refusal.LaterStage,
         };
     }
+
+    // A special store has a better place than the general one.
+    private static CardRow? Where(Texts texts, BuildingType type, BuildingKind kind) =>
+        new[] { $"card.where.{type}", $"card.where.{kind.Role}" }.FirstOrDefault(texts.Has) is { } key ? Row(texts, CardPart.Where, new CardItem(texts[key, kind.Reach])) : null;
 
     /// <summary>The jobs of a building, such as "3 jobs", or null when nobody works there.</summary>
     public static CardItem? Work(World world, Texts texts, BuildingKind kind) =>
@@ -178,7 +182,11 @@ public static class BuildingCards
         {
             gives.Add(new(texts["card.deals"]) { Sign = CardSign.Deal });
         }
-        if (kind.ShelfLimit > 0)
+        if (kind.Keeps is [var group, ..])
+        {
+            gives.Add(new(texts[$"card.keeps.{group}", Room(world, kind.ShelfLimit)]));
+        }
+        else if (kind.ShelfLimit > 0)
         {
             if (kind.ShelfLimitOf(Good.Wood) != kind.ShelfLimit)
             {
