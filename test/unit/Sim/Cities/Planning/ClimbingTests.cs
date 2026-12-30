@@ -6,6 +6,7 @@ using Terra.Sim.Goods;
 using Terra.Sim.Knowledge;
 using Terra.Sim.Orders;
 using Terra.Sim.Tests.Living;
+using Terra.Sim.Wilds;
 using Xunit;
 
 namespace Terra.Sim.Tests.Cities.Planning;
@@ -24,6 +25,7 @@ public sealed class ClimbingTests
     private static SmallTown Town(int stone = 40, int huts = 0, params Piece[] known)
     {
         var town = Neighbors.Two([(Good.Wood, 60), (Good.Stone, stone), (Good.Straw, 12), (Good.Bread, 80)], []).Town;
+        town.Wild(WildType.Reeds, 5, 90);
         KnowledgeSystem.Begin(town.World);
         KnowledgeRules.Teach(town.World, known.Length == 0 ? [Piece.Carpentry] : known);
         for (var i = 0; i < huts; i++)

@@ -77,7 +77,7 @@ internal sealed partial class CityPlanner
     private PlaceRoad? Road() => _plans.RoadFrom == 0 || !Knows(_people.First(Role.Road)) || Spare(Good.Stone) < Later[Good.Stone] + StonesForRoad
         || _prospect.Buildings.Any(item => item.Building.Role == Role.Road && !Storage.IsReady(_world, item.Entity))
             ? null
-            : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
+            : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom) is { } road && _places.KeepsStraw(road.Cells) ? road : null;
 
     /// <summary>One home that goes and the better one that comes.</summary>
     /// <param name="Old">The old home.</param>

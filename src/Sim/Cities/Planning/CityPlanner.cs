@@ -59,7 +59,7 @@ internal sealed partial class CityPlanner
         _character = Character.Of(world, city);
         _prospect = new(world, city, mayor, plans, woods);
         _surveyor = new(world, city);
-        _places = new(world, city, mayor, _prospect, woods, territory, _surveyor);
+        _places = new(world, city, mayor, plans, _prospect, woods, territory, _surveyor);
     }
 
     // The first city has no entity of its own.
@@ -341,7 +341,7 @@ internal sealed partial class CityPlanner
 
     // Nobody makes straw. When a site waits for it, the free hands gather it from the land. So the city does not wait before.
     // What it promised to another city must stay.
-    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0
+    private bool IsWild(Good good) => WildKinds.Goods.Contains(good) && _people.Makers(good).Count == 0 && _places.HasWild(good)
         && DealRules.Owed(_world, _city, good, DealParts.None) == 0;
 
     // The zone below has few years left, so the city needs the next place soon. It is false for all that does not dig.
