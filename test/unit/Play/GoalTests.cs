@@ -6,6 +6,7 @@ using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.History;
 using Terra.Sim.Homes;
+using Terra.Sim.Knowledge;
 using Terra.Sim.Sight;
 using Terra.Sim.Terrain;
 using Terra.Sim.Tests;
@@ -79,6 +80,8 @@ public sealed class GoalTests
         AddFirstSteps(huts: 5);
         AddFood();
         _town.Building(BuildingType.Market, 50, 30);
+        _town.Building(BuildingType.Kiln, 40, 4);
+        _town.Building(BuildingType.BrickHouse, 40, 14);
         var quarry = _town.Building(BuildingType.Quarry, 40, 50);
         var store = _town.Building(BuildingType.Store, 20, 4, 0, (Good.Wood, 60));
         Assert.Equal(("Store", null), Next());
@@ -250,6 +253,44 @@ public sealed class GoalTests
         _town.Building(BuildingType.Bakery, 4, 20);
         FirstLoaves(World);
         Assert.Equal(("Quarry", null), Next());
+    }
+
+    // The town learns to burn bricks, builds the kiln, and then the first red roof.
+    [Fact]
+    public void After_the_school_the_goals_lead_to_the_first_brick_house()
+    {
+        var texts = Texts.Load("en");
+        AddFirstSteps();
+        _town.Person(10, 10, 5, 5);
+        foreach (var (type, x, z) in new[] { (BuildingType.Well, 4, 4), (BuildingType.Mill, 4, 12), (BuildingType.Bakery, 4, 20), (BuildingType.Quarry, 4, 28), (BuildingType.Hut, 4, 36), (BuildingType.Store, 12, 4), (BuildingType.Store, 12, 12), (BuildingType.Market, 12, 20), (BuildingType.School, 12, 30) })
+        {
+            _town.Building(type, x, z);
+        }
+        FirstLoaves(World);
+        World.Tick();
+        KnowledgeRules.Teach(World, [Piece.Weights]);
+        Assert.Equal("Kiln", Next().Next);
+        Assert.StartsWith("Red roofs: a brick kiln needs the piece", Goals.Words(World, texts, _goals.Current));
+        KnowledgeRules.Teach(World, [Piece.Bricks]);
+        Assert.Equal("Kiln", Next().Next);
+        Assert.StartsWith("Red roofs: build a brick kiln", Goals.Words(World, texts, _goals.Current));
+        _town.Building(BuildingType.Kiln, 20, 4);
+        Assert.Equal(("BrickHouse", "Kiln"), Next());
+
+        // A house of wood has no red roof.
+        _town.Building(BuildingType.TimberHouse, 20, 14);
+        Assert.Equal(("BrickHouse", null), Next());
+        _town.Building(BuildingType.BrickHouse, 20, 24);
+        Assert.Equal("BrickHouse", Next().Reached);
+    }
+
+    // Somebody with a brick house does not read again how to get straw for a hut.
+    [Fact]
+    public void Beside_a_brick_house_no_goal_speaks_of_straw()
+    {
+        Assert.Equal("Straw", Next().Next);
+        _town.Building(BuildingType.BrickHouse, 20, 24);
+        Assert.Equal("Well", Next().Next);
     }
 
     private (string? Next, string? Reached) Next()

@@ -129,6 +129,10 @@ public sealed class SelectionTests
         _town.Run(1);
         var texts = Texts.Load("en");
         Assert.Equal("Next here: Brick house. Needs bricks: build a kiln", BuildingWords.State(world, texts, hut.Id));
+
+        // The hunger takes the short line of the panel, and the reason of the wait keeps its own.
+        Assert.Equal("No food", Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id).Words);
+        Assert.Equal("Next here: Brick house. Needs bricks: build a kiln", BuildingWords.Change(world, texts, hut));
         world.Set(hut, new Stock(Amounts.Of((Good.Bread, 8), (Good.Wood, 2))));
         var now = Terra.Play.Panels.BuildingNow.Of(world, texts, hut.Id);
         Assert.Equal(("Needs materials", Terra.Play.Words.Level.Low), (now.Words, now.Level));
