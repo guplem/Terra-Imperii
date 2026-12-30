@@ -119,6 +119,31 @@ public sealed class StageFeastTests
         Assert.False(StageFeast.Burns(town.World, Ownership.FirstCity));
     }
 
+    // The heap goes up in flames in the middle of a tick. Who looks for wood later in the same tick does not find it any more.
+    [Fact]
+    public void Who_looks_for_wood_when_the_fire_begins_does_not_look_in_the_flames()
+    {
+        var (town, people) = Eve();
+        var store = town.Building(BuildingType.Store, 44, 28);
+        var site = town.Site(BuildingType.Hut, 44, 40);
+        Piles.Drop(town.World, SmallTown.At(26, 32), Good.Wood, StageFeast.Logs, Ownership.FirstCity);
+        Entity[] tired = [people[0], people[^1]];
+        town.World.Set(tired[0], new Job(store.Id, false));
+        town.World.Set(tired[1], new Job(site.Id, false));
+        town.Until(
+            () =>
+            {
+                foreach (var person in tired)
+                {
+                    town.World.Remove<Doing>(person);
+                    town.World.Set(person, town.World.Get<Needs>(person) with { Health = 600 });
+                }
+                return StageRules.Reached(town.World)!.LitAt >= 0;
+            },
+            Day / 9);
+        Assert.Equal(0, town.Total(Good.Wood));
+    }
+
     // The wood arrives after half of the evening. It burns all the same, and no heap stays there.
     [Fact]
     public void A_store_that_is_far_away_only_makes_the_fire_later()
