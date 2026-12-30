@@ -29,7 +29,7 @@ public static class Gains
         var all = 100;
         foreach (var item in known.Pieces.Items)
         {
-            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && !Sleepers.IsHidden(world, city, item.Piece))
+            if (item.IsKnown && PieceKinds.Of(item.Piece) is var kind && kind.Gain == gain && IsFor(kind, Culture.Of(world, city)) && !Sleepers.IsHidden(world, city, item.Piece))
             {
                 all += kind.Percent;
             }
@@ -37,8 +37,14 @@ public static class Gains
         return all;
     }
 
-    /// <summary>These people do the work that the gain makes better.</summary>
-    internal static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
+    /// <summary>
+    /// The piece itself makes the work of these people better. When it opens a building of their own, that building has the gain, and
+    /// nothing counts two times.
+    /// </summary>
+    public static bool IsFor(PieceKind piece, Civilization people) => IsFor(piece.Gain, people) && (piece.Opens.Count == 0 || Books.Opens(people, piece).Count == 0);
+
+    // These people do the work that the gain makes better.
+    private static bool IsFor(Gain gain, Civilization people) => PeopleKinds.Of(people) is var kind && gain switch
     {
         Gain.None => false,
         Gain.Grinding => kind.Maker(Good.Flour) is not null,

@@ -275,7 +275,7 @@ public sealed class BookTests
         Assert.False(Books.Helps(MaizePeople.GrainEaters, Piece.Weights));
 
         // With no school, writing gives them nothing itself. But the healers write their herbs down.
-        Assert.False(Gains.IsFor(Gain.Lessons, MaizePeople.GrainEaters));
+        Assert.False(Gains.IsFor(PieceKinds.Of(Piece.Writing), MaizePeople.GrainEaters));
         Assert.True(Books.Helps(MaizePeople.GrainEaters, Piece.Writing));
         var (town, city) = Partners(MaizePeople.Civilization, Civilization.Rome);
         TradeFor(town, city, 100);

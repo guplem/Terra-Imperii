@@ -60,6 +60,14 @@ public enum BuildingType : byte
     // The second stage of Rome: posts and beams, with mud between them.
     TimberHouse,
     TimberTemple,
+
+    // The town of brick.
+    /// <summary>A tall oven that burns bricks and tiles.</summary>
+    Kiln,
+    Warehouse,
+
+    /// <summary>A large farm around a yard.</summary>
+    EstateFarm,
 }
 
 public static class BuildingKinds
@@ -364,6 +372,40 @@ public static class BuildingKinds
         new(4, 4, Amounts.Of((Good.Wood, 12), (Good.Straw, 6), (Good.Stone, 4)), 90_000, 2_000) { Role = Role.Home, Stage = 2, Home = new(6, 8) },
         // TimberTemple: a room for the god behind four trunks, on a base of stones. It is between the shrine and the temple of stone in all.
         new(5, 5, Amounts.Of((Good.Wood, 14), (Good.Stone, 20), (Good.Clay, 8)), 150_000, 2_500) { Role = Role.Temple, Stage = 2, Reach = 80, Guests = new(12, 20) },
+        // Kiln: a tall oven, and a roof where the wet bricks dry. One fire burns a whole stack, so a batch is four units.
+        new(5, 5, Amounts.Of((Good.Wood, 6), (Good.Clay, 12)), 60_000, 2_500)
+        {
+            Role = Role.Kiln,
+            Stage = 3,
+            Jobs = 1,
+            Pay = new(6, 9),
+            Skill = Skill.Pottery,
+            Recipes = [new(Deed.Shape, Amounts.Of((Good.Clay, 2)), Good.Bricks, 4, 30_000)],
+            OutputLimit = 24,
+            LogTicks = Calendar.TicksPerDay / 4,
+        },
+        // Warehouse: thick walls of brick keep the food dry, and a cart comes to its ramp
+        new(6, 8, Amounts.Of((Good.Wood, 10), (Good.Bricks, 24)), 160_000, 2_500)
+        {
+            Role = Role.Store,
+            Stage = 3,
+            Jobs = 6,
+            Pay = new(0, 0) { Bring = 7 },
+            ShelfLimit = 160,
+        },
+        // EstateFarm: a house and a barn around a yard
+        new(7, 6, Amounts.Of((Good.Wood, 10), (Good.Bricks, 20)), 150_000, 2_500)
+        {
+            Role = Role.Farm,
+            Stage = 3,
+            Jobs = 4,
+            Pay = new(3, 6) { ForSeed = 25 },
+            Skill = Skill.Farming,
+            Tool = ToolUse.Field,
+            Gathers = Good.Grain,
+            MostPlots = 120, // One more person works half as much land again.
+            OutputLimit = 60,
+        },
     ];
 
     private static Recipe ToolAtBench(Good tool) => new(Deed.Carve, Amounts.Of((GoodKinds.Of(tool).Tool!.From, 1)), tool, 1, 40_000);

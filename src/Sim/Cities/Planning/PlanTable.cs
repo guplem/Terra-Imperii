@@ -36,6 +36,7 @@ internal static class PlanTable
         new(Role.Hunt, 30) { From = 26 }, // Meat is a second food, so it comes after the fields and the mill.
         new(Good.Pot, 24) { From = 40 },
         new(Good.Clothes, 22) { From = 55 },
+        new(Good.Bricks, 26) { From = 30 }, // The houses of brick have no wish of their own: they take the place of the older ones.
         new(Role.Stable, 20) { From = 60 },
     ];
 }

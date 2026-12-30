@@ -1,3 +1,4 @@
+using Terra.Sim.Actions;
 using Terra.Sim.Buildings;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
@@ -30,10 +31,26 @@ internal static class Rome
 
             // Its thick walls keep the heat, so a log lasts twice as long as in an oven.
             { BuildingType.Bakery, shared => shared with { LogTicks = Calendar.TicksPerDay / 2 } },
-            BuildingType.Well,
+
+            // The lined well: a ring of brick, and a pulley with a counterweight. So the same hands draw 30% more.
+            {
+                BuildingType.Well, shared => shared with
+                {
+                    Cost = Amounts.Of((Good.Wood, 4), (Good.Stone, 8), (Good.Bricks, 4)),
+                    Recipes = [new(Deed.DrawWater, Amounts.Empty, Good.Water, 2, 6_150)],
+                }
+            },
             BuildingType.Road,
             BuildingType.Canal,
-            BuildingType.BrickHouse,
+
+            // Two families have room in it, and its roof is of tiles.
+            {
+                BuildingType.BrickHouse, shared => shared with
+                {
+                    Cost = Amounts.Of((Good.Wood, 8), (Good.Stone, 4), (Good.Bricks, 16)),
+                    Home = new(8, shared.Home!.Comfort),
+                }
+            },
             BuildingType.Temple,
             BuildingType.Market,
             { BuildingType.School, shared => shared with { Cost = Amounts.Of((Good.Wood, 12), (Good.Straw, 6)) } },
@@ -53,6 +70,9 @@ internal static class Rome
             BuildingType.Square,
             BuildingType.TimberHouse,
             BuildingType.TimberTemple,
+            BuildingType.Kiln,
+            BuildingType.Warehouse,
+            BuildingType.EstateFarm,
         },
 
         // Towns that were neighbors of Rome.

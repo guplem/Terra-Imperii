@@ -16,7 +16,14 @@ public static class PieceKinds
 
         new(Piece.Wedges, Realm.Stone) { Gain = Gain.Digging, Percent = 20 },
         new(Piece.Mortar, Realm.Stone) { Gain = Gain.Building, Percent = 20 },
-        new(Piece.Bricks, Realm.Stone) { Opens = [new(BuildingType.BrickHouse, Civilization.Rome)] },
+        new(Piece.Bricks, Realm.Stone)
+        {
+            Opens =
+            [
+                new(BuildingType.Kiln, Civilization.Rome), new(BuildingType.BrickHouse, Civilization.Rome),
+                new(BuildingType.Warehouse, Civilization.Rome), new(BuildingType.EstateFarm, Civilization.Rome),
+            ],
+        },
         new(Piece.Arch, Realm.Stone) { Opens = [new(BuildingType.Temple, Civilization.Rome), new(BuildingType.StoneBridge, Civilization.Rome)] },
         new(Piece.Crane, Realm.Stone) { Gain = Gain.Building, Percent = 30 },
 
@@ -25,7 +32,9 @@ public static class PieceKinds
         new(Piece.DomeOven, Realm.Hands) { Gain = Gain.Bread, Percent = 20 },
         new(Piece.Millstones, Realm.Hands) { Gain = Gain.Grinding, Percent = 25 },
         new(Piece.WaterWheel, Realm.Hands) { Gain = Gain.Grinding, Percent = 40 },
-        new(Piece.WellPulley, Realm.Hands) { Gain = Gain.Water, Percent = 30 },
+
+        // Rome builds it over the lined well, which has the gain in its row. It names no inventors, so other peoples hang it over their own well.
+        new(Piece.WellPulley, Realm.Hands) { Opens = [BuildingType.Well], Gain = Gain.Water, Percent = 30 },
 
         new(Piece.Writing, Realm.People) { Gain = Gain.Lessons, Percent = 25 },
         new(Piece.Weights, Realm.People) { Opens = [BuildingType.Market] },

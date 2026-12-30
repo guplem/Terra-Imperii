@@ -3,6 +3,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
 
@@ -75,7 +76,10 @@ internal sealed partial class CityPlanner
         return null;
     }
 
-    /// <summary>In a better home, people are happier. But a city without a quarry keeps its stones for the wells.</summary>
+    /// <summary>
+    /// In a better home, people are happier. But a city without a quarry keeps its stones for the wells. Nobody waits for more than the
+    /// city ever keeps, because a kiln stops then.
+    /// </summary>
     private bool CanSpare(BuildingType home) => _plans.BetterHomesFrom > 0 && _people.Of(home).Cost is var cost
-        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
+        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + Math.Max(cost[good], Math.Min(cost[good] * _plans.BetterHomesFrom, Supply.Usual(_world, _city, good))));
 }
