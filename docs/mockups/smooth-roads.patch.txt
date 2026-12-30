@@ -1,0 +1,53 @@
+diff --git a/src/Game/Buildings/RoadView.cs b/src/Game/Buildings/RoadView.cs
+index 8ecb26006..11b94e7d4 100644
+--- a/src/Game/Buildings/RoadView.cs
++++ b/src/Game/Buildings/RoadView.cs
+@@ -52,7 +52,7 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
+             }
+             var node = new MeshInstance3D
+             {
+-                Mesh = Patch.Over(land, cells, 4, key.IsReady ? 1.18f : 1.02f, key.IsReady ? 0.09f : 0.05f, whole: near),
++                Mesh = Patch.Over(land, cells, 4, key.IsReady ? 1.18f : 1.02f, key.IsReady ? 0.09f : 0.05f, whole: near, value: key.IsReady ? Smooth(all.Where(road => road.IsReady).Select(road => road.Cell).ToHashSet()) : null),
+                 MaterialOverride = key.IsReady ? _stone : paints.Yard,
+                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+             };
+@@ -69,4 +69,39 @@ internal sealed partial class RoadView(SimWorld world, LandView land, Paints pai
+             }
+         }
+     }
++
++    // Trial: each cell moves toward the middle of its neighbors, and the road is a line through these places.
++    private static System.Func<float, float, float> Smooth(HashSet<Cell> road)
++    {
++        static Cell[] Beside(Cell c) => [new(c.C + 1, c.R), new(c.C - 1, c.R), new(c.C, c.R + 1), new(c.C, c.R - 1)];
++        var next = road.ToDictionary(c => c, c => Beside(c).Where(road.Contains).ToArray());
++        var at = road.ToDictionary(c => c, c => new Vector2(c.C + 0.5f, c.R + 0.5f));
++        for (var turn = 0; turn < 8; turn++)
++        {
++            at = road.ToDictionary(c => c, c => next[c].Length != 2 ? at[c] : (at[c] * 0.4f) + ((at[next[c][0]] + at[next[c][1]]) * 0.3f));
++        }
++        return (x, z) =>
++        {
++            var p = new Vector2(x, z) / 2f;
++            var here = new Cell(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y));
++            var far = 9f;
++            for (var r = -2; r <= 2; r++)
++            {
++                for (var c = -2; c <= 2; c++)
++                {
++                    var cell = new Cell(here.C + c, here.R + r);
++                    if (!at.TryGetValue(cell, out var a))
++                    {
++                        continue;
++                    }
++                    far = Mathf.Min(far, p.DistanceTo(a));
++                    foreach (var other in next[cell])
++                    {
++                        far = Mathf.Min(far, p.DistanceTo(Geometry2D.GetClosestPointToSegment(p, a, at[other])));
++                    }
++                }
++            }
++            return Mathf.Clamp(0.5f + ((0.62f - far) / 0.8f), 0, 1.2f);
++        };
++    }
+ }
