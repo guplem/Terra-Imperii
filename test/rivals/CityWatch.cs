@@ -28,6 +28,7 @@ internal sealed class CityWatch(World world, int city, int place)
     private readonly HashSet<int> _slowSites = [];
     private readonly Dictionary<int, Deal> _deals = [];
     private CityLog _log = CityLog.Of(world, city);
+    private Budget _budget = Budget.Normal;
     private bool _isQuiet = true;
     private long _lookedAt;
     private int _made;
@@ -191,6 +192,11 @@ internal sealed class CityWatch(World world, int city, int place)
         Tell("died of cold", log.DiedOfCold - _log.DiedOfCold);
         Tell("died in combat", log.DiedInCombat - _log.DiedInCombat);
         _log = log;
+        if (CoinRules.BudgetOf(world, city) is var budget && budget != _budget)
+        {
+            _events.Add($"prices of food {budget.Percent(CoinLever.Food)}%, fuel {budget.Percent(CoinLever.Fuel)}% and comforts {budget.Percent(CoinLever.Comfort)}%, tax {budget.Percent(CoinLever.Tax)}%");
+            _budget = budget;
+        }
         _closed += Ownership.Cities(world).Any(other => Relations.Of(world, city, other).Stance == Stance.Closed) ? 1 : 0;
         int[] goods = [.. Goods.Select(good => JourneySteps.InStores(world, city, good))];
         _goods.Add(goods);
@@ -205,6 +211,7 @@ internal sealed class CityWatch(World world, int city, int place)
             Buildings = [.. Ownership.All<Building>(world, city).Where(item => Storage.IsReady(world, item.Entity) && !item.Component.Kind.Open).Select(item => item.Component.Type)],
             Chest = CoinRules.Of(world, city) is { PaySince: >= 0 } chest ? (int)(chest.Coins / CoinRules.Hundred) : null,
             Pay = CoinRules.PayPercent(world, city),
+            FarHomes = CoinRules.Sells(world, city) ? 100 * Shops.FarHomes(world, city) / Math.Max(1, Ownership.All<Household>(world, city).Count) : 0,
         });
         _events.Clear();
 

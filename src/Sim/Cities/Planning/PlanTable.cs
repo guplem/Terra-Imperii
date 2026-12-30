@@ -16,6 +16,16 @@ internal static class PlanTable
     /// <summary>Comfort comes early, because new families like a happy city. A second camp waits, because its people can build. The school comes early, because its lessons take years.</summary>
     public static IReadOnlyList<Wish> Early { get; } = Of(comfort: 70, comfortFrom: 25, moreWood: 80, schoolFrom: 12);
 
+    /// <summary>The same for a city that climbs, and so for the two others.</summary>
+    public static IReadOnlyList<Wish> UsualClimb { get; } = [.. Usual, BetterHome(30)];
+
+    public static IReadOnlyList<Wish> SimpleClimb { get; } = [.. Simple, BetterHome(40)];
+
+    public static IReadOnlyList<Wish> EarlyClimb { get; } = [.. Early, BetterHome(20)];
+
+    // It comes just after the beds for new families. A proud city wants to show good houses.
+    private static Wish BetterHome(int from) => new(Want.BetterHome, 34) { From = from, Taste = Trait.Proud };
+
     private static IReadOnlyList<Wish> Of(int comfort, int comfortFrom, int moreWood, int schoolFrom) =>
     [
         new(Want.Wood, 40) { First = 100, Fear = Fear.Cold, FearPoints = 60, PeopleForOne = 45, MoreFrom = moreWood },

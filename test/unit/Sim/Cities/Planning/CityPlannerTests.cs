@@ -43,11 +43,11 @@ public sealed class CityPlannerTests
     };
 
     /// <summary>One look at the city, and the orders that come from it.</summary>
-    internal static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity)
+    internal static Order[] Decide(SmallTown town, Plans plans, int city = Ownership.FirstCity, int mostBeds = 66)
     {
         var ways = new Ways();
         var before = town.World.All<PendingOrder>().Count;
-        new CityPlanner(town.World, city, new Mayor("test") { DigsCanals = true }, plans, ways, new Woods(ways), new Territory()).Decide();
+        new CityPlanner(town.World, city, new Mayor("test") { DigsCanals = true, MostBeds = mostBeds }, plans, ways, new Woods(ways), new Territory()).Decide();
         return [.. town.World.All<PendingOrder>().Skip(before).Select(item => item.Component.Order)];
     }
 

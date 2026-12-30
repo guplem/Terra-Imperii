@@ -74,7 +74,7 @@ public sealed class Mayor(string name)
     /// <summary>It turns its houses a little off the grid, where that closes no more ground.</summary>
     public bool Leans { get; private set; }
 
-    /// <summary>The next version: the same numbers, and its houses lean.</summary>
+    /// <summary>The same numbers with this name, and its houses lean.</summary>
     internal Mayor Leaning(string next)
     {
         var mayor = (Mayor)MemberwiseClone();
@@ -132,11 +132,58 @@ public static class Mayors
         },
     ];
 
+    private static readonly Mayor[] Leaning = [.. Straight.TakeLast(4).Select(mayor => mayor.Leaning(mayor.Name.Replace("mayor-5", "mayor-6", StringComparison.Ordinal)))];
+
+    // They climb with the stages of the city: see Plans.Climbs.
+    private static readonly Mayor[] Climbing =
+    [
+        new("mayor-7-easy")
+        {
+            Interval = 1_800,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 4,
+            Plans = new() { Wishes = PlanTable.SimpleClimb, Forgets = 50, BetterHomesFrom = 4, Climbs = true, MoneyDays = 6, MoreBeds = 10 },
+        },
+        new("mayor-7-normal")
+        {
+            Interval = 1_200,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 5,
+            Plans = new() { Wishes = PlanTable.SimpleClimb, DaysAhead = 1, Forgets = 38, RoadFrom = 500, BetterHomesFrom = 3, Climbs = true, MoneyDays = 4, MoreBeds = 10 },
+        },
+        new("mayor-7-hard")
+        {
+            Interval = 550,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 6,
+            Plans = new() { Wishes = PlanTable.UsualClimb, DaysAhead = 2, Forgets = 12, RoadFrom = 350, BetterHomesFrom = 2, Climbs = true, MoneyDays = 2, MoreBeds = 10 },
+        },
+        new("mayor-7-very-hard")
+        {
+            Interval = 100,
+            MostBeds = 70,
+            DigsCanals = true,
+            SoilPerPerson = 130,
+            MostDetour = 200,
+            SpareBeds = 15,
+            Plans = new() { Wishes = PlanTable.EarlyClimb, DaysAhead = 4, Sites = 3, MoreFoodBelow = 500, RoadFrom = 250, BetterHomesFrom = 1, Climbs = true, MoneyDays = 1, MoreBeds = 10 },
+        },
+    ];
+
     /// <summary>One version for each skill, the easiest first.</summary>
-    public static IReadOnlyList<Mayor> Skills { get; } = [.. Straight.TakeLast(4).Select(mayor => mayor.Leaning(mayor.Name.Replace("mayor-5", "mayor-6", StringComparison.Ordinal)))];
+    public static IReadOnlyList<Mayor> Skills { get; } = [.. Climbing.Select(mayor => mayor.Leaning(mayor.Name))];
 
     /// <summary>The oldest version comes first.</summary>
-    public static IReadOnlyList<Mayor> All { get; } = [.. Straight, .. Skills];
+    public static IReadOnlyList<Mayor> All { get; } = [.. Straight, .. Leaning, .. Skills];
 
     /// <summary>The version of the usual skill.</summary>
     public static Mayor Now { get; } = Skills[(int)RivalSkill.Normal];

@@ -70,6 +70,7 @@ internal sealed partial class CityPlanner
         var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
         plan = plan.NoPlaceUntil <= _world.Now ? plan with { NoPlace = TypeList.None } : plan;
         Share();
+        new Treasurer(_world, _city, _mayor, _plans.MoneyDays, _character, _prospect.Buildings).Look();
         ChooseStudy();
         LeaveEmptyGround();
         plan = Dig(plan, out var isDone);
@@ -194,6 +195,10 @@ internal sealed partial class CityPlanner
     private bool Begin(Want want, BuildingType type, out bool isLooking)
     {
         isLooking = false;
+        if (want == Want.BetterHome)
+        {
+            return Begin(BetterHome()!.Value, out isLooking);
+        }
         for (var i = 0; i < Surveyor.MostTries && !isLooking && _places.Find(want, type) is var (place, order); i++)
         {
             if (_surveyor.CanBegin(place, order))
@@ -216,7 +221,7 @@ internal sealed partial class CityPlanner
             foreach (var simplest in WishTypes.Of(_people, wish))
             {
                 var has = wish.Want == Want.Field ? Soil.Farms(_people, _prospect.Buildings.Select(item => item.Building)) : _prospect.Buildings.Count(item => _people.Alike(simplest).Contains(item.Building.Type) && !IsLow(item.Building)) - (wish.Want == Want.Wood ? Empty.Count : 0);
-                if (!IsMissing(wish, has) || Best(simplest, plan) is not { } type
+                if (!IsMissing(wish, has) || (wish.Want == Want.BetterHome ? BetterHome()?.Better : Best(simplest, plan)) is not { } type
                     || (luck.Next(100) < _plans.Forgets && !(wish.Want == Want.Wood && has == 0)))
                 {
                     continue;
@@ -290,6 +295,10 @@ internal sealed partial class CityPlanner
             return _prospect.Beds < Math.Min(_mayor.MostBeds, _prospect.People + _mayor.SpareBeds);
         }
         var people = _prospect.Ahead;
+        if (wish.Want == Want.BetterHome)
+        {
+            return people >= wish.From;
+        }
         if (wish.After != Role.None && !_prospect.Buildings.Any(item => item.Building.Role == wish.After))
         {
             return false;

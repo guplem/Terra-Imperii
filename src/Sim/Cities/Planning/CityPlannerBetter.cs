@@ -3,6 +3,7 @@ using Terra.Sim.Civilizations;
 using Terra.Sim.Core;
 using Terra.Sim.Goods;
 using Terra.Sim.Orders;
+using Terra.Sim.Work;
 
 namespace Terra.Sim.Cities.Planning;
 
@@ -13,7 +14,7 @@ internal sealed partial class CityPlanner
     private void Improve()
     {
         Order? order = Empty.Count > 0 ? new Demolish(Empty[0].Id) : Road();
-        order ??= BetterHome() ?? BetterPlace();
+        order ??= !_plans.Climbs && BetterHome() is { } step ? new Replace(step.Old.Id, step.Better) : BetterPlace() ?? (_plans.Climbs ? BetterMud() : null);
         if (order != null)
         {
             OrderSystem.Give(_world, order, 0, _city);
@@ -23,7 +24,8 @@ internal sealed partial class CityPlanner
     }
 
     // The city knows a better building and has everything else, but nobody here makes one of its goods. So it opens that workplace,
-    // such as the large quarry for the blocks of a temple.
+    // such as the large quarry for the blocks of a temple. When the better one has no room in the place of the old one, it gets another
+    // place, and the old shrine stays.
     private void OpenMaker()
     {
         foreach (var (_, old) in _prospect.Buildings.Where(item => item.Building.Kind.Reach > 0 && Storage.IsReady(_world, item.Entity)))
@@ -32,17 +34,36 @@ internal sealed partial class CityPlanner
             {
                 foreach (var maker in WishTypes.ForCost(_people, better).Where(type => Knows(type) && !HasAny(type)))
                 {
-                    var cost = _people.Of(maker).Cost;
-                    if (GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))
-                        && !(_world.TryGet<CityPlan>(Home, out var plan) && plan.NoPlace.Contains(maker)) && !Begin(Want.Building, maker, out var isLooking) && !isLooking)
+                    // With no clay near, the timber temple must not stop the one of stone.
+                    if (Open(maker) || !_plans.Climbs)
                     {
-                        // It fits nowhere now. The search takes long, so the city remembers it for a day.
-                        _world.Set(Home, Without(_world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None, maker));
+                        return;
                     }
+                }
+                if (_plans.Climbs && _prospect.Buildings.All(item => item.Building.Type != better) && Open(better))
+                {
                     return;
                 }
             }
         }
+    }
+
+    // True when the work begins or somebody looks at the place first.
+    private bool Open(BuildingType type)
+    {
+        var cost = _people.Of(type).Cost;
+        var plan = _world.TryGet<CityPlan>(Home, out var known) ? known : CityPlan.None;
+        if (plan.NoPlace.Contains(type) || !GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0)))
+        {
+            return false;
+        }
+        if (Begin(Want.Building, type, out var isLooking) || isLooking)
+        {
+            return true;
+        }
+        // It fits nowhere now. The search takes long, so the city remembers it for a day.
+        _world.Set(Home, Without(plan, type));
+        return false;
     }
 
     // The goods for one of each building that the city will still want. Without a quarry, its stones never come back.
@@ -58,24 +79,61 @@ internal sealed partial class CityPlanner
             ? null
             : Paving.Find(_world, _city, _prospect.Buildings, _ways, _plans.RoadFrom);
 
-    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time.
-    private Replace? BetterHome()
+    /// <summary>One home that goes and the better one that comes.</summary>
+    /// <param name="Old">The old home.</param>
+    /// <param name="Better">The type of the new one.</param>
+    /// <param name="Fits">The new one can stand in the place of the old one. Else it gets another place.</param>
+    private readonly record struct HomeStep(Entity Old, BuildingType Better, bool Fits);
+
+    // The people of the old home need another bed until the new one is ready. So the city changes one home at a time. A grown town never has
+    // a free bed, so in the warm days one family waits outside for its house. The new home needs its logs before the winter, so no home changes
+    // in autumn.
+    private HomeStep? BetterHome()
     {
-        if (_prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        var season = Clock.SeasonOf(_world.Now);
+        if ((_plans.Climbs && season > Season.Summer)
+            || _prospect.Buildings.Any(item => item.Building.Kind.Home != null && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
         {
             return null;
         }
+        var free = _plans.Climbs && _prospect.Beds >= _mayor.MostBeds && IsEarly(season) ? int.MaxValue : _prospect.Beds - _prospect.People;
+        var homes = _prospect.Buildings.Where(item => item.Building.Kind.Home is { } home && free >= home.Beds).ToArray();
+        homes = _plans.Climbs ? [.. homes.OrderBy(item => item.Building.Kind.Home!.Comfort)] : homes;
+        HomeStep? elsewhere = null;
         foreach (var better in _people.All(Role.Home).Skip(1).Reverse().Where(type => Knows(type) && CanSpare(type)))
         {
-            var old = _prospect.Buildings.FirstOrDefault(item => item.Building.Kind.Home is { } home && home.Comfort < _people.Of(better).Home!.Comfort
-                && _prospect.Beds - _prospect.People >= home.Beds && Storage.IsReady(_world, item.Entity)
-                && Demolishing.CheckReplace(_world, item.Entity, new(better)) == Refusal.None).Entity;
-            if (old != default)
+            var kind = _people.Of(better).Home!;
+            foreach (var (entity, old) in homes.Where(item => item.Building.Kind.Home!.Comfort < kind.Comfort
+                && (!_plans.Climbs || _prospect.Beds + kind.Beds - item.Building.Kind.Home.Beds <= _mayor.MostBeds + _plans.MoreBeds)))
             {
-                return new Replace(old.Id, better);
+                if (Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None)
+                {
+                    return new(entity, better, true);
+                }
+                // The street can be too narrow for a larger house. Only a hut is worth a move to another place.
+                elsewhere ??= _plans.Climbs && old.Type == _people.First(Role.Home) ? new(entity, better, false) : null;
             }
         }
-        return null;
+        return elsewhere;
+    }
+
+    // From the middle of the summer on, the house could be late, and its family would meet the cold outside.
+    private bool IsEarly(Season season) => season == Season.Spring || (season == Season.Summer && Clock.TimeOfDay(_world.Now) < Calendar.TicksPerDay / 2);
+
+    private bool Begin(HomeStep step, out bool isLooking)
+    {
+        isLooking = false;
+        if (step.Fits)
+        {
+            OrderSystem.Give(_world, new Replace(step.Old.Id, step.Better), 0, _city);
+            return true;
+        }
+        if (!Begin(Want.Beds, step.Better, out isLooking))
+        {
+            return false;
+        }
+        OrderSystem.Give(_world, new Demolish(step.Old.Id), 0, _city);
+        return true;
     }
 
     // A building that reaches further, such as a temple in the place of a shrine. A larger workplace needs no change, because the
@@ -84,7 +142,8 @@ internal sealed partial class CityPlanner
     {
         foreach (var (entity, old) in _prospect.Buildings.Where(item => item.Building.Kind.Reach > 0 && Storage.IsReady(_world, item.Entity)))
         {
-            foreach (var better in _people.Alike(old.Type).Reverse().Where(type => _people.Of(type).Reach > old.Kind.Reach && Knows(type)))
+            foreach (var better in _people.Alike(old.Type).Reverse().Where(type => _people.Of(type).Reach > old.Kind.Reach && Knows(type)
+                && !(_plans.Climbs && _prospect.Buildings.Any(item => item.Building.Type == type))))
             {
                 var cost = _people.Of(better).Cost;
                 // Others can take the goods while people take the old one down, so somebody here must be able to bring more.
@@ -100,7 +159,37 @@ internal sealed partial class CityPlanner
         return null;
     }
 
+    /// <summary>
+    /// The first village was of mud: small fields, a hole for the water, an oven of clay. A town with nothing else to do builds the better
+    /// place there. Another building does the work meanwhile, and nobody begins in winter.
+    /// </summary>
+    private Replace? BetterMud()
+    {
+        if (Clock.IsWinter(_world.Now) || _prospect.Buildings.Any(item => !item.Building.Kind.Open && (_world.Has<Demolition>(item.Entity) || !Storage.IsReady(_world, item.Entity))))
+        {
+            return null;
+        }
+        // To look for the place of a farm is slow, so each look of the city asks for one building.
+        var old = _prospect.Buildings.Where(item => item.Building.Kind is { Home: null, Reach: 0, Open: false } && item.Building.Role != Role.Training
+            && _prospect.Buildings.Any(other => other.Entity != item.Entity && _people.Alike(item.Building.Type).Contains(other.Building.Type))
+            && BetterFor(item.Building) is not null).ToArray();
+        if (old.Length == 0)
+        {
+            return null;
+        }
+        var (entity, building) = old[(int)(_world.Now / _mayor.Interval % old.Length)];
+        var better = BetterFor(building)!.Value;
+        return Demolishing.CheckReplace(_world, entity, new(better)) == Refusal.None ? new(entity.Id, better) : null;
+    }
+
+    private BuildingType? BetterFor(Building old) => _people.Alike(old.Type).Reverse().Where(type => _people.Of(type).Stage > old.Kind.Stage && Knows(type)
+        && _people.Of(type).Cost is var cost && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || (HasMaker(good) && Spare(good) >= cost[good] + (good == Good.Wood ? _plans.WoodReserve : 0))))
+        .Select(type => (BuildingType?)type).FirstOrDefault();
+
     /// <summary>In a better home, people are happier. But a city without a quarry keeps its stones for the wells.</summary>
     private bool CanSpare(BuildingType home) => _plans.BetterHomesFrom > 0 && _people.Of(home).Cost is var cost
-        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom));
+        && GoodKinds.All.All(good => cost[good] == 0 || IsWild(good) || (_plans.Climbs && HasMaker(good)
+            // Somebody here brings more of it. Nobody digs more than the city ever keeps, so no city waits for more than that.
+            ? Spare(good) >= Math.Max(cost[good], Math.Min(cost[good] * _plans.BetterHomesFrom, Supply.Usual(_world, _city, good)))
+            : Spare(good) >= Later[good] + (cost[good] * _plans.BetterHomesFrom)));
 }

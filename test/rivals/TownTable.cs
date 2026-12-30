@@ -19,10 +19,12 @@ internal static class TownTable
         [
             ("People: fewest / mean", year => $"{cities.Min(city => At(city, year).People)} / {Number(cities.Average(city => At(city, year).People))}"),
             ("In percent: a town / a city", year => $"{Percent(city => At(city, year).Stage >= 1)} / {Percent(city => At(city, year).Stage >= 2)}"),
+            ("In percent: has a home that is better than a hut", year => Percent(city => Homes(At(city, year)).Any(type => type != BuildingType.Hut))),
             ("In percent: most homes are better than a hut", year => Percent(city => Homes(At(city, year)) is var homes && homes.Count(type => type != BuildingType.Hut) * 2 > homes.Length)),
             ("In percent: most homes are of brick", year => Percent(city => Homes(At(city, year)) is var homes && homes.Count(type => type == BuildingType.BrickHouse) * 2 > homes.Length)),
             ("In percent: pays with coins", year => Percent(city => At(city, year).Chest is not null)),
             ("Coins in the chest", year => cities.Select(city => At(city, year).Chest).OfType<int>().DefaultIfEmpty().Average() is var coins ? Number(coins) : ""),
+            ("Homes with no shop near, in percent", year => Number(cities.Average(city => At(city, year).FarHomes))),
         ];
         foreach (var type in Enum.GetValues<BuildingType>().Where(type => cities.Any(city => marks.Any(year => At(city, year).Buildings.Contains(type)))).OrderBy(BuildingKinds.RoleOf))
         {

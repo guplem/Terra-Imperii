@@ -21,6 +21,9 @@ internal sealed record DayNote(int Day, int People, int Mood, int FoodDays, int 
 
     /// <summary>The part of the usual pay that the chest gave on this day, in percent. A nearly empty chest gives less than 100.</summary>
     public int Pay { get; init; } = 100;
+
+    /// <summary>The homes with no open shop near, in percent. Without coins, no home needs one.</summary>
+    public int FarHomes { get; init; }
 }
 
 /// <summary>A war as the game saw it.</summary>
