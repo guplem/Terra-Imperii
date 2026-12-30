@@ -139,7 +139,8 @@ public sealed class WayOutTests
         Assert.Contains("Raise its priority", row.Text, StringComparison.Ordinal);
 
         // In a pause, the order waits. The button must not ask for what the player just did.
-        var order = new ChooseImportance(BuildingType.ChoppingPlace, Importance.High);
+        var order = step.Choice!;
+        Assert.Equal(new(BuildingType.ChoppingPlace, Importance.High), order);
         Assert.Null(NextSteps.Of(town.World, English, [row], row.Target, row.Id, [order]));
         var workers = HireSystem.Workers(town.World, camp).Count;
         town.Order(order);
@@ -164,6 +165,15 @@ public sealed class WayOutTests
         var (row, step) = Look(town, Fuel);
         Assert.Equal((StepKind.Look, camp.Id, "See where people are missing"), (step!.Kind, step.Thing, step.Text));
         Assert.Contains("pinned people are busy elsewhere", row.Text, StringComparison.Ordinal);
+
+        // The button selects the place, and its panel has the free places. A click on one calls somebody.
+        Assert.Null(step.Choice);
+        town.Person(40, 24);
+        var call = new SmartClick(town.World).Call(new(step.Thing), [])!;
+        Assert.NotEmpty(call.Orders);
+        Assert.All(call.Orders, town.Order);
+        town.Run(100);
+        Assert.NotEmpty(HireSystem.Workers(town.World, camp));
     }
 
     [Fact]

@@ -76,8 +76,8 @@ internal sealed partial class PlayState
                 Selection.Set([step.Thing]);
                 GoTo([step.Thing]);
                 return;
-            case StepKind.Importance when step.Build is { } work:
-                Choose(work, Importance.High);
+            case StepKind.Importance when step.Choice is { } choice:
+                Choose(choice.Type, choice.Importance);
                 return;
         }
         if (step.Kind == StepKind.Square)

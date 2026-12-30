@@ -46,7 +46,11 @@ public enum StepKind
 /// <param name="City">The neighbor.</param>
 /// <param name="Piece">The piece of knowledge.</param>
 /// <param name="Thing">What the player selects, for <see cref="StepKind.Look"/>.</param>
-public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None, int Thing = 0);
+public sealed record NextStep(StepKind Kind, string Text, string Why, BuildingType? Build = null, int City = 0, Piece Piece = Piece.None, int Thing = 0)
+{
+    /// <summary>The choice that the button makes for the player, or null when it only opens or shows something.</summary>
+    public ChooseImportance? Choice => Kind == StepKind.Importance && Build is { } work ? new(work, Importance.High) : null;
+}
 
 /// <summary>Finds the next step of a thing. A click on a notice only selects, so the way out is in the panel.</summary>
 public static class NextSteps
